@@ -10,7 +10,7 @@ import { StorageService } from '../../../shared/services/storage.service';
   styleUrls: ['./categories-hierarchy.component.scss']
 })
 export class CategoriesHierarchyComponent implements OnInit {
-  @ViewChild('tree', { static: false }) tree;
+  @ViewChild('tree', { static: false }) tree: any;
   nodes = [];
   options = {
     allowDrag: true
@@ -44,7 +44,7 @@ export class CategoriesHierarchyComponent implements OnInit {
     this.loader = true;
     this.categoryService.getListOfCategories(this.params)
       .subscribe(res => {
-        res.categories.forEach((el) => {
+        res.categories.forEach((el: any) => {
           this.transformList(el);
         });
         this.nodes = res.categories
@@ -52,18 +52,18 @@ export class CategoriesHierarchyComponent implements OnInit {
       });
   }
 
-  transformList(node) {
+  transformList(node: { name: any; description: { name: any; title: any; description: any; }; title: any; children: any[]; }) {
     node.name = node.description.name;
     node.title = node.description.title;
     node.description = node.description.description;
     if (node.children && node.children.length !== 0) {
-      node.children.forEach((el) => {
+      node.children.forEach((el: any) => {
         this.transformList(el);
       });
     }
   }
 
-  onMoveNode(event) {
+  onMoveNode(event: { to: { parent: { id: any; name: undefined; }; }; node: { id: any; }; }) {
     //console.log(event);
     // const someNode = this.tree.treeModel.getNodeById(event.to.parent.id);
     // someNode.expand();

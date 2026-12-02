@@ -16,14 +16,14 @@ export class CustomersService {
     private storageService: StorageService,
   ) {
   }
-  getCustomers(params): Observable<any> {
+  getCustomers(params: { store: string | null; lang: string; count: number; page: number; }): Observable<any> {
     return this.crudService.get('/v1/private/customers', params);
   }
-  getCustomerDetails(customerID): Observable<any> {
+  getCustomerDetails(customerID: string): Observable<any> {
     return this.crudService.get('/v1/private/customer/' + customerID);
   }
 
-  deleteCustomer(customerID, store): Observable<any> {
+  deleteCustomer(customerID: string, store: string | null): Observable<any> {
     const params = {
       store: store
     };
@@ -36,19 +36,19 @@ export class CustomersService {
   getCountry(): Observable<any> {
     return this.crudService.get('/v1/country')
   }
-  getBillingZone(value): Observable<any> {
+  getBillingZone(value: string): Observable<any> {
     return this.crudService.get('/v1/zones?code=' + value)
   }
-  getShippingZone(value): Observable<any> {
+  getShippingZone(value: string): Observable<any> {
     return this.crudService.get('/v1/zones?code=' + value)
   }
-  addCustomers(param): Observable<any> {
+  addCustomers(param: { billing: { company: string; address: string; city: string; postalCode: string; stateProvince: string; country: string; zone: string; firstName: string; lastName: string; phone: string; }; delivery: { company: string; address: string; city: string; postalCode: string; stateProvince: string; country: string; zone: string; firstName: string; lastName: string; }; emailAddress: string; groups: any[]; language: string; userName: string; }): Observable<any> {
     return this.crudService.post('/v1/private/customer', param);
   }
-  updateCustomers(param, customerID): Observable<any> {
+  updateCustomers(param: { id: any; billing: { company: string; address: string; city: string; postalCode: string; country: string; zone: string; firstName: string; lastName: string; phone: string; }; delivery: { company: string; address: string; city: string; postalCode: string; country: string; zone: string; firstName: string; lastName: string; }; emailAddress: string; }, customerID: string): Observable<any> {
     return this.crudService.put('/v1/private/customer/' + customerID, param);
   }
-  setPassword(obj): Observable<any>  {
+  setPassword(obj: { username: string; password: any; }): Observable<any>  {
     const params = {
       store: this.storageService.getMerchant()
     };

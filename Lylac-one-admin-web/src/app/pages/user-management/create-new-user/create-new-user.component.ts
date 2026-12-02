@@ -8,7 +8,7 @@ import { User } from '../../shared/models/user';
   styleUrls: ['./create-new-user.component.scss']
 })
 export class CreateNewUserComponent implements OnInit {
-  user: User;
+  user!: User;
 
   constructor() {
   }

@@ -15,19 +15,19 @@ export class CrudService {
 
   constructor(private http: HttpClient) { }
 
-  getShipping(path, params?: { [param: string]: string | string[]; }): Observable<any> {
+  getShipping(path: string, params?: { [param: string]: string | string[]; }): Observable<any> {
     return this.http.get(`${this.shippingUrl}${path}`, { responseType: 'json', params });
   }
-  postShipping(path, body: any | null, options?: any): Observable<any> {
+  postShipping(path: string, body: any | null, options?: any): Observable<any> {
     return this.http.post(`${this.shippingUrl}${path}`, body, options);
   }
-  deleteShipping(path, options?: any): Observable<any> {
+  deleteShipping(path: string, options?: any): Observable<any> {
     return this.http.delete(`${this.shippingUrl}${path}`, options);
   }
-  putShipping(path, body: any | null, options?: any): Observable<any> {
+  putShipping(path: string, body: any | null, options?: any): Observable<any> {
     return this.http.put(`${this.shippingUrl}${path}`, body, options);
   }
-  get(path, params?: any): Observable<any> {
+  get(path: string, params?: any): Observable<any> {
     return this.http.get(`${this.url}${path}`, { responseType: 'json', params });
   }
 
@@ -35,30 +35,30 @@ export class CrudService {
     return `${this.url}`;
   }
 
-  getWithEmpty(path, params?: { [param: string]: string | string[]; }): Observable<any> {
+  getWithEmpty(path: string, params?: { [param: string]: string | string[]; }): Observable<any> {
     return this.http.get(`${this.url}${path}`, { responseType: 'json', params }).pipe(catchError(error => of(error)))
   }
 
-  post(path, body: any | null, options?: any): Observable<any> {
+  post(path: string, body: any | null, options?: any): Observable<any> {
     return this.http.post(`${this.url}${path}`, body, options);
   }
 
-  postWithStoreParam(path, body: any | null, storeCode, options?: any): Observable<any> {
+  postWithStoreParam(path: string, body: any | null, storeCode: string, options?: any): Observable<any> {
     if (storeCode) {
       path = path + '?store=' + storeCode;
     }
     return this.http.post(`${this.url}${path}`, body, options);
   }
 
-  patch(path, body: any | null, options?: any) {
+  patch(path: string, body: any | null, options?: any) {
     return this.http.patch(`${this.url}${path}`, body, options);
   }
 
-  put(path, body: any | null, options?: any): Observable<any> {
+  put(path: string, body: any | null, options?: any): Observable<any> {
     return this.http.put(`${this.url}${path}`, body, options);
   }
 
-  delete(path, options?: any): Observable<any> {
+  delete(path: string, options?: any): Observable<any> {
     return this.http.delete(`${this.url}${path}`, options);
   }
 

@@ -22,16 +22,16 @@ export class ProductService {
     private storageService: StorageService,
   ) {}
 
-  getListOfProducts(params): Observable<any> {
+  getListOfProducts(params: { store: string | null; lang: string; count: number; page?: number; origin?: string; start?: number; }): Observable<any> {
     //release 3.2.1 use V2
     return this.crudService.get(`/v2/products`, params);
   }
 
-  updateProductFromTable(id, product): Observable<any> {
+  updateProductFromTable(id: any, product: { available: any; price: any; quantity: any; }): Observable<any> {
     return this.crudService.patch(`/v1/private/product/${id}`, product);
   }
 
-  updateProduct(id, product): Observable<any> {
+  updateProduct(id: any, product: any): Observable<any> {
     const params = {
       store: this.storageService.getMerchant(),
     };
@@ -40,35 +40,35 @@ export class ProductService {
     });
   }
 
-  getProductById(id): Observable<any> {
+  getProductById(id: string | null): Observable<any> {
     const params = {
       lang: "_all",
     };
     return this.crudService.get(`/v1/product/${id}`, params);
   }
 
-  getProductDefinitionById(id): Observable<any> {
+  getProductDefinitionById(id: any): Observable<any> {
     const params = {
       lang: "_all",
     };
     return this.crudService.get(`/v2/private/product/definition/${id}`, params);
   }
 
-  getProductDefinitionBySku(sku): Observable<any> {
+  getProductDefinitionBySku(sku: any): Observable<any> {
     const params = {
       lang: "_all",
     };
     return this.crudService.get(`/v2/product/${sku}`, params);
   }
 
-  createProduct(product): Observable<any> {
+  createProduct(product: any): Observable<any> {
     const params = {
       store: this.storageService.getMerchant(),
     };
     return this.crudService.post(`/v2/private/product`, product, { params });
   }
 
-  deleteProduct(id): Observable<any> {
+  deleteProduct(id: any): Observable<any> {
     return this.crudService.delete(`/v1/private/product/${id}`);
   }
 
@@ -76,21 +76,21 @@ export class ProductService {
     return this.crudService.get(`/v1/private/product/types`);
   }
 
-  checkProductSku(code): Observable<any> {
+  checkProductSku(code: any): Observable<any> {
     const params = {
       code: code,
     };
     return this.crudService.get(`/v1/private/product/unique`, params);
   }
 
-  addProductToCategory(productId, categoryId): Observable<any> {
+  addProductToCategory(productId: any, categoryId: any): Observable<any> {
     return this.crudService.post(
       `/v1/private/product/${productId}/category/${categoryId}`,
       {},
     );
   }
 
-  removeProductFromCategory(productId, categoryId): Observable<any> {
+  removeProductFromCategory(productId: any, categoryId: any): Observable<any> {
     return this.crudService.delete(
       `/v1/private/product/${productId}/category/${categoryId}`,
     );
@@ -98,7 +98,7 @@ export class ProductService {
   getProductByOrder(): Observable<any> {
     return this.crudService.get(`/v1/product?count=200&lang=en&page=0`);
   }
-  getProductOrderById(id): Observable<any> {
+  getProductOrderById(id: any): Observable<any> {
     return this.crudService.get(
       `/v1/product?category=${id}&count=200&lang=en&page=0`,
     );

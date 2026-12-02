@@ -37,7 +37,7 @@ export class UserManagementComponent implements OnInit, DoCheck {
   ngOnInit() {
   }
 
-  translateArray(array) {
+  translateArray(array: any[]) {
     array.forEach((el) => {
       el.title = this.translate.instant(el.key);
     });

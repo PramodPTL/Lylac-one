@@ -1,40 +1,47 @@
-import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
-import { DomSanitizer } from '@angular/platform-browser';
+import { Component, OnInit } from "@angular/core";
+import { Router } from "@angular/router";
+import { DomSanitizer } from "@angular/platform-browser";
 
-import { CategoryService } from '../services/category.service';
-import { LocalDataSource } from 'ng2-smart-table';
-import { ButtonRenderComponent } from './button-render.component';
-import { NbDialogService } from '@nebular/theme';
-import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
-import { TranslateService } from '@ngx-translate/core';
-import { ProductService } from '../../products/services/product.service';
-import { StorageService } from '../../../shared/services/storage.service';
-import { ToastrService } from 'ngx-toastr';
-import { ListingService } from '../../../shared/services/listing.service';
+import { CategoryService } from "../services/category.service";
+import { LocalDataSource } from "ng2-smart-table";
+import { ButtonRenderComponent } from "./button-render.component";
+import { NbDialogService } from "@nebular/theme";
+import { ShowcaseDialogComponent } from "../../../shared/components/showcase-dialog/showcase-dialog.component";
+import { TranslateService } from "@ngx-translate/core";
+import { ProductService } from "../../products/services/product.service";
+import { StorageService } from "../../../shared/services/storage.service";
+import { ToastrService } from "ngx-toastr";
+import { ListingService } from "../../../shared/services/listing.service";
 
 @Component({
-  selector: 'ngx-categories-list',
-  templateUrl: './categories-list.component.html',
-  styleUrls: ['./categories-list.component.scss']
+  selector: "ngx-categories-list",
+  templateUrl: "./categories-list.component.html",
+  styleUrls: ["./categories-list.component.scss"],
 })
 export class CategoriesListComponent implements OnInit {
   source: LocalDataSource = new LocalDataSource();
   listingService: ListingService;
   loadingList = false;
   loading: boolean = false;
-  categories = [];
+  categories: { name: any; description: { name: any }; children?: any[] }[] =
+    [];
   settings = {};
 
   // paginator
   perPage = 25;
   currentPage = 1; //start base
-  totalCount;
+  totalCount: any;
   roles;
-  searchValue: string = '';
+  searchValue: string | null = "";
 
   // request params
-  params = this.loadParams();
+  params: {
+    lang: string;
+    store: string | null;
+    count: number;
+    page: number;
+    name?: string;
+  } = this.loadParams();
 
   constructor(
     private categoryService: CategoryService,
@@ -45,9 +52,8 @@ export class CategoriesListComponent implements OnInit {
     private toastr: ToastrService,
     private productService: ProductService,
     private storageService: StorageService,
-
   ) {
-    this.roles = JSON.parse(localStorage.getItem('roles'));
+    this.roles = JSON.parse(localStorage.getItem("roles") ?? "null");
     this.listingService = new ListingService();
   }
 
@@ -56,24 +62,23 @@ export class CategoriesListComponent implements OnInit {
       lang: this.storageService.getLanguage(),
       store: this.storageService.getMerchant(),
       count: this.perPage,
-      page: 1
+      page: 1,
     };
   }
 
-    /** callback methods for table list*/
-    private loadList(newParams: any) {
-      this.currentPage = 1; //back to page 1
-      this.params = newParams;
-      this.fetchTableData();
-    }
-  
-    private resetList() {
-      this.currentPage = 1;//back to page 1
-      this.params = this.loadParams();
-      this.getList();
-    }
-    /** */
+  /** callback methods for table list*/
+  private loadList(newParams: any) {
+    this.currentPage = 1; //back to page 1
+    this.params = newParams;
+    this.fetchTableData();
+  }
 
+  private resetList() {
+    this.currentPage = 1; //back to page 1
+    this.params = this.loadParams();
+    this.getList();
+  }
+  /** */
 
   ngOnInit() {
     this.getList();
@@ -84,16 +89,25 @@ export class CategoriesListComponent implements OnInit {
 
     //ng2-smart-table server side filter
     this.source.onChanged().subscribe((change) => {
-      if (!this.loadingList) {//listing service
-        this.listingService.filterDetect(this.params, change, this.loadList.bind(this), this.resetList.bind(this));
+      if (!this.loadingList) {
+        //listing service
+        this.listingService.filterDetect(
+          this.params,
+          change,
+          this.loadList.bind(this),
+          this.resetList.bind(this),
+        );
       }
     });
-
   }
 
   // creating array of categories include children
   //specific to category
-  getChildren(node) {
+  getChildren(node: {
+    name: any;
+    description: { name: any };
+    children?: any[];
+  }) {
     node.name = node.description.name;
     if (node.children && node.children.length !== 0) {
       this.categories.push(node);
@@ -108,21 +122,23 @@ export class CategoriesListComponent implements OnInit {
   //specific to category
   getList() {
     this.categories = [];
-    this.fetchTableData()  
+    this.fetchTableData();
     this.setSettings();
   }
 
-  fetchTableData(){
+  fetchTableData() {
     this.loadingList = true;
-    var page = this.currentPage -1;
+    var page = this.currentPage - 1;
     this.params.page = page;
-    this.categoryService.getListOfCategories(this.params)
-      .subscribe(categories => {
-        categories.categories.forEach((el) => {
-          el.name = el.description.name;
-          this.getChildren(el);
-
-        });
+    this.categoryService
+      .getListOfCategories(this.params)
+      .subscribe((categories) => {
+        categories.categories.forEach(
+          (el: { name: any; description: any; children?: any[] }) => {
+            el.name = el.description.name;
+            this.getChildren(el);
+          },
+        );
         this.totalCount = categories.recordsTotal;
         this.source.load(this.categories);
         this.loadingList = false;
@@ -132,53 +148,58 @@ export class CategoriesListComponent implements OnInit {
   setSettings() {
     this.settings = {
       actions: {
-        columnTitle: '',
+        columnTitle: "",
         add: false,
         edit: false,
         delete: false,
-        position: 'right',
+        position: "right",
         sort: true,
         custom: [
-          { name: 'details', title: '<i class="nb-edit"></i>' },
-          { name: 'remove', title: this._sanitizer.bypassSecurityTrustHtml('<i class="nb-trash"></i>') }
+          { name: "details", title: '<i class="nb-edit"></i>' },
+          {
+            name: "remove",
+            title: this._sanitizer.bypassSecurityTrustHtml(
+              '<i class="nb-trash"></i>',
+            ),
+          },
         ],
       },
       pager: {
-        display: false
+        display: false,
       },
       columns: {
         id: {
           filter: false,
-          title: this.translate.instant('COMMON.ID'),
-          type: 'number',
+          title: this.translate.instant("COMMON.ID"),
+          type: "number",
         },
         store: {
-          title: this.translate.instant('STORE.MERCHANT_STORE'),
-          type: 'string',
+          title: this.translate.instant("STORE.MERCHANT_STORE"),
+          type: "string",
           filter: false,
         },
         name: {
-          title: this.translate.instant('CATEGORY.CATEGORY_NAME'),
-          type: 'string',
-          filter: true
+          title: this.translate.instant("CATEGORY.CATEGORY_NAME"),
+          type: "string",
+          filter: true,
         },
         code: {
-          title: this.translate.instant('COMMON.CODE'),
-          type: 'string',
+          title: this.translate.instant("COMMON.CODE"),
+          type: "string",
           filter: false,
         },
         parent: {
-          title: this.translate.instant('CATEGORY.PARENT'),
-          type: 'string',
+          title: this.translate.instant("CATEGORY.PARENT"),
+          type: "string",
           filter: false,
-          valuePrepareFunction: (parent) => {
-            return parent ? parent.code : 'root';
-          }
+          valuePrepareFunction: (parent: { code: any }) => {
+            return parent ? parent.code : "root";
+          },
         },
         visible: {
           filter: false,
-          title: this.translate.instant('COMMON.VISIBLE'),
-          type: 'custom',
+          title: this.translate.instant("COMMON.VISIBLE"),
+          type: "custom",
           renderComponent: ButtonRenderComponent,
           defaultValue: false,
         },
@@ -186,18 +207,25 @@ export class CategoriesListComponent implements OnInit {
     };
   }
 
-  route(event) {
+  route(event: { action: any; data: { id: any } }) {
     switch (event.action) {
-      case 'details':
-        this.router.navigate(['pages/catalogue/categories/category/', event.data.id]);
+      case "details":
+        this.router.navigate([
+          "pages/catalogue/categories/category/",
+          event.data.id,
+        ]);
         break;
-      case 'remove':
-        this.dialogService.open(ShowcaseDialogComponent, {})
-          .onClose.subscribe(res => {
+      case "remove":
+        this.dialogService
+          .open(ShowcaseDialogComponent, {})
+          .onClose.subscribe((res) => {
             if (res) {
-              this.categoryService.deleteCategory(event.data.id)
-                .subscribe(data => {
-                  this.toastr.success(this.translate.instant('CATEGORY_FORM.CATEGORY_REMOVED'));
+              this.categoryService
+                .deleteCategory(event.data.id)
+                .subscribe((data) => {
+                  this.toastr.success(
+                    this.translate.instant("CATEGORY_FORM.CATEGORY_REMOVED"),
+                  );
                   this.getList();
                 });
             }
@@ -206,25 +234,25 @@ export class CategoriesListComponent implements OnInit {
   }
 
   // paginator
-  changePage(event) {
+  changePage(event: { action: any; data: number }) {
     switch (event.action) {
-      case 'onPage': {
+      case "onPage": {
         this.currentPage = event.data;
         break;
       }
-      case 'onPrev': {
+      case "onPrev": {
         this.currentPage--;
         break;
       }
-      case 'onNext': {
+      case "onNext": {
         this.currentPage++;
         break;
       }
-      case 'onFirst': {
+      case "onFirst": {
         this.currentPage = 1;
         break;
       }
-      case 'onLast': {
+      case "onLast": {
         this.currentPage = event.data;
         break;
       }
@@ -233,7 +261,7 @@ export class CategoriesListComponent implements OnInit {
   }
 
   createNew() {
-    this.router.navigate(['pages/catalogue/categories/create-category']);
+    this.router.navigate(["pages/catalogue/categories/create-category"]);
   }
 
   resetSearch() {
@@ -242,8 +270,7 @@ export class CategoriesListComponent implements OnInit {
     this.getList();
   }
 
-  onSearch(query: string = '') {
-
+  onSearch(query: string = "") {
     if (query.length == 0) {
       this.searchValue = null;
       return;
@@ -252,7 +279,5 @@ export class CategoriesListComponent implements OnInit {
     this.params["name"] = query;
     this.getList();
     this.searchValue = query;
-
   }
-
 }

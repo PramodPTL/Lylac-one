@@ -9,7 +9,7 @@ import { error } from '@angular/compiler/src/util';
   styleUrls: ['./methods.component.scss']
 })
 export class ShippingMethodsComponent implements OnInit {
-  @ViewChild('item', { static: false }) accordion;
+  @ViewChild('item', { static: false }) accordion : any;
 
   loadingList = false;
 
@@ -39,7 +39,7 @@ export class ShippingMethodsComponent implements OnInit {
         this.loadingList = false;
       });
   }
-  onClickConfigure(value) {
+  onClickConfigure(value : any) {
     this.router.navigate(['pages/shipping/methods-configure/' + value]);
   }
 

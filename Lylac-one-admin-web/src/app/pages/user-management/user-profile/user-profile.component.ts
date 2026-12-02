@@ -9,8 +9,8 @@ import { User } from '../../shared/models/user';
   styleUrls: ['./user-profile.component.scss']
 })
 export class UserProfileComponent implements OnInit {
-  form: FormGroup;
-  user: User;
+  form?: FormGroup;
+  user?: User;
   loading = false;
 
   constructor(

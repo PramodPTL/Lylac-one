@@ -35,20 +35,20 @@ export class UserService {
     return this.crudService.get(`/v1/private/user/profile`);
   }
 
-  checkIfUserExist(body): Observable<any> {
+  checkIfUserExist(body: any): Observable<any> {
     return this.crudService.post(`/v1/private/user/unique`, body);
   }
 
-  getMerchant(storeCode?): Observable<any> {
+  getMerchant(storeCode?: string): Observable<any> {
     return this.crudService.get(`/v1/store/${storeCode}`);
   }
 
-  updateUserEnabled(user): Observable<any> {
+  updateUserEnabled(user : any): Observable<any> {
     return this.crudService.patch(`/v1/private/user/${user.id}/enabled`, user);
   }
 
   // check roles for access to order page
-  checkForAccess(array) {
+  checkForAccess(array : any[]): void {
     roles.forEach(role => {
       array.forEach(elem => {
         if (elem.name === role.name) {
@@ -84,7 +84,7 @@ export class UserService {
     });
   }
 
-  getUsersList(store, params): Observable<any> {
+  getUsersList(store : string, params : any): Observable<any> {
     return this.crudService.get(`/v1/private/users`, params);
   }
 
@@ -114,7 +114,7 @@ export class UserService {
   }
 
   getUserId(): string {
-    return localStorage.getItem(this.userIdString);
+    return localStorage.getItem(this.userIdString) ?? '';
   }
 
   saveUserId(id: string) {

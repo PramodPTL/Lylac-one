@@ -15,9 +15,9 @@ import { slugify } from '../../../shared/utils/slugifying';
   styleUrls: ['./brand-form.component.scss']
 })
 export class BrandFormComponent implements OnInit {
-  @Input() brand;
-  @Input() title;
-  form: FormGroup;
+  @Input() brand: any = {};
+  @Input() title: string = '';
+  form: FormGroup | undefined;
   loader = false;
   defaultLanguage = localStorage.getItem('lang');
   languages = [];

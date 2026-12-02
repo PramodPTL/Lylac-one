@@ -13,30 +13,30 @@ export class BrandService {
   ) {
   }
 
-  getListOfBrands(params): Observable<any> {
+  getListOfBrands(params: { lang: string; store: string | null; count: number; page: number; }): Observable<any> {
     return this.crudService.get(`/v1/private/manufacturers/`, params);
   }
 
-  updateBrand(id, brand): Observable<any> {
+  updateBrand(id: any, brand: any): Observable<any> {
     return this.crudService.put(`/v1/private/manufacturer/${id}`, brand);
   }
 
-  getBrandById(id): Observable<any> {
+  getBrandById(id: string | null): Observable<any> {
     const params = {
       lang: '_all'
     };
     return this.crudService.get(`/v1/manufacturers/${id}`, params);
   }
 
-  createBrand(brand): Observable<any> {
+  createBrand(brand: any): Observable<any> {
     return this.crudService.post(`/v1/private/manufacturer`, brand);
   }
 
-  deleteBrand(id): Observable<any> {
+  deleteBrand(id: any): Observable<any> {
     return this.crudService.delete(`/v1/manufacturer/${id}`);
   }
 
-  checkCategoryCode(code): Observable<any> {
+  checkCategoryCode(code: any): Observable<any> {
     const params = {
       'code': code,
     };
