@@ -139,19 +139,19 @@ function InnerApp() {
     if (!medicine?.isLive) return;
     try {
       const code = cartCodeStore.get();
-      if (nextQty <= 0 && code)
+      if (delta < 0 && nextQty <= 0 && code)
         await cartApi.removeCartItem({
           code,
-          sku: medicine.sku || medicine.id,
+          sku: medicine.sku,
         });
       else if (code)
         await cartApi.updateCartItem({
           code,
-          productId: medicine.id,
+          productSku: medicine.sku,
           quantity: nextQty || delta,
         });
       else if (delta > 0)
-        await cartApi.createCart({ productId: medicine.id, quantity: delta });
+        await cartApi.createCart({ productSku: medicine.sku, quantity: delta });
     } catch (error) {
       toast.error(error?.message || "Could not update the pharmacy cart");
     }
@@ -167,7 +167,7 @@ function InnerApp() {
       try {
         await cartApi.removeCartItem({
           code: cartCodeStore.get(),
-          sku: item.sku || item.id,
+          sku: item.sku,
         });
       } catch (error) {
         toast.error(

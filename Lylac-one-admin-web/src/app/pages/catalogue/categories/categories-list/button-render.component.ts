@@ -10,7 +10,7 @@ import { ToastrService } from 'ngx-toastr';
   `,
 })
 export class ButtonRenderComponent {
-  @Input() value: string | number;
+  @Input() value: string | number | undefined;
   @Input() rowData: any;
 
   constructor(

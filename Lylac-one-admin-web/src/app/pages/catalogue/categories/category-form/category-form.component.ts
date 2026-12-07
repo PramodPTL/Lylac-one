@@ -1,61 +1,80 @@
-import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
-import { NbDialogService } from '@nebular/theme';
-import { CategoryService } from '../services/category.service';
-import { ConfigService } from '../../../shared/services/config.service';
-import { ToastrService } from 'ngx-toastr';
-import { TranslateService } from '@ngx-translate/core';
-import { StoreService } from '../../../store-management/services/store.service';
-import { StorageService } from '../../../shared/services/storage.service';
-import { SecurityService } from '../../../shared/services/security.service';
-import { validators } from '../../../shared/validation/validators';
-import { slugify } from '../../../shared/utils/slugifying';
-import { ImageBrowserComponent } from '../../../../@theme/components/image-browser/image-browser.component';
+import { ChangeDetectorRef, Component, Input, OnInit } from "@angular/core";
+import { FormArray, FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { Router } from "@angular/router";
+import { NbDialogService } from "@nebular/theme";
+import { CategoryService } from "../services/category.service";
+import { ConfigService } from "../../../shared/services/config.service";
+import { ToastrService } from "ngx-toastr";
+import { TranslateService } from "@ngx-translate/core";
+import { StoreService } from "../../../store-management/services/store.service";
+import { StorageService } from "../../../shared/services/storage.service";
+import { SecurityService } from "../../../shared/services/security.service";
+import { validators } from "../../../shared/validation/validators";
+import { slugify } from "../../../shared/utils/slugifying";
+import { ImageBrowserComponent } from "../../../../@theme/components/image-browser/image-browser.component";
 declare var jquery: any;
 declare var $: any;
 @Component({
-  selector: 'ngx-category-form',
-  templateUrl: './category-form.component.html',
-  styleUrls: ['./category-form.component.scss']
+  selector: "ngx-category-form",
+  templateUrl: "./category-form.component.html",
+  styleUrls: ["./category-form.component.scss"],
 })
 export class CategoryFormComponent implements OnInit {
   @Input() category: any;
-  form: FormGroup;
+  form!: FormGroup;
   //category
-  roots = [];
+  roots: any[] = [];
 
   perPage = 100;
   //supported languages
-  languages = [];
+  languages: any[] = [];
   //default language
-  defaultLanguage = localStorage.getItem('lang');
+  defaultLanguage = localStorage.getItem("lang");
   //select store
   stores = [];
   isSuperAdmin = false;
   isRetailAdmin = false;
   //roles;
   //current user associated merchant
-  merchant;
+  merchant!: string | null;
 
   //inline editor
   editorConfig = {
-    placeholder: '',
+    placeholder: "",
     tabsize: 2,
     height: 300,
     toolbar: [
-      ['misc', ['codeview', 'undo', 'redo']],
-      ['style', ['bold', 'italic', 'underline', 'clear']],
-      ['font', ['bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript', 'clear']],
-      ['fontsize', ['fontname', 'fontsize', 'color']],
-      ['para', ['style', 'ul', 'ol', 'paragraph', 'height']],
-      ['insert', ['table', 'link', 'video']],
-      ['customButtons', ['testBtn']]
+      ["misc", ["codeview", "undo", "redo"]],
+      ["style", ["bold", "italic", "underline", "clear"]],
+      [
+        "font",
+        [
+          "bold",
+          "italic",
+          "underline",
+          "strikethrough",
+          "superscript",
+          "subscript",
+          "clear",
+        ],
+      ],
+      ["fontsize", ["fontname", "fontsize", "color"]],
+      ["para", ["style", "ul", "ol", "paragraph", "height"]],
+      ["insert", ["table", "link", "video"]],
+      ["customButtons", ["testBtn"]],
     ],
     buttons: {
-      'testBtn': this.customButton.bind(this)
+      testBtn: this.customButton.bind(this),
     },
-    fontNames: ['Helvetica', 'Arial', 'Arial Black', 'Comic Sans MS', 'Courier New', 'Roboto', 'Times']
+    fontNames: [
+      "Helvetica",
+      "Arial",
+      "Arial Black",
+      "Comic Sans MS",
+      "Courier New",
+      "Roboto",
+      "Times",
+    ],
   };
   //loader image
   loader = false;
@@ -71,7 +90,7 @@ export class CategoryFormComponent implements OnInit {
       lang: this.storageService.getLanguage(),
       store: this.storageService.getMerchant(),
       count: this.perPage,
-      page: 0
+      page: 0,
     };
   }
 
@@ -86,44 +105,42 @@ export class CategoryFormComponent implements OnInit {
     private router: Router,
     private toastr: ToastrService,
     private translate: TranslateService,
-    private dialogService: NbDialogService
+    private dialogService: NbDialogService,
   ) {
     //this.roles = JSON.parse(localStorage.getItem('roles'));
   }
 
   ngOnInit() {
-
     this.isSuperAdmin = this.securityService.isSuperAdmin();
     this.isRetailAdmin = this.securityService.isRetailAdmin();
     this.merchant = this.storageService.getMerchant();
     //for populating stores dropdown list
-    this.storeService.getListOfMerchantStoreNames({ 'store': '' })
-      .subscribe(res => {
+    this.storeService
+      .getListOfMerchantStoreNames({ store: "" })
+      .subscribe((res) => {
         this.stores = res;
       });
 
     //for selecting parent category - root or child of a parent
-    this.categoryService.getListOfCategories(this.params)
-      .subscribe(res => {
-        res.categories.push({ id: 0, code: 'root', children: [] });
-        res.categories.forEach((el) => {
-          this.getChildren(el);
-        });
-        this.roots.sort((a, b) => {
-          if (a.code < b.code)
-            return -1;
-          if (a.code > b.code)
-            return 1;
-          return 0;
-        });
-        //this.roots = [...res.categories];
-        //console.log(JSON.stringify(this.roots));
+    this.categoryService.getListOfCategories(this.params).subscribe((res) => {
+      res.categories.push({ id: 0, code: "root", children: [] });
+      res.categories.forEach((el: any) => {
+        this.getChildren(el);
       });
+      this.roots.sort((a, b) => {
+        if (a.code < b.code) return -1;
+        if (a.code > b.code) return 1;
+        return 0;
+      });
+      //this.roots = [...res.categories];
+      //console.log(JSON.stringify(this.roots));
+    });
     this.loader = true;
- 
+
     //determines how many languages should be supported
-    this.configService.getListOfSupportedLanguages(localStorage.getItem('merchant'))
-      .subscribe(res => {
+    this.configService
+      .getListOfSupportedLanguages(localStorage.getItem("merchant") || "")
+      .subscribe((res) => {
         this.languages = [...res];
         this.createForm();
         this.addFormArray();
@@ -135,8 +152,8 @@ export class CategoryFormComponent implements OnInit {
       });
   }
 
-  getChildren(node) {
-    if(node.id === this.category.id) return;
+  getChildren(node: { id: any; children: any[] }) {
+    if (node.id === this.category.id) return;
     if (node.children && node.children.length !== 0) {
       this.roots.push(node);
       node.children.forEach((el) => {
@@ -149,32 +166,41 @@ export class CategoryFormComponent implements OnInit {
 
   private createForm() {
     this.form = this.fb.group({
-      parent: ['root', [Validators.required]],
+      parent: ["root", [Validators.required]],
       store: [this.merchant],
       visible: [false],
-      code: ['', [Validators.required, Validators.pattern(validators.alphanumericwithhyphen)]],
-      sortOrder: [0, [Validators.required, Validators.pattern(validators.number)]],
-      selectedLanguage: ['', [Validators.required]],
+      code: [
+        "",
+        [
+          Validators.required,
+          Validators.pattern(validators.alphanumericwithhyphen),
+        ],
+      ],
+      sortOrder: [
+        0,
+        [Validators.required, Validators.pattern(validators.number)],
+      ],
+      selectedLanguage: ["", [Validators.required]],
       descriptions: this.fb.array([]),
     });
     if (!this.isSuperAdmin) {
-      this.form.get("store").disable();
+      this.form.get("store")?.disable();
     }
   }
 
   addFormArray() {
     const control = <FormArray>this.form.controls.descriptions;
-    this.languages.forEach(lang => {
+    this.languages.forEach((lang) => {
       control.push(
         this.fb.group({
           language: [lang.code, [Validators.required]],
-          name: ['', [Validators.required]],
-          highlights: [''],
-          friendlyUrl: ['', [Validators.required]],
-          description: [''],
-          title: [''],
-          metaDescription: [''],
-        })
+          name: ["", [Validators.required]],
+          highlights: [""],
+          friendlyUrl: ["", [Validators.required]],
+          description: [""],
+          title: [""],
+          metaDescription: [""],
+        }),
       );
     });
   }
@@ -186,12 +212,12 @@ export class CategoryFormComponent implements OnInit {
       selectedLanguage: this.defaultLanguage,
       descriptions: [],
     });
-
   }
 
   fillForm() {
     this.form.patchValue({
-      parent: this.category.parent === null ? 'root' : this.category.parent.code,
+      parent:
+        this.category.parent === null ? "root" : this.category.parent.code,
       store: this.category.store,
       visible: this.category.visible,
       code: this.category.code,
@@ -204,67 +230,78 @@ export class CategoryFormComponent implements OnInit {
 
   fillFormArray() {
     //each supported language
-    this.form.value.descriptions.forEach((desc, index) => {
-      if(this.category != null && this.category.descriptions) {
-        this.category.descriptions.forEach((description) => {
-          if (desc.language === description.language) {
-            //6 fields + language
-            (<FormArray>this.form.get('descriptions')).at(index).patchValue({
-              language: description.language,
-              name: description.name,
-              highlights: description.highlights,
-              friendlyUrl: description.friendlyUrl,
-              description: description.description,
-              title: description.title,
-              metaDescription: description.metaDescription,
-            });
-          }
-        });
-      }
-    });
+    this.form.value.descriptions.forEach(
+      (desc: { language: any }, index: number) => {
+        if (this.category != null && this.category.descriptions) {
+          this.category.descriptions.forEach(
+            (description: {
+              language: any;
+              name: any;
+              highlights: any;
+              friendlyUrl: any;
+              description: any;
+              title: any;
+              metaDescription: any;
+            }) => {
+              if (desc.language === description.language) {
+                //6 fields + language
+                (<FormArray>this.form.get("descriptions"))
+                  .at(index)
+                  .patchValue({
+                    language: description.language,
+                    name: description.name,
+                    highlights: description.highlights,
+                    friendlyUrl: description.friendlyUrl,
+                    description: description.description,
+                    title: description.title,
+                    metaDescription: description.metaDescription,
+                  });
+              }
+            },
+          );
+        }
+      },
+    );
   }
 
   get code() {
-    return this.form.get('code');
+    return this.form.get("code");
   }
 
   get selectedLanguage() {
-    return this.form.get('selectedLanguage');
+    return this.form.get("selectedLanguage");
   }
 
   get descriptions(): FormArray {
-    return <FormArray>this.form.get('descriptions');
+    return <FormArray>this.form.get("descriptions");
   }
 
   get titles(): FormArray {
-    return <FormArray>this.form.get('titles');
+    return <FormArray>this.form.get("titles");
   }
 
   get names(): FormArray {
-    return <FormArray>this.form.get('names');
+    return <FormArray>this.form.get("names");
   }
 
-  selectLanguage(lang) {
+  selectLanguage(lang: any) {
     this.form.patchValue({
       selectedLanguage: lang,
     });
   }
 
-  changeName(event, index) {
-    
-    (<FormArray>this.form.get('descriptions')).at(index).patchValue({
-      friendlyUrl: slugify(event)
+  changeName(event: any, index: number) {
+    (<FormArray>this.form.get("descriptions")).at(index).patchValue({
+      friendlyUrl: slugify(event),
     });
-
   }
 
   //determines if category code is unique
-  checkCode(event) {
+  checkCode(event: { target: { value: any } }) {
     const code = event.target.value;
-    this.categoryService.checkCategoryCode(code)
-      .subscribe(res => {
-        this.isCodeUnique = !(res.exists && (this.category.code !== code));
-      });
+    this.categoryService.checkCategoryCode(code).subscribe((res) => {
+      this.isCodeUnique = !(res.exists && this.category.code !== code);
+    });
   }
 
   private prepareSaveData() {
@@ -286,61 +323,78 @@ export class CategoryFormComponent implements OnInit {
     /**
      * TODO put in utility
      */
-    const tmpObj = {
-      name: '',
-      friendlyUrl: ''
+    const tmpObj: { [key: string]: any; name: string; friendlyUrl: string } = {
+      name: "",
+      friendlyUrl: "",
     };
-    categoryObject.descriptions.forEach((el) => {
-      if (tmpObj.name === '' && el.name !== '') {
-        tmpObj.name = el.name;
-      }
-      if (tmpObj.friendlyUrl === '' && el.friendlyUrl !== '') {
-        tmpObj.friendlyUrl = el.friendlyUrl;
-      }
-      for (const elKey in el) {
-        if (el.hasOwnProperty(elKey)) {
-          if (!tmpObj.hasOwnProperty(elKey) && el[elKey] !== '') {
-            tmpObj[elKey] = el[elKey];
+    categoryObject.descriptions.forEach(
+      (el: {
+        [x: string]: any;
+        name: string;
+        friendlyUrl: string;
+        hasOwnProperty: (arg0: string) => any;
+      }) => {
+        if (tmpObj.name === "" && el.name !== "") {
+          tmpObj.name = el.name;
+        }
+        if (tmpObj.friendlyUrl === "" && el.friendlyUrl !== "") {
+          tmpObj.friendlyUrl = el.friendlyUrl;
+        }
+        for (const elKey in el) {
+          if (el.hasOwnProperty(elKey)) {
+            if (!tmpObj.hasOwnProperty(elKey) && el[elKey] !== "") {
+              tmpObj[elKey] = el[elKey];
+            }
           }
         }
-      }
-    });
+      },
+    );
 
     // check required fields
-    if (tmpObj.name === '' || tmpObj.friendlyUrl === '' || categoryObject.code === '') {
-      this.toastr.error(this.translate.instant('COMMON.FILL_REQUIRED_FIELDS'));
+    if (
+      tmpObj.name === "" ||
+      tmpObj.friendlyUrl === "" ||
+      categoryObject.code === ""
+    ) {
+      this.toastr.error(this.translate.instant("COMMON.FILL_REQUIRED_FIELDS"));
     } else {
-      categoryObject.descriptions.forEach((el) => {
-        // fill empty fields
-        for (const elKey in el) {
-          if (el.hasOwnProperty(elKey)) {
-            if (el[elKey] === '' && tmpObj[elKey] !== '') {
-              el[elKey] = tmpObj[elKey];
+      categoryObject.descriptions.forEach(
+        (el: { [x: string]: any; hasOwnProperty: (arg0: string) => any }) => {
+          // fill empty fields
+          for (const elKey in el) {
+            if (el.hasOwnProperty(elKey)) {
+              if (el[elKey] === "" && tmpObj[elKey] !== "") {
+                el[elKey] = tmpObj[elKey];
+              }
             }
           }
-        }
-      });
+        },
+      );
       // check for undefined
-      categoryObject.descriptions.forEach(el => {
-        for (const elKey in el) {
-          if (el.hasOwnProperty(elKey)) {
-            el.name = el.name.trim(); // trim name
-            if (typeof el[elKey] === 'undefined') {
-              el[elKey] = '';
+      categoryObject.descriptions.forEach(
+        (el: { [x: string]: any; name: string }) => {
+          for (const elKey in el) {
+            if (el.hasOwnProperty(elKey)) {
+              el.name = el.name.trim(); // trim name
+              if (typeof el[elKey] === "undefined") {
+                el[elKey] = "";
+              }
             }
           }
-        }
-      });
+        },
+      );
 
       if (!this.isCodeUnique) {
-        this.toastr.error(this.translate.instant('COMMON.CODE_EXISTS'));
+        this.toastr.error(this.translate.instant("COMMON.CODE_EXISTS"));
         this.loading = false;
         return;
       }
 
       let errors = this.findInvalidControls();
       if (errors.length > 0) {
-        this.toastr.error(this.translate.instant('COMMON.FILL_REQUIRED_FIELDS'));
+        this.toastr.error(
+          this.translate.instant("COMMON.FILL_REQUIRED_FIELDS"),
+        );
         this.loading = false;
         return;
       }
@@ -349,18 +403,22 @@ export class CategoryFormComponent implements OnInit {
       //return;
 
       if (this.category.id) {
-        this.categoryService.updateCategory(this.category.id, categoryObject)
-          .subscribe(result => {
+        this.categoryService
+          .updateCategory(this.category.id, categoryObject)
+          .subscribe((result) => {
             this.loading = false;
-            this.toastr.success(this.translate.instant('CATEGORY_FORM.CATEGORY_UPDATED'));
+            this.toastr.success(
+              this.translate.instant("CATEGORY_FORM.CATEGORY_UPDATED"),
+            );
           });
       } else {
-        this.categoryService.addCategory(categoryObject)
-          .subscribe(result => {
-            this.loading = false;
-            this.toastr.success(this.translate.instant('CATEGORY_FORM.CATEGORY_CREATED'));
-            this.router.navigate(['pages/catalogue/categories/categories-list']);
-          });
+        this.categoryService.addCategory(categoryObject).subscribe((result) => {
+          this.loading = false;
+          this.toastr.success(
+            this.translate.instant("CATEGORY_FORM.CATEGORY_CREATED"),
+          );
+          this.router.navigate(["pages/catalogue/categories/categories-list"]);
+        });
       }
     }
   }
@@ -368,36 +426,42 @@ export class CategoryFormComponent implements OnInit {
   public findInvalidControls(): string[] {
     var invalidControls: string[] = [];
     let recursiveFunc = (form: FormGroup | FormArray) => {
-      Object.keys(form.controls).forEach(field => {
+      Object.keys(form.controls).forEach((field) => {
         const control = form.get(field);
-        if (control.invalid) invalidControls.push(field);
+        if (control?.invalid) invalidControls.push(field);
         if (control instanceof FormGroup) {
           recursiveFunc(control);
         } else if (control instanceof FormArray) {
           recursiveFunc(control);
         }
       });
-    }
+    };
     recursiveFunc(this.form);
     //console.log('Invalids ' + invalidControls);
     return invalidControls;
   }
-  customButton(context) {
+  customButton(context: { invoke: (arg0: string, arg1: string) => any }) {
     const me = this;
     const ui = $.summernote.ui;
     const button = ui.button({
       contents: '<i class="note-icon-picture"></i>',
-      tooltip: 'Gallery',
-      container: '.note-editor',
-      className: 'note-btn',
+      tooltip: "Gallery",
+      container: ".note-editor",
+      className: "note-btn",
       click: function () {
         //console.log(me);
-        me.dialogService.open(ImageBrowserComponent, {}).onClose.subscribe(name => name && context.invoke('editor.pasteHTML', '<img src="' + name + '">'));
-      }
+        me.dialogService
+          .open(ImageBrowserComponent, {})
+          .onClose.subscribe(
+            (name) =>
+              name &&
+              context.invoke("editor.pasteHTML", '<img src="' + name + '">'),
+          );
+      },
     });
     return button.render();
   }
   goToback() {
-    this.router.navigate(['pages/catalogue/categories/categories-list']);
+    this.router.navigate(["pages/catalogue/categories/categories-list"]);
   }
 }
