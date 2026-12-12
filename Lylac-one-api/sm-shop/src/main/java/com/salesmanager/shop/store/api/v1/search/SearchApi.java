@@ -21,7 +21,7 @@ import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.SwaggerDefinition;
 import io.swagger.annotations.Tag;
-import modules.commons.search.request.SearchItem;
+import com.salesmanager.shop.model.catalog.SearchItem;
 import springfox.documentation.annotations.ApiIgnore;
 
 /**

@@ -1,20 +1,16 @@
 package com.salesmanager.core.business.services.system;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 import javax.inject.Inject;
 
-import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.json.simple.JSONArray;
 import org.json.simple.JSONValue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -27,7 +23,6 @@ import com.salesmanager.core.business.utils.CacheUtils;
 import com.salesmanager.core.model.system.IntegrationModule;
 import com.salesmanager.core.model.system.ModuleConfig;
 
-import modules.commons.ModuleStarter;
 
 @Service("moduleConfigurationService")
 public class ModuleConfigurationServiceImpl extends SalesManagerEntityServiceImpl<Long, IntegrationModule>
@@ -42,9 +37,6 @@ public class ModuleConfigurationServiceImpl extends SalesManagerEntityServiceImp
 
 	@Inject
 	private CacheUtils cache;
-
-	@Autowired(required = false)
-	private List<ModuleStarter> payments = null; // all bound payment module starters if any
 
 	@Inject
 	public ModuleConfigurationServiceImpl(ModuleConfigurationRepository moduleConfigurationRepository) {
@@ -126,30 +118,6 @@ public class ModuleConfigurationServiceImpl extends SalesManagerEntityServiceImp
 
 				}
 
-				if (this.payments != null) {
-					for (ModuleStarter mod : this.payments) {
-						IntegrationModule m = new IntegrationModule();
-						m.setCode(mod.getUniqueCode());
-						m.setModule(Constants.PAYMENT_MODULES);
-						
-						
-						if(CollectionUtils.isNotEmpty(mod.getSupportedCountry())) {
-							m.setRegions(mod.getSupportedCountry().toString());
-							m.setRegionsSet(new HashSet<String>(mod.getSupportedCountry()));
-						}
-						
-						if(!StringUtils.isBlank(mod.getLogo())) {
-							m.setBinaryImage(mod.getLogo());//base 64
-						}
-						
-						
-						if(StringUtils.isNotBlank(mod.getConfigurable())) {
-							m.setConfigurable(mod.getConfigurable());
-						}
-
-						modules.add(m);
-					}
-				}
 
 				cache.putInCache(modules, "INTEGRATION_M" + module);
 			}
