@@ -21,6 +21,7 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0004](0004-platform-wide-customer-accounts.md) | Customer accounts are platform-wide | Accepted | 2026-12-12 |
 | [0005](0005-shared-cart-split-into-store-orders.md) | One shared cart, split into one order per store at checkout | Accepted | 2026-12-12 |
 | [0006](0006-public-store-urls-use-store-slug.md) | Public store URLs use `storeSlug`; the store code stays the API identifier | Accepted | 2026-12-12 |
+| [0007](0007-modernize-stack-to-current-lts.md) | Modernize all three apps to current LTS versions (Java 25, Boot 4.2, Angular 22, Next 16) | Proposed | 2026-12-12 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.

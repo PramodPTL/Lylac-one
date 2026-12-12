@@ -17,6 +17,7 @@ This is the entry point for humans and AI agents. **Do not read every document.*
 | [development/coding-standards.md](development/coding-standards.md) | Existing patterns vs. rules for new code, review priorities | Code conventions |
 | [development/testing-strategy.md](development/testing-strategy.md) | Test frameworks, locations and commands per app; gaps | Testing |
 | [development/git-workflow.md](development/git-workflow.md) | Work on `main`, branch prefixes, commit format, legacy branches | Git |
+| [development/stack-modernization-plan.md](development/stack-modernization-plan.md) | Proposed upgrade of all three apps (Java 25, Boot 4.2, Angular 22, Next 16): phases, decisions, verification | The upgrade work (Proposed) |
 | [decisions/README.md](decisions/README.md) | ADR rules, ADR index, candidate (undecided) decisions | Decisions |
 | [archive/README.md](archive/README.md) | Original analysis and original instruction files | Nothing; historical evidence only |
 

@@ -1,0 +1,41 @@
+# 0007. Modernize all three apps to current LTS versions
+
+- **Status:** Proposed
+- **Date:** 2026-12-12
+- **Decided by:** (blank while Proposed. The owner asked for "the latest JDK, Java, Spring, everything, Angular too", and answered the plan's detailed questions on 2026-12-13; see "Owner decisions" in the plan. The owner sets the status to Accepted.)
+- **Related:** [0001](0001-shopizer-as-backend-foundation.md) (names Java 11), [0002](0002-application-split-admin-storefront.md), [stack-modernization-plan.md](../development/stack-modernization-plan.md) (the execution plan)
+
+## Context and problem
+All three apps run on old or out-of-support stacks:
+
+| App | Today | Support status |
+|---|---|---|
+| `Lylac-one-api/` | Java 11, Spring Boot 2.5.12, Hibernate 5.4, `javax.*`, Springfox 2.9.2, Drools 7.32, Infinispan 9.4, Ehcache 2 | Boot 2.x has had no OSS fixes since November 2023 |
+| `Lylac-one-admin-web/` | Angular 11.2, TypeScript 4.0, RxJS 6, Nebular 5/6, TSLint, Protractor, about 20 unmaintained UI libraries | Angular 11 has been out of support since 2022 |
+| `Lylac-One_Frontend/` | Next.js 15.5, React 18.3, Tailwind 3.4 | Next 15 gets security fixes until 31 Jan 2027 |
+
+## Decision
+Move every app to the newest **LTS or stable** line:
+
+| App | Target |
+|---|---|
+| Backend | **Java 25 (LTS)**, **Spring Boot 4.2.x** (Spring Framework 7, Hibernate 7, Jakarta EE 11, Jackson 3, Spring Security 7), springdoc-openapi in place of Springfox |
+| Admin | **Angular 22** (latest major), or **21 (LTS)** if Nebular has no release for 22 when the work starts. Also TypeScript and RxJS 7 at the versions that Angular release requires, and ESLint |
+| Storefront | **Next.js 16.5.x**, **React 19.2**, TypeScript 5.9+, Tailwind 4 as a separate final step |
+| Runtime | **Node 26 (LTS)** for both frontends; Docker base image `eclipse-temurin:25-jre` |
+
+The backend moves in hops: Boot 2.5 → 2.7 → 3.5 → 4.2. The admin moves one Angular major at a time with `ng update`. Each hop must build and pass tests before the next one starts. The three apps are migrated on separate branches and may be worked on in parallel, because they are coupled only through the REST API, and that contract must not change during the migration.
+
+**Why Java 25 and not 27:** JDK 27 (September 2026) is the newest JDK, but it is a non-LTS release. It stops getting updates when JDK 28 ships, expected March 2027. JDK 25 is the current LTS. Moving later from 25 to the next LTS is a small change.
+
+## Alternatives considered
+- **Java 21 on Boot 2.7 only (the previous proposal):** smaller, but leaves the backend on an unsupported framework and means a second migration later. Rejected by the owner.
+- **Rewrite the admin on a fresh Angular 22 workspace and port screens:** may cost about the same as stepping through 11 majors, given how many admin libraries are dead. Not chosen up front. The plan has a decision gate after the admin dependency inventory (Phase A0).
+- **Upgrade only the backend:** leaves an Angular 11 admin that cannot be patched. Rejected by the owner.
+
+## Consequences and trade-offs
+- All three apps end on supported versions with security fixes: Boot 4.2 OSS support to 31 Dec 2027, Angular 22, Next 16 Active LTS, and Node 26 LTS to April 2029.
+- This is the largest change since the project started, roughly 4 to 8 weeks of work in total (a rough estimate). Feature work on the same modules conflicts with it, so freeze or limit it.
+- The backend touches about 125 entity files (`javax.persistence`), about 274 other `javax.*` files, 51 Swagger-annotated files, 60 `@Query` strings (HQL changes in Hibernate 6 and 7), the security config, and 30 JUnit 4 test files.
+- Several Shopizer integrations have no Boot 3+ version, or are out of scope for India. Owner decisions (2026-12-13): OpenSearch, Canada Post, PayPal classic, Braintree and MySQL are removed. The search endpoints are kept, backed by the database. Drools moves to 10 and Infinispan to 16 (both with risks named in the plan). Stripe, AWS (SDK v2) and GCS are kept and upgraded. Ehcache 2 is replaced by Caffeine.
+- Docs that state versions must be updated when the work lands: `AGENTS.md`, the three project `CLAUDE.md` files, `backend-architecture.md`, `system-overview.md`, `admin-architecture.md`, `storefront-architecture.md`, `testing-strategy.md`, the README files, and ADR 0001 (by a dated note, not a silent edit).
