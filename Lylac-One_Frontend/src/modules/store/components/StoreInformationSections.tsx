@@ -384,7 +384,7 @@ export function StoreInformationSections({
                   <MapPin className="w-5 h-5 text-white" />
                 </div>
                 <div
-                  className="mt-2 bg-background px-3 py-1.5 rounded-full text-xs font-bold shadow"
+                  className="mt-2 bg-background px-3 py-1.5 rounded-full text-xs font-bold shadow-sm"
                   style={{ color: theme.primary }}
                 >
                   {store.name}
@@ -398,7 +398,7 @@ export function StoreInformationSections({
                 )}`}
                 target="_blank"
                 rel="noreferrer"
-                className="absolute bottom-3 right-3 bg-background rounded-full px-3 py-1.5 text-xs font-semibold shadow inline-flex items-center gap-1 hover:shadow-md"
+                className="absolute bottom-3 right-3 bg-background rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm inline-flex items-center gap-1 hover:shadow-md"
               >
                 <ExternalLink className="w-3 h-3" /> Directions
               </a>

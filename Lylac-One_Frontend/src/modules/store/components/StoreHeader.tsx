@@ -104,7 +104,7 @@ export function StoreHeader({
         </div>
       </div>
 
-      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border shadow-sm">
+      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border shadow-xs">
         <div className="container flex items-center gap-3 h-16">
           <Link
             href={`/store/${store.slug}`}
@@ -114,7 +114,7 @@ export function StoreHeader({
               <img
                 src={store.logoUrl}
                 alt={`${store.name} logo`}
-                className="w-11 h-11 rounded-2xl object-contain shadow-sm"
+                className="w-11 h-11 rounded-2xl object-contain shadow-xs"
                 onError={(event) => {
                   event.currentTarget.style.display = "none";
                 }}

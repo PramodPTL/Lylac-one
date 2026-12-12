@@ -83,7 +83,7 @@ export function StoreCatalogSections({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur px-3 py-1 rounded-full text-xs font-semibold mb-4">
+            <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold mb-4">
               <Award className="w-3.5 h-3.5" />{" "}
               {brand.yearsInBusiness > 0
                 ? `${brand.yearsInBusiness} years of trust`
@@ -114,7 +114,7 @@ export function StoreCatalogSections({
                   size="lg"
                   onClick={() => onScroll("rx-upload")}
                   variant="outline"
-                  className="rounded-full h-12 px-6 border-white/40 bg-white/10 backdrop-blur hover:bg-white/20 text-white"
+                  className="rounded-full h-12 px-6 border-white/40 bg-white/10 backdrop-blur-sm hover:bg-white/20 text-white"
                 >
                   <Upload className="w-4 h-4 mr-2" /> Upload Prescription
                 </Button>
