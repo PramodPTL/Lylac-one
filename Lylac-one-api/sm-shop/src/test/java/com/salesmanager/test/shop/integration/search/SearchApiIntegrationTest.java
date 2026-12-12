@@ -1,10 +1,13 @@
 package com.salesmanager.test.shop.integration.search;
 
 import static org.hamcrest.core.Is.is;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThat;
+import static org.junit.Assert.assertTrue;
 import static org.springframework.http.HttpStatus.CREATED;
+import static org.springframework.http.HttpStatus.OK;
 
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,47 +20,69 @@ import org.springframework.test.context.junit4.SpringRunner;
 
 import com.salesmanager.core.business.constants.Constants;
 import com.salesmanager.shop.application.ShopApplication;
-import com.salesmanager.shop.model.catalog.SearchProductList;
+import com.salesmanager.shop.model.catalog.ReadableSearchProductList;
 import com.salesmanager.shop.model.catalog.SearchProductRequest;
 import com.salesmanager.shop.model.catalog.product.product.PersistableProduct;
+import com.salesmanager.shop.model.entity.ValueList;
 import com.salesmanager.test.shop.common.ServicesTestSupport;
 
+/**
+ * POST /api/v1/search and /search/autocomplete on the database search.
+ * Re-enabled after OpenSearch was removed (it needed a running Elasticsearch before).
+ * Store isolation of the search itself is covered by ProductSearchCrossStoreTest (sm-core).
+ */
 @SpringBootTest(classes = ShopApplication.class, webEnvironment = WebEnvironment.RANDOM_PORT)
 @RunWith(SpringRunner.class)
-@Ignore
 public class SearchApiIntegrationTest extends ServicesTestSupport {
 
     @Autowired
     private TestRestTemplate testRestTemplate;
 
-
-
     /**
-     * Add a product then search for it
-     * This tests is disabled since it requires Elastic search server started
-     *
-     * @throws Exception
+     * Add a product, then search for it. The response has the shape the storefront
+     * reads: {products: [ReadableProduct], count}.
      */
-    //@Test
-    @Ignore
+    @Test
     public void searchItem() throws Exception {
-    	
-    	PersistableProduct product = super.product("TESTPRODUCT");
-    	
+
+        PersistableProduct product = super.product("SEARCHAPIPRODUCT");
+        product.setSku("SEARCHAPIPRODUCT");
+
         final HttpEntity<PersistableProduct> entity = new HttpEntity<>(product, getHeader());
-
-        final ResponseEntity<PersistableProduct> response = testRestTemplate.postForEntity("/api/v1/private/product?store=" + Constants.DEFAULT_STORE, entity, PersistableProduct.class);
+        final ResponseEntity<PersistableProduct> response = testRestTemplate.postForEntity(
+                "/api/v1/private/product?store=" + Constants.DEFAULT_STORE, entity, PersistableProduct.class);
         assertThat(response.getStatusCode(), is(CREATED));
-        
+
         SearchProductRequest searchRequest = new SearchProductRequest();
-        searchRequest.setQuery("TEST");
+        searchRequest.setQuery("searchapiproduct");
         final HttpEntity<SearchProductRequest> searchEntity = new HttpEntity<>(searchRequest, getHeader());
-        
-        
-        final ResponseEntity<SearchProductList> searchResponse = testRestTemplate.postForEntity("/api/v1/search?store=" + Constants.DEFAULT_STORE, searchEntity, SearchProductList.class);
-        assertThat(searchResponse.getStatusCode(), is(CREATED));
 
+        final ResponseEntity<ReadableSearchProductList> searchResponse = testRestTemplate.postForEntity(
+                "/api/v1/search?store=" + Constants.DEFAULT_STORE, searchEntity, ReadableSearchProductList.class);
+        assertThat(searchResponse.getStatusCode(), is(OK));
+        ReadableSearchProductList body = searchResponse.getBody();
+        assertNotNull(body);
+        assertEquals(1L, body.getCount());
+        assertEquals(1, body.getProducts().size());
+        assertEquals("SEARCHAPIPRODUCT", body.getProducts().get(0).getSku());
+        assertEquals("SEARCHAPIPRODUCT", body.getProducts().get(0).getDescription().getName());
+
+        // no match
+        searchRequest.setQuery("nothing-matches-this");
+        final ResponseEntity<ReadableSearchProductList> empty = testRestTemplate.postForEntity(
+                "/api/v1/search?store=" + Constants.DEFAULT_STORE, new HttpEntity<>(searchRequest, getHeader()),
+                ReadableSearchProductList.class);
+        assertThat(empty.getStatusCode(), is(OK));
+        assertEquals(0L, empty.getBody().getCount());
+        assertTrue(empty.getBody().getProducts().isEmpty());
+
+        // auto-complete keeps {values: [...]}
+        searchRequest.setQuery("searchapi");
+        final ResponseEntity<ValueList> keywords = testRestTemplate.postForEntity(
+                "/api/v1/search/autocomplete?store=" + Constants.DEFAULT_STORE,
+                new HttpEntity<>(searchRequest, getHeader()), ValueList.class);
+        assertThat(keywords.getStatusCode(), is(OK));
+        assertTrue(keywords.getBody().getValues().contains("SEARCHAPIPRODUCT"));
     }
-
 
 }

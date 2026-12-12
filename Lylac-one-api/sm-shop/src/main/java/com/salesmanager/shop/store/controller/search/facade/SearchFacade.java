@@ -1,10 +1,10 @@
 package com.salesmanager.shop.store.controller.search.facade;
 
-import java.util.List;
+import com.salesmanager.shop.model.catalog.ReadableSearchProductList;
 
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.language.Language;
-import com.salesmanager.shop.model.catalog.SearchItem;
+
 import com.salesmanager.shop.model.catalog.SearchProductRequest;
 import com.salesmanager.shop.model.entity.ValueList;
 
@@ -26,11 +26,11 @@ public interface SearchFacade {
 	public void indexAllData(MerchantStore store) throws Exception;
 
 	/**
-	 * Searches the products of the store by name, then by SKU.
+	 * Searches the products of the store by name, then by SKU. Products are mapped like GET /api/v1/products.
 	 * @param searchRequest
 	 * @return
 	 */
-	List<SearchItem> search(MerchantStore store, Language language, SearchProductRequest searchRequest);
+	ReadableSearchProductList search(MerchantStore store, Language language, SearchProductRequest searchRequest);
 
 	/**
 	 * List of keywords / autocompletes for a given word being typed

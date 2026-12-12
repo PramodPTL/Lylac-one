@@ -1,6 +1,5 @@
 package com.salesmanager.shop.store.api.v1.search;
 
-import java.util.List;
 
 import javax.inject.Inject;
 
@@ -21,7 +20,7 @@ import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.SwaggerDefinition;
 import io.swagger.annotations.Tag;
-import com.salesmanager.shop.model.catalog.SearchItem;
+import com.salesmanager.shop.model.catalog.ReadableSearchProductList;
 import springfox.documentation.annotations.ApiIgnore;
 
 /**
@@ -51,7 +50,7 @@ public class SearchApi {
   })
   
   //TODO use total, count and page
-  public @ResponseBody List<SearchItem> search(
+  public @ResponseBody ReadableSearchProductList search(
       @RequestBody SearchProductRequest searchRequest,
       @ApiIgnore MerchantStore merchantStore,
       @ApiIgnore Language language) {

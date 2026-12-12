@@ -80,9 +80,15 @@ public class DroolsRulesCharacterizationTest {
 
 	// ShippingDecision.drl (used by ShippingDecisionPreProcessorImpl)
 
+	/**
+	 * Intended change (owner decision, 2026-12-13): the "Shipping decision Canada Post" rule
+	 * was deleted together with the Canada Post module. Before, a small Canadian parcel
+	 * selected "canadapost"; now no rule selects a module for it.
+	 */
 	@Test
-	public void shippingDecisionSmallCanadianParcelSelectsCanadaPost() {
-		assertEquals("canadapost", shipping("ShippingDecision.drl", parcel(10, 20, "CA", "ON")).getModuleName());
+	public void shippingDecisionSmallCanadianParcelSelectsNothing() {
+		assertNull(shipping("ShippingDecision.drl", parcel(10, 20, "CA", "ON")).getModuleName());
+		assertNull(shipping("ShippingDecision.drl", parcel(10, 20, "CA", "QC")).getModuleName());
 	}
 
 	@Test

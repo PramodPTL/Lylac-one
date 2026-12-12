@@ -9,27 +9,46 @@ Plan: `docs/development/stack-modernization-plan.md` (main checkout copy). Mode:
 | B0 baseline (outside git) | none | 11.0.33 | Logs and surefire reports in `C:\Users\itspr\lylac-baseline\backend\`. `files/` backup in `C:\Users\itspr\lylac-baseline\backend\files-backup-2026-12-13\` (SHA-256 verified). |
 | B0.5 source gap + H2 test schemas | `298f53a` | 11.0.33 | sm-core 31 run / 0 F / 0 E / 13 skipped. sm-shop 35 run / 0 F / 4 E / 8 skipped (the 4 errors already fail on the old code, see below). |
 | B0 contract snapshot (outside git) | none | 11.0.33 | `C:\Users\itspr\lylac-baseline\backend\contract\b05-jdk11\` (32 calls, fresh DB, tokens/dates/hex ids redacted). |
-| B1 removals + DB search + characterization tests | `0cc15f2` | 11.0.33 | See "Build status". |
+| B1 removals + DB search + characterization tests | `0cc15f2` (PROGRESS.md `bc95030`) | 11.0.33 | sm-core 44 / 0 / 0 / 13. sm-shop 35 / 0 / 4 / 8 (baseline errors only). |
+| B1.5 owner decisions 1–3 (search shape, MySQL profiles, Canada Post rule) | `<pending>` | 11.0.33 | sm-core 44 / 0 / 0 / 13. sm-shop 35 / 0 / 4 / 7 (baseline errors only; `SearchApiIntegrationTest` re-enabled and passing). |
 
-## B1 contents (done, awaiting commit)
+## B1 contents
 - Q5 removed: Canada Post starter, PayPal classic `merchantsdk` (+ `PayPalExpressCheckoutPayment`, and `PayPalRestPayment`, which needs the PayPal SDK and was not registered), Braintree (+ `BraintreePayment`), MySQL connector. Module entries removed from `shopizer-core-modules.xml` and `reference/integrationmodules.json`.
 - Q4: removed `shopizer-search-opensearch-spring-boot-starter`, `shopizer-commons`, `ApplicationSearchConfiguration`, `IndexProductEventListener` (indexing calls), the `search/*.json` index mappings, and the `elasticsearch.*` / `search.*` / `INDEX_PRODUCTS` properties.
-  - `SearchService`/`SearchServiceImpl` (sm-core) now use the existing store-scoped `ProductRepositoryImpl.listByStore` query: product name first, then SKU when no name matches. Always filtered by the request's `MerchantStore`.
-  - `POST /api/v1/search` keeps its old response shape: a JSON array of items with the same fields as the former `modules.commons.search.request.SearchItem` (new DTO `sm-shop-model/.../catalog/SearchItem.java`). `POST /api/v1/search/autocomplete` keeps `{"values":[...]}`.
+  - `SearchService`/`SearchServiceImpl` (sm-core) use the existing store-scoped `ProductRepositoryImpl.listByStore` query: product name first, then SKU when no name matches. Always filtered by the request's `MerchantStore`.
   - `POST /api/v1/private/system/search/index` (SearchToolsApi) is kept with the same auth checks; `indexAllData` is now a no-op (database search needs no index).
 - Removed unused `kie-spring`, the `elasticsearch.version`, `shopizer.search.version`, `shopizer-canadapost.version`, `mysql-jdbc-version` properties, and the explicit Jackson pins (Jackson is now Boot-managed 2.12.6 / databind 2.12.6.1; before it was pinned to 2.13.4 / 2.13.4.1).
 - `javax.ws.rs` had come in transitively through a removed library. Removed the unused JAX-RS import in `SystemRESTController` and the JAX-RS `@Produces` annotations in `ShopErrorController` (Spring MVC ignores them, so no behaviour change).
-- New tests:
-  - `sm-core/src/test/java/com/salesmanager/test/rules/DroolsRulesCharacterizationTest.java` (12 tests, 4 rule files).
-  - `sm-core/src/test/java/com/salesmanager/test/repositories/search/ProductSearchCrossStoreTest.java` (cross-store search by name, by SKU and in auto-complete).
+- New tests: `DroolsRulesCharacterizationTest` (12 tests, 4 rule files) and `ProductSearchCrossStoreTest` (cross-store search by name, by SKU and in auto-complete), both in sm-core.
+
+## B1.5 contents (owner decisions of 2026-12-13)
+1. **Search response shape (approved API contract change).** `POST /api/v1/search` now returns `{"products": [...], "count": n}`, the shape `Lylac-One_Frontend/src/modules/medicine/services/medicine.service.ts` reads.
+   - Each product is a `ReadableProduct` built by the same `ReadableProductPopulator` as `GET /api/v1/products`. In the snapshot, the search item is byte-identical to the `/api/v1/products` item.
+   - `count` is the total number of matches.
+   - The new DTO is `sm-shop-model/.../catalog/ReadableSearchProductList.java`. The B1 `SearchItem` DTO was deleted.
+   - Store scoping is unchanged: `ProductSearchCrossStoreTest` still passes.
+   - `/search/autocomplete` is unchanged (`{"values": [...]}`).
+   - The old array shape was `[SearchItem]` (B1) and, on the original backend, the OpenSearch array.
+   - `normalizeProduct` fields the backend does not provide, so they are left out (not invented):
+     - `image.path` and `images[].path`: `ReadableImage` has `imageUrl`, which `normalizeProduct` reads first.
+     - `productSpecifications.dimensions`.
+     - `inventory.quantity` and `inventory.available`: `ReadableProduct` has no `inventory`, so `normalizeProduct` falls back to `quantity` and `available`, which are present.
+     - `price.value`: `price` is a plain number, which `normalizeProduct` also accepts.
+   - `SearchApiIntegrationTest` (sm-shop) was `@Ignore`d because it needed Elasticsearch. It is re-enabled and asserts the new shape, an empty result and auto-complete.
+2. **Legacy MySQL profiles deleted:** `mysql`, `local`, `cloud`, `gcp` and `dependency`.
+   - Their `profiles/*` folders are gone from sm-core and sm-shop, and so are their `<beans profile=...>` blocks in `sm-core/.../spring/shopizer-core-config.xml`.
+   - The four product facades' `@Profile` lists no longer name them; the lists are now `default, aws, postgres, dev`.
+   - `postgres,dev` and the test config are unchanged. Profiles `aws` (sm-core) and `docker` (sm-shop) still exist; they were not part of this decision.
+3. **Canada Post rule deleted** from `ShippingDecision.drl`. `DroolsRulesCharacterizationTest` now expects no module for a small Canadian parcel and notes this as the intended change.
 
 ## Step in progress
-None. B1 is complete. B2 (Boot 2.7 + Java 17) has not started and waits for the owner's go-ahead.
+None. B1.5 is complete. B2 (Boot 2.7 + Java 17) follows after the checkpoint.
 
-## Build status (B1, JDK 11.0.33)
-- `mvnw clean install`: sm-core passes (44 run / 0 F / 0 E / 13 skipped = 31 baseline + 12 Drools + 1 cross-store). sm-shop has 35 run / 0 F / 4 E / 8 skipped, the same 4 errors as the baseline. Because of these, a plain `clean install` ends in BUILD FAILURE at sm-shop, exactly as on B0.5. With `-Dmaven.test.failure.ignore=true` it ends in BUILD SUCCESS. No new failures.
-- `dependency:tree` (sm-shop): no OpenSearch, `shopizer-commons`, MySQL, PayPal, Braintree, Canada Post, `kie-spring` or Elasticsearch artifacts.
-- Contract replay `contract\b1-jdk11\` against `b05-jdk11`: the only differences are `POST /api/v1/search` (400 → 200 with the old array shape) and `/search/autocomplete` (500 → 200 `{"values":["Paracetamol 500"]}`). The cart files differ only in the random cart code. Everything else is identical.
+## Build status (B1.5, JDK 11.0.33)
+- `mvnw clean install`: sm-core passes (44 run / 0 F / 0 E / 13 skipped). sm-shop has 35 run / 0 F / 4 E / 7 skipped: only the 4 baseline errors, and one test fewer is skipped because `SearchApiIntegrationTest` now runs. Because of the 4 baseline errors, a plain `clean install` ends in BUILD FAILURE at sm-shop, as on B0.5 and B1. No new failures.
+- Contract snapshot: `contract\b15-jdk11\` is the new reference for B2 onwards.
+  - Compared with `b1-jdk11`, the only difference is `14-search.json`: the array became `{count, products}`.
+  - The snapshot script now also masks 32-hex cart codes in URLs and error paths, and the older snapshots were re-normalized the same way.
 
 ## Tests failing on the old code (reference, not regressions)
 1. `CategoryManagementAPIIntegrationTest.getCategory`: 400.
@@ -44,14 +63,17 @@ None. B1 is complete. B2 (Boot 2.7 + Java 17) has not started and waits for the 
 - Cart shipping quote, auth-cart shipping and checkout: 503.
 
 ## Known breakages
-1. **Legacy MySQL profiles:** `mysql`, `local`, `cloud`, `gcp` and `dependency` (`sm-shop/src/main/resources/profiles/*/database.properties`) still name `com.mysql.cj.jdbc.Driver`, which has been removed. These profiles cannot start. The supported runtime is `postgres,dev`. Suggested fix: remove these profiles, or point them at PostgreSQL (owner decision).
-2. **`ShippingDecision.drl`:** for small Canadian parcels the rule still selects module `canadapost`, which has been removed, so for those parcels the rule selects no module. The characterization test records the rule as it is. Suggested fix: the owner edits the rule or deletes it.
+None open.
+- Resolved in B1.5: (1) the legacy MySQL profiles were deleted; (2) the Canada Post branch of `ShippingDecision.drl` was deleted.
 
-## Decisions for the owner
-1. **Search response shape (conflict).** The plan (Q4) says the search endpoints keep "the same request and response JSON". The old backend returns a JSON array of `SearchItem` for `POST /api/v1/search`. The storefront `medicine.service.ts` reads `data.products` and `data.count`, which that array never had, so storefront search shows nothing either way. B1 keeps the old array shape, which is the contract rule. Switching to `{products, count}` is a small facade change, but it is an API contract change and needs the owner's OK.
-2. **`PriceByDistance.drl`:** at 530 km or less both rules match and the 140 rule wins, so 75 is never returned. This is recorded as current behaviour; fixing it would be a behaviour change.
-3. **Jackson version:** removing the pins moves Jackson from 2.13.4 to Boot 2.5's 2.12.6. This is temporary until B2/B3 raise Boot.
-4. **Legacy MySQL profiles:** keep, convert or delete (Known breakage 1).
+## API contract changes (approved)
+| Endpoint | Before | After | Approved |
+|---|---|---|---|
+| `POST /api/v1/search` | JSON array of search items (OpenSearch, then `SearchItem` in B1) | `{"products": [ReadableProduct], "count": n}` | Owner, 2026-12-13 |
+
+## Decisions for the owner (open)
+1. **`PriceByDistance.drl`:** at 530 km or less both rules match and the 140 rule wins, so 75 is never returned. This is recorded as current behaviour; fixing it would be a behaviour change.
+2. **Jackson version:** removing the pins moves Jackson from 2.13.4 to Boot 2.5's 2.12.6. This is temporary until B2/B3 raise Boot.
 
 ## Local environment (not in git)
 - PostgreSQL 16.16 (EDB binaries, SHA-256 verified) in `C:\Users\itspr\tools\pgsql16`, data in `C:\Users\itspr\tools\pgdata16`, running on port **5433**. The existing Windows postgres service on 5432 is not touched. Database `shopizer`, schemas `salesmanager` and `lylac_storefront`.
@@ -61,4 +83,4 @@ None. B1 is complete. B2 (Boot 2.7 + Java 17) has not started and waits for the 
 
 ## Owner actions still open (whole track)
 - Run the `files/` Infinispan migration on real data (B3 job, B6).
-- Edit `AGENTS.md` and `docs/architecture/system-overview.md` at the end of the track.
+- Edit `AGENTS.md` and `docs/architecture/system-overview.md` at the end of the track. The search response change must also go into `docs/architecture/api-conventions.md` (Track B docs list).

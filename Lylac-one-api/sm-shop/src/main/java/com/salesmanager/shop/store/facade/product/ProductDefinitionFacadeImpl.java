@@ -25,7 +25,7 @@ import com.salesmanager.shop.store.controller.product.facade.ProductVariantFacad
 import com.salesmanager.shop.utils.ImageFilePath;
 
 @Service("productDefinitionFacade")
-@Profile({ "default", "cloud", "gcp", "aws", "mysql", "local", "postgres", "dev" })
+@Profile({ "default", "aws", "postgres", "dev" })
 public class ProductDefinitionFacadeImpl implements ProductDefinitionFacade {
 	
 
