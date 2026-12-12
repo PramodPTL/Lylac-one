@@ -16,7 +16,7 @@
     justify-content: space-between;
     border-bottom: 1px solid grey;
     align-items: center;
-    margin: -26px 0px 0px 0px;
+    margin: -26px 0 0;
 
     .title_text {
       margin: 0;
@@ -40,20 +40,20 @@
         opacity: 1;
       }
 
-      &:before,
-      &:after {
+      &::before,
+      &::after {
         position: absolute;
-        content: " ";
+        content: ' ';
         height: 20px;
         width: 2px;
         background-color: #333;
       }
 
-      &:before {
+      &::before {
         transform: rotate(45deg);
       }
 
-      &:after {
+      &::after {
         transform: rotate(-45deg);
       }
     }

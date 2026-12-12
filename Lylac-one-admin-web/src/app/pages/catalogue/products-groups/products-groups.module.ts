@@ -20,15 +20,15 @@ import { NgMultiSelectDropDownModule } from 'ng-multiselect-dropdown';
     GroupsListComponent,
     ProductGroupFormComponent,
 
-    ActiveButtonComponent
+    ActiveButtonComponent,
   ],
   imports: [
     ProductsGroupsRoutingModule,
     SharedModule,
     CustomModule,
-    NgMultiSelectDropDownModule.forRoot()
+    NgMultiSelectDropDownModule.forRoot(),
   ],
-  entryComponents: [ActiveButtonComponent]
+  entryComponents: [ActiveButtonComponent],
 })
 export class ProductsGroupsModule {
 }

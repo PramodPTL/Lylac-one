@@ -6,7 +6,7 @@
   border: none;
   .productsGroupList {
     .main_header {
-      padding: 6px 30px 14px 0px;
+      padding: 6px 30px 14px 0;
 
       .page_title {
         margin-top: -25px;
@@ -17,15 +17,15 @@
         border-color: #ffaa00;
         color: #ffffff;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
-        padding: 8px 20px 8px 20px !important;
+        padding: 8px 20px !important;
         text-transform: uppercase;
         font-weight: 600;
         font-size: 0.875rem;
-        margin: 20px 0px 5px 0;
+        margin: 20px 0 5px;
         &:hover {
           background-color: #ffc94d;
           border-color: #ffc94d;
-          box-shadow: 0px 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
+          box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
         }
       }
     }

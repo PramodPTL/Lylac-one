@@ -1,14 +1,14 @@
-import { Component, OnInit, ViewChild } from "@angular/core";
-import { ActivatedRoute, Router } from "@angular/router";
-import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { Component, OnInit, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 
-import { validators } from "../../../shared/validation/validators";
-import { CatalogService } from "../services/catalog.service";
-import { ShowcaseDialogComponent } from "../../../shared/components/showcase-dialog/showcase-dialog.component";
-import { NbDialogService } from "@nebular/theme";
-import { ToastrService } from "ngx-toastr";
-import { TranslateService } from "@ngx-translate/core";
-import { Description } from "../../../shared/models/description";
+import { validators } from '../../../shared/validation/validators';
+import { CatalogService } from '../services/catalog.service';
+import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
+import { NbDialogService } from '@nebular/theme';
+import { ToastrService } from 'ngx-toastr';
+import { TranslateService } from '@ngx-translate/core';
+import { Description } from '../../../shared/models/description';
 
 interface CatalogueCategory {
   [key: string]: unknown;
@@ -31,12 +31,12 @@ interface CatalogueFormValue {
 }
 
 @Component({
-  selector: "ngx-catalogue-form",
-  templateUrl: "./catalogue-form.component.html",
-  styleUrls: ["./catalogue-form.component.scss"],
+  selector: 'ngx-catalogue-form',
+  templateUrl: './catalogue-form.component.html',
+  styleUrls: ['./catalogue-form.component.scss'],
 })
 export class CatalogueFormComponent implements OnInit {
-  @ViewChild("tree", { static: false }) tree: unknown;
+  @ViewChild('tree', { static: false }) tree: unknown;
   form: FormGroup | undefined;
   loader: boolean = false;
   isCodeUnique: boolean = true;
@@ -75,7 +75,7 @@ export class CatalogueFormComponent implements OnInit {
 
   ngOnInit(): void {
     const catalogId: string | null =
-      this.activatedRoute.snapshot.paramMap.get("catalogId");
+      this.activatedRoute.snapshot.paramMap.get('catalogId');
     this.createForm();
     if (catalogId) {
       this.catalogService
@@ -94,7 +94,7 @@ export class CatalogueFormComponent implements OnInit {
     let productsArray: CatalogueCategory[] = [];
     let categoryArray: CatalogueCategory[] = [];
     if (this.nodes.length > 0) {
-      this.nodes.forEach(function (entry: CatalogueCategory): void {
+      this.nodes.forEach(function(entry: CatalogueCategory): void {
         console.log(JSON.stringify(entry));
         //if(entry.category != null) {
         //  categoryArray.push(entry.category)
@@ -107,13 +107,13 @@ export class CatalogueFormComponent implements OnInit {
   }
 
   get code(): any {
-    return this.form?.get("code")!;
+    return this.form?.get('code')!;
   }
 
   private createForm(): void {
     this.form = this.fb.group({
       code: [
-        "",
+        '',
         [Validators.required, Validators.pattern(validators.alphanumeric)],
       ],
       visible: [false],
@@ -142,7 +142,7 @@ export class CatalogueFormComponent implements OnInit {
         .updateCatalog(this.catalog.id, this.form?.value as CatalogueFormValue)
         .subscribe((res: unknown): void => {
           this.toastr.success(
-            this.translate.instant("CATALOG.CATALOG_UPDATED"),
+            this.translate.instant('CATALOG.CATALOG_UPDATED'),
           );
         });
     } else {
@@ -150,7 +150,7 @@ export class CatalogueFormComponent implements OnInit {
         .createCatalog(this.form?.value as CatalogueFormValue)
         .subscribe((res: unknown): void => {
           this.toastr.success(
-            this.translate.instant("CATALOG.CATALOG_CREATED"),
+            this.translate.instant('CATALOG.CATALOG_CREATED'),
           );
         });
     }
@@ -165,16 +165,16 @@ export class CatalogueFormComponent implements OnInit {
             .deleteCatalog(this.catalog?.id)
             .subscribe((data: unknown): void => {
               this.toastr.success(
-                this.translate.instant("CATALOG.CATALOG_REMOVED"),
+                this.translate.instant('CATALOG.CATALOG_REMOVED'),
               );
               this.router.navigate([
-                "pages/catalogue/catalogues/catalogues-list",
+                'pages/catalogue/catalogues/catalogues-list',
               ]);
             });
         }
       });
   }
   goToback(): void {
-    this.router.navigate(["pages/catalogue/catalogues/catalogues-list"]);
+    this.router.navigate(['pages/catalogue/catalogues/catalogues-list']);
   }
 }

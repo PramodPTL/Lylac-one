@@ -12,7 +12,7 @@ import { ToastrService } from 'ngx-toastr';
 @Component({
   selector: 'ngx-rules-list',
   templateUrl: './rules-list.component.html',
-  styleUrls: ['./rules-list.component.scss']
+  styleUrls: ['./rules-list.component.scss'],
 })
 export class RulesListComponent implements OnInit {
 
@@ -85,30 +85,30 @@ export class RulesListComponent implements OnInit {
         custom: [
           {
             name: 'edit',
-            title: '<i class="nb-edit"></i>'
+            title: '<i class="nb-edit"></i>',
           },
           {
             name: 'delete',
-            title: '<i class="nb-trash"></i>'
-          }
-        ]
+            title: '<i class="nb-trash"></i>',
+          },
+        ],
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'string',
-          filter: false
+          filter: false,
         },
         code: {
           title: this.translate.instant('PACKAGING.CODE'),
           type: 'string',
-          filter: false
+          filter: false,
         },
         name: {
           title: this.translate.instant('RULES.NAME'),
           type: 'string',
-          filter: false
-        }
+          filter: false,
+        },
 
       },
     };
@@ -148,15 +148,15 @@ export class RulesListComponent implements OnInit {
 
   }
   delete(e) {
-    console.log(e)
+    console.log(e);
     this.loadingList = true;
     this.sharedService.deleteRules(e.data.id)
       .subscribe(res => {
         this.loadingList = false;
-        this.toastr.success("Packages has been deleted successfully");
-        this.getShippingRulesList()
+        this.toastr.success('Packages has been deleted successfully');
+        this.getShippingRulesList();
       }, error => {
-        this.toastr.success("Packages has been deleted fail");
+        this.toastr.success('Packages has been deleted fail');
         this.loadingList = false;
 
       });

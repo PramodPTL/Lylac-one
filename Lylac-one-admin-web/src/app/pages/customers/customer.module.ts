@@ -5,14 +5,14 @@ import { NbDialogModule } from '@nebular/theme';
 import { CustomModule } from '../custom-component/custom.module';
 @NgModule({
   declarations: [
-    ...routedComponents
+    ...routedComponents,
   ],
   imports: [
     CustomersRoutingModule,
     SharedModule,
     NbDialogModule.forChild(),
-    CustomModule
+    CustomModule,
   ],
-  exports: []
+  exports: [],
 })
 export class CustomersModule { }

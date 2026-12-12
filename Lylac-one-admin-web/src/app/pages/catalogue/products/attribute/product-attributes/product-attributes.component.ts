@@ -25,11 +25,11 @@ export interface TreeNode {
 @Component({
   selector: 'ngx-product-attributes',
   templateUrl: './product-attributes.component.html',
-  styleUrls: ['./product-attributes.component.scss']
+  styleUrls: ['./product-attributes.component.scss'],
 })
 export class ProductAttributesComponent implements OnInit {
 
-  id : any;
+  id: any;
   loaded = false;
   loading = false;
   loadingList = false;
@@ -60,7 +60,7 @@ export class ProductAttributesComponent implements OnInit {
     private storageService: StorageService,
     private dialogService: NbDialogService,
     private router: Router,
-    private _sanitizer: DomSanitizer
+    private _sanitizer: DomSanitizer,
   ) {
     this.optionService.getListOfOptions({ count: 1000 })
       .subscribe(res => {
@@ -70,7 +70,7 @@ export class ProductAttributesComponent implements OnInit {
   loadParams() {
     return {
       store: this.storageService.getMerchant(),
-      lang: "_all",
+      lang: '_all',
       count: this.perPage,
       page: 0,
     };
@@ -133,18 +133,18 @@ export class ProductAttributesComponent implements OnInit {
         sort: true,
         custom: [
           { name: 'edit', title: '<i class="nb-edit"></i>' },
-          { name: 'remove', title: '<i class="nb-trash"></i>' }
+          { name: 'remove', title: '<i class="nb-trash"></i>' },
         ],
       },
       pager: {
-        display: false
+        display: false,
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
           editable: false,
-          filter: false
+          filter: false,
         },
         option: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.OPTION_NAME'),
@@ -153,7 +153,7 @@ export class ProductAttributesComponent implements OnInit {
           filter: false,
           valuePrepareFunction: (name) => {
             return name.code;
-          }
+          },
         },
         optionValue: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.PRODUCT_OPTION'),
@@ -162,7 +162,7 @@ export class ProductAttributesComponent implements OnInit {
           filter: false,
           valuePrepareFunction: (name) => {
             return name.code;
-          }
+          },
         },
         /**
         attributeDisplayOnly: {
@@ -176,7 +176,7 @@ export class ProductAttributesComponent implements OnInit {
              type: 'checkbox'
            }
          },
-        **/
+         **/
        /**
         attributeDisplayOnly: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.DISPLAY_ONLY'),
@@ -189,15 +189,15 @@ export class ProductAttributesComponent implements OnInit {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.PRICE'),
           type: 'string',
           editable: false,
-          filter: false
+          filter: false,
         },
         sortOrder: {
           title: this.translate.instant('COMMON.ORDER'),
           type: 'string',
           editable: false,
-          filter: false
-        }
-      }
+          filter: false,
+        },
+      },
     };
   }
 
@@ -235,10 +235,10 @@ export class ProductAttributesComponent implements OnInit {
         this.dialogService.open(AttributeFormComponent, {
           context: {
             productId: this.id,
-            attributeId: event.data.id
-          }
+            attributeId: event.data.id,
+          },
         }).onClose.subscribe(res => {
-          this.getList()
+          this.getList();
         });
         break;
       case 'remove':
@@ -250,10 +250,10 @@ export class ProductAttributesComponent implements OnInit {
   onClickAdd() {
     this.dialogService.open(AttributeFormComponent, {
       context: {
-        productId: this.id
-      }
+        productId: this.id,
+      },
     }).onClose.subscribe(res => {
-      this.getList()
+      this.getList();
     });
   }
   removeAttribute(id) {
@@ -275,5 +275,5 @@ export class ProductAttributesComponent implements OnInit {
   }
 
 
-  
+
 }

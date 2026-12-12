@@ -27,7 +27,7 @@
                 &:hover {
                     background-color: #fd7373;
                     border-color: #fd7373;
-                    box-shadow: 0px 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
+                    box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
                 }
     
             }
@@ -42,14 +42,14 @@
                 font-size: 0.875rem;
                 height: 40px;
                 &:disabled {
-                    background-color: #598bff96;  
+                    background-color: #598bff96;
                 }
 
 
                 &:hover {
                     background-color: #598bff;
                     border-color: #598bff;
-                    box-shadow: 0px 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
+                    box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
                     
                 }
             }
@@ -67,7 +67,7 @@
                 &:hover {
                     background-color: #ffc94d;
                     border-color: #ffc94d;
-                    box-shadow: 0px 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
+                    box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
                 }
             }
         }

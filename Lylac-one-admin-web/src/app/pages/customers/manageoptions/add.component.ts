@@ -5,16 +5,16 @@ import { Router } from '@angular/router';
 @Component({
   selector: 'ngx-manage-add',
   templateUrl: './add.component.html',
-  styleUrls: ['./add.component.scss']
+  styleUrls: ['./add.component.scss'],
 })
 export class ManageAddComponent implements OnInit {
   loadingList: boolean = false;
-  displayText: Array<any> = [{ 'name': 'text' }, { 'name': 'select' }, { 'name': 'radio' }, { 'name': 'Checkbox' }]
+  displayText: Array<any> = [{ 'name': 'text' }, { 'name': 'select' }, { 'name': 'radio' }, { 'name': 'Checkbox' }];
   public scrollbarOptions = { axis: 'y', theme: 'minimal-dark' };
   constructor(
     private crudService: CrudService,
     private toastr: ToastrService,
-    public router: Router
+    public router: Router,
   ) {
 
   }

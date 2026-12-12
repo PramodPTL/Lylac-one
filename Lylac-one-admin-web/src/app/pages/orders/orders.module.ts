@@ -17,19 +17,19 @@ import { CustomModule } from '../custom-component/custom.module';
     OrderDetailsComponent,
     OrderInvoiceComponent,
     OrderHistoryComponent,
-    OrderTransactionComponent
+    OrderTransactionComponent,
   ],
   entryComponents: [
     OrderInvoiceComponent,
     OrderHistoryComponent,
-    OrderTransactionComponent
+    OrderTransactionComponent,
   ],
   imports: [
     OrdersRoutingModule,
 
     SharedModule,
     NbDialogModule.forChild(),
-    CustomModule
-  ]
+    CustomModule,
+  ],
 })
 export class OrdersModule { }

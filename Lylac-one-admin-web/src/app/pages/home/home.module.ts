@@ -16,7 +16,7 @@ import { OrdersChartComponent } from '../shared/wigets/e-commerce/charts-panel/c
 import { ProfitChartComponent } from '../shared/wigets/e-commerce/charts-panel/charts/profit-chart.component';
 import { ChartPanelHeaderComponent } from '../shared/wigets/e-commerce/charts-panel/chart-panel-header/chart-panel-header.component';
 import { ChartPanelSummaryComponent } from '../shared/wigets/e-commerce/charts-panel/chart-panel-summary/chart-panel-summary.component';
-**/
+ **/
 /** price chart */
 
 /**
@@ -25,7 +25,7 @@ import { StatsCardFrontComponent } from '../shared/wigets/e-commerce/profit-card
 import { StatsCardBackComponent } from '../shared/wigets/e-commerce/profit-card/back-side/stats-card-back.component';
 import { StatsBarAnimationChartComponent } from '../shared/wigets/e-commerce/profit-card/front-side/stats-bar-animation-chart.component';
 import { StatsAreaChartComponent } from '../shared/wigets/e-commerce/profit-card/back-side/stats-area-chart.component';
-**/
+ **/
 
 
 /** traffic list */
@@ -37,7 +37,7 @@ import { TrafficFrontCardComponent } from '../shared/wigets/e-commerce/traffic-r
 import { TrafficCardsHeaderComponent } from '../shared/wigets/e-commerce/traffic-reveal-card/traffic-cards-header/traffic-cards-header.component';
 import { TrafficBackCardComponent } from '../shared/wigets/e-commerce/traffic-reveal-card/back-side/traffic-back-card.component';
 import { TrafficBarChartComponent } from '../shared/wigets/e-commerce/traffic-reveal-card/back-side/traffic-bar-chart.component';
-**/
+ **/
 
 import {
   NbButtonModule,
@@ -52,12 +52,12 @@ import {
 
 @NgModule({
   declarations: [
-    HomeComponent
+    HomeComponent,
     /**
     ProfitCardComponent,
     ECommerceLegendChartComponent,
     OrdersChartComponent,
-    ProfitChartComponent,    
+    ProfitChartComponent,
     StatsCardFrontComponent,
     StatsCardBackComponent,
     StatsBarAnimationChartComponent,
@@ -71,7 +71,7 @@ import {
     ECommerceChartsPanelComponent,
     ChartPanelHeaderComponent,
     ChartPanelSummaryComponent
-    **/
+     **/
 
   ],
   imports: [
@@ -86,7 +86,7 @@ import {
     NbUserModule,
     NbIconModule,
     NbSelectModule,
-    NbListModule
-  ]
+    NbListModule,
+  ],
 })
 export class HomeModule { }

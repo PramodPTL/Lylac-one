@@ -5,7 +5,7 @@ import { roles } from '../models/access-roles';
 import { CrudService } from './crud.service';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 
 export class UserService {
@@ -23,7 +23,7 @@ export class UserService {
   };
 
   constructor(
-    private crudService: CrudService
+    private crudService: CrudService,
   ) {
   }
 
@@ -43,12 +43,12 @@ export class UserService {
     return this.crudService.get(`/v1/store/${storeCode}`);
   }
 
-  updateUserEnabled(user : any): Observable<any> {
+  updateUserEnabled(user: any): Observable<any> {
     return this.crudService.patch(`/v1/private/user/${user.id}/enabled`, user);
   }
 
   // check roles for access to order page
-  checkForAccess(array : any[]): void {
+  checkForAccess(array: any[]): void {
     roles.forEach(role => {
       array.forEach(elem => {
         if (elem.name === role.name) {
@@ -84,27 +84,27 @@ export class UserService {
     });
   }
 
-  getUsersList(store : string, params : any): Observable<any> {
+  getUsersList(store: string, params: any): Observable<any> {
     return this.crudService.get(`/v1/private/users`, params);
   }
 
   createUser(user: any, store: any): Observable<any> {
     const params = {
-      'store': store
+      'store': store,
     };
     return this.crudService.post(`/v1/private/user/`, user, { params });
   }
 
   updateUser(id: any, user: any, store: any): Observable<any> {
     const params = {
-      'store': store
+      'store': store,
     };
     return this.crudService.put(`/v1/private/user/${id}`, user, { params });
   }
 
   deleteUser(id: any, store: any): Observable<any> {
     const params = {
-      'store': store
+      'store': store,
     };
     return this.crudService.delete(`/v1/private/user/${id}`, { params });
   }

@@ -1,7 +1,7 @@
 import { NgModule } from '@angular/core';
 import { ContentRoutingModule, routedComponents } from './content-routing.module';
 import { SharedModule } from '../shared/shared.module';
-import { QueryBuilderModule } from "angular2-query-builder";
+import { QueryBuilderModule } from 'angular2-query-builder';
 import { NbDialogModule } from '@nebular/theme';
 import { NgxDropzoneModule } from 'ngx-dropzone';
 import { LightboxModule } from 'ngx-lightbox';
@@ -10,7 +10,7 @@ import { QuillModule } from 'ngx-quill';
 import { CustomModule } from '../custom-component/custom.module';
 @NgModule({
   declarations: [
-    ...routedComponents
+    ...routedComponents,
   ],
   imports: [
     ContentRoutingModule,
@@ -21,7 +21,7 @@ import { CustomModule } from '../custom-component/custom.module';
     QuillModule,
     NgxDropzoneModule,
     LightboxModule,
-    CustomModule
-  ]
+    CustomModule,
+  ],
 })
 export class ContentModule { }

@@ -16,12 +16,12 @@ import { buildQuillModules } from '../../../../shared/editor/quill-config';
 @Component({
   selector: 'ngx-price-form',
   templateUrl: './price-form.component.html',
-  styleUrls: ['./price-form.component.scss']
+  styleUrls: ['./price-form.component.scss'],
 })
 export class PriceFormComponent implements OnInit {
   price;
   priceId;
-  id : any;
+  id: any;
   form: FormGroup;
   loader = false;
   languages = [];
@@ -30,7 +30,7 @@ export class PriceFormComponent implements OnInit {
   inventory;
   params = {
     productId: '',
-    inventoryId: ''
+    inventoryId: '',
   };
 
   constructor(
@@ -42,7 +42,7 @@ export class PriceFormComponent implements OnInit {
     private translate: TranslateService,
     private productService: ProductService,
     private configService: ConfigService,
-    private inventoryService: InventoryService
+    private inventoryService: InventoryService,
   ) {
   }
 
@@ -76,7 +76,7 @@ export class PriceFormComponent implements OnInit {
     if (value !== '') {
       this.form.controls.productAttributePrice.setValue(
         formatMoney(value.replace(/,/g, '')),
-        { emitEvent: false }
+        { emitEvent: false },
       );
     }
   }
@@ -105,7 +105,7 @@ export class PriceFormComponent implements OnInit {
           title: [''],
           keyWords: [''],
           metaDescription: [''],
-        })
+        }),
       );
     });
   }
@@ -151,7 +151,7 @@ export class PriceFormComponent implements OnInit {
 
   changeName(event, index) {
     (<FormArray>this.form.get('descriptions')).at(index).patchValue({
-      friendlyUrl: slugify(event)
+      friendlyUrl: slugify(event),
     });
   }
 
@@ -161,7 +161,7 @@ export class PriceFormComponent implements OnInit {
     // save important values for filling empty field in result object
     const tmpObj = {
       name: '',
-      friendlyUrl: ''
+      friendlyUrl: '',
     };
     priceObject.descriptions.forEach((el) => {
       if (tmpObj.name === '' && el.name !== '') {

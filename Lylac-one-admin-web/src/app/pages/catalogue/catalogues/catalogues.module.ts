@@ -14,15 +14,15 @@ import { CustomModule } from '../../custom-component/custom.module';
     CataloguesComponent,
     CataloguesListComponent,
     CatalogueFormComponent,
-    ProductToCatalogueComponent
+    ProductToCatalogueComponent,
   ],
   imports: [
     CataloguesRoutingModule,
 
     SharedModule,
     NbDialogModule.forChild(),
-    CustomModule
-  ]
+    CustomModule,
+  ],
 })
 export class CataloguesModule {
 }

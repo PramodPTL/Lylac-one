@@ -1,25 +1,25 @@
-import { Component, OnInit } from "@angular/core";
-import { Router } from "@angular/router";
-import { DomSanitizer } from "@angular/platform-browser";
+import { Component, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { DomSanitizer } from '@angular/platform-browser';
 
-import { BrandService } from "../services/brand.service";
-import { LocalDataSource } from "ng2-smart-table";
-import { TranslateService } from "@ngx-translate/core";
-import { NbDialogService } from "@nebular/theme";
-import { ShowcaseDialogComponent } from "../../../shared/components/showcase-dialog/showcase-dialog.component";
-import { StorageService } from "../../../shared/services/storage.service";
-import { ToastrService } from "ngx-toastr";
+import { BrandService } from '../services/brand.service';
+import { LocalDataSource } from 'ng2-smart-table';
+import { TranslateService } from '@ngx-translate/core';
+import { NbDialogService } from '@nebular/theme';
+import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
+import { StorageService } from '../../../shared/services/storage.service';
+import { ToastrService } from 'ngx-toastr';
 
 @Component({
-  selector: "ngx-brands-list",
-  templateUrl: "./brands-list.component.html",
-  styleUrls: ["./brands-list.component.scss"],
+  selector: 'ngx-brands-list',
+  templateUrl: './brands-list.component.html',
+  styleUrls: ['./brands-list.component.scss'],
 })
 export class BrandsListComponent implements OnInit {
   source: LocalDataSource = new LocalDataSource();
   loadingList = false;
   settings = {};
-  searchValue: string = "";
+  searchValue: string = '';
   // paginator
   perPage = 25;
   currentPage = 1;
@@ -62,27 +62,27 @@ export class BrandsListComponent implements OnInit {
     this.setSettings();
   }
   onSelectStore(e: string | null) {
-    this.params["store"] = e;
+    this.params['store'] = e;
     this.getList();
   }
   setSettings() {
     this.settings = {
       actions: {
-        columnTitle: "",
+        columnTitle: '',
         add: false,
         edit: false,
         delete: false,
-        position: "right",
+        position: 'right',
         sort: true,
         custom: [
           {
-            name: "details",
+            name: 'details',
             title: this._sanitizer.bypassSecurityTrustHtml(
               '<i class="nb-edit"></i>',
             ),
           },
           {
-            name: "remove",
+            name: 'remove',
             title: this._sanitizer.bypassSecurityTrustHtml(
               '<i class="nb-trash"></i>',
             ),
@@ -93,12 +93,12 @@ export class BrandsListComponent implements OnInit {
       columns: {
         id: {
           filter: false,
-          title: this.translate.instant("COMMON.ID"),
-          type: "number",
+          title: this.translate.instant('COMMON.ID'),
+          type: 'number',
         },
         description: {
-          title: this.translate.instant("BRAND.BRAND_NAME"),
-          type: "string",
+          title: this.translate.instant('BRAND.BRAND_NAME'),
+          type: 'string',
           valuePrepareFunction: (description: { name: any }) => {
             if (description) {
               return description.name;
@@ -106,8 +106,8 @@ export class BrandsListComponent implements OnInit {
           },
         },
         code: {
-          title: this.translate.instant("COMMON.CODE"),
-          type: "string",
+          title: this.translate.instant('COMMON.CODE'),
+          type: 'string',
         },
       },
     };
@@ -115,17 +115,17 @@ export class BrandsListComponent implements OnInit {
 
   route(event: { action: any; data: { id: any } }) {
     switch (event.action) {
-      case "details":
-        this.router.navigate(["pages/catalogue/brands/brand/", event.data.id]);
+      case 'details':
+        this.router.navigate(['pages/catalogue/brands/brand/', event.data.id]);
         break;
-      case "remove":
+      case 'remove':
         this.dialogService
           .open(ShowcaseDialogComponent, {})
           .onClose.subscribe((res) => {
             if (res) {
               this.brandService.deleteBrand(event.data.id).subscribe((data) => {
                 this.toastr.success(
-                  this.translate.instant("BRAND.BRAND_REMOVED"),
+                  this.translate.instant('BRAND.BRAND_REMOVED'),
                 );
                 this.getList();
               });
@@ -137,23 +137,23 @@ export class BrandsListComponent implements OnInit {
   // paginator
   changePage(event: { action: any; data: number }) {
     switch (event.action) {
-      case "onPage": {
+      case 'onPage': {
         this.currentPage = event.data;
         break;
       }
-      case "onPrev": {
+      case 'onPrev': {
         this.currentPage--;
         break;
       }
-      case "onNext": {
+      case 'onNext': {
         this.currentPage++;
         break;
       }
-      case "onFirst": {
+      case 'onFirst': {
         this.currentPage = 1;
         break;
       }
-      case "onLast": {
+      case 'onLast': {
         this.currentPage = event.data;
         break;
       }

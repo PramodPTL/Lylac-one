@@ -14,65 +14,65 @@ const routes: Routes = [{
   children: [
     {
       path: 'home',
-      loadChildren: () => import('./home/home.module').then((m) => m.HomeModule)
+      loadChildren: () => import('./home/home.module').then((m) => m.HomeModule),
     },
     {
       path: 'orders',
       // canActivate: [OrdersGuard],
-      loadChildren: () => import('./orders/orders.module').then((m) => m.OrdersModule)
+      loadChildren: () => import('./orders/orders.module').then((m) => m.OrdersModule),
     },
     {
       path: 'user-management',
-      loadChildren: () => import('./user-management/user-management.module').then((m) => m.UserManagementModule)
+      loadChildren: () => import('./user-management/user-management.module').then((m) => m.UserManagementModule),
     },
     {
       path: 'store-management',
-      loadChildren: () => import('./store-management/store-management.module').then((m) => m.StoreManagementModule)
+      loadChildren: () => import('./store-management/store-management.module').then((m) => m.StoreManagementModule),
     },
     {
       path: 'catalogue',
       canActivate: [SuperadminStoreRetailCatalogueGuard],
-      loadChildren: () => import('./catalogue/catalogue.module').then((m) => m.CatalogueModule)
+      loadChildren: () => import('./catalogue/catalogue.module').then((m) => m.CatalogueModule),
     },
     {
       path: 'content',
-      loadChildren: () => import('./content/content.module').then((m) => m.ContentModule)
+      loadChildren: () => import('./content/content.module').then((m) => m.ContentModule),
     },
     {
       path: 'shipping',
-      loadChildren: () => import('./shipping/shipping.module').then((m) => m.ShippingModule)
+      loadChildren: () => import('./shipping/shipping.module').then((m) => m.ShippingModule),
     },
     {
       path: 'payment',
-      loadChildren: () => import('./payment/payment.module').then((m) => m.PaymentModule)
+      loadChildren: () => import('./payment/payment.module').then((m) => m.PaymentModule),
     },
     {
       path: 'tax-management',
-      loadChildren: () => import('./tax-management/tax-management.module').then((m) => m.TaxManagementModule)
+      loadChildren: () => import('./tax-management/tax-management.module').then((m) => m.TaxManagementModule),
     },
     {
       path: 'customer',
-      loadChildren: () => import('./customers/customer.module').then((m) => m.CustomersModule)
+      loadChildren: () => import('./customers/customer.module').then((m) => m.CustomersModule),
     },
     {
       path: 'error-500',
-      component: FiveHundredComponent
+      component: FiveHundredComponent,
     },
     {
       path: '',
       redirectTo: 'home',
-      pathMatch: 'full'
+      pathMatch: 'full',
     },
     {
       path: '**',
-      component: NotFoundComponent
-    }
-  ]
+      component: NotFoundComponent,
+    },
+  ],
 }];
 
 @NgModule({
   imports: [RouterModule.forChild(routes)],
-  exports: [RouterModule]
+  exports: [RouterModule],
 })
 export class PagesRoutingModule {
 }

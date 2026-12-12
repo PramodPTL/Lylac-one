@@ -4,8 +4,8 @@ import { Validator, AbstractControl, NG_VALIDATORS } from '@angular/forms';
 @Directive({
     selector: '[validateEqual][formControlName],[validateEqual][formControl],[validateEqual][ngModel]',
     providers: [
-        { provide: NG_VALIDATORS, useExisting: forwardRef(() => EqualValidator), multi: true }
-    ]
+        { provide: NG_VALIDATORS, useExisting: forwardRef(() => EqualValidator), multi: true },
+    ],
 })
 export class EqualValidator implements Validator {
     constructor(@Attribute('validateEqual') public validateEqual: string,
@@ -28,8 +28,8 @@ export class EqualValidator implements Validator {
         // value not equal
         if (e && v !== e.value && !this.isReverse) {
             return {
-                validateEqual: false
-            }
+                validateEqual: false,
+            };
         }
 
         // value equal and reverse
@@ -41,8 +41,8 @@ export class EqualValidator implements Validator {
         // value not equal and reverse
         if (e && v !== e.value && this.isReverse) {
             e.setErrors({
-                validateEqual: false
-            })
+                validateEqual: false,
+            });
         }
 
         return null;

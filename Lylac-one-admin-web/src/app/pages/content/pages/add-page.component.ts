@@ -54,7 +54,7 @@ export class AddPageComponent implements OnInit {
     private dialogService: NbDialogService,
     private activatedRoute: ActivatedRoute,
     private fb: FormBuilder,
-    private translate: TranslateService
+    private translate: TranslateService,
   ) {
 
   }
@@ -117,8 +117,8 @@ export class AddPageComponent implements OnInit {
           title: [''],
           metaDescription: [''],
           name: ['', [Validators.required]],
-          friendlyUrl: ['', [Validators.required]]
-        })
+          friendlyUrl: ['', [Validators.required]],
+        }),
       );
     });
   }
@@ -158,7 +158,7 @@ export class AddPageComponent implements OnInit {
 
   public findInvalidControls() {
     const invalid = [];
-    console.log(this.form.controls)
+    console.log(this.form.controls);
     const controls = this.form.controls;
     for (const name in controls) {
       // console.log(name)
@@ -167,7 +167,7 @@ export class AddPageComponent implements OnInit {
         invalid.push(name);
       }
     }
-    console.log(invalid)
+    console.log(invalid);
     if (invalid.length > 0) {
       this.toastr.error(this.translate.instant('COMMON.FILL_REQUIRED_FIELDS'));
     }
@@ -194,7 +194,7 @@ export class AddPageComponent implements OnInit {
   }
 
   focusOutFunction(event) {
-    console.log(event)
+    console.log(event);
     const code = event.target.value.trim();
     this.crudService.get('/v1/private/content/page/' + code + '/exists')
       .subscribe(res => {
@@ -203,7 +203,7 @@ export class AddPageComponent implements OnInit {
   }
   urlTitle(event, index) {
     (<FormArray>this.form.get('descriptions')).at(index).patchValue({
-      friendlyUrl: slugify(event)
+      friendlyUrl: slugify(event),
     });
   }
 
@@ -222,7 +222,7 @@ export class AddPageComponent implements OnInit {
     delete object.selectedLanguage;
 
 
-    console.log(object)
+    console.log(object);
 
 
 

@@ -17,7 +17,7 @@ td {
 }
 
 
-@import "../../../../../@theme/styles/themes";
+@import '../../../../../@theme/styles/themes';
 
 @include nb-install-component() {
     nb-card {
@@ -28,11 +28,11 @@ td {
 .page-card {
     background: transparent;
     border: none;
-    border-top: 0px !important;
+    border-top: 0 !important;
 
     .product_attribute {
         .main_header {
-            padding: 0px 30px 10px 0px;
+            padding: 0 30px 10px 0;
 
             .page_title {
                 margin-top: -25px;
@@ -50,7 +50,7 @@ td {
         .filter_section {
             background: #fff;
             padding: 10px 15px;
-            margin: -10px 0 10px 0;
+            margin: -10px 0 10px;
 
             .filter_right_section {
                 width: 100% !important;
@@ -90,8 +90,8 @@ td {
                 }
 
                 a.ng2-smart-action:not(:last-child) {
-                    padding-right: 0px !important;
-                    margin-right: 0px !important;
+                    padding-right: 0 !important;
+                    margin-right: 0 !important;
                 }
             }
         }
@@ -121,7 +121,7 @@ td {
         text-align: right;
 
         .createBtn {
-            padding: 8px 10px 9.5px 10px;
+            padding: 8px 10px 9.5px;
             background-color: #f7f9fc !important;
             color: #000 !important;
             border: 1px solid #edf1f7 !important;
@@ -142,7 +142,7 @@ td {
         }
 
         .store_select {
-            width: 29% !important
+            width: 29% !important;
         }
     }
 }

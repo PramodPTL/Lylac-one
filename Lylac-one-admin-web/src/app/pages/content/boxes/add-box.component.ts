@@ -28,20 +28,20 @@ export class AddBoxComponent implements OnInit {
 
   uniqueCode: string;//identifier fromroute
   isCodeExists = false;
-  action: any = 'save'
+  action: any = 'save';
 
   //default selected lang
   defaultLanguage = localStorage.getItem('lang');
   //changed from seo section
   currentLanguage = localStorage.getItem('lang');
   uploadData = new FormData();
-  description: Array<any> = []
+  description: Array<any> = [];
   page = {
     visible: false,
     mainmenu: false,
     code: '',
     order: '',
-  }
+  };
   config = buildQuillModules((insert) => this.customButton(insert));
   params = this.param();
   public scrollbarOptions = { axis: 'y', theme: 'minimal-dark' };
@@ -53,13 +53,13 @@ export class AddBoxComponent implements OnInit {
     private configService: ConfigService,
     private dialogService: NbDialogService,
     private activatedRoute: ActivatedRoute,
-    private translate: TranslateService
+    private translate: TranslateService,
   ) { }
 
   param() {
     return {
       store: localStorage.getItem('merchant'),
-      lang: "_all"
+      lang: '_all',
     };
   }
   ngOnInit() {
@@ -112,8 +112,8 @@ export class AddBoxComponent implements OnInit {
           description: [''],
           name: [''],
           title: [''],
-          id: 0
-        })
+          id: 0,
+        }),
       );
     });
   }
@@ -141,7 +141,7 @@ export class AddBoxComponent implements OnInit {
               language: description.language,
               description: description.description,
               name: description.name,
-              title: description.title
+              title: description.title,
             });
           }
         });
@@ -178,7 +178,7 @@ export class AddBoxComponent implements OnInit {
      */
     const tmpObj = {
       name: '',
-      friendlyUrl: ''
+      friendlyUrl: '',
     };
     object.descriptions.forEach((el) => {
       if (el.name === '') {
@@ -219,7 +219,7 @@ export class AddBoxComponent implements OnInit {
       this.toastr.error(this.translate.instant('COMMON.FILL_REQUIRED_FIELDS'));
       return;
     }
-    **/
+     **/
     //for debugging
     //console.log(JSON.stringify(categoryObject));
     //return;

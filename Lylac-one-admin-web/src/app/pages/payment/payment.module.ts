@@ -12,7 +12,7 @@ import { ConfigureComponent } from './configure-form/configure.component';
   declarations: [
     PaymentComponent,
     PaymentMethodsComponent,
-    ConfigureComponent
+    ConfigureComponent,
   ],
   entryComponents: [
 
@@ -22,7 +22,7 @@ import { ConfigureComponent } from './configure-form/configure.component';
     SharedModule,
     CustomModule,
     NbDialogModule.forChild(),
-    QuillModule
-  ]
+    QuillModule,
+  ],
 })
 export class PaymentModule { }

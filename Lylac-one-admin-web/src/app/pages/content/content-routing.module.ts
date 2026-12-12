@@ -51,7 +51,7 @@ const routes: Routes = [{
     {
       path: 'promotion',
       component: PromotionComponent,
-    }
+    },
   ],
 }];
 
@@ -69,5 +69,5 @@ export const routedComponents = [
   AddBoxComponent,
   ImagesComponent,
   PromotionComponent,
-  FilesComponent
+  FilesComponent,
 ];

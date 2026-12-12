@@ -3,42 +3,42 @@
  * Copyright Akveo. All Rights Reserved.
  * Licensed under the MIT License. See License.txt in the project root for license information.
  */
-import { APP_BASE_HREF } from "@angular/common";
-import { BrowserModule } from "@angular/platform-browser";
-import { BrowserAnimationsModule } from "@angular/platform-browser/animations";
-import { NgModule } from "@angular/core";
+import { APP_BASE_HREF } from '@angular/common';
+import { BrowserModule } from '@angular/platform-browser';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
+import { NgModule } from '@angular/core';
 import {
   HTTP_INTERCEPTORS,
   HttpClient,
   HttpClientModule,
-} from "@angular/common/http";
-import { ErrorHandler } from "@angular/core";
+} from '@angular/common/http';
+import { ErrorHandler } from '@angular/core';
 
-import { CoreModule } from "./@core/core.module";
-import { AppComponent } from "./app.component";
-import { AppRoutingModule } from "./app-routing.module";
-import { ThemeModule } from "./@theme/theme.module";
-import { QuillModule } from "ngx-quill";
-import { AuthInterceptor } from "./pages/shared/interceptors/auth.interceptor";
+import { CoreModule } from './@core/core.module';
+import { AppComponent } from './app.component';
+import { AppRoutingModule } from './app-routing.module';
+import { ThemeModule } from './@theme/theme.module';
+import { QuillModule } from 'ngx-quill';
+import { AuthInterceptor } from './pages/shared/interceptors/auth.interceptor';
 import {
   TranslateLoader,
   TranslateModule,
   TranslateService,
-} from "@ngx-translate/core";
-import { TranslateHttpLoader } from "@ngx-translate/http-loader";
-import { NbDateFnsDateModule } from "@nebular/date-fns";
-import { NbMomentDateModule } from "@nebular/moment";
-import { GlobalHttpInterceptorService } from "./pages/shared/interceptors/globalError.interceptor";
-import { ToastrModule } from "ngx-toastr";
-import { ImageBrowserComponent } from "./@theme/components/image-browser/image-browser.component";
-import { FileManagerModule } from "ng6-file-man";
-import { ResetPasswordComponent } from "./pages/auth/resetpassword/reset.component";
-import { CustomComponent } from "./pages/custom-component/custom.component";
-import { EqualValidator } from "./pages/shared/validation/equal-validator";
-import { TinyMCEComponent } from "./@theme/components/tiny-mce/tiny-mce.component";
-import { ManageAddComponent } from "./pages/customers/manageoptions/add.component";
-import { OptionsAddComponent } from "./pages/customers/options/add.component";
-import { ValueAddComponent } from "./pages/customers/optionsvalue/add.component";
+} from '@ngx-translate/core';
+import { TranslateHttpLoader } from '@ngx-translate/http-loader';
+import { NbDateFnsDateModule } from '@nebular/date-fns';
+import { NbMomentDateModule } from '@nebular/moment';
+import { GlobalHttpInterceptorService } from './pages/shared/interceptors/globalError.interceptor';
+import { ToastrModule } from 'ngx-toastr';
+import { ImageBrowserComponent } from './@theme/components/image-browser/image-browser.component';
+import { FileManagerModule } from 'ng6-file-man';
+import { ResetPasswordComponent } from './pages/auth/resetpassword/reset.component';
+import { CustomComponent } from './pages/custom-component/custom.component';
+import { EqualValidator } from './pages/shared/validation/equal-validator';
+import { TinyMCEComponent } from './@theme/components/tiny-mce/tiny-mce.component';
+import { ManageAddComponent } from './pages/customers/manageoptions/add.component';
+import { OptionsAddComponent } from './pages/customers/options/add.component';
+import { ValueAddComponent } from './pages/customers/optionsvalue/add.component';
 @NgModule({
   declarations: [
     AppComponent,
@@ -57,7 +57,7 @@ import { ValueAddComponent } from "./pages/customers/optionsvalue/add.component"
     HttpClientModule,
     AppRoutingModule,
     NbDateFnsDateModule.forRoot({
-      format: "yyyy-MM-dd",
+      format: 'yyyy-MM-dd',
     }),
     NbMomentDateModule,
     QuillModule.forRoot(),
@@ -75,7 +75,7 @@ import { ValueAddComponent } from "./pages/customers/optionsvalue/add.component"
   ],
   bootstrap: [AppComponent],
   providers: [
-    { provide: APP_BASE_HREF, useValue: "/" },
+    { provide: APP_BASE_HREF, useValue: '/' },
     {
       provide: HTTP_INTERCEPTORS,
       useClass: AuthInterceptor,
@@ -92,6 +92,6 @@ import { ValueAddComponent } from "./pages/customers/optionsvalue/add.component"
 export class AppModule { }
 
 export function HttpLoaderFactory(http: HttpClient) {
-  return new TranslateHttpLoader(http, "./assets/i18n/", ".json");
+  return new TranslateHttpLoader(http, './assets/i18n/', '.json');
 }
 

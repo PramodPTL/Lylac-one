@@ -11,39 +11,39 @@ const routes: Routes = [{
     {
       path: 'categories',
       canActivate: [MarketplaceGuard],
-      loadChildren: () => import('./categories/categories.module').then((m) => m.CategoriesModule)
+      loadChildren: () => import('./categories/categories.module').then((m) => m.CategoriesModule),
     },
     {
       path: 'products',
-      loadChildren: () => import('./products/products.module').then((m) => m.ProductsModule)
+      loadChildren: () => import('./products/products.module').then((m) => m.ProductsModule),
     },
     {
       path: 'brands',
-      loadChildren: () => import('./brands/brands.module').then((m) => m.BrandsModule)
+      loadChildren: () => import('./brands/brands.module').then((m) => m.BrandsModule),
     },
     {
       path: 'catalogues',
-      loadChildren: () => import('./catalogues/catalogues.module').then((m) => m.CataloguesModule)
+      loadChildren: () => import('./catalogues/catalogues.module').then((m) => m.CataloguesModule),
     },
     {
       path: 'products-groups',
-      loadChildren: () => import('./products-groups/products-groups.module').then((m) => m.ProductsGroupsModule)
+      loadChildren: () => import('./products-groups/products-groups.module').then((m) => m.ProductsGroupsModule),
     },
     {
       path: 'options',
-      loadChildren: () => import('./options/options.module').then((m) => m.OptionsModule)
+      loadChildren: () => import('./options/options.module').then((m) => m.OptionsModule),
     },
     {
       path: 'types',
-      loadChildren: () => import('./types/types.module').then((m) => m.TypesModule)
+      loadChildren: () => import('./types/types.module').then((m) => m.TypesModule),
     },
-  ]
+  ],
 }];
 
 
 @NgModule({
   imports: [RouterModule.forChild(routes)],
-  exports: [RouterModule]
+  exports: [RouterModule],
 })
 export class CatalogueRoutingModule {
 }

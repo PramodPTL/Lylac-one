@@ -1,11 +1,11 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
 @Pipe({
-  name: 'keywordsearch'
+  name: 'keywordsearch',
 })
 export class KeywordsearchPipe implements PipeTransform {
 
-  public transform(value:any, key: string, term: string) {
+  public transform(value: any, key: string, term: string) {
     if(value==null){
       return;
     }

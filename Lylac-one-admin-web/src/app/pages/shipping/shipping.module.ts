@@ -2,7 +2,7 @@ import { NgModule } from '@angular/core';
 import { ShippingRoutingModule, routedComponents } from './shipping-routing.module';
 import { SharedModule } from '../shared/shared.module';
 import { TransferBoxModule } from './transferlistbox/transferlistbox.module';
-import { QueryBuilderModule } from "angular2-query-builder";
+import { QueryBuilderModule } from 'angular2-query-builder';
 import { CustomModule } from '../custom-component/custom.module';
 import { QuillModule } from 'ngx-quill';
 @NgModule({
@@ -16,8 +16,8 @@ import { QuillModule } from 'ngx-quill';
     TransferBoxModule,
     QueryBuilderModule,
     CustomModule,
-    QuillModule
+    QuillModule,
   ],
-  exports: []
+  exports: [],
 })
 export class ShippingModule { }

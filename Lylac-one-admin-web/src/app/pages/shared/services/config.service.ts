@@ -7,7 +7,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ConfigService {
   languages = [];
@@ -21,10 +21,10 @@ export class ConfigService {
 
   getListOfSupportedLanguages(store: string) {
     const params = {
-      'store': store
+      'store': store,
     };
 
-    return this.crudService.get(`/v1/store/languages`, params)
+    return this.crudService.get(`/v1/store/languages`, params);
 
 
     /**
@@ -40,8 +40,8 @@ export class ConfigService {
         }
       });
     })
-    **/
-    
+     **/
+
 
    /**
     return this.crudService.get(`/v1/store/languages`, params)
@@ -58,8 +58,8 @@ export class ConfigService {
           });
         })
       );
- **/
-      
+    **/
+
 
     //console.log('Return langs ' + JSON.stringify(supportedLangs));
     //return supportedLangs;
@@ -85,7 +85,7 @@ export class ConfigService {
   }
 
   getListOfGlobalLanguages(): Language[] {
-      let langs:string[] = environment.client.language.array
+      let langs: string[] = environment.client.language.array;
       let languages: Language[] = [];
       langs.forEach(lang => {
         var l = new Language(0,lang,this.translate.instant('LANG.' + lang));

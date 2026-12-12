@@ -73,7 +73,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
     QuillModule,
     NbDialogModule.forChild(),
     NgMultiSelectDropDownModule.forRoot(),
-    DragDropModule
+    DragDropModule,
 
   ],
 })

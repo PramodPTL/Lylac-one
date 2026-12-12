@@ -5,8 +5,8 @@ import { Validator, AbstractControl, NG_VALIDATORS } from '@angular/forms';
 @Directive({
     selector: '[validateEqual][formControlName],[validateEqual][formControl],[validateEqual][ngModel]',
     providers: [
-        { provide: NG_VALIDATORS, useExisting: forwardRef(() => MatchPassword), multi: true }
-    ]
+        { provide: NG_VALIDATORS, useExisting: forwardRef(() => MatchPassword), multi: true },
+    ],
 })
 export class MatchPassword implements Validator {
     constructor(@Attribute('validateEqual') public validateEqual: string,
@@ -29,8 +29,8 @@ export class MatchPassword implements Validator {
         // value not equal
         if (e && v !== e.value && !this.isReverse) {
             return {
-                validateEqual: false
-            }
+                validateEqual: false,
+            };
         }
 
         // value equal and reverse
@@ -42,8 +42,8 @@ export class MatchPassword implements Validator {
         // value not equal and reverse
         if (e && v !== e.value && this.isReverse) {
             e.setErrors({
-                validateEqual: false
-            })
+                validateEqual: false,
+            });
         }
 
         return null;

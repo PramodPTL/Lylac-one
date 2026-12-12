@@ -72,7 +72,7 @@ export class FilesComponent {
     private dialogService: NbDialogService,
     private _lightbox: Lightbox,
   ) {
-    this.getFiles()
+    this.getFiles();
   }
   // onClickAction(event) {
   //   switch (event.action) {
@@ -107,7 +107,7 @@ export class FilesComponent {
   //   this.files = event.srcElement.files;
   // }
   handleUpload = (files: any) => {
-    console.log(files)
+    console.log(files);
     this.loadingList = true;
     files.addedFiles.forEach(element => {
       let reader = new FileReader();
@@ -115,9 +115,9 @@ export class FilesComponent {
         this.data.push({
           name: element.name,
           contentType: 1,
-          path: e.target.result
+          path: e.target.result,
         });
-      }
+      };
       reader.readAsDataURL(element);
     });
     for (var i = 0; i < files.addedFiles.length; i++) {
@@ -134,7 +134,7 @@ export class FilesComponent {
         });
     }
 
-  }
+  };
   // uploadFiles() {
   //   for (var i = 0; i < this.files.length; i++) {
   //     let formData = new FormData();
@@ -176,7 +176,7 @@ export class FilesComponent {
           this.loadingList = false;
         }
       });
-      **/
+     **/
   }
   openImage(index: number): void {
     this._lightbox.open(this._albums, index);

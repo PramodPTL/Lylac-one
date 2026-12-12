@@ -15,7 +15,7 @@ import { CustomModule } from '../custom-component/custom.module';
     TaxClassListComponent,
     TaxClassAddComponent,
     TaxRateListComponent,
-    TaxRateAddComponent
+    TaxRateAddComponent,
   ],
   entryComponents: [
 
@@ -25,6 +25,6 @@ import { CustomModule } from '../custom-component/custom.module';
     SharedModule,
     CustomModule,
     NbDialogModule.forChild(),
-  ]
+  ],
 })
 export class TaxManagementModule { }

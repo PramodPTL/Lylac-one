@@ -10,7 +10,7 @@ import { ToastrService } from 'ngx-toastr';
 @Component({
   selector: 'ngx-options-set-list',
   templateUrl: './options-set-list.component.html',
-  styleUrls: ['./options-set-list.component.scss']
+  styleUrls: ['./options-set-list.component.scss'],
 })
 export class OptionsSetListComponent implements OnInit {
   source: LocalDataSource = new LocalDataSource();
@@ -56,11 +56,11 @@ export class OptionsSetListComponent implements OnInit {
         sort: true,
         custom: [
           { name: 'edit', title: '<i class="nb-edit"></i>' },
-          { name: 'remove', title: '<i class="nb-trash"></i>' }
+          { name: 'remove', title: '<i class="nb-trash"></i>' },
         ],
       },
       pager: {
-        display: false
+        display: false,
       },
       columns: {
         id: {
@@ -80,7 +80,7 @@ export class OptionsSetListComponent implements OnInit {
           filter: true,
           valuePrepareFunction: (value) => {
             return value.name;
-          }
+          },
         },
         values: {
           title: this.translate.instant('COMPONENTS.OPTIONS_VALUE'),
@@ -88,10 +88,10 @@ export class OptionsSetListComponent implements OnInit {
           filter: false,
           valuePrepareFunction: (data) => {
             if(data != null) {
-              let value = data.map(a => a.name).join(", ");
+              let value = data.map(a => a.name).join(', ');
               return value;
             }
-          }
+          },
         },
         productTypes: {
           title: this.translate.instant('COMPONENTS.PRODUCT_TYPES'),
@@ -99,11 +99,11 @@ export class OptionsSetListComponent implements OnInit {
           filter: false,
           valuePrepareFunction: (data) => {
             if(data != null) {
-              let value = data.map(a => a.name).join(", ");
+              let value = data.map(a => a.name).join(', ');
               return value;
             }
-          }
-        }
+          },
+        },
       },
     };
   }
@@ -133,8 +133,8 @@ export class OptionsSetListComponent implements OnInit {
         this.onEdit(event);
         break;
       case 'remove':
-        this.deleteRecord(event)
-        break
+        this.deleteRecord(event);
+        break;
     }
   }
   onEdit(event) {

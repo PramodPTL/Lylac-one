@@ -67,7 +67,7 @@ export class PagesComponent {
           toast.close();
         }
       }
-    })
+    });
   }
 
 }

@@ -6,10 +6,10 @@ import { error } from '@angular/compiler/src/util';
 @Component({
   selector: 'ngx-shipping-methods',
   templateUrl: './methods.component.html',
-  styleUrls: ['./methods.component.scss']
+  styleUrls: ['./methods.component.scss'],
 })
 export class ShippingMethodsComponent implements OnInit {
-  @ViewChild('item', { static: false }) accordion : any;
+  @ViewChild('item', { static: false }) accordion: any;
 
   loadingList = false;
 
@@ -18,9 +18,9 @@ export class ShippingMethodsComponent implements OnInit {
   constructor(
     private sharedService: SharedService,
     private router: Router,
-    private translate: TranslateService
+    private translate: TranslateService,
   ) {
-    this.getMethodsList()
+    this.getMethodsList();
   }
 
   ngOnInit() {
@@ -39,7 +39,7 @@ export class ShippingMethodsComponent implements OnInit {
         this.loadingList = false;
       });
   }
-  onClickConfigure(value : any) {
+  onClickConfigure(value: any) {
     this.router.navigate(['pages/shipping/methods-configure/' + value]);
   }
 

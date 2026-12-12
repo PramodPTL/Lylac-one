@@ -1,23 +1,23 @@
 //@import url("https://fonts.googleapis.com/css?family=Open+Sans:400,600,700&display=swap");
 
 // themes - our custom or/and out of the box themes
-@import "themes";
+@import 'themes';
 
 // framework component themes (styles tied to theme variables)
-@import "~@nebular/theme/styles/globals";
-@import "~@nebular/auth/styles/all";
+@import '~@nebular/theme/styles/globals';
+@import '~@nebular/auth/styles/all';
 
-@import "~bootstrap/scss/functions";
-@import "~bootstrap/scss/variables";
-@import "~bootstrap/scss/mixins";
-@import "~bootstrap/scss/grid";
+@import '~bootstrap/scss/functions';
+@import '~bootstrap/scss/variables';
+@import '~bootstrap/scss/mixins';
+@import '~bootstrap/scss/grid';
 
 // loading progress bar theme
-@import "./pace.theme";
+@import './pace.theme';
 
-@import "./layout";
-@import "./overrides";
-@import "custom";
+@import './layout';
+@import './overrides';
+@import 'custom';
 
 .nb-theme-corporate nb-checkbox .text:not(:empty) {
   padding-left: 6px;
@@ -172,7 +172,7 @@
   // FM MAIN COMPONENT STYLE //
   /////////////////////////////
   .file-manager-navbar {
-    margin: 0 0 15px 0;
+    margin: 0 0 15px;
     padding: 10px;
     border-bottom: 1px solid $main-color;
 

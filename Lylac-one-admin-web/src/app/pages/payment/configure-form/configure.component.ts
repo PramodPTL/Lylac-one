@@ -45,18 +45,18 @@ export class ConfigureComponent implements OnInit {
 
     if (paymenttype == 'moneyorder') {
       this.formData = moneyorder;
-      this.paymentType = "Money Order";
+      this.paymentType = 'Money Order';
     } else if (paymenttype == 'beanstream') {
       this.formData = beanStreamData;
-      this.paymentType = "Beanstream";
+      this.paymentType = 'Beanstream';
     } else if (paymenttype == 'stripe') {
       this.formData = stripeData;
-      this.paymentType = "Stripe";
+      this.paymentType = 'Stripe';
     } else if (paymenttype == 'paytm') {
       this.formData = paytmData;
-      this.paymentType = "Paytm";
+      this.paymentType = 'Paytm';
     }
-    this.getPaymentConfigureDetails(paymenttype)
+    this.getPaymentConfigureDetails(paymenttype);
   }
   getPaymentConfigureDetails(type) {
 
@@ -72,9 +72,9 @@ export class ConfigureComponent implements OnInit {
       }, error => {
         if(error.status === 404) {// payment not found
           this.error = error;
-          this.errorService.error("ERROR.SYSTEM_ERROR_TEXT", 404);
+          this.errorService.error('ERROR.SYSTEM_ERROR_TEXT', 404);
         } else {
-          this.errorService.error("ERROR.SYSTEM_ERROR_TEXT", 500);
+          this.errorService.error('ERROR.SYSTEM_ERROR_TEXT', 500);
         }
         this.loadingList = false;
       });
@@ -86,36 +86,36 @@ export class ConfigureComponent implements OnInit {
       console.log('Value of i ' + i);
       console.log('Value of value ' + value);
       if (value.type == 'radio') {
-        let varType = Array.isArray(this.paymentData[value.objectKey][value.name])
-        this.formData[i].value = varType ? this.paymentData[value.objectKey][value.name][0] : this.paymentData[value.objectKey][value.name]
+        let varType = Array.isArray(this.paymentData[value.objectKey][value.name]);
+        this.formData[i].value = varType ? this.paymentData[value.objectKey][value.name][0] : this.paymentData[value.objectKey][value.name];
       } else if (value.type == 'groupcheckbox') {
         if (value.objectKey == '') {
         } else {
           this.paymentData[value.objectKey][value.name].map((option) => {
             let a = value.optionData.findIndex((a) => a.value === option);
             value.optionData[a].checked = true;
-          })
+          });
         }
       } else {
-        this.formData[i].value = value.objectKey == '' ? this.paymentData[value.name] : this.paymentData[value.objectKey][value.name]
+        this.formData[i].value = value.objectKey == '' ? this.paymentData[value.name] : this.paymentData[value.objectKey][value.name];
       }
     });
   }
   save() {
     let paymenttype = this.activatedRoute.snapshot.paramMap.get('id');
-    console.log(this.formData)
+    console.log(this.formData);
     let param: any = {};
     this.formData.map((value) => {
-      param[value.name] = value.value
+      param[value.name] = value.value;
     });
     // console.log(param)
     let body: any = {};
-    if (paymenttype == "stripe") {
-      body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'publishableKey': param.publishableKey, 'secretKey': param.secretKey, 'transaction': param.transaction }, 'integrationOptions': null }
+    if (paymenttype == 'stripe') {
+      body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'publishableKey': param.publishableKey, 'secretKey': param.secretKey, 'transaction': param.transaction }, 'integrationOptions': null };
     } else if (paymenttype == 'moneyorder') {
-      body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'address': param.address }, 'integrationOptions': null }
+      body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'address': param.address }, 'integrationOptions': null };
     } else if (paymenttype == 'beanstream') {
-      body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'merchantid': param.merchantid, 'username': param.username, 'password': param.password, 'transaction': param.transaction }, 'integrationOptions': null }
+      body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'merchantid': param.merchantid, 'username': param.username, 'password': param.password, 'transaction': param.transaction }, 'integrationOptions': null };
     }
     this.savePayment(body);
   }

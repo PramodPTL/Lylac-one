@@ -13,7 +13,7 @@ import { buildQuillModules } from '../../../shared/editor/quill-config';
 @Component({
   selector: 'ngx-brand-form',
   templateUrl: './brand-form.component.html',
-  styleUrls: ['./brand-form.component.scss']
+  styleUrls: ['./brand-form.component.scss'],
 })
 export class BrandFormComponent implements OnInit {
   @Input() brand: any = {};
@@ -72,7 +72,7 @@ export class BrandFormComponent implements OnInit {
           title: [''],
           keyWords: [''],
           metaDescription: [''],
-        })
+        }),
       );
     });
   }
@@ -130,7 +130,7 @@ export class BrandFormComponent implements OnInit {
 
   changeName(event, index) {
     (<FormArray>this.form.get('descriptions')).at(index).patchValue({
-      friendlyUrl: slugify(event)
+      friendlyUrl: slugify(event),
     });
   }
 
@@ -147,7 +147,7 @@ export class BrandFormComponent implements OnInit {
     // save important values for filling empty field in result object
     const tmpObj = {
       name: '',
-      friendlyUrl: ''
+      friendlyUrl: '',
     };
     brandObject.descriptions.forEach((el) => {
       if (tmpObj.name === '' && el.name !== '') {
