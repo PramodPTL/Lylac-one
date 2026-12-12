@@ -1,6 +1,6 @@
 # Stack modernization plan
 
-**Status:** Approved decisions (owner, 2026-12-13). The plan is ready to execute; each phase still needs the owner's review before the next one starts.
+**Status:** Approved decisions (owner, 2026-12-13). Executing in **continuous mode**: no owner review between phases (see "Execution mode").
 **Decision record:** [ADR 0007](../decisions/0007-modernize-stack-to-current-lts.md)
 **Read when:** working on the Java, Spring, Angular, Next.js or Node upgrade.
 **Skip when:** doing anything else.
@@ -36,21 +36,34 @@ Confirm exact patch versions at the start of each track (`npm view <pkg> version
 | Q11 | Tooling | **OpenRewrite as a one-off command, nothing added to `pom.xml`; `ng update` for Angular** | Review every OpenRewrite diff before committing. |
 | Q12 | Admin route | **Step `ng update` 11 → 22, replacing dead libraries as each step needs** | |
 | Q13 | Admin tests | **Keep Karma/Jasmine while supported; move to Vitest in a separate later step** | |
-| Q14 | Execution | **Three branches `refactor/upgrade-backend`, `refactor/upgrade-admin`, `refactor/upgrade-storefront`, each in its own git worktree, one agent or chat per track, owner review after each phase** | Branch creation is approved by the owner. |
+| Q14 | Execution | **Three branches `refactor/upgrade-backend`, `refactor/upgrade-admin`, `refactor/upgrade-storefront`, each in its own git worktree, one agent or chat per track** | Branch creation is approved by the owner. Per-phase owner review was dropped on 2026-12-13 (see "Execution mode"). |
 | Q15 | Feature freeze | **Freeze changes to the files each track touches until that track merges** | |
+| Q16 | Admin target | **Angular 21 LTS.** Nebular 17 (latest, Jan 2026) supports only ^21. | Angular 21 LTS ends about May 2027. Moving off Nebular later needs its own ADR. |
+| Q17 | Admin libraries | Uploaders: native `<input type=file>` + drag/drop, no library. primeng: replace with Nebular `nb-select`/`nb-autocomplete`/list. Remove the PayPal, Braintree, Canada Post config branches and the dead `UploadComponent`. Remove compodoc and conventional-changelog; keep pace-js. Lint `--fix` formatting pass as its own commit after A1. | Defaults chosen by Claude in continuous mode; the owner can reverse them. |
+
+## Execution mode (owner, 2026-12-13): continuous, no review gates
+**The most important instruction for every track.** Migrate as far as possible in one go, through every phase of your track to the final target. Do not stop between phases for owner review.
+- **Do not block on breakage.** If something breaks and cannot be fixed with what the plan allows (for example a library has no version for the new framework and no replacement is listed), remove or isolate the broken part with the smallest change, keep going, and add it to the track's **Known breakages** list (file, feature, error, suggested fix or library). The owner fixes these later, usually by adding a new library.
+- **Fix as much as you can now.** Prefer a real fix over a recorded breakage whenever the fix stays inside the plan.
+- **Still forbidden:** behaviour or API contract changes beyond the decided removals; weakening store isolation or security rules; committing secrets; editing `files/` by hand; changing the DB schema without a migration; pushing; touching `main` or another track's worktree.
+- **Tests:** never delete a test to get green. A test that fails because of a recorded breakage may be disabled with a comment that points at the Known breakages entry.
+- **Commits:** commit each phase (or a smaller logical step) on your track branch, so work is never lost. Never push.
+- **Final report:** per phase, what changed and the build/test/lint results; the Known breakages list; anything that needs an owner decision.
 
 ## Rules for every track
 1. **Baseline first.** Before changing anything, record the build, test and lint result on the old versions. Without a baseline, new failures cannot be told apart from old ones. Use Docker images for old toolchains instead of installing them: `maven:3.8-eclipse-temurin-11` for the backend, `node:14` for the admin.
-2. **One phase = one or more small commits.** Each phase ends green: it compiles, tests are no worse than the baseline, and the app starts. Then stop and report to the owner with the results. Do not start the next phase without the owner's OK.
+2. **One phase = one or more small commits.** Each phase ends green: it compiles, tests are no worse than the baseline (apart from recorded Known breakages), and the app starts. Then continue with the next phase (see "Execution mode").
 3. **No behaviour changes**, except the removals decided above. No new features, no refactoring beyond what the upgrade forces, and no API contract changes. Store isolation checks (`TenantScopedSearchQueryTest`, `authorizedStore(...)` checks) must stay intact.
-4. **Dependencies:** only the ones in this plan. Anything else: stop and ask.
+4. **Dependencies:** only the ones in this plan. Anything else: do not add it; record the gap under Known breakages and continue.
 5. **Report faithfully:** paste the failing test names and reasons. Never skip, `@Ignore` or delete a failing test to make a phase green without the owner's OK.
-6. **Commits:** only when the owner asks. Use `chore:`/`refactor:` prefixes per [git-workflow.md](git-workflow.md).
+6. **Commits:** on the track branch per phase (see "Execution mode"); never on `main`, never pushed. Use `chore:`/`refactor:` prefixes per [git-workflow.md](git-workflow.md).
 7. **Work only in your track's worktree and folder.** Shared files (`AGENTS.md`, `docs/architecture/system-overview.md`) are edited only in the track's final phase, to keep merge conflicts small.
 8. **Docs:** each track updates the docs for its app in its final phase (see "Docs to update").
 
 ## Track B: backend (`Lylac-one-api/`)
-**Size:** large (about 3 to 5 weeks, a rough estimate). **Install:** Temurin 25 (already installed), Docker Desktop.
+**Size:** large (about 3 to 5 weeks, a rough estimate). **Install:** Temurin 25 (already installed), Docker Desktop (**not installed as of 2026-12-13**; B0 cannot start without it).
+
+**Git gotcha:** the root `.gitignore` ignores `*/sm-shop/**` and `*/sm-shop/src/main/resources/*`. Tracked files still show changes, but **new files under `sm-shop` are silently not committed**. After each phase, run `git status --ignored -- Lylac-one-api/sm-shop` and list new ignored files for the owner. Add them with `git add -f` only with the owner's OK.
 
 | Phase | Work | Done when |
 |---|---|---|
@@ -78,17 +91,19 @@ Angular steps require matching Node and TypeScript versions. Older steps cannot 
 | A0 Inventory | Baseline build/test/lint on Node 14. For every dependency, record whether it is used (import count), its latest version, the newest Angular it supports, and the replacement. Known problem libraries: `ng2-smart-table` (25 files, dead → maintained fork `angular2-smart-table` or a Nebular-based table), `ngx-malihu-scrollbar` (jQuery, dead → CSS `overflow`), `ngx-summernote`/`summernote` (jQuery → `ngx-quill`, since Quill is already a dependency), `angular-tree-component` (→ `@ali-hm/angular-tree-component`), `angular2-query-builder` (shipping rules and promotions → maintained fork), `angular2-chartjs` + `ngx-echarts` + `@swimlane/ngx-charts` (keep one), `ng6-file-man`, `ngx-awesome-uploader`, `angular-file`, `ngx-dropzone` (keep one uploader), `primeng` 8 (5 modules), `@akveo/ng2-completer`, `fibers`, `rxjs-compat`, `core-js` 2, `intl`, `classlist.js`, `web-animations-js`, `npm` (as a dependency), TSLint, codelyzer, Protractor. Check whether Nebular has a release for Angular 22 (`npm view @nebular/theme peerDependencies`). The admin screens for removed backend features (Canada Post, PayPal, Braintree, OpenSearch indexing) are listed for the owner, but **not removed without the owner's OK**. | The owner approves the replacement list and the final target (22 or 21) |
 | A1 Prep on 11 | Remove unused dependencies. Change string lazy routes `'app/pages/x/x.module#XModule'` to `import()`. TSLint → ESLint (`@angular-eslint`). Remove Protractor, `ngcc` postinstall, `--prod`. Replace jQuery libraries where the replacement supports Angular 11. | Green on 11 |
 | A2…An One major per step | `ng update @angular/core@N @angular/cli@N`, plus Nebular, CDK, ngx-translate and the other libraries at matching versions. Replace each library as soon as it blocks the next step. RxJS 6 → 7 around v12–13. Ivy-only from v13. Typed forms (v14): accept the `Untyped*` migration, do not refactor. | Each major: `npm run build`, `npm test -- --watch=false`, `npm run lint` green, and a manual click-through of login, store switch, product list/edit, orders and users. |
-| A-final | Node 26, Angular 22 (or 21), TypeScript at the version that Angular release supports. Update docs. Owner click-through. | Owner sign-off |
+| A-final | Node 26, Angular 21 (Q16), TypeScript at the version that Angular release supports. Update docs. Owner click-through. | Owner sign-off |
 
 Keep NgModules and the existing structure. Standalone components, signals and the Vitest move (Q13) are later, separate steps.
 
 ## Track S: storefront (`Lylac-One_Frontend/`)
-**Size:** small (about 1 to 3 days). **Install:** Node 26 LTS.
+**Size:** small (about 1 to 3 days). **Install:** Node 26 LTS (nvm is installed).
+
+**Package manager:** the storefront uses **npm**: `package-lock.json` exists and there is no `yarn.lock`. The `packageManager: yarn@1.22.22` field in `package.json` and the "Yarn" lines in the storefront `CLAUDE.md` are wrong. Use `npm ci`, `npm run build` and `npm run dev`. Fix the `CLAUDE.md` in S3. Removing the `packageManager` field needs the owner's OK.
 
 | Phase | Work | Done when |
 |---|---|---|
-| S0 Baseline | `yarn build` on the current versions. | Recorded |
-| S1 React 19 + Next 16 | `next@16.5`, `react@19.2`, `react-dom@19.2`. Run the official Next codemod (`npx @next/codemod@latest upgrade`). Async request APIs (`params`/`searchParams` are Promises) in `store/[slug]/page.tsx`. Update Radix, React Query, `react-day-picker`, `framer-motion`, `recharts`, `vaul`, `cmdk` and others to React 19-compatible versions. Rename `package.json` `name` from `nextjs-mongo-template` to `lylac-one-storefront`. Review the `resolutions` pins. | `yarn build` green. Manual check: `/`, `/store/<slug>`, search, cart, login, checkout. |
+| S0 Baseline | `npm ci` and `npm run build` on the current versions. | Recorded |
+| S1 React 19 + Next 16 | `next@16.5`, `react@19.2`, `react-dom@19.2`. Run the official Next codemod (`npx @next/codemod@latest upgrade`). Async request APIs (`params`/`searchParams` are Promises) in `store/[slug]/page.tsx`. Update Radix, React Query, `react-day-picker`, `framer-motion`, `recharts`, `vaul`, `cmdk` and others to React 19-compatible versions. Rename `package.json` `name` from `nextjs-mongo-template` to `lylac-one-storefront`. Review the `resolutions` pins. | `npm run build` green. Manual check: `/`, `/store/<slug>`, search, cart, login, checkout. |
 | S2 Tailwind 4 (optional) | `@tailwindcss/upgrade` tool. Check the `--pf-*` theme variables and `.storefront-theme` variants visually on two stores with different themes. | Visual check by the owner |
 | S3 Docs | Update the storefront `CLAUDE.md` and `storefront-architecture.md`. | Done |
 
@@ -105,7 +120,7 @@ Keep NgModules and the existing structure. Standalone components, signals and th
 ## How to start a track in a fresh chat or agent
 Open the worktree folder, start a new chat (`/clear`), and use:
 
-> Execute Track B (backend) of `docs/development/stack-modernization-plan.md`, starting at phase B0. Follow "Owner decisions" and "Rules for every track". Stop after each phase and report results.
+> Execute Track B (backend) of `docs/development/stack-modernization-plan.md`, starting at phase B0. Follow "Owner decisions", "Execution mode" and "Rules for every track". Continue through all phases; report at the end.
 
 ## Docs to update when each track lands
 | Track | Files |
