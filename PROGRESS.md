@@ -11,7 +11,7 @@ Plan: `docs/development/stack-modernization-plan.md` (main checkout copy). Mode:
 | B0 contract snapshot (outside git) | none | 11.0.33 | `C:\Users\itspr\lylac-baseline\backend\contract\b05-jdk11\` (32 calls, fresh DB, tokens/dates/hex ids redacted). |
 | B1 removals + DB search + characterization tests | `0cc15f2` (PROGRESS.md `bc95030`) | 11.0.33 | sm-core 44 / 0 / 0 / 13. sm-shop 35 / 0 / 4 / 8 (baseline errors only). |
 | B1.5 owner decisions 1–3 (search shape, MySQL profiles, Canada Post rule) | `e1c1c94` | 11.0.33 | sm-core 44 / 0 / 0 / 13. sm-shop 35 / 0 / 4 / 7 (baseline errors only; `SearchApiIntegrationTest` re-enabled and passing). |
-| B2 Boot 2.7.18 + Java 17 + Maven 3.9.16 | `<pending>` | 17.0.21 | sm-core 44 / 0 / 0 / 13. sm-shop 35 / 0 / 4 / 7 (baseline errors only). Contract diff open (price format), see below. |
+| B2 Boot 2.7.18 + Java 17 + Maven 3.9.16 | `94f158e` | 17.0.21 | sm-core 44 / 0 / 0 / 13. sm-shop 35 / 0 / 4 / 7 (baseline errors only). Contract diff open (price format), see below. |
 
 ## B1 contents
 - Q5 removed: Canada Post starter, PayPal classic `merchantsdk` (+ `PayPalExpressCheckoutPayment`, and `PayPalRestPayment`, which needs the PayPal SDK and was not registered), Braintree (+ `BraintreePayment`), MySQL connector. Module entries removed from `shopizer-core-modules.xml` and `reference/integrationmodules.json`.
@@ -42,7 +42,7 @@ Plan: `docs/development/stack-modernization-plan.md` (main checkout copy). Mode:
    - `postgres,dev` and the test config are unchanged. Profiles `aws` (sm-core) and `docker` (sm-shop) still exist; they were not part of this decision.
 3. **Canada Post rule deleted** from `ShippingDecision.drl`. `DroolsRulesCharacterizationTest` now expects no module for a small Canadian parcel and notes this as the intended change.
 
-## Step in progress: B2 (Boot 2.7.18, Java 17, Maven wrapper 3.9.16), commit `<pending>`
+## Step in progress: B2 (Boot 2.7.18, Java 17, Maven wrapper 3.9.16), commit `94f158e`
 Done:
 - Parent pom: Boot 2.5.12 → 2.7.18, `java.version` 17, `maven.compiler.release` (replaces source/target). sm-core-model/sm-shop-model: hard-coded Java 11 removed.
 - Maven wrapper (root and sm-shop): Maven 3.9.16.
