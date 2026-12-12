@@ -5,12 +5,15 @@ Root rules in `../AGENTS.md` apply. This file adds storefront-only guidance. Cus
 ## Commands (run from `Lylac-One_Frontend/`)
 | Task | Command |
 |---|---|
-| Dev | `yarn dev` (port 3000) |
-| Build (also type-checks) | `yarn build` |
-| Start built app | `yarn start` |
-| Test / lint | none configured; verify with `yarn build`. Adding a tool needs owner approval. |
+| Install | `npm ci` (npm only; `package-lock.json` is the lockfile) |
+| Dev | `npm run dev` (Turbopack, port 3000); `npm run dev:webpack` for the webpack dev server |
+| Build (also type-checks) | `npm run build` |
+| Start built app | `npm run start` |
+| Test / lint | none configured; verify with `npm run build`. Adding a tool needs owner approval. |
 
-Stack: Next.js 15.5 App Router, React 18.3, TypeScript 5.9 (`strict: false`), Tailwind 3.4, shadcn/ui, React Query, axios, Yarn 1.22. Environment variables: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_STORE_CODE` in `.env.local` (never commit values, never put secrets in `NEXT_PUBLIC_*`).
+Dev file-watch polling (only if changes are not picked up, e.g. in Docker or on a network drive): `next dev` uses Turbopack, which polls when `watchOptions.pollIntervalMs` is set in `next.config.ts` (not set today). `WATCHPACK_POLLING=true` works only with the webpack dev server (`npm run dev:webpack`).
+
+Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict: false`; keep below 6.1), Tailwind 4 (CSS-first, `@config` still loads `tailwind.config.ts`), shadcn/ui, React Query, axios, npm. Environment variables: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_STORE_CODE` in `.env.local` (never commit values, never put secrets in `NEXT_PUBLIC_*`).
 
 ## Structure (existing)
 - `src/app/page.tsx`: `/`, a client-side app that switches screens through a `view` state (`?view=&id=`).

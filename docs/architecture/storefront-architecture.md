@@ -3,14 +3,14 @@
 **Read when:** changing Next.js routing, rendering, data fetching, customer auth, cart/checkout, store theming, or anything touching the backend contract.
 **Skip when:** a small visual change. [Lylac-One_Frontend/CLAUDE.md](../../Lylac-One_Frontend/CLAUDE.md) is enough; read only the section you need here.
 
-Paths are relative to `Lylac-One_Frontend/`. **Verified** by reading at snapshot `e07e945` (2026-12-12). The project was scaffolded with the Emergent tool (`package.json` name `nextjs-mongo-template`). Its MongoDB route, `mongodb`/`uuid` dependencies and testing-agent files were removed on 2026-12-12 at the owner's request.
+Paths are relative to `Lylac-One_Frontend/`. **Verified** by reading at snapshot `e07e945` (2026-12-12). The project was scaffolded with the Emergent tool (`package.json` name `nextjs-mongo-template`). Its MongoDB route, `mongodb`/`uuid` dependencies and testing-agent files were removed on 2026-12-12 at the owner's request. On 2026-12-13 (stack modernization, phase S1) the package was renamed `lylac-one-storefront`, upgraded to Next 16 / React 19, and the unused `@hookform/resolvers`, `@tanstack/react-table`, `date-fns`, `dayjs`, `lodash`, `swr` and `zod` were removed.
 
 ## Stack
-- Next.js 15.5 App Router, React 18.3, TypeScript 5.9 with `strict: false`, Yarn 1.22.
-- Tailwind 3.4, shadcn/ui (Radix) components in `src/shared/components/ui/`, `framer-motion`, `sonner` toasts, `lucide-react`.
-- Data: axios with `@tanstack/react-query` (`src/providers/Providers.tsx` creates one `QueryClient`, `staleTime` 60 s). `swr` is installed but not used for API data (*not exhaustively checked*).
+- Next.js 16.5 App Router (Turbopack for dev and build), React 19.2, TypeScript 5.9 with `strict: false`, npm (`package-lock.json`).
+- Tailwind 4 (`@tailwindcss/postcss`; `globals.css` imports `tailwindcss` and loads `tailwind.config.ts` via `@config`), shadcn/ui (Radix) components in `src/shared/components/ui/`, `framer-motion`, `sonner` toasts, `lucide-react`.
+- Data: axios with `@tanstack/react-query` (`src/providers/Providers.tsx` creates one `QueryClient`, `staleTime` 60 s).
 - `next.config.ts`:
-  - `output: 'standalone'`, `images.unoptimized`;
+  - `output: 'standalone'`, `images.unoptimized`, `onDemandEntries`; no custom `webpack()` hook (dev file-watch polling: see the storefront `CLAUDE.md`);
   - permissive headers (`X-Frame-Options: ALLOWALL`, `frame-ancestors *`, CORS `*` by default).
 - Environment variables (`.env.local`; values must never be committed): `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_STORE_CODE`.
 
@@ -84,4 +84,4 @@ The product brief makes the pharmacy brand primary.
 - Store resolution is by code rather than `storeSlug`, and the API default store comes from one env variable (`NEXT_PUBLIC_STORE_CODE`). **Decision:** resolve by `storeSlug` ([ADR 0006](../decisions/0006-public-store-urls-use-store-slug.md)); the implementation plan, including the env default, is still to be written.
 - Mock data still drives the home, marketplace and pharmacy lists. The "Upload prescription" view is a static placeholder (prescription verification is out of v1 scope).
 - There is no test runner in `package.json`.
-- `package.json` declares Yarn 1.22 (`packageManager`), but the committed lockfile is npm's `package-lock.json`. **Open:** settle on one package manager.
+- `next start` warns that it does not work with `output: 'standalone'`; the standalone server is `node .next/standalone/server.js`.
