@@ -11,25 +11,19 @@ import { OrderTransactionComponent } from './order-transaction/order-transaction
 import { NbDialogModule } from '@nebular/theme';
 import { CustomModule } from '../custom-component/custom.module';
 @NgModule({
-  declarations: [
-    OrdersComponent,
-    OrderListComponent,
-    OrderDetailsComponent,
-    OrderInvoiceComponent,
-    OrderHistoryComponent,
-    OrderTransactionComponent,
-  ],
-  entryComponents: [
-    OrderInvoiceComponent,
-    OrderHistoryComponent,
-    OrderTransactionComponent,
-  ],
-  imports: [
-    OrdersRoutingModule,
-
-    SharedModule,
-    NbDialogModule.forChild(),
-    CustomModule,
-  ],
+    declarations: [
+        OrdersComponent,
+        OrderListComponent,
+        OrderDetailsComponent,
+        OrderInvoiceComponent,
+        OrderHistoryComponent,
+        OrderTransactionComponent,
+    ],
+    imports: [
+        OrdersRoutingModule,
+        SharedModule,
+        NbDialogModule.forChild(),
+        CustomModule,
+    ]
 })
 export class OrdersModule { }

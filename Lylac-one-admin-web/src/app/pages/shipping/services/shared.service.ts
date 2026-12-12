@@ -14,7 +14,7 @@ export class SharedService {
   private subject1 = new Subject<any>();
 
   sendClickEvent() {
-    this.subject.next();
+    this.subject.next(undefined);
   }
   selectStore(store) {
     this.subject1.next(store);

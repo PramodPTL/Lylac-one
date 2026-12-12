@@ -10,21 +10,18 @@ import { TaxRateAddComponent } from './tax-rate/add.component';
 import { NbDialogModule } from '@nebular/theme';
 import { CustomModule } from '../custom-component/custom.module';
 @NgModule({
-  declarations: [
-    TaxComponent,
-    TaxClassListComponent,
-    TaxClassAddComponent,
-    TaxRateListComponent,
-    TaxRateAddComponent,
-  ],
-  entryComponents: [
-
-  ],
-  imports: [
-    TaxRoutingModule,
-    SharedModule,
-    CustomModule,
-    NbDialogModule.forChild(),
-  ],
+    declarations: [
+        TaxComponent,
+        TaxClassListComponent,
+        TaxClassAddComponent,
+        TaxRateListComponent,
+        TaxRateAddComponent,
+    ],
+    imports: [
+        TaxRoutingModule,
+        SharedModule,
+        CustomModule,
+        NbDialogModule.forChild(),
+    ]
 })
 export class TaxManagementModule { }

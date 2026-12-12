@@ -10,6 +10,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A1 prep on Angular 11 | `0c59b47` | 14.21.3 | pass | 36 run, 30 fail | 4049 | 777 |
 | Lint formatting pass | `ae11069` | 14.21.3 | pass | 36 run, 30 fail | 1876 | 27 |
 | A2 Angular 12.2 | `de56fd4` | 14.21.3 | pass | 36 run, 30 fail | 1944 (newer angular-eslint 12 rules; same code) | not re-run (no SCSS rule changes) |
+| A3 Angular 13.4 | `<pending>` | 14.21.3 | pass | 36 run, 30 fail | 2031 (angular-eslint 13 rules; same code) | not re-run (no SCSS changes) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -44,8 +45,28 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
   - `nb-checkbox [value]` → `[checked]` in 3 templates (customer add, store form, user form). The input was renamed; same behaviour.
 - RxJS stays at 6.x. The 6 → 7 move is planned for 13.
 
+### A3 Angular 13 (`<pending>`)
+- `ng update @angular/core@13 @angular/cli@13` brought Angular 13.4.0, CLI and build-angular 13.3.11, and TypeScript 4.6.4.
+- Its migrations:
+  - removed `entryComponents` from 8 modules (shared, orders, user-management, categories, products, products-groups, payment, tax-management)
+  - opted `src/test.ts` out of the new TestBed teardown (keeps the old test behaviour)
+  - added `/.angular/cache` to `.gitignore`
+- `ng update` exited with code 49 and printed `'*' is not recognized as an internal or external command` after all migrations reported "completed". Its last step tries to run a shell command that uses a POSIX `*` glob, which Windows cmd can't do. Package versions and migrations were all applied.
+- Matching libraries:
+  - RxJS 6.5 → 7.5.7
+  - tslib 2.3
+  - `@angular/cdk` 13.3.9
+  - all `@nebular/*` 9.0.3
+  - `@ngx-translate/core` 14 and `http-loader` 7
+  - primeng 13.4.1
+  - ngx-quill 16.2.1 (still quill 1.3.7)
+  - `@angular-eslint/*` 13.5.0 and `@typescript-eslint/*` 5.27.1
+  - ngx-toastr stays at 14.3, which supports 12–13
+- RxJS 7 fix: `Subject.next()` now needs an argument. Two calls became `next(undefined)`, with the same runtime behaviour: `@core/utils/layout.service.ts` and `pages/shipping/services/shared.service.ts`.
+- No View Engine library blocked 13. They still run through ngcc, which the CLI invokes automatically. None was replaced.
+
 ## Next step (not started; waits for the owner)
-- **A3, Angular 13 on Node 14 or 16:** Ivy-only, RxJS 7, Nebular 9, cdk 13, ngx-translate 14, ngx-quill 15.
+- **A4, Angular 14 on Node 14 or 16:** typed forms (`Untyped*` migration accepted as is), Nebular 10, cdk 14, ngx-toastr 15.
 - The ngcc-dependent View Engine libraries still in use have to go by Angular 16, at the latest. They are:
   - ng2-smart-table → angular2-smart-table
   - angular-tree-component → @ali-hm/angular-tree-component
@@ -72,8 +93,8 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - The production CSS optimiser prints `1 rules skipped due to selector errors: .custom-file-input:lang(en)~.custom-file-label`. The rule comes from bootstrap 4 CSS. It is harmless, and the build still passes.
 - ESLint: there are still 1876 errors after the formatting pass. "Lint green" is not reachable without a code cleanup, which is outside this plan. The counts are tracked so they don't get worse.
 
-## Owner decisions needed
-- Confirm `strictTemplates: false` (it keeps the View Engine-level checking). Turning it on later means fixing about 15 template type errors.
-- Confirm the quill behaviour notes (Known breakage 1).
-- Whether to fix the 30 scaffold specs in a separate step.
-- Once Track A lands, apply the doc edits that `AGENTS.md` and `system-overview.md` need (to be listed at A-final).
+## Owner decisions
+- Decided (owner, after A2): keep `strictTemplates: false` for now.
+- Decided (owner, after A2): keep quill as it is for now (Known breakage 1 stays recorded). ngx-quill must reach quill 2 by Angular 21.
+- Decided (owner, after A2): leave the 30 scaffold specs alone. They get a separate fix-up step after Angular 21.
+- Still open: once Track A lands, apply the doc edits that `AGENTS.md` and `system-overview.md` need (to be listed at A-final).

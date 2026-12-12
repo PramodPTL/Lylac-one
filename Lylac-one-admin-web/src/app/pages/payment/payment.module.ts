@@ -9,20 +9,17 @@ import { QuillModule } from 'ngx-quill';
 import { PaymentMethodsComponent } from './methods/methods.component';
 import { ConfigureComponent } from './configure-form/configure.component';
 @NgModule({
-  declarations: [
-    PaymentComponent,
-    PaymentMethodsComponent,
-    ConfigureComponent,
-  ],
-  entryComponents: [
-
-  ],
-  imports: [
-    PaymentRoutingModule,
-    SharedModule,
-    CustomModule,
-    NbDialogModule.forChild(),
-    QuillModule,
-  ],
+    declarations: [
+        PaymentComponent,
+        PaymentMethodsComponent,
+        ConfigureComponent,
+    ],
+    imports: [
+        PaymentRoutingModule,
+        SharedModule,
+        CustomModule,
+        NbDialogModule.forChild(),
+        QuillModule,
+    ]
 })
 export class PaymentModule { }
