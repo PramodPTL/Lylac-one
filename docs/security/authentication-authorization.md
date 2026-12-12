@@ -1,0 +1,67 @@
+# Authentication and authorization
+
+**Read when:** changing login, registration, tokens, security chains, roles or permission checks, CORS, or adding an endpoint that needs protection.
+**Skip when:** a change that touches no auth, permission or endpoint-protection code.
+
+Paths are relative to `Lylac-one-api/` unless stated. **Verified** by reading at snapshot `e07e945` (2026-12-12); not runtime-tested. Store-level isolation is covered separately in [tenant-isolation.md](tenant-isolation.md).
+
+## Rules
+- Enforce authorization on the backend. Never rely only on frontend checks.
+- Use least privilege. Validate store ownership ([tenant-isolation.md](tenant-isolation.md)).
+- Never log secrets, passwords, tokens or other sensitive authentication data.
+- Never commit `.env` files, API keys, database passwords, JWT secrets, cloud credentials or private certificates.
+- Review dependency vulnerabilities before major releases.
+
+## Security chains
+Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.java`:
+
+| Order | Matcher | Auth |
+|---|---|---|
+| 1 | `/shop/**` | permitAll (legacy) |
+| 2 | `/services/**` | basic auth, `ROLE_AUTH` (deprecated v0) |
+| 5 | `/api/v*/private/**` | admin JWT (`JWTAdminServicesImpl`, `JWTAdminAuthenticationProvider`), `ROLE_AUTH`; `/private/login` and `/private/refresh` are open |
+| 6 | `/api/v*/auth/**` | customer JWT, `ROLE_AUTH_CUSTOMER`; `/auth/login`, `/register` and `/refresh` are open |
+| — | everything else (`/api/v1/products`, `/cart`, `/store`, `/customer/register`, ...) | **no chain matches, so the endpoint is unauthenticated** |
+
+`sm-shop/.../store/security/AuthenticationTokenFilter.java` picks the customer manager for `/api/v1/auth` and the admin manager for `/api/v1|v2/private`. It also **echoes any `Origin` with `Access-Control-Allow-Credentials: true`** (permissive CORS).
+
+## Tokens
+`sm-shop/.../store/security/JWTTokenUtil.java`:
+- HS512 signature; claims `sub` (username), `aud`, `iat`, `exp`.
+- **No store or tenant claim.**
+- Expiry comes from `jwt.expiration=604800` (7 days) in `sm-core/src/main/resources/authentication.properties`.
+
+## Customer authentication
+- **Register:** `POST /api/v1/customer/register` → `AuthenticateCustomerApi.register()`:
+  1. `customerFacade.checkIfUserExists(userName, store)`;
+  2. `CustomerFacadeImpl.registerCustomer()`, which calls `userExist(userName)` → `customerService.getByNick(nick)` (a **global** check with no store), populates the customer, BCrypt-encodes the password, assigns `GroupType.CUSTOMER` groups and saves;
+  3. authenticates through `jwtCustomerAuthenticationManager`;
+  4. issues a JWT.
+- **Login:** `POST /api/v1/customer/login` → `AuthenticateCustomerApi.authenticate()`.
+  - A Lylac-added block (around lines 166–183) **rejects login when the customer is not registered in the requested `?store=`** (store-scoped login).
+  - It then authenticates via `JWTCustomerServicesImpl` / `AbstractCustomerServices.loadUserByUsername()` → `customerService.getByNick(userName)` (global lookup), granting `ROLE_AUTH_CUSTOMER` plus group permissions.
+- **Refresh:** `GET /api/v1/auth/customer/refresh`.
+- **Conflict:** the store-scoped login and the per-store `Customer` row contradict the decision for platform-wide accounts ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md)). Both must change under that ADR's plan.
+- Storefront side: [storefront-architecture.md](../architecture/storefront-architecture.md#customer-authentication).
+
+## Admin authentication and roles
+- Admin login is `POST /api/v1/private/login`. It is global: `UserRepository.findByUserName(userName)` has no store filter, although `USERS` is unique per `(MERCHANT_ID, ADMIN_NAME)`.
+- Model: `User` → `Group` (`SM_GROUP`, type `ADMIN` or `CUSTOMER`) → `Permission` ([data-model.md](../architecture/data-model.md#users-and-groups-modeluser)).
+- Group names are in `sm-shop/.../shop/constants/Constants.java`: `SUPERADMIN`, `ADMIN`, `ADMIN_CATALOGUE`, `ADMIN_ORDER`, `ADMIN_RETAIL`, `CUSTOMER`, `SHIPPING`.
+- Admin frontend: `SecurityService` and the guards read `roles` from `localStorage`. These checks are only for the UI ([admin-architecture.md](../architecture/admin-architecture.md#authentication-store-context-and-roles)).
+
+## Authorization style
+- Checks are imperative, in controllers and facades:
+  - `UserFacade.authorizedGroup(user, [groups])` (about 29 call sites in `store/api`);
+  - `authorizedStore(user, code)`;
+  - `authorizeStore(store, uri)` (through the argument resolver);
+  - `userInRoles`.
+- `MethodSecurityConfig` enables `@PreAuthorize`, but it is used only once (`FilesController`).
+- There is no permission-to-endpoint matrix. Fine-grained `Permission` rows are loaded as authorities but rarely checked (*not every API audited*).
+- **For new endpoints:** follow the existing imperative pattern (`authorizedGroup` plus `authorizedStore`) unless an ADR introduces another mechanism.
+
+## Open questions and candidate decisions
+- Add a store or tenant claim to the JWT?
+- Where should the storefront keep the token (`localStorage` today)?
+- Tighten CORS (in the backend filter and in `next.config.ts`).
+- Fix `authorizeStore` coverage ([tenant-isolation.md](tenant-isolation.md#hardening-backlog)).

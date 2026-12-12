@@ -1,58 +1,57 @@
-# Lylac-One repository guide
+# Lylac-one-api — backend instructions
 
-## Project
-Lylac-One is a headless-commerce REST API for catalog, cart, checkout, merchants, orders, customers, and users.
-This checkout contains the Java backend; no Angular admin or Next.js customer frontend project was found.
+Root rules in `../AGENTS.md` apply. This file adds backend-only guidance. Status of patterns: **existing** (what the code does today) vs. **new code** (what to write).
 
-## Stack and versions
-- Backend: Java 11 and Spring Boot 2.5.12; Maven project version 3.2.5 (`pom.xml`).
-- Database: PostgreSQL at runtime; H2 is test-scoped (`sm-shop/pom.xml`).
-- Build: Maven wrapper is checked in (`mvnw`, `mvnw.cmd`); frontend versions: TODO (frontend projects are absent).
+## Commands (run from `Lylac-one-api/`)
+| Task | Command |
+|---|---|
+| Build | `.\mvnw.cmd clean install` |
+| Test | `.\mvnw.cmd test` (one module: `.\mvnw.cmd -pl sm-shop -am test`) |
+| Run | `cd sm-shop; ..\mvnw.cmd spring-boot:run` |
+| Local DB | `docker compose up -d` (PostgreSQL 16, `docker-compose.yml`) |
+| Lint | none configured (SpotBugs is declared in `pom.xml`, but no lint goal was verified) |
 
-## Commands
-Run backend commands from the repository root unless noted. Frontend commands are TODO because their projects/configuration are absent.
+Java 11 comes from `pom.xml`. The README's "Java 24" is wrong; the build files win.
 
-| Application | Build | Test | Lint | Run |
-| --- | --- | --- | --- | --- |
-| Backend (Spring Boot) | `.\mvnw.cmd clean install` | `.\mvnw.cmd test` | TODO (SpotBugs is declared; no lint goal/configuration was verified) | `cd sm-shop; ..\mvnw.cmd spring-boot:run` |
-| Admin (Angular) | TODO | TODO | TODO | TODO |
-| Customer (Next.js) | TODO | TODO | TODO | TODO |
+## Module map and placement rules
+- `sm-core-model/`: JPA entities (`com.salesmanager.core.model.*`, including Lylac `storefront/*`).
+- `sm-core-modules/`: extension SPI interfaces only (payment, shipping, order totals).
+- `sm-core/`: repositories, services (`core.business.services`), Spring XML config. Core tests go in `sm-core/src/test/`.
+- `sm-shop-model/`: API DTOs, `Persistable*` (input) and `Readable*` (output).
+- `sm-shop/`: the executable Spring Boot app.
+  - Controllers: `store/api/v1|v2`.
+  - Facades: `store/facade/**`, plus the older `store/controller/**/facade`.
+  - Mappers: `shop/mapper/`.
+  - Security: `store/security`, `application/config`.
+  - Integration tests: `sm-shop/src/test/.../integration/`.
+- Preserve the Maven module boundaries and dependencies in the root and module `pom.xml` files. Do not rename `sm-*` modules.
+- PostgreSQL is runtime-scoped and H2 is test-scoped (`sm-shop/pom.xml`). Keep it that way.
 
-## Repo map
-- `sm-core-model/` — domain/persistence models; used by core business services.
-- `sm-core-modules/` — extension-module artifact; depends on `sm-core-model`.
-- `sm-core/` — core business services and implementations; depends on the core model and modules.
-- `sm-shop-model/` — Shopizer API model objects; depends on `sm-core-model`.
-- `sm-shop/` — Spring Boot application and REST-facing code; contains API mappers and integration tests.
-- `docker/` — directory present; no files were found in this checkout.
-- `sql/` — database SQL; includes PostgreSQL recommended search indexes.
+## How to write backend code
+- **Layering:** `*Api` controller (thin) → facade (orchestration, DTO mapping) → core service (business rules) → repository (queries only).
+- **Facades:** two facade trees exist, and some class names are duplicated (`ShoppingCartFacadeImpl`, `CustomerFacadeImpl`, `OrderFacadeImpl`). Check which bean the controller injects before editing.
+- **Store and language context:** take `MerchantStore` and `Language` as controller arguments; they are resolved from `?store=` and `?lang=`. Never trust a raw store code.
+- **Store isolation:** every store-owned lookup filters by store or verifies ownership. Compare ids with `equals`, never `!=`. Follow the checklist in `../docs/security/tenant-isolation.md`.
+- **Authorization:** admin endpoints go under `/api/v1/private/**` and check `userFacade.authorizedGroup(...)` / `authorizedStore(...)`. Customer endpoints go under `/api/v1/auth/**`. Public endpoints are read-only.
+- **DTOs:** existing code has some core-model leaks (`StoreFrontResponse`). New code returns only `sm-shop-model` DTOs and maps with `Mapper<S,T>`; do not add new populators.
+- **Transactions:** set by AOP on method-name prefix in `sm-core/src/main/resources/spring/shopizer-core-config.xml`. `get*`/`list*`/`search*` are read-only; everything else is read-write and rolls back on `ServiceException`. Name service methods accordingly.
+- **Injection:** existing code mostly uses field `@Inject`/`@Autowired`. New classes use constructor injection. Do not mass-convert old classes.
+- **Errors:** throw `ResourceNotFoundException`, `UnauthorizedException` or `ServiceRuntimeException`; `RestErrorHandler` maps them. Do not hand-write error responses.
+- **Schema:** dev uses Hibernate `ddl-auto: update`, but every schema change still needs a Flyway script in `sm-shop/src/main/resources/db/migration/` (only `V1__create_application_schemas.sql` exists). Use decimals for money.
+- **Shopizer code:** prefer extensions and adapters over editing generic Shopizer classes. Keep license headers.
 
-## How to work with me
-I am the owner of all design and architecture decisions. Do not agree by default. If my request is a bad idea or conflicts with the docs, say so first and propose an alternative. If you are unsure, ask instead of guessing. Never change architecture silently.
+## Tests
+- JUnit 4 is dominant (`@RunWith(SpringRunner.class)`). API integration tests use `@SpringBootTest(classes = ShopApplication.class, webEnvironment = RANDOM_PORT)` and extend `ServicesTestSupport`.
+- `TenantScopedSearchQueryTest` is the store-isolation test example.
+- Every store-owned change needs a cross-store test.
 
-## Top rules
-1. Keep domain/persistence entities in `sm-core-model`; the API model is in `sm-shop-model` (module POMs and source structure).
-2. Keep API mapping in the existing `sm-shop/.../mapper/` package.
-3. Keep core business service implementations in `sm-core` (`sm-core/src/main/java/.../business/services/`).
-4. Preserve the Maven module boundaries and dependencies declared in the root and module `pom.xml` files.
-5. Use Java 11 as configured by the root `pom.xml`; its compiler properties take precedence over the conflicting Java 24 README title.
-6. Preserve database scopes: PostgreSQL is runtime-scoped and H2 is test-scoped in `sm-shop/pom.xml`.
-7. Keep core tests under `sm-core/src/test/` and API integration tests under `sm-shop/src/test/.../integration/`.
-8. Treat `sm-shop` as the executable Spring Boot module; its POM applies the Spring Boot Maven plugin.
-
-## Where to read more
-| Doc | Read it when |
-| --- | --- |
-| `docs/intent.md` — unavailable | Product intent, scope, and domain rules; file is absent. |
-| `docs/apirules.md` — unavailable | Before creating or changing an API endpoint; file is absent. |
-| `docs/frontendrule.md` — unavailable | Before changing Angular or Next.js code; file is absent. |
-| `docs/adr/` — unavailable | Before proposing an architecture change; directory is absent. |
-| `README.md` | Product overview and documented backend build/run workflow. |
-| `pom.xml` and module `pom.xml` files | Verify module dependencies, Java version, and build plugins. |
-| `sm-core/src/test/` and `sm-shop/src/test/` | Existing core and API integration test examples. |
-
-## Do not
-- Add dependencies without asking first.
-- Expose persistence entities in APIs.
-- Log sensitive data.
-- Skip tests.
+## Docs to open when relevant (see the matrix in `../docs/README.md`)
+| When | Read |
+|---|---|
+| Endpoint or DTO change | [api-conventions.md](../docs/architecture/api-conventions.md) |
+| Facade, service, transaction, cart/checkout, extension module | [backend-architecture.md](../docs/architecture/backend-architecture.md) |
+| Entity, constraint, migration | [data-model.md](../docs/architecture/data-model.md) |
+| Store-owned data access | [tenant-isolation.md](../docs/security/tenant-isolation.md) |
+| Login, tokens, roles, CORS | [authentication-authorization.md](../docs/security/authentication-authorization.md) |
+| Customer or cart redesign | [ADR 0004](../docs/decisions/0004-platform-wide-customer-accounts.md), [ADR 0005](../docs/decisions/0005-shared-cart-split-into-store-orders.md) |
+| Writing tests | [testing-strategy.md](../docs/development/testing-strategy.md) |

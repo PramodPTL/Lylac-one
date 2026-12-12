@@ -1,0 +1,35 @@
+# Architecture Decision Records
+
+**Read when:** proposing or reviewing an architecture or technical change, or checking whether something is already decided.
+**Skip when:** routine implementation inside existing patterns.
+
+## Rules
+1. Write an ADR only for a meaningful architectural or technical decision, not for routine implementation details.
+2. Only the owner accepts decisions. An agent may draft an ADR with status **Proposed**; a suggestion is never recorded as Accepted.
+3. Never silently change an Accepted decision. To change one, write a new ADR that references the old one, and mark the old one **Superseded by NNNN**.
+4. Use [template.md](template.md). Number files sequentially as `NNNN-short-title.md`.
+5. Keep the index below updated in the same change. Link relevant ADRs from the architecture docs.
+
+Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
+
+## Index
+| ADR | Title | Status | Date |
+|---|---|---|---|
+| [0001](0001-shopizer-as-backend-foundation.md) | Shopizer is the backend foundation; reuse its models first | Accepted | 2026-12-12 |
+| [0002](0002-application-split-admin-storefront.md) | Angular admin, Next.js storefront, both through backend APIs | Accepted | 2026-12-12 |
+| [0003](0003-merchantstore-is-the-tenant-boundary.md) | MerchantStore is the pharmacy store and the isolation boundary | Accepted | 2026-12-12 |
+| [0004](0004-platform-wide-customer-accounts.md) | Customer accounts are platform-wide | Accepted | 2026-12-12 |
+| [0005](0005-shared-cart-split-into-store-orders.md) | One shared cart, split into one order per store at checkout | Accepted | 2026-12-12 |
+| [0006](0006-public-store-urls-use-store-slug.md) | Public store URLs use `storeSlug`; the store code stays the API identifier | Accepted | 2026-12-12 |
+
+## Candidate decisions (not yet ADRs)
+These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.
+
+| Topic | Question | Where it came from |
+|---|---|---|
+| Central tenant filter | Replace per-facade store checks with a central mechanism (Hibernate filter, argument-resolver enforcement, ...)? | [tenant-isolation.md](../security/tenant-isolation.md#hardening-backlog) |
+| Flyway baseline | Create a baseline migration of the current schema so that the `postgres` profile (`validate`) works on a fresh database? | [data-model.md](../architecture/data-model.md#schema-and-migrations-current-state) |
+| Pharmacy product attributes | Model prescription-required, composition, schedule and HSN/GST as a separate pharmacy extension rather than as `Product` columns? | [data-model.md](../architecture/data-model.md#catalog-modelcatalog) |
+| Tenant claim in JWT | Add a store or tenant claim to tokens? | [authentication-authorization.md](../security/authentication-authorization.md#open-questions-and-candidate-decisions) |
+| Storefront token storage | Keep the JWT in `localStorage`, or move to httpOnly cookies? | [storefront-architecture.md](../architecture/storefront-architecture.md#frontend-security-current-state) |
+| ERP scope | The batch, expiry, purchase and accounting vision was put out of scope on 2026-12-12. Bringing it back needs a new ADR. | [archive](../archive/erp-vision-removed-2026-12-12.md) |

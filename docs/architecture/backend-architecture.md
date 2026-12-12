@@ -1,0 +1,108 @@
+# Backend architecture (Lylac-one-api)
+
+**Read when:** changing backend services, facades, controllers, transactions, cart/checkout logic, or adding a module or extension.
+**Skip when:** the task is frontend-only, or only touches an entity or column (use [data-model.md](data-model.md)), or only an endpoint shape (use [api-conventions.md](api-conventions.md)).
+
+All paths are relative to `Lylac-one-api/`. Everything is **Verified** by reading at snapshot `e07e945` (2026-12-12) unless marked otherwise. Nothing was runtime-tested.
+
+## Maven modules
+Root `pom.xml`: artifact `shopizer` 3.2.5, Spring Boot parent 2.5.12, Java 11.
+
+| Module | Responsibility | Key packages |
+|---|---|---|
+| `sm-core-model` | JPA entities | `com.salesmanager.core.model.{merchant,catalog,customer,order,shoppingcart,user,storefront,...}` |
+| `sm-core-modules` | Extension SPI interfaces only | `PaymentModule`, `ShippingQuoteModule`, `ShippingQuotePrePostProcessModule`, `OrderTotalPostProcessorModule`, `Encryption`, `GeoLocation` |
+| `sm-core` | Spring Data JPA repositories, services, module implementations, Spring XML config | `core.business.{repositories,services,modules,configuration}` |
+| `sm-shop-model` | API DTOs: `Readable*` (output), `Persistable*` (input) | `com.salesmanager.shop.model.*` |
+| `sm-shop` | Spring Boot application: REST controllers, facades, mappers/populators, security | `shop.store.api.{v0,v1,v2,storefront}`, `shop.store.facade.*`, `shop.store.controller.*.facade`, `shop.mapper`, `shop.populator` |
+
+`sm-shop` is the only executable module (Spring Boot Maven plugin). `docker-compose.yml` starts PostgreSQL 16 for local development. `sql/postgresql/` holds recommended search indexes.
+
+## Layering
+Controller (`*Api`) → Facade (`*FacadeImpl`) → core Service (`*ServiceImpl`) → Repository.
+
+Facades live in **two parallel package trees**: `store/facade/**` (newer) and `store/controller/**/facade` (older). Some names exist in both:
+- `ShoppingCartFacadeImpl`: `@Service("shoppingCartFacadev1")` in `store/facade/shoppingCart` and `@Service("shoppingCartFacade")` in `store/controller/shoppingCart/facade`.
+- The same applies to `CustomerFacadeImpl`, `OrderFacadeImpl` and `StorefrontFacade`.
+
+Before editing a facade, confirm which bean the controller actually injects.
+
+**Injection style.** Existing controllers mostly use field injection: about 105 `@Inject` and 33 `@Autowired` in `sm-shop/.../store/api`. New code should use constructor injection ([coding-standards.md](../development/coding-standards.md)).
+
+## Transactions
+Transactions are not annotation-driven. `sm-core/src/main/resources/spring/shopizer-core-config.xml` declares AOP `tx:advice`:
+- The pointcut matches every bean implementing `TransactionalAspectAwareService`, which `SalesManagerEntityService` extends.
+- `get*`, `list*` and `search*` methods are read-only. All other methods are read-write and roll back on `ServiceException`.
+- **Transaction boundaries are therefore set by method name on core services.** Name new service methods deliberately.
+
+Generic service base: `SalesManagerEntityServiceImpl<K,E>` (`sm-core/.../services/common/generic/`). New services get transactions by implementing the interface.
+
+## Store (MerchantStore) services
+`MerchantStoreServiceImpl` provides `getParent`, `listChildren`, `listAllRetailers`, `listByGroup` and `isStoreInGroup`. Lylac added `findNearByStore` and `addNewStore`. Entity fields: [data-model.md](data-model.md#merchantstore).
+
+## Lylac storefront slice
+- Entities: `sm-core-model/.../core/model/storefront/*`, in database schema `lylac_storefront`.
+- Repositories and services: `sm-core/.../business/{repositories,services}/storefront`.
+- Facade and API: `StorefrontFacade` and `StoreFrontApi` (`GET /api/store/{storeCode}`, unversioned).
+- DTOs: `Persistable*` in `sm-shop-model/.../shop/model/storefront/*`.
+- Git history shows that a set of per-entity storefront services was added and later removed. The current shape is persisted through `MerchantStore` cascades and `PersistableMerchantStorePopulator`.
+- `StoreFrontApi` returns `StoreFrontResponse`, a class from `sm-core-model`. This is a known API-boundary violation ([api-conventions.md](api-conventions.md#known-violations)).
+
+## Cart and checkout flow
+Cart API: `sm-shop/.../store/api/v1/shoppingCart/ShoppingCartApi.java`. Endpoints:
+- `POST /cart`: create a cart.
+- `PUT /cart/{code}`: add or update a line. `POST /cart/{code}/multi`: add several lines.
+- `POST /cart/{code}/promo/{promo}`.
+- `GET /cart/{code}`. `GET /auth/customer/cart`.
+- `DELETE /cart/{code}/product/{sku}`.
+
+These delegate to `store/controller/shoppingCart/facade/ShoppingCartFacadeImpl`:
+- `createCartItem()` **rejects products whose `merchantStore` differs from the request store** (around lines 198 and 269). A cart belongs to exactly one store.
+- Cart lookup: `ShoppingCartServiceImpl.getByCode(code, store)` → `shoppingCartRepository.findByCode(store.getId(), code)`.
+- **Bug:** the multi-item path compares `p.getMerchantStore().getId() != store.getId()` (around line 359). These are `Integer` references, so ids above 127 are wrongly reported as belonging to another store.
+
+Checkout: `sm-shop/.../store/api/v1/order/OrderApi.java`.
+- `POST /auth/cart/{code}/checkout` (logged-in customer): load the customer by nick → `shoppingCartService.getByCode(code, store)` → `OrderFacadeImpl.processOrder(...)` (around line 1196).
+- `POST /cart/{code}/checkout`: anonymous checkout, with optional account creation.
+- Core: `OrderServiceImpl.processOrder()` → `process()`. Steps in order:
+  1. validate;
+  2. `paymentService.processPayment()`;
+  3. create the customer if new;
+  4. `create(order)` and save the `Transaction`;
+  5. decrement inventory.
+- **Inventory bugs:**
+  - `productService.getById(orderProduct.getId())` uses the OrderProduct id, not the product id.
+  - It decrements **every** availability row and allows negative stock (the throw is commented out).
+  - No movement record is written.
+- Order totals: `OrderTotalPostProcessorModule` beans (`ProcessorsConfiguration.orderTotalsPostProcessors()`) plus Drools rules.
+
+The decided target (a shared cart split into one order per store) is in [ADR 0005](../decisions/0005-shared-cart-split-into-store-orders.md). The touch points are `ShoppingCartFacadeImpl.createCartItem`, `OrderApi` checkout and `OrderServiceImpl.process`.
+
+## Extension points (Verified)
+1. **Integration modules.** `sm-core-modules` interfaces are wired in `sm-core/src/main/resources/spring/shopizer-core-modules.xml` (maps `shippingModules` and `paymentModules`); `ModulesConfiguration` autowires `List<PaymentModule>`.
+   - Payment: beanstream, paypal-ec, moneyorder, stripe, stripe3, braintree.
+   - Shipping: usps, ups, canadapost, weightBased, priceByDistance, storePickUp, Drools custom rules.
+   - Also pre/post processors and `Packaging`.
+   - India-specific payment or delivery modules would plug in here (out of v1 scope).
+2. **Order-total processors:** `OrderTotalPostProcessorModule` (`ProcessorsConfiguration`) plus Drools.
+3. **CMS / file storage:** `shopizer-core-cms.xml` defines local, Infinispan and S3 implementations of `ProductFileManager` and `StaticContentFileManager`, selected by `config.cms.*`.
+4. **Generic service base:** `SalesManagerEntityServiceImpl` plus `TransactionalAspectAwareService`.
+5. **Spring MVC hooks:** `WebConfig` registers argument resolvers and interceptors. The Lylac `StorefrontStoreParamInterceptor` already uses this hook, and `HandlerMethodArgumentResolver` is the place for tenant context.
+6. **Mapper pattern:** `sm-shop/.../shop/mapper/Mapper<S,T>` is the place for new DTO mapping.
+7. **Configuration:**
+   - `MerchantConfiguration` / `MerchantConfig` (a per-store key-value store; *not inspected in depth*);
+   - `shopizer-properties.properties`;
+   - `application-dev.yml` and `application-postgres.yml`.
+
+## Lylac changes already made (from git history)
+- Storefront entities.
+- Extended `MerchantStore`.
+- `StorefrontStoreParamInterceptor`.
+- Store-scoped customer login.
+- `StoreFrontApi`, and `MerchantStoreApi` `/details` endpoints.
+- `GET /api/v1/nearbyStore`.
+- `EntitySearchSpecifications` plus `TenantScopedSearchQueryTest`.
+
+## Open questions
+- How `ProductAvailability.merchantStore` is used in queries for a catalog shared across stores (not traced).
+- How deep `MerchantConfiguration` goes.

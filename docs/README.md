@@ -1,0 +1,83 @@
+# Lylac-One documentation index
+
+This is the entry point for humans and AI agents. **Do not read every document.** Find your task in the [loading matrix](#what-to-read-for-a-task) and open only what it lists. Instruction files (`AGENTS.md`, `CLAUDE.md`) say *how to work*; the documents here say *what is true* about the product and the system.
+
+## Documents
+| Document | Covers | Authoritative for |
+|---|---|---|
+| [product/product-brief.md](product/product-brief.md) | What Lylac-One is, users, v1 scope, out-of-scope items, open product questions | Product intent and scope |
+| [architecture/system-overview.md](architecture/system-overview.md) | The three apps, request flow, current vs. decided state, rules for extending Shopizer, reuse map | Cross-app architecture |
+| [architecture/backend-architecture.md](architecture/backend-architecture.md) | Maven modules, layering, facades, AOP transactions, cart/checkout flow, extension points | Backend structure |
+| [architecture/data-model.md](architecture/data-model.md) | Entities, store links, uniqueness, schema and migration state, database rules | Persistence |
+| [architecture/api-conventions.md](architecture/api-conventions.md) | REST paths, versions, store/language context, DTOs, mappers, errors, paging, rules for new endpoints | HTTP contracts |
+| [architecture/admin-architecture.md](architecture/admin-architecture.md) | Angular structure, routing, guards, `CrudService`, store context, forms, i18n, UI | Admin frontend |
+| [architecture/storefront-architecture.md](architecture/storefront-architecture.md) | Next.js routes, rendering, API layer, customer auth, theming, cart/checkout, known gaps | Customer storefront |
+| [security/tenant-isolation.md](security/tenant-isolation.md) | Store isolation rules, how it works, known leaks, hardening backlog, review checklist | Multi-store isolation |
+| [security/authentication-authorization.md](security/authentication-authorization.md) | Security chains, JWT, customer and admin login, roles, authorization style, CORS, secrets | Authentication and authorization |
+| [development/coding-standards.md](development/coding-standards.md) | Existing patterns vs. rules for new code, review priorities | Code conventions |
+| [development/testing-strategy.md](development/testing-strategy.md) | Test frameworks, locations and commands per app; gaps | Testing |
+| [development/git-workflow.md](development/git-workflow.md) | Work on `main`, branch prefixes, commit format, legacy branches | Git |
+| [decisions/README.md](decisions/README.md) | ADR rules, ADR index, candidate (undecided) decisions | Decisions |
+| [archive/README.md](archive/README.md) | Original analysis and original instruction files | Nothing; historical evidence only |
+
+Project instructions (loaded automatically by Claude Code when you work in that folder):
+- [Lylac-one-api/CLAUDE.md](../Lylac-one-api/CLAUDE.md)
+- [Lylac-one-admin-web/CLAUDE.md](../Lylac-one-admin-web/CLAUDE.md)
+- [Lylac-One_Frontend/CLAUDE.md](../Lylac-One_Frontend/CLAUDE.md)
+
+## Status labels
+- **Verified:** read in code at snapshot `e07e945` (2026-12-12), not runtime-tested. Re-check the cited file before acting.
+- **Decision:** an Accepted ADR.
+- **Proposed:** suggested, not decided.
+- **Open:** an open question.
+
+If code and docs disagree, the code describes current behaviour. Report the mismatch and update the doc in the same change.
+
+## What to read for a task
+Always start with the root `AGENTS.md` (Claude Code loads it through `CLAUDE.md`) and the `CLAUDE.md` of every project the task touches. Then add only the documents listed for the task.
+
+| Task | Read | Do not read |
+|---|---|---|
+| Angular UI tweak (button, layout, style, text) | admin `CLAUDE.md`; [admin-architecture.md](architecture/admin-architecture.md) § "UI and styling" only if needed | Backend, security, data, product docs |
+| Angular form or new admin screen | admin `CLAUDE.md`; [admin-architecture.md](architecture/admin-architecture.md); [api-conventions.md](architecture/api-conventions.md) § "Frontend API usage" if a new call is added | Backend internals, data model |
+| Storefront visual or theming change | storefront `CLAUDE.md`; [storefront-architecture.md](architecture/storefront-architecture.md) § "Store branding and theming" | Backend, security, admin docs |
+| New or changed API endpoint | API `CLAUDE.md`; [api-conventions.md](architecture/api-conventions.md); [tenant-isolation.md](security/tenant-isolation.md); [authentication-authorization.md](security/authentication-authorization.md); [data-model.md](architecture/data-model.md) if entities change | Frontend docs (unless a frontend consumes it), product brief |
+| Entity, column or migration change | API `CLAUDE.md`; [data-model.md](architecture/data-model.md); [tenant-isolation.md](security/tenant-isolation.md) § "Rules" | Frontend docs |
+| Customer login, registration or account work | API and storefront `CLAUDE.md`; [authentication-authorization.md](security/authentication-authorization.md); [ADR 0004](decisions/0004-platform-wide-customer-accounts.md); [storefront-architecture.md](architecture/storefront-architecture.md) § "Customer authentication"; the source files they cite | Admin docs, testing strategy unless writing tests |
+| Multi-store product or catalog isolation | API `CLAUDE.md`; [backend-architecture.md](architecture/backend-architecture.md); [data-model.md](architecture/data-model.md) § "Catalog"; [tenant-isolation.md](security/tenant-isolation.md); [ADR 0003](decisions/0003-merchantstore-is-the-tenant-boundary.md); the tests in [testing-strategy.md](development/testing-strategy.md) | Frontend docs, product brief |
+| Cart or checkout | API and storefront `CLAUDE.md`; [backend-architecture.md](architecture/backend-architecture.md) § "Cart and checkout flow"; [ADR 0005](decisions/0005-shared-cart-split-into-store-orders.md); [storefront-architecture.md](architecture/storefront-architecture.md) § "Cart and checkout" | Admin docs |
+| Store setup or configuration (admin to storefront) | All three `CLAUDE.md` files; [data-model.md](architecture/data-model.md) § "MerchantStore"; [admin-architecture.md](architecture/admin-architecture.md) § "Store management"; [storefront-architecture.md](architecture/storefront-architecture.md) § "Store branding and theming" | Security docs unless permissions change |
+| Security fix or review | API `CLAUDE.md`; [tenant-isolation.md](security/tenant-isolation.md); [authentication-authorization.md](security/authentication-authorization.md); [coding-standards.md](development/coding-standards.md) § "Review priorities" | Product brief, UI docs |
+| New feature or scope question | [product-brief.md](product/product-brief.md); [system-overview.md](architecture/system-overview.md); [decisions/README.md](decisions/README.md) | Implementation details until scope is clear |
+| Architecture change proposal | [system-overview.md](architecture/system-overview.md); [decisions/README.md](decisions/README.md) and the related ADRs; the architecture doc of the affected app | Unrelated app docs |
+| Writing tests | [testing-strategy.md](development/testing-strategy.md) § for that app | Other apps' sections |
+| Branches, commits, PRs | [git-workflow.md](development/git-workflow.md) | Everything else |
+
+If a task is not listed, pick the closest row. When documentation is missing or thin, read the source code; do not guess.
+
+## Keeping docs healthy
+- One subject per file. Link to other docs; do not copy them.
+- Cite source files for every claim about current behaviour, and label it with a status.
+- Update the doc in the same change that alters the behaviour it describes.
+- Record decisions as ADRs ([decisions/README.md](decisions/README.md)).
+
+## Where the old content went
+On 2026-12-12 the old root `AGENTS.md`, root `CLAUDE.md`, `Lylac-one-api/CLAUDE.md` and `docs/shopizer-architecture-analysis.md` were split into the files above.
+
+| Old content | New home |
+|---|---|
+| Analysis §1 (structure, layering, transactions, Lylac changes) | [backend-architecture.md](architecture/backend-architecture.md); schema part in [data-model.md](architecture/data-model.md) |
+| Analysis §2 (MerchantStore, tenant resolution, store APIs) | [data-model.md](architecture/data-model.md), [tenant-isolation.md](security/tenant-isolation.md), [api-conventions.md](architecture/api-conventions.md) |
+| Analysis §3 (catalog, leaks) | [data-model.md](architecture/data-model.md), [tenant-isolation.md](security/tenant-isolation.md) |
+| Analysis §4–§5 (customer auth, users, security chains) | [authentication-authorization.md](security/authentication-authorization.md) |
+| Analysis §6 (cart, orders) | [backend-architecture.md](architecture/backend-architecture.md), [data-model.md](architecture/data-model.md) |
+| Analysis §7 (REST) | [api-conventions.md](architecture/api-conventions.md) |
+| Analysis §8 (Angular) | [admin-architecture.md](architecture/admin-architecture.md) |
+| Analysis §9 and "reuse vs. customization" | [backend-architecture.md](architecture/backend-architecture.md), [system-overview.md](architecture/system-overview.md), [decisions/README.md](decisions/README.md) |
+| Analysis "Decisions taken" | [ADR 0004](decisions/0004-platform-wide-customer-accounts.md), [ADR 0005](decisions/0005-shared-cart-split-into-store-orders.md) |
+| `AGENTS.md` principles, Shopizer rules, decision rule | [system-overview.md](architecture/system-overview.md), root `AGENTS.md` |
+| `AGENTS.md` backend, frontend guidelines, review priorities | [coding-standards.md](development/coding-standards.md) |
+| `AGENTS.md` API, database, security, git sections | [api-conventions.md](architecture/api-conventions.md), [data-model.md](architecture/data-model.md), [authentication-authorization.md](security/authentication-authorization.md), [git-workflow.md](development/git-workflow.md) |
+| `AGENTS.md` ERP vision, pharmacy domain, accounting, target modules; `CLAUDE.md` batch rule | [archive/erp-vision-removed-2026-12-12.md](archive/erp-vision-removed-2026-12-12.md) (out of scope) |
+| Root `CLAUDE.md` and API `CLAUDE.md` commands and module rules | Project `CLAUDE.md` files |
+| `lylac-one-product-brief.md` (root) | [product/product-brief.md](product/product-brief.md) |

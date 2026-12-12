@@ -1,0 +1,61 @@
+# Admin architecture (Lylac-one-admin-web)
+
+**Read when:** changing Angular admin features in depth (new module, routing, guards, API service, store context, forms).
+**Skip when:** a small UI change. [Lylac-one-admin-web/CLAUDE.md](../../Lylac-one-admin-web/CLAUDE.md) is enough; read only the section you need here (for example "UI and styling").
+
+Paths are relative to `Lylac-one-admin-web/src/app/`. **Verified** by reading at snapshot `e07e945` (2026-12-12). Derived from the Shopizer admin (itself based on the ngx-admin / Nebular template).
+
+## Stack
+- Angular 11.2 (CLI 11.2.17, TypeScript 4.0) with NgModules. No standalone components.
+- UI: Nebular `@nebular/theme` (`nb-*` components in about 95 templates), ng-bootstrap, `ng2-smart-table` for lists (about 26 templates), `ngx-toastr` for notifications (`ToastrService` in about 68 files), Leaflet and ngx-charts.
+- i18n: `@ngx-translate` with `assets/i18n/{en,es,fr,ru}.json`. Templates use the `| translate` pipe (about 97 templates). The default language comes from `environment.client.language`.
+- Environment: `environments/environment.ts`.
+  - `apiUrl` is `http://localhost:8080/api`.
+  - `mode` is one of `MARKETPLACE`, `BTB` or `STANDARD`. In `MARKETPLACE` mode categories and options are global; in `STORE` mode they are store-specific.
+
+## Structure
+- `app-routing.module.ts` → `pages/pages-routing.module.ts`. Lazy feature modules use the **string** `loadChildren` syntax (`'app/pages/x/x.module#XModule'`):
+  - `home`, `orders`, `user-management`, `store-management`;
+  - `catalogue` (guarded by `SuperadminStoreRetailCatalogueGuard`);
+  - `content`, `shipping`, `payment`, `tax-management`, `customer`.
+- Each feature folder `pages/<feature>/` has `<feature>.module.ts`, `<feature>-routing.module.ts`, a shell component, sub-folders per screen (component `.ts`/`.html`/`.scss`), and usually `services/` and `models/`.
+- `@core/` holds template utilities and mock data (`@core/utils/state.service.ts`). `@theme/` holds the Nebular layout, header, footer, pipes and styles (`@theme/styles/*.scss`, `theme.*.ts`).
+- `pages/shared/` holds cross-feature code:
+  - `services/`: `crud.service.ts`, `storage.service.ts`, `security.service.ts`, `user.service.ts`, `config.service.ts`, ...
+  - `guards/`: 12 guards.
+  - `interceptors/`: `auth.interceptor.ts`, `globalError.interceptor.ts`.
+  - `components/`: `back-button`, `paginator`, `image-uploading`, `not-found`, `five-hundred`, `password-prompt`, ...
+  - `validation/`: `validators.ts`, `MustMatch.ts`, `price-validation.ts`, ...
+  - `models/`.
+
+## API integration
+- `pages/shared/services/crud.service.ts` wraps `HttpClient` (`get`, `post`, `put`, `patch`, `delete`, `postWithStoreParam`, `getWithEmpty`) against `environment.apiUrl`. It also has shipping-API variants for `environment.shippingApi`.
+- Feature services wrap `CrudService` with typed methods and paths. Examples:
+  - `store-management/services/store.service.ts`: `/v1/private/store`, `/v1/private/stores`.
+  - `catalogue/products/services/product.service.ts`: passes `store: storageService.getMerchant()`.
+- **Rule:** components call feature services, never `HttpClient` or `CrudService` directly.
+
+## Authentication, store context and roles
+- Login: `pages/auth/services/auth.service.ts` posts to `/v1/private/login`. `TokenService` stores the JWT.
+- `auth.interceptor.ts` adds `Authorization: Bearer` and logs out on 401. `globalError.interceptor.ts` handles other errors.
+- Store context: `StorageService` keeps `merchant` (store code), `userId`, `lang`, `defaultCountry` and `roles` in `localStorage`. The store code is sent as `?store=` on calls.
+- Roles: `SecurityService` reads `roles` (`isSuperadmin`, `isAdmin`, `isAdminRetail`, ...) from `localStorage`. The guards in `pages/shared/guards/` use it. Some guards are commented out (for example `OrdersGuard` on `orders`).
+- **These checks only control what the UI shows.** The backend must enforce authorization ([authentication-authorization.md](../security/authentication-authorization.md)).
+
+## State management
+There is no store library (no NgRx). State lives in singleton services (`providedIn: 'root'`), `localStorage` (via `StorageService`), and a few `BehaviorSubject`s (`@core/utils/state.service.ts`, `auth.interceptor.ts`, `store-management/services/store.service.ts`).
+
+## Forms and validation
+Both styles exist: reactive forms with `FormBuilder` (about 27 component files) and template-driven `ngModel` (about 25 templates). Prefer reactive forms for new or substantially changed forms. Reuse validators in `pages/shared/validation/`.
+
+## UI and styling
+- Build screens from Nebular components and the existing `@theme` styles. Use `ng2-smart-table` for lists and `ToastrService` for feedback, matching neighbouring screens.
+- SCSS per component. Global styles live in `@theme/styles/`. Lint with stylelint (`npm run lint:styles`).
+- Every user-facing string goes through ngx-translate keys in `assets/i18n/*.json` (add at least `en`).
+- Guidance carried over from the earlier `AGENTS.md`: treat this as an enterprise tool for pharmacy staff. Prefer information density and clarity over animation, handle loading, empty, error and permission states, and keep the current store visible where relevant.
+
+## Store management (Lylac focus)
+`pages/store-management/` contains `store-creation`, `store-form`, `store-branding`, `store-landing-page`, `store-details`, `store-detail-info`, `retailer*` and `stores-list`. Recent commits added Lylac storefront fields there. **Open:** how completely these screens map to the storefront entities ([data-model.md](data-model.md#merchantstore)) has not been checked.
+
+## Testing
+Karma + Jasmine (`karma.conf.js`), 36 `*.spec.ts` files, mostly generated stubs (*assumed; not reviewed*). See [testing-strategy.md](../development/testing-strategy.md).

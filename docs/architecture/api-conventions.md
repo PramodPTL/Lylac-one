@@ -1,0 +1,74 @@
+# REST API conventions
+
+**Read when:** creating or changing a backend endpoint, a request/response DTO, or how a frontend calls the API.
+**Skip when:** the change does not affect an HTTP contract.
+
+Paths are relative to `Lylac-one-api/`. **Verified** at snapshot `e07e945` (2026-12-12) unless marked otherwise.
+
+## Current conventions (Verified)
+- **Versions:**
+  - `v0` (`store/api/v0`, deprecated);
+  - `v1` (main);
+  - `v2` (products and variants);
+  - the unversioned Lylac endpoint `/api/store/{code}`.
+- **Path families and their security:**
+
+  | Path | Who | Security chain |
+  |---|---|---|
+  | `/api/v1/<resource>?store=&lang=` | public | none (no chain matches) |
+  | `/api/v1/auth/**` | logged-in customer | customer JWT |
+  | `/api/v1/private/**` | admin | admin JWT |
+
+  Details: [authentication-authorization.md](../security/authentication-authorization.md).
+- **Request context:** `MerchantStoreArgumentResolver` (`?store=`, falls back to `DEFAULT`) and `LanguageArgumentResolver` (`?lang=`) inject `MerchantStore` and `Language` controller arguments. Use them; do not read the store code by hand.
+  - For `/api/v1/products|product|category|search`, `StorefrontStoreParamInterceptor` returns 400 when `?store=` is missing (property `lylac.storefront.enforce-store-param=true`).
+- **DTOs** (`sm-shop-model`): `Persistable*` for input, `Readable*` for output, `Readable*List` wrappers for paged lists.
+- **Mapping:** new code uses `shop/mapper/Mapper<S,T>` (`convert`, `merge`), for example `ReadableCategoryMapper`. Legacy `AbstractDataPopulator` populators in `sm-core/.../utils` and `shop/populator/**` exist; do not add new populators.
+- **Errors:** `store/api/exception/RestErrorHandler` (`@ControllerAdvice`) returns `ErrorEntity`:
+
+  | Exception | Status |
+  |---|---|
+  | `ResourceNotFoundException` | 404 |
+  | `UnauthorizedException` | 401 |
+  | `ServiceRuntimeException`, `ConversionRuntimeException` | 400 |
+  | anything else | 500 |
+
+  Throw these exceptions rather than writing responses by hand.
+- **Paging:** `page` and `count` query parameters; list wrappers carry `recordsTotal` and `totalPages`.
+- **Documentation:** Swagger 2 (`DocumentationConfiguration`, `@Api*` annotations), served at `/swagger-ui.html`.
+- **Store APIs:** `store/api/v1/store/MerchantStoreApi.java`.
+  - Public: `GET /api/v1/merchant/store/{code}[/details]` and `GET /api/v1/nearbyStore`.
+  - Admin: `POST|PUT|DELETE /api/v1/private/store[/{code}]`, guarded by `authorizedGroup` or `authorizedStore`.
+  - Lylac storefront: `GET /api/store/{storeCode}` (`store/api/storefront/StoreFrontApi`).
+- **Catalog APIs:**
+  - `store/api/v1/product/*Api`: product, image, price, inventory, type, manufacturer, attribute/option, relationship, review, group.
+  - `store/api/v2/product/`: `ProductApiV2`, `ProductVariantApi`, `ProductVariantGroupApi`, `ProductVariationApi`.
+  - `store/api/v1/category/CategoryApi`: public `GET /category` and `/category/{friendlyUrl}`; admin `/private/category/**`.
+- **Cart and order APIs:** [backend-architecture.md](backend-architecture.md#cart-and-checkout-flow).
+
+## Known violations
+These are Verified. Do not copy these patterns.
+- Core-model types used at the API boundary:
+  - `StoreFrontResponse` (`sm-core-model`) in `StoreFrontApi` and as the request body of `POST /api/v1/store`;
+  - `List<Language>` in `GET /store/languages`.
+- Some endpoints bypass `RestErrorHandler`: `response.sendError(503, ...)` in checkout, and hand-built JSON strings in login.
+- Internal numeric ids appear in paths everywhere.
+- Product write endpoints are mapped under `/auth/products` as well as `/private/product`, which is a security issue ([tenant-isolation.md](../security/tenant-isolation.md)).
+- `/api/store/{code}` is unversioned.
+
+## Rules for new or changed endpoints
+- Keep controllers thin. Put business rules in services or facades, not in controllers or repositories.
+- Accept and return only `sm-shop-model` DTOs. Never expose entities or `sm-core-model` classes.
+- Put admin operations under `/api/v1/private/**` and customer operations under `/api/v1/auth/**`. Public endpoints must be read-only unless an ADR says otherwise.
+- Take the store from the `MerchantStore` argument, and check that every loaded record belongs to it ([tenant-isolation.md](../security/tenant-isolation.md)).
+- Enforce authorization on the backend: `UserFacade.authorizedGroup` / `authorizedStore` today ([authentication-authorization.md](../security/authentication-authorization.md)).
+- Validate input. Use the exceptions handled by `RestErrorHandler`. Paginate collections with `page` / `count`.
+- Use correct HTTP methods. Version public endpoints.
+- Avoid exposing internal database identifiers where a code or slug exists.
+- Add or update integration tests under `sm-shop/src/test/.../integration/` ([testing-strategy.md](../development/testing-strategy.md)).
+
+**Proposed** (from the earlier `AGENTS.md`; not adopted): resource paths such as `/api/v1/products`, `/api/v1/orders` and `/api/v1/tenants` without the `private`/`auth` split. Do not introduce this style without an ADR, because it conflicts with the existing security chains.
+
+## Frontend API usage (Verified)
+- Admin: all calls go through `CrudService` with base `environment.apiUrl` (`.../api`) and `?store=` from `StorageService` ([admin-architecture.md](admin-architecture.md)).
+- Storefront: all calls go through the axios instance in `src/lib/api.ts`, which adds the JWT and a default `?store=` ([storefront-architecture.md](storefront-architecture.md)).
