@@ -10,7 +10,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A1 prep on Angular 11 | `0c59b47` | 14.21.3 | pass | 36 run, 30 fail | 4049 | 777 |
 | Lint formatting pass | `ae11069` | 14.21.3 | pass | 36 run, 30 fail | 1876 | 27 |
 | A2 Angular 12.2 | `de56fd4` | 14.21.3 | pass | 36 run, 30 fail | 1944 (newer angular-eslint 12 rules; same code) | not re-run (no SCSS rule changes) |
-| A3 Angular 13.4 | `<pending>` | 14.21.3 | pass | 36 run, 30 fail | 2031 (angular-eslint 13 rules; same code) | not re-run (no SCSS changes) |
+| A3 Angular 13.4 | `9587a64` | 14.21.3 | pass | 36 run, 30 fail | 2031 (angular-eslint 13 rules; same code) | not re-run (no SCSS changes) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -45,7 +45,7 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
   - `nb-checkbox [value]` → `[checked]` in 3 templates (customer add, store form, user form). The input was renamed; same behaviour.
 - RxJS stays at 6.x. The 6 → 7 move is planned for 13.
 
-### A3 Angular 13 (`<pending>`)
+### A3 Angular 13 (`9587a64`)
 - `ng update @angular/core@13 @angular/cli@13` brought Angular 13.4.0, CLI and build-angular 13.3.11, and TypeScript 4.6.4.
 - Its migrations:
   - removed `entryComponents` from 8 modules (shared, orders, user-management, categories, products, products-groups, payment, tax-management)
