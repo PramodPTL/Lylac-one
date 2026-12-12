@@ -9,7 +9,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A0 baseline (Angular 11.2.14) | – | 14.21.3 | FAIL (primeng 8 `Paginator` summary) | could not start (font-awesome path) | 4166 errors, e2e TSLint crash | 779 |
 | A1 prep on Angular 11 | `0c59b47` | 14.21.3 | pass | 36 run, 30 fail | 4049 | 777 |
 | Lint formatting pass | `ae11069` | 14.21.3 | pass | 36 run, 30 fail | 1876 | 27 |
-| A2 Angular 12.2 | `<pending>` | 14.21.3 | pass | 36 run, 30 fail | 1944 (newer angular-eslint 12 rules; same code) | not re-run (no SCSS rule changes) |
+| A2 Angular 12.2 | `de56fd4` | 14.21.3 | pass | 36 run, 30 fail | 1944 (newer angular-eslint 12 rules; same code) | not re-run (no SCSS rule changes) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -30,7 +30,7 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - `eslint --fix --fix-type layout`: layout fixes only. 834 fixable non-layout findings (no-var, prefer-const and the like) were left alone, because they can change semantics.
 - `stylelint --fix`.
 
-### A2 Angular 12 (`<pending>`)
+### A2 Angular 12 (`de56fd4`)
 - `ng update @angular/core@12 @angular/cli@12` brought Angular 12.2.17, CLI 12.2.18 and TypeScript 4.3.5. Its migrations changed `angular.json` (default configuration, dev options) and polyfills (`zone.js` import).
 - Matching libraries:
   - `@angular/cdk` 12.2.13
