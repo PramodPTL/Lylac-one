@@ -9,6 +9,7 @@
 .file_listing_scroll {
   position: relative;
   display: block;
+  overflow-y: auto;
   height: calc(100vh - 275px);
   height: -webkit-calc(100vh - 275px);
   height: -ms-calc(100vh - 275px);

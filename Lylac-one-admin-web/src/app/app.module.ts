@@ -18,7 +18,7 @@ import { CoreModule } from "./@core/core.module";
 import { AppComponent } from "./app.component";
 import { AppRoutingModule } from "./app-routing.module";
 import { ThemeModule } from "./@theme/theme.module";
-import { NgbModule } from "@ng-bootstrap/ng-bootstrap";
+import { QuillModule } from "ngx-quill";
 import { AuthInterceptor } from "./pages/shared/interceptors/auth.interceptor";
 import {
   TranslateLoader,
@@ -60,8 +60,7 @@ import { ValueAddComponent } from "./pages/customers/optionsvalue/add.component"
       format: "yyyy-MM-dd",
     }),
     NbMomentDateModule,
-
-    NgbModule,
+    QuillModule.forRoot(),
     ThemeModule.forRoot(),
     CoreModule.forRoot(),
     TranslateModule.forRoot({
@@ -96,13 +95,3 @@ export function HttpLoaderFactory(http: HttpClient) {
   return new TranslateHttpLoader(http, "./assets/i18n/", ".json");
 }
 
-/**
- * Angular 10
- * Error ModuleWithProviders<T> requires 1 type argument(s)
- */
-declare module "@angular/core" {
-  interface ModuleWithProviders<T = any> {
-    ngModule: Type<T>;
-    providers?: Provider[];
-  }
-}

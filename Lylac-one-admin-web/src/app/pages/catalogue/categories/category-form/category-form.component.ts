@@ -12,8 +12,7 @@ import { SecurityService } from "../../../shared/services/security.service";
 import { validators } from "../../../shared/validation/validators";
 import { slugify } from "../../../shared/utils/slugifying";
 import { ImageBrowserComponent } from "../../../../@theme/components/image-browser/image-browser.component";
-declare var jquery: any;
-declare var $: any;
+import { buildQuillModules } from '../../../shared/editor/quill-config';
 @Component({
   selector: "ngx-category-form",
   templateUrl: "./category-form.component.html",
@@ -39,43 +38,7 @@ export class CategoryFormComponent implements OnInit {
   merchant!: string | null;
 
   //inline editor
-  editorConfig = {
-    placeholder: "",
-    tabsize: 2,
-    height: 300,
-    toolbar: [
-      ["misc", ["codeview", "undo", "redo"]],
-      ["style", ["bold", "italic", "underline", "clear"]],
-      [
-        "font",
-        [
-          "bold",
-          "italic",
-          "underline",
-          "strikethrough",
-          "superscript",
-          "subscript",
-          "clear",
-        ],
-      ],
-      ["fontsize", ["fontname", "fontsize", "color"]],
-      ["para", ["style", "ul", "ol", "paragraph", "height"]],
-      ["insert", ["table", "link", "video"]],
-      ["customButtons", ["testBtn"]],
-    ],
-    buttons: {
-      testBtn: this.customButton.bind(this),
-    },
-    fontNames: [
-      "Helvetica",
-      "Arial",
-      "Arial Black",
-      "Comic Sans MS",
-      "Courier New",
-      "Roboto",
-      "Times",
-    ],
-  };
+  editorConfig = buildQuillModules((insert) => this.customButton(insert));
   //loader image
   loader = false;
   loading = false;
@@ -440,26 +403,8 @@ export class CategoryFormComponent implements OnInit {
     //console.log('Invalids ' + invalidControls);
     return invalidControls;
   }
-  customButton(context: { invoke: (arg0: string, arg1: string) => any }) {
-    const me = this;
-    const ui = $.summernote.ui;
-    const button = ui.button({
-      contents: '<i class="note-icon-picture"></i>',
-      tooltip: "Gallery",
-      container: ".note-editor",
-      className: "note-btn",
-      click: function () {
-        //console.log(me);
-        me.dialogService
-          .open(ImageBrowserComponent, {})
-          .onClose.subscribe(
-            (name) =>
-              name &&
-              context.invoke("editor.pasteHTML", '<img src="' + name + '">'),
-          );
-      },
-    });
-    return button.render();
+  customButton(insert: (url: string) => void) {
+    this.dialogService.open(ImageBrowserComponent, {}).onClose.subscribe((name) => name && insert(name));
   }
   goToback() {
     this.router.navigate(["pages/catalogue/categories/categories-list"]);

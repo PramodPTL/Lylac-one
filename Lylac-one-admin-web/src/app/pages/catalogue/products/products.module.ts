@@ -8,7 +8,7 @@ import { ProductCreationComponent } from './product-creation/product-creation.co
 import { ProductDetailsComponent } from './product-details/product-details.component';
 import { ProductFormComponent } from './product-form/product-form.component';
 import { AvailableButtonComponent } from './products-list/available-button.component';
-import { NgxSummernoteModule } from 'ngx-summernote';
+import { QuillModule } from 'ngx-quill';
 import { ManageInventoryComponent } from './inventory/manage-inventory/manage-inventory.component';
 import { InventoryFormComponent } from './inventory/inventory-form/inventory-form.component';
 import { InventoryCreationComponent } from './inventory/inventory-creation/inventory-creation.component';
@@ -70,7 +70,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
     AttributeRoutingModule,
     SharedModule,
     CustomModule,
-    NgxSummernoteModule,
+    QuillModule,
     NbDialogModule.forChild(),
     NgMultiSelectDropDownModule.forRoot(),
     DragDropModule

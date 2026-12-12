@@ -54,7 +54,6 @@
     $transition-duration: 0ms;
   }
 
-  @import "~ngx-smart-modal/ngx-smart-modal";
 
   ////////////
   // mixins //
@@ -626,7 +625,6 @@
   // ngx-smart-modal //
   /////////////////////
   .nsm-content {
-    @extend .nsm-content;
     // @include borders;
     border-radius: 0.25rem;
     padding: 10px;
@@ -639,7 +637,6 @@
   }
 
   .nsm-body {
-    @extend .nsm-body;
     overflow: auto;
   }
 
@@ -649,7 +646,6 @@
   }
 
   .nsm-dialog {
-    @extend .nsm-dialog;
     position: fixed;
     top: 50%;
     left: 50%;

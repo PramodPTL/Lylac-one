@@ -117,8 +117,7 @@
                   <label class="col-sm-10 col-form-label inputLabel">{{ 'DESCRIPTION_FORM.DESCRIPTION' |
                     translate}}</label>
                   <div class="col-sm-12">
-                    <div formControlName="description" [ngxSummernote]="config">
-                    </div>
+                    <quill-editor formControlName="description" [modules]="config" [styles]="{ height: '300px' }"></quill-editor>
                   </div>
                 </div>
 

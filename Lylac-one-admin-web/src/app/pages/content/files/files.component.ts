@@ -4,7 +4,6 @@ import { CrudService } from '../../shared/services/crud.service';
 import { NbDialogService } from '@nebular/theme';
 import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
 import { Lightbox } from 'ngx-lightbox';
-import { MalihuScrollbarService } from 'ngx-malihu-scrollbar';
 
 @Component({
   selector: 'files-content',
@@ -72,7 +71,6 @@ export class FilesComponent {
     private crudService: CrudService,
     private dialogService: NbDialogService,
     private _lightbox: Lightbox,
-    private mScrollbarService: MalihuScrollbarService,
   ) {
     this.getFiles()
   }
@@ -179,9 +177,6 @@ export class FilesComponent {
         }
       });
       **/
-  }
-  ngAfterViewInit() {
-    this.mScrollbarService.initScrollbar('.file_listing_scroll', { axis: 'y', theme: 'minimal-dark', scrollButtons: { enable: true } });
   }
   openImage(index: number): void {
     this._lightbox.open(this._albums, index);

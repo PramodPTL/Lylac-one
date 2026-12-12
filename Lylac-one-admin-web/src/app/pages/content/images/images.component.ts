@@ -5,7 +5,6 @@ import { Router } from '@angular/router';
 import { NbDialogService } from '@nebular/theme';
 import { Lightbox } from 'ngx-lightbox';
 import { environment } from '../../../../environments/environment';
-import { MalihuScrollbarService } from 'ngx-malihu-scrollbar';
 import { TokenService } from '../../auth/services/token.service';
 import { TreeModel, DownloadModeEnum, ConfigInterface } from 'ng6-file-man';
 import xhook from 'xhook';
@@ -31,7 +30,6 @@ export class ImagesComponent implements OnInit {
     // private sanitization: DomSanitizer,
     // private dialogService: NbDialogService,
     //private _lightbox: Lightbox,
-    private mScrollbarService: MalihuScrollbarService,
   ) {
     const treeConfig: ConfigInterface = {
       baseURL: this.url,
@@ -66,10 +64,6 @@ export class ImagesComponent implements OnInit {
     }
   }
 
-  ngAfterViewInit() {
-    this.mScrollbarService.initScrollbar('.gallery_listing_main', { axis: 'y', theme: 'minimal-dark', scrollButtons: { enable: true } });
-
-  }
 
 
 }

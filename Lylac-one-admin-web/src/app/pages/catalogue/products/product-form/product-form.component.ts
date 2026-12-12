@@ -17,9 +17,8 @@ import { TypesService } from '../../types/services/types.service';
 import { StorageService } from '../../../shared/services/storage.service';
 import { Image } from '../../../shared/models/image';
 import { ImageBrowserComponent } from '../../../../@theme/components/image-browser/image-browser.component';
+import { buildQuillModules } from '../../../shared/editor/quill-config';
 //import { threadId } from 'worker_threads';
-declare var jquery: any;
-declare var $: any;
 
 export interface TabItem {
   label: string;
@@ -84,25 +83,7 @@ export class ProductFormComponent implements OnInit {
 
 
   //summernote
-  config = {
-    placeholder: '',
-    tabsize: 2,
-    height: 300,
-    //edit toolbar
-    toolbar: [
-      ['misc', ['codeview', 'undo', 'redo']],
-      ['style', ['bold', 'italic', 'underline', 'clear']],
-      ['font', ['bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript', 'clear']],
-      ['fontsize', ['fontname', 'fontsize', 'color']],
-      ['para', ['style', 'ul', 'ol', 'paragraph', 'height']],
-      ['insert', ['table', 'link', 'video', 'hr']],
-      ['customButtons', ['testBtn']]
-    ],
-    buttons: {
-      'testBtn': this.customButton.bind(this)
-    },
-    fontNames: ['Helvetica', 'Arial', 'Arial Black', 'Comic Sans MS', 'Courier New', 'Roboto', 'Times']
-  };
+  config = buildQuillModules((insert) => this.customButton(insert));
   isCodeUnique = true;
   uploadData = new FormData();
   removedImagesArray = [];
@@ -508,20 +489,8 @@ export class ProductFormComponent implements OnInit {
 
 
 
-  customButton(context) {
-    const me = this;
-    const ui = $.summernote.ui;
-    const button = ui.button({
-      contents: '<i class="note-icon-picture"></i>',
-      tooltip: 'Gallery',
-      container: '.note-editor',
-      className: 'note-btn',
-      click: function () {
-        //console.log(me);
-        me.dialogService.open(ImageBrowserComponent, {}).onClose.subscribe(name => name && context.invoke('editor.pasteHTML', '<img src="' + name + '">'));
-      }
-    });
-    return button.render();
+  customButton(insert: (url: string) => void) {
+    this.dialogService.open(ImageBrowserComponent, {}).onClose.subscribe((name) => name && insert(name));
   }
   loadingTab(e) {
     this.tabLoader = e;

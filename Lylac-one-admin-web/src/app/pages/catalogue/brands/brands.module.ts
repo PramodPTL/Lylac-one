@@ -7,7 +7,7 @@ import { BrandFormComponent } from './brand-form/brand-form.component';
 import { BrandCreationComponent } from './brand-creation/brand-creation.component';
 import { BrandDetailsComponent } from './brand-details/brand-details.component';
 import { BrandsListComponent } from './brands-list/brands-list.component';
-import { NgxSummernoteModule } from 'ngx-summernote';
+import { QuillModule } from 'ngx-quill';
 import { NbDialogModule } from '@nebular/theme';
 import { CustomModule } from '../../custom-component/custom.module';
 @NgModule({
@@ -23,7 +23,7 @@ import { CustomModule } from '../../custom-component/custom.module';
 
     SharedModule,
 
-    NgxSummernoteModule,
+    QuillModule,
     NbDialogModule.forChild(),
     CustomModule
   ]

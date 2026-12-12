@@ -1,14 +1,12 @@
 import { NgModule } from '@angular/core';
 import { ContentRoutingModule, routedComponents } from './content-routing.module';
 import { SharedModule } from '../shared/shared.module';
-import { ngfModule } from 'angular-file';
 import { QueryBuilderModule } from "angular2-query-builder";
 import { NbDialogModule } from '@nebular/theme';
 import { NgxDropzoneModule } from 'ngx-dropzone';
 import { LightboxModule } from 'ngx-lightbox';
-import { MalihuScrollbarModule } from 'ngx-malihu-scrollbar';
 import { FileManagerModule } from 'ng6-file-man';
-import { NgxSummernoteModule } from 'ngx-summernote';
+import { QuillModule } from 'ngx-quill';
 import { CustomModule } from '../custom-component/custom.module';
 @NgModule({
   declarations: [
@@ -17,16 +15,13 @@ import { CustomModule } from '../custom-component/custom.module';
   imports: [
     ContentRoutingModule,
     SharedModule,
-    ngfModule,
     FileManagerModule,
     QueryBuilderModule,
     NbDialogModule.forChild(),
-    NgxSummernoteModule,
+    QuillModule,
     NgxDropzoneModule,
     LightboxModule,
-    MalihuScrollbarModule.forRoot(),
     CustomModule
-  ],
-  exports: [ngfModule]
+  ]
 })
 export class ContentModule { }

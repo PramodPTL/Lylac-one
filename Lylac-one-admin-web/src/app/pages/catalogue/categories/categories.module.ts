@@ -9,7 +9,7 @@ import { CategoriesHierarchyComponent } from './categories-hierarchy/categories-
 import { ButtonRenderComponent } from './categories-list/button-render.component';
 import { CategoryFormComponent } from './category-form/category-form.component';
 import { CategoryDetailComponent } from './category-detail/category-detail.component';
-import { NgxSummernoteModule } from 'ngx-summernote';
+import { QuillModule } from 'ngx-quill';
 import { NbDialogModule } from '@nebular/theme';
 import { TreeModule, TreeDraggedElement } from 'angular-tree-component';
 
@@ -27,7 +27,7 @@ import { TreeModule, TreeDraggedElement } from 'angular-tree-component';
   imports: [
     CategoriesRoutingModule,
     SharedModule,
-    NgxSummernoteModule,
+    QuillModule,
     NbDialogModule.forChild(),
     TreeModule
   ],

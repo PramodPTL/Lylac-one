@@ -11,9 +11,8 @@ import { TranslateService } from '@ngx-translate/core';
 import { ConfigService } from '../../shared/services/config.service';
 import { forkJoin } from 'rxjs';
 import { Description } from '../../shared/models/description';
+import { buildQuillModules } from '../../shared/editor/quill-config';
 
-declare var jquery: any;
-declare var $: any;
 @Component({
   selector: 'add-box',
   templateUrl: './add-box.component.html',
@@ -43,24 +42,7 @@ export class AddBoxComponent implements OnInit {
     code: '',
     order: '',
   }
-  config = {
-    placeholder: '',
-    tabsize: 2,
-    height: 195,
-    toolbar: [
-      ['misc', ['codeview', 'fullscreen', 'undo', 'redo']],
-      ['style', ['bold', 'italic', 'underline', 'clear']],
-      ['font', ['bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript', 'clear']],
-      ['fontsize', ['fontname', 'fontsize', 'color']],
-      ['para', ['style', 'ul', 'ol', 'height']],
-      ['insert', ['table', 'link', 'video']],
-      ['customButtons', ['testBtn']]
-    ],
-    buttons: {
-      'testBtn': this.customButton.bind(this)
-    },
-    fontNames: ['Helvetica', 'Arial', 'Arial Black', 'Comic Sans MS', 'Courier New', 'Roboto', 'Times']
-  };
+  config = buildQuillModules((insert) => this.customButton(insert));
   params = this.param();
   public scrollbarOptions = { axis: 'y', theme: 'minimal-dark' };
   constructor(
@@ -167,7 +149,7 @@ export class AddBoxComponent implements OnInit {
     });
   }
 
-  private checkCode(event) {
+  checkCode(event) {
     //check if box code already exists
     const code = event.target.value.trim();
     this.crudService.get('/v1/private/content/box/' + code + '/exists', this.param())
@@ -177,7 +159,7 @@ export class AddBoxComponent implements OnInit {
 
   }
 
-  private save() {
+  save() {
     this.form.markAllAsTouched();
     if (this.findInvalidControls().length > 0) {
       return;
@@ -308,18 +290,7 @@ export class AddBoxComponent implements OnInit {
   goToback() {
     this.router.navigate(['/pages/content/boxes/list']);
   }
-  customButton(context) {
-    const me = this;
-    const ui = $.summernote.ui;
-    const button = ui.button({
-      contents: '<i class="note-icon-picture"></i>',
-      tooltip: 'Gallery',
-      container: '.note-editor',
-      className: 'note-btn',
-      click: function () {
-        me.dialogService.open(ImageBrowserComponent, {}).onClose.subscribe(name => name && context.invoke('editor.pasteHTML', '<img src="' + name + '">'));
-      }
-    });
-    return button.render();
+  customButton(insert: (url: string) => void) {
+    this.dialogService.open(ImageBrowserComponent, {}).onClose.subscribe((name) => name && insert(name));
   }
 }

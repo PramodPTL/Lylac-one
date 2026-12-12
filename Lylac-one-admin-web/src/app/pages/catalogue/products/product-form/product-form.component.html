@@ -224,8 +224,7 @@
                   <div *ngIf="descr.value.language === selectedLanguage.value">
                     <div [formGroupName]="j" class="description-block">
                       <div class="form-group">
-                        <div formControlName="description" [ngxSummernote]="config">
-                        </div>
+                        <quill-editor formControlName="description" [modules]="config" [styles]="{ height: '300px' }"></quill-editor>
                       </div>
                     </div>
                   </div>

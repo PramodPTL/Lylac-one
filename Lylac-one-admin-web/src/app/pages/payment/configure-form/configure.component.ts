@@ -4,14 +4,13 @@ import { ErrorService } from '../../shared/services/error.service';
 // import { ConfigService } from '../../shared/services/config.service';
 import { ToastrService } from 'ngx-toastr';
 let moneyorder = require('../services/moneyorder.json');
-let paypalData = require('../services/paypal.json');
 let beanStreamData = require('../services/beanstream.json');
 let stripeData = require('../services/stripe.json');
 let paytmData = require('../services/paytm.json');
 
-let braintreeData = require('../services/braintree.json');
 import { PaymentService } from '../services/payment.service';
 import { NbDateAdapterService } from '@nebular/theme';
+import { buildQuillModules } from '../../shared/editor/quill-config';
 @Component({
   selector: 'ngx-payment-configure',
   templateUrl: './configure.component.html',
@@ -25,24 +24,7 @@ export class ConfigureComponent implements OnInit {
   loadingList: boolean = false;
   paymentType: any;
   paymentData: any;
-  editorConfig = {
-    placeholder: '',
-    tabsize: 2,
-    height: 300,
-    toolbar: [
-      ['misc', ['codeview', 'undo', 'redo']],
-      ['style', ['bold', 'italic', 'underline', 'clear']],
-      ['font', ['bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript', 'clear']],
-      ['fontsize', ['fontname', 'fontsize', 'color']],
-      ['para', ['style', 'ul', 'ol', 'paragraph', 'height']],
-      ['insert', ['table', 'picture', 'link', 'video']],
-      ['customButtons', ['testBtn']]
-    ],
-    // buttons: {
-    //   'testBtn': this.customButton.bind(this)
-    // },
-    fontNames: ['Helvetica', 'Arial', 'Arial Black', 'Comic Sans MS', 'Courier New', 'Roboto', 'Times']
-  };
+  editorConfig = buildQuillModules();
   constructor(
     private paymentService: PaymentService,
     private toastr: ToastrService,
@@ -64,9 +46,6 @@ export class ConfigureComponent implements OnInit {
     if (paymenttype == 'moneyorder') {
       this.formData = moneyorder;
       this.paymentType = "Money Order";
-    } else if (paymenttype == 'paypal-express-checkout') {
-      this.formData = paypalData;
-      this.paymentType = "PayPal Express Checkout";
     } else if (paymenttype == 'beanstream') {
       this.formData = beanStreamData;
       this.paymentType = "Beanstream";
@@ -76,9 +55,6 @@ export class ConfigureComponent implements OnInit {
     } else if (paymenttype == 'paytm') {
       this.formData = paytmData;
       this.paymentType = "Paytm";
-    }else if (paymenttype == 'braintree') {
-      this.formData = braintreeData;
-      this.paymentType = "Braintree";
     }
     this.getPaymentConfigureDetails(paymenttype)
   }
@@ -138,10 +114,6 @@ export class ConfigureComponent implements OnInit {
       body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'publishableKey': param.publishableKey, 'secretKey': param.secretKey, 'transaction': param.transaction }, 'integrationOptions': null }
     } else if (paymenttype == 'moneyorder') {
       body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'address': param.address }, 'integrationOptions': null }
-    } else if (paymenttype == 'paypal-express-checkout') {
-      body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'api': param.api, 'signature': param.signature, 'transaction': param.transaction, 'username': param.username }, 'integrationOptions': null }
-    } else if (paymenttype == 'braintree') {
-      body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'merchant_id': param.merchant_id, 'public_key': param.public_key, 'private_key': param.private_key, 'tokenization_key': param.tokenization_key, 'transaction': param.transaction }, 'integrationOptions': null }
     } else if (paymenttype == 'beanstream') {
       body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'merchantid': param.merchantid, 'username': param.username, 'password': param.password, 'transaction': param.transaction }, 'integrationOptions': null }
     }

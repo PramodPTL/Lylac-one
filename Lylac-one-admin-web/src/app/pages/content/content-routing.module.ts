@@ -7,7 +7,6 @@ import { BoxesComponent } from './boxes/boxes.component';
 import { AddPageComponent } from './pages/add-page.component';
 import { AddBoxComponent } from './boxes/add-box.component';
 import { ImagesComponent } from './images/images.component';
-import { UploadComponent } from './upload/upload.component';
 import { FilesComponent } from './files/files.component';
 
 import { PromotionComponent } from './promotion/promotion.component';
@@ -69,7 +68,6 @@ export const routedComponents = [
   BoxesComponent,
   AddBoxComponent,
   ImagesComponent,
-  UploadComponent,
   PromotionComponent,
   FilesComponent
 ];

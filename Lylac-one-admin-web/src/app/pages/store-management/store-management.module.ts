@@ -9,7 +9,7 @@ import { StoresListComponent } from './stores-list/stores-list.component';
 import { StoreFormComponent } from './store-form/store-form.component';
 import { environment } from '../../../environments/environment';
 import { StoreLandingPageComponent } from './store-landing-page/store-landing-page.component';
-import { NgxSummernoteModule } from 'ngx-summernote';
+import { QuillModule } from 'ngx-quill';
 import { StoreDetailInfoComponent } from './store-detail-info/store-detail-info.component';
 import { StoreBrandingComponent } from './store-branding/store-branding.component';
 import { RetailerComponent } from './retailer/retailer.component';
@@ -49,7 +49,7 @@ import { NbDialogModule } from '@nebular/theme';
 
     SharedModule,
     NbDialogModule.forChild(),
-    NgxSummernoteModule
+    QuillModule
   ]
 })
 export class StoreManagementModule {

@@ -2,7 +2,6 @@ import { Component } from '@angular/core';
 import { LocalDataSource } from 'ng2-smart-table';
 import { CrudService } from '../../shared/services/crud.service';
 import { Router } from '@angular/router';
-import { MalihuScrollbarService } from 'ngx-malihu-scrollbar';
 import { StoreService } from '../../store-management/services/store.service';
 import { StorageService } from '../../shared/services/storage.service';
 import { TranslateService } from '@ngx-translate/core';
@@ -29,7 +28,6 @@ export class BoxesComponent {
   constructor(
     private crudService: CrudService,
     public router: Router,
-    private mScrollbarService: MalihuScrollbarService,
     private storeService: StoreService,
     private storageService: StorageService,
     private translate: TranslateService,
@@ -188,8 +186,5 @@ export class BoxesComponent {
       }
     });
 
-  }
-  ngAfterViewInit() {
-    this.mScrollbarService.initScrollbar('.custom_scroll', { axis: 'y', theme: 'minimal-dark', scrollButtons: { enable: true } });
   }
 }

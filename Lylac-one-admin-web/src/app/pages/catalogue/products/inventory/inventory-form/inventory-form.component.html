@@ -30,7 +30,7 @@
                   <label for="sku" class="col-form-label inputLabel">{{ 'PRODUCT.SKU' | translate}} *</label>
                   <div>
                     <input type="text" class="form-control inputText" id="sku" formControlName='sku'
-                      placeholder="{{ 'PRODUCT.SKU' | translate}}" (change)="checkSku($event)" required>
+                      placeholder="{{ 'PRODUCT.SKU' | translate}}" required>
                     <!-- <span *ngIf="(sku.dirty || sku.touched) && sku.invalid && sku" class="err-message">
                           <span *ngIf="sku.errors.pattern">
                             {{ 'COMMON.ALPHA_DECIMAL_RULE' | translate}}
@@ -128,8 +128,7 @@
                   <label for="finalPrice" class="col-form-label inputLabel">{{ 'PRICE.FINAL_PRICE' |
                     translate}}</label>
                   <div>
-                    <input type="number" class="form-control inputText" id="finalPrice" formControlName='finalPrice'
-                      (blur)="transformTotal()" placeholder="{{ 'PRICE.FINAL_PRICE' | translate}}" required>
+                    <input type="number" class="form-control inputText" id="finalPrice" formControlName='finalPrice' placeholder="{{ 'PRICE.FINAL_PRICE' | translate}}" required>
                   </div>
                 </div>
               </div>
@@ -140,7 +139,7 @@
                     translate}}</label>
                   <div>
                     <input type="number" class="form-control inputText" id="discountedPrice"
-                      formControlName='discountedPrice' (blur)="transformTotal()"
+                      formControlName='discountedPrice'
                       placeholder="{{ 'PRICE.DISCOUNTED_PRICE' | translate}}" required>
                   </div>
                 </div>
@@ -177,7 +176,7 @@
             <div class="row" formGroupName='priceDetails'>
               <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
                 <div class="form-group">
-                  <ngx-image-uploading (imageChanged)="onImageChanged($event)">
+                  <ngx-image-uploading>
                   </ngx-image-uploading>
                 </div>
               </div>

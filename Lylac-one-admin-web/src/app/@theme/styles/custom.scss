@@ -29,20 +29,8 @@ a:focus {
 }
 
 .custom_scroll {
-  .mCustomScrollBox {
-    max-height: calc(100vh - 280px) !important;
-    max-height: -webkit-calc(100vh - 280px) !important;
-    max-height: -moz-calc(100vh - 280px) !important;
-    max-height: -ms-calc(100vh - 280px) !important;
-    max-height: -o-calc(100vh - 280px) !important;
-  }
-
-  .mCSB_scrollTools {
-    opacity: 0 !important;
-    width: 0px !important;
-    margin: 0 !important;
-    position: absolute !important;
-  }
+  max-height: calc(100vh - 280px);
+  overflow-y: auto;
 }
 
 .nb-theme-corporate a:hover,

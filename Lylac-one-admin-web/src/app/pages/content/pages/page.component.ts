@@ -5,7 +5,6 @@ import { Router } from '@angular/router';
 import { NbDialogService } from '@nebular/theme';
 import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
 import { ToastrService } from 'ngx-toastr';
-import { MalihuScrollbarService } from 'ngx-malihu-scrollbar';
 import { StoreService } from '../../store-management/services/store.service';
 import { StorageService } from '../../shared/services/storage.service';
 import { TranslateService } from '@ngx-translate/core';
@@ -38,7 +37,6 @@ export class PageComponent {
     public router: Router,
     private dialogService: NbDialogService,
     private toastr: ToastrService,
-    private mScrollbarService: MalihuScrollbarService,
     private storeService: StoreService,
     private storageService: StorageService,
     private translate: TranslateService
@@ -208,8 +206,5 @@ export class PageComponent {
       }
     });
 
-  }
-  ngAfterViewInit() {
-    this.mScrollbarService.initScrollbar('.custom_scroll', { axis: 'y', theme: 'minimal-dark', scrollButtons: { enable: true } });
   }
 }
