@@ -13,7 +13,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A3 Angular 13.4 | `9587a64` | 14.21.3 | pass | 36 run, 30 fail | 2031 (angular-eslint 13 rules; same code) | not re-run (no SCSS changes) |
 | A4 Angular 14.3 | `7e9ac7e` | 14.21.3 | pass | 36 run, 30 fail | 1998 (ESLint 8 + angular-eslint 14; 11 fewer from removed unused imports, the rest from rule changes) | not re-run (no SCSS changes) |
 | A5 Angular 15.2 | `4174455` | 14.21.3 | pass | 36 run, 30 fail | 1997 (angular-eslint 15; one fewer from the `test.ts` change) | 27 (same as before; SCSS import lines changed) |
-| A6 Angular 16.2 | pending | 18.20.8 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 16 with the ng-cli-compat rules inlined; replaced code) | 27 (same files; new SCSS adds none) |
+| A6 Angular 16.2 | `2dc055f` | 18.20.8 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 16 with the ng-cli-compat rules inlined; replaced code) | 27 (same files; new SCSS adds none) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -133,7 +133,7 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - No View Engine library blocked 15. ngcc still processes all 13, and none was replaced.
 - Node stays 14.21.3; nothing forced a change. npm 6 is the cause of the layout problem above. Any later `npm install <pkg>` on npm 6 can hoist badly again, so if the build breaks after an install, check this first.
 
-### A6 Angular 16 (pending)
+### A6 Angular 16 (`2dc055f`)
 - **Node 14.21.3 → 18.20.8** (npm 10.8.2), with nvm-windows (`nvm use 18.20.8`; it was already installed and is the last 18.x). Angular 16 supports ^16.14 or ^18.10. nvm switches Node for the whole machine.
 - `ng update @angular/core@16 @angular/cli@16 @angular-eslint/schematics@16` brought Angular 16.2.12, CLI and build-angular 16.2.16, angular-eslint 16.3.1 and TypeScript 5.1.6.
   - The first run stopped with `Cannot find module '@angular-devkit/core'` in the angular-eslint migration: a temporary `--force` install had nested that package. The core and CLI migrations were re-run with the local CLI (`node node_modules/@angular/cli/bin/ng.js update --migrate-only` with `NG_DISABLE_VERSION_CHECK=1`). Plain `npx ng` fetched CLI 22, which refuses Node 18. The angular-eslint migration ran after the lockfile was regenerated (see below).
