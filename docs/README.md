@@ -17,11 +17,16 @@ This is the entry point for humans and AI agents. **Do not read every document.*
 | [development/coding-standards.md](development/coding-standards.md) | Existing patterns vs. rules for new code, review priorities | Code conventions |
 | [development/testing-strategy.md](development/testing-strategy.md) | Test frameworks, locations and commands per app; gaps | Testing |
 | [development/git-workflow.md](development/git-workflow.md) | Work on `main`, branch prefixes, commit format, legacy branches | Git |
-| [development/stack-modernization-plan.md](development/stack-modernization-plan.md) | Proposed upgrade of all three apps (Java 25, Boot 4.2, Angular 22, Next 16): phases, decisions, verification | The upgrade work (Proposed) |
+| [development/stack-modernization-plan.md](development/stack-modernization-plan.md) | Modernization plan with owner-approved implementation choices (Java 25, Boot 4.2, Angular 21, Next 16); formal ADR 0007 status remains Proposed | The upgrade work (Proposed) |
 | [decisions/README.md](decisions/README.md) | ADR rules, ADR index, candidate (undecided) decisions | Decisions |
 | [archive/README.md](archive/README.md) | Original analysis and original instruction files | Nothing; historical evidence only |
 
-Project instructions (loaded automatically by Claude Code when you work in that folder):
+How instruction files are found (checked against the Claude Code memory documentation; other tools differ):
+- Claude Code loads `CLAUDE.md` from the working directory and its parent directories at launch. A `CLAUDE.md` in a subdirectory loads when Claude first reads a file there. It does **not** look for `AGENTS.md` by filename when a `CLAUDE.md` exists.
+- The root `CLAUDE.md` therefore imports the shared rules with `@AGENTS.md`, which is the supported mechanism. Do not add other `@` imports; docs are linked and read on demand.
+- Other agents (for example Codex) read `AGENTS.md` and must open each project's `CLAUDE.md` themselves, as the root `AGENTS.md` says.
+
+Project instructions:
 - [Lylac-one-api/CLAUDE.md](../Lylac-one-api/CLAUDE.md)
 - [Lylac-one-admin-web/CLAUDE.md](../Lylac-one-admin-web/CLAUDE.md)
 - [Lylac-One_Frontend/CLAUDE.md](../Lylac-One_Frontend/CLAUDE.md)
@@ -35,7 +40,7 @@ Project instructions (loaded automatically by Claude Code when you work in that 
 If code and docs disagree, the code describes current behaviour. Report the mismatch and update the doc in the same change.
 
 ## What to read for a task
-Always start with the root `AGENTS.md` (Claude Code loads it through `CLAUDE.md`) and the `CLAUDE.md` of every project the task touches. Then add only the documents listed for the task.
+For Claude Code, the root `CLAUDE.md` imports the shared `AGENTS.md`; other agents must open the root `AGENTS.md` explicitly. Read the `CLAUDE.md` of every project the task touches, then add only the documents listed for the task.
 
 | Task | Read | Do not read |
 |---|---|---|
@@ -44,8 +49,8 @@ Always start with the root `AGENTS.md` (Claude Code loads it through `CLAUDE.md`
 | Storefront visual or theming change | storefront `CLAUDE.md`; [storefront-architecture.md](architecture/storefront-architecture.md) § "Store branding and theming" | Backend, security, admin docs |
 | New or changed API endpoint | API `CLAUDE.md`; [api-conventions.md](architecture/api-conventions.md); [tenant-isolation.md](security/tenant-isolation.md); [authentication-authorization.md](security/authentication-authorization.md); [data-model.md](architecture/data-model.md) if entities change | Frontend docs (unless a frontend consumes it), product brief |
 | Entity, column or migration change | API `CLAUDE.md`; [data-model.md](architecture/data-model.md); [tenant-isolation.md](security/tenant-isolation.md) § "Rules" | Frontend docs |
-| Customer login, registration or account work | API and storefront `CLAUDE.md`; [authentication-authorization.md](security/authentication-authorization.md); [ADR 0004](decisions/0004-platform-wide-customer-accounts.md); [storefront-architecture.md](architecture/storefront-architecture.md) § "Customer authentication"; the source files they cite | Admin docs, testing strategy unless writing tests |
-| Multi-store product or catalog isolation | API `CLAUDE.md`; [backend-architecture.md](architecture/backend-architecture.md); [data-model.md](architecture/data-model.md) § "Catalog"; [tenant-isolation.md](security/tenant-isolation.md); [ADR 0003](decisions/0003-merchantstore-is-the-tenant-boundary.md); the tests in [testing-strategy.md](development/testing-strategy.md) | Frontend docs, product brief |
+| Customer login, registration or account work | API and storefront `CLAUDE.md`; [authentication-authorization.md](security/authentication-authorization.md); [tenant-isolation.md](security/tenant-isolation.md); [ADR 0004](decisions/0004-platform-wide-customer-accounts.md); [storefront-architecture.md](architecture/storefront-architecture.md) § "Customer authentication"; the source files they cite | Admin docs, testing strategy unless writing tests |
+| Multi-store product or catalog isolation | API `CLAUDE.md`; [backend-architecture.md](architecture/backend-architecture.md); [data-model.md](architecture/data-model.md) § "Catalog"; [tenant-isolation.md](security/tenant-isolation.md); [ADR 0003](decisions/0003-merchantstore-is-the-tenant-boundary.md); the tests in [testing-strategy.md](development/testing-strategy.md) and the [coverage gaps](security/tenant-isolation.md#regression-test-coverage-source-checked) | Frontend docs, product brief |
 | Cart or checkout | API and storefront `CLAUDE.md`; [backend-architecture.md](architecture/backend-architecture.md) § "Cart and checkout flow"; [ADR 0005](decisions/0005-shared-cart-split-into-store-orders.md); [storefront-architecture.md](architecture/storefront-architecture.md) § "Cart and checkout" | Admin docs |
 | Store setup or configuration (admin to storefront) | All three `CLAUDE.md` files; [data-model.md](architecture/data-model.md) § "MerchantStore"; [admin-architecture.md](architecture/admin-architecture.md) § "Store management"; [storefront-architecture.md](architecture/storefront-architecture.md) § "Store branding and theming" | Security docs unless permissions change |
 | Security fix or review | API `CLAUDE.md`; [tenant-isolation.md](security/tenant-isolation.md); [authentication-authorization.md](security/authentication-authorization.md); [coding-standards.md](development/coding-standards.md) § "Review priorities" | Product brief, UI docs |

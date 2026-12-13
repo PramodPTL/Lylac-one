@@ -6,7 +6,7 @@
 Paths are relative to `Lylac-One_Frontend/`. **Verified** by reading at snapshot `e07e945` (2026-12-12). The project was scaffolded with the Emergent tool (`package.json` name `nextjs-mongo-template`). Its MongoDB route, `mongodb`/`uuid` dependencies and testing-agent files were removed on 2026-12-12 at the owner's request.
 
 ## Stack
-- Next.js 15.5 App Router, React 18.3, TypeScript 5.9 with `strict: false`, Yarn 1.22.
+- Next.js 15.5 App Router, React 18.3, TypeScript 5.9 with `strict: false`, npm (`package-lock.json`).
 - Tailwind 3.4, shadcn/ui (Radix) components in `src/shared/components/ui/`, `framer-motion`, `sonner` toasts, `lucide-react`.
 - Data: axios with `@tanstack/react-query` (`src/providers/Providers.tsx` creates one `QueryClient`, `staleTime` 60 s). `swr` is installed but not used for API data (*not exhaustively checked*).
 - `next.config.ts`:
@@ -84,4 +84,4 @@ The product brief makes the pharmacy brand primary.
 - Store resolution is by code rather than `storeSlug`, and the API default store comes from one env variable (`NEXT_PUBLIC_STORE_CODE`). **Decision:** resolve by `storeSlug` ([ADR 0006](../decisions/0006-public-store-urls-use-store-slug.md)); the implementation plan, including the env default, is still to be written.
 - Mock data still drives the home, marketplace and pharmacy lists. The "Upload prescription" view is a static placeholder (prescription verification is out of v1 scope).
 - There is no test runner in `package.json`.
-- `package.json` declares Yarn 1.22 (`packageManager`), but the committed lockfile is npm's `package-lock.json`. **Open:** settle on one package manager.
+- `package.json` declares `packageManager: yarn@1.22.22`, but the only lockfile is npm's `package-lock.json`. The storefront uses npm ([plan](../development/stack-modernization-plan.md)); removing the stale field needs the owner's OK.

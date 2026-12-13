@@ -53,7 +53,7 @@ These are Verified. Do not copy these patterns.
   - `List<Language>` in `GET /store/languages`.
 - Some endpoints bypass `RestErrorHandler`: `response.sendError(503, ...)` in checkout, and hand-built JSON strings in login.
 - Internal numeric ids appear in paths everywhere.
-- Product write endpoints are mapped under `/auth/products` as well as `/private/product`, which is a security issue ([tenant-isolation.md](../security/tenant-isolation.md)).
+- `ProductApi` maps four customer-authenticated product writes next to the admin ones: POST `/api/v1/auth/products` and PUT, DELETE and PATCH `/api/v1/auth/product/{id}`. They are a security issue; the route inventory and remediation are in [tenant-isolation.md](../security/tenant-isolation.md#product-write-routes-source-verified).
 - `/api/store/{code}` is unversioned.
 
 ## Rules for new or changed endpoints
