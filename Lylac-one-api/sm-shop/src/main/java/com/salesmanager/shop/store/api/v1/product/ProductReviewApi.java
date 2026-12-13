@@ -68,6 +68,12 @@ public class ProductReviewApi {
       HttpServletResponse response) {
 
     try {
+      // the reviewed product must belong to the request store
+      if (!productInStore(productService.getById(id), merchantStore)) {
+        response.sendError(404, "Product id " + id + " does not exists");
+        return null;
+      }
+
       // rating already exist
       ProductReview prodReview =
           productReviewService.getByProductAndCustomer(
@@ -166,6 +172,12 @@ public class ProductReviewApi {
         return null;
       }
 
+      if (prodReview.getProduct() == null || !prodReview.getProduct().getId().equals(id)
+          || !productInStore(prodReview.getProduct(), merchantStore)) {
+        response.sendError(404, "Product review with id " + reviewId + " does not exist");
+        return null;
+      }
+
       if (prodReview.getCustomer().getId().longValue() != review.getCustomerId().longValue()) {
         response.sendError(404, "Product review with id " + reviewId + " does not exist");
         return null;
@@ -220,7 +232,8 @@ public class ProductReviewApi {
         return;
       }
 
-      if (prodReview.getProduct().getId().longValue() != id.longValue()) {
+      if (prodReview.getProduct().getId().longValue() != id.longValue()
+          || !productInStore(prodReview.getProduct(), merchantStore)) {
         response.sendError(404, "Product review with id " + reviewId + " does not exist");
         return;
       }
@@ -236,5 +249,10 @@ public class ProductReviewApi {
 
       return;
     }
+  }
+
+  private static boolean productInStore(Product product, MerchantStore store) {
+    return product != null && product.getMerchantStore() != null
+        && product.getMerchantStore().getId().equals(store.getId());
   }
 }

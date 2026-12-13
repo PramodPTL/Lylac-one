@@ -57,3 +57,5 @@ Lylac-one-api/.vscode/*
 !Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/populator/store/
 !Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/populator/store/PersistableMerchantStorePopulatorTest.java
 !Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/populator/store/ReadableMerchantStoreDetailsPopulatorTest.java
+!Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/isolation/
+!Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/isolation/*.java

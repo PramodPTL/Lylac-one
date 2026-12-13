@@ -198,7 +198,9 @@ public class ProductManufacturerApi {
 		try {
 			Manufacturer manufacturer = manufacturerService.getById(id);
 
-			if (manufacturer != null) {
+			// a manufacturer of another store is reported as not found
+			if (manufacturer != null && manufacturer.getMerchantStore() != null
+					&& manufacturer.getMerchantStore().getId().equals(merchantStore.getId())) {
 				manufacturerFacade.deleteManufacturer(manufacturer, merchantStore, language);
 			} else {
 				response.sendError(404, "No Manufacturer found for ID : " + id);
