@@ -16,7 +16,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A6 Angular 16.2 | `2dc055f` | 18.20.8 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 16 with the ng-cli-compat rules inlined; replaced code) | 27 (same files; new SCSS adds none) |
 | A7 Angular 17.3 | `f46f551` | 20.20.2 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 17 and typescript-eslint 7; every rule has the same count as A6) | not re-run (no SCSS changes) |
 | A8 Angular 18.2 + quill 2 | a3cc5a1 | 22.24.0 | pass | 42 run, 30 fail (same 30 names; 6 new quill specs pass) | 1974 (angular-eslint 18 no longer flags the `success` output) | not re-run (no SCSS changes) |
-| A9 Angular 19.2 | pending | 22.24.0 | pass | 42 run, 30 fail (same 30 names; quill specs pass) | 1975 (angular-eslint 19 now flags the existing `search` output; migrated code adds none) | not re-run (no SCSS changes) |
+| A9 Angular 19.2 | 3df71f6 | 22.24.0 | pass | 42 run, 30 fail (same 30 names; quill specs pass) | 1975 (angular-eslint 19 now flags the existing `search` output; migrated code adds none) | not re-run (no SCSS changes) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -279,7 +279,7 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - Odd things:
   - `npm install` reports 97 audit findings (7 low, 64 moderate, 23 high, 3 critical), all in existing packages, not handled in this step.
 
-### A9 Angular 19 (pending)
+### A9 Angular 19 (3df71f6)
 - **Node stays 22.24.0** (npm 10.9.9). `nvm install 22` reported "v22.24.0 is already installed", so it is still the newest 22.x. Angular 19 officially supports ^18.19.1, ^20.11.1 or ^22; Node 24 was not used.
 - **How the update ran:** the A7/A8 route.
   1. I set the target versions in `package.json` by hand (listed below).
