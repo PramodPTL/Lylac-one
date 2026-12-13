@@ -17,7 +17,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A7 Angular 17.3 | `f46f551` | 20.20.2 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 17 and typescript-eslint 7; every rule has the same count as A6) | not re-run (no SCSS changes) |
 | A8 Angular 18.2 + quill 2 | a3cc5a1 | 22.24.0 | pass | 42 run, 30 fail (same 30 names; 6 new quill specs pass) | 1974 (angular-eslint 18 no longer flags the `success` output) | not re-run (no SCSS changes) |
 | A9 Angular 19.2 | 3df71f6 | 22.24.0 | pass | 42 run, 30 fail (same 30 names; quill specs pass) | 1975 (angular-eslint 19 now flags the existing `search` output; migrated code adds none) | not re-run (no SCSS changes) |
-| A10 Angular 20.3 | pending | 24.24.0 | pass | 42 run, 30 fail (same 30 names; quill specs pass) | 1975 (angular-eslint 20; every finding identical to A9) | not re-run (no SCSS changes) |
+| A10 Angular 20.3 | d26d131 | 24.24.0 | pass | 42 run, 30 fail (same 30 names; quill specs pass) | 1975 (angular-eslint 20; every finding identical to A9) | not re-run (no SCSS changes) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -320,7 +320,7 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
   - `npm install` reports 79 audit findings (3 low, 55 moderate, 18 high, 3 critical; A8: 97), all in existing packages, not handled in this step.
   - typescript-eslint 7.18 officially supports TypeScript <5.6. With 5.8.3 it parses the code without errors and the per-rule counts are unchanged; no version warning is printed through the Angular lint builder. Move to typescript-eslint 8 when the ESLint setup is next touched.
 
-### A10 Angular 20 (pending)
+### A10 Angular 20 (d26d131)
 - **Node 22.24.0 → 24.24.0** (npm 10.9.9 → 11.21.3). `nvm install 24` installed 24.24.0, the newest 24.x; then `nvm use 24.24.0`. Angular 20 supports ^20.19.0, ^22.12.0 or >=24.0.0. nvm switches Node for the whole machine. Install, build, tests and lint all work on Node 24; nothing needed Node 22.
 - **How the update ran:** the A7–A9 route.
   1. I set the target versions in `package.json` by hand (listed below).
