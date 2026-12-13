@@ -19,7 +19,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A9 Angular 19.2 | 3df71f6 | 22.24.0 | pass | 42 run, 30 fail (same 30 names; quill specs pass) | 1975 (angular-eslint 19 now flags the existing `search` output; migrated code adds none) | not re-run (no SCSS changes) |
 | A10 Angular 20.3 | d26d131 | 24.24.0 | pass | 42 run, 30 fail (same 30 names; quill specs pass) | 1975 (angular-eslint 20; every finding identical to A9) | not re-run (no SCSS changes) |
 | A11 Angular 21.2 | 0b25b73 | 24.24.0 | pass | 42 run, 29 fail (the A10 names minus `SharedServiceService`, which now passes; quill specs pass) | 1975 (angular-eslint 21 with `template/prefer-control-flow` off; every finding identical to A10) | not re-run (no SCSS changes) |
-| A-final verification and cleanup (Angular 21.2) | pending | 24.24.0 | pass (clean `npm ci`; output files byte-identical to before the cleanup) | 42 run, 29 fail (same names as A11) | 1958 (A11 1975 minus the 17 findings in the 10 deleted files) | 27 (same as A6) |
+| A-final verification and cleanup (Angular 21.2) | cc3a0de | 24.24.0 | pass (clean `npm ci`; output files byte-identical to before the cleanup) | 42 run, 29 fail (same names as A11) | 1958 (A11 1975 minus the 17 findings in the 10 deleted files) | 27 (same as A6) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -401,7 +401,7 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
   - `npm install` reports 47 audit findings (1 low, 41 moderate, 4 high, 1 critical; A10: 45), all in existing packages.
   - The Karma builder builds the test bundle twice in a single run (also at A10). It is harmless now; it is noted in case a disconnect shows up again.
 
-### A-final (pending)
+### A-final (cc3a0de)
 Verification and cleanup on Angular 21.2 / Node 24.24.0 (npm 11.21.3). The plan row says Node 26; the owner decided on 2026-12-13 to stop at Angular 21 on Node 24 (see Owner decisions). No migration ran, Sass handling, the install-script allow-list, ESLint/typescript-eslint and the quill workarounds are unchanged, and no dependency was added.
 - **Verified:**
   - `npm ci` from the A11 lockfile: 1373 packages added, exit 0, lockfile untouched. Same 47 audit findings as A11. The npm 11 install-script warnings (fontawesome, @parcel/watcher, esbuild, lmdb, msgpackr-extract) are unchanged.
