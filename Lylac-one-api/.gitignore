@@ -13,7 +13,6 @@
 /WebContent/
 sm-shop/SALESMANAGER.lock.db
 .DS_Store
-*/sm-shop/**
 .project
 sm-admin/**/rebel*.xml
 sm-shop/**/rebel*.xml
@@ -26,19 +25,15 @@ sm-shop/.project
 **/build
 **/.settings
 **/.classpath
-*/sm-shop/src/main/resources/*
 sm-shop/src/main/resources/database.properties
 .DS_Store
 
 .mvnw/*.jar
 
-# Keep the PostgreSQL Spring profile configuration under version control.
-!/sm-shop/
-!/sm-shop/src/
-!/sm-shop/src/main/
-!/sm-shop/src/main/resources/
-!/sm-shop/src/main/resources/application-postgres.yml
-!/sm-shop/src/main/resources/application-dev.yml
-!/sm-shop/src/main/resources/db/
-!/sm-shop/src/main/resources/db/migration/
-!/sm-shop/src/main/resources/db/migration/V1__create_application_schemas.sql
+# Local runtime databases and logs (sm-shop sources are tracked normally;
+# only build output under target/ is ignored).
+*.h2.db
+*.trace.db
+*.lock.db
+*.mv.db
+*.log

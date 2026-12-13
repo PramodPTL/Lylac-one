@@ -13,7 +13,6 @@
 /WebContent/
 sm-shop/SALESMANAGER.lock.db
 .DS_Store
-*/sm-shop/**
 .project
 sm-admin/**/rebel*.xml
 sm-shop/**/rebel*.xml
@@ -26,7 +25,6 @@ sm-shop/.project
 **/build
 **/.settings
 **/.classpath
-*/sm-shop/src/main/resources/*
 sm-shop/src/main/resources/database.properties
 .DS_Store
 
@@ -37,23 +35,10 @@ sm-shop/src/main/resources/database.properties
 Lylac-one-api/.vscode/*
 !Lylac-one-api/.vscode/launch.json
 
-!Lylac-one-api/sm-shop/
-!Lylac-one-api/sm-shop/src/
-!Lylac-one-api/sm-shop/src/main/
-!Lylac-one-api/sm-shop/src/main/java/
-!Lylac-one-api/sm-shop/src/main/java/com/
-!Lylac-one-api/sm-shop/src/main/java/com/salesmanager/
-!Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/
-!Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/populator/
-!Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/populator/store/
-!Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/populator/store/ReadableMerchantStoreDetailsPopulator.java
-!Lylac-one-api/sm-shop/src/test/
-!Lylac-one-api/sm-shop/src/test/java/
-!Lylac-one-api/sm-shop/src/test/java/com/
-!Lylac-one-api/sm-shop/src/test/java/com/salesmanager/
-!Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/
-!Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/
-!Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/populator/
-!Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/populator/store/
-!Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/populator/store/PersistableMerchantStorePopulatorTest.java
-!Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/populator/store/ReadableMerchantStoreDetailsPopulatorTest.java
+# Local runtime databases and logs (sm-shop sources are tracked normally;
+# only build output under target/ is ignored).
+*.h2.db
+*.trace.db
+*.lock.db
+*.mv.db
+*.log
