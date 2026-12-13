@@ -1,147 +1,77 @@
 package com.salesmanager.shop.application.config;
 
-import static io.swagger.models.auth.In.HEADER;
-import static java.util.Collections.singletonList;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 
-import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-
-import org.springframework.beans.BeansException;
-import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.util.ReflectionUtils;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMapping;
 
-import com.google.common.base.Predicate;
-import com.google.common.base.Predicates;
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.responses.ApiResponses;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 
-import springfox.documentation.RequestHandler;
-import springfox.documentation.builders.RequestHandlerSelectors;
-import springfox.documentation.builders.ResponseMessageBuilder;
-import springfox.documentation.schema.ModelRef;
-import springfox.documentation.service.ApiInfo;
-import springfox.documentation.service.ApiKey;
-import springfox.documentation.service.AuthorizationScope;
-import springfox.documentation.service.Contact;
-import springfox.documentation.service.ResponseMessage;
-import springfox.documentation.service.SecurityReference;
-import springfox.documentation.service.SecurityScheme;
-import springfox.documentation.service.VendorExtension;
-import springfox.documentation.spi.DocumentationType;
-import springfox.documentation.spi.service.contexts.SecurityContext;
-import springfox.documentation.spring.web.plugins.Docket;
-import springfox.documentation.spring.web.plugins.WebMvcRequestHandlerProvider;
-import springfox.documentation.swagger2.annotations.EnableSwagger2;
-
+/**
+ * API documentation with springdoc-openapi (replaces springfox, stack modernization Q9).
+ *
+ * UI: http://localhost:8080/swagger-ui.html (redirects to /swagger-ui/index.html).
+ * Spec: http://localhost:8080/v3/api-docs/shopizer (springfox served /v2/api-docs).
+ *
+ * Same content as the springfox Docket: controllers of the v1 and v2 api packages,
+ * a "JWT" api key in the Authorization header applied to every operation, and the
+ * global 500 / 403 / 401 responses on GET operations.
+ */
 @Configuration
-@EnableSwagger2
 public class DocumentationConfiguration {
 
-	public static final Contact DEFAULT_CONTACT = new Contact("Shopizer", "https://www.shopizer.com", "");
-	
-	private static final String HOST = "localhost:8080";
-
-	/**
-	 * http://localhost:8080/swagger-ui.html#/ http://localhost:8080/v2/api-docs
-	 */
+	private static final String JWT = "JWT";
 
 	@Bean
-	public Docket api() {
-
-		final List<ResponseMessage> getMessages = new ArrayList<ResponseMessage>();
-		getMessages.add(new ResponseMessageBuilder().code(500).message("500 message")
-				.responseModel(new ModelRef("Error")).build());
-		getMessages.add(new ResponseMessageBuilder().code(403).message("Forbidden").build());
-		getMessages.add(new ResponseMessageBuilder().code(401).message("Unauthorized").build());
-
-		Set<String> produces = new HashSet<>();
-		produces.add("application/json");
-
-		Set<String> consumes = new HashSet<>();
-		consumes.add("application/json");
-
-		return new Docket(DocumentationType.SWAGGER_2)
-				.host(HOST)
-				.select()
-				.apis(requestHandlers()).build()
-				.securitySchemes(Collections.singletonList(new ApiKey("JWT", AUTHORIZATION, HEADER.name())))
-		        .securityContexts(singletonList(
-		            SecurityContext.builder()
-		                .securityReferences(
-		                    singletonList(SecurityReference.builder()
-		                        .reference("JWT")
-		                        .scopes(new AuthorizationScope[0])
-		                        .build()
-		                    )
-		                )
-		                .build())
-		        )
-				.produces(produces).consumes(consumes).globalResponseMessage(RequestMethod.GET, getMessages)
-	            .globalResponseMessage(RequestMethod.GET, getMessages);
-
+	public OpenAPI api() {
+		return new OpenAPI()
+				.components(new Components().addSecuritySchemes(JWT,
+						new SecurityScheme().type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.HEADER).name(AUTHORIZATION)))
+				.addSecurityItem(new SecurityRequirement().addList(JWT));
 	}
-	
-	/**
-	 * Spring Boot 2.6+ maps actuator endpoints with PathPatternParser even when MVC uses
-	 * AntPathMatcher. springfox 2.9 cannot read those mappings (NullPointerException in
-	 * Orderings.patternsCondition), so they are hidden from springfox. They were never
-	 * documented anyway (see {@link #requestHandlers()}).
-	 * Temporary: remove when springdoc replaces springfox (stack modernization B3, Q9).
-	 */
+
 	@Bean
-	public static BeanPostProcessor springfoxPathPatternMappingFilter() {
-		return new BeanPostProcessor() {
-			@Override
-			public Object postProcessAfterInitialization(Object bean, String beanName) throws BeansException {
-				if (bean instanceof WebMvcRequestHandlerProvider) {
-					Field field = ReflectionUtils.findField(bean.getClass(), "handlerMappings");
-					if (field == null) {
-						throw new IllegalStateException("springfox WebMvcRequestHandlerProvider has no handlerMappings field");
-					}
-					ReflectionUtils.makeAccessible(field);
-					@SuppressWarnings("unchecked")
-					List<RequestMappingInfoHandlerMapping> mappings =
-							(List<RequestMappingInfoHandlerMapping>) ReflectionUtils.getField(field, bean);
-					if (mappings != null) {
-						mappings.removeIf(mapping -> mapping.getPatternParser() != null);
-					}
-				}
-				return bean;
+	public GroupedOpenApi shopizerApi() {
+		return GroupedOpenApi.builder()
+				.group("shopizer")
+				.packagesToScan("com.salesmanager.shop.store.api.v1", "com.salesmanager.shop.store.api.v2")
+				.addOpenApiCustomizer(globalGetResponses())
+				.build();
+	}
+
+	private static OpenApiCustomizer globalGetResponses() {
+		return openApi -> {
+			if (openApi.getPaths() == null) {
+				return;
 			}
+			openApi.getPaths().values().forEach(pathItem -> {
+				Operation get = pathItem.getGet();
+				if (get == null) {
+					return;
+				}
+				ApiResponses responses = get.getResponses();
+				if (responses == null) {
+					responses = new ApiResponses();
+					get.setResponses(responses);
+				}
+				responses.putIfAbsent("500", new ApiResponse().description("500 message")
+						.content(new Content().addMediaType("application/json",
+								new MediaType().schema(new Schema<>().$ref("Error")))));
+				responses.putIfAbsent("403", new ApiResponse().description("Forbidden"));
+				responses.putIfAbsent("401", new ApiResponse().description("Unauthorized"));
+			});
 		};
-	}
-
-	final Predicate<RequestHandler> requestHandlers() {
-		
-		   Set<Predicate<RequestHandler>> matchers = new HashSet<Predicate<RequestHandler>>();
-		   matchers.add(RequestHandlerSelectors.basePackage("com.salesmanager.shop.store.api.v1"));
-		   matchers.add(RequestHandlerSelectors.basePackage("com.salesmanager.shop.store.api.v2"));
-		   
-		   return Predicates.or(matchers);
-
-	}
-
-	@SuppressWarnings("rawtypes")
-	private ApiInfo apiInfo() {
-		return new ApiInfo("Shopizer REST API",
-				"API for Shopizer e-commerce. Contains public end points as well as private end points requiring basic authentication and remote authentication based on jwt bearer token. URL patterns containing /private/** use bearer token; those are authorized customer and administrators administration actions.",
-				"1.0", "urn:tos", DEFAULT_CONTACT, "Apache 2.0", "http://www.apache.org/licenses/LICENSE-2.0",
-				new ArrayList<VendorExtension>());
-
-	}
-
-	private static ArrayList<? extends SecurityScheme> securitySchemes() {
-		return (ArrayList<? extends SecurityScheme>) Stream.of(new ApiKey("Bearer", "Authorization", "header"))
-				.collect(Collectors.toList());
 	}
 
 }

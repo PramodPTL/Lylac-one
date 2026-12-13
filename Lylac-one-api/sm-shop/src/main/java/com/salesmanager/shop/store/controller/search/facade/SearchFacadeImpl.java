@@ -2,7 +2,7 @@ package com.salesmanager.shop.store.controller.search.facade;
 
 import java.util.List;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.Validate;

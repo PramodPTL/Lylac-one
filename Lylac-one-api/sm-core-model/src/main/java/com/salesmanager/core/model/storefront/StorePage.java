@@ -1,7 +1,7 @@
 package com.salesmanager.core.model.storefront;
 
-import javax.persistence.*;
-import javax.validation.constraints.NotBlank;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 
 import com.salesmanager.core.model.merchant.MerchantStore;
 

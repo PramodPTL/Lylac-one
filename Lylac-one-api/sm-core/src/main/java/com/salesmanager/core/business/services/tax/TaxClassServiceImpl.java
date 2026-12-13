@@ -2,7 +2,7 @@ package com.salesmanager.core.business.services.tax;
 
 import java.util.List;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import org.jsoup.helper.Validate;
 import org.springframework.stereotype.Service;
@@ -68,6 +68,9 @@ public class TaxClassServiceImpl extends SalesManagerEntityServiceImpl<Long, Tax
 		if(taxClass.getId()!=null && taxClass.getId() > 0) {
 			this.update(taxClass);
 		} else {
+			// Hibernate 6.6 merge() rejects a non-null id that has no row (the API DTO id is a primitive
+			// long, so a new taxClass arrives with id 0); Hibernate 5 inserted it. Clear it so it is persisted as new.
+			taxClass.setId(null);
 			taxClass = super.saveAndFlush(taxClass);
 		}
 		return taxClass;

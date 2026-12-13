@@ -1,17 +1,16 @@
 package com.salesmanager.core.model.storefront;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.Index;
-import javax.persistence.JoinColumn;
-import javax.persistence.OneToOne;
-import javax.persistence.Table;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
 
 import com.salesmanager.core.model.merchant.MerchantStore;
-import com.vladmihalcea.hibernate.type.json.JsonBinaryType;
-import org.hibernate.annotations.Type;
-import org.hibernate.annotations.TypeDef;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 @Entity
 @Table(
         name = "STORE_PAYMENT_CONFIG",
@@ -23,7 +22,6 @@ import org.hibernate.annotations.TypeDef;
                 )
         }
 )
-@TypeDef(name = "jsonb", typeClass = JsonBinaryType.class)
 public class StorePaymentConfig extends StorefrontEntity {
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
@@ -46,7 +44,7 @@ public class StorePaymentConfig extends StorefrontEntity {
     @Column(name = "PAYMENT_PROVIDER", length = 50)
     private String paymentProvider;
 
-    @Type(type = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "CONFIGURATION", columnDefinition = "jsonb")
     private String configuration;
 

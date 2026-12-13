@@ -1,6 +1,6 @@
 package com.salesmanager.shop.store.api.storefront;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,16 +11,12 @@ import org.springframework.web.bind.annotation.RestController;
 import com.salesmanager.core.model.storefront.StoreFrontResponse;
 import com.salesmanager.shop.store.facade.storefront.StorefrontFacade;
 
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
-import io.swagger.annotations.SwaggerDefinition;
-import io.swagger.annotations.Tag;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api")
-@Api(tags = { "StoreFront and store management resource (StoreFront - Store Management Api)" })
-@SwaggerDefinition(tags = {
-        @Tag(name = "StoreFront and store management", description = "Edit StoreFront (retailers) and stores") })
+@Tag(name = "StoreFront and store management resource (StoreFront - Store Management Api)")
 public class StoreFrontApi {
 
     private final StorefrontFacade storefrontFacade;
@@ -31,7 +27,7 @@ public class StoreFrontApi {
     }
 
     @GetMapping(value = "/store/{storeCode}", produces = MediaType.APPLICATION_JSON_VALUE)
-    @ApiOperation(httpMethod = "GET", value = "Get storefront data for a store", response = StoreFrontResponse.class)
+    @Operation(summary = "Get storefront data for a store")
     public StoreFrontResponse getStoreFront(@PathVariable String storeCode) {
         return storefrontFacade.getStoreFrontByStoreCode(storeCode);
     }

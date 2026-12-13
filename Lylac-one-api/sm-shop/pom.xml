@@ -71,6 +71,11 @@
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-core</artifactId>
 		</dependency>
+		<!-- Flyway 10+: PostgreSQL support is a separate module -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
 
 		<dependency>
 			<groupId>com.google.guava</groupId>
@@ -115,15 +120,29 @@
 			<artifactId>jjwt</artifactId>
 		</dependency>
 
-		<!-- Swagger 2 documentation -->
+		<!-- jjwt 0.8 base64-decodes the secret with javax.xml.bind.DatatypeConverter. Up to Boot 2.7 that
+		     class came transitively (jakarta.xml.bind-api 2.3.x via Hibernate 5); Boot 3 / Hibernate 6 use
+		     jakarta.xml.bind 4.x, which no longer has the javax package. Temporary until jjwt is upgraded
+		     (0.10+ requires a >= 512-bit HS512 key, so that upgrade needs a new jwt.secret: owner decision). -->
 		<dependency>
-			<groupId>io.springfox</groupId>
-			<artifactId>springfox-swagger2</artifactId>
+			<groupId>javax.xml.bind</groupId>
+			<artifactId>jaxb-api</artifactId>
+			<version>${jaxb-api.version}</version>
 		</dependency>
 
+		<!-- OpenAPI 3 documentation (springdoc, replaces springfox) -->
 		<dependency>
-			<groupId>io.springfox</groupId>
-			<artifactId>springfox-swagger-ui</artifactId>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<!-- springdoc pulls in spring-boot-starter-validation (hibernate-validator). Up to B2 no Bean Validation
+			     provider was on the classpath, so @Valid and JPA persist-time validation were inactive. Excluding it
+			     keeps request and persistence behaviour unchanged; turning validation on is a separate decision. -->
+			<exclusions>
+				<exclusion>
+					<groupId>org.springframework.boot</groupId>
+					<artifactId>spring-boot-starter-validation</artifactId>
+				</exclusion>
+			</exclusions>
 		</dependency>
 
 		<dependency>

@@ -1,18 +1,17 @@
 package com.salesmanager.core.model.storefront;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.Index;
-import javax.persistence.JoinColumn;
-import javax.persistence.OneToOne;
-import javax.persistence.Table;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
 
 import com.salesmanager.core.model.merchant.MerchantStore;
 
-import com.vladmihalcea.hibernate.type.json.JsonBinaryType;
-import org.hibernate.annotations.Type;
-import org.hibernate.annotations.TypeDef;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(
@@ -25,7 +24,6 @@ import org.hibernate.annotations.TypeDef;
                 )
         }
 )
-@TypeDef(name = "jsonb", typeClass = JsonBinaryType.class)
 public class StoreSeoConfig extends StorefrontEntity {
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
@@ -63,7 +61,7 @@ public class StoreSeoConfig extends StorefrontEntity {
     @Column(name = "ROBOTS_FOLLOW", nullable = false)
     private boolean robotsFollow = true;
 
-    @Type(type = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "STRUCTURED_DATA", columnDefinition = "jsonb")
     private String structuredData;
 

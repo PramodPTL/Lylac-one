@@ -1,6 +1,6 @@
 package com.salesmanager.shop.store.facade.storefront;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import org.springframework.stereotype.Service;
 
