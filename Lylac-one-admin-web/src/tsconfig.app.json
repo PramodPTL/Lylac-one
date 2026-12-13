@@ -7,11 +7,11 @@
   "exclude": [
     "test.ts",
     "**/*.spec.ts",
-    "../node_modules/@nebular/**/*.spec.ts"
+    "app/pages/shared/guards/exit.guard.ts",
+    "app/pages/shared/guards/store.guard.ts"
   ],
   "include": [
     "../src/*.ts",
-    "../src/**/*.ts",
-    "../node_modules/@nebular/**/*.ts"
+    "../src/**/*.ts"
   ]
 }

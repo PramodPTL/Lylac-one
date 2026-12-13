@@ -14,7 +14,7 @@ export class AuthInterceptor implements HttpInterceptor {
 
   constructor(
     private tokenService: TokenService,
-    private authService: AuthService
+    private authService: AuthService,
   ) {
   }
 
@@ -42,7 +42,7 @@ export class AuthInterceptor implements HttpInterceptor {
 
   private addTokenToRequest(request: HttpRequest<any>, token: string): HttpRequest<any> {
     const headers = {
-      Authorization: `Bearer ${token}`
+      Authorization: `Bearer ${token}`,
     };
     return request.clone({ setHeaders: headers });
   }
@@ -67,7 +67,7 @@ export class AuthInterceptor implements HttpInterceptor {
           }),
           finalize(() => {
             this.isRefreshingToken = false;
-          })
+          }),
         );
     } else {
       this.isRefreshingToken = false;

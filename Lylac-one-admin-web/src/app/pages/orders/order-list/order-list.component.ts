@@ -3,15 +3,15 @@ import { DatePipe } from '@angular/common';
 import { StorageService } from '../../shared/services/storage.service';
 import { StoreService } from '../../store-management/services/store.service';
 import { OrdersService } from '../services/orders.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { Router } from '@angular/router';
 // import { MalihuScrollbarService } from 'ngx-malihu-scrollbar';
 import { TranslateService } from '@ngx-translate/core';
-import { error } from '@angular/compiler/src/util';
 @Component({
-  selector: 'ngx-order-list',
-  templateUrl: './order-list.component.html',
-  styleUrls: ['./order-list.component.scss']
+    selector: 'ngx-order-list',
+    templateUrl: './order-list.component.html',
+    styleUrls: ['./order-list.component.scss'],
+    standalone: false,
 })
 export class OrderListComponent implements OnInit {
   @ViewChild('item', { static: false }) accordion;
@@ -41,7 +41,7 @@ export class OrderListComponent implements OnInit {
   ) {
     this.isSuperAdmin = this.storageService.getUserRoles().isSuperadmin;
     this.getStoreList();
-    this.selectedStore = this.storageService.getMerchant()
+    this.selectedStore = this.storageService.getMerchant();
   }
   getStoreList() {
     this.storeService.getListOfMerchantStoreNames({ 'store': '' })
@@ -70,21 +70,21 @@ export class OrderListComponent implements OnInit {
 
       this.timeoutHandler = setTimeout(() => {
         if (change.action == 'filter') {
-          change.filter.filters.map((a) => {
-            if (a.field == "id") {
-              this.params["id"] = a.search;
-            } else if (a.field == "billingName") {
-              this.params["name"] = a.search;
-            } else if (a.field == "billingPhone") {
-              this.params["phone"] = a.search;
-            } else if (a.field == "billingEmail") {
-              this.params["email"] = a.search;
-            } else if (a.field == "orderStatus") {
-              this.params["status"] = a.search;
+          change.filter.map((a) => {
+            if (a.field == 'id') {
+              this.params['id'] = a.search;
+            } else if (a.field == 'billingName') {
+              this.params['name'] = a.search;
+            } else if (a.field == 'billingPhone') {
+              this.params['phone'] = a.search;
+            } else if (a.field == 'billingEmail') {
+              this.params['email'] = a.search;
+            } else if (a.field == 'orderStatus') {
+              this.params['status'] = a.search;
             }
           });
 
-          this.getOrderList()
+          this.getOrderList();
         }
       }, time);
 
@@ -95,7 +95,7 @@ export class OrderListComponent implements OnInit {
       store: this.storageService.getMerchant(),
       lang: this.storageService.getLanguage(),
       count: this.perPage,
-      page: 0
+      page: 0,
     };
   }
   getOrderList() {
@@ -132,12 +132,13 @@ export class OrderListComponent implements OnInit {
         custom: [
           {
             name: 'view',
-            title: '<i class="nb-edit"></i>'
-          }
+            title: '<i class="nb-edit"></i>',
+          },
         ],
       },
       pager: {
-        display: false
+        display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
@@ -145,53 +146,56 @@ export class OrderListComponent implements OnInit {
           type: 'number',
           filterFunction(cell: any, search?: string): boolean {
             return true;
-          }
+          },
         },
         billingName: {
           title: this.translate.instant('ORDER.CUSTOMER_NAME'),
           type: 'string',
-          valuePrepareFunction: (customer, data) => {
+          valuePrepareFunction: (customer, cell) => {
+            const data = cell.getRow().getData();
             // console.log(data);
             return data.billing.firstName + ' ' + data.billing.lastName;
           },
           filterFunction(cell: any, search?: string): boolean {
             return true;
-          }
+          },
         },
         billingPhone: {
           title: this.translate.instant('ORDER.CUSTOMER_PHONE'),
           type: 'string',
-          valuePrepareFunction: (customer, data) => {
+          valuePrepareFunction: (customer, cell) => {
+            const data = cell.getRow().getData();
             // console.log(customer)
             return data.billing.phone;
           },
           filterFunction(cell: any, search?: string): boolean {
             return true;
-          }
+          },
         },
         billingEmail: {
           title: this.translate.instant('ORDER.CUSTOMER_EMAIL'),
           type: 'string',
-          valuePrepareFunction: (customer, data) => {
+          valuePrepareFunction: (customer, cell) => {
+            const data = cell.getRow().getData();
             // console.log(customer)
             return data.billing.email;
           },
           filterFunction(cell: any, search?: string): boolean {
             return true;
-          }
+          },
         },
         total: {
           title: this.translate.instant('ORDER.TOTAL'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
           valuePrepareFunction: (total) => {
             return total.value;
-          }
+          },
         },
         datePurchased: {
           title: this.translate.instant('ORDER.ORDER_DATE'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
           // valuePrepareFunction: (date) => {
           //   if (date) {
           //     return new DatePipe('en-GB').transform(date, 'yyyy-MM-dd');
@@ -214,10 +218,10 @@ export class OrderListComponent implements OnInit {
                 { value: 'DELIVERED', title: this.translate.instant('ORDER.DELIVERED') },
                 { value: 'REFUNDED', title: this.translate.instant('ORDER.REFUNDED') },
                 { value: 'CANCELED', title: this.translate.instant('ORDER.CANCELED') },
-              ]
-            }
-          }
-        }
+              ],
+            },
+          },
+        },
       },
 
     };
@@ -247,11 +251,11 @@ export class OrderListComponent implements OnInit {
         break;
       }
     }
-    this.getOrderList()
+    this.getOrderList();
   }
 
   onSelectStore(e) {
-    this.params["store"] = e.value;
+    this.params['store'] = e.value;
     this.getOrderList();
   }
 

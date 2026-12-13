@@ -4,9 +4,10 @@ import { ActivatedRoute } from '@angular/router';
 import { UserService } from '../../shared/services/user.service';
 
 @Component({
-  selector: 'ngx-user-details',
-  templateUrl: './user-details.component.html',
-  styleUrls: ['./user-details.component.scss']
+    selector: 'ngx-user-details',
+    templateUrl: './user-details.component.html',
+    styleUrls: ['./user-details.component.scss'],
+    standalone: false,
 })
 export class UserDetailsComponent implements OnInit {
   user: any = {};
@@ -14,7 +15,7 @@ export class UserDetailsComponent implements OnInit {
 
   constructor(
     private activatedRoute: ActivatedRoute,
-    private userService: UserService
+    private userService: UserService,
   ) {
   }
 

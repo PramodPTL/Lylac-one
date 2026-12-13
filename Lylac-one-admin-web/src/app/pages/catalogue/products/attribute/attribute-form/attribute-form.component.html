@@ -25,11 +25,9 @@
           <div class="col-sm-12">
 
 
-            <p-dropdown *ngIf="options.length" [options]="options" placeholder="Please select options"
-              formControlName='option' filter="true">
-              <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-              <ng-template let-el   pTemplate="item">{{el.label}}</ng-template>
-            </p-dropdown>
+            <nb-select *ngIf="options.length" fullWidth placeholder="Please select options" formControlName="option">
+              <nb-option *ngFor="let item of options" [value]="item.value">{{ item.label }}</nb-option>
+            </nb-select>
 
             <span *ngIf="(option.dirty || option.touched) && option.invalid && option && option.errors.required"
               class="err-message">
@@ -53,11 +51,9 @@
             *</label>
           <div class="col-sm-12">
 
-                <p-dropdown *ngIf="optionValues.length" [options]="optionValues" placeholder="Please select options value"
-                  formControlName='optionValue' filter="true">
-                  <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-                  <ng-template let-el pTemplate="item">{{el.label}}</ng-template>
-                </p-dropdown>
+                <nb-select *ngIf="optionValues.length" fullWidth placeholder="Please select options value" formControlName="optionValue">
+                  <nb-option *ngFor="let item of optionValues" [value]="item.value">{{ item.label }}</nb-option>
+                </nb-select>
                 <span *ngIf="(optionValue.dirty || optionValue.touched) && optionValue.invalid
                   && optionValue && optionValue.errors.required" class="err-message">
                   {{ 'COMMON.VALUE_REQUIRED' | translate}}

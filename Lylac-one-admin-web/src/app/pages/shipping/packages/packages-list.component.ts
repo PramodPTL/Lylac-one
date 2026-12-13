@@ -2,16 +2,16 @@ import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 // import { StorageService } from '../../shared/services/storage.service';
 // import { StoreService } from '../../store-management/services/store.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { SharedService } from '../services/shared.service';
-import { error } from '@angular/compiler/src/util';
 import { ToastrService } from 'ngx-toastr';
 @Component({
-  selector: 'ngx-packages-list',
-  templateUrl: './packages-list.component.html',
-  styleUrls: ['./packages-list.component.scss']
+    selector: 'ngx-packages-list',
+    templateUrl: './packages-list.component.html',
+    styleUrls: ['./packages-list.component.scss'],
+    standalone: false,
 })
 export class PackagesListComponent implements OnInit {
   @ViewChild('item', { static: false }) accordion;
@@ -67,49 +67,50 @@ export class PackagesListComponent implements OnInit {
         custom: [
           {
             name: 'edit',
-            title: '<i class="nb-edit"></i>'
+            title: '<i class="nb-edit"></i>',
           },
           {
             name: 'delete',
-            title: '<i class="nb-trash"></i>'
-          }
+            title: '<i class="nb-trash"></i>',
+          },
         ],
       },
       pager: {
-        display: false
+        display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         code: {
           title: this.translate.instant('PACKAGING.CODE'),
           type: 'string',
-          filter: false
+          isFilterable: false,
         },
         shippingWidth: {
           title: this.translate.instant('PACKAGING.WIDTH'),
           type: 'double',
-          filter: false
+          isFilterable: false,
         },
         shippingHeight: {
           title: this.translate.instant('PACKAGING.HEIGHT'),
           type: 'double',
-          filter: false
+          isFilterable: false,
         },
         shippingLength: {
           title: this.translate.instant('PACKAGING.LENGTH'),
           type: 'double',
-          filter: false
+          isFilterable: false,
         },
         shippingWeight: {
           title: this.translate.instant('PACKAGING.WEIGHT'),
           type: 'double',
-          filter: false
+          isFilterable: false,
         },
 
         type: {
           title: this.translate.instant('PACKAGING.TYPE'),
           type: 'string',
-          filter: false
-        }
+          isFilterable: false,
+        },
       },
 
     };
@@ -146,8 +147,8 @@ export class PackagesListComponent implements OnInit {
     this.sharedService.deletePackaging(e.data.code)
       .subscribe(res => {
         this.loadingList = false;
-        this.toastr.success("Packages has been deleted successfully");
-        this.getPackagesList()
+        this.toastr.success('Packages has been deleted successfully');
+        this.getPackagesList();
       }, error => {
         this.loadingList = false;
 

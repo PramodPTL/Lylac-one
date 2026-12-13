@@ -10,15 +10,16 @@ import { Image } from '../../../shared/models/image';
 import { ImageBrowserComponent } from '../../../../@theme/components/image-browser/image-browser.component';
 
 @Component({
-  selector: 'ngx-products-images',
-  templateUrl: './products-images.component.html',
-  styleUrls: ['./products-images.component.css']
+    selector: 'ngx-products-images',
+    templateUrl: './products-images.component.html',
+    styleUrls: ['./products-images.component.css'],
+    standalone: false,
 })
 export class ProductsImagesComponent implements OnInit {
 
   // product: any;
-  images : any;
-  id : any;
+  images: any;
+  id: any;
   loaded = false;
   loading = false;
 
@@ -36,7 +37,7 @@ export class ProductsImagesComponent implements OnInit {
     private productImageService: ProductImageService,
     private productService: ProductService,
     private location: Location,
-    private router: Router
+    private router: Router,
 
   ) {
 

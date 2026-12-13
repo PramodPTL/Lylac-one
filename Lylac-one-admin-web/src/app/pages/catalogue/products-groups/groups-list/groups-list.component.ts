@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { NbDialogService } from '@nebular/theme';
 import { TranslateService } from '@ngx-translate/core';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
@@ -12,7 +12,8 @@ import { Router } from '@angular/router';
 @Component({
     selector: 'ngx-groups-list',
     templateUrl: './groups-list.component.html',
-    styleUrls: ['./groups-list.component.scss']
+    styleUrls: ['./groups-list.component.scss'],
+    standalone: false,
 })
 export class GroupsListComponent implements OnInit {
     source: LocalDataSource = new LocalDataSource();
@@ -25,12 +26,12 @@ export class GroupsListComponent implements OnInit {
         private translate: TranslateService,
         private productGroupsService: ProductGroupsService,
         private storageService: StorageService,
-        private router: Router
+        private router: Router,
     ) {
     }
     loadParams() {
         return {
-            store: this.storageService.getMerchant()
+            store: this.storageService.getMerchant(),
         };
     }
     ngOnInit() {
@@ -65,26 +66,30 @@ export class GroupsListComponent implements OnInit {
                 sort: true,
                 custom: [
                     { name: 'edit', title: '<i class="nb-edit"></i>' },
-                    { name: 'remove', title: '<i class="nb-trash"></i>' }
+                    { name: 'remove', title: '<i class="nb-trash"></i>' },
                 ],
             },
-            pager: { display: false },
+            pager: { display: false, perPage: Number.MAX_SAFE_INTEGER },
             columns: {
                 code: {
                     title: this.translate.instant('COMMON.CODE'),
                     type: 'string',
-                    editable: false
+                    isEditable: false,
                 },
                 active: {
-                    filter: false,
+                    isFilterable: false,
                     title: this.translate.instant('COMMON.ACTIVE'),
                     type: 'custom',
                     renderComponent: ActiveButtonComponent,
+                    componentInitFunction: (instance, cell) => {
+                      instance.value = cell.getValue();
+                      instance.rowData = cell.getRow().getData();
+                    },
                     defaultValue: false,
-                    editable: true,
+                    isEditable: true,
                     editor: {
-                        type: 'checkbox'
-                    }
+                        type: 'checkbox',
+                    },
                 },
             },
         };
@@ -92,12 +97,12 @@ export class GroupsListComponent implements OnInit {
 
     onSelectStore(e) {
         console.log(e);
-        this.params["store"] = e;
+        this.params['store'] = e;
         this.getList();
     }
     deleteRecord(event) {
         console.log(event);
-        if (event.action == "remove") {
+        if (event.action == 'remove') {
             this.dialogService.open(ShowcaseDialogComponent, {})
                 .onClose.subscribe(res => {
                     if (res) {
@@ -111,7 +116,7 @@ export class GroupsListComponent implements OnInit {
                     }
                 });
         } else {
-            localStorage.setItem('groupData', JSON.stringify(event.data))
+            localStorage.setItem('groupData', JSON.stringify(event.data));
             this.router.navigate(['/pages/catalogue/products-groups/create-products-group/' + event.data.code]);
         }
     }

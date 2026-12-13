@@ -5,16 +5,16 @@ Root rules in `../AGENTS.md` apply. This file adds admin-only guidance. Users ar
 ## Commands (run from `Lylac-one-admin-web/`)
 | Task | Command |
 |---|---|
-| Install | `npm install --legacy-peer-deps` (per README) |
+| Install | `npm ci` (from the lockfile; never `--force` or `--legacy-peer-deps`) |
 | Run | `npm start` (`ng serve`, http://localhost:4200; backend at `environment.apiUrl`) |
 | Build | `npm run build` |
-| Test | `npm test -- --watch=false` |
+| Test | `npm test -- --watch=false` (headless: add `--browsers=ChromeHeadless`) |
 | Lint | `npm run lint`, `npm run lint:styles` |
 
-Stack: Angular 11.2.14, CLI 11.2.17, TypeScript 4.0.8, Nebular, NgModules. The README's CLI 13 / node 12 notes are outdated Shopizer text.
+Stack: Node 24 (npm 11), Angular 21.2 (CLI 21.2, browser builder), TypeScript 5.9, RxJS 7.5, Nebular 17 (`@angular/cdk` pinned `~21.0.6` for Nebular), NgModules (no standalone components, `*ngIf`/`*ngFor` rather than control flow), Karma + Jasmine, ESLint 8 with angular-eslint 21.
 
 ## Structure (existing)
-- `src/app/app-routing.module.ts` → `pages/pages-routing.module.ts`. Feature modules are lazy-loaded with the string syntax `'app/pages/<f>/<f>.module#<F>Module'`. Keep that syntax unless you migrate all routes deliberately.
+- `src/app/app-routing.module.ts` → `pages/pages-routing.module.ts`. Feature modules are lazy-loaded with `loadChildren: () => import('./<f>/<f>.module').then((m) => m.<F>Module)`.
 - A feature is `pages/<feature>/` with `<feature>.module.ts`, `<feature>-routing.module.ts`, one folder per screen (`.ts`/`.html`/`.scss`), and `services/` and `models/`.
 - Shared code lives in `pages/shared/{services,guards,interceptors,components,validation,models}`. Layout and theme live in `@theme/`; template leftovers in `@core/`.
 
@@ -26,7 +26,7 @@ Stack: Angular 11.2.14, CLI 11.2.17, TypeScript 4.0.8, Nebular, NgModules. The R
 - **State:** no store library. Use singleton services, `StorageService` and `BehaviorSubject`. Do not add NgRx.
 - **Forms:** both reactive (`FormBuilder`) and template (`ngModel`) forms exist. Use reactive forms for new or reworked forms. Reuse validators from `pages/shared/validation/`.
 - **UI:**
-  - use Nebular components and `@theme` styles, `ng2-smart-table` for lists, `ToastrService` for feedback, and shared components (`back-button`, `paginator`, `image-uploading`);
+  - use Nebular components and `@theme` styles, `angular2-smart-table` for lists, `ToastrService` for feedback, and shared components (`back-button`, `paginator`, `image-uploading`);
   - match neighbouring screens;
   - prefer dense, clear layouts with no gratuitous animation;
   - handle loading, empty and error states.

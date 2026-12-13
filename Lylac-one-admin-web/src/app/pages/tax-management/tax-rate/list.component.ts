@@ -3,18 +3,18 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { StorageService } from '../../shared/services/storage.service';
 import { StoreService } from '../../store-management/services/store.service';
 import { TaxService } from '../services/tax.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { Router } from '@angular/router';
 // import { MalihuScrollbarService } from 'ngx-malihu-scrollbar';
 import { TranslateService } from '@ngx-translate/core';
-import { error } from '@angular/compiler/src/util';
 import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
 import { NbDialogService } from '@nebular/theme';
 import { ToastrService } from 'ngx-toastr';
 @Component({
-  selector: 'ngx-tax-rate-list',
-  templateUrl: './list.component.html',
-  styleUrls: ['./list.component.scss']
+    selector: 'ngx-tax-rate-list',
+    templateUrl: './list.component.html',
+    styleUrls: ['./list.component.scss'],
+    standalone: false,
 })
 export class TaxRateListComponent implements OnInit {
   @ViewChild('item', { static: false }) accordion;
@@ -42,11 +42,11 @@ export class TaxRateListComponent implements OnInit {
     private storageService: StorageService,
     private storeService: StoreService,
     private toastr: ToastrService,
-    private _sanitizer: DomSanitizer
+    private _sanitizer: DomSanitizer,
   ) {
     this.isSuperAdmin = this.storageService.getUserRoles().isSuperadmin;
     this.getStoreList();
-    this.selectedStore = this.storageService.getMerchant()
+    this.selectedStore = this.storageService.getMerchant();
   }
   getStoreList() {
     this.storeService.getListOfMerchantStoreNames({ 'store': '' })
@@ -69,7 +69,7 @@ export class TaxRateListComponent implements OnInit {
       // store: this.storageService.getMerchant(),
       lang: this.storageService.getLanguage(),
       count: this.perPage,
-      page: 0
+      page: 0,
     };
   }
   getTaxRate() {
@@ -106,36 +106,37 @@ export class TaxRateListComponent implements OnInit {
         custom: [
           {
             name: 'edit',
-            title: '<i class="nb-edit"></i>'
+            title: '<i class="nb-edit"></i>',
           },
           {
             name: 'delete',
-            title: '<i class="nb-trash"></i>'
-          }
-        ]
+            title: '<i class="nb-trash"></i>',
+          },
+        ],
       },
       pager: {
-        display: false
+        display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
-          type: 'number'
+          type: 'number',
           // filterFunction(cell: any, search?: string): boolean {
           //   return true;
           // }
         },
         country: {
           title: this.translate.instant('ORDER_FORM.COUNTRY'),
-          type: 'string'
+          type: 'string',
         },
         zone: {
           title: this.translate.instant('ORDER_FORM.STATE'),
-          type: 'string'
+          type: 'string',
         },
         code: {
           title: this.translate.instant('COMMON.CODE'),
-          type: 'string'
+          type: 'string',
         },
         description: {
           title: this.translate.instant('COMMON.NAME'),
@@ -144,27 +145,29 @@ export class TaxRateListComponent implements OnInit {
             if (description) {
               return description.name;
             }
-          }
+          },
         },
         rate: {
           title: this.translate.instant('TAX.TAX_RATE'),
-          type: 'string'
+          type: 'string',
         },
         priority: {
           title: this.translate.instant('TAX.ORDER'),
-          type: 'string'
+          type: 'string',
         },
         checkbox: {
           title: 'Compound',
           type: 'html',
-          valuePrepareFunction: (value) => { return this._sanitizer.bypassSecurityTrustHtml(this.input) },
-          filter: false
+          valuePrepareFunction: (value) => {
+ return this._sanitizer.bypassSecurityTrustHtml(this.input);
+},
+          isFilterable: false,
         },
         taxClass: {
           title: this.translate.instant('TAX.TAX_CLASS_NAME'),
-          type: 'string'
-        }
-      }
+          type: 'string',
+        },
+      },
     };
 
   }
@@ -196,11 +199,11 @@ export class TaxRateListComponent implements OnInit {
   }
 
   onSelectStore(e) {
-    this.params["store"] = e;
+    this.params['store'] = e;
     this.getTaxRate();
   }
   route(event) {
-    console.log(event)
+    console.log(event);
     switch (event.action) {
       case 'edit':
         this.editTaxRate(event);
@@ -222,7 +225,7 @@ export class TaxRateListComponent implements OnInit {
             .subscribe(result => {
               this.loadingList = false;
 
-              this.toastr.success("Tax rate has been deleted successfully");
+              this.toastr.success('Tax rate has been deleted successfully');
               this.getTaxRate();
               event.confirm.resolve();
             });

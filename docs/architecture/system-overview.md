@@ -56,6 +56,12 @@ Renaming a Shopizer module (`sm-*`) requires updating Maven parent and module re
 | Order history, totals, tax | `OrderStatusHistoryApi`, `OrderTotalApi`, `TaxClass`, `TaxRate` | — |
 | Admin UI shell, `CrudService`, interceptors, catalog screens | Angular admin | — |
 
+## Upstream base (owner-recorded)
+Recorded by the owner in the earlier root `CLAUDE.md`. Use these commits to answer "what did we change versus Shopizer". The import commit exists in this repository; the upstream commits were **not** re-checked.
+- Backend: `shopizer-ecommerce/shopizer` `main` at `6a4a0a6` (March 2025, pom version 3.2.5; not the `v3.2.5` tag). Imported here in commit `99ede85`.
+- Admin: `shopizer-ecommerce/shopizer-admin` `master` at `3e144ed` (September 2022).
+- Storefront: not Shopizer-derived; generated from an Emergent Next.js template.
+
 ## Known conflicts with documentation outside `docs/`
 - `Lylac-one-api/README.md` says "Java 24". The build (`pom.xml`) uses Java 11; the build files win.
 - `Lylac-one-admin-web/README.md` mentions node 12 and Angular CLI 13. `package.json` pins Angular 11.2; the build files win.

@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ConfigService } from '../../shared/services/config.service';
 import { StoreService } from '../services/store.service';
@@ -8,15 +8,17 @@ import { TranslateService } from '@ngx-translate/core';
 import { StorageService } from '../../shared/services/storage.service';
 import { forkJoin } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
+import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
 
 
 @Component({
-  selector: 'ngx-store-landing-page',
-  templateUrl: './store-landing-page.component.html',
-  styleUrls: ['./store-landing-page.component.scss']
+    selector: 'ngx-store-landing-page',
+    templateUrl: './store-landing-page.component.html',
+    styleUrls: ['./store-landing-page.component.scss'],
+    standalone: false,
 })
 export class StoreLandingPageComponent implements OnInit {
-  form: FormGroup;
+  form: UntypedFormGroup;
   store;
   languages = [];
   selectedItem = '1';
@@ -25,41 +27,28 @@ export class StoreLandingPageComponent implements OnInit {
       id: '0',
       title: 'Store branding',
       key: 'COMPONENTS.STORE_BRANDING',
-      link: 'store-branding'
+      link: 'store-branding',
     },
     {
       id: '1',
       title: 'Store home page',
       key: 'COMPONENTS.STORE_LANDING',
-      link: 'store-landing'
+      link: 'store-landing',
     },
     {
       id: '2',
       title: 'Store details',
       key: 'COMPONENTS.STORE_DETAILS',
-      link: 'store'
-    }
+      link: 'store',
+    },
   ];
-  config = {
-    placeholder: '',
-    tabsize: 2,
-    height: 300,
-    uploadImagePath: '',
-    toolbar: [
-      ['misc', ['codeview', 'undo', 'redo']],
-      ['style', ['bold', 'italic', 'underline', 'clear']],
-      ['font', ['bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript', 'clear']],
-      ['fontsize', ['fontname', 'fontsize', 'color']],
-      ['para', ['style', 'ul', 'ol', 'paragraph', 'height']],
-      ['insert', ['table', 'picture', 'link', 'video', 'hr']]
-    ],
-    fontNames: ['Helvetica', 'Arial', 'Arial Black', 'Comic Sans MS', 'Courier New', 'Roboto', 'Times']
-  };
+  config = buildQuillModules();
+  htmlValueGetter = quillHtmlValueGetter;
   loading = false;
   page;
 
   constructor(
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     private configService: ConfigService,
     private storeService: StoreService,
     private toastrService: ToastrService,
@@ -76,7 +65,7 @@ export class StoreLandingPageComponent implements OnInit {
 
     forkJoin(
       this.storeService.getPageContent('LANDING_PAGE', code),
-      this.storeService.getStore(code)
+      this.storeService.getStore(code),
     )
       .subscribe(([res, st]) => {
         if (!res.status) {//404 should not rais an error
@@ -90,7 +79,7 @@ export class StoreLandingPageComponent implements OnInit {
   }
 
   route(link) {
-    this.router.navigate(['pages/store-management/' + link + "/", this.store.code]);
+    this.router.navigate(['pages/store-management/' + link + '/', this.store.code]);
   }
 
   private createForm() {
@@ -104,7 +93,7 @@ export class StoreLandingPageComponent implements OnInit {
   }
 
   addFormArray() {
-    const control = <FormArray>this.form.controls.descriptions;
+    const control = <UntypedFormArray>this.form.controls.descriptions;
     this.languages.forEach(lang => {
       control.push(
         this.fb.group({
@@ -114,7 +103,7 @@ export class StoreLandingPageComponent implements OnInit {
           id: '',
           keyWords: [''],
           description: [''],
-        })
+        }),
       );
     });
   }
@@ -131,12 +120,12 @@ export class StoreLandingPageComponent implements OnInit {
 
   fillFormArray() {
     this.form.patchValue({
-      id: this.page.id
+      id: this.page.id,
     });
     this.form.value.descriptions.forEach((desc, index) => {
       this.page.descriptions.forEach((description) => {
         if (desc.language === description.language) {
-          (<FormArray>this.form.get('descriptions')).at(index).patchValue({
+          (<UntypedFormArray>this.form.get('descriptions')).at(index).patchValue({
             language: description.language,
             name: description.name,
             metaDescription: description.metaDescription,
@@ -152,8 +141,8 @@ export class StoreLandingPageComponent implements OnInit {
     return this.form.get('selectedLanguage');
   }
 
-  get descriptions(): FormArray {
-    return <FormArray>this.form.get('descriptions');
+  get descriptions(): UntypedFormArray {
+    return <UntypedFormArray>this.form.get('descriptions');
   }
 
   save() {

@@ -73,8 +73,7 @@
                 <div class="form-group">
                   <label class="col-sm-10 label inputLabel">{{ 'STORE_LANDING.LANDING_TEXT' | translate}}</label>
                   <div class="col-sm-12 summernote">
-                    <div formControlName="description" [ngxSummernote]="config">
-                    </div>
+                    <quill-editor [valueGetter]="htmlValueGetter" formControlName="description" [modules]="config" [styles]="{ height: '300px' }"></quill-editor>
                   </div>
                 </div>
 

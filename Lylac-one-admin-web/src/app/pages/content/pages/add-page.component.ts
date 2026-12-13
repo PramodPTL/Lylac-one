@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { CrudService } from '../../shared/services/crud.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
@@ -10,19 +10,19 @@ import { validators } from '../../shared/validation/validators';
 import { slugify } from '../../shared/utils/slugifying';
 
 import { TranslateService } from '@ngx-translate/core';
-declare var jquery: any;
-declare var $: any;
+import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
 
 @Component({
-  selector: 'add-page',
-  templateUrl: './add-page.component.html',
-  styleUrls: ['./add-page.component.scss'],
+    selector: 'add-page',
+    templateUrl: './add-page.component.html',
+    styleUrls: ['./add-page.component.scss'],
+    standalone: false,
 })
 export class AddPageComponent implements OnInit {
 
   loader = false;
   uniqueCode: string;//identifier fromroute
-  form: FormGroup;
+  form: UntypedFormGroup;
   content: any;
 
   loadingList = false;
@@ -46,25 +46,8 @@ export class AddPageComponent implements OnInit {
   public scrollbarOptions = { axis: 'y', theme: 'minimal-dark' };
 
 
-  editorConfig = {
-    placeholder: '',
-    tabsize: 2,
-    height: 300,
-    toolbar: [
-      ['misc', ['codeview', 'fullscreen', 'undo', 'redo']],
-      ['style', ['bold', 'italic', 'underline', 'clear']],
-      ['font', ['bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript', 'clear']],
-      ['fontsize', ['fontname', 'fontsize', 'color']],
-      ['para', ['style', 'ul', 'ol', 'height']],
-      ['insert', ['table', 'link', 'video']],
-      ['customButtons', ['testBtn']]
-    ],
-
-    buttons: {
-      'testBtn': this.customButton.bind(this)
-    },
-    fontNames: ['Helvetica', 'Arial', 'Arial Black', 'Comic Sans MS', 'Courier New', 'Roboto', 'Times']
-  };
+  editorConfig = buildQuillModules((insert) => this.customButton(insert));
+  htmlValueGetter = quillHtmlValueGetter;
   constructor(
     private crudService: CrudService,
     public router: Router,
@@ -72,8 +55,8 @@ export class AddPageComponent implements OnInit {
     private configService: ConfigService,
     private dialogService: NbDialogService,
     private activatedRoute: ActivatedRoute,
-    private fb: FormBuilder,
-    private translate: TranslateService
+    private fb: UntypedFormBuilder,
+    private translate: TranslateService,
   ) {
 
   }
@@ -127,7 +110,7 @@ export class AddPageComponent implements OnInit {
   }
 
   addFormArray() {
-    const control = <FormArray>this.form.controls.descriptions;
+    const control = <UntypedFormArray>this.form.controls.descriptions;
     this.languages.forEach(lang => {
       control.push(
         this.fb.group({
@@ -136,8 +119,8 @@ export class AddPageComponent implements OnInit {
           title: [''],
           metaDescription: [''],
           name: ['', [Validators.required]],
-          friendlyUrl: ['', [Validators.required]]
-        })
+          friendlyUrl: ['', [Validators.required]],
+        }),
       );
     });
   }
@@ -161,7 +144,7 @@ export class AddPageComponent implements OnInit {
       if (this.content != null && this.content.descriptions) {
         this.content.descriptions.forEach((description) => {
           if (desc.language === description.language) {
-            (<FormArray>this.form.get('descriptions')).at(index).patchValue({
+            (<UntypedFormArray>this.form.get('descriptions')).at(index).patchValue({
               language: description.language,
               name: description.name,
               friendlyUrl: description.friendlyUrl,
@@ -177,7 +160,7 @@ export class AddPageComponent implements OnInit {
 
   public findInvalidControls() {
     const invalid = [];
-    console.log(this.form.controls)
+    console.log(this.form.controls);
     const controls = this.form.controls;
     for (const name in controls) {
       // console.log(name)
@@ -186,7 +169,7 @@ export class AddPageComponent implements OnInit {
         invalid.push(name);
       }
     }
-    console.log(invalid)
+    console.log(invalid);
     if (invalid.length > 0) {
       this.toastr.error(this.translate.instant('COMMON.FILL_REQUIRED_FIELDS'));
     }
@@ -204,8 +187,8 @@ export class AddPageComponent implements OnInit {
     return this.form.get('code');
   }
 
-  get descriptions(): FormArray {
-    return <FormArray>this.form.get('descriptions');
+  get descriptions(): UntypedFormArray {
+    return <UntypedFormArray>this.form.get('descriptions');
   }
 
   get selectedLanguage() {
@@ -213,7 +196,7 @@ export class AddPageComponent implements OnInit {
   }
 
   focusOutFunction(event) {
-    console.log(event)
+    console.log(event);
     const code = event.target.value.trim();
     this.crudService.get('/v1/private/content/page/' + code + '/exists')
       .subscribe(res => {
@@ -221,8 +204,8 @@ export class AddPageComponent implements OnInit {
       });
   }
   urlTitle(event, index) {
-    (<FormArray>this.form.get('descriptions')).at(index).patchValue({
-      friendlyUrl: slugify(event)
+    (<UntypedFormArray>this.form.get('descriptions')).at(index).patchValue({
+      friendlyUrl: slugify(event),
     });
   }
 
@@ -241,7 +224,7 @@ export class AddPageComponent implements OnInit {
     delete object.selectedLanguage;
 
 
-    console.log(object)
+    console.log(object);
 
 
 
@@ -274,18 +257,7 @@ export class AddPageComponent implements OnInit {
   goToback() {
     this.router.navigate(['/pages/content/pages/list']);
   }
-  customButton(context) {
-    const me = this;
-    const ui = $.summernote.ui;
-    const button = ui.button({
-      contents: '<i class="note-icon-picture"></i>',
-      tooltip: 'Gallery',
-      container: '.note-editor',
-      className: 'note-btn',
-      click: function () {
-        me.dialogService.open(ImageBrowserComponent, {}).onClose.subscribe(name => name && context.invoke('editor.pasteHTML', '<img src="' + name + '">'));
-      }
-    });
-    return button.render();
+  customButton(insert: (url: string) => void) {
+    this.dialogService.open(ImageBrowserComponent, {}).onClose.subscribe((name) => name && insert(name));
   }
 }

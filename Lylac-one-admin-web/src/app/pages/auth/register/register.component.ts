@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 
 import { Location, PlatformLocation } from '@angular/common';
-import { FormBuilder, FormGroup, Validators, ValidationErrors } from '@angular/forms';
+import { UntypedFormBuilder, FormGroup, Validators, ValidationErrors } from '@angular/forms';
 import { AuthService } from '../services/auth.service';
 import { Router } from '@angular/router';
 // import { TokenService } from '../services/token.service';
@@ -12,9 +12,10 @@ import { ConfigService } from '../../shared/services/config.service';
 import { ToastrService } from 'ngx-toastr';
 
 @Component({
-  selector: 'ngx-register',
-  templateUrl: './register.component.html',
-  styleUrls: ['./register.component.scss']
+    selector: 'ngx-register',
+    templateUrl: './register.component.html',
+    styleUrls: ['./register.component.scss'],
+    standalone: false,
 })
 export class RegisterComponent implements OnInit {
   showPass = 0;
@@ -33,12 +34,12 @@ export class RegisterComponent implements OnInit {
     city: '',
     postalCode: '',
     country: '',
-    state: ''
-  }
+    state: '',
+  };
   countries: Array<any> = [];
   provinces: Array<any> = [];
   constructor(
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     private authService: AuthService,
     private router: Router,
     // private tokenService: TokenService,
@@ -47,7 +48,7 @@ export class RegisterComponent implements OnInit {
     private translate: TranslateService,
     private configService: ConfigService,
     private location: Location,
-    private platformLocation: PlatformLocation
+    private platformLocation: PlatformLocation,
   ) {
     this.configService.getListOfCountries()
       .subscribe(data => {
@@ -85,34 +86,33 @@ export class RegisterComponent implements OnInit {
   showPassword() {
     if (this.showPass == 0) {
       this.showPass = 1;
-    }
-    else {
+    } else {
       this.showPass = 0;
     }
   }
 
   onRegister() {
     let param = {
-      "address": this.user.address,
-      "city": this.user.city,
-      "code": this.user.code,
-      "country": this.user.country,
-      "email": this.user.email,
-      "firstName": this.user.firstName,
-      "lastName": this.user.lastName,
-      "name": this.user.name,
-      "password": this.user.password,
-      "postalCode": this.user.postalCode,
-      "repeatPassword": this.user.repeatPassword,
-      "stateProvince": this.user.state,
-      "url": (this.platformLocation as any).location.origin + this.location.prepareExternalUrl('/')
+      'address': this.user.address,
+      'city': this.user.city,
+      'code': this.user.code,
+      'country': this.user.country,
+      'email': this.user.email,
+      'firstName': this.user.firstName,
+      'lastName': this.user.lastName,
+      'name': this.user.name,
+      'password': this.user.password,
+      'postalCode': this.user.postalCode,
+      'repeatPassword': this.user.repeatPassword,
+      'stateProvince': this.user.state,
+      'url': (this.platformLocation as any).location.origin + this.location.prepareExternalUrl('/'),
 
-    }
+    };
     this.authService.register(param)
       .subscribe(res => {
         console.log(res);
-        this.errorMessage = ""
-        this.successMessage = "Your account is created successfully and email has been sent to " + this.user.email + " with details on completing the new store signup"
+        this.errorMessage = '';
+        this.successMessage = 'Your account is created successfully and email has been sent to ' + this.user.email + ' with details on completing the new store signup';
         this.user = {
           firstName: '',
           lastName: '',
@@ -125,8 +125,8 @@ export class RegisterComponent implements OnInit {
           city: '',
           postalCode: '',
           country: '',
-          state: ''
-        }
+          state: '',
+        };
 
       }, err => {
         console.log(err);

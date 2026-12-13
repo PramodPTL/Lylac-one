@@ -50,11 +50,11 @@
         <div class="form-group" *ngIf="uniqueCode && products?.length > 0">
           <div class="col-sm-12">
             <div class="mainBody">
-              <ng-multiselect-dropdown name="product" placeholder="{{ 'PRODUCT.SELECT' | translate}}"
-                [settings]="dropdownSettings" [data]="products" [formControl]="form.controls['product']"
-                (onSelect)="onItemSelect($event)" (onDeSelect)="onItemDeSelect($event)"
-                (onFilterChange)="onFilterChange($event)">
-              </ng-multiselect-dropdown>
+              <nb-select multiple fullWidth name="product" placeholder="{{ 'PRODUCT.SELECT' | translate}}"
+                [formControl]="form.controls['product']" [compareWith]="compareById"
+                (selectedChange)="onSelectionChange($event)">
+                <nb-option *ngFor="let item of products" [value]="item">{{ item.name }}</nb-option>
+              </nb-select>
             </div>
           </div>
         </div>

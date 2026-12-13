@@ -30,7 +30,7 @@
                   <label for="sku" class="col-form-label inputLabel">{{ 'PRODUCT.SKU' | translate}} *</label>
                   <div>
                     <input type="text" class="form-control inputText" id="sku" formControlName='sku'
-                      placeholder="{{ 'PRODUCT.SKU' | translate}}" (change)="checkSku($event)" required>
+                      placeholder="{{ 'PRODUCT.SKU' | translate}}" required>
                     <!-- <span *ngIf="(sku.dirty || sku.touched) && sku.invalid && sku" class="err-message">
                           <span *ngIf="sku.errors.pattern">
                             {{ 'COMMON.ALPHA_DECIMAL_RULE' | translate}}
@@ -55,10 +55,9 @@
                 <div class="form-group">
                   <label class="col-form-label inputLabel">{{ 'INVENTORY.INVENTORY_STORE' | translate}}</label>
                   <div>
-                    <p-dropdown *ngIf="stores.length" [options]="stores" formControlName='store' filter="true">
-                      <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-                      <ng-template let-car pTemplate="item">{{car.label}}</ng-template>
-                    </p-dropdown>
+                    <nb-select *ngIf="stores.length" fullWidth formControlName="store">
+                      <nb-option *ngFor="let item of stores" [value]="item.value">{{ item.label }}</nb-option>
+                    </nb-select>
                   </div>
                 </div>
                 <div class="form-group">
@@ -128,8 +127,7 @@
                   <label for="finalPrice" class="col-form-label inputLabel">{{ 'PRICE.FINAL_PRICE' |
                     translate}}</label>
                   <div>
-                    <input type="number" class="form-control inputText" id="finalPrice" formControlName='finalPrice'
-                      (blur)="transformTotal()" placeholder="{{ 'PRICE.FINAL_PRICE' | translate}}" required>
+                    <input type="number" class="form-control inputText" id="finalPrice" formControlName='finalPrice' placeholder="{{ 'PRICE.FINAL_PRICE' | translate}}" required>
                   </div>
                 </div>
               </div>
@@ -140,7 +138,7 @@
                     translate}}</label>
                   <div>
                     <input type="number" class="form-control inputText" id="discountedPrice"
-                      formControlName='discountedPrice' (blur)="transformTotal()"
+                      formControlName='discountedPrice'
                       placeholder="{{ 'PRICE.DISCOUNTED_PRICE' | translate}}" required>
                   </div>
                 </div>
@@ -177,7 +175,7 @@
             <div class="row" formGroupName='priceDetails'>
               <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
                 <div class="form-group">
-                  <ngx-image-uploading (imageChanged)="onImageChanged($event)">
+                  <ngx-image-uploading>
                   </ngx-image-uploading>
                 </div>
               </div>
@@ -197,10 +195,9 @@
                 <div class="form-group">
                   <label class="col-form-label inputLabel">{{ 'Variation' | translate}}</label>
 
-                  <p-dropdown [options]="stores" formControlName='store' filter="true">
-                    <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-                    <ng-template let-car pTemplate="item">{{car.label}}</ng-template>
-                  </p-dropdown>
+                  <nb-select fullWidth formControlName="store">
+                    <nb-option *ngFor="let item of stores" [value]="item.value">{{ item.label }}</nb-option>
+                  </nb-select>
                 </div>
               </div>
               <div class="col-lg-1 col-md-1 col-sm-12 col-xs-12">

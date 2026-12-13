@@ -1,0 +1,36 @@
+<div class="pick-list" [class.disabled]="disabled" cdkDropListGroup>
+  <div class="pick-list-column">
+    <div class="pick-list-header">{{ sourceHeader }}</div>
+    <input nbInput fullWidth fieldSize="small" type="text" class="pick-list-filter" [placeholder]="sourceFilterPlaceholder || ''"
+      [(ngModel)]="sourceFilter" [disabled]="disabled">
+    <ul class="pick-list-items" cdkDropList [cdkDropListData]="source" [cdkDropListDisabled]="disabled || !dragdrop"
+      (cdkDropListDropped)="onDrop($event, false)">
+      <li *ngFor="let item of visible(source, sourceFilter)" class="pick-list-item" cdkDrag [cdkDragData]="item"
+        [class.selected]="isSelected(item, selectedSource)" (click)="onItemClick($event, item, selectedSource)"
+        (dblclick)="onSourceDblClick(item)">
+        <ng-container *ngTemplateOutlet="itemTemplate; context: { $implicit: item }"></ng-container>
+      </li>
+    </ul>
+  </div>
+
+  <div class="pick-list-buttons">
+    <button nbButton size="small" status="basic" type="button" [disabled]="disabled" (click)="moveRight()">&rsaquo;</button>
+    <button nbButton size="small" status="basic" type="button" [disabled]="disabled" (click)="moveAllRight()">&raquo;</button>
+    <button nbButton size="small" status="basic" type="button" [disabled]="disabled" (click)="moveLeft()">&lsaquo;</button>
+    <button nbButton size="small" status="basic" type="button" [disabled]="disabled" (click)="moveAllLeft()">&laquo;</button>
+  </div>
+
+  <div class="pick-list-column">
+    <div class="pick-list-header">{{ targetHeader }}</div>
+    <input nbInput fullWidth fieldSize="small" type="text" class="pick-list-filter" [placeholder]="targetFilterPlaceholder || ''"
+      [(ngModel)]="targetFilter" [disabled]="disabled">
+    <ul class="pick-list-items" cdkDropList [cdkDropListData]="target" [cdkDropListDisabled]="disabled || !dragdrop"
+      (cdkDropListDropped)="onDrop($event, true)">
+      <li *ngFor="let item of visible(target, targetFilter)" class="pick-list-item" cdkDrag [cdkDragData]="item"
+        [class.selected]="isSelected(item, selectedTarget)" (click)="onItemClick($event, item, selectedTarget)"
+        (dblclick)="onTargetDblClick(item)">
+        <ng-container *ngTemplateOutlet="itemTemplate; context: { $implicit: item }"></ng-container>
+      </li>
+    </ul>
+  </div>
+</div>

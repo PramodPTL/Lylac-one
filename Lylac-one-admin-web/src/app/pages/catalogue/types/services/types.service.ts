@@ -1,11 +1,11 @@
-import { Injectable } from "@angular/core";
+import { Injectable } from '@angular/core';
 
-import { CrudService } from "../../../shared/services/crud.service";
-import { Observable } from "rxjs";
-import { StorageService } from "../../../shared/services/storage.service";
+import { CrudService } from '../../../shared/services/crud.service';
+import { Observable } from 'rxjs';
+import { StorageService } from '../../../shared/services/storage.service';
 
 @Injectable({
-  providedIn: "root",
+  providedIn: 'root',
 })
 export class TypesService {
   constructor(
@@ -34,7 +34,7 @@ export class TypesService {
       store: this.storageService.getMerchant(),
       lang: this.storageService.getLanguage(),
     };
-    return this.crudService.post("/v1/private/product/type", req, reqparams);
+    return this.crudService.post('/v1/private/product/type', req, reqparams);
   }
 
   updateType(id: string, req: any): Observable<any> {
@@ -63,7 +63,7 @@ export class TypesService {
       lang: this.storageService.getLanguage(),
     };
     return this.crudService.get(
-      "/v1/private/product/type/unique?code=" + code,
+      '/v1/private/product/type/unique?code=' + code,
       reqparams,
     );
   }

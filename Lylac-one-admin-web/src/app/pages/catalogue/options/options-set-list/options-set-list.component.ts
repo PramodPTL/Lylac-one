@@ -2,15 +2,16 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { OptionService } from '../services/option.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { TranslateService } from '@ngx-translate/core';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
 import { NbDialogService } from '@nebular/theme';
 import { ToastrService } from 'ngx-toastr';
 @Component({
-  selector: 'ngx-options-set-list',
-  templateUrl: './options-set-list.component.html',
-  styleUrls: ['./options-set-list.component.scss']
+    selector: 'ngx-options-set-list',
+    templateUrl: './options-set-list.component.html',
+    styleUrls: ['./options-set-list.component.scss'],
+    standalone: false,
 })
 export class OptionsSetListComponent implements OnInit {
   source: LocalDataSource = new LocalDataSource();
@@ -56,54 +57,55 @@ export class OptionsSetListComponent implements OnInit {
         sort: true,
         custom: [
           { name: 'edit', title: '<i class="nb-edit"></i>' },
-          { name: 'remove', title: '<i class="nb-trash"></i>' }
+          { name: 'remove', title: '<i class="nb-trash"></i>' },
         ],
       },
       pager: {
-        display: false
+        display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
-          filter: false,
+          isFilterable: false,
 
         },
         code: {
           title: this.translate.instant('COMMON.CODE'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
         },
         option: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.OPTION_NAME'),
           type: 'string',
-          filter: true,
+          isFilterable: true,
           valuePrepareFunction: (value) => {
             return value.name;
-          }
+          },
         },
         values: {
           title: this.translate.instant('COMPONENTS.OPTIONS_VALUE'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
           valuePrepareFunction: (data) => {
             if(data != null) {
-              let value = data.map(a => a.name).join(", ");
+              let value = data.map(a => a.name).join(', ');
               return value;
             }
-          }
+          },
         },
         productTypes: {
           title: this.translate.instant('COMPONENTS.PRODUCT_TYPES'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
           valuePrepareFunction: (data) => {
             if(data != null) {
-              let value = data.map(a => a.name).join(", ");
+              let value = data.map(a => a.name).join(', ');
               return value;
             }
-          }
-        }
+          },
+        },
       },
     };
   }
@@ -133,8 +135,8 @@ export class OptionsSetListComponent implements OnInit {
         this.onEdit(event);
         break;
       case 'remove':
-        this.deleteRecord(event)
-        break
+        this.deleteRecord(event);
+        break;
     }
   }
   onEdit(event) {

@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { LocalDataSource } from 'ng2-smart-table';
+import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { LocalDataSource } from 'angular2-smart-table';
 import { CrudService } from '../../shared/services/crud.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
@@ -11,73 +11,57 @@ import { TranslateService } from '@ngx-translate/core';
 import { ConfigService } from '../../shared/services/config.service';
 import { forkJoin } from 'rxjs';
 import { Description } from '../../shared/models/description';
+import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
 
-declare var jquery: any;
-declare var $: any;
 @Component({
-  selector: 'add-box',
-  templateUrl: './add-box.component.html',
-  styleUrls: ['./add-box.component.scss'],
+    selector: 'add-box',
+    templateUrl: './add-box.component.html',
+    styleUrls: ['./add-box.component.scss'],
+    standalone: false,
 })
 export class AddBoxComponent implements OnInit {
   loader = false;
 
-  form: FormGroup;
+  form: UntypedFormGroup;
   content: any;
 
   languages = [];
 
   uniqueCode: string;//identifier fromroute
   isCodeExists = false;
-  action: any = 'save'
+  action: any = 'save';
 
   //default selected lang
   defaultLanguage = localStorage.getItem('lang');
   //changed from seo section
   currentLanguage = localStorage.getItem('lang');
   uploadData = new FormData();
-  description: Array<any> = []
+  description: Array<any> = [];
   page = {
     visible: false,
     mainmenu: false,
     code: '',
     order: '',
-  }
-  config = {
-    placeholder: '',
-    tabsize: 2,
-    height: 195,
-    toolbar: [
-      ['misc', ['codeview', 'fullscreen', 'undo', 'redo']],
-      ['style', ['bold', 'italic', 'underline', 'clear']],
-      ['font', ['bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript', 'clear']],
-      ['fontsize', ['fontname', 'fontsize', 'color']],
-      ['para', ['style', 'ul', 'ol', 'height']],
-      ['insert', ['table', 'link', 'video']],
-      ['customButtons', ['testBtn']]
-    ],
-    buttons: {
-      'testBtn': this.customButton.bind(this)
-    },
-    fontNames: ['Helvetica', 'Arial', 'Arial Black', 'Comic Sans MS', 'Courier New', 'Roboto', 'Times']
   };
+  config = buildQuillModules((insert) => this.customButton(insert));
+  htmlValueGetter = quillHtmlValueGetter;
   params = this.param();
   public scrollbarOptions = { axis: 'y', theme: 'minimal-dark' };
   constructor(
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     private crudService: CrudService,
     public router: Router,
     private toastr: ToastrService,
     private configService: ConfigService,
     private dialogService: NbDialogService,
     private activatedRoute: ActivatedRoute,
-    private translate: TranslateService
+    private translate: TranslateService,
   ) { }
 
   param() {
     return {
       store: localStorage.getItem('merchant'),
-      lang: "_all"
+      lang: '_all',
     };
   }
   ngOnInit() {
@@ -122,7 +106,7 @@ export class AddBoxComponent implements OnInit {
   }
 
   private addFormArray() {
-    const control = <FormArray>this.form.controls.descriptions;
+    const control = <UntypedFormArray>this.form.controls.descriptions;
     this.languages.forEach(lang => {
       control.push(
         this.fb.group({
@@ -130,8 +114,8 @@ export class AddBoxComponent implements OnInit {
           description: [''],
           name: [''],
           title: [''],
-          id: 0
-        })
+          id: 0,
+        }),
       );
     });
   }
@@ -154,12 +138,12 @@ export class AddBoxComponent implements OnInit {
       if (this.content != null && this.content.descriptions) {
         this.content.descriptions.forEach((description) => {
           if (desc.language === description.language) {
-            (<FormArray>this.form.get('descriptions')).at(index).patchValue({
+            (<UntypedFormArray>this.form.get('descriptions')).at(index).patchValue({
               id: description.id,
               language: description.language,
               description: description.description,
               name: description.name,
-              title: description.title
+              title: description.title,
             });
           }
         });
@@ -167,7 +151,7 @@ export class AddBoxComponent implements OnInit {
     });
   }
 
-  private checkCode(event) {
+  checkCode(event) {
     //check if box code already exists
     const code = event.target.value.trim();
     this.crudService.get('/v1/private/content/box/' + code + '/exists', this.param())
@@ -177,7 +161,7 @@ export class AddBoxComponent implements OnInit {
 
   }
 
-  private save() {
+  save() {
     this.form.markAllAsTouched();
     if (this.findInvalidControls().length > 0) {
       return;
@@ -196,7 +180,7 @@ export class AddBoxComponent implements OnInit {
      */
     const tmpObj = {
       name: '',
-      friendlyUrl: ''
+      friendlyUrl: '',
     };
     object.descriptions.forEach((el) => {
       if (el.name === '') {
@@ -237,7 +221,7 @@ export class AddBoxComponent implements OnInit {
       this.toastr.error(this.translate.instant('COMMON.FILL_REQUIRED_FIELDS'));
       return;
     }
-    **/
+     **/
     //for debugging
     //console.log(JSON.stringify(categoryObject));
     //return;
@@ -288,8 +272,8 @@ export class AddBoxComponent implements OnInit {
     return this.form.get('code');
   }
 
-  get descriptions(): FormArray {
-    return <FormArray>this.form.get('descriptions');
+  get descriptions(): UntypedFormArray {
+    return <UntypedFormArray>this.form.get('descriptions');
   }
 
   get selectedLanguage() {
@@ -308,18 +292,7 @@ export class AddBoxComponent implements OnInit {
   goToback() {
     this.router.navigate(['/pages/content/boxes/list']);
   }
-  customButton(context) {
-    const me = this;
-    const ui = $.summernote.ui;
-    const button = ui.button({
-      contents: '<i class="note-icon-picture"></i>',
-      tooltip: 'Gallery',
-      container: '.note-editor',
-      className: 'note-btn',
-      click: function () {
-        me.dialogService.open(ImageBrowserComponent, {}).onClose.subscribe(name => name && context.invoke('editor.pasteHTML', '<img src="' + name + '">'));
-      }
-    });
-    return button.render();
+  customButton(insert: (url: string) => void) {
+    this.dialogService.open(ImageBrowserComponent, {}).onClose.subscribe((name) => name && insert(name));
   }
 }

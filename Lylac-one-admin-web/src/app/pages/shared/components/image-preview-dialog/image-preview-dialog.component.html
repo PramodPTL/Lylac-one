@@ -1,0 +1,13 @@
+<div class="image-preview" *ngIf="current">
+  <button type="button" class="image-preview-close" (click)="close()" aria-label="Close">&times;</button>
+  <div class="image-preview-stage">
+    <button type="button" class="image-preview-nav" (click)="previous()" [disabled]="index === 0"
+      aria-label="Previous">&lsaquo;</button>
+    <img [src]="current.src" [alt]="current.caption || ''">
+    <button type="button" class="image-preview-nav" (click)="next()" [disabled]="index >= albums.length - 1"
+      aria-label="Next">&rsaquo;</button>
+  </div>
+  <div class="image-preview-details">
+    <span class="image-preview-caption">{{ current.caption }}</span>
+  </div>
+</div>

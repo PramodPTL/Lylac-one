@@ -1,9 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 
 @Component({
-  selector: 'ngx-products-groups',
-  templateUrl: './products-groups.component.html',
-  styleUrls: ['./products-groups.component.scss']
+    selector: 'ngx-products-groups',
+    templateUrl: './products-groups.component.html',
+    styleUrls: ['./products-groups.component.scss'],
+    standalone: false,
 })
 export class ProductsGroupsComponent implements OnInit {
 

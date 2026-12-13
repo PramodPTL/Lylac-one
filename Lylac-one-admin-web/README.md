@@ -1,8 +1,8 @@
 # Shopizer Administration (shopizer-admin) Angular web app
 
-## Tested with node v12.22.7
+## Requirements
 
-Requires Angular cli installed (npm install -g @angular/cli@13.3.x)
+Node 24 (npm 11). Angular 21.2; the Angular CLI comes from the project (`npx ng ...`), no global install needed.
 
 # Set backend api
 
@@ -10,16 +10,14 @@ Requires Angular cli installed (npm install -g @angular/cli@13.3.x)
 
 ## Run locally
 
-npm install --legacy-peer-deps
-
-ng serve -o
+npm ci
 
 npx ng serve -o
 
 http://localhost:4200
 
 ## Build app
-ng build 
+npm run build
 
 ## Run docker images
 

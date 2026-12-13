@@ -1,15 +1,17 @@
 import { Component } from '@angular/core';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { CrudService } from '../../shared/services/crud.service';
 import { NbDialogService } from '@nebular/theme';
 import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
-import { Lightbox } from 'ngx-lightbox';
-import { MalihuScrollbarService } from 'ngx-malihu-scrollbar';
+import {
+  ImagePreviewDialogComponent,
+} from '../../shared/components/image-preview-dialog/image-preview-dialog.component';
 
 @Component({
-  selector: 'files-content',
-  templateUrl: './files.component.html',
-  styleUrls: ['./files.component.scss'],
+    selector: 'files-content',
+    templateUrl: './files.component.html',
+    styleUrls: ['./files.component.scss'],
+    standalone: false,
 })
 export class FilesComponent {
   name: string;
@@ -71,10 +73,8 @@ export class FilesComponent {
   constructor(
     private crudService: CrudService,
     private dialogService: NbDialogService,
-    private _lightbox: Lightbox,
-    private mScrollbarService: MalihuScrollbarService,
   ) {
-    this.getFiles()
+    this.getFiles();
   }
   // onClickAction(event) {
   //   switch (event.action) {
@@ -109,7 +109,7 @@ export class FilesComponent {
   //   this.files = event.srcElement.files;
   // }
   handleUpload = (files: any) => {
-    console.log(files)
+    console.log(files);
     this.loadingList = true;
     files.addedFiles.forEach(element => {
       let reader = new FileReader();
@@ -117,9 +117,9 @@ export class FilesComponent {
         this.data.push({
           name: element.name,
           contentType: 1,
-          path: e.target.result
+          path: e.target.result,
         });
-      }
+      };
       reader.readAsDataURL(element);
     });
     for (var i = 0; i < files.addedFiles.length; i++) {
@@ -136,7 +136,7 @@ export class FilesComponent {
         });
     }
 
-  }
+  };
   // uploadFiles() {
   //   for (var i = 0; i < this.files.length; i++) {
   //     let formData = new FormData();
@@ -178,15 +178,11 @@ export class FilesComponent {
           this.loadingList = false;
         }
       });
-      **/
-  }
-  ngAfterViewInit() {
-    this.mScrollbarService.initScrollbar('.file_listing_scroll', { axis: 'y', theme: 'minimal-dark', scrollButtons: { enable: true } });
+     **/
   }
   openImage(index: number): void {
-    this._lightbox.open(this._albums, index);
-  }
-  close(): void {
-    this._lightbox.close();
+    this.dialogService.open(ImagePreviewDialogComponent, {
+      context: { albums: this._albums, index },
+    });
   }
 }

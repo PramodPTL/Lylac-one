@@ -75,11 +75,9 @@
                     </nb-select>
                   </div> -->
                   <label class="label inputLabel">{{ 'STORE.MERCHANT_STORE' | translate }}</label>
-                  <p-dropdown [options]="stores" placeholder="{{ 'STORE.MERCHANT_STORE' | translate}}" [(ngModel)]="rules.store"
-                    dataKey="rules.store" name="store" filter="true">
-                    <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-                    <ng-template let-el pTemplate="item">{{el.label}}</ng-template>
-                  </p-dropdown>
+                  <nb-select fullWidth placeholder="{{ 'STORE.MERCHANT_STORE' | translate}}" [(ngModel)]="rules.store" name="store">
+                    <nb-option *ngFor="let item of stores" [value]="item.value">{{ item.label }}</nb-option>
+                  </nb-select>
                 </div>
                 <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
                   <div class="form-group">

@@ -9,6 +9,7 @@
 .file_listing_scroll {
   position: relative;
   display: block;
+  overflow-y: auto;
   height: calc(100vh - 275px);
   height: -webkit-calc(100vh - 275px);
   height: -ms-calc(100vh - 275px);
@@ -44,7 +45,7 @@
         -webkit-transition: all 0.5s ease;
         -o-transition: all 0.5s ease;
         display: block;
-        padding: 0px;
+        padding: 0;
         overflow: hidden;
         text-align: center;
         background: #ffffff;

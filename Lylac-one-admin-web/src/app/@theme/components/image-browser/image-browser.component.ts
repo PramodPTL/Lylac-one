@@ -2,16 +2,17 @@ import { Component, EventEmitter, Input, OnInit, Output, ViewChild } from '@angu
 import { CrudService } from '../../../pages/shared/services/crud.service';
 import { NbDialogRef } from '@nebular/theme';
 @Component({
-  selector: 'ngx-image-browser',
-  templateUrl: './image-browser.component.html',
-  styleUrls: ['./image-browser.component.scss']
+    selector: 'ngx-image-browser',
+    templateUrl: './image-browser.component.html',
+    styleUrls: ['./image-browser.component.scss'],
+    standalone: false,
 })
 export class ImageBrowserComponent implements OnInit {
   uploadedFiles: any[] = [];
   loadingList = false;
   constructor(
     private crudService: CrudService,
-    protected ref: NbDialogRef<ImageBrowserComponent>
+    protected ref: NbDialogRef<ImageBrowserComponent>,
   ) {
   }
 

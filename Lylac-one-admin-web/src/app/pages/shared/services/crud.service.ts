@@ -7,7 +7,7 @@ import { HttpClient } from '@angular/common/http';
 import { Country } from '../models/country';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class CrudService {
   url = environment.apiUrl;
@@ -36,7 +36,7 @@ export class CrudService {
   }
 
   getWithEmpty(path: string, params?: { [param: string]: string | string[]; }): Observable<any> {
-    return this.http.get(`${this.url}${path}`, { responseType: 'json', params }).pipe(catchError(error => of(error)))
+    return this.http.get(`${this.url}${path}`, { responseType: 'json', params }).pipe(catchError(error => of(error)));
   }
 
   post(path: string, body: any | null, options?: any): Observable<any> {

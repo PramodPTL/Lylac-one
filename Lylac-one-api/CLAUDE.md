@@ -13,6 +13,8 @@ Root rules in `../AGENTS.md` apply. This file adds backend-only guidance. Status
 
 Java 11 comes from `pom.xml`. The README's "Java 24" is wrong; the build files win.
 
+**Git trap:** the root `.gitignore` contains `*/sm-shop/**` and `*/sm-shop/src/main/resources/*`, with whitelist entries for a few paths. New files under `sm-shop` can be silently left out of a commit. Before committing backend work, run `git status --ignored -- Lylac-one-api/sm-shop` and list any new ignored files for the owner.
+
 ## Module map and placement rules
 - `sm-core-model/`: JPA entities (`com.salesmanager.core.model.*`, including Lylac `storefront/*`).
 - `sm-core-modules/`: extension SPI interfaces only (payment, shipping, order totals).

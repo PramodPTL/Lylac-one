@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, ElementRef, Input, NgZone, OnInit, ViewChild } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { ConfigService } from '../../shared/services/config.service';
@@ -14,9 +14,10 @@ import { validators } from '../../shared/validation/validators';
 import { forkJoin } from 'rxjs';
 
 @Component({
-  selector: 'ngx-store-form',
-  templateUrl: './store-form.component.html',
-  styleUrls: ['./store-form.component.scss']
+    selector: 'ngx-store-form',
+    templateUrl: './store-form.component.html',
+    styleUrls: ['./store-form.component.scss'],
+    standalone: false,
 })
 export class StoreFormComponent implements OnInit {
   @Input() title: string;
@@ -33,7 +34,7 @@ export class StoreFormComponent implements OnInit {
   flag = true;
   provinces = [];
   countries = [];
-  form: FormGroup;
+  form: UntypedFormGroup;
   env = environment;
   componentForm = {
     street_number: 'short_name',
@@ -43,7 +44,7 @@ export class StoreFormComponent implements OnInit {
     administrative_area_level_2: 'short_name',
     country: 'short_name',
     postal_code: 'short_name',
-    sublocality_level_1: 'long_name'
+    sublocality_level_1: 'long_name',
   };
   loading = false;
   showRemoveButton = true;
@@ -64,17 +65,17 @@ export class StoreFormComponent implements OnInit {
       id: '0',
       title: 'Store branding',
       key: 'COMPONENTS.STORE_BRANDING',
-      link: 'store-branding'
+      link: 'store-branding',
     },
     {
       id: '1',
       title: 'Store details',
       key: 'COMPONENTS.STORE_DETAILS',
-      link: 'store'
-    }
+      link: 'store',
+    },
   ];
   constructor(
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     private configService: ConfigService,
     private storeService: StoreService,
     //private mapsAPILoader: MapsAPILoader,
@@ -85,7 +86,7 @@ export class StoreFormComponent implements OnInit {
     private toastr: ToastrService,
     private translate: TranslateService,
     private activatedRoute: ActivatedRoute,
-    private securityService: SecurityService
+    private securityService: SecurityService,
   ) {
     this.establishmentType = window.location.hash.indexOf('retailer') !== -1 ? 'RETAILER' : 'STORE';
     this.merchant = localStorage.getItem('merchant');
@@ -194,7 +195,7 @@ export class StoreFormComponent implements OnInit {
         });
       });
     });
-    **/
+     **/
   }
 
   private createForm() {
@@ -209,7 +210,7 @@ export class StoreFormComponent implements OnInit {
         country: ['', [Validators.required]],
         address: ['', [Validators.required]],
         postalCode: ['', [Validators.required]],
-        city: ['', [Validators.required]]
+        city: ['', [Validators.required]],
       }),
       supportedLanguages: [[], [Validators.required]],
       defaultLanguage: ['', [Validators.required]],
@@ -466,7 +467,7 @@ export class StoreFormComponent implements OnInit {
       this.form.controls['retailerStore'].enable();
     } else {
       this.isRetailer = true;
-      this.form.controls['retailerStore'].disable()
+      this.form.controls['retailerStore'].disable();
     }
     //event ? this.form.controls['retailerStore'].disable() : this.form.controls['retailerStore'].enable();
   }
@@ -484,7 +485,7 @@ export class StoreFormComponent implements OnInit {
       || (this.roles.isSuperadmin && this.establishmentType === 'STORE')) && this.store.code !== 'DEFAULT';
   }
   onClickRoute(link) {
-    this.router.navigate(['pages/store-management/' + link + "/", this.store.code]);
+    this.router.navigate(['pages/store-management/' + link + '/', this.store.code]);
   }
   goToBack() {
     this.router.navigate(['pages/store-management/stores-list']);

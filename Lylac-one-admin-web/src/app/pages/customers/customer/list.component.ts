@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { Router } from '@angular/router';
 import { StorageService } from '../../shared/services/storage.service';
 import { CustomersService } from '../services/customer.service';
@@ -9,9 +9,10 @@ import { ToastrService } from 'ngx-toastr';
 import { ErrorService } from '../../shared/services/error.service';
 
 @Component({
-  selector: 'ngx-list',
-  templateUrl: './list.component.html',
-  styleUrls: ['./list.component.scss']
+    selector: 'ngx-list',
+    templateUrl: './list.component.html',
+    styleUrls: ['./list.component.scss'],
+    standalone: false,
 })
 export class ListComponent implements OnInit {
   source: any = new LocalDataSource();
@@ -32,9 +33,9 @@ export class ListComponent implements OnInit {
     private storageService: StorageService,
     private storeService: StoreService,
     private translate: TranslateService,
-    private errorService: ErrorService
+    private errorService: ErrorService,
   ) {
-    this.getStoreList()
+    this.getStoreList();
     this.selectedStore = this.storageService.getMerchant();
 
     this.translate.onLangChange.subscribe((lang) => {
@@ -59,7 +60,7 @@ export class ListComponent implements OnInit {
       store: this.storageService.getMerchant(),
       lang: this.storageService.getLanguage(),
       count: this.perPage,
-      page: 0
+      page: 0,
     };
   }
   getCustomers() {
@@ -88,31 +89,32 @@ export class ListComponent implements OnInit {
         custom: [
           {
             name: 'edit',
-            title: '<i class="nb-edit"></i>'
+            title: '<i class="nb-edit"></i>',
           },
           {
             name: 'delete',
-            title: '<i class="nb-trash"></i>'
-          }
-        ]
+            title: '<i class="nb-trash"></i>',
+          },
+        ],
       },
       pager: {
-        display: false
+        display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
-          filter: false
+          isFilterable: false,
         },
         storeCode: {
           title: this.translate.instant('STORE.MERCHANT_STORE'),
-          type: 'string'
+          type: 'string',
         },
         firstName: {
           title: this.translate.instant('ORDER_FORM.FIRST_NAME'),
           type: 'string',
-          filter: false
+          isFilterable: false,
         },
         lastName: {
           title: this.translate.instant('ORDER_FORM.LAST_NAME'),
@@ -120,8 +122,8 @@ export class ListComponent implements OnInit {
         },
         emailAddress: {
           title: this.translate.instant('USER_FORM.EMAIL_ADDRESS'),
-          type: 'string'
-        }
+          type: 'string',
+        },
       },
     };
   }
@@ -149,7 +151,7 @@ export class ListComponent implements OnInit {
         break;
       }
     }
-    this.getCustomers()
+    this.getCustomers();
   }
   onSearch(query: string = '') {
 
@@ -158,7 +160,7 @@ export class ListComponent implements OnInit {
       return;
     }
 
-    this.params["name"] = query;
+    this.params['name'] = query;
     this.getCustomers();
     this.searchValue = query;
 
@@ -173,7 +175,7 @@ export class ListComponent implements OnInit {
     this.router.navigate(['/pages/customer/add']);
   }
   onSelectStore(e) {
-    this.params["store"] = e.value;
+    this.params['store'] = e.value;
     this.getCustomers();
   }
 
@@ -200,7 +202,7 @@ export class ListComponent implements OnInit {
     console.log('DELETE');
     localStorage.setItem('customerid', null);
     //TODO dialog
-    
+
     this.customersService.deleteCustomer(event.data.id,localStorage.getItem('merchant'))
     .subscribe(data => {
       this.loadingList = false;

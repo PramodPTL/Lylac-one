@@ -1,4 +1,4 @@
-@import "../../../../@theme/styles/themes";
+@import '../../../../@theme/styles/themes';
 
 @include nb-install-component() {
     nb-card {
@@ -30,11 +30,11 @@ tbody {
         text-align: right;
         display: flex;
         justify-content: flex-end;
-        padding-left: 0px;
-        padding-right: 0px;
+        padding-left: 0;
+        padding-right: 0;
 
         .createBtn {
-            padding: 8px 10px 9.5px 10px;
+            padding: 8px 10px 9.5px;
             background-color: #f7f9fc !important;
             color: #000 !important;
             border: 1px solid #edf1f7 !important;
@@ -55,7 +55,7 @@ tbody {
         }
 
         .store_select {
-            width: 29% !important
+            width: 29% !important;
         }
     }
 }

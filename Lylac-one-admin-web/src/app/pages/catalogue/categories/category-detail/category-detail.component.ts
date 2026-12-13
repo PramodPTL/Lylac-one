@@ -4,9 +4,10 @@ import { ActivatedRoute } from '@angular/router';
 import { CategoryService } from '../services/category.service';
 
 @Component({
-  selector: 'ngx-category-detail',
-  templateUrl: './category-detail.component.html',
-  styleUrls: ['./category-detail.component.scss']
+    selector: 'ngx-category-detail',
+    templateUrl: './category-detail.component.html',
+    styleUrls: ['./category-detail.component.scss'],
+    standalone: false,
 })
 export class CategoryDetailComponent implements OnInit {
   category: any = {};
@@ -14,7 +15,7 @@ export class CategoryDetailComponent implements OnInit {
   loading: boolean = false;
   constructor(
     private categoryService: CategoryService,
-    private activatedRoute: ActivatedRoute
+    private activatedRoute: ActivatedRoute,
   ) {
   }
 

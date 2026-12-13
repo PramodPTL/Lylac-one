@@ -1,5 +1,4 @@
 {
-  "canadapost": "Canada Post",
   "ups": "UPS",
   "shiprocket": "ShipRocket",
   "weightBased": "Weight Based Shipping Price",
@@ -7,11 +6,9 @@
   "priceByDistance": "Shipping price by distance",
   "storePickUp": "Store Pick UP",
   "moneyorder": "Money Order",
-  "paypal-express-checkout": "PayPal Express Checkout",
   "beanstream": "Beanstream",
   "stripe": "Stripe",
   "paytm": "Paytm",
-  "braintree": "Braintree",
   "COMPONENTS": {
     "LOGIN": "Login",
     "HOME": "Home",

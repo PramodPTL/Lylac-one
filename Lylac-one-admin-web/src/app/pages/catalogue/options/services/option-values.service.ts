@@ -4,12 +4,12 @@ import { CrudService } from '../../../shared/services/crud.service';
 import { Observable } from 'rxjs';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class OptionValuesService {
 
   constructor(
-    private crudService: CrudService
+    private crudService: CrudService,
   ) {
   }
 
@@ -23,7 +23,7 @@ export class OptionValuesService {
 
   getOptionValueById(id): Observable<any> {
     const params = {
-      lang: '_all'
+      lang: '_all',
     };
     return this.crudService.get(`/v1/private/product/option/value/${id}`, params);
   }

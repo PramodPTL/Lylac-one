@@ -1,6 +1,6 @@
-import { Component, OnInit, SystemJsNgModuleLoader } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { ProductService } from '../services/product.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { AvailableButtonComponent } from './available-button.component';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
 import { NbDialogService } from '@nebular/theme';
@@ -14,9 +14,10 @@ import { ListingService } from '../../../shared/services/listing.service';
 
 
 @Component({
-  selector: 'ngx-products-list',
-  templateUrl: './products-list.component.html',
-  styleUrls: ['./products-list.component.scss']
+    selector: 'ngx-products-list',
+    templateUrl: './products-list.component.html',
+    styleUrls: ['./products-list.component.scss'],
+    standalone: false,
 })
 export class ProductsListComponent implements OnInit {
   products = [];
@@ -45,9 +46,9 @@ export class ProductsListComponent implements OnInit {
     private translate: TranslateService,
     private storageService: StorageService,
     private toastr: ToastrService,
-    private router: Router
+    private router: Router,
   ) {
-    this.selectedStore = this.storageService.getMerchant()
+    this.selectedStore = this.storageService.getMerchant();
     this.isSuperadmin = this.storageService.getUserRoles().isSuperadmin;
     this.listingService = new ListingService();
   }
@@ -57,8 +58,8 @@ export class ProductsListComponent implements OnInit {
       store: this.storageService.getMerchant(),
       lang: this.storageService.getLanguage(),
       count: this.perPage,
-      origin: "admin", //does not load attributes in listing
-      page: 0
+      origin: 'admin', //does not load attributes in listing
+      page: 0,
     };
   }
 
@@ -114,7 +115,7 @@ export class ProductsListComponent implements OnInit {
   getStore() {
     this.storeService.getListOfStores({ code: 'DEFAULT' })
       .subscribe(res => {
-        let storeData = []
+        let storeData = [];
         res.data.forEach((store) => {
           storeData.push(store.code);
         });
@@ -140,59 +141,64 @@ export class ProductsListComponent implements OnInit {
         sort: true,
         custom: [
           { name: 'edit', title: '<i class="nb-edit"></i>' },
-          { name: 'remove', title: '<i class="nb-trash"></i>' }
+          { name: 'remove', title: '<i class="nb-trash"></i>' },
         ],
       },
       pager: {
-        display: false
+        display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
-          editable: false,
-          filter: false
+          isEditable: false,
+          isFilterable: false,
         },
         sku: {
           title: this.translate.instant('PRODUCT.SKU'),
           type: 'string',
-          editable: false,
-          filter: true
+          isEditable: false,
+          isFilterable: true,
         },
         name: {
           title: this.translate.instant('PRODUCT.PRODUCT_NAME'),
           type: 'html',
-          filter: true,
-          editable: false
+          isFilterable: true,
+          isEditable: false,
         },
         quantity: {
           title: this.translate.instant('PRODUCT.QTY'),
           type: 'number',
-          editable: true,
-          filter: false
+          isEditable: true,
+          isFilterable: false,
         },
         available: {
-          filter: false,
+          isFilterable: false,
           title: this.translate.instant('COMMON.AVAILABLE'),
           type: 'custom',
           renderComponent: AvailableButtonComponent,
+          componentInitFunction: (instance, cell) => {
+            instance.value = cell.getValue();
+            instance.rowData = cell.getRow().getData();
+          },
           defaultValue: false,
-          editable: true,
+          isEditable: true,
           editor: {
-            type: 'checkbox'
-          }
+            type: 'checkbox',
+          },
         },
         price: {
           title: this.translate.instant('PRODUCT.PRICE'),
           type: 'string',
-          editable: true,
-          filter: false
+          isEditable: true,
+          isFilterable: false,
         },
         creationDate: {
           title: this.translate.instant('PRODUCT.CREATION_DATE'),
           type: 'string',
-          editable: false,
-          filter: false
+          isEditable: false,
+          isFilterable: false,
         },
       },
     };
@@ -202,7 +208,7 @@ export class ProductsListComponent implements OnInit {
     const product = {
       available: event.newData.available,
       price: event.newData.price,
-      quantity: event.newData.quantity
+      quantity: event.newData.quantity,
     };
     event.confirm.resolve(event.newData);
     this.productService.updateProductFromTable(event.newData.id, product)
@@ -262,7 +268,7 @@ export class ProductsListComponent implements OnInit {
   }
   route(e) {
     if (e.action == 'remove') {
-      this.deleteRecord(e)
+      this.deleteRecord(e);
     } else {
       this.router.navigate(['pages/catalogue/products/product/' + e.data.id]);
     }

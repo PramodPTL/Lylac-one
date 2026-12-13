@@ -1,22 +1,22 @@
-import { ChangeDetectorRef, Component, Input, OnInit } from "@angular/core";
-import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import {
   Router,
   UrlTree,
   UrlSegment,
   UrlSegmentGroup,
   PRIMARY_OUTLET,
-} from "@angular/router";
+} from '@angular/router';
 
-import { ConfigService } from "../../shared/services/config.service";
-import { UserService } from "../../shared/services/user.service";
-import { User } from "../../shared/models/user";
-import { ToastrService } from "ngx-toastr";
-import { TranslateService } from "@ngx-translate/core";
-import { StoreService } from "../../store-management/services/store.service";
-import { SecurityService } from "../../shared/services/security.service";
-import { StorageService } from "../../shared/services/storage.service";
-import { forkJoin } from "rxjs";
+import { ConfigService } from '../../shared/services/config.service';
+import { UserService } from '../../shared/services/user.service';
+import { User } from '../../shared/models/user';
+import { ToastrService } from 'ngx-toastr';
+import { TranslateService } from '@ngx-translate/core';
+import { StoreService } from '../../store-management/services/store.service';
+import { SecurityService } from '../../shared/services/security.service';
+import { StorageService } from '../../shared/services/storage.service';
+import { forkJoin } from 'rxjs';
 
 interface UserGroup {
   id: number;
@@ -56,12 +56,13 @@ interface SideMenuLink {
 }
 
 @Component({
-  selector: "ngx-user-form",
-  templateUrl: "./user-form.component.html",
-  styleUrls: ["./user-form.component.scss"],
+    selector: 'ngx-user-form',
+    templateUrl: './user-form.component.html',
+    styleUrls: ['./user-form.component.scss'],
+    standalone: false,
 })
 export class UserFormComponent implements OnInit {
-  form: FormGroup | undefined;
+  form: UntypedFormGroup | undefined;
   @Input() title: string | undefined;
   private _user: User | undefined;
 
@@ -74,7 +75,7 @@ export class UserFormComponent implements OnInit {
     return this._user;
   }
 
-  languages: ReturnType<ConfigService["getListOfGlobalLanguages"]> = [];
+  languages: ReturnType<ConfigService['getListOfGlobalLanguages']> = [];
   groups: UserGroup[] = [];
   canRemove = true;
   canEdit = true;
@@ -83,26 +84,26 @@ export class UserFormComponent implements OnInit {
   selfEdit = false;
   groupEdit = true;
   superAdmin = false;
-  pwdPattern = "^(?=[^A-Z]*[A-Z])(?=[^a-z]*[a-z])(?=[^0-9]*[0-9]).{6,12}$"; //TODO env variable
+  pwdPattern = '^(?=[^A-Z]*[A-Z])(?=[^a-z]*[a-z])(?=[^0-9]*[0-9]).{6,12}$'; //TODO env variable
   emailPattern =
-    "^([a-zA-Z0-9_\\-\\.]+)@([a-zA-Z0-9_\\-\\.]+)\\.([a-zA-Z]{2,5})$"; //TODO env variable
+    '^([a-zA-Z0-9_\\-\\.]+)@([a-zA-Z0-9_\\-\\.]+)\\.([a-zA-Z]{2,5})$'; //TODO env variable
   stores: StoreInfo[] = [];
   tree: UrlTree | undefined;
   store: string | null = null;
   isEmailUnique = true;
-  selectedItem = "0";
+  selectedItem = '0';
   sidemenuLinks: SideMenuLink[] = [
     {
-      id: "0",
-      title: "COMPONENTS.MY_PROFILE",
-      key: "COMPONENTS.MY_PROFILE",
-      link: "/pages/user-management/profile",
+      id: '0',
+      title: 'COMPONENTS.MY_PROFILE',
+      key: 'COMPONENTS.MY_PROFILE',
+      link: '/pages/user-management/profile',
     },
     {
-      id: "1",
-      title: "COMPONENTS.CHANGE_PASSWORD",
-      key: "COMPONENTS.CHANGE_PASSWORD",
-      link: "/pages/user-management/change-password",
+      id: '1',
+      title: 'COMPONENTS.CHANGE_PASSWORD',
+      key: 'COMPONENTS.CHANGE_PASSWORD',
+      link: '/pages/user-management/change-password',
     },
   ];
 
@@ -124,14 +125,14 @@ export class UserFormComponent implements OnInit {
   rules: Record<string, GroupRuleSet> = {
     ADMIN_RETAIL: {
       rules: [
-        { key: "ADMIN_STORE", checked: false, disabled: true },
-        { key: "ADMIN_RETAIL", checked: false, disabled: false },
+        { key: 'ADMIN_STORE', checked: false, disabled: true },
+        { key: 'ADMIN_RETAIL', checked: false, disabled: false },
       ],
     },
     ADMIN_STORE: {
       rules: [
-        { key: "ADMIN_STORE", checked: false, disabled: false },
-        { key: "ADMIN_RETAIL", checked: false, disabled: true },
+        { key: 'ADMIN_STORE', checked: false, disabled: false },
+        { key: 'ADMIN_RETAIL', checked: false, disabled: true },
       ],
     },
   };
@@ -139,7 +140,7 @@ export class UserFormComponent implements OnInit {
   loader = false;
 
   constructor(
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     private configService: ConfigService,
     private userService: UserService,
     private storeService: StoreService,
@@ -150,7 +151,7 @@ export class UserFormComponent implements OnInit {
     private toastr: ToastrService,
     private translate: TranslateService,
   ) {
-    const roles: string | null = localStorage.getItem("roles");
+    const roles: string | null = localStorage.getItem('roles');
 
     this.roles = roles ? JSON.parse(roles) : [];
   }
@@ -179,7 +180,7 @@ export class UserFormComponent implements OnInit {
 
     if (this._user) {
       this._user.groups.forEach((uGroup) => {
-        if (uGroup["name"] === "SUPERADMIN") {
+        if (uGroup['name'] === 'SUPERADMIN') {
           this.canRemove = false;
           this.canEdit = true;
           this.superAdmin = true;
@@ -197,12 +198,12 @@ export class UserFormComponent implements OnInit {
     if (!this._user) {
       //if a new user add validation to password
       this.form
-        ?.get("password")
+        ?.get('password')
         ?.setValidators([
           Validators.required,
           Validators.pattern(this.pwdPattern),
         ]);
-      this.form?.get("repeatPassword")?.setValidators([Validators.required]);
+      this.form?.get('repeatPassword')?.setValidators([Validators.required]);
     }
 
     this.store = this.storageService.getMerchant();
@@ -244,48 +245,48 @@ export class UserFormComponent implements OnInit {
       //console.log(this.roles);
 
       this.roles.isSuperadmin || this.roles.isAdminRetail || this.roles.isAdmin
-        ? this.form?.get("store")?.enable()
-        : this.form?.get("store")?.disable();
+        ? this.form?.get('store')?.enable()
+        : this.form?.get('store')?.disable();
 
       // fill groups
       groups.forEach((el: any) => {
         el.checked = false;
         el.disabled = false;
-        if (el.name === "SUPERADMIN") {
+        if (el.name === 'SUPERADMIN') {
           el.disabled = true;
         }
-        if (el.name === "ADMIN_RETAIL") {
+        if (el.name === 'ADMIN_RETAIL') {
           if (this.securityService.hasRetailAdminRole()) {
             el.disabled = true;
           }
         }
-        if (el.name === "ADMIN") {
+        if (el.name === 'ADMIN') {
           //br3
           if (!this.securityService.isSuperAdmin()) {
             el.disabled = true;
           }
         }
       });
-      this.groups = [...groups].filter((t) => t.type === "ADMIN");
+      this.groups = [...groups].filter((t) => t.type === 'ADMIN');
       if (this._user) {
         const roleRetail = this._user.groups.find(
-          (el: any) => el.name === "ADMIN_RETAIL",
+          (el: any) => el.name === 'ADMIN_RETAIL',
         );
         const roleStore = this._user.groups.find(
-          (el: any) => el.name === "ADMIN_STORE",
+          (el: any) => el.name === 'ADMIN_STORE',
         );
         if (roleRetail) {
-          this.checkRules(roleRetail["name"]);
+          this.checkRules(roleRetail['name']);
         } else if (roleStore) {
-          this.checkRules(roleStore["name"]);
+          this.checkRules(roleStore['name']);
         }
         this._user.groups.forEach((uGroup) => {
           this.groups.forEach((group) => {
-            if (group.name === "SUPERADMIN") {
+            if (group.name === 'SUPERADMIN') {
               group.disabled = true;
             }
             //check this group if usr has it
-            if (uGroup["name"] === group.name) {
+            if (uGroup['name'] === group.name) {
               group.checked = true;
               group.disabled = false;
             }
@@ -304,31 +305,31 @@ export class UserFormComponent implements OnInit {
       this.loader = false;
     });
   }
-  checkPasswords(group: FormGroup) {
+  checkPasswords(group: UntypedFormGroup) {
     // here we have the 'passwords' group
-    const password = group.get("password")?.value;
-    const confirmPassword = group.get("repeatPassword")?.value;
+    const password = group.get('password')?.value;
+    const confirmPassword = group.get('repeatPassword')?.value;
     return password === confirmPassword ? null : { notSame: true };
   }
   private createForm() {
     this.form = this.fb.group(
       {
-        firstName: ["", [Validators.required]],
-        lastName: ["", [Validators.required]],
-        store: [""],
-        userName: [""],
+        firstName: ['', [Validators.required]],
+        lastName: ['', [Validators.required]],
+        store: [''],
+        userName: [''],
         emailAddress: [
-          "",
+          '',
           [
             Validators.required,
             Validators.email,
             Validators.pattern(this.emailPattern),
           ],
         ],
-        password: [""],
-        repeatPassword: [""],
+        password: [''],
+        repeatPassword: [''],
         active: [false],
-        defaultLanguage: ["", [Validators.required]],
+        defaultLanguage: ['', [Validators.required]],
         groups: [[]],
       },
       { validators: this.checkPasswords },
@@ -336,49 +337,49 @@ export class UserFormComponent implements OnInit {
   }
 
   get firstName() {
-    return this.form?.get("firstName");
+    return this.form?.get('firstName');
   }
 
   get lastName() {
-    return this.form?.get("lastName");
+    return this.form?.get('lastName');
   }
 
   get emailAddress() {
-    return this.form?.get("emailAddress");
+    return this.form?.get('emailAddress');
   }
 
   get password() {
-    return this.form?.get("password");
+    return this.form?.get('password');
   }
   get repeatPassword() {
-    return this.form?.get("repeatPassword");
+    return this.form?.get('repeatPassword');
   }
 
   get defaultLanguage() {
-    return this.form?.get("defaultLanguage");
+    return this.form?.get('defaultLanguage');
   }
 
   get userGroups() {
-    return this.form?.get("groups");
+    return this.form?.get('groups');
   }
 
   fillForm() {
-    this.form?.get("password")?.clearValidators();
+    this.form?.get('password')?.clearValidators();
     this.form?.patchValue({
       firstName: this._user?.firstName,
       lastName: this._user?.lastName,
       store: this._user?.merchant,
-      userName: "",
-      password: "",
-      repeatPassword: "",
+      userName: '',
+      password: '',
+      repeatPassword: '',
       emailAddress: this._user?.emailAddress,
       active: this._user?.active,
       defaultLanguage: this._user?.defaultLanguage,
       groups: [...(this._user?.groups ?? [])],
     });
     this.roles.isSuperadmin || this.roles.isRetailerAdmin
-      ? this.form?.controls["store"].enable()
-      : this.form?.controls["store"].disable();
+      ? this.form?.controls['store'].enable()
+      : this.form?.controls['store'].disable();
     this.cdr.detectChanges();
     this.findInvalidControls();
   }
@@ -390,10 +391,10 @@ export class UserFormComponent implements OnInit {
       store = this.store;
     }
     if (
-      this.form?.value.store === "" &&
+      this.form?.value.store === '' &&
       (this.roles.isSuperadmin || this.roles.isRetailerAdmin)
     ) {
-      this.toastr.error(this.translate.instant("USER_FORM.STORE_REQUIRED"));
+      this.toastr.error(this.translate.instant('USER_FORM.STORE_REQUIRED'));
       this.loader = false;
       return;
     }
@@ -403,7 +404,7 @@ export class UserFormComponent implements OnInit {
     }
 
     if (!this.isEmaillUnique) {
-      this.toastr.error(this.translate.instant("USER_FORM.EMAIL_EXISTS"));
+      this.toastr.error(this.translate.instant('USER_FORM.EMAIL_EXISTS'));
       this.loader = false;
       return;
     }
@@ -417,7 +418,7 @@ export class UserFormComponent implements OnInit {
     this.form?.patchValue({ userName: this.form?.value.emailAddress });
     if (this.form?.value.groups.length === 0) {
       this.toastr.warning(
-        this.translate.instant("COMMON.ADDING_USER_GROUPS_ERROR"),
+        this.translate.instant('COMMON.ADDING_USER_GROUPS_ERROR'),
       );
       this.loader = false;
       return;
@@ -428,7 +429,7 @@ export class UserFormComponent implements OnInit {
         .subscribe(
           (res) => {
             this.toastr.success(
-              this.translate.instant("USER_FORM.USER_UPDATED"),
+              this.translate.instant('USER_FORM.USER_UPDATED'),
             );
             this.loader = false;
           },
@@ -443,8 +444,8 @@ export class UserFormComponent implements OnInit {
       this.userService.createUser(this.form?.value, store).subscribe(
         (res) => {
           this.loader = false;
-          this.toastr.success(this.translate.instant("USER_FORM.USER_CREATED"));
-          this.router.navigate(["pages/user-management/users"]);
+          this.toastr.success(this.translate.instant('USER_FORM.USER_CREATED'));
+          this.router.navigate(['pages/user-management/users']);
         },
         (err) => {
           this.errorMessage = err.message;
@@ -459,8 +460,8 @@ export class UserFormComponent implements OnInit {
   remove() {
     var store = this.user?.merchant;
     this.userService.deleteUser(this._user?.id, store).subscribe((res) => {
-      this.toastr.success(this.translate.instant("USER_FORM.USER_REMOVED"));
-      this.router.navigate(["pages/user-management/users"]);
+      this.toastr.success(this.translate.instant('USER_FORM.USER_REMOVED'));
+      this.router.navigate(['pages/user-management/users']);
     });
   }
 
@@ -483,20 +484,20 @@ export class UserFormComponent implements OnInit {
     //cannot remove superadmin
     //cannot remove self
     if (this.selfEdit) {
-      this.toastr.error(this.translate.instant("USER.CANNOT_REMOVE_SELF"));
+      this.toastr.error(this.translate.instant('USER.CANNOT_REMOVE_SELF'));
       return;
     }
 
     if (this.superAdmin) {
-      this.toastr.error(this.translate.instant("USER.CANNOT_REMOVE_SELF"));
+      this.toastr.error(this.translate.instant('USER.CANNOT_REMOVE_SELF'));
       return;
     }
 
     this.userService
       .deleteUser(this._user?.id, this.storageService.getMerchant())
       .subscribe((data) => {
-        this.toastr.success(this.translate.instant("USER_FORM.USER_REMOVED"));
-        this.router.navigate(["pages/user-management/users"]);
+        this.toastr.success(this.translate.instant('USER_FORM.USER_REMOVED'));
+        this.router.navigate(['pages/user-management/users']);
       });
   }
 
@@ -505,7 +506,7 @@ export class UserFormComponent implements OnInit {
     const store =
       (this.form?.value && this.form?.value.store) ||
       (this._user && this._user.merchant);
-    if (email !== "") {
+    if (email !== '') {
       this.userService
         .checkIfUserExist({ unique: email, merchant: store })
         .subscribe((res) => {
@@ -538,6 +539,6 @@ export class UserFormComponent implements OnInit {
     }
   }
   goToBack() {
-    this.router.navigate(["pages/user-management/users"]);
+    this.router.navigate(['pages/user-management/users']);
   }
 }

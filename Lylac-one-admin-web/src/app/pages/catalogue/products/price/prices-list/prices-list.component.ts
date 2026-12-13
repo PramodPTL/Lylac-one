@@ -2,7 +2,7 @@ import { Component, Input, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { ProductService } from '../../services/product.service';
 import { NbDialogService } from '@nebular/theme';
 import { TranslateService } from '@ngx-translate/core';
@@ -10,9 +10,10 @@ import { InventoryService } from '../../services/inventory.service';
 import { ShowcaseDialogComponent } from '../../../../shared/components/showcase-dialog/showcase-dialog.component';
 
 @Component({
-  selector: 'ngx-prices-list',
-  templateUrl: './prices-list.component.html',
-  styleUrls: ['./prices-list.component.scss']
+    selector: 'ngx-prices-list',
+    templateUrl: './prices-list.component.html',
+    styleUrls: ['./prices-list.component.scss'],
+    standalone: false,
 })
 export class PricesListComponent implements OnInit {
   @Input() prices;
@@ -28,7 +29,7 @@ export class PricesListComponent implements OnInit {
 
   params = {
     productId: '',
-    inventoryId: ''
+    inventoryId: '',
   };
 
   constructor(
@@ -68,44 +69,44 @@ export class PricesListComponent implements OnInit {
         sort: true,
         custom: [
           { name: 'details', title: '<i class="nb-edit"></i>' },
-          { name: 'remove', title: '<i class="nb-trash"></i>' }
+          { name: 'remove', title: '<i class="nb-trash"></i>' },
         ],
       },
-      pager: { display: false },
+      pager: { display: false, perPage: Number.MAX_SAFE_INTEGER },
       columns: {
         store: {
           title: this.translate.instant('INVENTORY.INVENTORY_STORE'),
           type: 'string',
-          editable: false,
+          isEditable: false,
           valuePrepareFunction: (store) => {
             return store.code;
-          }
+          },
         },
         owner: {
           title: this.translate.instant('INVENTORY.INVENTORY_OWNER'),
           type: 'string',
-          editable: false,
+          isEditable: false,
           valuePrepareFunction: (owner) => {
             return owner ? owner : 'null';
-          }
+          },
         },
         quantity: {
           title: this.translate.instant('PRODUCT.QTY'),
           type: 'number',
-          editable: true
+          isEditable: true,
         },
         prices: {
           title: this.translate.instant('PRODUCT.PRICE'),
           type: 'string',
-          editable: true,
+          isEditable: true,
           valuePrepareFunction: (prices) => {
             return (prices.length && prices[0].originalPrice) ? prices[0].originalPrice : 'null';
-          }
+          },
         },
         creationDate: {
           title: this.translate.instant('PRODUCT.CREATION_DATE'),
           type: 'string',
-          editable: false
+          isEditable: false,
         },
       },
     };

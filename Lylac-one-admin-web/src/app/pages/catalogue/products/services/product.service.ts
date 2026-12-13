@@ -1,8 +1,8 @@
-import { Injectable } from "@angular/core";
+import { Injectable } from '@angular/core';
 
-import { CrudService } from "../../../shared/services/crud.service";
-import { Observable } from "rxjs";
-import { StorageService } from "../../../shared/services/storage.service";
+import { CrudService } from '../../../shared/services/crud.service';
+import { Observable } from 'rxjs';
+import { StorageService } from '../../../shared/services/storage.service';
 import {
   UrlTree,
   UrlSegment,
@@ -10,11 +10,11 @@ import {
   ActivatedRoute,
   Router,
   PRIMARY_OUTLET,
-} from "@angular/router";
-import { Location } from "@angular/common";
+} from '@angular/router';
+import { Location } from '@angular/common';
 
 @Injectable({
-  providedIn: "root",
+  providedIn: 'root',
 })
 export class ProductService {
   constructor(
@@ -42,21 +42,21 @@ export class ProductService {
 
   getProductById(id: string | null): Observable<any> {
     const params = {
-      lang: "_all",
+      lang: '_all',
     };
     return this.crudService.get(`/v1/product/${id}`, params);
   }
 
   getProductDefinitionById(id: any): Observable<any> {
     const params = {
-      lang: "_all",
+      lang: '_all',
     };
     return this.crudService.get(`/v2/private/product/definition/${id}`, params);
   }
 
   getProductDefinitionBySku(sku: any): Observable<any> {
     const params = {
-      lang: "_all",
+      lang: '_all',
     };
     return this.crudService.get(`/v2/product/${sku}`, params);
   }
