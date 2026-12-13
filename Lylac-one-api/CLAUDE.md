@@ -11,7 +11,7 @@ Root rules in `../AGENTS.md` apply. This file adds backend-only guidance. Status
 | Local DB | `docker compose up -d` (PostgreSQL 16, `docker-compose.yml`) |
 | Lint | none configured (SpotBugs is declared in `pom.xml`, but no lint goal was verified) |
 
-Java 11 comes from `pom.xml`. The README's "Java 24" is wrong; the build files win.
+Java 25 (build and runtime) comes from `java.version` in the root `pom.xml`; the build files win over any other doc. Build with a JDK 25 (`JAVA_HOME`). The standalone `tools/files-migration` export tool stays on release 17 (see its `pom.xml`).
 
 ## Module map and placement rules
 - `sm-core-model/`: JPA entities (`com.salesmanager.core.model.*`, including Lylac `storefront/*`).
@@ -41,7 +41,7 @@ Java 11 comes from `pom.xml`. The README's "Java 24" is wrong; the build files w
 - **Shopizer code:** prefer extensions and adapters over editing generic Shopizer classes. Keep license headers.
 
 ## Tests
-- JUnit 4 is dominant (`@RunWith(SpringRunner.class)`). API integration tests use `@SpringBootTest(classes = ShopApplication.class, webEnvironment = RANDOM_PORT)` and extend `ServicesTestSupport`.
+- Tests use JUnit 5 (Jupiter); JUnit 4 and the vintage engine are gone. API integration tests use `@SpringBootTest(classes = ShopApplication.class, webEnvironment = RANDOM_PORT)` and extend `ServicesTestSupport`.
 - `TenantScopedSearchQueryTest` is the store-isolation test example.
 - Every store-owned change needs a cross-store test.
 

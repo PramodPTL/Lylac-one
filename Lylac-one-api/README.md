@@ -1,4 +1,4 @@
-# Lylac-One Based on Shopizer  (for java 24+) (tested with Java 24)
+# Lylac-One Based on Shopizer  (Java 25: build and runtime)
 
 
 Java open source e-commerce software

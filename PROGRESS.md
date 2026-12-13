@@ -16,6 +16,7 @@ Plan: `docs/development/stack-modernization-plan.md` (main checkout copy). Mode:
 | B3b Drools 7.32 → 10.2.0 (classic engine), `--add-opens` removed | `0e72900` | 17.0.21 | sm-core 43 / 0 / 0 / 12. sm-shop 34 / 0 / 4 / 6 (baseline errors only). DroolsRulesCharacterizationTest 12/12 unchanged. Contract `b3b-jdk17`: 32 of 32 identical to `b3a-jdk17`. |
 | B3c Infinispan 9.4 → 16.3.3, `files/` export/import job, Caffeine pin removed | 6e8fd3f | 17.0.21 (+ 25.0.4 check) | sm-core 50 / 0 / 0 / 12 (43 + 7 new CMS tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only). Same counts on JDK 25: the B3b early-signal failures are gone. Contract `b3c-jdk17`: 32 of 32 identical to `b3b-jdk17`. Round trip on a copy of the B0 backup: all entries verified by SHA-256 after a restart. |
 | B3d stripe-java 34.2.0, AWS SDK v2 (S3, SES), Google Cloud libraries BOM, JUnit 4 → Jupiter (vintage removed) | f43cc22 | 17.0.21 (+ 25.0.4 check) | sm-core 82 / 0 / 0 / 6 (50 − 6 skip-only classes Jupiter does not report + 38 new tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only, same classes as B3c). Same per-class results on JDK 25. Contract `b3d-jdk17`: 32 of 32 identical to `b3c-jdk17`. |
+| B4 Java 25 (`release` 25), Mockito `-javaagent`, JDK 25 warnings, plugin bumps | pending | 25.0.4 | sm-core 82 / 0 / 0 / 6, sm-shop 34 / 0 / 4 / 6 (baseline errors only), same totals and the same erroring/skipped classes as B3d. DroolsRulesCharacterizationTest 12/12 (Drools gate passed). Contract `b4-jdk25`: 32 of 32 identical to `b3d-jdk17`. |
 
 ## B1 contents
 - Q5 removed: Canada Post starter, PayPal classic `merchantsdk` (+ `PayPalExpressCheckoutPayment`, and `PayPalRestPayment`, which needs the PayPal SDK and was not registered), Braintree (+ `BraintreePayment`), MySQL connector. Module entries removed from `shopizer-core-modules.xml` and `reference/integrationmodules.json`.
@@ -389,10 +390,10 @@ Old → new API:
 - After a forced kill of the app, a restart in verify mode passes.
 
 ### Owner how-to (run on the real data in B6)
-From `Lylac-one-api`, with JDK 17+ and PostgreSQL running. `<app dir>` is the working directory the backend runs in, whose `files/store` and `files/repos` hold the 9.4 `.dat` files. Use folders outside the repo for everything else.
+From `Lylac-one-api`, with PostgreSQL running. Since B4 the application needs JDK 25, and the export tool (step 3) needs a JDK 17 to 23. `<app dir>` is the working directory the backend runs in, whose `files/store` and `files/repos` hold the 9.4 `.dat` files. Use folders outside the repo for everything else.
 1. Stop the backend. Copy the whole `<app dir>\files` folder to a safe place, for example `D:\lylac-files-backup-<date>`, and keep it.
 2. Build the export tool: `.\mvnw.cmd -f tools\files-migration\pom.xml clean package`.
-3. Export from the copy: `java -jar tools\files-migration\target\files-export.jar --source D:\lylac-files-backup-<date> --out D:\lylac-files-export`. Check that the last line says `0 errors`. If `sha256sum` is available, run `sha256sum -c checksums.sha256` in the export folder.
+3. Export from the copy, **with a JDK 17 to 23 `java`** (Infinispan 9.4 fails on JDK 24+, see B4): `java -jar tools\files-migration\target\files-export.jar --source D:\lylac-files-backup-<date> --out D:\lylac-files-export`. Check that the last line says `0 errors`. If `sha256sum` is available, run `sha256sum -c checksums.sha256` in the export folder.
 4. Start the new backend once, **from `<app dir>`**, with the import switched on. It imports, verifies and exits:
    `java -jar <path to the new shopizer.jar> --spring.profiles.active=postgres,dev --lylac.cms.import.dir=D:\lylac-files-export` (with the usual `DB_URL`, `DB_USER`, `DB_PASSWORD` environment)
    The exit code must be 0. Read `D:\lylac-files-export\import-report-import-*.txt`: it must say `problems: 0` and `result: OK`.
@@ -520,6 +521,67 @@ Test resource: `sm-core/src/test/resources/templates/email/ses_test_template.ftl
   - Jars with other coordinates that contain `javax.*` packages (found by listing `shopizer.jar`; both already there before B3d): `com.google.code.findbugs:jsr305` 3.0.2 (`javax.annotation.Nonnull` etc.; through guava before, now through google-cloud-storage) and `xml-apis:xml-apis` 1.4.01 (`javax.xml.*`; through `batik-css` 1.14).
 - Not in `shopizer.jar`: junit, hamcrest, mockito.
 
+## B4 contents (Java 25 build and runtime, Temurin 25.0.4), commit pending
+
+### Versions (B3d → B4)
+| Item | B3d | B4 |
+|---|---|---|
+| `java.version` / `maven.compiler.release` (root `pom.xml`, inherited by all 5 modules) | 17 | **25** (class files major version 69) |
+| Build and runtime JDK | 17.0.21 | Temurin **25.0.4** (the build now needs a JDK 25; a JDK 17 cannot compile release 25) |
+| MapStruct (`org.mapstruct.version`) | 1.3.0.Final | **1.6.3** (latest stable). No class uses MapStruct; only the processor path and the sm-shop dependency declare it |
+| Lombok (`lombok.version`, overrides Boot's 1.18.46) | 1.18.46 | **1.18.48** (latest). See decision 19: Lombok does not run in the build |
+| Byte Buddy / Mockito | 1.17.8 / 5.17.0 (Boot-managed) | unchanged; Byte Buddy 1.17.8 supports Java 25 (inline mocks pass) |
+| `spotbugs-maven-plugin` (root, declared, no execution bound) | 3.1.8 (cannot read Java 25 class files) | **4.10.5.0** (smoke run `spotbugs:spotbugs` on sm-core-modules: analyses Java 25 classes, 9 findings, nothing fails the build) |
+| `nexus-staging-maven-plugin` (root, loaded as a build extension in every build; sm-core-model `release` profile) | 1.6.7 | **1.7.0** |
+| `maven-release-plugin` (root) | 2.5.3 | **3.3.1** |
+| sm-core-model `release` profile: `maven-source-plugin` / `maven-javadoc-plugin` / `maven-gpg-plugin` | 2.2.1 / 2.9.1 / 1.5 | Boot-managed 3.3.1 / 3.11.3 (explicit versions removed) / **3.2.8** |
+| Maven wrapper in `sm-core`, `sm-core-model`, `sm-core-modules`, `sm-shop-model` | 3.5.2 | **3.9.16** (same as root and sm-shop since B2) |
+| Other Maven plugins | Boot-managed (compiler 3.14.1, surefire 3.5.6, jar 3.4.2, dependency 3.8.1, ...) | unchanged; all support JDK 25. They move with Boot in B5 |
+| Docker base image (`sm-shop/Dockerfile`) | `adoptopenjdk/openjdk11-openj9:alpine` (Java 11, OpenJ9) | `eclipse-temurin:25-jre` (the plan's B6 image; HotSpot instead of OpenJ9). **Not built here: Docker is not installed on this machine** |
+| Commented-out OSSRH blocks in sm-core-modules / sm-shop-model poms | 1.6.7 / 2.5.3 / 1.5 | unchanged (comments, never run) |
+
+No source change was needed for release 25: everything compiled as it was. No new library.
+
+### JDK 25 warnings
+| Warning (JDK 25) | Where | B4 |
+|---|---|---|
+| "A Java agent has been loaded dynamically (byte-buddy-agent)" | Mockito inline mock maker (S3/SES tests) | **Removed.** sm-core and sm-shop run `maven-dependency-plugin:properties` and give surefire `-javaagent:${org.mockito:mockito-core:jar}` (the mockito-core jar from `spring-boot-starter-test`; its manifest has `Premain-Class`) |
+| "Sharing is only supported for boot loader classes because bootstrap classpath has been appended" (CDS) | caused by the agent above | **Removed** with `-Xshare:off` in the same surefire `argLine` (tests only) |
+| "A restricted method in java.lang.foreign.MemorySegment has been called ... `UnsafeMemoryAddressOffHeapMemory`" | infinispan-commons 16.3.3, in tests and at app start | **Removed**: tests `--enable-native-access=ALL-UNNAMED` in the surefire `argLine`; app `Enable-Native-Access: ALL-UNNAMED` in the `shopizer.jar` manifest (maven-jar-plugin `manifestEntries` in sm-shop; Boot's repackage keeps it). This grants what the JVM already allowed; it only makes it explicit |
+| "java.lang.System::load has been called by org.fusesource.jansi.internal.JansiLoader" | Maven 3.9.16's own console library | **Removed**: `.mvn/jvm.config` (root and `sm-shop/.mvn`, the two wrapper entry points) with `--enable-native-access=ALL-UNNAMED`. JDK 17 accepts the option too (`mvnw -v` checked) |
+| "A terminally deprecated method in sun.misc.Unsafe has been called ... `org.infinispan.protostream.impl.StringUtil`" | protostream 6.0.12 (Infinispan 16.3.3, latest) | **Remains** (Known breakages). `--sun-misc-unsafe-memory-access=allow` would hide it but was not added (decision 20) |
+| Compiler warnings | Infinispan "unknown enum constant" (annotation classes not on the classpath), deprecated-for-removal `AntPathRequestMatcher` (Spring Security) and `org.hibernate.annotations.OrderBy` | unchanged; not JDK-related, they go with B5 (Security 7, Hibernate 7) |
+| Deprecated JVM flags | none existed (`--add-opens` were already removed in B3b; no `-XX` flags anywhere) | — |
+
+### OpenTelemetry override and ecj pin (re-checked on JDK 25)
+- `opentelemetry.version` 1.68.0 is still needed (Boot 3.5.16 still manages 1.49.0) and still gives one OpenTelemetry version (1.68.0, 18 artifacts in the sm-core/sm-shop trees). Unchanged; re-check in B5.
+- ecj is still 3.44.0 in sm-core and 3.33.0 in sm-shop (tomcat-embed-jasper). JDK 25 does not need a pin: DroolsRulesCharacterizationTest passes 12/12 on the release-25 build, and the mvel dialect does not compile Java (B3b). **Not changed** (decision 10 stays open).
+
+### `tools/files-migration` (Infinispan 9.4 export): stays on release 17
+- Built with JDK 25 (release 17) and run on the scratch copy of the B0 `sm-shop-files` backup:
+  - **Temurin 25.0.4: fails** at cache manager start: `EmbeddedCacheManagerStartupException` ← `NumericVersionGenerator.start()` ← `UnsupportedOperationException: getSubject is not supported` (`Subject.getSubject` no longer works on JDK 24+, after the Security Manager removal). Same failure as the B3b early signal.
+  - **JDK 17.0.21: OK**, same result as B3c: 6 nodes, 1 entry (29968 bytes), 0 errors; `sha256sum -c checksums.sha256` OK; source `.dat` files unchanged (3/3).
+- So the tool keeps `maven.compiler.release` 17 and must be **run with a JDK 17 to 23**; its pom comment says so. The B3c owner how-to (step 3) must use a JDK 17 `java` for the export; the import (step 4 on) runs in the Java 25 application.
+
+### Repository places that name the backend JDK (worktree)
+- Changed: root `pom.xml` (`java.version`), `sm-shop/Dockerfile`, `Lylac-one-api/README.md` (title line said "Java 24"), `Lylac-one-api/CLAUDE.md` (said "Java 11 comes from pom.xml"; also the stale "JUnit 4 is dominant" test line, wrong since B3d), `tools/files-migration/pom.xml` (comment only).
+- `sm-shop-model` javadoc `<source>${java.version}</source>` follows the property (commented-out block anyway). No CI workflows exist in the repository (no `.github/`, no other pipeline files). `docker-compose.yml` only runs PostgreSQL. No toolchains or enforcer configuration exists.
+- Not changed (outside `Lylac-one-api/`, owned by the main checkout; listed for the end-of-track docs update):
+  - `AGENTS.md` line 9: "Shopizer 3.2.5 on Java 11, Spring Boot 2.5.12".
+  - `docs/architecture/backend-architecture.md` line 9: "Spring Boot parent 2.5.12, Java 11".
+  - `docs/architecture/system-overview.md` line 11 ("Java 11, Spring Boot 2.5.12") and line 60 (README "Java 24" vs pom Java 11).
+  - `docs/decisions/0001-shopizer-as-backend-foundation.md` line 12 ("Java 11"; an accepted ADR, historical) and `docs/decisions/0007-modernize-stack-to-current-lts.md` line 13 (the "current" column, Java 11).
+  - `Lylac-one-api/.junie/plans/add-root-claude-guide.md` (an old agent plan that says Java 11 / Boot 2.5.12; historical, left as is).
+
+### Tests (Temurin 25.0.4, `mvnw clean install -Dmaven.test.failure.ignore=true`, release 25)
+- sm-core **82 / 0 F / 0 E / 6 skipped**, sm-shop **34 / 0 F / 4 E / 6 skipped**. The 4 errors are the baseline ones (`CategoryManagementAPIIntegrationTest.getCategory` 400 and `.manufacturerForItemsInCategory`, `MerchantStoreApiIntegrationTest.testGetDefaultStore` 404, `ActuatorTest.testPing` 404). Same totals as B3d, and the same erroring and skipped classes (the B3d per-class reports were not kept, so other classes were compared by total only).
+- Targeted: DroolsRulesCharacterizationTest 12, TenantScopedSearchQueryTest 3, ProductSearchCrossStoreTest 1, CmsAssetsCharacterizationTest 6, CmsFilesImportTest 1, StripePaymentTest 12, Stripe3PaymentTest 8, S3AssetsManagersTest 13, SesEmailSenderTest 4, GcsClientCompatibilityTest 1: all pass.
+- The only JVM warning left in the build output is the protostream `sun.misc.Unsafe` one (twice, once per test JVM that starts Infinispan).
+
+### Contract replay (`contract\b4-jdk25\` vs `contract\b3d-jdk17\`)
+- **32 of 32 files byte-identical** (`diff -r` empty). The app (`shopizer.jar` built with release 25, run on Temurin 25.0.4, `postgres,dev`, PG 5433) logs "using Java 25.0.4.1" and starts in about 53 s.
+- Startup and run log: the WARN/ERROR lines are the same set as B3d (StoreThemeConfig `merchantId`, shipping quote, checkout, "Can't load temporary default image", the Caffeine metrics, Flyway schema, springdoc and OWASP policy warnings). The only addition is the JVM's protostream `sun.misc.Unsafe` warning (JDK 24+ prints it; B3d ran on JDK 17). No native-access warning (manifest entry works).
+
 ## Tests failing on the old code (reference, not regressions)
 1. `CategoryManagementAPIIntegrationTest.getCategory`: 400.
 2. `CategoryManagementAPIIntegrationTest.manufacturerForItemsInCategory`: the client reads the response as a List but gets a JSON object.
@@ -538,7 +600,9 @@ Test resource: `sm-core/src/test/resources/templates/email/ses_test_template.ftl
 - B3c: **old 9.4 store files stay in `files/`** (`files/store/*.dat`, `files/repos/*.dat`). Infinispan 16 cannot read them; the application ignores them. They are the export source for the B6 migration and can be deleted after the owner signs off B6.
 - B3c: **CMS data written before the B6 migration is not visible.** Until the owner runs the export/import on the real data, a backend on B3c starts with an empty Infinispan 16 store (logos and product images uploaded under 9.4 return "not found"). Only the B0 backup data exists today (1 store logo).
 - B3c: **write-behind kept.** The CMS store is still `async` (write-behind) as in 9.4, so files written in the last moments before a hard kill can be lost, as before. A clean stop (or the import runner's exit) flushes it.
-- B3c: on JDK 25, **protostream 6.0.12** (Infinispan 16.3.3) logs the "terminally deprecated `sun.misc.Unsafe::staticFieldOffset`" warning. Warning only; follow Infinispan releases in B4.
+- B3c: on JDK 25, **protostream 6.0.12** (Infinispan 16.3.3) logs the "terminally deprecated `sun.misc.Unsafe::staticFieldOffset`" warning. Warning only; follow Infinispan releases in B4. **Still present after B4** (Infinispan 16.3.3 is the latest release; nothing to upgrade to): printed once per JVM in the tests and at app start on JDK 25. A future JDK will make these `sun.misc.Unsafe` memory-access methods throw by default (JEP 471/498); before moving past JDK 25, check that the Infinispan in use no longer calls them. Decision 20.
+- B4: **the export tool `tools/files-migration` cannot run on JDK 24+** (Infinispan 9.4 calls `Subject.getSubject`, which throws on JDK 24+). It stays on release 17 and must be run with a JDK 17 to 23 for the B6 export (B4 contents).
+- B4: **the build needs JDK 25.** `mvnw` with a JDK 17 or 21 `JAVA_HOME` can no longer compile the backend (`release` 25). The Dockerfile image is `eclipse-temurin:25-jre` but was not built (no Docker here).
 - B3a: **`javax.xml.bind:jaxb-api` 2.3.1** (sm-shop) keeps jjwt 0.8 working. Until B2 it came in through Hibernate 5. Remove it when jjwt is upgraded. jjwt 0.10+ rejects HS512 keys under 512 bits, and the current `jwt.secret` is the 7-character upstream default (about 40 bits after base64 decoding), so that upgrade needs a new secret (owner decision 4).
 - B3a: **no Bean Validation provider, on purpose** (springdoc's `spring-boot-starter-validation` is excluded; `WebConfig.getValidator()` is a no-op), same as B2. `@Valid` and the entity constraints (`@NotEmpty` and so on) are not enforced (owner decision 5).
 - B3a: **Hibernate 6.6 rejects `merge()` of an entity whose id has no row.** Fixed for tax class and tax rate. About 24 other services/populators share the "`id > 0` → update, else create" pattern (CategoryServiceImpl, ContentServiceImpl, CustomerOption*, Manufacturer, MerchantConfiguration, Order, ProductOption*, ProductRelationship, ProductType, ProductVariation, ShoppingCart and others). Their create paths covered by tests and the contract (category, product, customer, cart, order list) work. An uncovered create path that receives id 0 from a DTO would now return a 500 instead of inserting. A generic fix (clearing id 0 before save) was not made, because it would switch merge to persist and change cascade behaviour.
@@ -547,7 +611,7 @@ Test resource: `sm-core/src/test/resources/templates/email/ses_test_template.ftl
 - B3d: **S3 SDK v2 sends request checksums by default** (CRC32 on `PutObject`, SDK 2.30+). Amazon S3 accepts them; an S3-compatible third-party store that does not would need `requestChecksumCalculation(WHEN_REQUIRED)` on the client. Only relevant if the `aws` CMS method is pointed at such a store.
 - B3d: **google-cloud-storage 2.x is much larger** (grpc, OpenTelemetry SDK, google-cloud-monitoring, about 32 MB of jars in `shopizer.jar`) although the app uses only its JSON/HTTP API and only when `config.cms.method=gcp`. Owner decision 16.
 - B3d: **OpenTelemetry version overridden** (`opentelemetry.version` 1.68.0 in the root pom instead of Boot 3.5's 1.49.0), to match google-cloud-storage 2.81. Re-check when Spring Boot or the libraries BOM is upgraded.
-- B3d: on JDK 21+, **Mockito's inline mock maker** (used by the new S3/SES tests) makes the JVM print "A Java agent has been loaded dynamically (byte-buddy-agent)". Test-only warning; a future JDK will refuse dynamic agents by default, so B4 should add Mockito as a `-javaagent` to surefire (or avoid inline mocks).
+- ~~B3d: on JDK 21+, **Mockito's inline mock maker**~~ Resolved in B4 (Mockito loaded as `-javaagent` by surefire in sm-core and sm-shop). Original note: on JDK 21+, **Mockito's inline mock maker** (used by the new S3/SES tests) makes the JVM print "A Java agent has been loaded dynamically (byte-buddy-agent)". Test-only warning; a future JDK will refuse dynamic agents by default, so B4 should add Mockito as a `-javaagent` to surefire (or avoid inline mocks).
 - Resolved in B1.5: (1) the legacy MySQL profiles were deleted; (2) the Canada Post branch of `ShippingDecision.drl` was deleted.
 
 ## API contract changes (approved)
@@ -574,10 +638,21 @@ Test resource: `sm-core/src/test/resources/templates/email/ses_test_template.ftl
 15. **Stripe API version (B3d):** stripe-java pins the API version it sends; moving 19.5.0 → 34.2.0 moves it from `2020-03-02` to `2026-11-18.endive`. The SDK offers only an "unsafe" per-request override to keep the old version, so it was not used. Before taking a Stripe module live, test both modules once in Stripe test mode with the storefront's real flow (card token for `stripe`, Payment Element / `confirmCardPayment` for `stripe3`). The legacy `stripe` module uses the Charges API with `source` tokens, which Stripe treats as legacy; `stripe3` (PaymentIntents) is the one to keep if only one stays.
 16. **google-cloud-storage footprint (B3d):** the current client brings grpc, the OpenTelemetry SDK and google-cloud-monitoring (about 32 MB) for a code path that is used only with `config.cms.method=gcp`. Options: keep it (current), exclude the gRPC/metrics transitive jars (needs a test of the GCP path on a real bucket), or remove the GCP CMS managers if Lylac-One will never store files in GCS (needs your OK).
 17. **Stripe pre-existing quirks, kept in B3d and recorded in the new tests:** (a) amounts of 1000 or more are sent with the grouping separator (`1234.56` → `amount=1,23456`), which Stripe would reject; (b) `Stripe3Payment.initTransaction` builds the amount from the raw `BigDecimal` (`12.5` → 1.25); (c) the module error texts are lost (`IntegrationException(String)` uses the text as a message code that `setMessageCode` replaces), so only the message codes reach callers; (d) a refund is stored as type `CAPTURE` with a null `TRANSACTIONID`. Fixing them changes payment behaviour (amounts actually charged in a), b)), so each needs your go-ahead.
-18. **`spring-boot-starter-test` in compile scope in `sm-core/pom.xml` (pre-existing):** JUnit Jupiter, Mockito, AssertJ and spring-test are on sm-core's compile classpath and are passed on to its users at compile time. They do not end up in `shopizer.jar` (sm-shop declares the starter with test scope). Adding `<scope>test</scope>` is a one-line change, not made because it was outside B3d.
+18. **`spring-boot-starter-test` in compile scope in `sm-core/pom.xml` (pre-existing):** JUnit Jupiter, Mockito, AssertJ and spring-test are on sm-core's compile classpath and are passed on to its users at compile time. They do not end up in `shopizer.jar` (sm-shop declares the starter with test scope). Adding `<scope>test</scope>` is a one-line change, not made because it was outside B3d. (B4's Mockito `-javaagent` setup works with either scope.)
+19. **Lombok never runs (pre-existing, found in B4):** the root `maven-compiler-plugin` sets `annotationProcessorPaths` to MapStruct only, so javac does not run Lombok. The `@Getter` on `storefront/StorefrontEntity` (and the Lombok imports in `MerchantStore`) generate nothing: `StorefrontEntity.class` has only the hand-written setters, no getters (checked with javap). B4 bumped the Lombok version as the plan asks, but did not add Lombok to the processor path, because that would add getters to entities (Hibernate and Jackson would see new properties, which can change JSON output). Options: add Lombok to the processor path (and run the contract), or remove the unused Lombok dependency and annotations.
+20. **protostream `sun.misc.Unsafe` warning on JDK 25 (B4):** left visible. It can be silenced with `--sun-misc-unsafe-memory-access=allow` (surefire `argLine`, and on the `java` command line: a JAR manifest cannot set it), but that only hides a real future incompatibility. Recommendation: keep it visible and re-check with each Infinispan release.
+21. **Docker image (B4):** `sm-shop/Dockerfile` now uses `eclipse-temurin:25-jre` (the plan's B6 image, Ubuntu-based HotSpot). The old image was Alpine with OpenJ9. Say if you want the smaller `eclipse-temurin:25-jre-alpine` instead. The image was not built (no Docker on this machine); B6 should build and start it once.
+22. **OSSRH release plugins (seen in B4):** the root pom still loads `nexus-staging-maven-plugin` (now 1.7.0) as a build extension, pointing at `oss.sonatype.org`, which Sonatype shut down in 2025, and declares `maven-release-plugin` and a `maven-source-plugin` `jar-no-fork` execution (every build attaches a sources jar). These are leftovers from publishing Shopizer to Maven Central. Lylac-One does not publish these artifacts, so they could be removed (separate change, needs your OK).
 
 ## Next step
-B4: Java 25 — `java.version` / `maven.compiler.release` 25, and remove anything that blocks JDK 25 (watch: Infinispan protostream `sun.misc.Unsafe` warning, Mockito dynamic agent warning in tests, the OpenTelemetry override). B3d committed as f43cc22; B4 in progress.
+B4 done in the worktree (commit pending, main session commits). Then, after the owner's go-ahead, **B5: Spring Boot 4.2.x (latest patch; 4.2.0 is on Maven Central), Spring Framework 7 / Security 7, Hibernate 7, Jackson 3**, per the plan (`docs/development/stack-modernization-plan.md`, row B5):
+- OpenRewrite `UpgradeSpringBoot_4_x` (run from the command line as in B3a, keep only the relevant changes).
+- Spring Framework 7 / Security 7 changes (`AntPathRequestMatcher` is deprecated for removal; `MultipleEntryPointsSecurityConfig` uses it; the `ant-path-matcher` MVC setting).
+- **Jackson 3** (`com.fasterxml.jackson.databind` → `tools.jackson.databind` in about 17 files; the annotations package stays). If serialization output changes, use Boot's Jackson 2 compatibility first and migrate later. Contract diff must stay empty.
+- Hibernate 7 changes (for example `org.hibernate.annotations.OrderBy` in `Order.java`, the `LegacyHiLoTableOptimizer` and ID generator settings from B3a).
+- Infinispan 16 Boot 4 artifacts; re-check the `opentelemetry.version` override against Boot 4's managed version and the libraries BOM; Boot-managed Maven plugins move with Boot.
+- Remove `spring.main.allow-circular-references` if feasible.
+- Done when: green on JDK 25, contract diff empty.
 
 ## Local environment (not in git)
 - PostgreSQL 16.16 (EDB binaries, SHA-256 verified) in `C:\Users\itspr\tools\pgsql16`, data in `C:\Users\itspr\tools\pgdata16`, running on port **5433**. The existing Windows postgres service on 5432 is not touched. Database `shopizer`, schemas `salesmanager` and `lylac_storefront`.
@@ -587,4 +662,5 @@ B4: Java 25 — `java.version` / `maven.compiler.release` 25, and remove anythin
 
 ## Owner actions still open (whole track)
 - Run the `files/` Infinispan migration on real data in B6: see "Owner how-to" in B3c contents (export tool `tools/files-migration`, import with `--lylac.cms.import.dir`).
-- Edit `AGENTS.md` and `docs/architecture/system-overview.md` at the end of the track. The search response change must also go into `docs/architecture/api-conventions.md` (Track B docs list).
+- Edit `AGENTS.md` and `docs/architecture/system-overview.md` at the end of the track. The search response change must also go into `docs/architecture/api-conventions.md` (Track B docs list). The Java version lines outside `Lylac-one-api/` (AGENTS.md, backend-architecture.md, system-overview.md, ADR 0007 "current" column) are listed in B4 contents.
+- B6 export step: run `files-export.jar` with a JDK 17 to 23 (it cannot run on JDK 25, see B4 contents).
