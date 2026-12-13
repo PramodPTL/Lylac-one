@@ -1,49 +1,29 @@
 package com.salesmanager.core.business.services.search;
 
-import java.util.Optional;
+import java.util.List;
 
 import com.salesmanager.core.business.exception.ServiceException;
-import com.salesmanager.core.model.catalog.product.Product;
-import com.salesmanager.core.model.catalog.product.variant.ProductVariant;
+import com.salesmanager.core.model.catalog.product.ProductList;
 import com.salesmanager.core.model.merchant.MerchantStore;
+import com.salesmanager.core.model.reference.language.Language;
 
-import modules.commons.search.request.Document;
-import modules.commons.search.request.SearchRequest;
-import modules.commons.search.request.SearchResponse;
-
+/**
+ * Product search backed by the database (store-scoped product name / SKU query).
+ * Every method is restricted to the given {@link MerchantStore}.
+ */
 public interface SearchService {
-	
-	/**
-	 * The indexing service for products. The index service must be invoked when a product is
-	 * created or updated
-	 * @param store
-	 * @param product
-	 * @throws ServiceException
-	 */
-	void index(MerchantStore store, Product product) throws ServiceException;
 
 	/**
-	 * Deletes a document in the appropriate language. Must be invoked when a product is deleted
-	 * @param store
-	 * @param product
-	 * @throws ServiceException
+	 * Products of the store whose name (in the language) contains the query,
+	 * or, when no name matches, whose SKU contains the query.
 	 */
-	void deleteDocument(MerchantStore store, Product product)
+	ProductList search(MerchantStore store, Language language, String query, int count, int start)
 			throws ServiceException;
 
 	/**
-	 * Similar keywords based on a a series of characters. Used in the auto-complete
+	 * Distinct product names of the store that contain the query. Used by auto-complete.
 	 */
-	SearchResponse searchKeywords(MerchantStore store, String language, SearchRequest search, int entriesCount) throws ServiceException;
-
-	/**
-	 * Search products based on user entry
-	 */
-
-	SearchResponse search(MerchantStore store, String language, SearchRequest search,
-					int entriesCount, int startIndex) throws ServiceException;
-
-	
-	Optional<Document> getDocument(String language, MerchantStore store, Long id) throws ServiceException;
+	List<String> searchKeywords(MerchantStore store, Language language, String query, int count)
+			throws ServiceException;
 
 }

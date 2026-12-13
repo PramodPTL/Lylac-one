@@ -1,5 +1,9 @@
 package com.salesmanager.core.business.repositories.catalog.product.variation;
 
+import jakarta.persistence.QueryHint;
+
+import org.hibernate.jpa.HibernateHints;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -10,6 +14,7 @@ import com.salesmanager.core.model.catalog.product.variation.ProductVariation;
 public interface PageableProductVariationRepository extends PagingAndSortingRepository<ProductVariation, Long> {
 
 	
+	@QueryHints(@QueryHint(name = HibernateHints.HINT_LIMIT_IN_MEMORY, value = "true"))
 	@Query(value = "select distinct p from ProductVariation p join fetch p.merchantStore pm "
 			+ "left join fetch p.productOption po left join fetch po.descriptions "
 			+ "left join fetch p.productOptionValue pp left join fetch pp.descriptions "

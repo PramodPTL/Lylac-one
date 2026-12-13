@@ -2,7 +2,7 @@ package com.salesmanager.test.shop.isolation;
 
 import static com.salesmanager.test.shop.isolation.IsolationFixtures.storeA;
 import static com.salesmanager.test.shop.isolation.IsolationFixtures.storeB;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -11,15 +11,15 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.experimental.runners.Enclosed;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.salesmanager.core.business.services.customer.CustomerService;
 import com.salesmanager.core.model.customer.Customer;
@@ -33,7 +33,6 @@ import com.salesmanager.shop.store.controller.order.facade.OrderFacade;
  * Customers are linked to one store today (CUSTOMER.MERCHANT_ID). A store admin
  * must not read, change or delete another store's customer by id.
  */
-@RunWith(Enclosed.class)
 public class CustomerStoreIsolationTest {
 
 	static Customer customerOfStoreB() {
@@ -43,15 +42,16 @@ public class CustomerStoreIsolationTest {
 		return customer;
 	}
 
-	@RunWith(MockitoJUnitRunner.class)
-	public static class AdminCustomerFacade {
+	@Nested
+	@ExtendWith(MockitoExtension.class)
+	class AdminCustomerFacade {
 
 		@Mock
 		private CustomerService customerService;
 		@InjectMocks
 		private CustomerFacadeImpl facade;
 
-		@Before
+		@BeforeEach
 		public void customerBelongsToStoreB() {
 			when(customerService.getById(300L)).thenReturn(customerOfStoreB());
 		}
@@ -109,8 +109,9 @@ public class CustomerStoreIsolationTest {
 		}
 	}
 
-	@RunWith(MockitoJUnitRunner.class)
-	public static class OrdersOfACustomer {
+	@Nested
+	@ExtendWith(MockitoExtension.class)
+	class OrdersOfACustomer {
 
 		@Mock
 		private CustomerService customerService;

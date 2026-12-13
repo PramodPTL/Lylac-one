@@ -1,5 +1,6 @@
 package com.salesmanager.core.business.services.payments;
 
+import org.springframework.context.annotation.Lazy;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Date;
@@ -10,8 +11,8 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import javax.annotation.Resource;
-import javax.inject.Inject;
+import jakarta.annotation.Resource;
+import jakarta.inject.Inject;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
@@ -65,6 +66,8 @@ public class PaymentServiceImpl implements PaymentService {
 	@Inject
 	private TransactionService transactionService;
 	
+	// B5: @Lazy breaks the orderService <-> paymentService cycle (allow-circular-references removed)
+	@Lazy
 	@Inject
 	private OrderService orderService;
 	

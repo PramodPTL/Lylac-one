@@ -2,8 +2,8 @@ package com.salesmanager.test.shop.isolation;
 
 import static com.salesmanager.test.shop.isolation.IsolationFixtures.storeA;
 import static com.salesmanager.test.shop.isolation.IsolationFixtures.storeB;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -16,15 +16,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
-import org.junit.Test;
-import org.junit.experimental.runners.Enclosed;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -60,7 +60,6 @@ import com.salesmanager.shop.store.facade.manufacturer.ManufacturerFacadeImpl;
  * An admin of store A, calling with ?store=A (which the resolver authorizes),
  * must not read or change store B's catalog records by id.
  */
-@RunWith(Enclosed.class)
 public class CatalogStoreIsolationTest {
 
 	static Product productOf(MerchantStore store, long id) {
@@ -70,8 +69,9 @@ public class CatalogStoreIsolationTest {
 		return product;
 	}
 
-	@RunWith(MockitoJUnitRunner.class)
-	public static class Categories {
+	@Nested
+	@ExtendWith(MockitoExtension.class)
+	class Categories {
 
 		@Mock
 		private CategoryService categoryService;
@@ -107,8 +107,9 @@ public class CatalogStoreIsolationTest {
 		}
 	}
 
-	@RunWith(MockitoJUnitRunner.class)
-	public static class Manufacturers {
+	@Nested
+	@ExtendWith(MockitoExtension.class)
+	class Manufacturers {
 
 		@Mock
 		private ManufacturerService manufacturerService;
@@ -133,8 +134,9 @@ public class CatalogStoreIsolationTest {
 		}
 	}
 
-	@RunWith(MockitoJUnitRunner.class)
-	public static class ManufacturerFacadeGuard {
+	@Nested
+	@ExtendWith(MockitoExtension.class)
+	class ManufacturerFacadeGuard {
 
 		@Mock
 		private ManufacturerService manufacturerService;
@@ -166,8 +168,9 @@ public class CatalogStoreIsolationTest {
 		}
 	}
 
-	@RunWith(MockitoJUnitRunner.class)
-	public static class ProductImages {
+	@Nested
+	@ExtendWith(MockitoExtension.class)
+	class ProductImages {
 
 		@Mock
 		private ProductImageService productImageService;
@@ -208,8 +211,9 @@ public class CatalogStoreIsolationTest {
 		}
 	}
 
-	@RunWith(MockitoJUnitRunner.class)
-	public static class ProductReviews {
+	@Nested
+	@ExtendWith(MockitoExtension.class)
+	class ProductReviews {
 
 		@Mock
 		private ProductCommonFacade productCommonFacade;
@@ -236,8 +240,9 @@ public class CatalogStoreIsolationTest {
 		}
 	}
 
-	@RunWith(MockitoJUnitRunner.class)
-	public static class ProductGroups {
+	@Nested
+	@ExtendWith(MockitoExtension.class)
+	class ProductGroups {
 
 		@Mock
 		private ProductService productService;
@@ -263,7 +268,8 @@ public class CatalogStoreIsolationTest {
 	 * authorizeStore only checks /private paths, so admin writes must not be
 	 * mapped under /auth (customer tokens) as well.
 	 */
-	public static class NoCustomerAliasesForAdminWrites {
+	@Nested
+	class NoCustomerAliasesForAdminWrites {
 
 		@Test
 		public void productAndImageWritesAreNotMappedUnderAuth() {
@@ -277,7 +283,7 @@ public class CatalogStoreIsolationTest {
 					}
 				}
 			}
-			assertTrue("Admin writes mapped under /auth: " + offending, offending.isEmpty());
+			assertTrue(offending.isEmpty(), "Admin writes mapped under /auth: " + offending);
 		}
 
 		private static List<String> paths(Method m) {

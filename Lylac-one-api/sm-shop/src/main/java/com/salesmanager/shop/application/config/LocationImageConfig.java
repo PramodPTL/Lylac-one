@@ -1,6 +1,6 @@
 package com.salesmanager.shop.application.config;
 
-import org.drools.core.util.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,7 +25,7 @@ public class LocationImageConfig {
   @Bean
   public ImageFilePath img() {
 	  
-	if(!StringUtils.isEmpty(method) && !method.equals("default")) {
+	if(!StringUtils.isBlank(method) && !method.equals("default")) {
 	    CloudFilePathUtils cloudFilePathUtils = new CloudFilePathUtils();
 	    cloudFilePathUtils.setBasePath(contentUrl);
 	    cloudFilePathUtils.setContentUrlPath(contentUrl);

@@ -1,5 +1,9 @@
 package com.salesmanager.core.business.repositories.catalog.catalog;
 
+import jakarta.persistence.QueryHint;
+
+import org.hibernate.jpa.HibernateHints;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -20,6 +24,7 @@ public interface PageableCatalogEntryRepository extends PagingAndSortingReposito
 	  		+ "clm.id=?2 and "
 	  		+ "cpd.language.id=?3 and (?4 is null or cpd.name like %?4%)",
 		      countQuery = "select  count(c) from CatalogEntry c join c.product cp join c.category cc join c.catalog cl join cl.merchantStore clm join cp.descriptions cpd where cl.id=?1 and clm.id=?2 and cpd.language.id=?3 and (?4 is null or cpd.name like %?4%)")*/
+	  @QueryHints(@QueryHint(name = HibernateHints.HINT_LIMIT_IN_MEMORY, value = "true"))
 	  @Query(value = "select distinct c from CatalogCategoryEntry c  "
 		  		+ "join fetch c.category cc "
 		  		+ "join fetch c.catalog cl "

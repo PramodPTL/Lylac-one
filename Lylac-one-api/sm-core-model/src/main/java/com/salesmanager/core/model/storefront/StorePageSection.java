@@ -2,10 +2,9 @@ package com.salesmanager.core.model.storefront;
 
 import java.io.Serializable;
 import java.util.Date;
-import javax.persistence.*;
-import com.vladmihalcea.hibernate.type.json.JsonBinaryType;
-import org.hibernate.annotations.Type;
-import org.hibernate.annotations.TypeDef;
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 @Entity
 @Table(
         name = "STORE_PAGE_SECTION",
@@ -17,7 +16,6 @@ import org.hibernate.annotations.TypeDef;
                 )
         }
 )
-@TypeDef(name = "jsonb", typeClass = JsonBinaryType.class)
 public class StorePageSection extends StorefrontEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -39,7 +37,7 @@ public class StorePageSection extends StorefrontEntity {
     @Column(name = "CONTENT", columnDefinition = "text")
     private String content;
 
-    @Type(type = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "CONFIGURATION", columnDefinition = "jsonb")
     private String configuration;
 

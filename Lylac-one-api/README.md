@@ -1,4 +1,22 @@
-# Lylac-One Based on Shopizer  (for java 24+) (tested with Java 24)
+# Lylac-One Based on Shopizer  (Java 25: build and runtime)
+
+Lylac-One stack (from `pom.xml`; the build files win over this text): Shopizer 3.2.5 modules on
+Java 25 (Temurin 25 LTS), Spring Boot 4.2 (Spring Framework 7, Spring Security 7), Hibernate 7,
+Jackson 3, springdoc-openapi 3, Drools 10, Infinispan 16 (CMS file store), Flyway, PostgreSQL 16
+at runtime, H2 and JUnit Jupiter 6 in tests. Maven wrapper 3.9 (`mvnw`).
+
+Quick start (PowerShell, from `Lylac-one-api/`, `JAVA_HOME` pointing at a JDK 25):
+
+	.\mvnw.cmd clean install                  # build and run all tests
+	.\mvnw.cmd clean install -DskipTests      # build sm-shop\target\shopizer.jar only
+	$env:DB_URL="jdbc:postgresql://localhost:5432/shopizer?currentSchema=salesmanager,lylac_storefront"
+	$env:DB_USER="shopizer"; $env:DB_PASSWORD="<your local password>"
+	cd sm-shop; java -jar target\shopizer.jar --spring.profiles.active=postgres,dev
+
+The app listens on port 8080 (`SERVER_PORT` changes it). Check it with
+http://localhost:8080/actuator/health and http://localhost:8080/swagger-ui/index.html (OpenAPI JSON:
+`/v3/api-docs`). Run it from `sm-shop/`: the CMS file store (`files/store`, `files/repos`) is
+relative to the working directory.
 
 
 Java open source e-commerce software
@@ -16,7 +34,7 @@ Headless commerce and Rest api for ecommerce
 Shopizer Headless commerce consists of the following components:
 
 
-Access the headless api: http://localhost:8080/swagger-ui.html
+Access the headless api: http://localhost:8080/swagger-ui/index.html
 
 
 See the demo: [**New demo on the way 2025]
@@ -72,10 +90,10 @@ To build the application:
 
 From the command line:
 
-	$ cd shopizer
-	$ mvnw clean install
+	$ cd Lylac-one-api
+	$ ./mvnw clean install
 	$ cd sm-shop
-	$ mvnw spring-boot:run
+	$ ../mvnw spring-boot:run   (or java -jar target/shopizer.jar, see Quick start above)
 
 2. Shopizer admin
 
@@ -89,11 +107,11 @@ Form compiling and running Shopizer admin consult the repo README file
 ### Access the application:
 -------------------
 
-Access the headless web application at: http://localhost:8080/swagger-ui.html
+Access the headless web application at: http://localhost:8080/swagger-ui/index.html
 
 
 The instructions above will let you run the application with default settings and configurations.
-Please read the instructions on how to connect to MySQL, configure an email server and configure other subsystems
+Lylac-One runs on PostgreSQL (profile `postgres`, settings `DB_URL`, `DB_USER`, `DB_PASSWORD`). Please read the instructions on how to configure an email server and configure other subsystems
 
 
 ### Documentation:

@@ -1,12 +1,13 @@
 package com.salesmanager.core.business.repositories.user;
 
+import org.hibernate.jpa.HibernateHints;
 import java.util.List;
 
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 
-import javax.persistence.Query;
+import jakarta.persistence.Query;
 
 import com.salesmanager.core.model.user.Permission;
 import com.salesmanager.core.model.user.PermissionCriteria;
@@ -73,6 +74,7 @@ public class PermissionRepositoryImpl implements PermissionRepositoryCustom {
     	if(criteria.getMaxCount()>0) {
     		
     		
+	    	q.setHint(HibernateHints.HINT_LIMIT_IN_MEMORY, true); // B5: keep Hibernate 6 in-memory paging over collection fetches
 	    	q.setFirstResult(criteria.getStartIndex());
 	    	if(criteria.getMaxCount()<count.intValue()) {
 	    		q.setMaxResults(criteria.getMaxCount());

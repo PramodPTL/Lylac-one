@@ -7,7 +7,8 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.model.system.IntegrationConfiguration;
 
@@ -53,7 +54,7 @@ public class ConfigurationModulesLoader {
 		
 		Map<String,IntegrationConfiguration> modules = new HashMap<String,IntegrationConfiguration>();
 		
-		ObjectMapper mapper = new ObjectMapper();
+		ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
 		
 		try {
 			

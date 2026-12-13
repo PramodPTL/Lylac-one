@@ -1,13 +1,14 @@
 package com.salesmanager.shop.utils;
 
+import org.springframework.context.annotation.Lazy;
 import static com.salesmanager.core.business.constants.Constants.DEFAULT_STORE;
 
 import java.util.Locale;
 import java.util.Optional;
 
-import javax.inject.Inject;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.inject.Inject;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
 import org.apache.commons.logging.Log;
@@ -37,6 +38,8 @@ public class LanguageUtils {
   @Inject
   LanguageService languageService;
   
+  // B5: @Lazy breaks the languageUtils <-> storeFacade cycle (allow-circular-references removed)
+  @Lazy
   @Autowired
   private StoreFacade storeFacade;
 

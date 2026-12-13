@@ -1,5 +1,9 @@
 package com.salesmanager.core.business.repositories.merchant;
 
+import jakarta.persistence.QueryHint;
+
+import org.hibernate.jpa.HibernateHints;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -12,19 +16,23 @@ public interface PageableMerchantRepository extends PagingAndSortingRepository<M
 	/*
 	 * List by parent store
 	 */
-	@Query(value = "select distinct m from MerchantStore m left join fetch m.parent mp left join fetch m.country mc left join fetch m.currency mc left join fetch m.zone mz left join fetch m.defaultLanguage md left join fetch m.languages mls where mp.code = ?1", countQuery = "select count(distinct m) from MerchantStore m join m.parent mp where mp.code = ?1")
+	@QueryHints(@QueryHint(name = HibernateHints.HINT_LIMIT_IN_MEMORY, value = "true"))
+	@Query(value = "select distinct m from MerchantStore m left join fetch m.parent mp left join fetch m.country mc left join fetch m.currency mcu left join fetch m.zone mz left join fetch m.defaultLanguage md left join fetch m.languages mls where mp.code = ?1", countQuery = "select count(distinct m) from MerchantStore m join m.parent mp where mp.code = ?1")
 	Page<MerchantStore> listByStore(String code, Pageable pageable);
 
-	@Query(value = "select distinct m from MerchantStore m left join fetch m.parent mp left join fetch m.country mc left join fetch m.currency mc left join fetch m.zone mz left join fetch m.defaultLanguage md left join fetch m.languages mls where m.storename like %?1%", countQuery = "select count(distinct m) from MerchantStore m where m.storename like %?1%")
+	@QueryHints(@QueryHint(name = HibernateHints.HINT_LIMIT_IN_MEMORY, value = "true"))
+	@Query(value = "select distinct m from MerchantStore m left join fetch m.parent mp left join fetch m.country mc left join fetch m.currency mcu left join fetch m.zone mz left join fetch m.defaultLanguage md left join fetch m.languages mls where m.storename like %?1%", countQuery = "select count(distinct m) from MerchantStore m where m.storename like %?1%")
 	Page<MerchantStore> listAll(String storeName, Pageable pageable);
 
+	@QueryHints(@QueryHint(name = HibernateHints.HINT_LIMIT_IN_MEMORY, value = "true"))
 	@Query(value = "select distinct m from MerchantStore m left join fetch m.parent mp "
-			+ "left join fetch m.country mc " + "left join fetch m.currency mc left " + "join fetch m.zone mz "
+			+ "left join fetch m.country mc " + "left join fetch m.currency mcu left " + "join fetch m.zone mz "
 			+ "left join fetch m.defaultLanguage md " + "left join fetch m.languages mls "
 			+ "where m.retailer = true and m.storename like %?1%", countQuery = "select count(distinct m) from MerchantStore m join m.parent "
 					+ "where m.retailer = true and m.storename like %?1%")
 	Page<MerchantStore> listAllRetailers(String storeName, Pageable pageable);
 
+	@QueryHints(@QueryHint(name = HibernateHints.HINT_LIMIT_IN_MEMORY, value = "true"))
 	@Query(value = "select distinct m from MerchantStore m left join m.parent mp " + "left join fetch m.country pc "
 			+ "left join fetch m.currency pcu " + "left join fetch m.languages pl " + "left join fetch m.zone pz "
 			+ "where mp.code = ?1 or m.code = ?1 "

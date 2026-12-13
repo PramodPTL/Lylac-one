@@ -1,5 +1,6 @@
 package com.salesmanager.core.business.services.catalog.category;
 
+import org.springframework.context.annotation.Lazy;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -7,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -34,6 +35,8 @@ public class CategoryServiceImpl extends SalesManagerEntityServiceImpl<Long, Cat
 
   private CategoryRepository categoryRepository;
 
+  // B5: @Lazy breaks the categoryService <-> productService cycle (allow-circular-references removed)
+  @Lazy
   @Inject
   private ProductService productService;
   

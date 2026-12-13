@@ -1,9 +1,10 @@
 package com.salesmanager.test.shop.filter;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -35,12 +36,13 @@ public class StorefrontStoreParamInterceptorTest {
 		}
 	}
 
-	@Test(expected = RestApiException.class)
+	@Test
 	public void rejectsRequestWithBlankStoreParam() {
 		MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/search");
 		request.setParameter("store", "  ");
 
-		interceptor.preHandle(request, new MockHttpServletResponse(), new Object());
+		assertThrows(RestApiException.class,
+				() -> interceptor.preHandle(request, new MockHttpServletResponse(), new Object()));
 	}
 
 	@Test

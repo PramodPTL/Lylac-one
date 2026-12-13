@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  One-off export of the Infinispan 9.4 CMS store (files/) to a neutral directory layout.
+
+  Standalone on purpose: it is NOT a module of Lylac-one-api/pom.xml and is not part of the
+  application build or runtime. It is the only place where Infinispan 9.4 is still used,
+  because the Infinispan 16 application cannot read the 9.4 on-disk format.
+
+  Build:  ..\..\mvnw.cmd -f tools\files-migration\pom.xml clean package   (from Lylac-one-api)
+  Run:    (JDK 17 to 23 only, see maven.compiler.release below) java -jar tools\files-migration\target\files-export.jar (no arguments prints the usage)
+  See PROGRESS.md (B3c, owner how-to).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<groupId>com.lylacone.tools</groupId>
+	<artifactId>files-export</artifactId>
+	<version>1.0.0</version>
+	<packaging>jar</packaging>
+	<name>Lylac One files/ export (Infinispan 9.4, one-off)</name>
+
+	<properties>
+		<!-- B4: stays on release 17 although the application is on Java 25. Infinispan 9.4 cannot start on JDK 24+
+		     (Subject.getSubject throws UnsupportedOperationException after the Security Manager removal), so this
+		     tool must be run with a JDK 17 to 23 (checked: JDK 17.0.21 OK, Temurin 25.0.4 fails at cache manager start).
+		     It can be built with JDK 17 or 25. -->
+		<maven.compiler.release>17</maven.compiler.release>
+		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<!-- Same version the application used before B3c -->
+		<infinispan.version>9.4.18.Final</infinispan.version>
+	</properties>
+
+	<dependencies>
+		<dependency>
+			<groupId>org.infinispan</groupId>
+			<artifactId>infinispan-core</artifactId>
+			<version>${infinispan.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.infinispan</groupId>
+			<artifactId>infinispan-tree</artifactId>
+			<version>${infinispan.version}</version>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<finalName>files-export</finalName>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<version>3.4.2</version>
+				<configuration>
+					<archive>
+						<manifest>
+							<mainClass>com.lylacone.tools.filesmigration.FilesExport</mainClass>
+							<addClasspath>true</addClasspath>
+							<classpathPrefix>lib/</classpathPrefix>
+						</manifest>
+					</archive>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<version>3.8.1</version>
+				<executions>
+					<execution>
+						<id>copy-lib</id>
+						<phase>package</phase>
+						<goals>
+							<goal>copy-dependencies</goal>
+						</goals>
+						<configuration>
+							<outputDirectory>${project.build.directory}/lib</outputDirectory>
+							<includeScope>runtime</includeScope>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+</project>

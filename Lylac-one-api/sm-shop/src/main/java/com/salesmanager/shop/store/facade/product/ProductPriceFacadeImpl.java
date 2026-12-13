@@ -4,7 +4,7 @@ import static com.salesmanager.core.business.utils.NumberUtils.isPositive;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.jsoup.helper.Validate;
+import com.salesmanager.core.business.utils.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

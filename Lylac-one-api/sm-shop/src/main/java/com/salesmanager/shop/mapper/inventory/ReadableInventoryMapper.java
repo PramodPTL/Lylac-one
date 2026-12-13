@@ -4,8 +4,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.drools.core.util.StringUtils;
-import org.jsoup.helper.Validate;
+import org.apache.commons.lang3.StringUtils;
+import com.salesmanager.core.business.utils.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -80,7 +80,7 @@ public class ReadableInventoryMapper implements Mapper<ProductAvailability, Read
 			List<ReadableProductPrice> prices = prices(source, store, language);
 			destination.setPrices(prices);
 
-			if(!StringUtils.isEmpty(source.getSku())) {
+			if(!StringUtils.isBlank(source.getSku())) {
 				destination.setSku(source.getSku());
 			} else {
 				destination.setSku(source.getProduct().getSku());

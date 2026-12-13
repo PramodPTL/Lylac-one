@@ -17,7 +17,8 @@ public class SchemaConstant {
 	public static final String[] LANGUAGE_ISO_CODE = {"en", "fr", "es"}; //which descriptions will ve used for reference data
 	
 	public final static int DESCRIPTION_ID_ALLOCATION_SIZE = 1;
-	public final static int DESCRIPTION_ID_START_VALUE = 2000;
+	// Hibernate 5 (legacy table generator) ignored this value and started at 1. Hibernate 6 uses it: 0 keeps ids starting at 1.
+	public final static int DESCRIPTION_ID_START_VALUE = 0;
 	
 	/**
 	 * All regions

@@ -1,2 +1,5 @@
 /target/
 /src/main/resources/database.properties
+/files/
+/*.lock.db
+/*.trace.db

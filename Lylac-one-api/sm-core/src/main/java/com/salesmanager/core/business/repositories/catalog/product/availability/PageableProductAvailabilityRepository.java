@@ -1,5 +1,9 @@
 package com.salesmanager.core.business.repositories.catalog.product.availability;
 
+import jakarta.persistence.QueryHint;
+
+import org.hibernate.jpa.HibernateHints;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -9,15 +13,17 @@ import com.salesmanager.core.model.catalog.product.availability.ProductAvailabil
 
 public interface PageableProductAvailabilityRepository extends PagingAndSortingRepository<ProductAvailability, Long> {
 
+	@QueryHints(@QueryHint(name = HibernateHints.HINT_LIMIT_IN_MEMORY, value = "true"))
 	@Query(value = "select distinct p from ProductAvailability p " + "left join fetch p.merchantStore pm "
 			+ "left join fetch p.prices pp " + "left join fetch pp.descriptions ppd " + "join fetch p.product ppr "
 			+ "left join fetch ppr.merchantStore pprm " + "where ppr.id=?1 " + "and pprm.id=?2 "
 			+ "and (?3 is null or pm.code like %?3%)", countQuery = "select  count(p) from ProductAvailability p "
 					+ "join p.merchantStore pm " + "join p.prices pp " + "join pp.descriptions ppd "
-					+ "join p.merchantStore pm " + "join p.product ppr " + "join ppr.merchantStore pprm "
+					+ "join p.product ppr " + "join ppr.merchantStore pprm "
 					+ "where ppr.id=?1 " + "and pprm.id=?2 " + "and (?3 is null or pm.code like %?3%)")
 	Page<ProductAvailability> listByStore(Long productId, Integer storeId, String child, Pageable pageable);
 
+	@QueryHints(@QueryHint(name = HibernateHints.HINT_LIMIT_IN_MEMORY, value = "true"))
 	@Query(value = "select distinct p from ProductAvailability p " + "left join fetch p.merchantStore pm "
 			+ "left join fetch p.prices pp " + "left join fetch pp.descriptions ppd " + "join fetch p.product ppr "
 			+ "left join fetch ppr.merchantStore pprm "
@@ -25,6 +31,7 @@ public interface PageableProductAvailabilityRepository extends PagingAndSortingR
 					+ "join p.merchantStore pm " + "where pm.id=?1 ")
 	Page<ProductAvailability> listByStore(Integer storeId, Pageable pageable);
 
+	@QueryHints(@QueryHint(name = HibernateHints.HINT_LIMIT_IN_MEMORY, value = "true"))
 	@Query(value = "select distinct p from ProductAvailability p " + "left join fetch p.merchantStore pm "
 			+ "left join fetch p.prices pp " 
 			+ "left join fetch pp.descriptions ppd " 
@@ -39,6 +46,7 @@ public interface PageableProductAvailabilityRepository extends PagingAndSortingR
 							+ "and pm.code=?2")
 	Page<ProductAvailability> getByProductId(Long productId, String store, Pageable pageable);
 
+	@QueryHints(@QueryHint(name = HibernateHints.HINT_LIMIT_IN_MEMORY, value = "true"))
 	@Query(value = "select distinct p from ProductAvailability p " + "left join fetch p.merchantStore pm "
 			+ "left join fetch p.prices pp " 
 			+ "left join fetch pp.descriptions ppd " 
@@ -50,6 +58,7 @@ public interface PageableProductAvailabilityRepository extends PagingAndSortingR
 					+ "and pm.code=?2")
 	Page<ProductAvailability> getBySku(String productCode, String store, Pageable pageable);
 
+	@QueryHints(@QueryHint(name = HibernateHints.HINT_LIMIT_IN_MEMORY, value = "true"))
 	@Query(value = "select distinct p from ProductAvailability p " 
 			+ "left join fetch p.merchantStore pm "
 			+ "left join fetch p.prices pp " 
