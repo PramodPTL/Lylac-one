@@ -14,7 +14,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A4 Angular 14.3 | `7e9ac7e` | 14.21.3 | pass | 36 run, 30 fail | 1998 (ESLint 8 + angular-eslint 14; 11 fewer from removed unused imports, the rest from rule changes) | not re-run (no SCSS changes) |
 | A5 Angular 15.2 | `4174455` | 14.21.3 | pass | 36 run, 30 fail | 1997 (angular-eslint 15; one fewer from the `test.ts` change) | 27 (same as before; SCSS import lines changed) |
 | A6 Angular 16.2 | `2dc055f` | 18.20.8 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 16 with the ng-cli-compat rules inlined; replaced code) | 27 (same files; new SCSS adds none) |
-| A7 Angular 17.3 | pending | 20.20.2 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 17 and typescript-eslint 7; every rule has the same count as A6) | not re-run (no SCSS changes) |
+| A7 Angular 17.3 | `f46f551` | 20.20.2 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 17 and typescript-eslint 7; every rule has the same count as A6) | not re-run (no SCSS changes) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -187,7 +187,7 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 | Content images (file manager) | ng6-file-man 3.0 + xhook | native page in `content/images` | Same requests: list `GET /v1/private/content/list?parentPath=`; upload one file at a time to `/v1/private/content/images/add` with `parentPath`, `qquuid`, `qqfilename`, `qqtotalfilesize` in the query string and multipart field `qqfile`; download, rename and delete with `path=<id>`. The token now comes from the AuthInterceptor, so failed requests also go through the global error interceptor. The folder tree, path bar and search box are gone: the backend has only the root folder, and folder creation and search were never supported. Rename and delete confirmations are inline in the side panel instead of modals. The upload list shows name, size and status instead of fine-uploader thumbnails and progress bars. |
 | Product images (`ngx-image-uploading`) | ngx-awesome-uploader 10 | `ngx-file-drop-zone` inside the same component | Same rules and order: at most 10 files per page visit, extensions jpg/jpeg/png/gif/webp, under 4 MB each, the same `COMMON.<code>` error codes. Same upload (POST to `addImageUrl`, field `file`) and the same `fileAdded`/`success`/`error` outputs. The drop box is the plain dashed box; the upload list was hidden before and is still not shown. |
 
-### A7 Angular 17 (pending)
+### A7 Angular 17 (`f46f551`)
 - **Node 18.20.8 → 20.20.2** (npm 10.8.2), with nvm-windows. `nvm install 20` reported that 20.20.2, the newest 20.x, was already installed; then `nvm use 20.20.2`. Angular 17 supports ^18.13 or ^20.9. nvm switches Node for the whole machine.
 - **How the update ran.** `ng update @angular/core@17 @angular/cli@17 @angular/cdk@17 @angular-eslint/schematics@17` (it installed a temporary CLI 17.3.17) stopped with "Incompatible peer dependencies found". Its resolver wanted 18.2.14 for several `@angular/*` packages (cdk 17 accepts `^17 || ^18`), and the Nebular 12 peers still needed 16. `--force` was not used. Instead:
   1. I set the target versions in `package.json` by hand (listed below).
