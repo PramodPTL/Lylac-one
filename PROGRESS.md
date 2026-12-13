@@ -18,6 +18,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A8 Angular 18.2 + quill 2 | a3cc5a1 | 22.24.0 | pass | 42 run, 30 fail (same 30 names; 6 new quill specs pass) | 1974 (angular-eslint 18 no longer flags the `success` output) | not re-run (no SCSS changes) |
 | A9 Angular 19.2 | 3df71f6 | 22.24.0 | pass | 42 run, 30 fail (same 30 names; quill specs pass) | 1975 (angular-eslint 19 now flags the existing `search` output; migrated code adds none) | not re-run (no SCSS changes) |
 | A10 Angular 20.3 | d26d131 | 24.24.0 | pass | 42 run, 30 fail (same 30 names; quill specs pass) | 1975 (angular-eslint 20; every finding identical to A9) | not re-run (no SCSS changes) |
+| A11 Angular 21.2 | pending | 24.24.0 | pass | 42 run, 29 fail (the A10 names minus `SharedServiceService`, which now passes; quill specs pass) | 1975 (angular-eslint 21 with `template/prefer-control-flow` off; every finding identical to A10) | not re-run (no SCSS changes) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -357,11 +358,56 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
   - `@angular/animations` 20.3.36 is marked deprecated on npm (Angular moves to `animate.enter`/`animate.leave`). Nebular 16 still needs it as a peer, so it stays.
   - `npm install` reports 45 audit findings (1 low, 39 moderate, 4 high, 1 critical; A9: 79), all in existing packages, not handled in this step.
 
+### A11 Angular 21 (pending)
+- **Node stays 24.24.0** (npm 11.21.3). `nvm install 24` found no newer 24.x. Angular 21 supports ^20.19, ^22.12 or ^24.0 (angular.dev); Node 26 needs Angular 22.
+- **How the update ran:** the A7–A10 route.
+  1. I set the target versions in `package.json` by hand (listed below).
+  2. A plain `npm install` failed with ERESOLVE against the A10 lockfile (`@ali-hm/angular-tree-component` 20.3.4 → 21.0.4). I deleted `package-lock.json` and `node_modules` and regenerated both with a plain `npm install` (1378 packages; lockfileVersion 3).
+  3. The next plain install removed 5 packages and rewrote the lockfile; the one after that was "up to date" and byte-identical. After the cdk pin (below) one install changed 1 package and the next was again "up to date" and byte-identical (1374 packages audited). Every `resolved` URL is on `https://registry.npmjs.org/`. No `--force` or `--legacy-peer-deps`. The npm 11 install-script allow-list was not changed.
+  4. Migrations with the local CLI 21.2.33 (`--migrate-only --from=<old> --to=<new> --allow-dirty`, `NG_DISABLE_VERSION_CHECK=1`) for `@angular/core` (20.3.36 → 21.2.27), `@angular/cli` (20.3.43 → 21.2.33), `@angular/cdk` (20.2.14 → 21.2.14) and `@angular-eslint/schematics` (20.7.0 → 21.4.0).
+- **cdk pinned to `~21.0.6`:** with cdk 21.2.14 the prod build failed: Nebular 17.0.0 (the newest Nebular, peer cdk `^21.0.0`) imports `_VIEW_REPEATER_STRATEGY` from `@angular/cdk/collections`, and cdk removed that export in 21.1.0. cdk 21.0.6 is the last release that still has it, so `package.json` now says `"@angular/cdk": "~21.0.6"`. cdk 21.0.x accepts `@angular/core` 21.2. Move cdk forward when Nebular ships a fix.
+- Its migrations:
+  - core: `BootstrapContext` and "move `ApplicationConfig` imports": no changes. "Migrates deprecated bootstrap options to providers" **failed** with `Path "main.ts" does not exist` (the migration resolves files relative to the tsconfig `rootDir: ./src` wrongly). It has nothing to do here: `main.ts` calls `bootstrapModule(AppModule)` without options. Because it failed, core stopped before two more migrations:
+    - `router-last-successful-navigation`: the code never uses `lastSuccessfulNavigation`, so it would change nothing.
+    - `control-flow-migration`: in Angular 21 this one is no longer optional. **Not run, per owner decision** (`*ngIf`/`*ngFor` still work in 21; they are deprecated). If the owner keeps that decision, this migration must be skipped at every later update too.
+  - core optional `router-current-navigation`: not run (only a commented-out use).
+  - CLI: "remove default karma config" and "moduleResolution bundler": no changes. "Update the 'lib' property in tsconfig files to use 'es2022' or later": removed `"lib": ["es2017", "dom"]` from `tsconfig.json`, so TypeScript uses the default libs for `target: ES2022` (which include `dom`). Accepted. `use-application-builder` offered again and **skipped** (owner decision).
+  - cdk: no changes. angular-eslint 21: no migrations ran.
+- **angular2-smart-table 3.8.0 → 4.2.0:** I read the changelog (4.0.0 to 4.2.0) and compared the 3.8.0 and 4.2.0 type declarations and component selectors:
+  - Breaking in 4.0.0: Angular 16 and 17 dropped; two internal component selectors renamed (`angular2-st-tbody-create-cancel` → `angular2-st-tbody-save-cancel`, `angular2-st-actions` → `angular2-st-thead-create-cancel`), which only matters to stylesheets that target them. Our SCSS does not use either name. The classes and selectors our SCSS does use (`angular2-smart-table`, `.angular2-smart-actions`, `.angular2-smart-action`, `.angular2-smart-pagination-nav`, `.angular2-smart-title(s)`, `angular2-st-tbody-custom`, `angular2-st-tbody-edit-delete`) all still exist in 4.2.0.
+  - The settings API (`Settings`, columns, filters, editors, actions, pager) and `LocalDataSource` are unchanged; 4.x only adds things (a `multiselect` filter type, `selectText`/`strict` on list filters). The app imports only `Angular2SmartTableModule` and `LocalDataSource`.
+  - Bug fixes we get: checkbox filter stopped working after being cleared (4.1.1); multiselect dropdown fixes (not used by us).
+  - **No screen's settings needed porting; no list screen code changed.** Owner click-through (all 26 smart-table screens; check paging, sorting, filters, the action buttons and custom-rendered cells): brands list; catalogues list; categories list; options list; option sets; option values; variations; product groups list; product attributes; manage inventory; prices list; products list; product properties; product types; content boxes; content pages; customers list; orders list (status list filter); shipping packages; shipping rules; retailer list; retailer stores; stores list; tax classes; tax rates; users list.
+- **Test fix (`src/test.ts`):** since Angular 21, `HttpClient` is provided in the root injector by default. Specs that used to fail with "No provider for HttpClient" now construct their components, and some of those send real requests to `environment.apiUrl` (`/v1/private/user/profile`, `/v1/private/users/null`). With no backend running, these failed requests surfaced as "An error was thrown in afterAll" and, in about one run in three, Chrome stopped responding and Karma disconnected ("no message in 30000 ms"). A10 ran 8 times in a separate checkout with no disconnects. Fix: `test.ts` now adds a small `OfflineHttpTestingModule` (`provideHttpClient()` + `provideHttpClientTesting()`) to `initTestEnvironment`, so every spec uses the HTTP testing backend and nothing leaves the browser. Afterwards: 10 runs out of 10 complete, with no `afterAll` errors and no HTTP failures. No spec file was changed.
+- Versions:
+  - `@angular/*` 20.3.36 → 21.2.27; CLI and build-angular 20.3.43 → 21.2.33; `@angular/cdk` 20.2.14 → 21.0.6 (pinned `~21.0.6`, see above)
+  - TypeScript stays 5.9.3 (Angular 21: >=5.9 <6.0)
+  - zone.js stays 0.15.1 (core 21 accepts `~0.15.0 || ~0.16.0`; ngx-quill 29 needs `~0.15.0`)
+  - all `@nebular/*` 16.0.0 → 17.0.0 (pinned exactly; peers `^21.0.0`)
+  - ngx-quill 28.0.2 → 29.2.0 (quill stays 2.0.3)
+  - `@ali-hm/angular-tree-component` 20.3.4 → 21.0.4; `ngx-angular-query-builder` 20.0.0 → 21.0.0
+  - **angular2-smart-table 3.8.0 → 4.2.0** (peer `18 - 22`)
+  - ngx-toastr stays 19.1.0: its peers (`>=16`) accept Angular 21, so 20.x is not required, and RxJS stays 7.5.7.
+  - `@ngx-translate/core` 15.0.0 and `http-loader` 8.0.0 stay (peers `>=16`).
+  - angular-eslint 20.7.0 → 21.4.0. Its peers accept ESLint 8, 9 or 10 and typescript-eslint 7 or 8, so ESLint 8.57.1 (eslintrc) and typescript-eslint 7.18.0 stay. No flat config needed.
+- **Lint config:** angular-eslint 21 adds `@angular-eslint/template/prefer-control-flow` to `template/recommended` (480 findings: every `*ngIf`/`*ngFor`). Control flow is out of scope by owner decision, so `.eslintrc.json` turns it off in the `*.html` override; the rule set is otherwise the same as A10.
+- **quill:** the A8 workarounds are unchanged; `quill-config.spec.ts` (6 tests) passes with ngx-quill 29.
+- Results:
+  - Build (prod): pass. Initial bundle 3.63 MB (A10: 3.61 MB; `main` 1.96 → 1.97 MB, styles 1.60 → 1.61 MB). Same warnings as A10: 12 "unused file", 3 CommonJS (eva-icons, moment, quill-delta), Sass `@import` deprecations (123 lines; Sass handling unchanged, owner decision pending).
+  - Tests: 42 run, 29 fail. The failing names are the A10 names minus `SharedServiceService should be created`, which passes now because `HttpClient` is root-provided. No new failure. The log shows more `NG0304` lines (26, A10: 16), because more scaffold components now get as far as rendering.
+  - ESLint: 1975 (A10: 1975). Every rule has the same count and every finding is the same; the only difference is that the existing `comma-dangle` finding in `src/test.ts` moved from line 23 to 34. The new test code adds no findings. Stylelint was not re-run (no SCSS changes).
+- Odd things:
+  - `npm install` reports 47 audit findings (1 low, 41 moderate, 4 high, 1 critical; A10: 45), all in existing packages.
+  - The Karma builder builds the test bundle twice in a single run (also at A10). It is harmless now; it is noted in case a disconnect shows up again.
+
 ## Next step (not started; waits for the owner)
-- **A11 / A-final, Angular 21:** Node: the owner's policy ends Track A on Node 26. `@angular/core` 21.2.27's `engines` says `^20.19.0 || ^22.12.0 || >=24.0.0`, so Node 26 would install, but check angular.dev's version-compatibility table first: if Angular 21 does not list Node 26, use the newest Node it lists (24.x, which is already installed) and record it. TypeScript >=5.9 <6.1, zone.js `~0.15.0 || ~0.16.0`, cdk 21, Nebular 17.0.0 (peers `^21.0.0`), ngx-quill 29.x (quill ^2, Angular ^21), ngx-toastr 20.x (Angular ^21, rxjs ^7.8.2: RxJS 7.5.7 must move to 7.8), `@ali-hm/angular-tree-component` 21, `ngx-angular-query-builder` 21, angular-eslint 21 (peers accept ESLint 8, 9 or 10 and typescript-eslint 7 or 8). Check `@ngx-translate` 15 peers.
-  - **angular2-smart-table 3.8.0 does not cover Angular 21** (peer `16 - 20`). 4.x (4.2.0, peer `18 - 22`) is needed. It is the same library (an upgrade, not a new dependency), but 4.x may change its API. Check its changelog and re-test every list screen.
-  - Use the A7–A10 route (versions by hand, regenerate the lockfile, `--migrate-only`). Skip `use-application-builder`, standalone and control flow again.
-  - Re-run `quill-config.spec.ts` after the update. Sass `@import` warnings: follow the owner's decision when it comes.
+- **A12, Angular 22 on Node 26** (owner approved 2026-12-13). angular.dev lists Angular 22.x with Node ^22.22.3 || ^24.15.0 || ^26.0.0, TypeScript >=6.0 <6.1 and RxJS ^6.5.3 || ^7.4. Install the newest Node 26.x with nvm. Facts checked on npm at A11:
+  - `@angular/core` 22.3.3 (engines `^22.22.3 || ^24.15.0 || >=26.0.0`, zone.js `~0.15.0 || ~0.16.0`), compiler-cli needs TypeScript >=6.0 <6.1, cdk 22.3.3.
+  - **Blocker: Nebular has no Angular 22 release.** The newest is 17.0.0 (peers `^21.0.0`). A plain `npm install` will fail with ERESOLVE unless Nebular publishes 18.x. Check before starting; without it A12 cannot be done under the no-`--force` rule, and the owner must decide (wait, or accept a peer override).
+  - Also check whether Nebular's next release still needs the cdk 21.0 pin (`_VIEW_REPEATER_STRATEGY`).
+  - ngx-quill 31.x (Angular ^22, quill ^2); `@ali-hm/angular-tree-component` 22.3.1; `ngx-angular-query-builder` 22.0.0; angular-eslint 22.8.0; angular2-smart-table 4.2.0 covers 22 (`18 - 22`); ngx-toastr 19.1.0 (`>=16`); `@ngx-translate` 15 (`>=16`).
+  - Skip `control-flow-migration` (no longer optional since 21) and `use-application-builder` again, unless the owner changes those decisions.
+- Otherwise: A-final verification and cleanup.
 
 ## Known breakages and behaviour notes
 1. **Rich text (summernote → quill)**, in the product, category, brand, price, content page, content box, store landing page and payment/shipping config forms:
@@ -380,12 +426,13 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
    - `inventory-form.component.html`: `checkSku`, `transformTotal` (×2), `onImageChanged`
    - `filterlistbox.component.html`: `onDelete`
    - If the owner wants this behaviour, it needs implementing.
-3. **30 scaffold specs fail** on missing test providers. This predates the upgrade.
+3. **30 scaffold specs fail** on missing test providers. This predates the upgrade. Since A11 it is 29: `SharedServiceService` passes because Angular 21 provides `HttpClient` in root.
 4. **ng-bootstrap removed.** `NgbModule` was imported, but no `ngb*` component was used anywhere.
 5. **Orphan spec** `pages/shared/components/transferboxes/filterlistbox/filterlistbox.component.spec.ts` had no component next to it. Its import now points at `pages/shipping/transferlistbox/filterlistbox/`.
 6. **Router `relativeLinkResolution: 'legacy'` is gone** (removed by Angular 15, A5). Relative `routerLink`s inside components under empty-path routes now resolve the corrected way. All template `routerLink`s and `router.navigate` calls use absolute paths. The one relative case found is the customers right side-menu (`link: 'customer/set-credentials'` / `'customer/add'` in `pages/customers/customer/add.component.ts` and `set-credentials.component.ts`, rendered through `right-sidemenu.component.html`). Owner: check those two links in the click-through.
-7. **A6 library replacements** change some screens. The full list is in the A6 per-screen table. Owner: click through these screens: every list (paging, filters, actions), category hierarchy drag and drop, shipping rules and promotions query builder (open and save an existing rule), the dropdowns and autocompletes listed, product to catalogue and product groups pick lists, product to category and product group multiselects, content files, content images (list, upload, rename, download, delete) and product images upload.
-8. **Product to category screen** (pre-existing, not changed): each add or remove reloads the lists by appending to them, so options and selected items can show duplicates until the page is reopened. This was the same with ng-multiselect-dropdown.
+7. **A11 angular2-smart-table 3.8 → 4.2:** no settings changed, but the table library itself changed major version. Owner: click through the 26 list screens listed in the A11 section (paging, sorting, filters, actions, custom cells).
+8. **A6 library replacements** change some screens. The full list is in the A6 per-screen table. Owner: click through these screens: every list (paging, filters, actions), category hierarchy drag and drop, shipping rules and promotions query builder (open and save an existing rule), the dropdowns and autocompletes listed, product to catalogue and product groups pick lists, product to category and product group multiselects, content files, content images (list, upload, rename, download, delete) and product images upload.
+9. **Product to category screen** (pre-existing, not changed): each add or remove reloads the lists by appending to them, so options and selected items can show duplicates until the page is reopened. This was the same with ng-multiselect-dropdown.
 
 ## Issues and skipped items
 - Up to A8, the production CSS optimiser printed `1 rules skipped due to selector errors: .custom-file-input:lang(en)~.custom-file-label` (bootstrap 4 CSS). It was harmless. Gone since A9 (build-angular 19).
@@ -398,6 +445,10 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - A9: build-angular 19 compiles SCSS with its own sass 1.85.0, which prints a deprecation warning for every Sass `@import` (about 120 lines from 34 component `.scss` files importing `@theme/styles/themes` and, through it, `@nebular/theme/styles/theming` and `themes`). Only warnings, until Dart Sass 3 removes `@import`. Moving to `@use` depends on Nebular's theming files, so it was not attempted. Option for the owner: silence the `import` deprecation in `angular.json`, or plan an `@use` migration before Dart Sass 3.
 - A9: angular-eslint 19 dropped `@angular-eslint/no-host-metadata-property`. The rule was removed from `.eslintrc.json` (it had no findings). angular-eslint 19 also flags `@Output() search` in `search-input.component.ts` as a DOM event name (+1 finding, unchanged code); renaming the output would change its bindings, so it is left for the lint cleanup.
 - A9: typescript-eslint 7.18 is officially for TypeScript <5.6, and A9 uses 5.8.3. Lint runs and the counts are unchanged; move to typescript-eslint 8 when the ESLint setup is next touched (angular-eslint 19, 20 and 21 accept both 7 and 8). A10 uses TypeScript 5.9.3; still no lint difference.
+- A11: `@angular/cdk` is pinned to `~21.0.6` because Nebular 17.0.0 imports `_VIEW_REPEATER_STRATEGY`, which cdk 21.1 removed. Unpin when Nebular fixes it.
+- A11: Angular 21's `bootstrap-options-migration` fails on this project (`Path "main.ts" does not exist`, the tsconfig `rootDir: ./src` confuses it). It has nothing to migrate here. Because of the failure, `control-flow-migration` (required since 21, skipped by owner decision) and `router-last-successful-navigation` (no uses) did not run.
+- A11: angular-eslint 21 adds `template/prefer-control-flow` to its recommended set; it is turned off in `.eslintrc.json` while control flow stays out of scope.
+- A11: Angular 21 provides `HttpClient` in root, so scaffold specs reached real HTTP calls and Karma sometimes disconnected. `src/test.ts` now installs the HTTP testing backend for every spec (see A11).
 - A10: npm 11 (Node 24) skips install scripts that are not allow-listed (fontawesome, esbuild, @parcel/watcher, lmdb, msgpackr-extract). Nothing breaks without them; approving them is left to the owner.
 - ESLint: there are still 1876 errors after the formatting pass. "Lint green" is not reachable without a code cleanup, which is outside this plan. The counts are tracked so they don't get worse.
 
@@ -406,7 +457,8 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - Decided (owner, 2026-12-13): new dependencies approved for A6 to replace the View Engine libraries: angular2-smart-table, @ali-hm/angular-tree-component and ngx-angular-query-builder (Angular 16 lines). primeng, ng-multiselect-dropdown and ngx-lightbox go to Nebular components already installed; ng6-file-man, ngx-awesome-uploader and ngx-dropzone go to a native file input with drag and drop. Any other library without an Ivy release is isolated and reported, not replaced (none was found).
 - Decided (owner, after A2): keep `strictTemplates: false` for now.
 - Decided (owner, after A2): keep quill as it is for now (Known breakage 1 stays recorded). ngx-quill must reach quill 2 by Angular 21.
-- Decided (main session, 2026-12-13; owner confirmed 2026-12-13: keep the workarounds): quill 1.3.7 → quill 2.x happens in A8, with ngx-quill's Angular 18 line (26.x). Every ngx-quill release for Angular 18 needs quill ^2, and keeping quill 1 would need `--force`. quill was already a dependency, so this is an upgrade, not a new library. The quill 2 output workarounds (`quillHtmlValueGetter` and the `QUILL_ROOT_CONFIG` iframe video format in `quill-config.ts`) stay, and must keep working in later steps (checked at A9 and A10: `quill-config.spec.ts` passes).
-- Decided (owner, 2026-12-13, via the main session): for A7 and later, keep the browser builder. Skip `use-application-builder` when it is offered (offered and skipped at A8, A9 and A10).
+- Decided (main session, 2026-12-13; owner confirmed 2026-12-13: keep the workarounds): quill 1.3.7 → quill 2.x happens in A8, with ngx-quill's Angular 18 line (26.x). Every ngx-quill release for Angular 18 needs quill ^2, and keeping quill 1 would need `--force`. quill was already a dependency, so this is an upgrade, not a new library. The quill 2 output workarounds (`quillHtmlValueGetter` and the `QUILL_ROOT_CONFIG` iframe video format in `quill-config.ts`) stay, and must keep working in later steps (checked at A9, A10 and A11: `quill-config.spec.ts` passes).
+- Decided (owner, 2026-12-13, via the main session): for A7 and later, keep the browser builder. Skip `use-application-builder` when it is offered (offered and skipped at A8, A9, A10 and A11).
+- Decided: owner approved 2026-12-13: A12 Angular 22 on Node 26 (TypeScript 6.0), after A11.
 - Decided (owner, after A2): leave the 30 scaffold specs alone. They get a separate fix-up step after Angular 21.
 - Still open: once Track A lands, apply the doc edits that `AGENTS.md` and `system-overview.md` need (to be listed at A-final).
