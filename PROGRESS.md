@@ -17,6 +17,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A7 Angular 17.3 | `f46f551` | 20.20.2 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 17 and typescript-eslint 7; every rule has the same count as A6) | not re-run (no SCSS changes) |
 | A8 Angular 18.2 + quill 2 | a3cc5a1 | 22.24.0 | pass | 42 run, 30 fail (same 30 names; 6 new quill specs pass) | 1974 (angular-eslint 18 no longer flags the `success` output) | not re-run (no SCSS changes) |
 | A9 Angular 19.2 | 3df71f6 | 22.24.0 | pass | 42 run, 30 fail (same 30 names; quill specs pass) | 1975 (angular-eslint 19 now flags the existing `search` output; migrated code adds none) | not re-run (no SCSS changes) |
+| A10 Angular 20.3 | pending | 24.24.0 | pass | 42 run, 30 fail (same 30 names; quill specs pass) | 1975 (angular-eslint 20; every finding identical to A9) | not re-run (no SCSS changes) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -319,11 +320,48 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
   - `npm install` reports 79 audit findings (3 low, 55 moderate, 18 high, 3 critical; A8: 97), all in existing packages, not handled in this step.
   - typescript-eslint 7.18 officially supports TypeScript <5.6. With 5.8.3 it parses the code without errors and the per-rule counts are unchanged; no version warning is printed through the Angular lint builder. Move to typescript-eslint 8 when the ESLint setup is next touched.
 
+### A10 Angular 20 (pending)
+- **Node 22.24.0 → 24.24.0** (npm 10.9.9 → 11.21.3). `nvm install 24` installed 24.24.0, the newest 24.x; then `nvm use 24.24.0`. Angular 20 supports ^20.19.0, ^22.12.0 or >=24.0.0. nvm switches Node for the whole machine. Install, build, tests and lint all work on Node 24; nothing needed Node 22.
+- **How the update ran:** the A7–A9 route.
+  1. I set the target versions in `package.json` by hand (listed below).
+  2. A plain `npm install` failed with ERESOLVE against the A9 lockfile (`@ali-hm/angular-tree-component` 19.2.5 → 20.3.4). I deleted `package-lock.json` and `node_modules` and regenerated both with a plain `npm install` (1385 packages added; still lockfileVersion 3).
+  3. The next plain `npm install` removed 5 packages and rewrote the lockfile; the one after that reported "up to date, audited 1381 packages" and left it byte-identical. Every `resolved` URL is on `https://registry.npmjs.org/`. No `--force` or `--legacy-peer-deps`.
+  4. Migrations with the local CLI 20.3.43 (`node node_modules/@angular/cli/bin/ng.js update <pkg> --migrate-only --from=<old> --to=<new> --allow-dirty`, `NG_DISABLE_VERSION_CHECK=1`) for `@angular/core` (19.2.25 → 20.3.36), `@angular/cli` (19.2.27 → 20.3.43), `@angular/cdk` (19.2.19 → 20.2.14) and `@angular-eslint/schematics` (19.8.1 → 20.7.0).
+- Its migrations:
+  - core: `DOCUMENT` import move, `InjectFlags`, `TestBed.get` → `TestBed.inject`, `BootstrapContext`: all made no changes.
+  - core offered two optional migrations. **Not run:** `control-flow-migration` (owner decision) and `router-current-navigation` (`Router.getCurrentNavigation` → signal; the only use is a commented-out `console.log` in `order-details.component.ts`).
+  - CLI, "Update workspace generation defaults to maintain previous style guide behavior": `angular.json` `schematics` gets `type: component|directive|service` and `typeSeparator: "."` for guard, interceptor, module, pipe and resolver. This only affects `ng generate` (it keeps the old `*.component.ts` / `*.service.ts` file names); the build is unaffected.
+  - CLI, "Update 'moduleResolution' to 'bundler'": `tsconfig.json` `moduleResolution` `node` → `bundler`. Build, tests and lint pass with it.
+  - CLI: `provideServerRendering` (two migrations) and "remove default karma config": no changes (`karma.conf.js` is not the default, so it stays). It offered `use-application-builder` again. **Skipped** (owner decision). The browser builder stays.
+  - cdk: no changes. angular-eslint 20 (`Updates @angular-eslint to v20`): no changes.
+  - Not run (owner decision): standalone and control flow.
+- **Code fixes forced:** none. No `.ts`, `.html` or `.scss` file changed. Only `package.json`, `package-lock.json`, `angular.json` and `tsconfig.json` changed.
+- Versions:
+  - `@angular/*` 19.2.25 → 20.3.36; CLI and build-angular 19.2.27 → 20.3.43; `@angular/cdk` 19.2.19 → 20.2.14
+  - TypeScript 5.8.3 → 5.9.3 (compiler-cli 20.3 supports >=5.8 <6.0)
+  - zone.js stays 0.15.1 (`@angular/core` 20 peer `~0.15.0`)
+  - all `@nebular/*` 15.0.0 → 16.0.0 (still pinned exactly; peers Angular and cdk `^20.0.0`)
+  - ngx-quill 27.1.2 → 28.0.2 (its Angular 20 line; peers quill ^2, Angular ^20). quill stays 2.0.3.
+  - ngx-toastr stays 19.1.0 (peers `>=16`; 20.x needs Angular 21)
+  - `@ali-hm/angular-tree-component` 19.2.5 → 20.3.4; `ngx-angular-query-builder` 19.0.0 → 20.0.0
+  - angular2-smart-table stays 3.8.0 (peer `16 - 20`; this is the last Angular version it covers). `@ngx-translate/core` 15.0.0 and `http-loader` 8.0.0 stay (peers `>=16`). RxJS 7.5.7 is unchanged.
+  - angular-eslint 19.8.1 → 20.7.0. Its peers still accept ESLint ^8.57 and typescript-eslint ^7.11 || ^8, so ESLint stays 8.57.1 (eslintrc config) and `@typescript-eslint/*` stays 7.18.0. No flat-config or typescript-eslint 8 move was needed.
+- **quill:** the A8 workarounds in `quill-config.ts` are unchanged; `quill-config.spec.ts` (6 tests) passes with ngx-quill 28. The quill chunk is still lazy-loaded.
+- Results:
+  - Build (prod): pass. Initial bundle 3.61 MB (A9: 3.52 MB; `main` 1.87 → 1.96 MB from Angular 20 and Nebular 16, the other initial files are the same size). Warnings are the same kinds as A9: 12 "unused file", 3 CommonJS (eva-icons, moment, quill-delta) and the Sass `@import` deprecation warnings (128 lines; build-angular 20 bundles sass 1.90.0). Sass handling was not changed (owner decision pending).
+  - Tests: 42 run, 30 fail. The 30 failing names are the same as A9 (compared by name with the A9 run). The 6 quill specs pass. Still 16 `NG0304` lines.
+  - ESLint: 1975 (A9: 1975). Every rule has the same count, and the individual findings (file, line, rule) are identical to A9. Stylelint was not re-run (no SCSS changes).
+- Odd things:
+  - npm 11 does not run install scripts that are not allow-listed, and lists 5: `@fortawesome/fontawesome-free` (attribution message), `esbuild` (binary check), `@parcel/watcher`, `lmdb` and `msgpackr-extract` (native builds with prebuilt fallbacks). None was approved, and nothing needed them: build, tests and lint pass. Approving them (`npm install-scripts approve`) would change project config, so it is left to the owner.
+  - npm 11 prints EBADENGINE for `eslint-plugin-jsdoc` 39.9.1 and `@es-joy/jsdoccomment` 0.36.1 (they list Node up to 19); lint still works.
+  - `@angular/animations` 20.3.36 is marked deprecated on npm (Angular moves to `animate.enter`/`animate.leave`). Nebular 16 still needs it as a peer, so it stays.
+  - `npm install` reports 45 audit findings (1 low, 39 moderate, 4 high, 1 critical; A9: 79), all in existing packages, not handled in this step.
+
 ## Next step (not started; waits for the owner)
-- **A10, Angular 20:** Node: Angular 20 supports ^20.19.0, ^22.12.0 or >=24.0.0. Per the owner's Node policy (newest Node each step allows), move to the newest Node 24.x with `nvm install 24` / `nvm use`. TypeScript >=5.8 <6.0, cdk 20, Nebular 16.0.0 (peers Angular and cdk `^20.0.0`), ngx-quill's Angular 20 line (quill ^2), `@ali-hm/angular-tree-component` 20, `ngx-angular-query-builder` 20, angular-eslint 20 (peers still accept ESLint ^8.57 and typescript-eslint ^7.11 || ^8), and zone.js as Angular 20 requires. angular2-smart-table 3.8.0 still covers 20 (`16 - 20`); it is the last step it covers. ngx-toastr stays 19.1.0 (peers `>=16`; 20.x needs Angular 21). Check `@ngx-translate` 15 peers.
-  - Use the A7–A9 route (versions by hand, regenerate the lockfile, `--migrate-only`). Skip `use-application-builder`, standalone and control flow again.
-  - Watch the Sass `@import` deprecation warnings: they stay warnings until Dart Sass 3.
-  - Re-run `quill-config.spec.ts` after the update.
+- **A11 / A-final, Angular 21:** Node: the owner's policy ends Track A on Node 26. `@angular/core` 21.2.27's `engines` says `^20.19.0 || ^22.12.0 || >=24.0.0`, so Node 26 would install, but check angular.dev's version-compatibility table first: if Angular 21 does not list Node 26, use the newest Node it lists (24.x, which is already installed) and record it. TypeScript >=5.9 <6.1, zone.js `~0.15.0 || ~0.16.0`, cdk 21, Nebular 17.0.0 (peers `^21.0.0`), ngx-quill 29.x (quill ^2, Angular ^21), ngx-toastr 20.x (Angular ^21, rxjs ^7.8.2: RxJS 7.5.7 must move to 7.8), `@ali-hm/angular-tree-component` 21, `ngx-angular-query-builder` 21, angular-eslint 21 (peers accept ESLint 8, 9 or 10 and typescript-eslint 7 or 8). Check `@ngx-translate` 15 peers.
+  - **angular2-smart-table 3.8.0 does not cover Angular 21** (peer `16 - 20`). 4.x (4.2.0, peer `18 - 22`) is needed. It is the same library (an upgrade, not a new dependency), but 4.x may change its API. Check its changelog and re-test every list screen.
+  - Use the A7–A10 route (versions by hand, regenerate the lockfile, `--migrate-only`). Skip `use-application-builder`, standalone and control flow again.
+  - Re-run `quill-config.spec.ts` after the update. Sass `@import` warnings: follow the owner's decision when it comes.
 
 ## Known breakages and behaviour notes
 1. **Rich text (summernote → quill)**, in the product, category, brand, price, content page, content box, store landing page and payment/shipping config forms:
@@ -359,7 +397,8 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - A8: the second plain `npm install` after regenerating the lockfile still changed the tree (+4/−16/~2). The third was stable. After regenerating, always run `npm install` until it reports "up to date".
 - A9: build-angular 19 compiles SCSS with its own sass 1.85.0, which prints a deprecation warning for every Sass `@import` (about 120 lines from 34 component `.scss` files importing `@theme/styles/themes` and, through it, `@nebular/theme/styles/theming` and `themes`). Only warnings, until Dart Sass 3 removes `@import`. Moving to `@use` depends on Nebular's theming files, so it was not attempted. Option for the owner: silence the `import` deprecation in `angular.json`, or plan an `@use` migration before Dart Sass 3.
 - A9: angular-eslint 19 dropped `@angular-eslint/no-host-metadata-property`. The rule was removed from `.eslintrc.json` (it had no findings). angular-eslint 19 also flags `@Output() search` in `search-input.component.ts` as a DOM event name (+1 finding, unchanged code); renaming the output would change its bindings, so it is left for the lint cleanup.
-- A9: typescript-eslint 7.18 is officially for TypeScript <5.6, and A9 uses 5.8.3. Lint runs and the counts are unchanged; move to typescript-eslint 8 when the ESLint setup is next touched (angular-eslint 19 and 20 accept both 7 and 8).
+- A9: typescript-eslint 7.18 is officially for TypeScript <5.6, and A9 uses 5.8.3. Lint runs and the counts are unchanged; move to typescript-eslint 8 when the ESLint setup is next touched (angular-eslint 19, 20 and 21 accept both 7 and 8). A10 uses TypeScript 5.9.3; still no lint difference.
+- A10: npm 11 (Node 24) skips install scripts that are not allow-listed (fontawesome, esbuild, @parcel/watcher, lmdb, msgpackr-extract). Nothing breaks without them; approving them is left to the owner.
 - ESLint: there are still 1876 errors after the formatting pass. "Lint green" is not reachable without a code cleanup, which is outside this plan. The counts are tracked so they don't get worse.
 
 ## Owner decisions
@@ -367,7 +406,7 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - Decided (owner, 2026-12-13): new dependencies approved for A6 to replace the View Engine libraries: angular2-smart-table, @ali-hm/angular-tree-component and ngx-angular-query-builder (Angular 16 lines). primeng, ng-multiselect-dropdown and ngx-lightbox go to Nebular components already installed; ng6-file-man, ngx-awesome-uploader and ngx-dropzone go to a native file input with drag and drop. Any other library without an Ivy release is isolated and reported, not replaced (none was found).
 - Decided (owner, after A2): keep `strictTemplates: false` for now.
 - Decided (owner, after A2): keep quill as it is for now (Known breakage 1 stays recorded). ngx-quill must reach quill 2 by Angular 21.
-- Decided (main session, 2026-12-13; owner confirmed 2026-12-13: keep the workarounds): quill 1.3.7 → quill 2.x happens in A8, with ngx-quill's Angular 18 line (26.x). Every ngx-quill release for Angular 18 needs quill ^2, and keeping quill 1 would need `--force`. quill was already a dependency, so this is an upgrade, not a new library. The quill 2 output workarounds (`quillHtmlValueGetter` and the `QUILL_ROOT_CONFIG` iframe video format in `quill-config.ts`) stay, and must keep working in later steps (checked at A9: `quill-config.spec.ts` passes).
-- Decided (owner, 2026-12-13, via the main session): for A7 and later, keep the browser builder. Skip `use-application-builder` when it is offered (offered and skipped at A8 and A9).
+- Decided (main session, 2026-12-13; owner confirmed 2026-12-13: keep the workarounds): quill 1.3.7 → quill 2.x happens in A8, with ngx-quill's Angular 18 line (26.x). Every ngx-quill release for Angular 18 needs quill ^2, and keeping quill 1 would need `--force`. quill was already a dependency, so this is an upgrade, not a new library. The quill 2 output workarounds (`quillHtmlValueGetter` and the `QUILL_ROOT_CONFIG` iframe video format in `quill-config.ts`) stay, and must keep working in later steps (checked at A9 and A10: `quill-config.spec.ts` passes).
+- Decided (owner, 2026-12-13, via the main session): for A7 and later, keep the browser builder. Skip `use-application-builder` when it is offered (offered and skipped at A8, A9 and A10).
 - Decided (owner, after A2): leave the 30 scaffold specs alone. They get a separate fix-up step after Angular 21.
 - Still open: once Track A lands, apply the doc edits that `AGENTS.md` and `system-overview.md` need (to be listed at A-final).
