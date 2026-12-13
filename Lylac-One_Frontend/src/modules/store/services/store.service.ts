@@ -1,57 +1,70 @@
 import api, { fixImageUrl } from "@/lib/api";
 
-// GET /api/v1/store/{code}
-export async function getStore(code) {
-  const { data } = await api.get(`/api/v1/store/${code}`);
-  const store = normalizeStore(data?.merchantStore ? data : data?.data || data);
+// GET /api/v1/merchant/store/{code}/details
+// Public store profile plus its storefront configuration (theme, SEO, hours,
+// delivery, pages, ...) in one call. Returns null when the backend answers 404
+// (unknown store code), so callers can show a not-found page. Any other error
+// (backend down, 5xx) is rethrown: it must not be reported as "store not found".
+export async function getStore(code: string) {
+  if (!code) return null;
+  let payload;
+  try {
+    const { data } = await api.get(
+      `/api/v1/merchant/store/${encodeURIComponent(code)}/details`,
+    );
+    payload = data;
+  } catch (error) {
+    if (error?.status === 404) return null;
+    throw error;
+  }
+  const store = normalizeStore(payload);
   if (!store) return null;
-
-  const payload = data?.merchantStore ? data : data?.data || data;
-  const merchantId =
-    payload.merchantId ??
-    payload.merchantStore?.merchantId ??
-    payload.id ??
-    payload.storeId;
-  const configuration = hasEmbeddedConfiguration(payload)
-    ? normalizeEmbeddedConfiguration(payload)
-    : merchantId
-      ? await getStoreConfiguration(merchantId)
-      : null;
-  return { ...store, merchantId, configuration };
-}
-
-function hasEmbeddedConfiguration(payload) {
-  return [
-    "storeThemeConfig",
-    "storeSeoConfig",
-    "storeDeliveryConfig",
-    "storePaymentConfig",
-    "homepageSections",
-    "storeNavigation",
-  ].some((key) => Object.prototype.hasOwnProperty.call(payload, key));
-}
-
-function normalizeEmbeddedConfiguration(payload) {
   return {
-    merchant: payload.merchantStore || {},
-    theme: normalizeImageFields(payload.storeThemeConfig, ["logoUrl"]),
-    seo: normalizeImageFields(payload.storeSeoConfig, ["ogImage"]),
-    delivery: payload.storeDeliveryConfig || null,
-    deliveryZonesRecords: responseRecords(payload.storeDeliveryZones),
-    payment: payload.storePaymentConfig || null,
-    navigationRecords: responseRecords(payload.storeNavigation),
-    homepageSections: responseRecords(payload.homepageSections).map((section) =>
-      normalizeImageFields(section, ["imageUrl"]),
-    ),
-    pageRecords: responseRecords(payload.pages),
-    pageSections: responseRecords(payload.pageSections).map((section) =>
-      normalizeImageFields(section, ["imageUrl"]),
-    ),
-    social: responseRecords(payload.socialLinks),
-    policyRecords: responseRecords(payload.policies),
-    hours: responseRecords(payload.businessHours),
-    sectionRecords: responseRecords(payload.sections),
+    ...store,
+    merchantId: payload.id,
+    configuration: normalizeStoreDetailsConfiguration(payload),
   };
+}
+
+// Map ReadableMerchantStoreDetails onto the configuration shape that
+// StoreStorefront.buildStoreExperience reads.
+function normalizeStoreDetailsConfiguration(payload) {
+  const pages = asArray(payload.pages);
+  return {
+    merchant: payload,
+    theme: payload.themeConfig || null,
+    seo: normalizeImageFields(payload.seoConfig, ["ogImage"]),
+    delivery: payload.deliveryConfig || null,
+    deliveryZonesRecords: asArray(payload.deliveryZones),
+    payment: payload.paymentConfig || null,
+    navigationRecords: asArray(payload.navigations),
+    homepageSections: asArray(payload.homepageSections).map((section) =>
+      normalizeImageFields(section, ["imageUrl"]),
+    ),
+    pageRecords: pages,
+    pageSections: pages
+      .flatMap((page) => asArray(page.sections))
+      .map((section) => normalizeImageFields(section, ["imageUrl"])),
+    social: asArray(payload.socialLinks),
+    policyRecords: asArray(payload.policies),
+    hours: asArray(payload.businessHours).map((entry) => ({
+      ...entry,
+      openingTime: formatLocalTime(entry.openingTime),
+      closingTime: formatLocalTime(entry.closingTime),
+    })),
+    sectionRecords: [],
+  };
+}
+
+const asArray = (value) => (Array.isArray(value) ? value : []);
+
+// Jackson may serialise java.time.LocalTime as [hour, minute] or "HH:mm:ss".
+function formatLocalTime(value) {
+  if (Array.isArray(value)) {
+    const [hour = 0, minute = 0] = value;
+    return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  }
+  return value || null;
 }
 
 function normalizeImageFields(record, fields) {
@@ -90,57 +103,6 @@ export async function getNearbyStores(
   return stores.map(normalizeStore).filter(Boolean);
 }
 
-const configurationPaths = (merchantId) => ({
-  merchant: `/merchant-store/${merchantId}`,
-  themeConfigs: `/merchant-store/${merchantId}/theme-configs`,
-  socialLinks: `/merchant-store/${merchantId}/social-links`,
-  seoConfigs: `/merchant-store/${merchantId}/seo-configs`,
-  policies: `/merchant-store/${merchantId}/policies`,
-  paymentConfigs: `/merchant-store/${merchantId}/payment-configs`,
-  pages: `/merchant-store/${merchantId}/pages`,
-  pageSections: `/merchant-store/${merchantId}/page-sections`,
-  navigation: `/merchant-store/${merchantId}/navigation`,
-  sections: `/merchant-store/${merchantId}/sections`,
-  deliveryZones: `/merchant-store/${merchantId}/delivery-zones`,
-  deliveryConfigs: `/merchant-store/${merchantId}/delivery-configs`,
-  businessHours: `/merchant-store/${merchantId}/business-hours`,
-});
-
-const firstRecord = (value) => (Array.isArray(value) ? value[0] : value);
-const responseRecords = (value) =>
-  Array.isArray(value) ? value : value?.data || value?.items || [];
-
-export async function getStoreConfiguration(merchantId) {
-  const paths = configurationPaths(merchantId);
-  const entries = await Promise.all(
-    Object.entries(paths).map(async ([key, path]) => {
-      try {
-        const { data } = await api.get(path);
-        return [key, data];
-      } catch {
-        return [key, null];
-      }
-    }),
-  );
-
-  const configuration = Object.fromEntries(entries);
-  return {
-    ...configuration,
-    theme: firstRecord(configuration.themeConfigs),
-    seo: firstRecord(configuration.seoConfigs),
-    payment: firstRecord(configuration.paymentConfigs),
-    delivery: firstRecord(configuration.deliveryConfigs),
-    hours: responseRecords(configuration.businessHours),
-    social: responseRecords(configuration.socialLinks),
-    policyRecords: responseRecords(configuration.policies),
-    pageRecords: responseRecords(configuration.pages),
-    sectionRecords: responseRecords(
-      configuration.pageSections || configuration.sections,
-    ),
-    navigationRecords: responseRecords(configuration.navigation),
-    deliveryZonesRecords: responseRecords(configuration.deliveryZones),
-  };
-}
 //http://localhost:8080/api/v1/private/stores?count=10&page=0
 
 // GET /api/v1/private/stores  -- requires admin auth, may fail for customers
@@ -161,15 +123,17 @@ export function normalizeStore(s) {
   const merchant = s.merchantStore || s;
   const addr = merchant.address || {};
   const storeCode = merchant.code || merchant.storeCode || s.code || s.storeCode;
+  // A store without a code cannot be addressed; never invent a DEFAULT one.
+  if (!storeCode) return null;
   const storeName = merchant.name || merchant.storeName || s.name || s.storeName;
   const logoUrl = fixImageUrl(
     merchant?.logo?.path || merchant.storeLogo || s?.logo?.path || s.storeLogo,
   );
   const coverImageUrl = fixImageUrl(merchant.coverImageUrl || s.coverImageUrl);
   return {
-    id: `live-${storeCode || merchant.id || s.id}`,
-    slug: (storeCode || "DEFAULT").toLowerCase(),
-    code: storeCode || "DEFAULT",
+    id: `live-${storeCode}`,
+    slug: storeCode.toLowerCase(),
+    code: storeCode,
     name: storeName || "Store",
     logo: (storeName || "S").charAt(0).toUpperCase(),
     logoUrl,

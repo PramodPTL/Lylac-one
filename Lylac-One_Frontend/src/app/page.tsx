@@ -38,6 +38,9 @@ function InnerApp() {
   const [prev, setPrev] = useState([]);
   const [location, setLocation] = useState("Koramangala, Bengaluru");
   const [selectedMedicine, setSelectedMedicine] = useState(null);
+  // Store code of the pharmacy page the user came from (?from=<slug>), so the
+  // medicine view loads that store's catalog instead of the env default.
+  const [fromStoreCode, setFromStoreCode] = useState<string | undefined>();
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [profileSubRoute, setProfileSubRoute] = useState(null);
 
@@ -60,6 +63,8 @@ function InnerApp() {
   useEffect(() => {
     const v = searchParams.get("view");
     const id = searchParams.get("id");
+    const from = searchParams.get("from");
+    setFromStoreCode(from ? from.toUpperCase() : undefined);
     if (v) {
       if (id) {
         if (v === "medicine") setSelectedMedicine(id);
@@ -85,7 +90,11 @@ function InnerApp() {
       if (v === "profile-sub") {
         setProfileSubRoute(param);
       }
-      if (v === "medicine") setSelectedMedicine(param);
+      if (v === "medicine") {
+        setSelectedMedicine(param);
+        // In-app navigation comes from marketplace views, not a store page.
+        setFromStoreCode(undefined);
+      }
       if (v === "tracking") setSelectedOrder(param);
       setPrev((p) => [...p, view]);
       setView(v);
@@ -139,19 +148,26 @@ function InnerApp() {
     if (!medicine?.isLive) return;
     try {
       const code = cartCodeStore.get();
+      const store = medicine.storeCode;
       if (delta < 0 && nextQty <= 0 && code)
         await cartApi.removeCartItem({
           code,
           sku: medicine.sku,
+          store,
         });
       else if (code)
         await cartApi.updateCartItem({
           code,
           productSku: medicine.sku,
           quantity: nextQty || delta,
+          store,
         });
       else if (delta > 0)
-        await cartApi.createCart({ productSku: medicine.sku, quantity: delta });
+        await cartApi.createCart({
+          productSku: medicine.sku,
+          quantity: delta,
+          store,
+        });
     } catch (error) {
       toast.error(error?.message || "Could not update the pharmacy cart");
     }
@@ -168,6 +184,7 @@ function InnerApp() {
         await cartApi.removeCartItem({
           code: cartCodeStore.get(),
           sku: item.sku,
+          store: item.storeCode,
         });
       } catch (error) {
         toast.error(
@@ -245,6 +262,7 @@ function InnerApp() {
         return (
           <MedicineDetailView
             medicineId={selectedMedicine}
+            storeCode={fromStoreCode}
             {...commonProps}
             addToCompare={addToCompare}
             compare={compare}

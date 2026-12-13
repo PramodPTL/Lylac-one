@@ -128,7 +128,9 @@ public class OrderApi {
 
 		Customer customer = customerService.getById(id);
 
-		if (customer == null) {
+		// a customer of another store is reported as not found
+		if (customer == null || customer.getMerchantStore() == null
+				|| !customer.getMerchantStore().getId().equals(merchantStore.getId())) {
 			LOGGER.error("Customer is null for id " + id);
 			response.sendError(404, "Customer is null for id " + id);
 			return null;
