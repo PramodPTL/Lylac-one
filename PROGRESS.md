@@ -19,6 +19,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A9 Angular 19.2 | 3df71f6 | 22.24.0 | pass | 42 run, 30 fail (same 30 names; quill specs pass) | 1975 (angular-eslint 19 now flags the existing `search` output; migrated code adds none) | not re-run (no SCSS changes) |
 | A10 Angular 20.3 | d26d131 | 24.24.0 | pass | 42 run, 30 fail (same 30 names; quill specs pass) | 1975 (angular-eslint 20; every finding identical to A9) | not re-run (no SCSS changes) |
 | A11 Angular 21.2 | 0b25b73 | 24.24.0 | pass | 42 run, 29 fail (the A10 names minus `SharedServiceService`, which now passes; quill specs pass) | 1975 (angular-eslint 21 with `template/prefer-control-flow` off; every finding identical to A10) | not re-run (no SCSS changes) |
+| A-final verification and cleanup (Angular 21.2) | pending | 24.24.0 | pass (clean `npm ci`; output files byte-identical to before the cleanup) | 42 run, 29 fail (same names as A11) | 1958 (A11 1975 minus the 17 findings in the 10 deleted files) | 27 (same as A6) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -400,14 +401,58 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
   - `npm install` reports 47 audit findings (1 low, 41 moderate, 4 high, 1 critical; A10: 45), all in existing packages.
   - The Karma builder builds the test bundle twice in a single run (also at A10). It is harmless now; it is noted in case a disconnect shows up again.
 
-## Next step (not started; waits for the owner)
-- **A-final: verification and cleanup.** The admin stops at Angular 21 on Node 24 (owner decision 2026-12-13, below). Notes kept for a later A12 (Angular 22 on Node 26), not scheduled: angular.dev lists Angular 22.x with Node ^22.22.3 || ^24.15.0 || ^26.0.0, TypeScript >=6.0 <6.1 and RxJS ^6.5.3 || ^7.4. Install the newest Node 26.x with nvm. Facts checked on npm at A11:
+### A-final (pending)
+Verification and cleanup on Angular 21.2 / Node 24.24.0 (npm 11.21.3). The plan row says Node 26; the owner decided on 2026-12-13 to stop at Angular 21 on Node 24 (see Owner decisions). No migration ran, Sass handling, the install-script allow-list, ESLint/typescript-eslint and the quill workarounds are unchanged, and no dependency was added.
+- **Verified:**
+  - `npm ci` from the A11 lockfile: 1373 packages added, exit 0, lockfile untouched. Same 47 audit findings as A11. The npm 11 install-script warnings (fontawesome, @parcel/watcher, esbuild, lmdb, msgpackr-extract) are unchanged.
+  - Prod build before the cleanup: pass, the A11 warnings (12 "unused file", 3 CommonJS: eva-icons, moment, quill-delta; Sass `@import` deprecations). Initial bundle 3.63 MB.
+  - After the cleanup: pass, **0 "unused file" warnings**, the same 3 CommonJS warnings and Sass deprecations. Every output file name and content hash (`main.6815261570f34389.js`, `styles.198101f0a06bb3c6.css`, all lazy chunks) is identical to the build before the cleanup, so the shipped app is byte-for-byte the same.
+  - Tests (`ng test --watch=false --browsers=ChromeHeadless`): 42 run, 29 fail. The failures are the same scaffold specs as A11 (28 names; `FilterlistboxComponent should create` fails twice because the orphan spec, Known breakage 5, and the real one share the name). `SharedServiceService` and the quill specs pass. No disconnect, no `afterAll` error.
+  - ESLint (same files as `ng lint`): 1958. A11 was 1975; the 10 deleted files had exactly 17 findings (checked by linting them from `HEAD`), so no other finding changed.
+  - Stylelint: 27, the same as A6/A7.
+  - The plain `npm install` that updated the lockfile prints `ERESOLVE overriding peer dependency` (`@angular/build` 21.2.33 has an optional peer karma `^6.4.0`; we have karma 6.3.20). It is not new: a lockfile-only install of the A11 `package.json`/lockfile prints the same warning. It never fails the install. Second install: "changed 1 package" (node_modules only); third: "up to date", lockfile byte-identical. Every `resolved` URL is still on `https://registry.npmjs.org/`.
+- **Removed (no behaviour change; evidence for each):**
+  - devDependency `karma-cli` 2.0.0: no script, config or code calls `karma` directly (tests run through `ng test`); no package in the lockfile depends on it. Came from the Shopizer base.
+  - devDependency `@types/minimatch` 5.1.2: nothing imports `minimatch` in `src/`, no package in the lockfile depends on `@types/minimatch`, and the build and spec compile pass without it. Came from the Shopizer base.
+  - Lockfile: those two packages and their entries only (25 lines removed, 1372 packages audited).
+  - `angular.json`: `allowedCommonJsDependencies: ["lodash"]`. `src/` never imports lodash; in the lockfile only karma and stylelint (dev tools, never bundled) depend on it. The build shows no new CommonJS warning.
+  - `src/tsconfig.app.json`: the `../node_modules/@nebular/**/*.ts` include and `../node_modules/@nebular/**/*.spec.ts` exclude, left over from when Nebular was compiled from source. Nebular 17 ships compiled `.mjs` and `.d.ts`; output is identical without them.
+  - 10 of the 12 "unused file" build warnings: files no code imports (checked by import path and by exported name across `src/`, specs included; none has a spec):
+    - `@theme/styles/theme.cosmic.ts`, `theme.dark.ts` (the app registers only the default and corporate JS themes; the SCSS themes are untouched)
+    - `pages/shared/classes/error-handler/global-error-handler.ts` (never provided as `ErrorHandler`; `globalError.interceptor.ts` does the error handling)
+    - `pages/shared/guards/admin.guard.ts`, `retail-admin.guard.ts`, `super-admin-catalogue.guard.ts` (no route uses them)
+    - `pages/shared/models/store.ts` (store-management uses its own `models/store.ts`), `pages/shared/services/country.service.ts`, `pages/shared/validation/MustMatch.ts`, `pages/store-management/models/social-networks.ts`
+  - The other 2 (`guards/exit.guard.ts`, `guards/store.guard.ts`) are **kept** and added to the `exclude` list of `src/tsconfig.app.json`: routes still reference them in commented-out lines (`// canDeactivate: [ExitGuard]` in the products routing, `// canActivate: [StoreGuard]` in categories and types routing). If someone re-enables them, the import pulls them back into the build (exclude only affects root files).
+- **Kept and recorded (not changed):**
+  - No `engines` field and no `.nvmrc` exist, so none was added; the Node version is stated in `CLAUDE.md` and `README.md`.
+  - `sass` (dependency, 1.109.0) and `postcss` (devDependency) are not referenced by project files, but they are the hoisted copies that `sass-loader`, `vite`, `@angular/build` and stylelint's plugins resolve as peers. Removing them could change which Sass/PostCSS version the build uses, so they stay.
+  - `@types/node` `^12.20.55` is old for Node 24 (vite and `@inquirer/*` list `>=18`/`>=20` as optional peers). Raising it is an upgrade, not a cleanup; left for the owner.
+  - `@angular/localize/init` in `polyfills.ts`: no template uses `i18n` and no code uses `$localize`. Removing the polyfill import is a behaviour question (some library could call `$localize`); left.
+  - `polyfills.ts` `SVGElement.prototype.contains` shim (old IE/Edge) and `browserslist` (last-N rules plus `not dead`): harmless, the build prints no browserslist warning; left.
+  - `karma.conf.js`: `angularCli: { environment: 'dev' }` and the Travis launcher are dead Shopizer settings, harmless; left.
+- **Docs:** `Lylac-one-admin-web/CLAUDE.md` (commands: `npm ci` instead of `npm install --legacy-peer-deps`, headless test flag; stack line; lazy-route syntax; `angular2-smart-table`) and `Lylac-one-admin-web/README.md` (Node 24, Angular 21.2, local CLI, `npm ci`, `npm run build`).
+- **Docs outside the admin folder that still state the old admin stack** (not edited here, per the A-final brief; for the main session after merge):
+  - `AGENTS.md` line 10: "Angular 11 (Shopizer admin)".
+  - `docs/architecture/admin-architecture.md` lines 9–10 (Angular 11.2, CLI 11.2.17, TypeScript 4.0, ng-bootstrap, `ng2-smart-table`), line 17 (string `loadChildren` syntax), line 52 (`ng2-smart-table`).
+  - `docs/architecture/system-overview.md` line 12 ("Angular 11.2") and line 67 (README node 12 / CLI 13 note, now fixed in the README).
+  - `docs/development/testing-strategy.md` line 27 (`ng e2e` / Protractor; Protractor was removed in A1).
+  - `docs/development/stack-modernization-plan.md` A-final row says Node 26; the owner decision says Node 24.
+- **Owner click-through, in one place** (details in Known breakages):
+  1. Rich text (quill 2) in product, category, brand, price, content page, content box, store landing page and payment/shipping config forms: open and save existing texts, especially with indented lists, aligned list items, tables, videos; check the storefront (Known breakage 1).
+  2. The 26 smart-table list screens (paging, sorting, filters, actions, custom cells), listed in A11 (Known breakage 7).
+  3. The A6 replacement screens: category hierarchy drag and drop, shipping rules and promotions query builder (open and save an existing rule), the listed dropdowns and autocompletes, product to catalogue and product groups pick lists, product to category and product group multiselects, content files and images (list, upload, rename, download, delete), product images upload (Known breakage 8).
+  4. Customers right side-menu links `customer/set-credentials` and `customer/add` (Known breakage 6).
+  5. Inventory form and filter list box: the removed handlers that never existed (Known breakage 2).
+- **Still open for the owner:** Sass `@import` deprecations (silence or plan `@use`); npm 11 install-script approvals; typescript-eslint 8; `@types/node`; the scaffold spec fix-up; unpinning cdk when Nebular fixes `_VIEW_REPEATER_STRATEGY`; 47 audit findings.
+
+## Next step
+- **Admin track complete; waiting for the owner's click-through (A-final list above) and the merge decision.** After merge, the main session applies the doc edits listed in A-final.
+- Notes kept for a later A12 (Angular 22 on Node 26), not scheduled: angular.dev lists Angular 22.x with Node ^22.22.3 || ^24.15.0 || ^26.0.0, TypeScript >=6.0 <6.1 and RxJS ^6.5.3 || ^7.4. Install the newest Node 26.x with nvm. Facts checked on npm at A11:
   - `@angular/core` 22.3.3 (engines `^22.22.3 || ^24.15.0 || >=26.0.0`, zone.js `~0.15.0 || ~0.16.0`), compiler-cli needs TypeScript >=6.0 <6.1, cdk 22.3.3.
   - **Blocker: Nebular has no Angular 22 release.** The newest is 17.0.0 (peers `^21.0.0`). A plain `npm install` will fail with ERESOLVE unless Nebular publishes 18.x. Check before starting; without it A12 cannot be done under the no-`--force` rule, and the owner must decide (wait, or accept a peer override).
   - Also check whether Nebular's next release still needs the cdk 21.0 pin (`_VIEW_REPEATER_STRATEGY`).
   - ngx-quill 31.x (Angular ^22, quill ^2); `@ali-hm/angular-tree-component` 22.3.1; `ngx-angular-query-builder` 22.0.0; angular-eslint 22.8.0; angular2-smart-table 4.2.0 covers 22 (`18 - 22`); ngx-toastr 19.1.0 (`>=16`); `@ngx-translate` 15 (`>=16`).
   - Skip `control-flow-migration` (no longer optional since 21) and `use-application-builder` again, unless the owner changes those decisions.
-- A-final waits for the owner's go-ahead.
 
 ## Known breakages and behaviour notes
 1. **Rich text (summernote → quill)**, in the product, category, brand, price, content page, content box, store landing page and payment/shipping config forms:
@@ -461,4 +506,4 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - Decided (owner, 2026-12-13, via the main session): for A7 and later, keep the browser builder. Skip `use-application-builder` when it is offered (offered and skipped at A8, A9, A10 and A11).
 - Decided: owner 2026-12-13: stop the admin at Angular 21 on Node 24; A12 (Angular 22 on Node 26) dropped because Nebular has no Angular 22 release. Replaces the earlier same-day approval of A12.
 - Decided (owner, after A2): leave the 30 scaffold specs alone. They get a separate fix-up step after Angular 21.
-- Still open: once Track A lands, apply the doc edits that `AGENTS.md` and `system-overview.md` need (to be listed at A-final).
+- Still open: once Track A lands, apply the doc edits listed in the A-final section (`AGENTS.md`, `admin-architecture.md`, `system-overview.md`, `testing-strategy.md`, the plan's A-final row).
