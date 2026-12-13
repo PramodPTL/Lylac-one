@@ -51,13 +51,15 @@
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
 
-		<!-- B5 (Boot 4): Jackson 2 compatibility. Boot 4 auto-configures Jackson 3; this module keeps the Boot-configured
-		     Jackson 2 ObjectMapper and its HTTP message converter, so JSON output stays as in B4
-		     (spring.http.converters.preferred-json-mapper=jackson2). Deprecated by Boot; remove with the Jackson 3 step. -->
+		<!-- B5b: Jackson 3 XML (Boot-managed). Up to B5a, `Accept: application/xml` responses were written by the
+		     Boot-configured Jackson 2 XmlMapper; jackson-dataformat-xml 2 only arrives through google-cloud-storage.
+		     Without the Jackson 3 module Spring falls back to an unconfigured Jackson 2 XML converter
+		     (dates as numbers). With it, Boot configures the XML converter from the same spring.jackson.* settings. -->
 		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-jackson2</artifactId>
+			<groupId>tools.jackson.dataformat</groupId>
+			<artifactId>jackson-dataformat-xml</artifactId>
 		</dependency>
+
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

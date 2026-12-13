@@ -10,8 +10,9 @@ import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectWriter;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.ObjectWriter;
 import com.salesmanager.core.model.system.optin.OptinType;
 import com.salesmanager.shop.application.ShopApplication;
 import com.salesmanager.shop.model.customer.optin.PersistableCustomerOptin;
@@ -34,7 +35,7 @@ public class OptinApiIntegrationTest extends ServicesTestSupport {
       optin.setOptinType(OptinType.PROMOTIONS.name());
      
       
-      final ObjectWriter writer = new ObjectMapper().writer().withDefaultPrettyPrinter();
+      final ObjectWriter writer = JsonMapper.builderWithJackson2Defaults().build().writer().withDefaultPrettyPrinter();
       final String json = writer.writeValueAsString(optin);
  
       
@@ -56,7 +57,7 @@ public class OptinApiIntegrationTest extends ServicesTestSupport {
     customerOptin.setFirstName("Jack");
     customerOptin.setLastName("John");
     
-    final ObjectWriter writer = new ObjectMapper().writer().withDefaultPrettyPrinter();
+    final ObjectWriter writer = JsonMapper.builderWithJackson2Defaults().build().writer().withDefaultPrettyPrinter();
     final String json = writer.writeValueAsString(customerOptin);
     System.out.println(json);
     

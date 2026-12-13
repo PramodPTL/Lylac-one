@@ -286,14 +286,15 @@
 			<artifactId>commons-lang3</artifactId>
 		</dependency>
 
-		<!-- Jackson JSON Processor -->
+		<!-- Jackson JSON Processor. B5b: Jackson 3 (tools.jackson, Boot-managed). The annotations stay
+		     com.fasterxml.jackson.annotation: Jackson 3 uses the 2.x jackson-annotations artifact. -->
 		<dependency>
-			<groupId>com.fasterxml.jackson.core</groupId>
+			<groupId>tools.jackson.core</groupId>
 			<artifactId>jackson-databind</artifactId>
 		</dependency>
 
 		<dependency>
-			<groupId>com.fasterxml.jackson.core</groupId>
+			<groupId>tools.jackson.core</groupId>
 			<artifactId>jackson-core</artifactId>
 		</dependency>
 

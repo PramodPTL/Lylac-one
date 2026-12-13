@@ -11,7 +11,8 @@ import java.util.HashSet;
 
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.storefront.StoreBusinessHours;
 import com.salesmanager.core.model.storefront.StoreDeliveryConfig;
@@ -141,7 +142,7 @@ public class ReadableMerchantStoreDetailsPopulatorTest {
         assertEquals("facebook", details.getSocialLinks().get(0).getPlatform());
         assertEquals("default", details.getThemeConfig().getThemeName());
 
-        String responseJson = new ObjectMapper().findAndRegisterModules().writeValueAsString(details);
+        String responseJson = JsonMapper.builderWithJackson2Defaults().findAndAddModules().build().writeValueAsString(details);
         assertNotNull(responseJson);
         assertFalse(responseJson.contains("private-value"));
         assertFalse(responseJson.contains("configuration\":\"{"));

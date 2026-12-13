@@ -17,8 +17,9 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.salesmanager.core.business.modules.cms.content.infinispan.CmsStaticContentFileManagerImpl;
 import com.salesmanager.core.business.modules.cms.impl.CacheManager;
 import com.salesmanager.core.business.modules.cms.impl.CmsFqn;
@@ -114,7 +115,7 @@ public class CmsFilesImport {
 	 * @param allowNonEmpty import even when a target cache already has nodes or files
 	 */
 	public Result run(Path dir, boolean write, boolean allowNonEmpty) throws IOException {
-		JsonNode manifest = new ObjectMapper().readTree(dir.resolve("manifest.json").toFile());
+		JsonNode manifest = JsonMapper.builderWithJackson2Defaults().build().readTree(dir.resolve("manifest.json").toFile());
 		if (!FORMAT.equals(manifest.path("format").asText())) {
 			throw new IllegalArgumentException("Not a " + FORMAT + " manifest: " + dir.resolve("manifest.json"));
 		}

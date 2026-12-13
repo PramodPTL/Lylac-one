@@ -23,8 +23,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestTemplate;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectWriter;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.ObjectWriter;
 import com.salesmanager.core.business.constants.Constants;
 import com.salesmanager.core.model.catalog.product.attribute.ProductOptionType;
 import com.salesmanager.shop.application.ShopApplication;
@@ -158,7 +159,7 @@ public class ProductManagementAPIIntegrationTest extends ServicesTestSupport {
 		optionValue.setCode("colorred");
 		optionValue.setDescriptions(descriptions);
 
-		final ObjectWriter writer = new ObjectMapper().writer().withDefaultPrettyPrinter();
+		final ObjectWriter writer = JsonMapper.builderWithJackson2Defaults().build().writer().withDefaultPrettyPrinter();
 		final String json = writer.writeValueAsString(optionValue);
 
 		System.out.println(json);
@@ -205,7 +206,7 @@ public class ProductManagementAPIIntegrationTest extends ServicesTestSupport {
 		option.setType(ProductOptionType.Select.name());
 		option.setDescriptions(descriptions);
 
-		final ObjectWriter writer = new ObjectMapper().writer().withDefaultPrettyPrinter();
+		final ObjectWriter writer = JsonMapper.builderWithJackson2Defaults().build().writer().withDefaultPrettyPrinter();
 		final String json = writer.writeValueAsString(option);
 
 		System.out.println(json);
@@ -360,7 +361,7 @@ public class ProductManagementAPIIntegrationTest extends ServicesTestSupport {
 
 		product.setDescriptions(descriptions);
 
-		final ObjectWriter writer = new ObjectMapper().writer().withDefaultPrettyPrinter();
+		final ObjectWriter writer = JsonMapper.builderWithJackson2Defaults().build().writer().withDefaultPrettyPrinter();
 		final String json = writer.writeValueAsString(product);
 
 		System.out.println(json);

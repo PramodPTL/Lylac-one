@@ -20,9 +20,10 @@ import jakarta.inject.Named;
 
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import com.salesmanager.core.business.modules.cms.content.ContentAssetsManager;
 import com.salesmanager.core.business.modules.cms.content.infinispan.CmsStaticContentFileManagerImpl;
 import com.salesmanager.core.business.modules.cms.impl.CacheManager;
@@ -61,7 +62,7 @@ public class CmsFilesImportTest extends AbstractSalesManagerCoreTestCase {
 	@Named("defaultContentAssetsManager")
 	private ContentAssetsManager contentAssets;
 
-	private final ObjectMapper mapper = new ObjectMapper();
+	private final ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
 
 	private CmsFilesImport importer() {
 		return new CmsFilesImport(Arrays.asList(productCache, staticCache, downloadsCache),

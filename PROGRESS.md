@@ -18,6 +18,7 @@ Plan: `docs/development/stack-modernization-plan.md` (main checkout copy). Mode:
 | B3d stripe-java 34.2.0, AWS SDK v2 (S3, SES), Google Cloud libraries BOM, JUnit 4 → Jupiter (vintage removed) | f43cc22 | 17.0.21 (+ 25.0.4 check) | sm-core 82 / 0 / 0 / 6 (50 − 6 skip-only classes Jupiter does not report + 38 new tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only, same classes as B3c). Same per-class results on JDK 25. Contract `b3d-jdk17`: 32 of 32 identical to `b3c-jdk17`. |
 | B4 Java 25 (`release` 25), Mockito `-javaagent`, JDK 25 warnings, plugin bumps | 22880a4 | 25.0.4 | sm-core 82 / 0 / 0 / 6, sm-shop 34 / 0 / 4 / 6 (baseline errors only), same totals and the same erroring/skipped classes as B3d. DroolsRulesCharacterizationTest 12/12 (Drools gate passed). Contract `b4-jdk25`: 32 of 32 identical to `b3d-jdk17`. |
 | B5a Boot 4.2.0, Spring Framework 7.1, Security 7.2, Hibernate 7.4, springdoc 3.3 (Jackson 2 kept for HTTP JSON through Boot's compatibility module; Jackson 3 is B5b), allow-circular-references removed | 766a998 | 25.0.4 | sm-core 82 / 0 / 0 / 6. sm-shop 37 / 0 / 4 / 6 (34 + 3 new trailing-slash tests; baseline errors only, same erroring and skipped classes as B4). DroolsRulesCharacterizationTest 12/12. Contract `b5-jdk25`: 32 of 32 identical to `b4-jdk25`. |
+| B5b Jackson 3 (3.1.8) for HTTP JSON/XML and application code, `spring-boot-jackson2` removed | pending | 25.0.4 | sm-core 82 / 0 / 0 / 6. sm-shop 37 / 0 / 4 / 6 (baseline errors only, same erroring and skipped classes as B5a). DroolsRulesCharacterizationTest 12/12. Contract `b5b-jdk25`: 32 of 32 identical to `b5-jdk25`. Extra B5a-vs-B5b probes: identical except the text of malformed-JSON error messages (decision 26). |
 
 ## B1 contents
 - Q5 removed: Canada Post starter, PayPal classic `merchantsdk` (+ `PayPalExpressCheckoutPayment`, and `PayPalRestPayment`, which needs the PayPal SDK and was not registered), Braintree (+ `BraintreePayment`), MySQL connector. Module entries removed from `shopizer-core-modules.xml` and `reference/integrationmodules.json`.
@@ -660,6 +661,53 @@ No new library: every added artifact is a Boot 4 module that replaces part of th
 ### Docs
 - `Lylac-one-api/CLAUDE.md` test line: JUnit Jupiter 6.x and `@AutoConfigureTestRestTemplate`. The Boot version is not named in the other backend docs inside `Lylac-one-api/`; the docs outside it (AGENTS.md, system-overview, backend-architecture, ADR 0007 "current" column) are on the end-of-track list.
 
+## B5b contents (Jackson 3 on Boot 4.2.0, Temurin 25.0.4), commit pending
+
+### Versions (B5a → B5b)
+| Item | B5a | B5b |
+|---|---|---|
+| HTTP JSON | Jackson 2 2.21.8 through `spring-boot-jackson2` (`MappingJackson2HttpMessageConverter`) | **Jackson 3 3.1.8** through Boot's `spring-boot-jackson` (`JacksonJsonHttpMessageConverter`) |
+| HTTP XML (`Accept: application/xml`) | Boot-configured Jackson 2 `XmlMapper` (jackson-dataformat-xml 2.21.8 from google-cloud-storage) | **Jackson 3** `tools.jackson.dataformat:jackson-dataformat-xml` 3.1.8 (Boot-managed), configured by Boot from the same `spring.jackson.*` settings |
+| Application code | `com.fasterxml.jackson.databind` | `tools.jackson.databind` / `tools.jackson.core` |
+| Annotations | `com.fasterxml.jackson.annotation` (jackson-annotations 2.21) | unchanged (Jackson 3 uses the same annotations artifact) |
+
+### Poms (paths under `Lylac-one-api/`)
+- Root `<dependencies>`: `com.fasterxml.jackson.core:jackson-databind` / `jackson-core` → `tools.jackson.core:jackson-databind` / `jackson-core` (Boot-managed 3.1.8). `jackson-annotations` stays.
+- `sm-core-model`: `jackson-databind` → `tools.jackson.core:jackson-databind`.
+- `sm-shop`: `spring-boot-jackson2` removed. **`tools.jackson.dataformat:jackson-dataformat-xml` added** (the Jackson 3 replacement of the Jackson 2 XML module that wrote XML responses up to B5a). Without it, Spring falls back to an unconfigured Jackson 2 XML converter (google-cloud-storage still brings jackson-dataformat-xml 2), and dates in XML bodies became epoch numbers (`<timestamp>1797179738794</timestamp>` in the 406 error body).
+
+### `application.properties` (sm-shop)
+`spring.http.converters.preferred-json-mapper=jackson2` removed. New settings, each one restores a Jackson 2 / Boot 3 default that Jackson 3 changed:
+- `spring.jackson.use-jackson2-defaults=true`: Jackson's `configureForJackson2()` (properties not sorted alphabetically, final fields as mutators, getters as setters, null for primitives and trailing tokens allowed, enums by name, `FAIL_ON_EMPTY_BEANS`, ...) plus Boot 3's own defaults (dates and durations as ISO strings, unknown properties ignored, no default view inclusion).
+- `spring.jackson.mapper.detect-parameter-names=true`: B5a registered `jackson-module-parameter-names` (through `spring-boot-jackson2`); `configureForJackson2()` turns parameter names off.
+- `spring.jackson.json.write.combine-unicode-surrogates-in-utf8=false`: Jackson 3 writes characters outside the BMP (emoji) as raw 4-byte UTF-8; Jackson 2 wrote escaped surrogate pairs.
+- `spring.jackson.read.use-fast-double-parser=false`, `...use-fast-big-number-parser=false`: Jackson 2 number parsers.
+- `spring.jackson.factory.constraints.read.max-nesting-depth=1000`, `...read.max-string-length=20000000`, `...write.max-nesting-depth=1000`: Jackson 2 limits (Jackson 3: depth 500, strings 100,000,000).
+
+Checked and not needed: property naming (Jackson 3 always uses standard bean naming, which differs only for accessors starting with two capitals such as `getURL()`; there are none in `sm-shop-model`, `sm-core-model` or `sm-shop`), `ESCAPE_FORWARD_SLASHES` and the other stream feature defaults (same in 2.21 and 3.1, compared by reflection), `Optional` and `java.time` (built into Jackson 3; B5a had the jdk8/jsr310 modules).
+
+### Application code (19 files)
+- Imports `com.fasterxml.jackson.databind.*` → `tools.jackson.databind.*`, `com.fasterxml.jackson.core.type.TypeReference` → `tools.jackson.core.type.TypeReference`: 11 sm-core main classes (`CmsFilesImport`, `CustomWeightBasedShippingQuote`, `TransactionServiceImpl`, the three reference loaders, `ShippingServiceImpl`, `EmailServiceImpl`, `MerchantConfigurationServiceImpl`, `ModuleConfigurationServiceImpl`, `TaxServiceImpl`), `Transaction` (sm-core-model), `CaptchaRequestUtils` (sm-shop), 6 test classes.
+- Every `new ObjectMapper()` → `JsonMapper.builderWithJackson2Defaults().build()`, so these mappers read and write the stored configuration JSON (shipping, tax, email, merchant config, module config, transaction details, CMS manifest) exactly as Jackson 2's plain `ObjectMapper` did (including dates as timestamps and failing on unknown properties, as before). `findAndRegisterModules()` (one test) → `findAndAddModules()` on the builder.
+- Jackson 3 exceptions are unchecked (`JacksonException`). All call sites already catch `Exception` (or let it propagate to a caller that does, e.g. `CmsFilesImportRunner`), so no catch block changed and no error path changed.
+
+### Request and response checks beyond the contract
+- Generic comparison (scratch program, not in git) of a Boot-3-configured Jackson 2 mapper and the B5b Jackson 3 mapper on 52 request bodies (unknown/case-mismatched properties, empty strings and `null` for int/Integer/Long/Date/BigDecimal/enum/List/POJO/boolean, strings for numbers and booleans, single value for a list, numeric enums, date formats, trailing tokens, duplicate keys, single quotes, trailing commas, emoji) and 11 output values (Map with null, empty bean, `Date`, `LocalDate`, `Instant`, `OffsetDateTime`, `Duration`, `BigDecimal`, large double, float, constructor-only class): the same result or the same failure for every input; only the exception texts differ (below).
+- B5a jar and B5b jar run one after the other on the same DB (port 8092), same 11 probes: `/v3/api-docs` 200 on both and structurally identical (the order of response codes inside an operation changes between two B5a runs too, so the bytes are not stable on either side); `Accept: application/xml` bodies identical (406 error body and `/api/v1/config`); unknown property and two JSON documents in one body: identical 401; empty body: identical 400 (timestamp only).
+- **Different: malformed-JSON error messages.** `RestErrorHandler` returns these as 500 with Jackson's message in `message`. Jackson 3 says "property name" instead of "field name", and the location is `byte offset: #N` instead of `line: 1, column: N+1` (Jackson 3 treats the redacted request source as binary). Status, body shape and the error code are the same. Not configurable (the texts are hard-coded; the only switch, `INCLUDE_SOURCE_IN_LOCATION`, would put request content into the message). Decision 26.
+
+### Tests (Temurin 25.0.4, `mvnw clean install -Dmaven.test.failure.ignore=true`)
+- sm-core **82 / 0 F / 0 E / 6 skipped**; sm-shop **37 / 0 F / 4 E / 6 skipped**, the 4 baseline errors with the same messages. DroolsRulesCharacterizationTest 12/12.
+
+### Contract replay (`contract\b5b-jdk25\` vs `contract\b5-jdk25\`)
+- **32 of 32 files byte-identical** (`diff -r` empty). Start-up and run log WARN/ERROR lines: the same set as B5a (only the PID differs). Starts in about 32 s. Run on the final B5b build (with the XML module).
+
+### Jackson 2 still on the classpath (sm-shop runtime, `dependency:tree`)
+- `jackson-databind` 2.21.8 (with `jackson-core`): **jjwt 0.8.0** (decision 4).
+- `jackson-core`, `jackson-dataformat-xml`, `jackson-datatype-jsr310` 2.21.8: **google-cloud-storage 2.81** (decision 16).
+- AWS SDK v2 uses its own shaded copy (`third-party-jackson-core`); `google-http-client-jackson2` (GCS) uses Jackson 2 core. Stripe uses Gson.
+- The application itself no longer imports any Jackson 2 class except the shared `com.fasterxml.jackson.annotation` package.
+
 ## Tests failing on the old code (reference, not regressions)
 1. `CategoryManagementAPIIntegrationTest.getCategory`: 400.
 2. `CategoryManagementAPIIntegrationTest.manufacturerForItemsInCategory`: the client reads the response as a List but gets a JSON object.
@@ -690,10 +738,13 @@ No new library: every added artifact is a Boot 4 module that replaces part of th
 - B3d: **google-cloud-storage 2.x is much larger** (grpc, OpenTelemetry SDK, google-cloud-monitoring, about 32 MB of jars in `shopizer.jar`) although the app uses only its JSON/HTTP API and only when `config.cms.method=gcp`. Owner decision 16.
 - ~~B3d: OpenTelemetry override~~ Resolved in B5a: Boot 4.2 manages 1.68.0 itself and the override is removed. Original note: **OpenTelemetry version overridden** (`opentelemetry.version` 1.68.0 in the root pom instead of Boot 3.5's 1.49.0), to match google-cloud-storage 2.81. Re-check when Spring Boot or the libraries BOM is upgraded.
 - ~~B3d: on JDK 21+, **Mockito's inline mock maker**~~ Resolved in B4 (Mockito loaded as `-javaagent` by surefire in sm-core and sm-shop). Original note: on JDK 21+, **Mockito's inline mock maker** (used by the new S3/SES tests) makes the JVM print "A Java agent has been loaded dynamically (byte-buddy-agent)". Test-only warning; a future JDK will refuse dynamic agents by default, so B4 should add Mockito as a `-javaagent` to surefire (or avoid inline mocks).
-- B5a: **Jackson 2 compatibility is temporary.** HTTP JSON goes through Boot's deprecated `spring-boot-jackson2` module (`spring.http.converters.preferred-json-mapper=jackson2`), and the application code still uses Jackson 2 (`com.fasterxml.jackson.databind`). Jackson 3 (3.1.8) is also on the classpath because Boot 4 modules and springdoc 3 need it. B5b moves to Jackson 3.
+- ~~B5a: **Jackson 2 compatibility is temporary.**~~ Resolved in B5b: HTTP JSON/XML and the application code use Jackson 3; `spring-boot-jackson2` is removed.
+- B5b: **Jackson 2 stays on the classpath transitively** (jjwt 0.8 → jackson-databind 2; google-cloud-storage → jackson-core, -dataformat-xml, -datatype-jsr310 2). It goes away with the jjwt upgrade (decision 4) and only if GCS is slimmed or removed (decision 16). The application does not use it.
+- B5b: **malformed-JSON error texts changed** (500 bodies only; decision 26).
+- B5b: **`spring.jackson.*` compatibility settings** in `application.properties` keep Jackson 2 behaviour. Removing them changes the API output (property order, final-field handling, emoji encoding) and must go with a contract run.
 - B5a: **in-memory pagination kept on purpose** (`org.hibernate.limitInMemory` hint on every paginated query with fetch joins, see B5a contents). As with Hibernate 6, such a page query loads all matching rows and pages them in Java. Fine for the current data sizes; large stores would need the queries rewritten (decision 24).
 - B5a: **`LegacyHiLoTableOptimizer.createLowValueExpression` throws**: HQL `insert ... select` into an entity with a `@TableGenerator` id is not supported (the application has none).
-- B5a: **deprecated for removal, still used:** `TestRestTemplate` / `@AutoConfigureTestRestTemplate` (tests; replacement `RestTestClient`), `org.hibernate.annotations.Cascade` (Product, Customer, User), Spring Data `@Temporal` (TransactionRepository), `spring-boot-jackson2` (B5b). Compiler warnings only.
+- B5a: **deprecated for removal, still used:** `TestRestTemplate` / `@AutoConfigureTestRestTemplate` (tests; replacement `RestTestClient`), `org.hibernate.annotations.Cascade` (Product, Customer, User), Spring Data `@Temporal` (TransactionRepository). Compiler warnings only. (`spring-boot-jackson2` was removed in B5b.)
 - B5a: **Spring Security matches with `PathPatternRequestMatcher`** (AntPathRequestMatcher was removed). Same patterns and the same results for the URLs checked (contract, trailing slash, tests). The new matcher reads the path parsed from the request URI instead of servlet path + path info, so only unusual encodings (which the strict HTTP firewall mostly rejects) could match differently; not tested further.
 - Resolved in B1.5: (1) the legacy MySQL profiles were deleted; (2) the Canada Post branch of `ShippingDecision.drl` was deleted.
 
@@ -728,19 +779,22 @@ No new library: every added artifact is a Boot 4 module that replaces part of th
 22. **OSSRH release plugins (seen in B4):** the root pom still loads `nexus-staging-maven-plugin` (now 1.7.0) as a build extension, pointing at `oss.sonatype.org`, which Sonatype shut down in 2025, and declares `maven-release-plugin` and a `maven-source-plugin` `jar-no-fork` execution (every build attaches a sources jar). These are leftovers from publishing Shopizer to Maven Central. Lylac-One does not publish these artifacts, so they could be removed (separate change, needs your OK).
 23. **`PATCH /api/v1/auth/product/{id}/image/{id}` (pre-existing, kept in B5a):** the mapping captured `{id}` twice, which Framework 7's path patterns reject, so it is now `/auth/product/{id}/image/{authImageId}`. The handler needs an `imageId` variable that this path does not have, so the call fails while binding arguments, as it did before. Making it work (`{imageId}`) would let any signed-in customer reorder product images, so it was not done. Options: remove the `/auth/...` alias (the `/private/...` admin path stays), or keep it as is.
 24. **Pagination over collection fetches (B5a):** Hibernate 7 would page in SQL, which fails for the existing queries that filter on fetched collections; B5a keeps Hibernate 6's in-memory paging with the `org.hibernate.limitInMemory` hint (same results, same cost as before). Rewriting those queries (for example ids first, then fetch) would scale better but changes queries; say if you want that later.
-25. **Jackson 3 (B5b):** B5a keeps HTTP JSON on Jackson 2 through Boot's deprecated compatibility module. B5b moves the application code and the HTTP converter to Jackson 3 and keeps the contract diff empty by configuration (for example `spring.jackson.use-jackson2-defaults`). Any output change that cannot be configured back comes to you first.
+25. **Jackson 3 (B5b):** B5a keeps HTTP JSON on Jackson 2 through Boot's deprecated compatibility module. B5b moves the application code and the HTTP converter to Jackson 3 and keeps the contract diff empty by configuration (for example `spring.jackson.use-jackson2-defaults`). Any output change that cannot be configured back comes to you first. **B5b:** done with `spring.jackson.use-jackson2-defaults=true` plus six more settings (B5b contents); the contract is identical. One output change could not be configured back: decision 26.
+26. **Malformed-JSON error messages (B5b):** a request body that is not valid JSON (or has a wrong type, e.g. an array for a string) returns 500 with Jackson's message, as before. With Jackson 3 the text differs: "was expecting double-quote to start **property** name" (was "field name") and `byte offset: #1` (was `line: 1, column: 2`). Status, body shape and `errorCode` are unchanged. Options: (a) accept the new texts (current state); (b) later, map `HttpMessageNotReadableException` in `RestErrorHandler` to a fixed message (and arguably 400 instead of 500), which is a separate behaviour change. Please confirm (a) or ask for (b).
+27. **Jackson 3 XML module (B5b):** `tools.jackson.dataformat:jackson-dataformat-xml` was added to sm-shop so `Accept: application/xml` keeps its B5a output (Boot-configured XML mapper). XML support itself only exists because google-cloud-storage brought jackson-dataformat-xml 2 in B3d; no Lylac-One client uses it. Alternative: do not support XML at all (remove the module and exclude the Jackson 2 XML jar from GCS; XML requests then get 406). Say if you prefer that.
 
 ## Next step
-B5a committed as 766a998. Then, after the owner's go-ahead, **B5b: Jackson 3**:
-- Application code: `com.fasterxml.jackson.databind` → `tools.jackson.databind` (about 17 main and test files using `ObjectMapper`/`ObjectWriter`/`JsonNode`/`TypeReference`; the `com.fasterxml.jackson.annotation` package stays). Jackson 3 exceptions are unchecked and `ObjectMapper` is immutable (builder), so some call sites change shape.
-- Root pom: replace the direct `com.fasterxml.jackson.core` `jackson-databind`/`jackson-core` dependencies with `tools.jackson.core` (keep `jackson-annotations`); check what still needs Jackson 2 transitively (AWS SDK uses its own shaded copy; google-http-client-jackson2, jackson-dataformat-xml/jsr310 from other libraries).
-- sm-shop: remove `spring-boot-jackson2` and `spring.http.converters.preferred-json-mapper=jackson2`; Boot's Jackson 3 converter then writes HTTP JSON. Use `spring.jackson.use-jackson2-defaults=true` (and any other `spring.jackson.*` setting needed) so dates, property order, null handling and error bodies stay as in B4. Contract diff against `b5-jdk25` must stay empty.
-- Optional in B5b or later (owner choice): `TestRestTemplate` → `RestTestClient`, Hibernate `@Cascade` → JPA cascade, Spring Data `@Temporal`.
-- Done when: green on JDK 25 (sm-core 82/0/0/6, sm-shop 37/0/4/6 baseline errors only), contract diff empty.
+B5b ready to commit (row above says "pending"); owner answers decisions 26 and 27. Then, after the owner's go-ahead, **B6: runtime + docs** (plan row B6, owner sign-off):
+- Build and start the Docker image (`sm-shop/Dockerfile`, `eclipse-temurin:25-jre`, decision 21) once; no Docker on this machine so far.
+- Start against PostgreSQL 16 with the `postgres,dev` profile (done locally for every step on PG 16.16, port 5433; repeat on the target setup).
+- Run the `files/` Infinispan migration on the real data with the owner (B3c "Owner how-to"; export with a JDK 17 to 23, see B4 contents).
+- Smoke test with both frontends (Angular admin, Next.js storefront) against the upgraded backend.
+- Update the docs outside `Lylac-one-api/` (AGENTS.md, system-overview, backend-architecture, ADR 0007 "current" column, api-conventions search response) as listed under "Owner actions still open".
+- Optional, owner choice: `TestRestTemplate` → `RestTestClient`, Hibernate `@Cascade` → JPA cascade, Spring Data `@Temporal`.
 
 ## Local environment (not in git)
 - PostgreSQL 16.16 (EDB binaries, SHA-256 verified) in `C:\Users\itspr\tools\pgsql16`, data in `C:\Users\itspr\tools\pgdata16`, running on port **5433**. The existing Windows postgres service on 5432 is not touched. Database `shopizer`, schemas `salesmanager` and `lylac_storefront`.
-- Snapshot scripts are in `C:\Users\itspr\lylac-baseline\backend\scripts\`. Use `snapshot-run.sh <JAVA_HOME> <label>`: it resets the DB, starts the app on 8090, takes the snapshot and stops the app.
+- Snapshot scripts are in `C:\Users\itspr\lylac-baseline\backend\scripts\`. Use `snapshot-run.sh <JAVA_HOME> <label>`: it resets the DB, starts the app on 8090, takes the snapshot and stops the app. `snapshot.mjs` needs Node 18+ (`fetch`): the nvm default on this machine was switched to 14.21.3 during B5b, so put `...\nvm\installs\v22.24.0` first on `PATH` for the run.
 - `Lylac-one-api/sm-shop/src/main/resources/database.properties` is local-only and gitignored. Its template is `database.properties.example`.
 - Up to B3b, tests rewrote the tracked `sm-shop/files/store/*.dat` files; from B3c they write the ignored Infinispan 16 folders `sm-shop/files/store/<cache>/` and `sm-shop/files/repos/FilesRepository/` instead. Still run `git checkout -- Lylac-one-api/sm-shop/files` before staging.
 

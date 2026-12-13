@@ -1,6 +1,7 @@
 package com.salesmanager.core.business.services.payments;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.repositories.payments.TransactionRepository;
 import com.salesmanager.core.business.services.common.generic.SalesManagerEntityServiceImpl;
@@ -52,7 +53,7 @@ public class TransactionServiceImpl  extends SalesManagerEntityServiceImpl<Long,
 	public List<Transaction> listTransactions(Order order) throws ServiceException {
 		
 		List<Transaction> transactions = transactionRepository.findByOrder(order.getId());
-		ObjectMapper mapper = new ObjectMapper();
+		ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
 		for(Transaction transaction : transactions) {
 				if(!StringUtils.isBlank(transaction.getDetails())) {
 					try {
@@ -86,7 +87,7 @@ public class TransactionServiceImpl  extends SalesManagerEntityServiceImpl<Long,
 	public Transaction lastTransaction(Order order, MerchantStore store) throws ServiceException {
 		
 		List<Transaction> transactions = transactionRepository.findByOrder(order.getId());
-		//ObjectMapper mapper = new ObjectMapper();
+		//ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
 		
 		//TODO order by date
 	    TreeMap<String, Transaction> map = transactions.stream()
@@ -119,7 +120,7 @@ public class TransactionServiceImpl  extends SalesManagerEntityServiceImpl<Long,
 	public Transaction getCapturableTransaction(Order order)
 			throws ServiceException {
 		List<Transaction> transactions = transactionRepository.findByOrder(order.getId());
-		ObjectMapper mapper = new ObjectMapper();
+		ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
 		Transaction capturable = null;
 		for(Transaction transaction : transactions) {
 			if(transaction.getTransactionType().name().equals(TransactionType.AUTHORIZE.name())) {
@@ -187,7 +188,7 @@ public class TransactionServiceImpl  extends SalesManagerEntityServiceImpl<Long,
 
 		if(finalTransaction!=null && !StringUtils.isBlank(finalTransaction.getDetails())) {
 			try {
-				ObjectMapper mapper = new ObjectMapper();
+				ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
 				@SuppressWarnings("unchecked")
 				Map<String,String> objects = mapper.readValue(finalTransaction.getDetails(), Map.class);
 				finalTransaction.setTransactionDetails(objects);
