@@ -7,9 +7,10 @@ import { Subscription } from 'rxjs';
 
 
 @Component({
-  selector: 'app-transferlistbox',
-  templateUrl: './transferlistbox.component.html',
-  styleUrls: ['./transferlistbox.component.scss'],
+    selector: 'app-transferlistbox',
+    templateUrl: './transferlistbox.component.html',
+    styleUrls: ['./transferlistbox.component.scss'],
+    standalone: false,
 })
 export class TransferlistboxComponent implements OnInit {
 

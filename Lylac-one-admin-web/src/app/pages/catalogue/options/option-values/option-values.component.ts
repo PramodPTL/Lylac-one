@@ -11,9 +11,10 @@ import { validators } from '../../../shared/validation/validators';
 import { OptionValueImageService } from '../services/option-value-image.service';
 
 @Component({
-  selector: 'ngx-option-values',
-  templateUrl: './option-values.component.html',
-  styleUrls: ['./option-values.component.scss'],
+    selector: 'ngx-option-values',
+    templateUrl: './option-values.component.html',
+    styleUrls: ['./option-values.component.scss'],
+    standalone: false,
 })
 export class OptionValuesComponent implements OnInit {
   form: UntypedFormGroup;

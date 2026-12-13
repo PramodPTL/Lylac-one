@@ -14,9 +14,10 @@ export interface PickListMoveEvent {
  * - each move emits { items } on the matching output.
  */
 @Component({
-  selector: 'ngx-pick-list',
-  templateUrl: './pick-list.component.html',
-  styleUrls: ['./pick-list.component.scss'],
+    selector: 'ngx-pick-list',
+    templateUrl: './pick-list.component.html',
+    styleUrls: ['./pick-list.component.scss'],
+    standalone: false,
 })
 export class PickListComponent {
   @Input() source: any[] = [];

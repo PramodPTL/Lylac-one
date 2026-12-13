@@ -6,9 +6,10 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { TranslateService } from '@ngx-translate/core';
 
 @Component({
-  selector: 'ngx-payment-methods',
-  templateUrl: './methods.component.html',
-  styleUrls: ['./methods.component.scss'],
+    selector: 'ngx-payment-methods',
+    templateUrl: './methods.component.html',
+    styleUrls: ['./methods.component.scss'],
+    standalone: false,
 })
 export class PaymentMethodsComponent implements OnInit {
   loadingList = false;

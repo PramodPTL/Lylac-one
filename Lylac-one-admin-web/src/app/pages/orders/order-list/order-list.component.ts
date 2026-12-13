@@ -8,9 +8,10 @@ import { Router } from '@angular/router';
 // import { MalihuScrollbarService } from 'ngx-malihu-scrollbar';
 import { TranslateService } from '@ngx-translate/core';
 @Component({
-  selector: 'ngx-order-list',
-  templateUrl: './order-list.component.html',
-  styleUrls: ['./order-list.component.scss'],
+    selector: 'ngx-order-list',
+    templateUrl: './order-list.component.html',
+    styleUrls: ['./order-list.component.scss'],
+    standalone: false,
 })
 export class OrderListComponent implements OnInit {
   @ViewChild('item', { static: false }) accordion;

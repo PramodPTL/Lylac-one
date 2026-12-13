@@ -13,6 +13,7 @@ import { Router } from '@angular/router';
     selector: 'ngx-groups-list',
     templateUrl: './groups-list.component.html',
     styleUrls: ['./groups-list.component.scss'],
+    standalone: false,
 })
 export class GroupsListComponent implements OnInit {
     source: LocalDataSource = new LocalDataSource();

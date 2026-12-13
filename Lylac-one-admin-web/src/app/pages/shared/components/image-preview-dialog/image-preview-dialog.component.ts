@@ -13,9 +13,10 @@ export interface ImagePreviewItem {
  * Usage: dialogService.open(ImagePreviewDialogComponent, { context: { albums, index } }).
  */
 @Component({
-  selector: 'ngx-image-preview-dialog',
-  templateUrl: './image-preview-dialog.component.html',
-  styleUrls: ['./image-preview-dialog.component.scss'],
+    selector: 'ngx-image-preview-dialog',
+    templateUrl: './image-preview-dialog.component.html',
+    styleUrls: ['./image-preview-dialog.component.scss'],
+    standalone: false,
 })
 export class ImagePreviewDialogComponent {
   @Input() albums: ImagePreviewItem[] = [];

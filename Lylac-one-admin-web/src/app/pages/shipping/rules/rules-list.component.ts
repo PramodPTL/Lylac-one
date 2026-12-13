@@ -9,9 +9,10 @@ import { SharedService } from '../services/shared.service';
 import { ToastrService } from 'ngx-toastr';
 
 @Component({
-  selector: 'ngx-rules-list',
-  templateUrl: './rules-list.component.html',
-  styleUrls: ['./rules-list.component.scss'],
+    selector: 'ngx-rules-list',
+    templateUrl: './rules-list.component.html',
+    styleUrls: ['./rules-list.component.scss'],
+    standalone: false,
 })
 export class RulesListComponent implements OnInit {
 

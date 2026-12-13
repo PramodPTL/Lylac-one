@@ -5,9 +5,10 @@ import { StoreService } from '../../store-management/services/store.service';
 import { StorageService } from '../../shared/services/storage.service';
 import { TranslateService } from '@ngx-translate/core';
 @Component({
-  selector: 'shipping-config',
-  templateUrl: './configuration.component.html',
-  styleUrls: ['./configuration.component.scss'],
+    selector: 'shipping-config',
+    templateUrl: './configuration.component.html',
+    styleUrls: ['./configuration.component.scss'],
+    standalone: false,
 })
 export class ConfigurationComponent {
   leftAreaItems = [];

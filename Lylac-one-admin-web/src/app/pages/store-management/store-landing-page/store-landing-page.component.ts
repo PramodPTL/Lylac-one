@@ -12,9 +12,10 @@ import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/qui
 
 
 @Component({
-  selector: 'ngx-store-landing-page',
-  templateUrl: './store-landing-page.component.html',
-  styleUrls: ['./store-landing-page.component.scss'],
+    selector: 'ngx-store-landing-page',
+    templateUrl: './store-landing-page.component.html',
+    styleUrls: ['./store-landing-page.component.scss'],
+    standalone: false,
 })
 export class StoreLandingPageComponent implements OnInit {
   form: UntypedFormGroup;

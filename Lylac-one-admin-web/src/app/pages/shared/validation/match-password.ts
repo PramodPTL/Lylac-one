@@ -7,6 +7,7 @@ import { Validator, AbstractControl, NG_VALIDATORS } from '@angular/forms';
     providers: [
         { provide: NG_VALIDATORS, useExisting: forwardRef(() => MatchPassword), multi: true },
     ],
+    standalone: false,
 })
 export class MatchPassword implements Validator {
     constructor(@Attribute('validateEqual') public validateEqual: string,

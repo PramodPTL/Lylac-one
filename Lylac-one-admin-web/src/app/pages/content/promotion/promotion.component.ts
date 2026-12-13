@@ -5,6 +5,7 @@ import { QueryBuilderConfig } from 'ngx-angular-query-builder';
     selector: 'ngx-promotion',
     templateUrl: './promotion.component.html',
     styleUrls: ['./promotion.component.scss'],
+    standalone: false,
 })
 export class PromotionComponent implements OnInit {
     query = {

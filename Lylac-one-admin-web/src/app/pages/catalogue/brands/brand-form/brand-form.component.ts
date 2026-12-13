@@ -11,9 +11,10 @@ import { slugify } from '../../../shared/utils/slugifying';
 import { buildQuillModules, quillHtmlValueGetter } from '../../../shared/editor/quill-config';
 
 @Component({
-  selector: 'ngx-brand-form',
-  templateUrl: './brand-form.component.html',
-  styleUrls: ['./brand-form.component.scss'],
+    selector: 'ngx-brand-form',
+    templateUrl: './brand-form.component.html',
+    styleUrls: ['./brand-form.component.scss'],
+    standalone: false,
 })
 export class BrandFormComponent implements OnInit {
   @Input() brand: any = {};

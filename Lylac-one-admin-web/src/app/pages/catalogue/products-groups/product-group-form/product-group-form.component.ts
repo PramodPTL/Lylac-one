@@ -11,9 +11,10 @@ import { TranslateService } from '@ngx-translate/core';
 import { ProductService } from '../../products/services/product.service';
 
 @Component({
-  selector: 'ngx-product-group-form',
-  templateUrl: './product-group-form.component.html',
-  styleUrls: ['./product-group-form.component.scss'],
+    selector: 'ngx-product-group-form',
+    templateUrl: './product-group-form.component.html',
+    styleUrls: ['./product-group-form.component.scss'],
+    standalone: false,
 })
 export class ProductGroupFormComponent implements OnInit {
   form: UntypedFormGroup;

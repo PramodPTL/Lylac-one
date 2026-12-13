@@ -12,9 +12,10 @@ import { ConfigService } from '../../shared/services/config.service';
 import { ToastrService } from 'ngx-toastr';
 
 @Component({
-  selector: 'ngx-register',
-  templateUrl: './register.component.html',
-  styleUrls: ['./register.component.scss'],
+    selector: 'ngx-register',
+    templateUrl: './register.component.html',
+    styleUrls: ['./register.component.scss'],
+    standalone: false,
 })
 export class RegisterComponent implements OnInit {
   showPass = 0;

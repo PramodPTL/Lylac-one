@@ -39,9 +39,10 @@ interface UploadItem {
  * - delete:   DELETE /v1/private/content/images/remove?path=<id>
  */
 @Component({
-  selector: 'images-table',
-  templateUrl: './images.component.html',
-  styleUrls: ['./images.component.scss'],
+    selector: 'images-table',
+    templateUrl: './images.component.html',
+    styleUrls: ['./images.component.scss'],
+    standalone: false,
 })
 export class ImagesComponent implements OnInit {
   url = environment.apiUrl;

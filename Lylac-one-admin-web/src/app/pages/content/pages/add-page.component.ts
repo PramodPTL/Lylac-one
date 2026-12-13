@@ -13,9 +13,10 @@ import { TranslateService } from '@ngx-translate/core';
 import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
 
 @Component({
-  selector: 'add-page',
-  templateUrl: './add-page.component.html',
-  styleUrls: ['./add-page.component.scss'],
+    selector: 'add-page',
+    templateUrl: './add-page.component.html',
+    styleUrls: ['./add-page.component.scss'],
+    standalone: false,
 })
 export class AddPageComponent implements OnInit {
 

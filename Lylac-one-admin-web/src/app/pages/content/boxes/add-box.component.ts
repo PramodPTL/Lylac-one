@@ -14,9 +14,10 @@ import { Description } from '../../shared/models/description';
 import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
 
 @Component({
-  selector: 'add-box',
-  templateUrl: './add-box.component.html',
-  styleUrls: ['./add-box.component.scss'],
+    selector: 'add-box',
+    templateUrl: './add-box.component.html',
+    styleUrls: ['./add-box.component.scss'],
+    standalone: false,
 })
 export class AddBoxComponent implements OnInit {
   loader = false;

@@ -5,9 +5,10 @@ import { OptionService } from '../../options/services/option.service';
 import { OptionValuesService } from '../../options/services/option-values.service';
 
 @Component({
-  selector: 'ngx-products-groups-creation',
-  templateUrl: './products-groups-creation.component.html',
-  styleUrls: ['./products-groups-creation.component.scss'],
+    selector: 'ngx-products-groups-creation',
+    templateUrl: './products-groups-creation.component.html',
+    styleUrls: ['./products-groups-creation.component.scss'],
+    standalone: false,
 })
 export class ProductsGroupsCreationComponent implements OnInit {
   form: UntypedFormGroup;

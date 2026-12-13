@@ -11,6 +11,7 @@ import { TranslateService } from '@ngx-translate/core';
     selector: 'ngx-product-property-form',
     templateUrl: './product-property-form.component.html',
     styleUrls: ['./product-property-form.component.scss'],
+    standalone: false,
 })
 export class ProductPropertyForm implements OnInit {
 

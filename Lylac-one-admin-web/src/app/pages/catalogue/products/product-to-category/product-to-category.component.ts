@@ -12,6 +12,7 @@ import { Location } from '@angular/common';
     selector: 'ngx-product-to-category',
     templateUrl: './product-to-category.component.html',
     styleUrls: ['./product-to-category.component.scss'],
+    standalone: false,
 })
 export class ProductToCategoryComponent implements OnInit {
 

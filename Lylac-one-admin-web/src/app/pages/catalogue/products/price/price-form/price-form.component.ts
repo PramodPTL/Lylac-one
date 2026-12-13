@@ -14,9 +14,10 @@ import { Location } from '@angular/common';
 import { buildQuillModules, quillHtmlValueGetter } from '../../../../shared/editor/quill-config';
 
 @Component({
-  selector: 'ngx-price-form',
-  templateUrl: './price-form.component.html',
-  styleUrls: ['./price-form.component.scss'],
+    selector: 'ngx-price-form',
+    templateUrl: './price-form.component.html',
+    styleUrls: ['./price-form.component.scss'],
+    standalone: false,
 })
 export class PriceFormComponent implements OnInit {
   price;

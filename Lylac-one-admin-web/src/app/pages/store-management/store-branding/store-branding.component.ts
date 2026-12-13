@@ -9,9 +9,10 @@ import { forkJoin } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
 
 @Component({
-  selector: 'ngx-store-branding',
-  templateUrl: './store-branding.component.html',
-  styleUrls: ['./store-branding.component.scss'],
+    selector: 'ngx-store-branding',
+    templateUrl: './store-branding.component.html',
+    styleUrls: ['./store-branding.component.scss'],
+    standalone: false,
 })
 export class StoreBrandingComponent implements OnInit {
   store;

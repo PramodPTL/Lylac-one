@@ -12,9 +12,10 @@ import { validators } from '../../../../shared/validation/validators';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
 @Component({
-  selector: 'ngx-inventory-form',
-  templateUrl: './inventory-form.component.html',
-  styleUrls: ['./inventory-form.component.scss'],
+    selector: 'ngx-inventory-form',
+    templateUrl: './inventory-form.component.html',
+    styleUrls: ['./inventory-form.component.scss'],
+    standalone: false,
 })
 export class InventoryFormComponent implements OnInit {
   @Input() inventory;

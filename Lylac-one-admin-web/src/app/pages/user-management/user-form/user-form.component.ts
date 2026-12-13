@@ -56,9 +56,10 @@ interface SideMenuLink {
 }
 
 @Component({
-  selector: 'ngx-user-form',
-  templateUrl: './user-form.component.html',
-  styleUrls: ['./user-form.component.scss'],
+    selector: 'ngx-user-form',
+    templateUrl: './user-form.component.html',
+    styleUrls: ['./user-form.component.scss'],
+    standalone: false,
 })
 export class UserFormComponent implements OnInit {
   form: UntypedFormGroup | undefined;

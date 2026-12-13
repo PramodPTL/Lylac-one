@@ -27,9 +27,10 @@ export interface TabItem {
 }
 
 @Component({
-  selector: 'ngx-product-form',
-  templateUrl: './product-form.component.html',
-  styleUrls: ['./product-form.component.scss'],
+    selector: 'ngx-product-form',
+    templateUrl: './product-form.component.html',
+    styleUrls: ['./product-form.component.scss'],
+    standalone: false,
 })
 export class ProductFormComponent implements OnInit {
   @Input() product: any;

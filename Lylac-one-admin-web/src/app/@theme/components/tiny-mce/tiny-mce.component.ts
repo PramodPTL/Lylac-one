@@ -1,8 +1,9 @@
 import { Component, OnDestroy, AfterViewInit, Output, EventEmitter, ElementRef } from '@angular/core';
 
 @Component({
-  selector: 'ngx-tiny-mce',
-  template: '',
+    selector: 'ngx-tiny-mce',
+    template: '',
+    standalone: false,
 })
 export class TinyMCEComponent implements OnDestroy, AfterViewInit {
 

@@ -14,9 +14,10 @@ import { validators } from '../../shared/validation/validators';
 import { forkJoin } from 'rxjs';
 
 @Component({
-  selector: 'ngx-store-form',
-  templateUrl: './store-form.component.html',
-  styleUrls: ['./store-form.component.scss'],
+    selector: 'ngx-store-form',
+    templateUrl: './store-form.component.html',
+    styleUrls: ['./store-form.component.scss'],
+    standalone: false,
 })
 export class StoreFormComponent implements OnInit {
   @Input() title: string;

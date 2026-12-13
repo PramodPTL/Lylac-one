@@ -9,9 +9,10 @@ import {
  * Dropped folders are ignored, as before.
  */
 @Component({
-  selector: 'ngx-file-drop-zone',
-  templateUrl: './file-drop-zone.component.html',
-  styleUrls: ['./file-drop-zone.component.scss'],
+    selector: 'ngx-file-drop-zone',
+    templateUrl: './file-drop-zone.component.html',
+    styleUrls: ['./file-drop-zone.component.scss'],
+    standalone: false,
 })
 export class FileDropZoneComponent {
   /** Value for the file input accept attribute (for example '.jpg, .png'). */

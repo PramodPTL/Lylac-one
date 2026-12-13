@@ -31,9 +31,10 @@ interface CatalogueFormValue {
 }
 
 @Component({
-  selector: 'ngx-catalogue-form',
-  templateUrl: './catalogue-form.component.html',
-  styleUrls: ['./catalogue-form.component.scss'],
+    selector: 'ngx-catalogue-form',
+    templateUrl: './catalogue-form.component.html',
+    styleUrls: ['./catalogue-form.component.scss'],
+    standalone: false,
 })
 export class CatalogueFormComponent implements OnInit {
   @ViewChild('tree', { static: false }) tree: unknown;

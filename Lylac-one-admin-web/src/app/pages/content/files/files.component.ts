@@ -8,9 +8,10 @@ import {
 } from '../../shared/components/image-preview-dialog/image-preview-dialog.component';
 
 @Component({
-  selector: 'files-content',
-  templateUrl: './files.component.html',
-  styleUrls: ['./files.component.scss'],
+    selector: 'files-content',
+    templateUrl: './files.component.html',
+    styleUrls: ['./files.component.scss'],
+    standalone: false,
 })
 export class FilesComponent {
   name: string;

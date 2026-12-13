@@ -14,9 +14,10 @@ import { slugify } from '../../../shared/utils/slugifying';
 import { ImageBrowserComponent } from '../../../../@theme/components/image-browser/image-browser.component';
 import { buildQuillModules, quillHtmlValueGetter } from '../../../shared/editor/quill-config';
 @Component({
-  selector: 'ngx-category-form',
-  templateUrl: './category-form.component.html',
-  styleUrls: ['./category-form.component.scss'],
+    selector: 'ngx-category-form',
+    templateUrl: './category-form.component.html',
+    styleUrls: ['./category-form.component.scss'],
+    standalone: false,
 })
 export class CategoryFormComponent implements OnInit {
   @Input() category: any;

@@ -38,9 +38,10 @@ export interface ValidationError {
 }
 
 @Component({
-  selector: 'ngx-image-uploading',
-  templateUrl: './image-uploading.component.html',
-  styleUrls: ['./image-uploading.component.scss'],
+    selector: 'ngx-image-uploading',
+    templateUrl: './image-uploading.component.html',
+    styleUrls: ['./image-uploading.component.scss'],
+    standalone: false,
 })
 export class ImageUploadingComponent implements OnInit {
   @ViewChild(CdkDropListGroup) listGroup: CdkDropListGroup<CdkDropList>;

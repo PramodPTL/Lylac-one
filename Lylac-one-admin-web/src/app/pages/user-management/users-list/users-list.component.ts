@@ -13,9 +13,10 @@ import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog
 import { ListingService } from '../../shared/services/listing.service';
 
 @Component({
-  selector: 'ngx-users-list',
-  templateUrl: './users-list.component.html',
-  styleUrls: ['./users-list.component.scss'],
+    selector: 'ngx-users-list',
+    templateUrl: './users-list.component.html',
+    styleUrls: ['./users-list.component.scss'],
+    standalone: false,
 })
 export class UsersListComponent implements OnInit {
   source: LocalDataSource = new LocalDataSource();

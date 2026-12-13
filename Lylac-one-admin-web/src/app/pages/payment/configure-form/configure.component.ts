@@ -12,9 +12,10 @@ import { PaymentService } from '../services/payment.service';
 import { NbDateAdapterService } from '@nebular/theme';
 import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
 @Component({
-  selector: 'ngx-payment-configure',
-  templateUrl: './configure.component.html',
-  styleUrls: ['./configure.component.scss'],
+    selector: 'ngx-payment-configure',
+    templateUrl: './configure.component.html',
+    styleUrls: ['./configure.component.scss'],
+    standalone: false,
 })
 export class ConfigureComponent implements OnInit {
 

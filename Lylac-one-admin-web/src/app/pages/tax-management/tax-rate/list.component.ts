@@ -11,9 +11,10 @@ import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog
 import { NbDialogService } from '@nebular/theme';
 import { ToastrService } from 'ngx-toastr';
 @Component({
-  selector: 'ngx-tax-rate-list',
-  templateUrl: './list.component.html',
-  styleUrls: ['./list.component.scss'],
+    selector: 'ngx-tax-rate-list',
+    templateUrl: './list.component.html',
+    styleUrls: ['./list.component.scss'],
+    standalone: false,
 })
 export class TaxRateListComponent implements OnInit {
   @ViewChild('item', { static: false }) accordion;

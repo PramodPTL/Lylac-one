@@ -8,9 +8,10 @@ import { ProductService } from '../services/product.service';
 
 
 @Component({
-  selector: 'ngx-product-discount',
-  templateUrl: './product-discount.component.html',
-  styleUrls: ['./product-discount.component.scss'],
+    selector: 'ngx-product-discount',
+    templateUrl: './product-discount.component.html',
+    styleUrls: ['./product-discount.component.scss'],
+    standalone: false,
 })
 export class ProductDiscountComponent implements OnInit {
   discountForm: UntypedFormGroup;

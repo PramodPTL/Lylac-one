@@ -9,6 +9,7 @@ import { ToastrService } from 'ngx-toastr';
     selector: 'ngx-rules',
     templateUrl: './rules.component.html',
     styleUrls: ['./rules.component.scss'],
+    standalone: false,
 })
 export class RulesComponent implements OnInit {
     query = {

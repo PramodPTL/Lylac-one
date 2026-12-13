@@ -10,9 +10,10 @@ import { validators } from '../../../shared/validation/validators';
 import { StorageService } from '../../../shared/services/storage.service';
 // import { TypesService } from '../../types/services/types.service';
 @Component({
-  selector: 'ngx-variation-add',
-  templateUrl: './add-variations.component.html',
-  styleUrls: ['./add-variations.component.scss'],
+    selector: 'ngx-variation-add',
+    templateUrl: './add-variations.component.html',
+    styleUrls: ['./add-variations.component.scss'],
+    standalone: false,
 })
 export class AddVariationsComponent implements OnInit {
   isCodeExist = false;

@@ -15,9 +15,10 @@ import { ToastrService } from 'ngx-toastr';
 
 import { ShowcaseDialogComponent } from '../../../../shared/components/showcase-dialog/showcase-dialog.component';
 @Component({
-  selector: 'ngx-product-property',
-  templateUrl: './product-property.component.html',
-  styleUrls: ['./product-property.component.scss'],
+    selector: 'ngx-product-property',
+    templateUrl: './product-property.component.html',
+    styleUrls: ['./product-property.component.scss'],
+    standalone: false,
 })
 export class ProductProperties implements OnInit {
   product: any = {};

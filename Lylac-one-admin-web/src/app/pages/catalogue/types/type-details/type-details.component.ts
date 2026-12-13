@@ -12,9 +12,10 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ConfigService } from '../../../shared/services/config.service';
 @Component({
-  selector: 'ngx-types',
-  templateUrl: './type-details.component.html',
-  styleUrls: ['./type-details.component.scss'],
+    selector: 'ngx-types',
+    templateUrl: './type-details.component.html',
+    styleUrls: ['./type-details.component.scss'],
+    standalone: false,
 })
 export class TypeDetailsComponent implements OnInit {
 

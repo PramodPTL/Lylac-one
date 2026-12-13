@@ -9,9 +9,10 @@ import { validators } from '../../../shared/validation/validators';
 import { StorageService } from '../../../shared/services/storage.service';
 import { TypesService } from '../../types/services/types.service';
 @Component({
-  selector: 'ngx-option-set',
-  templateUrl: './option-set.component.html',
-  styleUrls: ['./option-set.component.scss'],
+    selector: 'ngx-option-set',
+    templateUrl: './option-set.component.html',
+    styleUrls: ['./option-set.component.scss'],
+    standalone: false,
 })
 export class OptionSetComponent implements OnInit {
   isCodeExist = false;

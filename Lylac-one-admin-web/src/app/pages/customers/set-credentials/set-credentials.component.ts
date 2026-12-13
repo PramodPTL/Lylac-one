@@ -7,9 +7,10 @@ import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 
 @Component({
-  selector: 'ngx-set-credentials',
-  templateUrl: './set-credentials.component.html',
-  styleUrls: ['./set-credentials.component.scss'],
+    selector: 'ngx-set-credentials',
+    templateUrl: './set-credentials.component.html',
+    styleUrls: ['./set-credentials.component.scss'],
+    standalone: false,
 })
 export class SetCredentialsComponent implements OnInit {
 
