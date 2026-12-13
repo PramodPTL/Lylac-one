@@ -1,21 +1,22 @@
-import { Component, OnInit } from "@angular/core";
-import { Router } from "@angular/router";
-import { UserService } from "../../shared/services/user.service";
-import { LocalDataSource } from "ng2-smart-table";
-import { TranslateService } from "@ngx-translate/core";
-import { NbDialogService } from "@nebular/theme";
-import { StorageService } from "../../shared/services/storage.service";
-import { SecurityService } from "../../shared/services/security.service";
-import { StoreService } from "../../store-management/services/store.service";
-import { ToastrService } from "ngx-toastr";
-import { ButtonRenderUserComponent } from "./button-render-user.component";
-import { ShowcaseDialogComponent } from "../../shared/components/showcase-dialog/showcase-dialog.component";
-import { ListingService } from "../../shared/services/listing.service";
+import { Component, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { UserService } from '../../shared/services/user.service';
+import { LocalDataSource } from 'angular2-smart-table';
+import { TranslateService } from '@ngx-translate/core';
+import { NbDialogService } from '@nebular/theme';
+import { StorageService } from '../../shared/services/storage.service';
+import { SecurityService } from '../../shared/services/security.service';
+import { StoreService } from '../../store-management/services/store.service';
+import { ToastrService } from 'ngx-toastr';
+import { ButtonRenderUserComponent } from './button-render-user.component';
+import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
+import { ListingService } from '../../shared/services/listing.service';
 
 @Component({
-  selector: "ngx-users-list",
-  templateUrl: "./users-list.component.html",
-  styleUrls: ["./users-list.component.scss"],
+    selector: 'ngx-users-list',
+    templateUrl: './users-list.component.html',
+    styleUrls: ['./users-list.component.scss'],
+    standalone: false,
 })
 export class UsersListComponent implements OnInit {
   source: LocalDataSource = new LocalDataSource();
@@ -77,7 +78,7 @@ export class UsersListComponent implements OnInit {
         this.totalPages = res.totalPages;
 
         usersArray.map((user) => {
-          user.name = user.firstName + " " + user.lastName;
+          user.name = user.firstName + ' ' + user.lastName;
           return user;
         });
         this.source.load(usersArray);
@@ -135,42 +136,46 @@ export class UsersListComponent implements OnInit {
     //nothing by default
     let customs: any[] = [];
     if (this.securityService.isAnAdmin()) {
-      customs = [{ name: "details", title: '<i class="nb-edit"></i>' }];
+      customs = [{ name: 'details', title: '<i class="nb-edit"></i>' }];
     }
     this.settings = {
       actions: {
-        columnTitle: "",
+        columnTitle: '',
         add: false,
         edit: false,
-        filter: false,
+        isFilterable: false,
         delete: false,
-        position: "right",
+        position: 'right',
         sort: true,
         custom: customs,
       },
 
-      pager: { display: false },
+      pager: { display: false, perPage: Number.MAX_SAFE_INTEGER },
       columns: {
         id: {
-          filter: false,
-          title: this.translate.instant("COMMON.ID"),
-          type: "number",
+          isFilterable: false,
+          title: this.translate.instant('COMMON.ID'),
+          type: 'number',
         },
         name: {
-          filter: true,
-          title: this.translate.instant("COMMON.NAME"),
-          type: "string",
+          isFilterable: true,
+          title: this.translate.instant('COMMON.NAME'),
+          type: 'string',
         },
         emailAddress: {
-          filter: true,
-          title: this.translate.instant("COMMON.EMAIL_ADDRESS"),
-          type: "string",
+          isFilterable: true,
+          title: this.translate.instant('COMMON.EMAIL_ADDRESS'),
+          type: 'string',
         },
         active: {
-          filter: false,
-          title: this.translate.instant("COMMON.STATUS"),
-          type: "custom",
+          isFilterable: false,
+          title: this.translate.instant('COMMON.STATUS'),
+          type: 'custom',
           renderComponent: ButtonRenderUserComponent,
+          componentInitFunction: (instance, cell) => {
+            instance.value = cell.getValue();
+            instance.rowData = cell.getRow().getData();
+          },
           defaultValue: false,
         },
       },
@@ -179,22 +184,22 @@ export class UsersListComponent implements OnInit {
 
   route(event: any  ) {
     switch (event.action) {
-      case "details": //must be super admin or admin retail or admin
+      case 'details': //must be super admin or admin retail or admin
         if (!this.securityService.isAnAdmin()) {
         } else {
-          this.router.navigate(["pages/user-management/user/", event.data.id]);
+          this.router.navigate(['pages/user-management/user/', event.data.id]);
           break;
         }
-      case "remove":
+      case 'remove':
         var userId = event.data.id;
         var objUserId = this.storageService.getUserId();
-        if (userId === parseInt(objUserId ?? "", 10)) {
+        if (userId === parseInt(objUserId ?? '', 10)) {
           this.dialogService.open(ShowcaseDialogComponent, {
             context: {
-              title: "",
-              text: "",
+              title: '',
+              text: '',
               actionText: this.translate.instant(
-                "USER_FORM.CANT_DELETE_YOUR_PROFILE",
+                'USER_FORM.CANT_DELETE_YOUR_PROFILE',
               ),
             },
           });
@@ -202,8 +207,8 @@ export class UsersListComponent implements OnInit {
           this.dialogService
             .open(ShowcaseDialogComponent, {
               context: {
-                title: "",
-                text: event.data.name + " ? ",
+                title: '',
+                text: event.data.name + ' ? ',
               },
             })
             .onClose.subscribe((res) => {
@@ -212,7 +217,7 @@ export class UsersListComponent implements OnInit {
                   .deleteUser(event.data.id, this.storageService.getMerchant())
                   .subscribe((data) => {
                     this.toastr.success(
-                      this.translate.instant("USER_FORM.USER_REMOVED"),
+                      this.translate.instant('USER_FORM.USER_REMOVED'),
                     );
                     this.getList();
                   });
@@ -225,23 +230,23 @@ export class UsersListComponent implements OnInit {
   // paginator
   changePage(event?: any) {
     switch (event?.action) {
-      case "onPage": {
+      case 'onPage': {
         this.currentPage = event.data;
         break;
       }
-      case "onPrev": {
+      case 'onPrev': {
         this.currentPage--;
         break;
       }
-      case "onNext": {
+      case 'onNext': {
         this.currentPage++;
         break;
       }
-      case "onLast": {
+      case 'onLast': {
         this.currentPage = this.totalPages ?? 1;
         break;
       }
-      case "onFirst": {
+      case 'onFirst': {
         this.currentPage = 1;
         break;
       }

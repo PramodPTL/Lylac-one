@@ -10,10 +10,12 @@
                     <p>
                         {{ 'COMPONENTS.PRODUCT_ORDERING_DETAILS' | translate}}
                     </p>
-                    <p-autoComplete class="autoStore" placeholder="{{ 'CATEGORY.CATEGORY_NAME' | translate }}"
-                        name="category" [(ngModel)]="category" [suggestions]="categoryData" [dropdown]="true"
-                        (onSelect)="onSelectCategory($event)" (completeMethod)="searchCategory()">
-                    </p-autoComplete>
+                    <input nbInput type="text" class="autoStore" placeholder="{{ 'CATEGORY.CATEGORY_NAME' | translate }}"
+                        name="category" [(ngModel)]="category" [nbAutocomplete]="categoryAutocomplete"
+                        (focus)="searchCategory()" (input)="searchCategory()">
+                    <nb-autocomplete #categoryAutocomplete (selectedChange)="onSelectCategory($event)">
+                        <nb-option *ngFor="let item of categoryData" [value]="item">{{ item }}</nb-option>
+                    </nb-autocomplete>
                 </div>
                 <ul class='list-header'>
                     <li>{{'COMMON.ID' | translate}}</li>

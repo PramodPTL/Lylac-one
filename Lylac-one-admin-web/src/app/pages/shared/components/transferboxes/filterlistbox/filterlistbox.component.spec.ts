@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
-import { FilterlistboxComponent } from './filterlistbox.component';
+import { FilterlistboxComponent } from '../../../../shipping/transferlistbox/filterlistbox/filterlistbox.component';
 
 describe('FilterlistboxComponent', () => {
   let component: FilterlistboxComponent;
@@ -8,7 +8,7 @@ describe('FilterlistboxComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [ FilterlistboxComponent ]
+      declarations: [ FilterlistboxComponent ],
     })
     .compileComponents();
   }));

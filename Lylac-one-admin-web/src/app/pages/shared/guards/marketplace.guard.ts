@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { ActivatedRouteSnapshot, CanActivate, Router, RouterStateSnapshot } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
 
 import { Observable } from 'rxjs';
 import { StorageService } from '../services/storage.service';
@@ -7,16 +7,16 @@ import { environment } from '../../../../environments/environment';
 import { SecurityService } from '../../shared/services/security.service';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
-export class MarketplaceGuard implements CanActivate {
+export class MarketplaceGuard  {
 
   mode = environment.mode;
 
   constructor(
     private router: Router,
     private storageService: StorageService,
-    private securityService: SecurityService
+    private securityService: SecurityService,
   ) {
   }
 
@@ -36,4 +36,5 @@ export class MarketplaceGuard implements CanActivate {
 
     this.router.navigate(['home']);
 
-  }}
+  }
+}

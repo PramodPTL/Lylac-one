@@ -1,0 +1,52 @@
+.image-preview {
+  position: relative;
+  background: #ffffff;
+  border-radius: 4px;
+  padding: 16px;
+  max-width: 90vw;
+}
+
+.image-preview-close {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  border: 0;
+  background: transparent;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  color: #8f9bb3;
+}
+
+.image-preview-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  img {
+    max-width: 75vw;
+    max-height: 75vh;
+    margin: 0 8px;
+  }
+}
+
+.image-preview-nav {
+  border: 0;
+  background: transparent;
+  font-size: 48px;
+  line-height: 1;
+  cursor: pointer;
+  color: #222b45;
+
+  &:disabled {
+    visibility: hidden;
+  }
+}
+
+.image-preview-details {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 14px;
+  color: #222b45;
+}

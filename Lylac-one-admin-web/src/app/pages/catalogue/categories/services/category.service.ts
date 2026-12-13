@@ -1,11 +1,11 @@
-import { Injectable } from "@angular/core";
+import { Injectable } from '@angular/core';
 
-import { CrudService } from "../../../shared/services/crud.service";
-import { StorageService } from "../../../shared/services/storage.service";
-import { Observable } from "rxjs";
+import { CrudService } from '../../../shared/services/crud.service';
+import { StorageService } from '../../../shared/services/storage.service';
+import { Observable } from 'rxjs';
 
 @Injectable({
-  providedIn: "root",
+  providedIn: 'root',
 })
 export class CategoryService {
   constructor(
@@ -24,7 +24,7 @@ export class CategoryService {
 
   getCategoryById(id: string | null): Observable<any> {
     const params = {
-      lang: "_all",
+      lang: '_all',
     };
     return this.crudService.get(`/v1/category/${id}`, params);
   }

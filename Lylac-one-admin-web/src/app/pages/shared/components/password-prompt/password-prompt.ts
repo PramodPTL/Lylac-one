@@ -2,16 +2,17 @@ import { Component } from '@angular/core';
 import { NbDialogRef } from '@nebular/theme';
 
 @Component({
-  selector: 'ngx-password-prompt',
-  templateUrl: 'password-prompt.html',
-  styleUrls: ['password-prompt.scss'],
+    selector: 'ngx-password-prompt',
+    templateUrl: 'password-prompt.html',
+    styleUrls: ['password-prompt.scss'],
+    standalone: false,
 })
 export class PasswordPromptComponent {
 
   constructor(protected ref: NbDialogRef<PasswordPromptComponent>) { }
   name = {
-    value: ''
-  }
+    value: '',
+  };
   cancel() {
     this.ref.close();
   }

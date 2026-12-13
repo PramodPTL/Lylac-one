@@ -1,5 +1,5 @@
 import { Component, Input, OnInit, Output } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
 import { ManufactureService } from '../../../shared/services/manufacture.service';
@@ -17,9 +17,8 @@ import { TypesService } from '../../types/services/types.service';
 import { StorageService } from '../../../shared/services/storage.service';
 import { Image } from '../../../shared/models/image';
 import { ImageBrowserComponent } from '../../../../@theme/components/image-browser/image-browser.component';
+import { buildQuillModules, quillHtmlValueGetter } from '../../../shared/editor/quill-config';
 //import { threadId } from 'worker_threads';
-declare var jquery: any;
-declare var $: any;
 
 export interface TabItem {
   label: string;
@@ -28,15 +27,16 @@ export interface TabItem {
 }
 
 @Component({
-  selector: 'ngx-product-form',
-  templateUrl: './product-form.component.html',
-  styleUrls: ['./product-form.component.scss']
+    selector: 'ngx-product-form',
+    templateUrl: './product-form.component.html',
+    styleUrls: ['./product-form.component.scss'],
+    standalone: false,
 })
 export class ProductFormComponent implements OnInit {
   @Input() product: any;
   @Input() _title: string;
 
-  form: FormGroup;
+  form: UntypedFormGroup;
   loaded = false;
   tabLoader = false;
   loading = false;
@@ -63,7 +63,7 @@ export class ProductFormComponent implements OnInit {
       title: this.translate.instant('COMPONENTS.PRODUCT_TO_CATEGORY'),
       route: 'category',
       fragment: 'tabs',
-  
+
     },
     {
       title: this.translate.instant('COMPONENTS.OPTIONS_CONFIG'),
@@ -79,35 +79,18 @@ export class ProductFormComponent implements OnInit {
       title: this.translate.instant('COMPONENTS.PRODUCTS_DISCOUNT'),
       route: 'discount',
       fragment: 'tab1',
-    }
+    },
    ];
 
 
   //summernote
-  config = {
-    placeholder: '',
-    tabsize: 2,
-    height: 300,
-    //edit toolbar
-    toolbar: [
-      ['misc', ['codeview', 'undo', 'redo']],
-      ['style', ['bold', 'italic', 'underline', 'clear']],
-      ['font', ['bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript', 'clear']],
-      ['fontsize', ['fontname', 'fontsize', 'color']],
-      ['para', ['style', 'ul', 'ol', 'paragraph', 'height']],
-      ['insert', ['table', 'link', 'video', 'hr']],
-      ['customButtons', ['testBtn']]
-    ],
-    buttons: {
-      'testBtn': this.customButton.bind(this)
-    },
-    fontNames: ['Helvetica', 'Arial', 'Arial Black', 'Comic Sans MS', 'Courier New', 'Roboto', 'Times']
-  };
+  config = buildQuillModules((insert) => this.customButton(insert));
+  htmlValueGetter = quillHtmlValueGetter;
   isCodeUnique = true;
   uploadData = new FormData();
   removedImagesArray = [];
   constructor(
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     private manufactureService: ManufactureService,
     private configService: ConfigService,
     private toastr: ToastrService,
@@ -117,7 +100,7 @@ export class ProductFormComponent implements OnInit {
     private translate: TranslateService,
     private typeService: TypesService,
     private dialogService: NbDialogService,
-    private storageService: StorageService
+    private storageService: StorageService,
   ) {
   }
 
@@ -192,7 +175,7 @@ export class ProductFormComponent implements OnInit {
         weight: [''],
         height: [''],
         width: [''],
-        length: ['']
+        length: [''],
       }),
       // placementOrder: [0, [Validators.required]],  // ???
       // taxClass: [0, [Validators.required]], // ???
@@ -202,7 +185,7 @@ export class ProductFormComponent implements OnInit {
   }
 
   addFormArray() {
-    const control = <FormArray>this.form.controls.descriptions;
+    const control = <UntypedFormArray>this.form.controls.descriptions;
     this.languages.forEach(lang => {
       control.push(
         this.fb.group({
@@ -214,7 +197,7 @@ export class ProductFormComponent implements OnInit {
           title: [''],
           keyWords: [''],
           metaDescription: [''],
-        })
+        }),
       );
     });
   }
@@ -234,7 +217,7 @@ export class ProductFormComponent implements OnInit {
         weight: this.product.productSpecifications.weight,
         height: this.product.productSpecifications.height,
         width: this.product.productSpecifications.width,
-        length: this.product.productSpecifications.length
+        length: this.product.productSpecifications.length,
       },
       sortOrder: this.product.sortOrder,
       // productShipeable: this.product.productShipeable,
@@ -261,7 +244,7 @@ export class ProductFormComponent implements OnInit {
       if (this.product != null && this.product.descriptions) {
         this.product.descriptions.forEach((description) => {
           if (desc.language === description.language) {
-            (<FormArray>this.form.get('descriptions')).at(index).patchValue({
+            (<UntypedFormArray>this.form.get('descriptions')).at(index).patchValue({
               language: description.language,
               name: description.name,
               highlights: description.highlights,
@@ -308,8 +291,8 @@ export class ProductFormComponent implements OnInit {
     return this.form.get('selectedLanguage');
   }
 
-  get descriptions(): FormArray {
-    return <FormArray>this.form.get('descriptions');
+  get descriptions(): UntypedFormArray {
+    return <UntypedFormArray>this.form.get('descriptions');
   }
 
   selectLanguage(lang) {
@@ -320,8 +303,8 @@ export class ProductFormComponent implements OnInit {
   }
 
   changeName(event, index) {
-    (<FormArray>this.form.get('descriptions')).at(index).patchValue({
-      friendlyUrl: slugify(event)
+    (<UntypedFormArray>this.form.get('descriptions')).at(index).patchValue({
+      friendlyUrl: slugify(event),
     });
   }
 
@@ -380,7 +363,7 @@ export class ProductFormComponent implements OnInit {
         this.isCodeUnique = !(res.exists && (this.product.sku !== event.target.value));
       });
   }
-  **/
+   **/
 
   // removeImages(array) {
   //   array.forEach((el) => {
@@ -405,7 +388,7 @@ export class ProductFormComponent implements OnInit {
       name: '',
       friendlyUrl: '',
       title: '',
-      language: ''
+      language: '',
     };
     productObject.descriptions.forEach((el) => {
       tmpObj.language = el.language;
@@ -490,7 +473,7 @@ export class ProductFormComponent implements OnInit {
     this.router.navigate(['pages/catalogue/products/' + this.product.id + '/' + link]);
   }
   goToback() {
-    this.router.navigate(['pages/catalogue/products/products-list'])
+    this.router.navigate(['pages/catalogue/products/products-list']);
   }
   public findInvalidControls() {
     const invalid = [];
@@ -501,27 +484,15 @@ export class ProductFormComponent implements OnInit {
       }
     }
     if (invalid.length > 0) {
-      this.toastr.error(this.translate.instant('COMMON.FILL_REQUIRED_FIELDS') + " [" + invalid + " ]");
+      this.toastr.error(this.translate.instant('COMMON.FILL_REQUIRED_FIELDS') + ' [' + invalid + ' ]');
     }
     return invalid;
   }
 
 
 
-  customButton(context) {
-    const me = this;
-    const ui = $.summernote.ui;
-    const button = ui.button({
-      contents: '<i class="note-icon-picture"></i>',
-      tooltip: 'Gallery',
-      container: '.note-editor',
-      className: 'note-btn',
-      click: function () {
-        //console.log(me);
-        me.dialogService.open(ImageBrowserComponent, {}).onClose.subscribe(name => name && context.invoke('editor.pasteHTML', '<img src="' + name + '">'));
-      }
-    });
-    return button.render();
+  customButton(insert: (url: string) => void) {
+    this.dialogService.open(ImageBrowserComponent, {}).onClose.subscribe((name) => name && insert(name));
   }
   loadingTab(e) {
     this.tabLoader = e;

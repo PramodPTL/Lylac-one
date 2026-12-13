@@ -3,18 +3,18 @@ import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { StorageService } from '../../shared/services/storage.service';
 import { StoreService } from '../../store-management/services/store.service';
 import { TaxService } from '../services/tax.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { Router } from '@angular/router';
 // import { MalihuScrollbarService } from 'ngx-malihu-scrollbar';
 import { TranslateService } from '@ngx-translate/core';
-import { error } from '@angular/compiler/src/util';
 import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
 import { NbDialogService } from '@nebular/theme';
 import { ToastrService } from 'ngx-toastr';
 @Component({
-  selector: 'ngx-tax-class-list',
-  templateUrl: './list.component.html',
-  styleUrls: ['./list.component.scss']
+    selector: 'ngx-tax-class-list',
+    templateUrl: './list.component.html',
+    styleUrls: ['./list.component.scss'],
+    standalone: false,
 })
 export class TaxClassListComponent implements OnInit {
   @ViewChild('item', { static: false }) accordion;
@@ -41,11 +41,11 @@ export class TaxClassListComponent implements OnInit {
     private translate: TranslateService,
     private storageService: StorageService,
     private storeService: StoreService,
-    private toastr: ToastrService
+    private toastr: ToastrService,
   ) {
     this.isSuperAdmin = this.storageService.getUserRoles().isSuperadmin;
     this.getStoreList();
-    this.selectedStore = this.storageService.getMerchant()
+    this.selectedStore = this.storageService.getMerchant();
   }
   getStoreList() {
     this.storeService.getListOfMerchantStoreNames({ 'store': '' })
@@ -69,7 +69,7 @@ export class TaxClassListComponent implements OnInit {
       // store: this.storageService.getMerchant(),
       lang: this.storageService.getLanguage(),
       count: this.perPage,
-      page: 0
+      page: 0,
     };
   }
   getTaxClassList() {
@@ -106,34 +106,35 @@ export class TaxClassListComponent implements OnInit {
         custom: [
           {
             name: 'edit',
-            title: '<i class="nb-edit"></i>'
+            title: '<i class="nb-edit"></i>',
           },
           {
             name: 'delete',
-            title: '<i class="nb-trash"></i>'
-          }
-        ]
+            title: '<i class="nb-trash"></i>',
+          },
+        ],
       },
       pager: {
-        display: false
+        display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
-          type: 'number'
+          type: 'number',
           // filterFunction(cell: any, search?: string): boolean {
           //   return true;
           // }
         },
         code: {
           title: this.translate.instant('COMMON.CODE'),
-          type: 'string'
+          type: 'string',
         },
         name: {
           title: this.translate.instant('COMMON.NAME'),
-          type: 'string'
-        }
-      }
+          type: 'string',
+        },
+      },
     };
 
   }
@@ -161,15 +162,15 @@ export class TaxClassListComponent implements OnInit {
         break;
       }
     }
-    this.getTaxClassList()
+    this.getTaxClassList();
   }
 
   onSelectStore(e) {
-    this.params["store"] = e;
+    this.params['store'] = e;
     this.getTaxClassList();
   }
   route(event) {
-    console.log(event)
+    console.log(event);
     switch (event.action) {
       case 'edit':
         this.editTaxClass(event);
@@ -191,7 +192,7 @@ export class TaxClassListComponent implements OnInit {
             .subscribe(result => {
               this.loadingList = false;
 
-              this.toastr.success("Tax class has been deleted successfully");
+              this.toastr.success('Tax class has been deleted successfully');
               this.getTaxClassList();
               event.confirm.resolve();
             });

@@ -8,26 +8,17 @@
     "rootDir": "./src",
     "sourceMap": true,
     "declaration": false,
-    "moduleResolution": "node",
-    //"ignoreDeprecations": "6.0",
+    "moduleResolution": "bundler",
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
-    "target": "es2015",
+    "target": "ES2022",
     "typeRoots": [
       "node_modules/@types"
     ],
-    "lib": [
-      "es2017",
-      "dom"
-    ],
-    "plugins": [
-      {
-        "name": "tslint-language-service"
-      }
-    ]
+    "useDefineForClassFields": false
   },
   "angularCompilerOptions": {
-    "enableIvy": false,
-    "strictTemplates": true
+    "fullTemplateTypeCheck": true,
+    "strictTemplates": false
   }
 }

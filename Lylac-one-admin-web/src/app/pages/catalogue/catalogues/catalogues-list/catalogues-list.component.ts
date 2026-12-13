@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ToastrService } from 'ngx-toastr';
 import { NbDialogService } from '@nebular/theme';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { TranslateService } from '@ngx-translate/core';
 import { StorageService } from '../../../shared/services/storage.service';
 import { CatalogService } from '../services/catalog.service';
@@ -11,9 +11,10 @@ import { StoreService } from '../../../store-management/services/store.service';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
 
 @Component({
-  selector: 'ngx-catalogues-list',
-  templateUrl: './catalogues-list.component.html',
-  styleUrls: ['./catalogues-list.component.scss']
+    selector: 'ngx-catalogues-list',
+    templateUrl: './catalogues-list.component.html',
+    styleUrls: ['./catalogues-list.component.scss'],
+    standalone: false,
 })
 export class CataloguesListComponent implements OnInit {
   source: LocalDataSource = new LocalDataSource();
@@ -31,7 +32,7 @@ export class CataloguesListComponent implements OnInit {
     store: this.storageService.getMerchant(),
     lang: this.storageService.getLanguage(),
     count: this.perPage,
-    page: 0
+    page: 0,
   };
 
   constructor(
@@ -62,7 +63,7 @@ export class CataloguesListComponent implements OnInit {
     this.catalogService.getListOfCatalogues(this.params)
       .subscribe(res => {
         this.totalCount = res.recordsTotal;
-        console.log(res)
+        console.log(res);
         this.source.load(res.items);
         this.loadingList = false;
       });
@@ -89,13 +90,13 @@ export class CataloguesListComponent implements OnInit {
         sort: true,
         custom: [
           { name: 'edit', title: '<i class="nb-edit"></i>' },
-          { name: 'remove', title: this._sanitizer.bypassSecurityTrustHtml('<i class="nb-trash"></i>') }
+          { name: 'remove', title: this._sanitizer.bypassSecurityTrustHtml('<i class="nb-trash"></i>') },
         ],
       },
-      pager: { display: false },
+      pager: { display: false, perPage: Number.MAX_SAFE_INTEGER },
       columns: {
         id: {
-          filter: false,
+          isFilterable: false,
           title: this.translate.instant('COMMON.ID'),
         },
         code: {
@@ -109,18 +110,18 @@ export class CataloguesListComponent implements OnInit {
             if (store) {
               return store.code;
             }
-          }
+          },
         },
         creationDate: {
           title: this.translate.instant('COMMON.CREATION_DATE'),
           type: 'string',
-        }
+        },
       },
     };
   }
 
   onSelectStore(e) {
-    this.params["store"] = e;
+    this.params['store'] = e;
     this.getList();
   }
 
@@ -157,8 +158,8 @@ export class CataloguesListComponent implements OnInit {
         this.onEdit(event);
         break;
       case 'remove':
-        this.deleteRecord(event)
-        break
+        this.deleteRecord(event);
+        break;
     }
   }
   onEdit(event) {

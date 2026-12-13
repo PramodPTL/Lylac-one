@@ -8,9 +8,10 @@ import { NbDialogService } from '@nebular/theme';
 import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
 
 @Component({
-  template: `
+    template: `
     <input type="checkbox" [checked]="value" (click)="clicked()"/>
   `,
+    standalone: false,
 })
 export class ButtonRenderUserComponent {
   @Input() value: string | number;
@@ -32,9 +33,9 @@ export class ButtonRenderUserComponent {
         context: {
           title: '',
           text: '',
-          actionText : this.translate.instant('USER_FORM.CANT_UPDATE_YOUR_PROFILE')
-          }
-        })
+          actionText : this.translate.instant('USER_FORM.CANT_UPDATE_YOUR_PROFILE'),
+          },
+        });
     } else {
       this.userService.updateUserEnabled(this.rowData)
         .subscribe(res => {

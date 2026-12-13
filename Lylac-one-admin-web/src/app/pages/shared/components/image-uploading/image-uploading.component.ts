@@ -7,38 +7,46 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
-} from "@angular/core";
+} from '@angular/core';
 
-import { CdkDropListGroup, CdkDragEnter, CdkDropList, CdkDragDrop, moveItemInArray } from "@angular/cdk/drag-drop";
+import { CdkDropListGroup, CdkDragEnter, CdkDropList, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 
-import { ToastrService } from "ngx-toastr";
-import { TranslateService } from "@ngx-translate/core";
-import { HttpClient, HttpErrorResponse } from "@angular/common/http";
-import { ImageUploadingAdapter } from "./image-uploading-adapter";
-import {
-  FilePickerComponent,
-  FilePreviewModel,
-  UploaderCaptions,
-  ValidationError,
-} from "ngx-awesome-uploader";
-import { Observable, of } from "rxjs";
-import { delay, map } from "rxjs/operators";
-import { Image } from "../../../shared/models/image";
-import { StoreService } from "../../../store-management/services/store.service";
+import { ToastrService } from 'ngx-toastr';
+import { TranslateService } from '@ngx-translate/core';
+import { HttpClient, HttpErrorResponse, HttpEventType, HttpRequest } from '@angular/common/http';
+import { Observable, of } from 'rxjs';
+import { delay, map } from 'rxjs/operators';
+import { Image } from '../../../shared/models/image';
+import { StoreService } from '../../../store-management/services/store.service';
 import { ViewportRuler } from '@angular/cdk/overlay';
-import { UserService } from "../../../../@core/mock/users.service";
+import { UserService } from '../../../../@core/mock/users.service';
+
+/**
+ * File picked in the uploader. Before Angular 16 this came from ngx-awesome-uploader (FilePreviewModel);
+ * the uploader is now a native drop zone and keeps the same fields.
+ */
+export interface FilePreviewModel {
+  file: File;
+  fileName: string;
+  uploadResponse?: any;
+}
+
+/** Validation error codes, the same values ngx-awesome-uploader emitted (pages translate them as COMMON.<code>). */
+export interface ValidationError {
+  file: File;
+  error: 'FILE_MAX_SIZE' | 'FILE_MAX_COUNT' | 'EXTENSIONS';
+}
 
 @Component({
-  selector: "ngx-image-uploading",
-  templateUrl: "./image-uploading.component.html",
-  styleUrls: ["./image-uploading.component.scss"],
+    selector: 'ngx-image-uploading',
+    templateUrl: './image-uploading.component.html',
+    styleUrls: ['./image-uploading.component.scss'],
+    standalone: false,
 })
 export class ImageUploadingComponent implements OnInit {
-  @ViewChild("uploader", { static: false }) uploader: FilePickerComponent;
   @ViewChild(CdkDropListGroup) listGroup: CdkDropListGroup<CdkDropList>;
   @ViewChild(CdkDropList) placeholder: CdkDropList;
 
-  public adapter;
 
   //accept add api with params
 
@@ -65,13 +73,20 @@ export class ImageUploadingComponent implements OnInit {
   maxSize = 10485760;
   details = true;
   timer: any;
-  uploadItemTemplate: any;
+
+  // Upload rules that were set on <ngx-awesome-uploader> before Angular 16.
+  readonly fileMaxCount = 10;
+  readonly fileMaxSizeMb = 4;
+  readonly fileExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+  readonly accept = '.jpg, .png, .gif, .webp, .jpeg';
 
   public target: CdkDropList;
   public targetIndex: number;
   public source: CdkDropList;
   public sourceIndex: number;
   public activeContainer;
+  /** Files accepted so far; like ngx-awesome-uploader, the max count applies to all files added on this page. */
+  private addedFiles: FilePreviewModel[] = [];
   // public items: Array<number> = Array(10)
   //   .fill(0)
   //   .map((_, i) => i + 1);
@@ -81,7 +96,7 @@ export class ImageUploadingComponent implements OnInit {
     private translate: TranslateService,
     private http: HttpClient,
     private storeService: UserService,
-    private viewportRuler: ViewportRuler
+    private viewportRuler: ViewportRuler,
   ) {
     this.target = null;
     this.source = null;
@@ -90,8 +105,40 @@ export class ImageUploadingComponent implements OnInit {
 
   ngOnInit() {
     this.addUrl = this.addImageUrl;
-    // console.log(this.addUrl, '--------------');
-    this.adapter = new ImageUploadingAdapter(this.http, this.addUrl);
+  }
+
+  /**
+   * Validates and uploads the picked files with the same rules and order as ngx-awesome-uploader:
+   * max count for the whole batch first, then extensions (the batch is rejected on the first bad file),
+   * then size per file; each accepted file is uploaded straight away as multipart field "file" to addImageUrl.
+   */
+  onFilesSelected(files: File[]) {
+    if (this.fileMaxCount < this.addedFiles.length + files.length) {
+      this.onValidationError({ file: null, error: 'FILE_MAX_COUNT' });
+      return;
+    }
+    const allowed = this.fileExtensions.map((ext) => ext.toLowerCase());
+    const isValidExtension = (file: File) => {
+      const extension = file.name.split('.').pop().toLowerCase();
+      if (allowed.indexOf(extension) === -1) {
+        this.onValidationError({ file, error: 'EXTENSIONS' });
+        return false;
+      }
+      return true;
+    };
+    if (!files.every(isValidExtension)) {
+      return;
+    }
+    files.forEach((file) => {
+      if (file.size / 1048576 < this.fileMaxSizeMb) {
+        const fileItem: FilePreviewModel = { file, fileName: file.name };
+        this.addedFiles.push(fileItem);
+        this.onFileAdded(fileItem);
+        this.uploadFile(fileItem);
+      } else {
+        this.onValidationError({ file, error: 'FILE_MAX_SIZE' });
+      }
+    });
   }
 
   public itemTrackBy(item) {
@@ -119,7 +166,7 @@ export class ImageUploadingComponent implements OnInit {
     parent.appendChild(phElement);
     parent.insertBefore(
       this.source.element.nativeElement,
-      parent.children[this.sourceIndex]
+      parent.children[this.sourceIndex],
     );
 
     this.target = null;
@@ -151,16 +198,16 @@ export class ImageUploadingComponent implements OnInit {
 
     const dragIndex = __indexOf(
       dropElement.parentElement.children,
-      this.source ? phElement : sourceElement
+      this.source ? phElement : sourceElement,
     );
     const dropIndex = __indexOf(
       dropElement.parentElement.children,
-      dropElement
+      dropElement,
     );
 
-    console.log("drag::", dragIndex, dropIndex);
-    let newObj = { "id": this.images[dragIndex].id, "position": dropIndex + 1 }
-    this.update.emit(newObj)
+    console.log('drag::', dragIndex, dropIndex);
+    let newObj = { 'id': this.images[dragIndex].id, 'position': dropIndex + 1 };
+    this.update.emit(newObj);
 
 
     if (!this.source) {
@@ -181,14 +228,14 @@ export class ImageUploadingComponent implements OnInit {
     phElement.style.display = '';
     dropElement.parentElement.insertBefore(
       phElement,
-      dropIndex > dragIndex ? dropElement.nextSibling : dropElement
+      dropIndex > dragIndex ? dropElement.nextSibling : dropElement,
     );
 
     requestAnimationFrame(() => {
       this.placeholder._dropListRef.enter(
         drag._dragRef,
         drag.element.nativeElement.offsetLeft,
-        drag.element.nativeElement.offsetTop
+        drag.element.nativeElement.offsetTop,
       );
     });
   }
@@ -202,7 +249,7 @@ export class ImageUploadingComponent implements OnInit {
 
 
   errorImage(code) {
-    console.log("Error image " + code);
+    console.log('Error image ' + code);
     this.error.emit(code);
 
     //hide upload status
@@ -223,7 +270,7 @@ export class ImageUploadingComponent implements OnInit {
   }
 
   public onChangeimage(e: any): void {
-    console.log("function==>", e);
+    console.log('function==>', e);
 
   }
 
@@ -237,14 +284,31 @@ export class ImageUploadingComponent implements OnInit {
 
   /* remove success */
   public onRemoveSuccess(e: FilePreviewModel) {
-    console.log("Remove");
+    console.log('Remove');
     console.log(e);
   }
 
   public onFileAdded(file: FilePreviewModel) {
-    console.log("File added ", file);
+    console.log('File added ', file);
     this.fileAdded.emit(true);
     clearTimeout(this.timer);
+  }
+
+  private uploadFile(fileItem: FilePreviewModel) {
+    if (!this.addUrl) {
+      console.warn('no upload url was provided');
+      return;
+    }
+    const form = new FormData();
+    form.append('file', fileItem.file);
+    const req = new HttpRequest('POST', this.addUrl, form, { reportProgress: true });
+    this.http.request(req).subscribe((res) => {
+      if (res.type === HttpEventType.Response) {
+        this.onUploadSuccess({ ...fileItem, uploadResponse: res.body });
+      }
+    }, () => {
+      this.onUploadError(fileItem);
+    });
   }
 }
 

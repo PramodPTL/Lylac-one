@@ -1,6 +1,6 @@
 import { Component, OnInit, Input, Output, EventEmitter } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { ProductAttributesService } from '../../services/product-attributes.service';
 import { ProductService } from '../../services/product.service';
 import { AttributeFormComponent } from '../attribute-form/attribute-form.component';
@@ -23,13 +23,14 @@ export interface TreeNode {
 }
 
 @Component({
-  selector: 'ngx-product-attributes',
-  templateUrl: './product-attributes.component.html',
-  styleUrls: ['./product-attributes.component.scss']
+    selector: 'ngx-product-attributes',
+    templateUrl: './product-attributes.component.html',
+    styleUrls: ['./product-attributes.component.scss'],
+    standalone: false,
 })
 export class ProductAttributesComponent implements OnInit {
 
-  id : any;
+  id: any;
   loaded = false;
   loading = false;
   loadingList = false;
@@ -60,7 +61,7 @@ export class ProductAttributesComponent implements OnInit {
     private storageService: StorageService,
     private dialogService: NbDialogService,
     private router: Router,
-    private _sanitizer: DomSanitizer
+    private _sanitizer: DomSanitizer,
   ) {
     this.optionService.getListOfOptions({ count: 1000 })
       .subscribe(res => {
@@ -70,7 +71,7 @@ export class ProductAttributesComponent implements OnInit {
   loadParams() {
     return {
       store: this.storageService.getMerchant(),
-      lang: "_all",
+      lang: '_all',
       count: this.perPage,
       page: 0,
     };
@@ -133,71 +134,76 @@ export class ProductAttributesComponent implements OnInit {
         sort: true,
         custom: [
           { name: 'edit', title: '<i class="nb-edit"></i>' },
-          { name: 'remove', title: '<i class="nb-trash"></i>' }
+          { name: 'remove', title: '<i class="nb-trash"></i>' },
         ],
       },
       pager: {
-        display: false
+        display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
-          editable: false,
-          filter: false
+          isEditable: false,
+          isFilterable: false,
         },
         option: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.OPTION_NAME'),
           type: 'string',
-          editable: false,
-          filter: false,
+          isEditable: false,
+          isFilterable: false,
           valuePrepareFunction: (name) => {
             return name.code;
-          }
+          },
         },
         optionValue: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.PRODUCT_OPTION'),
           type: 'string',
-          editable: false,
-          filter: false,
+          isEditable: false,
+          isFilterable: false,
           valuePrepareFunction: (name) => {
             return name.code;
-          }
+          },
         },
         /**
         attributeDisplayOnly: {
-           filter: false,
+           isFilterable: false,
            title: this.translate.instant('PRODUCT_ATTRIBUTES.DISPLAY_ONLY'),
            type: 'custom',
            renderComponent: ActiveButtonComponent,
+           componentInitFunction: (instance, cell) => {
+             instance.value = cell.getValue();
+             instance.rowData = cell.getRow().getData();
+           },
            defaultValue: false,
-           editable: true,
+           isEditable: true,
            editor: {
              type: 'checkbox'
            }
          },
-        **/
+         **/
        /**
         attributeDisplayOnly: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.DISPLAY_ONLY'),
           type: 'html',
           valuePrepareFunction: (value) => { return this._sanitizer.bypassSecurityTrustHtml(this.input) },
-          filter: false
+          isFilterable: false
         },
         **/
         productAttributePrice: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.PRICE'),
           type: 'string',
-          editable: false,
-          filter: false
+          isEditable: false,
+          isFilterable: false,
         },
         sortOrder: {
           title: this.translate.instant('COMMON.ORDER'),
           type: 'string',
-          editable: false,
-          filter: false
-        }
-      }
+          isEditable: false,
+          isFilterable: false,
+        },
+      },
     };
   }
 
@@ -235,10 +241,10 @@ export class ProductAttributesComponent implements OnInit {
         this.dialogService.open(AttributeFormComponent, {
           context: {
             productId: this.id,
-            attributeId: event.data.id
-          }
+            attributeId: event.data.id,
+          },
         }).onClose.subscribe(res => {
-          this.getList()
+          this.getList();
         });
         break;
       case 'remove':
@@ -250,10 +256,10 @@ export class ProductAttributesComponent implements OnInit {
   onClickAdd() {
     this.dialogService.open(AttributeFormComponent, {
       context: {
-        productId: this.id
-      }
+        productId: this.id,
+      },
     }).onClose.subscribe(res => {
-      this.getList()
+      this.getList();
     });
   }
   removeAttribute(id) {
@@ -275,5 +281,5 @@ export class ProductAttributesComponent implements OnInit {
   }
 
 
-  
+
 }

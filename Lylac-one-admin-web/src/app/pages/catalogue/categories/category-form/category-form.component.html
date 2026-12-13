@@ -193,8 +193,7 @@
                   <div *ngIf="descr.value.language === selectedLanguage.value">
                     <div [formGroupName]="k" class="description-block">
                       <div class="form-group">
-                        <div formControlName="description" [ngxSummernote]="editorConfig">
-                        </div>
+                        <quill-editor [valueGetter]="htmlValueGetter" formControlName="description" [modules]="editorConfig" [styles]="{ height: '300px' }"></quill-editor>
                       </div>
                     </div>
                   </div>

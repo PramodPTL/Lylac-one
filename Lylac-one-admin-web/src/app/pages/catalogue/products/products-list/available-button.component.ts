@@ -5,7 +5,8 @@ import { TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 
 @Component({
-  template: `<input type="checkbox" [checked]="value"  (click)="clicked() "/>`,
+    template: `<input type="checkbox" [checked]="value"  (click)="clicked() "/>`,
+    standalone: false,
 })
 export class AvailableButtonComponent implements OnInit {
   @Input() value: boolean;
@@ -26,7 +27,7 @@ export class AvailableButtonComponent implements OnInit {
     const product = {
       available: this.value,
       price: this.rowData.price,
-      quantity: this.rowData.quantity
+      quantity: this.rowData.quantity,
     };
     this.productService.updateProductFromTable(this.rowData.id, product)
       .subscribe(res => {

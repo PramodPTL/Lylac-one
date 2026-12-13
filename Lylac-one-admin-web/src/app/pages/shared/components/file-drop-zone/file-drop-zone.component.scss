@@ -1,0 +1,35 @@
+// Same look as the ngx-dropzone box it replaces; pages override it with their own classes.
+:host {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 180px;
+  background: #ffffff;
+  cursor: pointer;
+  color: #717386;
+  border: 2px dashed #717386;
+  border-radius: 5px;
+  font-size: 16px;
+  text-align: center;
+  overflow-x: auto;
+}
+
+:host(.ngx-file-drop-zone-hovered) {
+  border-style: solid;
+}
+
+:host(.ngx-file-drop-zone-disabled) {
+  opacity: 0.5;
+  cursor: no-drop;
+}
+
+.ngx-file-drop-zone-input {
+  display: none;
+}
+
+// Label text projected by the page (was ngx-dropzone-label).
+:host ::ng-deep .ngx-file-drop-zone-label {
+  text-align: center;
+  z-index: 10;
+  margin: 10px auto;
+}

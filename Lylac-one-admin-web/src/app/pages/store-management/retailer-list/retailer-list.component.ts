@@ -1,14 +1,15 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { StoreService } from '../services/store.service';
 import { TranslateService } from '@ngx-translate/core';
 
 @Component({
-  selector: 'ngx-retailer-list',
-  templateUrl: './retailer-list.component.html',
-  styleUrls: ['./retailer-list.component.scss']
+    selector: 'ngx-retailer-list',
+    templateUrl: './retailer-list.component.html',
+    styleUrls: ['./retailer-list.component.scss'],
+    standalone: false,
 })
 export class RetailerListComponent implements OnInit {
   source: LocalDataSource = new LocalDataSource();
@@ -24,7 +25,7 @@ export class RetailerListComponent implements OnInit {
   params = {
     count: this.perPage,
     page: 0,
-    retailer: true
+    retailer: true,
   };
 
   settings = {};
@@ -32,7 +33,7 @@ export class RetailerListComponent implements OnInit {
   constructor(
     private storeService: StoreService,
     private router: Router,
-    private translate: TranslateService
+    private translate: TranslateService,
   ) { }
 
   ngOnInit() {
@@ -66,11 +67,11 @@ export class RetailerListComponent implements OnInit {
         custom: [
           {
             name: 'activate',
-            title: `${this.translate.instant('COMMON.DETAILS')}`
-          }
+            title: `${this.translate.instant('COMMON.DETAILS')}`,
+          },
         ],
       },
-      pager: { display: false },
+      pager: { display: false, perPage: Number.MAX_SAFE_INTEGER },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
@@ -83,7 +84,7 @@ export class RetailerListComponent implements OnInit {
         email: {
           title: this.translate.instant('COMMON.EMAIL_ADDRESS'),
           type: 'string',
-        }
+        },
       },
     };
   }

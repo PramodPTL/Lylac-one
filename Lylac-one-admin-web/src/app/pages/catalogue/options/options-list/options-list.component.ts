@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { OptionService } from '../services/option.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { TranslateService } from '@ngx-translate/core';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
 import { NbDialogService } from '@nebular/theme';
@@ -11,9 +11,10 @@ import { StorageService } from '../../../shared/services/storage.service';
 import { StoreService } from '../../../store-management/services/store.service';
 
 @Component({
-  selector: 'ngx-options-list',
-  templateUrl: './options-list.component.html',
-  styleUrls: ['./options-list.component.scss']
+    selector: 'ngx-options-list',
+    templateUrl: './options-list.component.html',
+    styleUrls: ['./options-list.component.scss'],
+    standalone: false,
 })
 export class OptionsListComponent implements OnInit {
   source: LocalDataSource = new LocalDataSource();
@@ -38,7 +39,7 @@ export class OptionsListComponent implements OnInit {
     private storageService: StorageService,
     private storeService: StoreService,
   ) {
-    this.getStoreList()
+    this.getStoreList();
   }
 
   ngOnInit() {
@@ -49,7 +50,7 @@ export class OptionsListComponent implements OnInit {
       store: this.storageService.getMerchant(),
       lang: this.storageService.getLanguage(),
       count: this.perPage,
-      page: 0
+      page: 0,
     };
   }
   getStoreList() {
@@ -87,24 +88,25 @@ export class OptionsListComponent implements OnInit {
         sort: true,
         custom: [
           { name: 'edit', title: '<i class="nb-edit"></i>' },
-          { name: 'remove', title: '<i class="nb-trash"></i>' }
+          { name: 'remove', title: '<i class="nb-trash"></i>' },
         ],
       },
       pager: {
-        display: false
+        display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
-          filter: false,
+          isFilterable: false,
 
         },
         descriptions: {
           title: this.translate.instant('COMMON.NAME'),
           type: 'html',
-          editable: false,
-          filter: true,
+          isEditable: false,
+          isFilterable: true,
           valuePrepareFunction: (descriptions) => {
             // parent_id for link
             let parent_id = -1;
@@ -118,16 +120,16 @@ export class OptionsListComponent implements OnInit {
             });
             const name = description && description.name ? description.name : '';
             return name;
-          }
+          },
         },
         type: {
-          title: "Type",
+          title: 'Type',
           type: 'string',
-          filter: false,
+          isFilterable: false,
           valuePrepareFunction: (type) => {
             return this.translate.instant('COMMON.' + type);
-          }
-        }
+          },
+        },
       },
     };
   }
@@ -175,9 +177,9 @@ export class OptionsListComponent implements OnInit {
     this.getList();
   }
   onSearch(value) {
-    this.params["name"] = value;
+    this.params['name'] = value;
     this.searchValue = value;
-    this.getList()
+    this.getList();
   }
   resetSearch() {
     this.params = this.loadParams();
@@ -185,7 +187,7 @@ export class OptionsListComponent implements OnInit {
     this.getList();
   }
   onSelectStore(e) {
-    this.params["store"] = e;
+    this.params['store'] = e;
     this.getList();
   }
   onClickAction(event) {
@@ -194,8 +196,8 @@ export class OptionsListComponent implements OnInit {
         this.onEdit(event);
         break;
       case 'remove':
-        this.deleteRecord(event)
-        break
+        this.deleteRecord(event);
+        break;
     }
   }
   onEdit(event) {

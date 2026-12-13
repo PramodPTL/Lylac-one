@@ -9,9 +9,10 @@ import { environment } from '../../../../environments/environment';
 import { TranslateService } from '@ngx-translate/core';
 
 @Component({
-  selector: 'ngx-header',
-  styleUrls: ['./header.component.scss'],
-  templateUrl: './header.component.html',
+    selector: 'ngx-header',
+    styleUrls: ['./header.component.scss'],
+    templateUrl: './header.component.html',
+    standalone: false,
 })
 export class HeaderComponent implements OnInit {
 
@@ -22,7 +23,7 @@ export class HeaderComponent implements OnInit {
 
   userMenu = [
     { title: 'HEADER.PROFILE', tag: 'profile' },
-    { title: 'HEADER.LOGOUT', tag: 'logout' }
+    { title: 'HEADER.LOGOUT', tag: 'logout' },
   ];
   localedMenu = [...this.userMenu];
 
@@ -49,7 +50,7 @@ export class HeaderComponent implements OnInit {
       }
       // language events
       if (el.tag === 'language') {
-        let lang = el.item.title
+        let lang = el.item.title;
         let langCode = this.langMap[el.item.title];
         this.setLanguage(langCode);
       }
@@ -77,18 +78,18 @@ export class HeaderComponent implements OnInit {
   }
 
   translateLang(key) {
-    let translated =  this.translate.instant("LANG." + key);
+    let translated =  this.translate.instant('LANG.' + key);
     return translated;
   }
 
-  getLanguageArray () {
+  getLanguageArray() {
     environment.client.language.array.forEach(lg => {
       this.langMap[this.translateLang(lg)] = lg;
       this.languages = [...this.languages, {title: this.translateLang(lg)}];
     });
   }
 
-  setLanguage (lang) {
+  setLanguage(lang) {
     localStorage.setItem('lang', lang);
     this.translate.setDefaultLang(lang);
     this.translate.use(lang);

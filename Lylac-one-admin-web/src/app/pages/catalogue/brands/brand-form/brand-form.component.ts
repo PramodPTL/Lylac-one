@@ -1,5 +1,5 @@
 import { Component, Input, OnInit } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 
 import { BrandService } from '../services/brand.service';
 import { ConfigService } from '../../../shared/services/config.service';
@@ -8,39 +8,28 @@ import { TranslateService } from '@ngx-translate/core';
 import { Router } from '@angular/router';
 import { validators } from '../../../shared/validation/validators';
 import { slugify } from '../../../shared/utils/slugifying';
+import { buildQuillModules, quillHtmlValueGetter } from '../../../shared/editor/quill-config';
 
 @Component({
-  selector: 'ngx-brand-form',
-  templateUrl: './brand-form.component.html',
-  styleUrls: ['./brand-form.component.scss']
+    selector: 'ngx-brand-form',
+    templateUrl: './brand-form.component.html',
+    styleUrls: ['./brand-form.component.scss'],
+    standalone: false,
 })
 export class BrandFormComponent implements OnInit {
   @Input() brand: any = {};
   @Input() title: string = '';
-  form: FormGroup | undefined;
+  form: UntypedFormGroup | undefined;
   loader = false;
   defaultLanguage = localStorage.getItem('lang');
   languages = [];
-  config = {
-    placeholder: '',
-    tabsize: 2,
-    height: 300,
-    uploadImagePath: '',
-    toolbar: [
-      ['misc', ['codeview', 'undo', 'redo']],
-      ['style', ['bold', 'italic', 'underline', 'clear']],
-      ['font', ['bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript', 'clear']],
-      ['fontsize', ['fontname', 'fontsize', 'color']],
-      ['para', ['style', 'ul', 'ol', 'paragraph', 'height']],
-      ['insert', ['table', 'picture', 'link', 'video', 'hr']]
-    ],
-    fontNames: ['Helvetica', 'Arial', 'Arial Black', 'Comic Sans MS', 'Courier New', 'Roboto', 'Times']
-  };
+  config = buildQuillModules();
+  htmlValueGetter = quillHtmlValueGetter;
   isCodeUnique = true;
 
   constructor(
     private brandService: BrandService,
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     private configService: ConfigService,
     private toastr: ToastrService,
     private translate: TranslateService,
@@ -73,7 +62,7 @@ export class BrandFormComponent implements OnInit {
   }
 
   addFormArray() {
-    const control = <FormArray>this.form.controls.descriptions;
+    const control = <UntypedFormArray>this.form.controls.descriptions;
     this.languages.forEach(lang => {
       control.push(
         this.fb.group({
@@ -85,7 +74,7 @@ export class BrandFormComponent implements OnInit {
           title: [''],
           keyWords: [''],
           metaDescription: [''],
-        })
+        }),
       );
     });
   }
@@ -106,7 +95,7 @@ export class BrandFormComponent implements OnInit {
       if (this.brand != null && this.brand.descriptions) {
         this.brand.descriptions.forEach((description) => {
           if (desc.language === description.language) {
-            (<FormArray>this.form.get('descriptions')).at(index).patchValue({
+            (<UntypedFormArray>this.form.get('descriptions')).at(index).patchValue({
               language: description.language,
               name: description.name,
               highlights: description.highlights,
@@ -137,13 +126,13 @@ export class BrandFormComponent implements OnInit {
     return this.form.get('selectedLanguage');
   }
 
-  get descriptions(): FormArray {
-    return <FormArray>this.form.get('descriptions');
+  get descriptions(): UntypedFormArray {
+    return <UntypedFormArray>this.form.get('descriptions');
   }
 
   changeName(event, index) {
-    (<FormArray>this.form.get('descriptions')).at(index).patchValue({
-      friendlyUrl: slugify(event)
+    (<UntypedFormArray>this.form.get('descriptions')).at(index).patchValue({
+      friendlyUrl: slugify(event),
     });
   }
 
@@ -160,7 +149,7 @@ export class BrandFormComponent implements OnInit {
     // save important values for filling empty field in result object
     const tmpObj = {
       name: '',
-      friendlyUrl: ''
+      friendlyUrl: '',
     };
     brandObject.descriptions.forEach((el) => {
       if (tmpObj.name === '' && el.name !== '') {

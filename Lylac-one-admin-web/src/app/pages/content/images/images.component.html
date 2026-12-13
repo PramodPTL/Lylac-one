@@ -1,36 +1,108 @@
 <nb-card class="page-card inner_pages ">
-  <nb-card-body [nbSpinner]="loadingList" nbSpinnerSize="large" nbSpinnerStatus="primary" class="image-content">
+  <nb-card-body [nbSpinner]="loadingList || processing" nbSpinnerSize="large" nbSpinnerStatus="primary"
+    class="image-content">
     <div class="inner_pages_legacy">
       <nb-card-header class="main_header">
         <h1 class="page_title">{{ 'filemanager.title' | translate}}</h1>
         <div class="content_spacing_empty"></div>
 
       </nb-card-header>
-      <!-- <div class="custom_scroll" malihu-scrollbar [scrollbarOptions]="scrollbarOptions"> -->
-      <fm-file-manager [tree]="tree" [language]="appLanguage" [isPopup]="isPopup" [folderContentBackTemplate]="folderContentBackTemplate"
-      [loadingOverlayTemplate]="loadingOverlayTemplate" [folderContentTemplate]="folderContentTemplate"></fm-file-manager>
 
-
-      <ng-template let-timeoutMessage #loadingOverlayTemplate></ng-template>
-      
-      <ng-template let-node #folderContentTemplate>
-
-         <div class="file-name">
-              {{node.name}}
-         </div>
-         <img src="{{node.id}}" alt="{{node.name}}" style="max-width: 100%;box-shadow: 2px 2px 6px 0px  rgba(0,0,0,0.3);border: 1px solid #ccc;">
-
-      </ng-template>
-
-
-
-      <ng-template let-node #folderContentBackTemplate>
-        <div class="item" style="font-weight: bold; padding: 5px;  margin: 15px; border-radius: 5px; width: 100px; height: 100px; cursor: pointer;">
-          <i class="fas fa-arrow-left" style="padding: 0 5px;line-height: 2;font-size: 3em;"></i>
+      <div class="file-manager">
+        <div class="file-manager-error" *ngIf="requestFailed">
+          {{ 'filemanager.something went wrong with your request' | translate }}...
         </div>
-      </ng-template>
 
-      <!-- </div> -->
+        <div class="file-manager-holder">
+          <div class="file-manager-content">
+            <div class="file-manager-item file-manager-new" (click)="openUpload()"
+              title="{{ 'filemanager.upload_file' | translate }}">
+              <i class="fas fa-3x fa-plus"></i>
+            </div>
+            <div class="file-manager-item" *ngFor="let node of nodes" (click)="select(node)"
+              [class.selected]="selectedNode === node">
+              <div class="file-name">
+                {{node.name}}
+              </div>
+              <img src="{{node.id}}" alt="{{node.name}}"
+                style="max-width: 100%;box-shadow: 2px 2px 6px 0px  rgba(0,0,0,0.3);border: 1px solid #ccc;">
+            </div>
+            <div class="file-manager-empty" *ngIf="!loadingList && nodes.length === 0">
+              {{ 'filemanager.no_data' | translate }}
+            </div>
+          </div>
+
+          <div class="side-view" *ngIf="selectedNode">
+            <i (click)="closeSideView()" class="fas fa-times side-view-close"></i>
+            <div class="side-view-title">{{selectedNode.name}}</div>
+            <div class="side-view-content">
+              <img [src]="selectedNode.id" [alt]="selectedNode.name">
+            </div>
+
+            <div class="side-view-buttons" *ngIf="!renaming && !confirmingDelete">
+              <button nbButton size="small" (click)="download()">{{ 'filemanager.download' | translate }}</button>
+              <button nbButton size="small" (click)="startRename()">{{ 'filemanager.rename' | translate }}</button>
+              <button nbButton size="small" status="danger" (click)="askDelete()">{{ 'filemanager.delete' | translate
+                }}</button>
+            </div>
+
+            <div class="side-view-dialog" *ngIf="renaming">
+              <h6>{{ 'filemanager.rename_file' | translate }}</h6>
+              <label>{{ 'filemanager.old_name' | translate }}</label>
+              <div class="side-view-old-name">{{ selectedNode.name }}</div>
+              <label for="newImageName">{{ 'filemanager.new_name' | translate }}</label>
+              <input nbInput fullWidth fieldSize="small" id="newImageName" type="text" [(ngModel)]="newName"
+                (keyup.enter)="rename()">
+              <div class="side-view-buttons">
+                <button nbButton size="small" status="primary" (click)="rename()" [disabled]="!canRename()">
+                  {{ 'filemanager.rename' | translate }}</button>
+                <button nbButton size="small" (click)="renaming = false">{{ 'filemanager.cancel' | translate }}</button>
+              </div>
+            </div>
+
+            <div class="side-view-dialog" *ngIf="confirmingDelete">
+              <h6>{{ 'filemanager.you_are_trying_to_delete_following' | translate }} {{ 'filemanager.file' | translate
+                }}</h6>
+              <div class="side-view-old-name">{{ selectedNode.name }}</div>
+              <div class="side-view-buttons">
+                <button nbButton size="small" status="danger" (click)="remove()">
+                  {{ 'filemanager.yes_delete_this' | translate }} {{ 'filemanager.file' | translate }}</button>
+                <button nbButton size="small" (click)="confirmingDelete = false">{{ 'filemanager.cancel' | translate
+                  }}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="upload-panel" *ngIf="uploadOpen">
+          <ngx-file-drop-zone class="upload-drop-zone" [disabled]="uploading"
+            (filesSelected)="addFiles($event)">
+            <span class="ngx-file-drop-zone-label">
+              {{ 'filemanager.drop_zone_label' | translate }}<br>
+              <span class="upload-browse">{{ 'filemanager.upload_file' | translate }}</span>
+            </span>
+          </ngx-file-drop-zone>
+
+          <ul class="upload-list" *ngIf="uploads.length">
+            <li *ngFor="let item of uploads" [ngClass]="'upload-' + item.status">
+              <span class="upload-name">{{ item.file.name }}</span>
+              <span class="upload-size">{{ formatSize(item.file.size) }}</span>
+              <span class="upload-status" *ngIf="item.status === 'uploading'"><i class="fas fa-spinner fa-spin"></i></span>
+              <span class="upload-status" *ngIf="item.status === 'done'"><i class="fas fa-check"></i></span>
+              <button nbButton size="tiny" ghost *ngIf="item.status === 'queued'" (click)="removeUpload(item)">
+                {{ 'filemanager.cancel' | translate }}</button>
+              <button nbButton size="tiny" ghost *ngIf="item.status === 'failed'" (click)="retryUpload(item)">
+                {{ 'filemanager.retry' | translate }}</button>
+            </li>
+          </ul>
+
+          <div class="upload-buttons">
+            <button nbButton status="primary" [disabled]="queuedCount < 1 || uploading" (click)="uploadFiles()">
+              {{ 'filemanager.upload' | translate }}</button>
+            <button nbButton [disabled]="uploading" (click)="closeUpload()">{{ 'filemanager.close' | translate }}</button>
+          </div>
+        </div>
+      </div>
     </div>
   </nb-card-body>
 </nb-card>

@@ -5,16 +5,17 @@ import { TranslateService } from '@ngx-translate/core';
 import { StorageService } from '../../../shared/services/storage.service';
 
 @Component({
-  selector: 'ngx-categories-hierarchy',
-  templateUrl: './categories-hierarchy.component.html',
-  styleUrls: ['./categories-hierarchy.component.scss']
+    selector: 'ngx-categories-hierarchy',
+    templateUrl: './categories-hierarchy.component.html',
+    styleUrls: ['./categories-hierarchy.component.scss'],
+    standalone: false,
 })
 export class CategoriesHierarchyComponent implements OnInit {
   @ViewChild('tree', { static: false }) tree: any;
   nodes = [];
   options = {
-    allowDrag: true
-  }
+    allowDrag: true,
+  };
   loader = false;
   loading: boolean = false;
   params = this.loadParams();
@@ -31,7 +32,7 @@ export class CategoriesHierarchyComponent implements OnInit {
     return {
       lang: this.storageService.getLanguage(),
       store: this.storageService.getMerchant(),
-      page: 0
+      page: 0,
     };
   }
 
@@ -47,7 +48,7 @@ export class CategoriesHierarchyComponent implements OnInit {
         res.categories.forEach((el: any) => {
           this.transformList(el);
         });
-        this.nodes = res.categories
+        this.nodes = res.categories;
         this.loader = false;
       });
   }

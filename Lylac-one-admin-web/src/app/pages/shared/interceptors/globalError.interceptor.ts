@@ -1,17 +1,12 @@
 import { Injectable } from '@angular/core';
-import {
-  HttpEvent,
-  HttpHandler,
-  HttpInterceptor,
-  HttpRequest,
-} from '@angular/common/http';
+import { HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
 
 import { Observable, throwError } from 'rxjs';
 import { catchError, retry } from 'rxjs/operators';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../auth/services/auth.service';
-import { Router } from "@angular/router";
+import { Router } from '@angular/router';
 
 @Injectable()
 export class GlobalHttpInterceptorService implements HttpInterceptor {
@@ -19,7 +14,7 @@ export class GlobalHttpInterceptorService implements HttpInterceptor {
     private toastr: ToastrService,
     private translate: TranslateService,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
   ) {
   }
 
@@ -53,7 +48,7 @@ export class GlobalHttpInterceptorService implements HttpInterceptor {
           this.authService.logout();
         }
         return throwError(error);
-      })
+      }),
     );
   }
 }

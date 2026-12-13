@@ -29,20 +29,8 @@ a:focus {
 }
 
 .custom_scroll {
-  .mCustomScrollBox {
-    max-height: calc(100vh - 280px) !important;
-    max-height: -webkit-calc(100vh - 280px) !important;
-    max-height: -moz-calc(100vh - 280px) !important;
-    max-height: -ms-calc(100vh - 280px) !important;
-    max-height: -o-calc(100vh - 280px) !important;
-  }
-
-  .mCSB_scrollTools {
-    opacity: 0 !important;
-    width: 0px !important;
-    margin: 0 !important;
-    position: absolute !important;
-  }
+  max-height: calc(100vh - 280px);
+  overflow-y: auto;
 }
 
 .nb-theme-corporate a:hover,
@@ -64,7 +52,7 @@ button {
     cursor: pointer !important;
 
     &:hover {
-      box-shadow: 0px 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
+      box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
     }
   }
 }
@@ -146,7 +134,7 @@ nb-layout-footer {
 }
 
 // custom action column in table
-ng2-st-tbody-custom {
+angular2-st-tbody-custom {
   display: flex;
   flex-direction: row;
 }
@@ -183,7 +171,7 @@ ng2-st-tbody-custom {
 .nb-theme-corporate nb-card {
   background-color: #ffffff !important;
   border-top: 3px solid grey !important;
-  border: 0px;
+  border: 0;
   // height: 100% !important;
 }
 
@@ -196,8 +184,8 @@ ng2-st-tbody-custom {
 // }
 
 .nb-theme-corporate {
-  ng2-smart-table {
-    nav.ng2-smart-pagination-nav {
+  angular2-smart-table {
+    nav.angular2-smart-pagination-nav {
       .pagination {
         -webkit-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
         -moz-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
@@ -205,7 +193,7 @@ ng2-st-tbody-custom {
         -o-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
         box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
         -webkit-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-        margin: 0px;
+        margin: 0;
         border-radius: 5px;
         overflow: hidden;
         border: 0;
@@ -215,13 +203,13 @@ ng2-st-tbody-custom {
           border-right: 1px solid #f1f5f8 !important;
 
           a {
-            padding: 12px 16px 10px 16px;
+            padding: 12px 16px 10px;
           }
 
           &.active {
             span {
               background-color: #f79828;
-              padding: 12px 16px 10px 16px;
+              padding: 12px 16px 10px;
 
               &:hover {
                 background-color: #f79828;
@@ -252,7 +240,7 @@ ng2-st-tbody-custom {
   }
 
   nb-card-header {
-    padding: 0px !important;
+    padding: 0 !important;
     margin-top: 20px;
     flex-direction: row;
     justify-content: space-between;
@@ -265,14 +253,14 @@ ng2-st-tbody-custom {
       padding-right: 30px;
 
       input {
-        border: 0px !important;
+        border: 0 !important;
         padding: 8px 15px !important;
         height: 45px;
         font-size: 16px !important;
         color: #212529;
 
         &:focus {
-          border: 0px !important;
+          border: 0 !important;
         }
 
         &::placeholder {
@@ -304,7 +292,7 @@ ng2-st-tbody-custom {
     button {
       border-radius: 5px !important;
       min-width: 150px;
-      padding: 12px 20px 12px 20px !important;
+      padding: 12px 20px !important;
       background-color: #f79827 !important;
       cursor: pointer !important;
     }
@@ -324,13 +312,13 @@ ng2-st-tbody-custom {
   }
 
   .page_title_marg {
-    margin: 30px 0 50px 0 !important;
+    margin: 30px 0 50px !important;
     font-size: 22px;
   }
 
   .main_header {
     position: relative;
-    padding: 0 20px 20px 20px;
+    padding: 0 20px 20px;
     flex-direction: row;
     justify-content: flex-end;
     display: flex;
@@ -348,7 +336,7 @@ ng2-st-tbody-custom {
     button {
       border-radius: 5px !important;
       min-width: 150px;
-      padding: 12px 20px 12px 20px !important;
+      padding: 12px 20px !important;
       border: 0 !important;
       margin-top: 20px;
     }
@@ -387,7 +375,7 @@ ng2-st-tbody-custom {
   }
 
   .page_title_marg {
-    margin: 30px 0 50px 0 !important;
+    margin: 30px 0 50px !important;
     font-size: 22px;
   }
 
@@ -436,7 +424,7 @@ ng2-st-tbody-custom {
 
   .main_header {
     position: relative;
-    padding: 0 20px 20px 20px;
+    padding: 0 20px 20px;
     flex-direction: row;
     justify-content: flex-end;
     display: flex;
@@ -454,7 +442,7 @@ ng2-st-tbody-custom {
     button {
       border-radius: 5px !important;
       min-width: 150px;
-      padding: 12px 20px 12px 20px !important;
+      padding: 12px 20px !important;
       border: 0 !important;
       cursor: pointer !important;
       margin-top: 20px;
@@ -495,7 +483,7 @@ ng2-st-tbody-custom {
     line-height: 1.25rem;
     padding: 0;
     display: block;
-    margin: 0 0 30px 0;
+    margin: 0 0 30px;
     overflow: hidden;
 
     .nb-card-header {
@@ -607,8 +595,8 @@ ng2-st-tbody-custom {
     // padding: .375em .75em;
     height: 41px;
     width: 210px;
-    border-bottom-right-radius: 0px !important;
-    border-top-right-radius: 0px !important;
+    border-bottom-right-radius: 0 !important;
+    border-top-right-radius: 0 !important;
     border-right: none !important;
     font-size: 14px;
     font-weight: 600;
@@ -619,8 +607,8 @@ ng2-st-tbody-custom {
     border: 1px solid #edf1f7 !important;
     border-radius: 5px;
     height: 39px;
-    border-bottom-left-radius: 0px !important;
-    border-top-left-radius: 0px !important;
+    border-bottom-left-radius: 0 !important;
+    border-top-left-radius: 0 !important;
 
     .ui-button-icon-left {
       color: #848484;
@@ -675,7 +663,7 @@ ng2-st-tbody-custom {
   margin-bottom: 15px;
   border: 2px dashed #d1e9ff !important;
   font-size: 15px !important;
-  font-family: "Saira Semi Condensed", sans-serif !important;
+  font-family: 'Saira Semi Condensed', sans-serif !important;
 }
 
 .create_manage_page {
@@ -686,47 +674,47 @@ ng2-st-tbody-custom {
   }
 }
 
-.nb-theme-corporate ng2-smart-table .ng2-smart-actions {
+.nb-theme-corporate angular2-smart-table .angular2-smart-actions {
   padding: 0;
   height: auto !important;
 
-  .ng2-smart-title {
+  .angular2-smart-title {
     font-weight: 600;
   }
 }
 
 .home-table {
   table {
-    border: 0px;
+    border: 0;
     border-collapse: inherit !important;
     border-spacing: 0 5px !important;
 
     tbody {
       tr {
         td {
-          ng2-st-tbody-custom {
-            a.ng2-smart-action:not(:last-child) {
+          angular2-st-tbody-custom {
+            a.angular2-smart-action:not(:last-child) {
               padding-right: 7px;
               margin-right: 7px;
             }
 
-            a.ng2-smart-action {
+            a.angular2-smart-action {
               .nb-edit {
-                &:before {
+                &::before {
                   font-size: 24px !important;
                   color: #ffbe00;
                 }
               }
 
               .nb-trash {
-                &:before {
+                &::before {
                   font-size: 24px !important;
                   color: #ff0018;
                 }
               }
 
               .fas {
-                &:before {
+                &::before {
                   font-size: 17px !important;
                   color: #ff0018;
                 }
@@ -756,7 +744,7 @@ ng2-st-tbody-custom {
     }
 
     thead {
-      border: 0px;
+      border: 0;
 
       tr {
         border-bottom: 1px solid #cdd5dc;
@@ -780,7 +768,7 @@ ng2-st-tbody-custom {
     }
 
     tbody {
-      border: 0px;
+      border: 0;
 
       tr {
 
@@ -811,7 +799,7 @@ ng2-st-tbody-custom {
         .content {
           .columns {
             nb-layout-column {
-              padding: 1.5rem 2.25rem 0.75rem 2.25rem;
+              padding: 1.5rem 2.25rem 0.75rem;
             }
           }
         }
@@ -855,7 +843,7 @@ ng2-st-tbody-custom {
 
   .list {
     .main_header {
-      padding: 0px 30px 10px 0px;
+      padding: 0 30px 10px 0;
 
       .page_title {
         margin-top: -25px;
@@ -873,7 +861,7 @@ ng2-st-tbody-custom {
     .filter_section {
       background: #fff;
       padding: 10px 15px;
-      margin: -10px 0 10px 0;
+      margin: -10px 0 10px;
     }
   }
 }
@@ -890,7 +878,7 @@ ng2-st-tbody-custom {
 
   .home-table {
     thead {
-      .ng2-smart-titles {
+      .angular2-smart-titles {
         th {
           a {
             font-weight: 600;
@@ -908,9 +896,9 @@ ng2-st-tbody-custom {
           background: #e6f3ff !important;
         }
 
-        a.ng2-smart-action:not(:last-child) {
-          padding-right: 0px !important;
-          margin-right: 0px !important;
+        a.angular2-smart-action:not(:last-child) {
+          padding-right: 0 !important;
+          margin-right: 0 !important;
         }
       }
     }
@@ -944,7 +932,7 @@ ng2-st-tbody-custom {
     text-align: right;
 
     .createBtn {
-      padding: 8px 10px 9.5px 10px;
+      padding: 8px 10px 9.5px;
       background-color: #f7f9fc !important;
       color: #000 !important;
       border: 1px solid #edf1f7 !important;
@@ -1000,7 +988,7 @@ ng2-st-tbody-custom {
         &:hover {
           background-color: #598bff;
           border-color: #598bff;
-          box-shadow: 0px 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
+          box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
         }
       }
 
@@ -1017,7 +1005,7 @@ ng2-st-tbody-custom {
         &:hover {
           background-color: #ffc94d;
           border-color: #ffc94d;
-          box-shadow: 0px 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
+          box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
         }
       }
 
@@ -1105,7 +1093,7 @@ ng2-st-tbody-custom {
     border-bottom: 1px solid #edf1f7 !important;
 
     &:focus {
-      border: 0px !important;
+      border: 0 !important;
     }
   }
 

@@ -11,33 +11,34 @@ import { Router } from '@angular/router';
 import { parsePhoneNumberFromString, format, AsYouType } from 'libphonenumber-js';
 
 @Component({
-  selector: 'ngx-order-details',
-  templateUrl: './order-details.component.html',
-  styleUrls: ['./order-details.component.scss']
+    selector: 'ngx-order-details',
+    templateUrl: './order-details.component.html',
+    styleUrls: ['./order-details.component.scss'],
+    standalone: false,
 })
 export class OrderDetailsComponent implements OnInit {
-  shippingCountry: Array<any> = []
-  shippingStateData: Array<any> = []
-  billingStateData: Array<any> = []
-  billingCountry: Array<any> = []
-  groups: Array<any> = []
-  selectedGroups: Array<any> = []
+  shippingCountry: Array<any> = [];
+  shippingStateData: Array<any> = [];
+  billingStateData: Array<any> = [];
+  billingCountry: Array<any> = [];
+  groups: Array<any> = [];
+  selectedGroups: Array<any> = [];
   loadingList = false;
   orderDetailsData: any;
   historyListData: Array<any> = [];
   transactionListData: Array<any> = [];
-  statusList: Array<any> = [{ 'name': 'ORDERED', 'id': 'ORDERED' }, { 'name': 'PROCESSED', 'id': 'PROCESSED' }, { 'name': 'DELIVERED', 'id': 'DELIVERED' }, { 'name': 'REFUNDED', 'id': 'REFUNDED' }, { 'name': 'CANCELED', 'id': 'CANCELED' }]
+  statusList: Array<any> = [{ 'name': 'ORDERED', 'id': 'ORDERED' }, { 'name': 'PROCESSED', 'id': 'PROCESSED' }, { 'name': 'DELIVERED', 'id': 'DELIVERED' }, { 'name': 'REFUNDED', 'id': 'REFUNDED' }, { 'name': 'CANCELED', 'id': 'CANCELED' }];
   public scrollbarOptions = { axis: 'y', theme: 'minimal-dark' };
   info = {
     userName: '',
     language: '',
     emailAddress: '',
-    datePurchased: ''
-  }
+    datePurchased: '',
+  };
   statusFields = {
     comments: '',
-    status: ''
-  }
+    status: '',
+  };
   shipping = {
     phone: '',
     firstName: '',
@@ -51,7 +52,7 @@ export class OrderDetailsComponent implements OnInit {
     tempCountry: '',
     postalCode: '',
 
-  }
+  };
   billing = {
     firstName: '',
     lastName: '',
@@ -63,13 +64,13 @@ export class OrderDetailsComponent implements OnInit {
     country: '',
     tempCountry: '',
     postalCode: '',
-    phone: ''
-  }
-  transactionType: string = ''
+    phone: '',
+  };
+  transactionType: string = '';
   orderID: any;
   defaultCountry: any;
-  buttonText: any = 'Update Order'
-  languages: Array<any> = [{ 'code': 'en', 'name': 'English' }, { 'code': 'fr', 'name': 'French' }]
+  buttonText: any = 'Update Order';
+  languages: Array<any> = [{ 'code': 'en', 'name': 'English' }, { 'code': 'fr', 'name': 'French' }];
   constructor(private ordersService: OrdersService, private toastr: ToastrService,
     private dialogService: NbDialogService, private router: Router) {
     // console.log(this.router.getCurrentNavigation());
@@ -84,7 +85,7 @@ export class OrderDetailsComponent implements OnInit {
         this.loadingList = false;
         // console.log(data);
         this.orderDetailsData = data;
-        this.onBillingChange(data.billing.country, 0)
+        this.onBillingChange(data.billing.country, 0);
 
 
         this.info.emailAddress = data.customer.emailAddress;
@@ -92,7 +93,7 @@ export class OrderDetailsComponent implements OnInit {
 
         this.billing = data.billing;
         if (data.delivery) {
-          this.onShippingChange(data.delivery.country, 0)
+          this.onShippingChange(data.delivery.country, 0);
 
           this.shipping = data.delivery;
         }
@@ -103,7 +104,7 @@ export class OrderDetailsComponent implements OnInit {
   }
   ngOnInit() {
     if (localStorage.getItem('orderID')) {
-      this.orderID = localStorage.getItem('orderID')
+      this.orderID = localStorage.getItem('orderID');
       this.getOrderDetails();
     }
     this.getHistory();
@@ -126,7 +127,7 @@ export class OrderDetailsComponent implements OnInit {
       }, error => {
 
       });
-    this.geTransactions()
+    this.geTransactions();
   }
   geTransactions() {
     this.ordersService.getTransactions(this.orderID)
@@ -178,7 +179,7 @@ export class OrderDetailsComponent implements OnInit {
 
           this.shippingStateData = data;
           if (flag == 1) {
-            this.shipping.zone = data[0].code
+            this.shipping.zone = data[0].code;
 
           }
         } else {
@@ -198,60 +199,60 @@ export class OrderDetailsComponent implements OnInit {
     let param = {
       comments: this.statusFields.comments,
       date: moment().format('yyyy-MM-DD'),
-      status: this.statusFields.status
-    }
+      status: this.statusFields.status,
+    };
     this.ordersService.addHistory(this.orderID, param)
       .subscribe(data => {
         this.loadingList = false;
-        this.toastr.success("History Status has been submitted successfully");
+        this.toastr.success('History Status has been submitted successfully');
         this.statusFields = {
           comments: '',
-          status: ''
-        }
+          status: '',
+        };
 
       }, error => {
         this.loadingList = false;
-        this.toastr.success("History Status has been submitted fail");
+        this.toastr.success('History Status has been submitted fail');
 
       });
   }
   updateOrder() {
     this.loadingList = true;
     let param = {
-      "emailAddress": this.info.emailAddress,
-      "billing": {
-        "postalCode": this.billing.postalCode,
-        "firstName": this.billing.firstName,
-        "lastName": this.billing.lastName,
-        "company": "",
-        "phone": this.billing.phone,
-        "address": this.billing.address,
-        "city": this.billing.city,
-        "billingAddress": false,
-        "zone": this.billing.zone,
-        "country": this.billing.country
+      'emailAddress': this.info.emailAddress,
+      'billing': {
+        'postalCode': this.billing.postalCode,
+        'firstName': this.billing.firstName,
+        'lastName': this.billing.lastName,
+        'company': '',
+        'phone': this.billing.phone,
+        'address': this.billing.address,
+        'city': this.billing.city,
+        'billingAddress': false,
+        'zone': this.billing.zone,
+        'country': this.billing.country,
       },
-      "delivery": {
-        "postalCode": this.shipping.postalCode,
-        "firstName": this.shipping.firstName,
-        "lastName": this.shipping.lastName,
-        "company": "",
-        "phone": this.shipping.phone,
-        "address": this.shipping.address,
-        "city": this.shipping.city,
-        "billingAddress": false,
-        "zone": this.shipping.zone,
-        "country": this.shipping.country
-      }
-    }
+      'delivery': {
+        'postalCode': this.shipping.postalCode,
+        'firstName': this.shipping.firstName,
+        'lastName': this.shipping.lastName,
+        'company': '',
+        'phone': this.shipping.phone,
+        'address': this.shipping.address,
+        'city': this.shipping.city,
+        'billingAddress': false,
+        'zone': this.shipping.zone,
+        'country': this.shipping.country,
+      },
+    };
     this.ordersService.updateOrder(this.orderID, param)
       .subscribe(data => {
         this.loadingList = false;
-        this.toastr.success("Order has been updated successfully");
+        this.toastr.success('Order has been updated successfully');
         // this.shippingStateData = data;
       }, error => {
         this.loadingList = false;
-        this.toastr.success("Order has been updated fail");
+        this.toastr.success('Order has been updated fail');
       });
   }
   onPhoneChange() {
@@ -267,26 +268,26 @@ export class OrderDetailsComponent implements OnInit {
     this.loadingList = true;
     this.ordersService.refundOrder(this.orderID)
       .subscribe(data => {
-        console.log(data)
+        console.log(data);
         this.loadingList = false;
-        this.toastr.success("Order has been refunded successfully");
+        this.toastr.success('Order has been refunded successfully');
         // this.shippingStateData = data;
       }, error => {
         this.loadingList = false;
-        this.toastr.error("Order has been refunded fail");
+        this.toastr.error('Order has been refunded fail');
       });
   }
   onClickCapture() {
     this.loadingList = true;
     this.ordersService.captureOrder(this.orderID)
       .subscribe(data => {
-        console.log()
+        console.log();
         this.loadingList = false;
-        this.toastr.success("Order has been captured successfully");
+        this.toastr.success('Order has been captured successfully');
         // this.shippingStateData = data;
       }, error => {
         this.loadingList = false;
-        this.toastr.error("Order has been captured fail");
+        this.toastr.error('Order has been captured fail');
       });
   }
   showDialog(value) {
@@ -306,7 +307,7 @@ export class OrderDetailsComponent implements OnInit {
     } else if (value == 3) {
       this.dialogService.open(OrderHistoryComponent, {
         context: {
-          historyData: this.historyListData
+          historyData: this.historyListData,
         },
       });
     }

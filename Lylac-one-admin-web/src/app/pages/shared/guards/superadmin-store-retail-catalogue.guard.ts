@@ -1,16 +1,16 @@
 import { Injectable } from '@angular/core';
-import { ActivatedRouteSnapshot, CanActivate, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { Observable } from 'rxjs';
 import { UserService } from '../services/user.service';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
-export class SuperadminStoreRetailCatalogueGuard implements CanActivate {
+export class SuperadminStoreRetailCatalogueGuard  {
 
   constructor(
     private router: Router,
-    private userService: UserService
+    private userService: UserService,
   ) {
   }
 
@@ -27,5 +27,6 @@ export class SuperadminStoreRetailCatalogueGuard implements CanActivate {
     } else {
     this.router.navigate(['home']);
     return false;
-  }}
+  }
+}
 }

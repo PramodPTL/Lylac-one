@@ -1,4 +1,4 @@
-@import "../../../@theme/styles/themes";
+@import '../../../@theme/styles/themes';
 
 @include nb-install-component() {
     nb-card {
@@ -12,7 +12,7 @@
 
     .customerList {
         .main_header {
-            padding: 0px 30px 10px 0px;
+            padding: 0 30px 10px 0;
 
             .page_title {
                 margin-top: -25px;
@@ -30,7 +30,7 @@
         .filter_section {
             background: #fff;
             padding: 10px 15px;
-            margin: -10px 0 10px 0;
+            margin: -10px 0 10px;
         }
     }
 }
@@ -47,7 +47,7 @@
 
     .home-table {
         thead {
-            .ng2-smart-titles {
+            .angular2-smart-titles {
                 th {
                     a {
                         font-weight: 600;
@@ -65,9 +65,9 @@
                     background: #e6f3ff !important;
                 }
 
-                a.ng2-smart-action:not(:last-child) {
-                    padding-right: 0px !important;
-                    margin-right: 0px !important;
+                a.angular2-smart-action:not(:last-child) {
+                    padding-right: 0 !important;
+                    margin-right: 0 !important;
                 }
             }
         }
@@ -97,11 +97,11 @@
         text-align: right;
         display: flex;
         justify-content: flex-end;
-        padding-left: 0px;
-        padding-right: 0px;
+        padding-left: 0;
+        padding-right: 0;
 
         .createBtn {
-            padding: 8px 10px 9.5px 10px;
+            padding: 8px 10px 9.5px;
             background-color: #f7f9fc !important;
             color: #000 !important;
             border: 1px solid #edf1f7 !important;

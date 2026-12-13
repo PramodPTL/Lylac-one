@@ -19,11 +19,9 @@
         <div class="form-group">
           <label class="col-sm-10 col-form-label inputLabel">{{ 'PROPERTY.PROPERTY' | translate}} *</label>
           <div class="col-sm-12">
-            <p-dropdown [options]="options" placeholder="{{ 'PROPERTY.SELECT_PROPERTY' | translate}}"
-              formControlName='option' filter="true" (onChange)="onChangePropertyOption($event)">
-              <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-              <ng-template let-el pTemplate="item">{{el.label}}</ng-template>
-            </p-dropdown>
+            <nb-select fullWidth placeholder="{{ 'PROPERTY.SELECT_PROPERTY' | translate}}" formControlName="option" (selectedChange)="onChangePropertyOption({ value: $event })">
+              <nb-option *ngFor="let item of options" [value]="item.value">{{ item.label }}</nb-option>
+            </nb-select>
             <span *ngIf="(option.dirty || option.touched) && option.invalid && option && option.errors.required"
               class="err-message">
               {{ 'PROPERTY.REQUIRED' | translate}}
@@ -53,11 +51,9 @@
         <div class="form-group" *ngIf="selectedType !== 'text' && selectedType !== ''">
           <label class="col-sm-10 col-form-label inputLabel">{{ 'PROPERTY.VALUE' | translate}} *</label>
           <div class="col-sm-12">
-            <p-dropdown [options]="optionValues" placeholder="{{ 'PROPERTY.SELECT_VALUE' | translate}}"
-              formControlName='optionValue' filter="true">
-              <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-              <ng-template let-el pTemplate="item">{{el.label}}</ng-template>
-            </p-dropdown>
+            <nb-select fullWidth placeholder="{{ 'PROPERTY.SELECT_VALUE' | translate}}" formControlName="optionValue">
+              <nb-option *ngFor="let item of optionValues" [value]="item.value">{{ item.label }}</nb-option>
+            </nb-select>
             <span *ngIf="(optionValue.dirty || optionValue.touched) && optionValue.invalid
               && optionValue && optionValue.errors.required" class="err-message">
               {{ 'COMMON.VALUE_REQUIRED' | translate}}

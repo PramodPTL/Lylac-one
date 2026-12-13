@@ -13,9 +13,9 @@ import { StateService } from '../../../@core/utils';
 
 // TODO: move layouts into the framework
 @Component({
-  selector: 'ngx-sample-layout',
-  styleUrls: ['./sample.layout.scss'],
-  template: `
+    selector: 'ngx-sample-layout',
+    styleUrls: ['./sample.layout.scss'],
+    template: `
     <nb-layout [center]="layout.id === 'center-column'" windowMode>
       <nb-layout-header fixed>
         <ngx-header [position]="sidebar.id === 'start' ? 'normal': 'inverse'"></ngx-header>
@@ -56,7 +56,8 @@ import { StateService } from '../../../@core/utils';
                    [end]="sidebar.id !== 'end'">
       </nb-sidebar>
     </nb-layout>
-  `
+  `,
+    standalone: false,
 })
 export class SampleLayoutComponent implements OnDestroy {
 

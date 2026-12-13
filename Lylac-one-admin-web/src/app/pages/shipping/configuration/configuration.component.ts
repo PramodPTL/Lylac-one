@@ -5,9 +5,10 @@ import { StoreService } from '../../store-management/services/store.service';
 import { StorageService } from '../../shared/services/storage.service';
 import { TranslateService } from '@ngx-translate/core';
 @Component({
-  selector: 'shipping-config',
-  templateUrl: './configuration.component.html',
-  styleUrls: ['./configuration.component.scss'],
+    selector: 'shipping-config',
+    templateUrl: './configuration.component.html',
+    styleUrls: ['./configuration.component.scss'],
+    standalone: false,
 })
 export class ConfigurationComponent {
   leftAreaItems = [];
@@ -15,10 +16,10 @@ export class ConfigurationComponent {
   leftAreaLabel = this.translate.instant('SHIPPING.COUNTRY_AVAILABLE');
   rightAreaLabel = this.translate.instant('SHIPPING.COUNTRY_SELECTED');
 
-  leftAreaId = "Available";
-  rightAreaId = "Selected";
-  code = "code";
-  label = "label";
+  leftAreaId = 'Available';
+  rightAreaId = 'Selected';
+  code = 'code';
+  label = 'label';
   loading = false;
   expedition: boolean = false;
   taxOnShipping: boolean = false;
@@ -34,7 +35,7 @@ export class ConfigurationComponent {
     private translate: TranslateService,
   ) {
     this.isSuperAdmin = this.storageService.getUserRoles().isSuperadmin;
-    this.selectedStore = this.storageService.getMerchant()
+    this.selectedStore = this.storageService.getMerchant();
   }
 
 
@@ -49,8 +50,8 @@ export class ConfigurationComponent {
       .subscribe(([expedition, stores, countries]) => {
 
         this.getCountry(countries);
-        this.expedition = expedition.iternationalShipping
-        this.taxOnShipping = expedition.taxOnShipping
+        this.expedition = expedition.iternationalShipping;
+        this.taxOnShipping = expedition.taxOnShipping;
         this.rightAreaItems = expedition.shipToCountry;
 
         stores.forEach((store) => {
@@ -64,7 +65,7 @@ export class ConfigurationComponent {
 
   getCountry(values) {
       values.forEach((item) => {
-        this.leftAreaItems.push({ 'code': item.id, 'label': item.name, 'countryCode': item.code })
+        this.leftAreaItems.push({ 'code': item.id, 'label': item.name, 'countryCode': item.code });
       });
   }
 

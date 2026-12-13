@@ -1,4 +1,4 @@
-@import "../../../@theme/styles/themes";
+@import '../../../@theme/styles/themes';
 
 @include nb-install-component() {
     nb-card {
@@ -12,7 +12,7 @@
 
     .orderList {
         .main_header {
-            padding: 0px 30px 10px 0px;
+            padding: 0 30px 10px 0;
 
             .page_title {
                 margin-top: -25px;
@@ -98,7 +98,7 @@
                     padding: 20px;
 
                     .createBtn {
-                        padding: 8px 25px 9.5px 25px;
+                        padding: 8px 25px 9.5px;
                         background-color: #f7f9fc;
                         color: #000;
                         // border: 1px solid #edf1f7 !important;
@@ -111,7 +111,7 @@
 
                         &:hover {
                             background-color: #f7f9fcc4 !important;
-                            box-shadow: 0px 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25) !important;
+                            box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25) !important;
                         }
 
                         &.success {
@@ -120,7 +120,7 @@
 
                             &:hover {
                                 background-color: #0080008c !important;
-                                box-shadow: 0px 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25) !important;
+                                box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25) !important;
                             }
                         }
 
@@ -130,7 +130,7 @@
 
                             &:hover {
                                 background-color: #ffc94d !important;
-                                box-shadow: 0px 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25) !important;
+                                box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25) !important;
                             }
                         }
 

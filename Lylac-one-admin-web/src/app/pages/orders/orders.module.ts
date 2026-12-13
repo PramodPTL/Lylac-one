@@ -9,29 +9,21 @@ import { OrderInvoiceComponent } from './order-invoice/order-invoice';
 import { OrderHistoryComponent } from './order-history/order-history';
 import { OrderTransactionComponent } from './order-transaction/order-transaction';
 import { NbDialogModule } from '@nebular/theme';
-import { MalihuScrollbarModule } from 'ngx-malihu-scrollbar';
 import { CustomModule } from '../custom-component/custom.module';
 @NgModule({
-  declarations: [
-    OrdersComponent,
-    OrderListComponent,
-    OrderDetailsComponent,
-    OrderInvoiceComponent,
-    OrderHistoryComponent,
-    OrderTransactionComponent
-  ],
-  entryComponents: [
-    OrderInvoiceComponent,
-    OrderHistoryComponent,
-    OrderTransactionComponent
-  ],
-  imports: [
-    OrdersRoutingModule,
-
-    SharedModule,
-    NbDialogModule.forChild(),
-    MalihuScrollbarModule.forRoot(),
-    CustomModule
-  ]
+    declarations: [
+        OrdersComponent,
+        OrderListComponent,
+        OrderDetailsComponent,
+        OrderInvoiceComponent,
+        OrderHistoryComponent,
+        OrderTransactionComponent,
+    ],
+    imports: [
+        OrdersRoutingModule,
+        SharedModule,
+        NbDialogModule.forChild(),
+        CustomModule,
+    ]
 })
 export class OrdersModule { }

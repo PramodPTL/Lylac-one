@@ -2,17 +2,17 @@ import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { StorageService } from '../../shared/services/storage.service';
 import { StoreService } from '../../store-management/services/store.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { SharedService } from '../services/shared.service';
-import { error } from '@angular/compiler/src/util';
 import { ToastrService } from 'ngx-toastr';
 
 @Component({
-  selector: 'ngx-rules-list',
-  templateUrl: './rules-list.component.html',
-  styleUrls: ['./rules-list.component.scss']
+    selector: 'ngx-rules-list',
+    templateUrl: './rules-list.component.html',
+    styleUrls: ['./rules-list.component.scss'],
+    standalone: false,
 })
 export class RulesListComponent implements OnInit {
 
@@ -85,30 +85,30 @@ export class RulesListComponent implements OnInit {
         custom: [
           {
             name: 'edit',
-            title: '<i class="nb-edit"></i>'
+            title: '<i class="nb-edit"></i>',
           },
           {
             name: 'delete',
-            title: '<i class="nb-trash"></i>'
-          }
-        ]
+            title: '<i class="nb-trash"></i>',
+          },
+        ],
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'string',
-          filter: false
+          isFilterable: false,
         },
         code: {
           title: this.translate.instant('PACKAGING.CODE'),
           type: 'string',
-          filter: false
+          isFilterable: false,
         },
         name: {
           title: this.translate.instant('RULES.NAME'),
           type: 'string',
-          filter: false
-        }
+          isFilterable: false,
+        },
 
       },
     };
@@ -148,15 +148,15 @@ export class RulesListComponent implements OnInit {
 
   }
   delete(e) {
-    console.log(e)
+    console.log(e);
     this.loadingList = true;
     this.sharedService.deleteRules(e.data.id)
       .subscribe(res => {
         this.loadingList = false;
-        this.toastr.success("Packages has been deleted successfully");
-        this.getShippingRulesList()
+        this.toastr.success('Packages has been deleted successfully');
+        this.getShippingRulesList();
       }, error => {
-        this.toastr.success("Packages has been deleted fail");
+        this.toastr.success('Packages has been deleted fail');
         this.loadingList = false;
 
       });
