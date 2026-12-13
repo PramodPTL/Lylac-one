@@ -2,7 +2,7 @@ package com.salesmanager.shop.mapper.catalog;
 
 import java.util.Set;
 
-import org.jsoup.helper.Validate;
+import com.salesmanager.core.business.utils.Validate;
 import org.springframework.stereotype.Component;
 
 import com.salesmanager.core.model.catalog.product.attribute.ProductOption;

@@ -2,7 +2,7 @@ package com.salesmanager.core.business.services.catalog.product.variant;
 
 import java.util.List;
 
-import org.jsoup.helper.Validate;
+import com.salesmanager.core.business.utils.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

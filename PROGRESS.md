@@ -13,6 +13,7 @@ Plan: `docs/development/stack-modernization-plan.md` (main checkout copy). Mode:
 | B1.5 owner decisions 1–3 (search shape, MySQL profiles, Canada Post rule) | `e1c1c94` | 11.0.33 | sm-core 44 / 0 / 0 / 13. sm-shop 35 / 0 / 4 / 7 (baseline errors only; `SearchApiIntegrationTest` re-enabled and passing). |
 | B2 Boot 2.7.18 + Java 17 + Maven 3.9.16 | `94f158e` | 17.0.21 | sm-core 44 / 0 / 0 / 13. sm-shop 35 / 0 / 4 / 7 (baseline errors only). Contract snapshot `contract\b2-jdk17\` is the reference from B3a on. |
 | B3a Boot 3.5.16, jakarta, Hibernate 6.6, Spring Security 6.5, springdoc 2.8, Flyway 11 | `a5f1e12` | 17.0.21 | sm-core 43 / 0 / 0 / 12. sm-shop 34 / 0 / 4 / 6 (baseline errors only; the lower counts are two `@Ignore`d classes without test methods that JUnit 5.12 vintage no longer reports, see B3a contents). Contract: 31 of 32 identical to `b2-jdk17`. |
+| B3b Drools 7.32 → 10.2.0 (classic engine), `--add-opens` removed | pending | 17.0.21 | sm-core 43 / 0 / 0 / 12. sm-shop 34 / 0 / 4 / 6 (baseline errors only). DroolsRulesCharacterizationTest 12/12 unchanged. Contract `b3b-jdk17`: 32 of 32 identical to `b3a-jdk17`. |
 
 ## B1 contents
 - Q5 removed: Canada Post starter, PayPal classic `merchantsdk` (+ `PayPalExpressCheckoutPayment`, and `PayPalRestPayment`, which needs the PayPal SDK and was not registered), Braintree (+ `BraintreePayment`), MySQL connector. Module entries removed from `shopizer-core-modules.xml` and `reference/integrationmodules.json`.
@@ -216,11 +217,74 @@ Build status (JDK 17.0.21, `mvnw clean install -Dmaven.test.failure.ignore=true`
 - One Spring version each: Framework 6.2.19, Boot 3.5.16, Security 6.5.11, Data 3.5.13.
 - One Jackson version: 2.21.4; jackson-annotations is `2.21`, which is how Jackson versions annotations from 2.20 on.
 - javax.* jars left, and who brings them in:
-  - `javax.inject:javax.inject:1` and `javax.enterprise:cdi-api:1.0`: `kie-ci` 7.32 (guice, sisu). Drools, B3b.
-  - `javax.xml.stream:stax-api:1.0-2`: `drools-decisiontables` 7.32. B3b.
+  - ~~`javax.inject:javax.inject:1` and `javax.enterprise:cdi-api:1.0`: `kie-ci` 7.32 (guice, sisu).~~ Gone in B3b.
+  - ~~`javax.xml.stream:stax-api:1.0-2`: `drools-decisiontables` 7.32.~~ Gone in B3b.
   - `org.jboss.spec.javax.transaction:jboss-transaction-api_1.2_spec`: `infinispan-core` 9.4. B3c.
   - `javax.annotation:javax.annotation-api:1.3.2`: `google-cloud-storage` 1.74. B3c, with the GCS BOM.
   - `javax.xml.bind:jaxb-api:2.3.1` and `javax.activation:javax.activation-api:1.2.0`: added for jjwt 0.8, see Known breakages.
+
+## B3b contents (Drools 10.2.0 on JDK 17.0.21), commit pending
+
+### Versions (B3a → B3b)
+| Library | B3a | B3b |
+|---|---|---|
+| Drools / KIE | 7.32.0.Final (kie-ci, drools-decisiontables, drools-core, drools-compiler) | 10.2.0 (Apache KIE, latest on Maven Central on 2026-12-13): drools-compiler + drools-mvel |
+| MVEL | 2.4.4.Final | 2.5.2.Final (from drools-mvel) |
+| XStream | 1.4.11.1 (drools-compiler 7) | removed |
+| protobuf-java | 3.6.1 (drools-compiler 7 was the nearest path) | 3.7.1 (now mediated through google-cloud-core 1.74, which asks for 3.7.1 via protobuf-java-util 3.7.1) |
+
+### Artifacts (paths under `Lylac-one-api/`)
+- Root `pom.xml`: `drools.version` 10.2.0; the managed entries are now only `drools-compiler` and `drools-mvel`. Removed `kie-ci`, `drools-decisiontables`, `drools-core` (transitive through drools-compiler).
+- `sm-core/pom.xml`: same two dependencies, the four old ones removed.
+- Engine choice: the **classic DRL engine** (drools-compiler + drools-mvel), not `drools-engine` (executable model). The 4 rule files use `dialect "mvel"`, and `DroolsBeanFactory` builds a KieBuilder on every call; the executable model would generate and compile Java on every call and is a different code path from Drools 7.
+- `drools-xml-support` was tried and is **not needed**: there is no `kmodule.xml`, and the characterization tests pass without it. Leaving it out also keeps XStream off the classpath.
+- Gone from the sm-shop runtime classpath with kie-ci and drools-decisiontables: guice, sisu, plexus, maven-core 3.3.9 and the aether/wagon stack, jsoup 1.7.2, Apache POI 3.17 and xmlbeans, ant 1.8.4, aopalliance, jcl-over-slf4j, XStream, xpp3/xmlpull, kie-soup.
+- New transitive: drools-base/util/io/drl-parser/drl-ast/drl-extensions/kiesession/wiring-*, drools-ecj, kie-api/internal 10.2.0, kie-memory-compiler, kie-util-xml, kie-util-maven-support, ecj.
+
+### API changes ported
+- `sm-core/.../core/business/configuration/DroolsBeanFactory.java`: removed `getDrlFromExcel` (decision-table debug helper, no caller anywhere, needed `drools-decisiontables`) and its imports. `getKieSession(Resource)`, `getKieSession()` and `getKieContainer()` are unchanged; the KieServices API they use is the same in Drools 10.
+- `org.drools.core.util.StringUtils` no longer exists in Drools 10. Its `isEmpty(CharSequence)` returned true for null, empty **and whitespace-only** strings (checked with javap on the 7.32 jar). The 3 sm-shop users now call `org.apache.commons.lang3.StringUtils.isBlank`, which has exactly that semantics:
+  - `sm-shop/.../application/config/LocationImageConfig.java`
+  - `sm-shop/.../mapper/inventory/ReadableInventoryMapper.java`
+  - `sm-shop/.../store/controller/store/facade/StoreFacadeImpl.java`
+- **jsoup `Validate` (not Drools API, but lost with kie-ci).** 33 classes imported `org.jsoup.helper.Validate`; jsoup 1.7.2 was never declared and only came in through `kie-ci` → `wagon-http-shared`. Adding jsoup was not allowed in this step, so:
+  - New `sm-core/.../core/business/utils/Validate.java` with the 4 methods the code uses (`notNull(Object)`, `notNull(Object, String)`, `isTrue(boolean, String)`, `notEmpty(String, String)`). It reproduces jsoup 1.7.2 exactly (checked with javap): `IllegalArgumentException`, same messages, including the default "Object must not be null".
+  - Only the import line changed in the 33 files (9 in sm-core, 24 in sm-shop). No call site changed.
+  - Owner decision 9 below.
+- The 4 `.drl` files, `CustomShippingQuoteRules`, `ShippingDecisionPreProcessorImpl`, `PromoCodeCalculatorModule` and the tests are unchanged.
+
+### `--add-opens`
+| Where | B3b |
+|---|---|
+| Property `jvm.add-opens` (root pom) | removed |
+| surefire `argLine` (root pom) | removed, with the whole surefire plugin entry B2 had added |
+| spring-boot plugin `jvmArguments` (sm-shop) | removed; the plugin entry is back to the pre-B2 form |
+| `Add-Opens` manifest entry (sm-shop maven-jar-plugin) | removed, with the plugin entry; the `shopizer.jar` manifest has no `Add-Opens` |
+
+- **None was kept.** On JDK 17 with no opens: all tests as in B3a; the app starts; Infinispan 9.4 starts (no "Cannot start manager" in the test reports or the app log); no `InaccessibleObjectException` anywhere.
+
+### Tests (JDK 17.0.21, `mvnw clean install -Dmaven.test.failure.ignore=true`)
+- sm-core **43 run / 0 F / 0 E / 12 skipped**. sm-shop **34 run / 0 F / 4 E / 6 skipped**. The 4 errors are the baseline ones. Same counts as B3a.
+- DroolsRulesCharacterizationTest 12/12 with no change to the test. ShippingMethodDecisionTest is `@Ignore`d as before (1 skipped).
+- Drools never compiles Java here: with `-verbose:class`, only 3 ECJ interfaces are loaded (IProblem, IProblemFactory, INameEnvironment), so the mvel dialect does not use the Java compiler.
+
+### Java 25 early signal (Temurin 25.0.4.1, `maven.compiler.release` still 17, nothing fixed)
+- **Drools passes on Java 25:** DroolsRulesCharacterizationTest 12/12.
+- sm-core 43 / 0 F / **1 E** / 12; sm-shop 34 / **1 F** / 4 E / 6. The two extra results are not Drools:
+  - `ProductTest.testCreateProduct` (UnexpectedRollbackException after "Cannot save images") and `MerchantStoreApiIntegrationTest.testAddAndDeleteStoreLogo` (400).
+  - Both come from **Infinispan 9.4 failing to start on Java 25**: `EmbeddedCacheManagerStartupException ... GlobalConfigurationManagerImpl.start()`, then `CmsImageFileManager` cannot be created. Infinispan 16 is B3c.
+- The app starts on Java 25 against PG 5433. `/actuator/health` UP, `/api/v1/products` 200. It logs the same Infinispan error, and warnings about `sun.misc.Unsafe` from Caffeine 2.9.3 (the B3a pin, goes with B3c).
+
+### Contract replay (`contract\b3b-jdk17\` vs `contract\b3a-jdk17\`)
+- **32 of 32 files byte-identical.**
+- The rule engine is not actually reached by the contract: cart shipping quote, auth-cart shipping and checkout are 503 as in every snapshot since B0 (`OrderFacadeImpl.getShippingSummary`: `quote` is null, no shipping module configured), and no promo code is sent. The rule semantics are covered by DroolsRulesCharacterizationTest, which calls the same `DroolsBeanFactory.getKieSession(Resource)` as the 3 production callers.
+- App on PG 5433 (JDK 17, `postgres,dev`): `/actuator/health` UP. The only startup ERROR is the B3a one ("Can't load temporary default image").
+
+### dependency:tree (all modules)
+- `javax.inject`, `cdi-api` and `stax-api` are **gone**. So are kie-ci, drools-decisiontables, guice, sisu, jsoup and XStream.
+- One version each: Drools/KIE 10.2.0 (20 artifacts), MVEL 2.5.2.Final; Spring Framework 6.2.19, Boot 3.5.16, Security 6.5.11, Data 3.5.13.
+- javax.* jars left: `jboss-transaction-api_1.2_spec` (infinispan-core 9.4, B3c), `javax.annotation-api` 1.3.2 (google-cloud-storage 1.74, B3c), `jaxb-api` 2.3.1 + `javax.activation-api` 1.2.0 (jjwt 0.8, decision 4).
+- **ecj version:** drools-ecj 10.2.0 asks for ecj 3.44.0, but in sm-shop Maven picks **3.33.0** from `tomcat-embed-jasper` (provided; nearer path), and Boot packages it into `shopizer.jar`. Harmless today (Drools only loads 3 ECJ interfaces, see Tests). Not pinned, because no non-Drools change was allowed; see decision 10.
 
 ## Tests failing on the old code (reference, not regressions)
 1. `CategoryManagementAPIIntegrationTest.getCategory`: 400.
@@ -235,7 +299,7 @@ Build status (JDK 17.0.21, `mvnw clean install -Dmaven.test.failure.ignore=true`
 - Cart shipping quote, auth-cart shipping and checkout: 503.
 
 ## Known breakages
-- Java 17 temporary workarounds (B2): `--add-opens` for Drools 7 (removed in B3b) and allow-circular-references (B5). ~~springfox BeanPostProcessor~~: removed in B3a (springdoc).
+- Java 17 temporary workarounds (B2): ~~`--add-opens` for Drools 7~~ (removed in B3b, none kept) and allow-circular-references (B5). ~~springfox BeanPostProcessor~~: removed in B3a (springdoc).
 - B3a: **Caffeine pinned to 2.9.3** (`caffeine.version` in the root pom). Infinispan 9.4 needs the Caffeine 2 API (`CacheWriter`), and Boot 3.5 manages Caffeine 3, which fails with `NoClassDefFoundError`. Remove the pin with Infinispan 16 (B3c).
 - B3a: **`javax.xml.bind:jaxb-api` 2.3.1** (sm-shop) keeps jjwt 0.8 working. Until B2 it came in through Hibernate 5. Remove it when jjwt is upgraded. jjwt 0.10+ rejects HS512 keys under 512 bits, and the current `jwt.secret` is the 7-character upstream default (about 40 bits after base64 decoding), so that upgrade needs a new secret (owner decision 4).
 - B3a: **no Bean Validation provider, on purpose** (springdoc's `spring-boot-starter-validation` is excluded; `WebConfig.getValidator()` is a no-op), same as B2. `@Valid` and the entity constraints (`@NotEmpty` and so on) are not enforced (owner decision 5).
@@ -257,9 +321,11 @@ Build status (JDK 17.0.21, `mvnw clean install -Dmaven.test.failure.ignore=true`
 6. **Description ID sequences (B3a):** on existing databases the first new description id skips one value. Rolling back to a pre-B3a jar needs the `SM_SEQUENCER` update in B3a contents.
 7. **Trailing slash and the store-param guard (seen in B3a, unchanged from before):** `StorefrontStoreParamInterceptor` patterns such as `/api/v1/products` do not match `/api/v1/products/`. That URL still reaches the controller through trailing-slash matching, but it skips the `store` param check. Behaviour is unchanged by B3a; fixing it is a separate change.
 8. **springdoc host (B3a):** the springfox Docket pinned `host localhost:8080`; springdoc uses the request's server URL. Docs only.
+9. **jsoup `Validate` replacement (B3b):** 33 classes used `org.jsoup.helper.Validate` from an undeclared jsoup 1.7.2 that only came through kie-ci. B3b replaced it with an in-house `core.business.utils.Validate` with identical behaviour (import-only change). Alternatives: declare a current jsoup (a new direct dependency only for argument checks), or move to Spring `Assert` later (same exception type, but touches about 190 call sites).
+10. **ecj 3.33.0 vs 3.44.0 (B3b):** pinning `org.eclipse.jdt:ecj` to the Drools version would also change tomcat-embed-jasper's ecj. Not needed while the rules use only the mvel dialect.
 
 ## Next step
-B3b: Drools 7 → 10, and remove the Drools `--add-opens` (`jvm.add-opens` property, surefire `argLine`, spring-boot plugin `jvmArguments`, manifest `Add-Opens`). Waiting for the owner's go-ahead.
+B3c: Infinispan 16 plus the `files/` migration job, Stripe, AWS SDK v2, the GCS BOM, and the remaining JUnit 4 → Jupiter conversion. Waiting for the owner's review of B3b and the go-ahead.
 
 ## Local environment (not in git)
 - PostgreSQL 16.16 (EDB binaries, SHA-256 verified) in `C:\Users\itspr\tools\pgsql16`, data in `C:\Users\itspr\tools\pgdata16`, running on port **5433**. The existing Windows postgres service on 5432 is not touched. Database `shopizer`, schemas `salesmanager` and `lylac_storefront`.

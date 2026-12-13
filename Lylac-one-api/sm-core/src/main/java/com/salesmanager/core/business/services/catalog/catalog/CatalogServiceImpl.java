@@ -2,7 +2,7 @@ package com.salesmanager.core.business.services.catalog.catalog;
 
 import jakarta.inject.Inject;
 
-import org.jsoup.helper.Validate;
+import com.salesmanager.core.business.utils.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;

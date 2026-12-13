@@ -4,7 +4,7 @@ import java.util.List;
 
 import jakarta.inject.Inject;
 
-import org.jsoup.helper.Validate;
+import com.salesmanager.core.business.utils.Validate;
 import org.springframework.stereotype.Service;
 
 import com.salesmanager.core.business.exception.ServiceException;
