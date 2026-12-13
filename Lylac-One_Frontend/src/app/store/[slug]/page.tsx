@@ -1,23 +1,31 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { STORE_DETAILS } from "@/lib/constants/mockData";
 import { storeApi } from "@/services";
-import { STORE_CODE } from "@/lib/api";
 import { StoreStorefront } from "@/modules/store/components/StoreStorefront";
 
-// export async function generateStaticParams() {
-//   return [{ slug: STORE_CODE.toLowerCase() }];
-// }
-export async function generateStaticParams() {
-  return [{ slug: STORE_CODE.toString().toLowerCase() }];
-}
+// Store pages are rendered per request from the store in the URL, so branding
+// and catalog edits show up without a rebuild and any store code works.
+export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }) {
+type StoreRouteParams = { params: Promise<{ slug: string }> };
+
+// The URL segment is the store code, lower-cased (ADR 0006 moves this to
+// MerchantStore.storeSlug). Deduplicated between generateMetadata and the page.
+const loadStore = cache(async (slug: string) => {
+  const code = decodeURIComponent(slug || "").trim().toUpperCase();
+  if (!code) return null;
+  return storeApi.getStore(code);
+});
+
+export async function generateMetadata({ params }: StoreRouteParams) {
   const { slug } = await params;
   let store;
   try {
-    store = await storeApi.getStore(slug.toUpperCase());
+    store = await loadStore(slug);
   } catch {
-    /* ignore */
+    // The page itself reports the error; keep metadata generic.
+    return { title: "Lylac One" };
   }
   if (!store) return { title: "Store not found | Lylac One" };
   const details = STORE_DETAILS[store.id];
@@ -55,16 +63,11 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function StorePage({ params }) {
+export default async function StorePage({ params }: StoreRouteParams) {
   const { slug } = await params;
-  let store;
-  let isLive = false;
-  try {
-    store = await storeApi.getStore(slug.toUpperCase());
-    isLive = true;
-  } catch {
-    /* fall through to 404 */
-  }
+  // Unknown store -> 404 page. Backend/network errors are not swallowed: they
+  // reach error.tsx instead of being shown as "store not found".
+  const store = await loadStore(slug);
   if (!store) notFound();
-  return <StoreStorefront store={store} isLive={isLive} />;
+  return <StoreStorefront store={store} isLive />;
 }

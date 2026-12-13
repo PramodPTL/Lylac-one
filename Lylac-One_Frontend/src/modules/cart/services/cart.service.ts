@@ -1,6 +1,26 @@
 import api from "@/lib/api";
 
 const LS_CODE = "lylac-cart-code";
+// A Shopizer cart belongs to one store. Remember which one, so every later
+// call for this cart sends that store instead of the env default.
+const LS_STORE = "lylac-cart-store";
+
+export const cartStoreCode = {
+  get: () =>
+    typeof window !== "undefined" ? window.localStorage.getItem(LS_STORE) : null,
+  set: (store) => {
+    if (typeof window !== "undefined" && store) {
+      window.localStorage.setItem(LS_STORE, String(store));
+    }
+  },
+};
+
+// ?store= for a cart call: the explicit store, else the store the cart was
+// created in. Undefined leaves the api.ts default in place (marketplace views).
+export function cartStoreParams(store?: string | null) {
+  const code = store || cartStoreCode.get();
+  return code ? { store: code } : undefined;
+}
 
 export const cartCodeStore = {
   get: () =>
@@ -15,6 +35,7 @@ export const cartCodeStore = {
   clear: () => {
     if (typeof window !== "undefined") {
       window.localStorage.removeItem(LS_CODE);
+      window.localStorage.removeItem(LS_STORE);
     }
   },
 };
@@ -45,6 +66,7 @@ export async function createCart({
   productSku,
   quantity = 1,
   attributes = [{ id: 0 }],
+  store = undefined as string | undefined,
 }) {
   const body = getCartItemPayload({
     productSku,
@@ -52,10 +74,13 @@ export async function createCart({
     attributes,
   });
 
-  const { data } = await api.post("/api/v1/cart", body);
+  const { data } = await api.post("/api/v1/cart", body, {
+    params: store ? { store } : undefined,
+  });
 
   if (data?.code) {
     cartCodeStore.set(data.code);
+    cartStoreCode.set(store);
   }
 
   return data;
@@ -68,6 +93,7 @@ export async function updateCartItem({
   productSku,
   quantity,
   attributes = [{ id: 0 }],
+  store = undefined as string | undefined,
 }) {
   const body = getCartItemPayload({
     productSku,
@@ -83,32 +109,39 @@ export async function updateCartItem({
       productSku,
       quantity,
       attributes,
+      store,
     });
   }
 
   const { data } = await api.put(
     `/api/v1/cart/${encodeURIComponent(cartCode)}`,
     body,
+    { params: cartStoreParams(store) },
   );
 
   return data;
 }
 
 // GET /api/v1/cart/{code}
-export async function getCart(code) {
+export async function getCart(code, store?: string) {
   const cartCode = code || cartCodeStore.get();
 
   if (!cartCode) return null;
 
   const { data } = await api.get(
     `/api/v1/cart/${encodeURIComponent(cartCode)}`,
+    { params: cartStoreParams(store) },
   );
 
   return data;
 }
 
 // DELETE /api/v1/cart/{code}/product/{sku}
-export async function removeCartItem({ code, sku }) {
+export async function removeCartItem({
+  code,
+  sku,
+  store = undefined as string | undefined,
+}) {
   const cartCode = code || cartCodeStore.get();
 
   if (!cartCode) return null;
@@ -119,6 +152,7 @@ export async function removeCartItem({ code, sku }) {
 
   const { data } = await api.delete(
     `/api/v1/cart/${encodeURIComponent(cartCode)}/product/${encodeURIComponent(sku)}`,
+    { params: cartStoreParams(store) },
   );
 
   return data;
@@ -138,6 +172,8 @@ export async function applyPromo({ code, promo }) {
 
   const { data } = await api.post(
     `/api/v1/cart/${encodeURIComponent(cartCode)}/promo/${encodeURIComponent(promo)}`,
+    undefined,
+    { params: cartStoreParams() },
   );
 
   return data;
@@ -151,6 +187,7 @@ export async function getCartTotal(code) {
 
   const { data } = await api.get(
     `/api/v1/cart/${encodeURIComponent(cartCode)}/total`,
+    { params: cartStoreParams() },
   );
 
   return data;

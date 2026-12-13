@@ -30,7 +30,7 @@ Stack: Next.js 15.5 App Router, React 18.3, TypeScript 5.9 (`strict: false`), Ta
   - Use these variables or the `theme` object; do not hard-code Lylac colours on store pages.
 - **Products and cart:**
   - Cart items are identified by **SKU**, not by id.
-  - The cart code lives in `localStorage` (`lylac-cart-code`), and the local cart in `lylac-cart` / `lylac-current-store`.
+  - The cart code lives in `localStorage` (`lylac-cart-code`) with its store (`lylac-cart-store`), and the local cart in `lylac-cart` / `lylac-current-store`.
   - The current single-store cart prompt (`useStoreCart.ts`) reflects today's backend; the decided target is the shared cart (ADR 0005).
 - **Customer auth:** `modules/auth/services/auth.service.ts` and `hooks/useAuth.ts`. The token is in `localStorage` (`lylac-token`); a 401 dispatches `lylac:unauthorized`. UI checks never replace backend authorization.
 - **Mock data:** `src/shared/utils/constants/mockData.ts` still backs some views. Do not extend mock fallbacks for features that have a backend endpoint.

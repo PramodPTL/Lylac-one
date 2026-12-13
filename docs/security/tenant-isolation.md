@@ -23,7 +23,7 @@ Paths are relative to `Lylac-one-api/`. **Verified** by reading at snapshot `e07
 - **`authorizeStore`** (`sm-shop/.../store/facade/user/UserFacadeImpl.java`, around line 647):
   - It **only checks paths containing `/private/`**. Every other path, including `/auth/**` customer paths, returns `true` for any store.
   - Admins pass when their user's `merchant` equals the requested store code, or when they belong to the `SUPERADMIN` group.
-  - The parent/child branch compares `merchantStoreService.getParent(<user's store>)` with the requested store, and only when the requested store has a parent. This looks inverted and is probably dead code.
+  - The upstream parent/child branch was removed (it never gave retailers access to child stores, but let a child-store admin reach its parent when that parent had a parent). Only the user's own store or `SUPERADMIN` passes.
 - **Public-store guard:** `store/api/filter/StorefrontStoreParamInterceptor` is registered in `WebConfig.addInterceptors()` and controlled by `lylac.storefront.enforce-store-param=true`. It returns 400 when `/api/v1/products|product|category|search` is called without `?store=`. It does **not** authorize anything; it only stops the silent `DEFAULT` fallback.
 - **Search:** `sm-core/.../repositories/search/EntitySearchSpecifications` scopes search queries by store and is covered by `sm-core/src/test/.../TenantScopedSearchQueryTest.java`.
 - **Explicit checks that are correct:**
@@ -33,38 +33,22 @@ Paths are relative to `Lylac-one-api/`. **Verified** by reading at snapshot `e07
 ## Known leaks and gaps (Verified by reading)
 | # | Issue | Where |
 |---|---|---|
-| 1 | `deleteCategory(Long, MerchantStore)` calls `getOne(categoryId, storeId)`, which **ignores `storeId`** and uses `categoryService.getById(id)`. An admin of store A can delete a category of store B by id. | `sm-shop/.../store/facade/category/CategoryFacadeImpl.java` |
-| 2 | `getById(store, id, language)` with a language calls `categoryService.getOneByLanguage(id, language)`, which has no store filter. | `CategoryFacadeImpl` |
-| 3 | **Customer-authenticated product writes.** The `/api/v1/auth/**` chain requires only `AUTH_CUSTOMER`, and `authorizeStore` returns `true` for any path without `/private/`, so the caller-supplied `?store=` is never checked. `ProductApi` maps **four** write handlers under `/auth` as well as `/private` (see [Product write routes](#product-write-routes-source-verified)). Any logged-in customer JWT reaches them and chooses the target store. Cross-store impact is inferred from source and **not runtime-tested**. | `sm-shop/.../store/api/v1/product/ProductApi.java`, `.../store/facade/user/UserFacadeImpl.java`, `.../application/config/MultipleEntryPointsSecurityConfig.java` |
-| 4 | `POST /api/v1/store` (`addNewStore`) has its auth check commented out and matches no security chain, so **anyone can create a store**. It also takes the core-model class `StoreFrontResponse` as its body. | `sm-shop/.../store/api/v1/store/MerchantStoreApi.java` |
+| 1 | **Fixed (store isolation PR).** `deleteCategory(Long, MerchantStore)` calls `getOne(categoryId, storeId)`, which **ignores `storeId`** and uses `categoryService.getById(id)`. An admin of store A can delete a category of store B by id. | `sm-shop/.../store/facade/category/CategoryFacadeImpl.java` |
+| 2 | **Fixed (store isolation PR).** `getById(store, id, language)` with a language calls `categoryService.getOneByLanguage(id, language)`, which has no store filter. | `CategoryFacadeImpl` |
+| 3 | **Fixed (store isolation PR):** all four customer product-write aliases (POST `/auth/products`; PUT, DELETE and PATCH `/auth/product/{id}`) and the product-image `/auth` writes are removed; product writes exist only under `/private`. Before the fix, because `authorizeStore` skips non-`/private/` paths, any logged-in customer JWT could write products in any store. | `sm-shop/.../store/api/v1/product/ProductApi.java` |
+| 4 | **Partly fixed (store creation PR):** `POST /api/v1/store` (`addNewStore`) had its auth check commented out and matched no security chain, so anyone could create a store; it is now `POST /api/v1/private/storefront`, SUPERADMIN only. It still takes the core-model class `StoreFrontResponse` as its body. | `sm-shop/.../store/api/v1/store/MerchantStoreApi.java` |
 | 5 | `AuthenticationTokenFilter` echoes any `Origin` with `Access-Control-Allow-Credentials: true`. | `sm-shop/.../store/security/AuthenticationTokenFilter.java` |
 | 6 | Customer JWTs carry no store or tenant claim. | `JWTTokenUtil` |
 | 7 | The multi-item cart path compares `Integer` ids with `!=`, so store checks misfire for ids above 127. | `store/controller/shoppingCart/facade/ShoppingCartFacadeImpl.java` (around line 359) |
 
-## Product write routes (source-verified)
-From `ProductApi.java`, `MultipleEntryPointsSecurityConfig` (`/private/**` needs `AUTH`; `/auth/**` needs `AUTH_CUSTOMER`) and `UserFacadeImpl.authorizeStore`. Not runtime-tested. All paths are under `/api/v1`.
-
-| Handler | Admin route (`/private`, store-authorized) | Customer route (`/auth`, **not** store-authorized) |
-|---|---|---|
-| `create` | POST `/private/product` | POST `/auth/products` (plural) |
-| `update` (full replace) | PUT `/private/product/{id}` | PUT `/auth/product/{id}` (singular) |
-| `delete` | DELETE `/private/product/{id}` | DELETE `/auth/product/{id}` |
-| `changeProductOrder` (sort order, `?order=`) | PATCH `/private/product/{id}` | PATCH `/auth/product/{id}` |
-| `update` (partial: availability, quantity, price; `LightPersistableProduct`) | PATCH `/private/product/{id}` | none |
-| `addProductToCategory`, `removeProductFromCategory` | POST and DELETE `/private/product/{productId}/category/{categoryId}` | none |
-
-Notes (source-verified unless marked):
-- Two handlers share `PATCH /private/product/{id}`; they differ only in `produces`. Which one serves a given request was **not** verified.
-- `create` and `update` call `productCommonFacade.saveProduct`, which loads an existing product with `productService.getById(id)` (no store filter) before merging. Whether a cross-store PUT persists was **not** runtime-tested.
-- `delete` calls `deleteProduct(id, store)`, which rejects a product of another store, but `store` is the caller-supplied `?store=`. A customer who names the victim store passes that check.
-- `changeProductOrder` compares store ids with `!=` on boxed `Long`s (reference comparison) and contains no explicit save call. Whether the sort order persists was **not** verified.
+Also fixed in the store isolation PR (cross-store reads or writes by id, now scoped to the request store): `GET /private/store/{code}`, `/private/store/{code}/details` and `/private/merchant/{code}/stores` (role-only before); admin customer read/update/delete/address and customer reviews (`CustomerFacadeImpl`); `GET /private/orders/customers/{id}`; manufacturer delete; product image delete by id; product review create/update/delete; adding or removing another store's product in a product group; cache clearing (moved from `/auth/cache/...` to `/private/cache/...` with a store check). Tests: `sm-shop/src/test/.../shop/isolation/`.
 
 ## Hardening backlog
 These are **Proposed**; each fix needs its own plan and owner approval. The earlier analysis recommended doing them before the customer and cart work.
-1. Make `CategoryFacadeImpl.getOne` and `getById(..., language)` store-scoped.
-2. Remove **all four** customer product-write aliases: POST `/api/v1/auth/products`, PUT, DELETE and PATCH `/api/v1/auth/product/{id}`. Keep writes on the `/private` routes in the table above. Removing only `/auth/products` leaves PUT, DELETE and PATCH exposed. Then make `saveProduct` and `changeProductOrder` verify that the product belongs to the resolved store, as `deleteProduct` already does.
+1. ~~Make `CategoryFacadeImpl.getOne` and `getById(..., language)` store-scoped.~~ Done.
+2. ~~Remove all four customer product-write aliases.~~ Done. Still open: make `saveProduct` and `changeProductOrder` verify that the product belongs to the resolved store, as `deleteProduct` already does.
 3. Make `authorizeStore` cover `/auth/**` and every non-public route.
-4. Secure `POST /api/v1/store` and replace its body type with a DTO.
+4. ~~Secure `POST /api/v1/store`~~ (done: now `POST /api/v1/private/storefront`, SUPERADMIN only). Still to do: replace its body type with a DTO.
 5. Tighten CORS in `AuthenticationTokenFilter`.
 6. Fix the `Integer` comparison in the cart facade.
 7. Consider a central tenant filter instead of per-facade checks (candidate ADR; see [decisions/README.md](../decisions/README.md#candidate-decisions-not-yet-adrs)).
@@ -72,8 +56,8 @@ These are **Proposed**; each fix needs its own plan and owner approval. The earl
 ## How to confirm the findings at runtime (only with approval)
 1. Start `sm-shop` with the `dev` profile.
 2. Call `DELETE /api/v1/private/category/{otherStoreCatId}?store=<ownStore>` with a store-admin JWT.
-3. With a customer JWT, call each `/auth` product write: POST `/api/v1/auth/products`, then PUT, DELETE and PATCH (`?order=`) on `/api/v1/auth/product/{id}`, using `?store=<anyStore>`. With a store-admin JWT, call the `/private` create, PUT, PATCH and DELETE against a product of another store.
-4. Call `POST /api/v1/store` with no token, then verify unauthorized creation is rejected.
+3. With a customer JWT, call POST `/api/v1/auth/products` and PUT, DELETE, PATCH `/api/v1/auth/product/{id}` (expect 404: the aliases are removed). With a store-admin JWT, call the `/private` create, PUT, PATCH and DELETE against a product of another store.
+4. Call `POST /api/v1/private/storefront` with no token (expect 401).
 
 ## Review checklist for store-owned features
 - [ ] The store comes from the `MerchantStore` argument, not a raw parameter.
