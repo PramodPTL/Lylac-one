@@ -15,7 +15,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A5 Angular 15.2 | `4174455` | 14.21.3 | pass | 36 run, 30 fail | 1997 (angular-eslint 15; one fewer from the `test.ts` change) | 27 (same as before; SCSS import lines changed) |
 | A6 Angular 16.2 | `2dc055f` | 18.20.8 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 16 with the ng-cli-compat rules inlined; replaced code) | 27 (same files; new SCSS adds none) |
 | A7 Angular 17.3 | `f46f551` | 20.20.2 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 17 and typescript-eslint 7; every rule has the same count as A6) | not re-run (no SCSS changes) |
-| A8 Angular 18.2 + quill 2 | pending | 22.24.0 | pass | 42 run, 30 fail (same 30 names; 6 new quill specs pass) | 1974 (angular-eslint 18 no longer flags the `success` output) | not re-run (no SCSS changes) |
+| A8 Angular 18.2 + quill 2 | a3cc5a1 | 22.24.0 | pass | 42 run, 30 fail (same 30 names; 6 new quill specs pass) | 1974 (angular-eslint 18 no longer flags the `success` output) | not re-run (no SCSS changes) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -222,7 +222,7 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
   - The test log still prints the scaffold specs' `NG0304 ... is not a known element` messages (16 lines, the same as A6).
   - `npm install` reports 100 audit findings (4 low, 70 moderate, 23 high, 3 critical) and deprecation notices (glob, tar, uuid, bootstrap 4.3.1, eslint 8). All come from packages that were already there; this step does not address them.
 
-### A8 Angular 18 (pending)
+### A8 Angular 18 (a3cc5a1)
 - **Node 20.20.2 → 22.24.0** (npm 10.9.9). `nvm install 22` installed 22.24.0, the newest 22.x; then `nvm use 22.24.0`. Angular 18 supports ^18.19.1, ^20.11.1 or >=22. nvm switches Node for the whole machine.
 - **How the update ran:** the same route as A7, without trying the combined `ng update` first.
   1. I set the target versions in `package.json` by hand (listed below).
