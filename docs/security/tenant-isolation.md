@@ -36,7 +36,7 @@ Paths are relative to `Lylac-one-api/`. **Verified** by reading at snapshot `e07
 | 1 | `deleteCategory(Long, MerchantStore)` calls `getOne(categoryId, storeId)`, which **ignores `storeId`** and uses `categoryService.getById(id)`. An admin of store A can delete a category of store B by id. | `sm-shop/.../store/facade/category/CategoryFacadeImpl.java` |
 | 2 | `getById(store, id, language)` with a language calls `categoryService.getOneByLanguage(id, language)`, which has no store filter. | `CategoryFacadeImpl` |
 | 3 | Product create, update and delete are also mapped under `/auth/products`. Because `authorizeStore` skips non-`/private/` paths, **any logged-in customer JWT can write products in any store**. | `sm-shop/.../store/api/v1/product/ProductApi.java` |
-| 4 | `POST /api/v1/store` (`addNewStore`) has its auth check commented out and matches no security chain, so **anyone can create a store**. It also takes the core-model class `StoreFrontResponse` as its body. | `sm-shop/.../store/api/v1/store/MerchantStoreApi.java` |
+| 4 | ~~`POST /api/v1/store` (`addNewStore`) had its auth check commented out and matched no security chain, so anyone could create a store.~~ Fixed: moved to `POST /api/v1/private/storefront`, SUPERADMIN only. Still open: it takes the core-model class `StoreFrontResponse` as its body. | `sm-shop/.../store/api/v1/store/MerchantStoreApi.java` |
 | 5 | `AuthenticationTokenFilter` echoes any `Origin` with `Access-Control-Allow-Credentials: true`. | `sm-shop/.../store/security/AuthenticationTokenFilter.java` |
 | 6 | Customer JWTs carry no store or tenant claim. | `JWTTokenUtil` |
 | 7 | The multi-item cart path compares `Integer` ids with `!=`, so store checks misfire for ids above 127. | `store/controller/shoppingCart/facade/ShoppingCartFacadeImpl.java` (around line 359) |
@@ -46,7 +46,7 @@ These are **Proposed**; each fix needs its own plan and owner approval. The earl
 1. Make `CategoryFacadeImpl.getOne` and `getById(..., language)` store-scoped.
 2. Remove the `/auth/products` write mappings.
 3. Make `authorizeStore` cover `/auth/**` and every non-public route.
-4. Secure `POST /api/v1/store` and replace its body type with a DTO.
+4. ~~Secure `POST /api/v1/store`~~ (done: now `POST /api/v1/private/storefront`, SUPERADMIN only). Still to do: replace its body type with a DTO.
 5. Tighten CORS in `AuthenticationTokenFilter`.
 6. Fix the `Integer` comparison in the cart facade.
 7. Consider a central tenant filter instead of per-facade checks (candidate ADR; see [decisions/README.md](../decisions/README.md#candidate-decisions-not-yet-adrs)).
@@ -55,7 +55,7 @@ These are **Proposed**; each fix needs its own plan and owner approval. The earl
 1. Start `sm-shop` with the `dev` profile.
 2. Call `DELETE /api/v1/private/category/{otherStoreCatId}?store=<ownStore>` with a store-admin JWT.
 3. Call `POST /api/v1/auth/products?store=<anyStore>` with a customer JWT.
-4. Call `POST /api/v1/store` with no token.
+4. Call `POST /api/v1/private/storefront` with no token (expect 401).
 
 ## Review checklist for store-owned features
 - [ ] The store comes from the `MerchantStore` argument, not a raw parameter.
