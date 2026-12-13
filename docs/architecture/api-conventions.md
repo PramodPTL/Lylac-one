@@ -39,6 +39,7 @@ Paths are relative to `Lylac-one-api/`. **Verified** at snapshot `e07e945` (2026
 - **Store APIs:** `store/api/v1/store/MerchantStoreApi.java`.
   - Public: `GET /api/v1/merchant/store/{code}[/details]` and `GET /api/v1/nearbyStore`.
   - Admin: `POST|PUT|DELETE /api/v1/private/store[/{code}]`, guarded by `authorizedGroup` or `authorizedStore`.
+  - Admin: `POST /api/v1/private/storefront` creates a store with its storefront configuration; SUPERADMIN only.
   - Lylac storefront: `GET /api/store/{storeCode}` (`store/api/storefront/StoreFrontApi`).
 - **Catalog APIs:**
   - `store/api/v1/product/*Api`: product, image, price, inventory, type, manufacturer, attribute/option, relationship, review, group.
@@ -49,11 +50,11 @@ Paths are relative to `Lylac-one-api/`. **Verified** at snapshot `e07e945` (2026
 ## Known violations
 These are Verified. Do not copy these patterns.
 - Core-model types used at the API boundary:
-  - `StoreFrontResponse` (`sm-core-model`) in `StoreFrontApi` and as the request body of `POST /api/v1/store`;
+  - `StoreFrontResponse` (`sm-core-model`) in `StoreFrontApi` and as the request body of `POST /api/v1/private/storefront`;
   - `List<Language>` in `GET /store/languages`.
 - Some endpoints bypass `RestErrorHandler`: `response.sendError(503, ...)` in checkout, and hand-built JSON strings in login.
 - Internal numeric ids appear in paths everywhere.
-- Product write endpoints are mapped under `/auth/products` as well as `/private/product`, which is a security issue ([tenant-isolation.md](../security/tenant-isolation.md)).
+- `ProductApi` maps four customer-authenticated product writes next to the admin ones: POST `/api/v1/auth/products` and PUT, DELETE and PATCH `/api/v1/auth/product/{id}`. They are a security issue; the route inventory and remediation are in [tenant-isolation.md](../security/tenant-isolation.md#product-write-routes-source-verified).
 - `/api/store/{code}` is unversioned.
 
 ## Rules for new or changed endpoints

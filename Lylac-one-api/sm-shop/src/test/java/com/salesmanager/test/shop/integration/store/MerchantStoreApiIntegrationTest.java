@@ -19,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.junit4.SpringRunner;
 import org.springframework.util.LinkedMultiValueMap;
 import com.salesmanager.core.model.merchant.MerchantStore;
+import com.salesmanager.core.model.storefront.StoreFrontResponse;
 import com.salesmanager.shop.application.ShopApplication;
 import com.salesmanager.shop.model.references.PersistableAddress;
 import com.salesmanager.shop.model.store.PersistableMerchantStore;
@@ -87,6 +88,46 @@ public class MerchantStoreApiIntegrationTest extends ServicesTestSupport {
 
   }
   
+
+  /**
+   * Creating a store with its storefront configuration needs an authenticated caller.
+   */
+  @Test
+  public void testCreateStorefrontRejectsAnonymousCaller() {
+      HttpHeaders headers = new HttpHeaders();
+      headers.setContentType(MediaType.APPLICATION_JSON);
+      final HttpEntity<StoreFrontResponse> httpEntity = new HttpEntity<>(new StoreFrontResponse(), headers);
+
+      ResponseEntity<String> response = testRestTemplate.exchange("/api/v1/private/storefront", HttpMethod.POST, httpEntity, String.class);
+
+      assertThat(response.getStatusCode(), is(HttpStatus.UNAUTHORIZED));
+  }
+
+  /**
+   * The old public path must no longer accept store creation.
+   */
+  @Test
+  public void testOldPublicCreateStorePathIsGone() {
+      HttpHeaders headers = new HttpHeaders();
+      headers.setContentType(MediaType.APPLICATION_JSON);
+      final HttpEntity<StoreFrontResponse> httpEntity = new HttpEntity<>(new StoreFrontResponse(), headers);
+
+      ResponseEntity<String> response = testRestTemplate.exchange("/api/v1/store", HttpMethod.POST, httpEntity, String.class);
+
+      assertThat(response.getStatusCode().is2xxSuccessful(), is(false));
+  }
+
+  /**
+   * The superadmin (Lylac One platform admin) can create a store with its storefront configuration.
+   */
+  @Test
+  public void testCreateStorefrontAsSuperadmin() {
+      final HttpEntity<StoreFrontResponse> httpEntity = new HttpEntity<>(new StoreFrontResponse(), getHeader());
+
+      ResponseEntity<String> response = testRestTemplate.exchange("/api/v1/private/storefront", HttpMethod.POST, httpEntity, String.class);
+
+      assertThat(response.getStatusCode(), is(HttpStatus.OK));
+  }
   
   @Test
   public void testAddAndDeleteStoreLogo() {

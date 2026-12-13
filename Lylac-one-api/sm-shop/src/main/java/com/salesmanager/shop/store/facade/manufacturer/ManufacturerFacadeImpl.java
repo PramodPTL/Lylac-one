@@ -98,7 +98,7 @@ public class ManufacturerFacadeImpl implements ManufacturerFacade {
     		throw new ResourceNotFoundException("Manufacturer with id [" + manufacturer.getId() + "] not found");
     	}
     	
-    	if(manuf.getMerchantStore().getId().intValue() != store.getId().intValue()) {
+    	if(!manuf.getMerchantStore().getId().equals(store.getId())) {
     		throw new ResourceNotFoundException("Manufacturer with id [" + manufacturer.getId() + "] not found for store [" + store.getId() + "]");
     	}
     }
@@ -114,6 +114,11 @@ public class ManufacturerFacadeImpl implements ManufacturerFacade {
   @Override
   public void deleteManufacturer(Manufacturer manufacturer, MerchantStore store, Language language)
       throws Exception {
+    // defence in depth: never delete another store's manufacturer
+    if (manufacturer.getMerchantStore() == null
+        || !manufacturer.getMerchantStore().getId().equals(store.getId())) {
+      throw new ResourceNotFoundException("Manufacturer [" + manufacturer.getId() + "] not found for store [" + store.getCode() + "]");
+    }
     manufacturerService.delete(manufacturer);
 
   }
@@ -129,7 +134,7 @@ public class ManufacturerFacadeImpl implements ManufacturerFacade {
       throw new ResourceNotFoundException("Manufacturer [" + id + "] not found");
     }
     
-    if(manufacturer.getMerchantStore().getId() != store.getId()) {
+    if(!manufacturer.getMerchantStore().getId().equals(store.getId())) {
       throw new ResourceNotFoundException("Manufacturer [" + id + "] not found for store [" + store.getId() + "]");
     }
 

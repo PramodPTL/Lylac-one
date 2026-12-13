@@ -1,6 +1,6 @@
 # Lylac-one: Product Brief (for agents)
 
-> **Authoritative** for product intent and v1 scope (owner decision, 2026-12-12). Moved from the repository root (`lylac-one-product-brief.md`); the content below is unchanged. ERP features (batches, purchases, suppliers, accounting) are **not** in scope. See [the archive](../archive/erp-vision-removed-2026-12-12.md) for the removed vision text. Read this file when a task touches product scope, customer experience or a feature request; skip it for purely technical changes.
+> **Authoritative** for product intent and v1 scope (owner decision, 2026-12-12). Moved from the repository root (`lylac-one-product-brief.md`); the brief remains authoritative; clarifications below reconcile payment routing with v1 scope. ERP features (batches, purchases, suppliers, accounting) are **not** in scope. See [the archive](../archive/erp-vision-removed-2026-12-12.md) for the removed vision text. Read this file when a task touches product scope, customer experience or a feature request; skip it for purely technical changes.
 
 ## What it is
 Lylac-one is a web platform in India where local pharmacies get their
@@ -19,7 +19,7 @@ stock. Lylac-one puts the pharmacy in front and stays in the background.
   header image, categories and products. Then the page goes live.
 - Customers open the store link directly, browse, and order.
 - Customer accounts belong to Lylac-one, shared across all stores.
-- Orders and payments go through Lylac-one, not the store.
+- Orders and payments go through Lylac-one, not the store. *Clarification (2026-12-13):* this states ownership and routing only. Payment processing itself is out of scope for v1 (see "Version 1 scope"), so it is not implemented there.
 - The store is the face of the experience. Lylac-one branding is
   secondary.
 
