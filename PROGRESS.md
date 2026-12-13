@@ -15,7 +15,7 @@ Plan: `docs/development/stack-modernization-plan.md` (main checkout copy). Mode:
 | B3a Boot 3.5.16, jakarta, Hibernate 6.6, Spring Security 6.5, springdoc 2.8, Flyway 11 | `a5f1e12` | 17.0.21 | sm-core 43 / 0 / 0 / 12. sm-shop 34 / 0 / 4 / 6 (baseline errors only; the lower counts are two `@Ignore`d classes without test methods that JUnit 5.12 vintage no longer reports, see B3a contents). Contract: 31 of 32 identical to `b2-jdk17`. |
 | B3b Drools 7.32 → 10.2.0 (classic engine), `--add-opens` removed | `0e72900` | 17.0.21 | sm-core 43 / 0 / 0 / 12. sm-shop 34 / 0 / 4 / 6 (baseline errors only). DroolsRulesCharacterizationTest 12/12 unchanged. Contract `b3b-jdk17`: 32 of 32 identical to `b3a-jdk17`. |
 | B3c Infinispan 9.4 → 16.3.3, `files/` export/import job, Caffeine pin removed | 6e8fd3f | 17.0.21 (+ 25.0.4 check) | sm-core 50 / 0 / 0 / 12 (43 + 7 new CMS tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only). Same counts on JDK 25: the B3b early-signal failures are gone. Contract `b3c-jdk17`: 32 of 32 identical to `b3b-jdk17`. Round trip on a copy of the B0 backup: all entries verified by SHA-256 after a restart. |
-| B3d stripe-java 34.2.0, AWS SDK v2 (S3, SES), Google Cloud libraries BOM, JUnit 4 → Jupiter (vintage removed) | pending | 17.0.21 (+ 25.0.4 check) | sm-core 82 / 0 / 0 / 6 (50 − 6 skip-only classes Jupiter does not report + 38 new tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only, same classes as B3c). Same per-class results on JDK 25. Contract `b3d-jdk17`: 32 of 32 identical to `b3c-jdk17`. |
+| B3d stripe-java 34.2.0, AWS SDK v2 (S3, SES), Google Cloud libraries BOM, JUnit 4 → Jupiter (vintage removed) | f43cc22 | 17.0.21 (+ 25.0.4 check) | sm-core 82 / 0 / 0 / 6 (50 − 6 skip-only classes Jupiter does not report + 38 new tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only, same classes as B3c). Same per-class results on JDK 25. Contract `b3d-jdk17`: 32 of 32 identical to `b3c-jdk17`. |
 
 ## B1 contents
 - Q5 removed: Canada Post starter, PayPal classic `merchantsdk` (+ `PayPalExpressCheckoutPayment`, and `PayPalRestPayment`, which needs the PayPal SDK and was not registered), Braintree (+ `BraintreePayment`), MySQL connector. Module entries removed from `shopizer-core-modules.xml` and `reference/integrationmodules.json`.
@@ -430,7 +430,7 @@ From `Lylac-one-api`, with JDK 17+ and PostgreSQL running. `<app dir>` is the wo
 - javax.* jars left: ~~`javax.annotation-api` 1.3.2 (google-cloud-storage 1.74)~~ gone in B3d; `jaxb-api` 2.3.1 + `javax.activation-api` 1.2.0 (jjwt 0.8, decision 4).
 - No new direct dependency. The new transitive jars come from infinispan-core 16 (jgroups 5.5.7, rxjava3, jboss-threads/wildfly-common/smallrye-common).
 
-## B3d contents (Stripe, AWS SDK v2, Google Cloud BOM, Jupiter on JDK 17.0.21), commit pending
+## B3d contents (Stripe, AWS SDK v2, Google Cloud BOM, Jupiter on JDK 17.0.21), commit f43cc22
 
 ### Versions (B3c → B3d)
 | Library | B3c | B3d |
@@ -577,7 +577,7 @@ Test resource: `sm-core/src/test/resources/templates/email/ses_test_template.ftl
 18. **`spring-boot-starter-test` in compile scope in `sm-core/pom.xml` (pre-existing):** JUnit Jupiter, Mockito, AssertJ and spring-test are on sm-core's compile classpath and are passed on to its users at compile time. They do not end up in `shopizer.jar` (sm-shop declares the starter with test scope). Adding `<scope>test</scope>` is a one-line change, not made because it was outside B3d.
 
 ## Next step
-B4: Java 25 — `java.version` / `maven.compiler.release` 25, and remove anything that blocks JDK 25 (watch: Infinispan protostream `sun.misc.Unsafe` warning, Mockito dynamic agent warning in tests, the OpenTelemetry override). B3d is done and waiting for the main session to commit ("pending" in the table above).
+B4: Java 25 — `java.version` / `maven.compiler.release` 25, and remove anything that blocks JDK 25 (watch: Infinispan protostream `sun.misc.Unsafe` warning, Mockito dynamic agent warning in tests, the OpenTelemetry override). B3d committed as f43cc22; B4 in progress.
 
 ## Local environment (not in git)
 - PostgreSQL 16.16 (EDB binaries, SHA-256 verified) in `C:\Users\itspr\tools\pgsql16`, data in `C:\Users\itspr\tools\pgdata16`, running on port **5433**. The existing Windows postgres service on 5432 is not touched. Database `shopizer`, schemas `salesmanager` and `lylac_storefront`.
