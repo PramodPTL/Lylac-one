@@ -17,7 +17,7 @@ Plan: `docs/development/stack-modernization-plan.md` (main checkout copy). Mode:
 | B3c Infinispan 9.4 → 16.3.3, `files/` export/import job, Caffeine pin removed | 6e8fd3f | 17.0.21 (+ 25.0.4 check) | sm-core 50 / 0 / 0 / 12 (43 + 7 new CMS tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only). Same counts on JDK 25: the B3b early-signal failures are gone. Contract `b3c-jdk17`: 32 of 32 identical to `b3b-jdk17`. Round trip on a copy of the B0 backup: all entries verified by SHA-256 after a restart. |
 | B3d stripe-java 34.2.0, AWS SDK v2 (S3, SES), Google Cloud libraries BOM, JUnit 4 → Jupiter (vintage removed) | f43cc22 | 17.0.21 (+ 25.0.4 check) | sm-core 82 / 0 / 0 / 6 (50 − 6 skip-only classes Jupiter does not report + 38 new tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only, same classes as B3c). Same per-class results on JDK 25. Contract `b3d-jdk17`: 32 of 32 identical to `b3c-jdk17`. |
 | B4 Java 25 (`release` 25), Mockito `-javaagent`, JDK 25 warnings, plugin bumps | 22880a4 | 25.0.4 | sm-core 82 / 0 / 0 / 6, sm-shop 34 / 0 / 4 / 6 (baseline errors only), same totals and the same erroring/skipped classes as B3d. DroolsRulesCharacterizationTest 12/12 (Drools gate passed). Contract `b4-jdk25`: 32 of 32 identical to `b3d-jdk17`. |
-| B5a Boot 4.2.0, Spring Framework 7.1, Security 7.2, Hibernate 7.4, springdoc 3.3 (Jackson 2 kept for HTTP JSON through Boot's compatibility module; Jackson 3 is B5b), allow-circular-references removed | pending | 25.0.4 | sm-core 82 / 0 / 0 / 6. sm-shop 37 / 0 / 4 / 6 (34 + 3 new trailing-slash tests; baseline errors only, same erroring and skipped classes as B4). DroolsRulesCharacterizationTest 12/12. Contract `b5-jdk25`: 32 of 32 identical to `b4-jdk25`. |
+| B5a Boot 4.2.0, Spring Framework 7.1, Security 7.2, Hibernate 7.4, springdoc 3.3 (Jackson 2 kept for HTTP JSON through Boot's compatibility module; Jackson 3 is B5b), allow-circular-references removed | 766a998 | 25.0.4 | sm-core 82 / 0 / 0 / 6. sm-shop 37 / 0 / 4 / 6 (34 + 3 new trailing-slash tests; baseline errors only, same erroring and skipped classes as B4). DroolsRulesCharacterizationTest 12/12. Contract `b5-jdk25`: 32 of 32 identical to `b4-jdk25`. |
 
 ## B1 contents
 - Q5 removed: Canada Post starter, PayPal classic `merchantsdk` (+ `PayPalExpressCheckoutPayment`, and `PayPalRestPayment`, which needs the PayPal SDK and was not registered), Braintree (+ `BraintreePayment`), MySQL connector. Module entries removed from `shopizer-core-modules.xml` and `reference/integrationmodules.json`.
@@ -588,7 +588,7 @@ B5 is done in two steps, as the plan allows ("use Boot's Jackson 2 compatibility
 - **B5a** (this step): Spring Boot 4.2.0 with Spring Framework 7, Spring Security 7, Hibernate 7, springdoc 3. HTTP JSON stays on the Boot-configured **Jackson 2** `ObjectMapper` through Boot's deprecated `spring-boot-jackson2` module; application code keeps `com.fasterxml.jackson.databind`.
 - **B5b** (next): Jackson 3 (`tools.jackson.databind` in the application code, Boot's Jackson 3 HTTP converter, drop `spring-boot-jackson2`). Contract diff must stay empty.
 
-## B5a contents (Boot 4.2.0 on Temurin 25.0.4), commit pending
+## B5a contents (Boot 4.2.0 on Temurin 25.0.4), commit 766a998
 
 ### Versions (B4 → B5a, Boot-managed unless noted)
 | Item | B4 | B5a |
@@ -731,7 +731,7 @@ No new library: every added artifact is a Boot 4 module that replaces part of th
 25. **Jackson 3 (B5b):** B5a keeps HTTP JSON on Jackson 2 through Boot's deprecated compatibility module. B5b moves the application code and the HTTP converter to Jackson 3 and keeps the contract diff empty by configuration (for example `spring.jackson.use-jackson2-defaults`). Any output change that cannot be configured back comes to you first.
 
 ## Next step
-B5a is ready for review and commit (commit "pending"; the main session commits). Then, after the owner's go-ahead, **B5b: Jackson 3**:
+B5a committed as 766a998. Then, after the owner's go-ahead, **B5b: Jackson 3**:
 - Application code: `com.fasterxml.jackson.databind` → `tools.jackson.databind` (about 17 main and test files using `ObjectMapper`/`ObjectWriter`/`JsonNode`/`TypeReference`; the `com.fasterxml.jackson.annotation` package stays). Jackson 3 exceptions are unchecked and `ObjectMapper` is immutable (builder), so some call sites change shape.
 - Root pom: replace the direct `com.fasterxml.jackson.core` `jackson-databind`/`jackson-core` dependencies with `tools.jackson.core` (keep `jackson-annotations`); check what still needs Jackson 2 transitively (AWS SDK uses its own shaded copy; google-http-client-jackson2, jackson-dataformat-xml/jsr310 from other libraries).
 - sm-shop: remove `spring-boot-jackson2` and `spring.http.converters.preferred-json-mapper=jackson2`; Boot's Jackson 3 converter then writes HTTP JSON. Use `spring.jackson.use-jackson2-defaults=true` (and any other `spring.jackson.*` setting needed) so dates, property order, null handling and error bodies stay as in B4. Contract diff against `b5-jdk25` must stay empty.
