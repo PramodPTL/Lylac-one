@@ -14,7 +14,7 @@ Plan: `docs/development/stack-modernization-plan.md` (main checkout copy). Mode:
 | B2 Boot 2.7.18 + Java 17 + Maven 3.9.16 | `94f158e` | 17.0.21 | sm-core 44 / 0 / 0 / 13. sm-shop 35 / 0 / 4 / 7 (baseline errors only). Contract snapshot `contract\b2-jdk17\` is the reference from B3a on. |
 | B3a Boot 3.5.16, jakarta, Hibernate 6.6, Spring Security 6.5, springdoc 2.8, Flyway 11 | `a5f1e12` | 17.0.21 | sm-core 43 / 0 / 0 / 12. sm-shop 34 / 0 / 4 / 6 (baseline errors only; the lower counts are two `@Ignore`d classes without test methods that JUnit 5.12 vintage no longer reports, see B3a contents). Contract: 31 of 32 identical to `b2-jdk17`. |
 | B3b Drools 7.32 → 10.2.0 (classic engine), `--add-opens` removed | `0e72900` | 17.0.21 | sm-core 43 / 0 / 0 / 12. sm-shop 34 / 0 / 4 / 6 (baseline errors only). DroolsRulesCharacterizationTest 12/12 unchanged. Contract `b3b-jdk17`: 32 of 32 identical to `b3a-jdk17`. |
-| B3c Infinispan 9.4 → 16.3.3, `files/` export/import job, Caffeine pin removed | pending | 17.0.21 (+ 25.0.4 check) | sm-core 50 / 0 / 0 / 12 (43 + 7 new CMS tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only). Same counts on JDK 25: the B3b early-signal failures are gone. Contract `b3c-jdk17`: 32 of 32 identical to `b3b-jdk17`. Round trip on a copy of the B0 backup: all entries verified by SHA-256 after a restart. |
+| B3c Infinispan 9.4 → 16.3.3, `files/` export/import job, Caffeine pin removed | 6e8fd3f | 17.0.21 (+ 25.0.4 check) | sm-core 50 / 0 / 0 / 12 (43 + 7 new CMS tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only). Same counts on JDK 25: the B3b early-signal failures are gone. Contract `b3c-jdk17`: 32 of 32 identical to `b3b-jdk17`. Round trip on a copy of the B0 backup: all entries verified by SHA-256 after a restart. |
 
 ## B1 contents
 - Q5 removed: Canada Post starter, PayPal classic `merchantsdk` (+ `PayPalExpressCheckoutPayment`, and `PayPalRestPayment`, which needs the PayPal SDK and was not registered), Braintree (+ `BraintreePayment`), MySQL connector. Module entries removed from `shopizer-core-modules.xml` and `reference/integrationmodules.json`.
@@ -291,7 +291,7 @@ Build status (JDK 17.0.21, `mvnw clean install -Dmaven.test.failure.ignore=true`
 - javax.* jars left: ~~`jboss-transaction-api_1.2_spec` (infinispan-core 9.4)~~ gone in B3c, `javax.annotation-api` 1.3.2 (google-cloud-storage 1.74, B3d), `jaxb-api` 2.3.1 + `javax.activation-api` 1.2.0 (jjwt 0.8, decision 4).
 - **ecj version:** drools-ecj 10.2.0 asks for ecj 3.44.0, but in sm-shop Maven picks **3.33.0** from `tomcat-embed-jasper` (provided; nearer path), and Boot packages it into `shopizer.jar`. Harmless today (Drools only loads 3 ECJ interfaces, see Tests). Not pinned, because no non-Drools change was allowed; see decision 10.
 
-## B3c contents (Infinispan 16.3.3 on JDK 17.0.21), commit pending
+## B3c contents (Infinispan 16.3.3 on JDK 17.0.21), commit 6e8fd3f
 
 ### Versions (B3b → B3c)
 | Library | B3b | B3c |
@@ -476,7 +476,7 @@ From `Lylac-one-api`, with JDK 17+ and PostgreSQL running. `<app dir>` is the wo
 14. **CMS locations cannot be overridden at start-up (pre-existing):** the legacy `PropertyPlaceholderConfigurer` (`shopizer-core-config.xml`) prefers `shopizer-core.properties` over system properties and ignores command-line arguments, so `config.cms.*.location` (and every other `shopizer-core.properties` value) only changes by editing the file or the working directory. Moving to Spring's `Environment` (`PropertySourcesPlaceholderConfigurer`) would fix it but changes property precedence for the whole core config.
 
 ## Next step
-B3d: Stripe → current stripe-java, AWS SDK v1 → v2 (S3, SES), the GCS libraries-bom, and the remaining JUnit 4 → Jupiter conversion (drop the vintage engine). Waiting for the owner's review of B3c (commit pending) and the go-ahead.
+B3d: Stripe → current stripe-java, AWS SDK v1 → v2 (S3, SES), the GCS libraries-bom, and the remaining JUnit 4 → Jupiter conversion (drop the vintage engine). B3c committed as 6e8fd3f; B3d in progress.
 
 ## Local environment (not in git)
 - PostgreSQL 16.16 (EDB binaries, SHA-256 verified) in `C:\Users\itspr\tools\pgsql16`, data in `C:\Users\itspr\tools\pgdata16`, running on port **5433**. The existing Windows postgres service on 5432 is not touched. Database `shopizer`, schemas `salesmanager` and `lylac_storefront`.
