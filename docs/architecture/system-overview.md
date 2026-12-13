@@ -8,9 +8,9 @@ Status legend used in all docs: **Verified** = read in code (snapshot `e07e945`,
 ## The three applications (Verified)
 | App | Folder | Stack | Talks to |
 |---|---|---|---|
-| Backend API | `Lylac-one-api/` | Java 11, Spring Boot 2.5.12, Maven, Shopizer 3.2.5 modules, PostgreSQL (H2 for tests) | PostgreSQL, file/CMS storage |
-| Admin (store owners, platform admins) | `Lylac-one-admin-web/` | Angular 11.2, Nebular, derived from Shopizer admin | Backend REST API (`environment.apiUrl`, default `http://localhost:8080/api`) |
-| Customer storefront | `Lylac-One_Frontend/` | Next.js 15 App Router, React 18, Tailwind, shadcn/ui, React Query, axios | Backend REST API (`NEXT_PUBLIC_API_URL`, default `http://localhost:8080`) |
+| Backend API | `Lylac-one-api/` | Java 25, Spring Boot 4.2 (Spring Framework 7, Spring Security 7, Hibernate 7, Jackson 3), Maven, Shopizer 3.2.5 modules, PostgreSQL 16 (H2 and JUnit Jupiter 6 for tests) | PostgreSQL, file/CMS storage |
+| Admin (store owners, platform admins) | `Lylac-one-admin-web/` | Angular 21.2 on Node 24, Nebular 17, derived from Shopizer admin | Backend REST API (`environment.apiUrl`, default `http://localhost:8080/api`) |
+| Customer storefront | `Lylac-One_Frontend/` | Next.js 16.5 App Router (Turbopack), React 19.2, Tailwind 4, shadcn/ui, React Query, axios | Backend REST API (`NEXT_PUBLIC_API_URL`, default `http://localhost:8080`) |
 
 `files/` at the repository root holds application-managed repository and store data. Do not hand-edit it.
 
@@ -63,8 +63,7 @@ Recorded by the owner in the earlier root `CLAUDE.md`. Use these commits to answ
 - Storefront: not Shopizer-derived; generated from an Emergent Next.js template.
 
 ## Known conflicts with documentation outside `docs/`
-- `Lylac-one-api/README.md` says "Java 24". The build (`pom.xml`) uses Java 11; the build files win.
-- `Lylac-one-admin-web/README.md` mentions node 12 and Angular CLI 13. `package.json` pins Angular 11.2; the build files win.
+- None known (2026-12-13). The backend and admin READMEs now match the build files.
 
 ## Open questions (from the product brief)
 - Can customers discover other stores, or only reach a store by link? (The storefront home page currently shows a marketplace-style list with mock pharmacies.)

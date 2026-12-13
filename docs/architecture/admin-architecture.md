@@ -6,15 +6,15 @@
 Paths are relative to `Lylac-one-admin-web/src/app/`. **Verified** by reading at snapshot `e07e945` (2026-12-12). Derived from the Shopizer admin (itself based on the ngx-admin / Nebular template).
 
 ## Stack
-- Angular 11.2 (CLI 11.2.17, TypeScript 4.0) with NgModules. No standalone components.
-- UI: Nebular `@nebular/theme` (`nb-*` components in about 95 templates), ng-bootstrap, `ng2-smart-table` for lists (about 26 templates), `ngx-toastr` for notifications (`ToastrService` in about 68 files), Leaflet and ngx-charts.
+- Angular 21.2 (CLI 21.2, browser builder, TypeScript 5.9, RxJS 7.5) on Node 24 (npm 11; install with `npm ci`) with NgModules. No standalone components.
+- UI: Nebular `@nebular/theme` 17 (`nb-*` components in about 97 templates), `angular2-smart-table` 4.2 for lists (about 26 templates), `ngx-toastr` for notifications (`ToastrService` in about 68 files), quill 2 / ngx-quill 29 for rich text.
 - i18n: `@ngx-translate` with `assets/i18n/{en,es,fr,ru}.json`. Templates use the `| translate` pipe (about 97 templates). The default language comes from `environment.client.language`.
 - Environment: `environments/environment.ts`.
   - `apiUrl` is `http://localhost:8080/api`.
   - `mode` is one of `MARKETPLACE`, `BTB` or `STANDARD`. In `MARKETPLACE` mode categories and options are global; in `STORE` mode they are store-specific.
 
 ## Structure
-- `app-routing.module.ts` → `pages/pages-routing.module.ts`. Lazy feature modules use the **string** `loadChildren` syntax (`'app/pages/x/x.module#XModule'`):
+- `app-routing.module.ts` → `pages/pages-routing.module.ts`. Lazy feature modules use `loadChildren: () => import('./x/x.module').then((m) => m.XModule)`:
   - `home`, `orders`, `user-management`, `store-management`;
   - `catalogue` (guarded by `SuperadminStoreRetailCatalogueGuard`);
   - `content`, `shipping`, `payment`, `tax-management`, `customer`.
@@ -49,7 +49,7 @@ There is no store library (no NgRx). State lives in singleton services (`provide
 Both styles exist: reactive forms with `FormBuilder` (about 27 component files) and template-driven `ngModel` (about 25 templates). Prefer reactive forms for new or substantially changed forms. Reuse validators in `pages/shared/validation/`.
 
 ## UI and styling
-- Build screens from Nebular components and the existing `@theme` styles. Use `ng2-smart-table` for lists and `ToastrService` for feedback, matching neighbouring screens.
+- Build screens from Nebular components and the existing `@theme` styles. Use `angular2-smart-table` for lists and `ToastrService` for feedback, matching neighbouring screens.
 - SCSS per component. Global styles live in `@theme/styles/`. Lint with stylelint (`npm run lint:styles`).
 - Every user-facing string goes through ngx-translate keys in `assets/i18n/*.json` (add at least `en`).
 - Guidance carried over from the earlier `AGENTS.md`: treat this as an enterprise tool for pharmacy staff. Prefer information density and clarity over animation, handle loading, empty, error and permission states, and keep the current store visible where relevant.

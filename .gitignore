@@ -41,3 +41,7 @@ Lylac-one-api/sm-shop/files/
 Lylac-one-api/sm-shop/src/main/resources/database.properties
 Lylac-one-api/sm-shop/*.lock.db
 Lylac-one-api/sm-shop/*.trace.db
+
+# Infinispan 16 CMS stores created by the files/ migration (B3c)
+/files/store/*/
+/files/repos/*/

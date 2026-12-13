@@ -21,7 +21,8 @@ Paths are relative to `Lylac-one-api/`. **Verified** at snapshot `e07e945` (2026
 
   Details: [authentication-authorization.md](../security/authentication-authorization.md).
 - **Request context:** `MerchantStoreArgumentResolver` (`?store=`, falls back to `DEFAULT`) and `LanguageArgumentResolver` (`?lang=`) inject `MerchantStore` and `Language` controller arguments. Use them; do not read the store code by hand.
-  - For `/api/v1/products|product|category|search`, `StorefrontStoreParamInterceptor` returns 400 when `?store=` is missing (property `lylac.storefront.enforce-store-param=true`).
+  - For `/api/v1/products|product|category|search`, `StorefrontStoreParamInterceptor` returns 400 when `?store=` is missing (property `lylac.storefront.enforce-store-param=true`). The body is `{"errorCode":"400","message":"Missing required request parameter 'store'"}` (thrown as `RestApiException`, rendered by `RestErrorHandler`).
+  - `POST /api/v1/search` (and `/search/autocomplete`) are database searches scoped to `?store=`; `/search` returns `{"products": [ReadableProduct], "count": n}` (OpenSearch was removed).
 - **DTOs** (`sm-shop-model`): `Persistable*` for input, `Readable*` for output, `Readable*List` wrappers for paged lists.
 - **Mapping:** new code uses `shop/mapper/Mapper<S,T>` (`convert`, `merge`), for example `ReadableCategoryMapper`. Legacy `AbstractDataPopulator` populators in `sm-core/.../utils` and `shop/populator/**` exist; do not add new populators.
 - **Errors:** `store/api/exception/RestErrorHandler` (`@ControllerAdvice`) returns `ErrorEntity`:
@@ -35,7 +36,7 @@ Paths are relative to `Lylac-one-api/`. **Verified** at snapshot `e07e945` (2026
 
   Throw these exceptions rather than writing responses by hand.
 - **Paging:** `page` and `count` query parameters; list wrappers carry `recordsTotal` and `totalPages`.
-- **Documentation:** Swagger 2 (`DocumentationConfiguration`, `@Api*` annotations), served at `/swagger-ui.html`.
+- **Documentation:** springdoc-openapi 3 (OpenAPI 3, `DocumentationConfiguration`, `io.swagger.v3` annotations), served at `/swagger-ui/index.html`; JSON at `/v3/api-docs`.
 - **Store APIs:** `store/api/v1/store/MerchantStoreApi.java`.
   - Public: `GET /api/v1/merchant/store/{code}[/details]` and `GET /api/v1/nearbyStore`.
   - Admin: `POST|PUT|DELETE /api/v1/private/store[/{code}]`, guarded by `authorizedGroup` or `authorizedStore`.
@@ -50,7 +51,7 @@ Paths are relative to `Lylac-one-api/`. **Verified** at snapshot `e07e945` (2026
 ## Known violations
 These are Verified. Do not copy these patterns.
 - Core-model types used at the API boundary:
-  - `StoreFrontResponse` (`sm-core-model`) in `StoreFrontApi` and as the request body of `POST /api/v1/private/storefront`;
+  - `StoreFrontResponse` (`sm-core-model`) in `StoreFrontApi` and as the request body of `POST /api/v1/private/storefront`. **Follow-up (owner decision, open):** `GET /api/store/{storeCode}` returns this core-model class directly, which `AGENTS.md` forbids; it needs an `sm-shop-model` DTO;
   - `List<Language>` in `GET /store/languages`.
 - Some endpoints bypass `RestErrorHandler`: `response.sendError(503, ...)` in checkout, and hand-built JSON strings in login.
 - Internal numeric ids appear in paths everywhere.

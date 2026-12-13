@@ -51,7 +51,8 @@ These are **Proposed**; each fix needs its own plan and owner approval. The earl
 4. ~~Secure `POST /api/v1/store`~~ (done: now `POST /api/v1/private/storefront`, SUPERADMIN only). Still to do: replace its body type with a DTO.
 5. Tighten CORS in `AuthenticationTokenFilter`.
 6. Fix the `Integer` comparison in the cart facade.
-7. Consider a central tenant filter instead of per-facade checks (candidate ADR; see [decisions/README.md](../decisions/README.md#candidate-decisions-not-yet-adrs)).
+7. `GET /api/store/{storeCode}` (`StoreFrontApi`) returns the core-model class `StoreFrontResponse` directly, which `AGENTS.md` forbids. It needs an `sm-shop-model` DTO (owner decision).
+8. Consider a central tenant filter instead of per-facade checks (candidate ADR; see [decisions/README.md](../decisions/README.md#candidate-decisions-not-yet-adrs)).
 
 ## How to confirm the findings at runtime (only with approval)
 1. Start `sm-shop` with the `dev` profile.
@@ -74,6 +75,6 @@ Checked by reading the 55 test files under `Lylac-one-api/sm-core/src/test` and 
 |---|---|---|
 | Store-scoped search | `TenantScopedSearchQueryTest` (sm-core): 3 tests; customer and order name filters stay scoped to the store. | Covers the search specifications only. |
 | 1, 2: category access across stores | `CategoryManagementAPIIntegrationTest` (sm-shop): admin create, update, get and friendly-URL on the `DEFAULT` store via `/api/v1/private/category`. Its `deleteCategory` calls the legacy `/services/DEFAULT/category/100` and asserts nothing. `CategoryTest` (sm-core) saves one category in `DEFAULT`. | No second store and no expected 401, 403 or 404. A store-A admin must not delete or read store B's category. |
-| 3: product writes | `ProductManagementAPIIntegrationTest.createProductWithCategory` and `ProductV2ManagementAPIIntegrationTest.createProductWithCategory`: admin POST `/api/v1/private/product` and `/api/v2/private/product` on `DEFAULT`. Six other tests in the v1 class (including `putProduct` and `postProduct`) are `@Ignore`d. | No test calls any `/auth` product route or a product PUT, PATCH or DELETE under `/api/v1`. A customer JWT must be refused on all four `/auth` writes (or the routes must be gone); a store-A admin must not change store B's product. |
+| 3: product writes | `ProductManagementAPIIntegrationTest.createProductWithCategory` and `ProductV2ManagementAPIIntegrationTest.createProductWithCategory`: admin POST `/api/v1/private/product` and `/api/v2/private/product` on `DEFAULT`. Six other tests in the v1 class (including `putProduct` and `postProduct`) are `@Disabled`. | No test calls any `/auth` product route or a product PUT, PATCH or DELETE under `/api/v1`. A customer JWT must be refused on all four `/auth` writes (or the routes must be gone); a store-A admin must not change store B's product. |
 | 4: store creation | `MerchantStoreApiIntegrationTest.testCreateStore`: admin POST `/api/v1/private/store/` returns 200. | Does not exercise `POST /api/v1/store`. Anonymous and customer calls must be rejected; authorized creation must still work. |
 | 5 to 7: CORS, JWT claim, cart id comparison | Not checked in this pass. | Decide when the fixes are planned. |

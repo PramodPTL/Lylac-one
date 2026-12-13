@@ -8,7 +8,7 @@
 ## Context and problem
 All three apps run on old or out-of-support stacks:
 
-| App | Today | Support status |
+| App | Before (2026-12-12) | Support status |
 |---|---|---|
 | `Lylac-one-api/` | Java 11, Spring Boot 2.5.12, Hibernate 5.4, `javax.*`, Springfox 2.9.2, Drools 7.32, Infinispan 9.4, Ehcache 2 | Boot 2.x has had no OSS fixes since November 2023 |
 | `Lylac-one-admin-web/` | Angular 11.2, TypeScript 4.0, RxJS 6, Nebular 5/6, TSLint, Protractor, about 20 unmaintained UI libraries | Angular 11 has been out of support since 2022 |
@@ -27,6 +27,15 @@ Move every app to the newest **LTS or stable** line:
 The backend moves in hops: Boot 2.5 → 2.7 → 3.5 → 4.2. The admin moves one Angular major at a time with `ng update`. Each hop must build and pass tests before the next one starts. The three apps are migrated on separate branches and may be worked on in parallel, because they are coupled only through the REST API, and that contract must not change during the migration.
 
 **Why Java 25 and not 27:** JDK 27 (September 2026) is the newest JDK, but it is a non-LTS release. It stops getting updates when JDK 28 ships, expected March 2027. JDK 25 is the current LTS. Moving later from 25 to the next LTS is a small change.
+
+## Outcome (2026-12-13)
+The work is done on separate branches, merged on `release/stack-modernization`. Status stays **Proposed** until the owner accepts this ADR. Step logs: [upgrade-progress/backend.md](../development/upgrade-progress/backend.md), [upgrade-progress/admin.md](../development/upgrade-progress/admin.md); plan: [stack-modernization-plan.md](../development/stack-modernization-plan.md).
+
+| App | Result | Deviations from the decision above |
+|---|---|---|
+| Backend | Java 25 (Temurin), Spring Boot 4.2.0, Spring Framework 7.1, Spring Security 7.2, Hibernate 7.4, Jackson 3.1 (`tools.jackson`), springdoc 3.3, Drools 10.2, Infinispan 16.3, Flyway (Boot-managed), PostgreSQL 16, JUnit Jupiter 6, Maven wrapper 3.9. Four tests fail as on the old code. | B3 ran as B3a–B3d and B5 as B5a/B5b. The Docker image (`eclipse-temurin:25-jre`) is set but not built: Docker deferred by the owner. The real `files/` migration is an owner action. |
+| Admin | Angular 21.2 on Node 24 (npm 11), TypeScript 5.9, Nebular 17, NgModules, browser builder, Karma/Jasmine, ESLint 8 + angular-eslint 21, quill 2 / ngx-quill 29, `angular2-smart-table` 4.2. | Node 24 instead of Node 26: owner decision 2026-12-13 to stop at Angular 21 on Node 24; A12 (Angular 22 on Node 26) dropped because Nebular has no Angular 22 release. |
+| Storefront | Next.js 16.5 (Turbopack), React 19.2, TypeScript 5.9, Tailwind 4, npm. | None. |
 
 ## Alternatives considered
 - **Java 21 on Boot 2.7 only (the previous proposal):** smaller, but leaves the backend on an unsupported framework and means a second migration later. Rejected by the owner.

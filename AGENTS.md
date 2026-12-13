@@ -6,9 +6,9 @@ Lylac-One is a web platform in India where local pharmacies get their own brande
 ## Repository
 | Folder | What | Instructions |
 |---|---|---|
-| `Lylac-one-api/` | Backend: Shopizer 3.2.5 on Java 11, Spring Boot 2.5.12, Maven, PostgreSQL | [Lylac-one-api/CLAUDE.md](Lylac-one-api/CLAUDE.md) |
-| `Lylac-one-admin-web/` | Store and platform admin: Angular 11 (Shopizer admin) | [Lylac-one-admin-web/CLAUDE.md](Lylac-one-admin-web/CLAUDE.md) |
-| `Lylac-One_Frontend/` | Customer storefront: Next.js 15, React 18, Tailwind | [Lylac-One_Frontend/CLAUDE.md](Lylac-One_Frontend/CLAUDE.md) |
+| `Lylac-one-api/` | Backend: Shopizer 3.2.5 modules on Java 25, Spring Boot 4.2 (Spring Framework 7, Hibernate 7, Jackson 3), Maven, PostgreSQL 16 | [Lylac-one-api/CLAUDE.md](Lylac-one-api/CLAUDE.md) |
+| `Lylac-one-admin-web/` | Store and platform admin: Angular 21.2 on Node 24, Nebular 17 (Shopizer admin) | [Lylac-one-admin-web/CLAUDE.md](Lylac-one-admin-web/CLAUDE.md) |
+| `Lylac-One_Frontend/` | Customer storefront: Next.js 16.5, React 19.2, Tailwind 4 | [Lylac-One_Frontend/CLAUDE.md](Lylac-One_Frontend/CLAUDE.md) |
 | `docs/` | Product, architecture, security, development docs and ADRs | [docs/README.md](docs/README.md) |
 | `files/` | Application-managed data. Do not hand-edit. | — |
 
