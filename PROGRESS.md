@@ -11,7 +11,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | Lint formatting pass | `ae11069` | 14.21.3 | pass | 36 run, 30 fail | 1876 | 27 |
 | A2 Angular 12.2 | `de56fd4` | 14.21.3 | pass | 36 run, 30 fail | 1944 (newer angular-eslint 12 rules; same code) | not re-run (no SCSS rule changes) |
 | A3 Angular 13.4 | `9587a64` | 14.21.3 | pass | 36 run, 30 fail | 2031 (angular-eslint 13 rules; same code) | not re-run (no SCSS changes) |
-| A4 Angular 14.3 | pending | 14.21.3 | pass | 36 run, 30 fail | 1998 (ESLint 8 + angular-eslint 14; 11 fewer from removed unused imports, the rest from rule changes) | not re-run (no SCSS changes) |
+| A4 Angular 14.3 | `7e9ac7e` | 14.21.3 | pass | 36 run, 30 fail | 1998 (ESLint 8 + angular-eslint 14; 11 fewer from removed unused imports, the rest from rule changes) | not re-run (no SCSS changes) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -66,7 +66,7 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - RxJS 7 fix: `Subject.next()` now needs an argument. Two calls became `next(undefined)`, with the same runtime behaviour: `@core/utils/layout.service.ts` and `pages/shipping/services/shared.service.ts`.
 - No View Engine library blocked 13. They still run through ngcc, which the CLI invokes automatically. None was replaced.
 
-### A4 Angular 14 (pending)
+### A4 Angular 14 (`7e9ac7e`)
 - `ng update @angular/core@14 @angular/cli@14 @angular-eslint/schematics@14 --force` brought Angular 14.3.0, CLI and build-angular 14.2.13, and angular-eslint 14.4.0. TypeScript stays at 4.6.4 (Angular 14 supports 4.6 to 4.8).
   - `--force` was needed because ng2-smart-table declares a peer of Angular ^10. That has been true since A1; it still runs through ngcc. `@angular-eslint/schematics` had to be in the same command, because its 13.x peer range blocks CLI 14.
   - This time `ng update` exited 0. The A3 `'*' is not recognized` error did not come back.
