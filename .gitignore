@@ -13,7 +13,6 @@
 /WebContent/
 sm-shop/SALESMANAGER.lock.db
 .DS_Store
-*/sm-shop/**
 .project
 sm-admin/**/rebel*.xml
 sm-shop/**/rebel*.xml
@@ -26,7 +25,6 @@ sm-shop/.project
 **/build
 **/.settings
 **/.classpath
-*/sm-shop/src/main/resources/*
 sm-shop/src/main/resources/database.properties
 .DS_Store
 
