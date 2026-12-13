@@ -12,7 +12,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A2 Angular 12.2 | `de56fd4` | 14.21.3 | pass | 36 run, 30 fail | 1944 (newer angular-eslint 12 rules; same code) | not re-run (no SCSS rule changes) |
 | A3 Angular 13.4 | `9587a64` | 14.21.3 | pass | 36 run, 30 fail | 2031 (angular-eslint 13 rules; same code) | not re-run (no SCSS changes) |
 | A4 Angular 14.3 | `7e9ac7e` | 14.21.3 | pass | 36 run, 30 fail | 1998 (ESLint 8 + angular-eslint 14; 11 fewer from removed unused imports, the rest from rule changes) | not re-run (no SCSS changes) |
-| A5 Angular 15.2 | pending | 14.21.3 | pass | 36 run, 30 fail | 1997 (angular-eslint 15; one fewer from the `test.ts` change) | 27 (same as before; SCSS import lines changed) |
+| A5 Angular 15.2 | `4174455` | 14.21.3 | pass | 36 run, 30 fail | 1997 (angular-eslint 15; one fewer from the `test.ts` change) | 27 (same as before; SCSS import lines changed) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -104,7 +104,7 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
   - `nvm use 14.21.3` switches Node globally (nvm-windows), not only for this worktree.
 - No View Engine library blocked 14. They still run through ngcc, which the CLI invokes automatically. None was replaced.
 
-### A5 Angular 15 (pending)
+### A5 Angular 15 (`4174455`)
 - `ng update @angular/core@15 @angular/cli@15 @angular-eslint/schematics@15 --force` brought Angular 15.2.10, CLI and build-angular 15.2.11, angular-eslint 15.2.1 and TypeScript 4.9.5. Angular 15.2 supports TypeScript 4.8 and 4.9, and `ng update` chose 4.9.5. `--force` was needed again for ng2-smart-table's Angular ^10 peer. `ng update` exited 0.
 - Its migrations:
   - angular-eslint 15: `@typescript-eslint/*` range ^5.43.0 and ESLint ^8.28.0 (installed versions unchanged: 5.62.0 and 8.57.1). It also added `setParserOptionsProject` schematic defaults to `angular.json`.
