@@ -11,6 +11,8 @@ Lylac-One needs stores, catalogs, customers, carts, orders and admin users. The 
 ## Decision
 Shopizer (Java 11, Spring Boot) remains the Lylac-One backend. New features reuse and extend existing Shopizer models and services before introducing new ones. Lylac-specific logic is kept separate from generic Shopizer code where practical, using extensions and adapters. Shopizer modules are refactored incrementally, never renamed or rewritten without a migration plan and an ADR.
 
+> Note (2026-12-13): the Java and Spring versions named here were updated by [ADR 0007](0007-modernize-stack-to-current-lts.md): the backend now runs on Java 25 and Spring Boot 4.2.
+
 ## Alternatives considered
 - **Greenfield backend:** rejected; it would discard working commerce functionality.
 - **A separate Lylac service alongside Shopizer:** not chosen; it would duplicate the store, catalog and customer models and need data synchronisation.

@@ -18,6 +18,8 @@ This is the entry point for humans and AI agents. **Do not read every document.*
 | [development/testing-strategy.md](development/testing-strategy.md) | Test frameworks, locations and commands per app; gaps | Testing |
 | [development/git-workflow.md](development/git-workflow.md) | Work on `main`, branch prefixes, commit format, legacy branches | Git |
 | [development/stack-modernization-plan.md](development/stack-modernization-plan.md) | Modernization plan with owner-approved implementation choices (Java 25, Boot 4.2, Angular 21, Next 16); formal ADR 0007 status remains Proposed | The upgrade work (Proposed) |
+| [development/upgrade-progress/backend.md](development/upgrade-progress/backend.md) | Backend upgrade step log (B0–B6): results, known breakages, open owner decisions, docs-to-update list | Backend upgrade history |
+| [development/upgrade-progress/admin.md](development/upgrade-progress/admin.md) | Admin upgrade step log (A0–A-final): results, known breakages, owner decisions | Admin upgrade history |
 | [decisions/README.md](decisions/README.md) | ADR rules, ADR index, candidate (undecided) decisions | Decisions |
 | [archive/README.md](archive/README.md) | Original analysis and original instruction files | Nothing; historical evidence only |
 

@@ -13,7 +13,7 @@ Paths are relative to `Lylac-one-api/` unless stated. **Verified** by reading at
 - Review dependency vulnerabilities before major releases.
 
 ## Security chains
-Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.java`:
+Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.java` as four Spring Security 7 `SecurityFilterChain` beans with `@Order` (same order and rules as the old adapters; paths matched with `PathPatternRequestMatcher`):
 
 | Order | Matcher | Auth |
 |---|---|---|

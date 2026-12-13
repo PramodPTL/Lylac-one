@@ -6,7 +6,7 @@
 All paths are relative to `Lylac-one-api/`. Everything is **Verified** by reading at snapshot `e07e945` (2026-12-12) unless marked otherwise. Nothing was runtime-tested.
 
 ## Maven modules
-Root `pom.xml`: artifact `shopizer` 3.2.5, Spring Boot parent 2.5.12, Java 11.
+Root `pom.xml`: artifact `shopizer` 3.2.5, Spring Boot parent 4.2.0, Java 25 (Spring Framework 7, Spring Security 7, Hibernate 7, Jackson 3, springdoc-openapi 3, Drools 10, Infinispan 16).
 
 | Module | Responsibility | Key packages |
 |---|---|---|
@@ -80,12 +80,12 @@ The decided target (a shared cart split into one order per store) is in [ADR 000
 
 ## Extension points (Verified)
 1. **Integration modules.** `sm-core-modules` interfaces are wired in `sm-core/src/main/resources/spring/shopizer-core-modules.xml` (maps `shippingModules` and `paymentModules`); `ModulesConfiguration` autowires `List<PaymentModule>`.
-   - Payment: beanstream, paypal-ec, moneyorder, stripe, stripe3, braintree.
-   - Shipping: usps, ups, canadapost, weightBased, priceByDistance, storePickUp, Drools custom rules.
+   - Payment: beanstream, moneyorder, stripe, stripe3.
+   - Shipping: usps, ups, weightBased, priceByDistance, storePickUp, Drools custom rules (`customQuotesRules`).
    - Also pre/post processors and `Packaging`.
    - India-specific payment or delivery modules would plug in here (out of v1 scope).
 2. **Order-total processors:** `OrderTotalPostProcessorModule` (`ProcessorsConfiguration`) plus Drools.
-3. **CMS / file storage:** `shopizer-core-cms.xml` defines local, Infinispan and S3 implementations of `ProductFileManager` and `StaticContentFileManager`, selected by `config.cms.*`.
+3. **CMS / file storage:** `shopizer-core-cms.xml` defines Infinispan 16 (default, `config.cms.method=default`; stores under `files/store` and `files/repos`, relative to the working directory), AWS S3 (SDK v2, `aws`) and Google Cloud Storage (`gcp`) implementations of `ProductFileManager` and `StaticContentFileManager`. Data written by the old Infinispan 9.4 store is moved with `tools/files-migration` (export, JDK 17) and the `lylac.cms.import.*` runner (import).
 4. **Generic service base:** `SalesManagerEntityServiceImpl` plus `TransactionalAspectAwareService`.
 5. **Spring MVC hooks:** `WebConfig` registers argument resolvers and interceptors. The Lylac `StorefrontStoreParamInterceptor` already uses this hook, and `HandlerMethodArgumentResolver` is the place for tenant context.
 6. **Mapper pattern:** `sm-shop/.../shop/mapper/Mapper<S,T>` is the place for new DTO mapping.
