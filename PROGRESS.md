@@ -16,7 +16,7 @@ Plan: `docs/development/stack-modernization-plan.md` (main checkout copy). Mode:
 | B3b Drools 7.32 → 10.2.0 (classic engine), `--add-opens` removed | `0e72900` | 17.0.21 | sm-core 43 / 0 / 0 / 12. sm-shop 34 / 0 / 4 / 6 (baseline errors only). DroolsRulesCharacterizationTest 12/12 unchanged. Contract `b3b-jdk17`: 32 of 32 identical to `b3a-jdk17`. |
 | B3c Infinispan 9.4 → 16.3.3, `files/` export/import job, Caffeine pin removed | 6e8fd3f | 17.0.21 (+ 25.0.4 check) | sm-core 50 / 0 / 0 / 12 (43 + 7 new CMS tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only). Same counts on JDK 25: the B3b early-signal failures are gone. Contract `b3c-jdk17`: 32 of 32 identical to `b3b-jdk17`. Round trip on a copy of the B0 backup: all entries verified by SHA-256 after a restart. |
 | B3d stripe-java 34.2.0, AWS SDK v2 (S3, SES), Google Cloud libraries BOM, JUnit 4 → Jupiter (vintage removed) | f43cc22 | 17.0.21 (+ 25.0.4 check) | sm-core 82 / 0 / 0 / 6 (50 − 6 skip-only classes Jupiter does not report + 38 new tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only, same classes as B3c). Same per-class results on JDK 25. Contract `b3d-jdk17`: 32 of 32 identical to `b3c-jdk17`. |
-| B4 Java 25 (`release` 25), Mockito `-javaagent`, JDK 25 warnings, plugin bumps | pending | 25.0.4 | sm-core 82 / 0 / 0 / 6, sm-shop 34 / 0 / 4 / 6 (baseline errors only), same totals and the same erroring/skipped classes as B3d. DroolsRulesCharacterizationTest 12/12 (Drools gate passed). Contract `b4-jdk25`: 32 of 32 identical to `b3d-jdk17`. |
+| B4 Java 25 (`release` 25), Mockito `-javaagent`, JDK 25 warnings, plugin bumps | 22880a4 | 25.0.4 | sm-core 82 / 0 / 0 / 6, sm-shop 34 / 0 / 4 / 6 (baseline errors only), same totals and the same erroring/skipped classes as B3d. DroolsRulesCharacterizationTest 12/12 (Drools gate passed). Contract `b4-jdk25`: 32 of 32 identical to `b3d-jdk17`. |
 
 ## B1 contents
 - Q5 removed: Canada Post starter, PayPal classic `merchantsdk` (+ `PayPalExpressCheckoutPayment`, and `PayPalRestPayment`, which needs the PayPal SDK and was not registered), Braintree (+ `BraintreePayment`), MySQL connector. Module entries removed from `shopizer-core-modules.xml` and `reference/integrationmodules.json`.
@@ -521,7 +521,7 @@ Test resource: `sm-core/src/test/resources/templates/email/ses_test_template.ftl
   - Jars with other coordinates that contain `javax.*` packages (found by listing `shopizer.jar`; both already there before B3d): `com.google.code.findbugs:jsr305` 3.0.2 (`javax.annotation.Nonnull` etc.; through guava before, now through google-cloud-storage) and `xml-apis:xml-apis` 1.4.01 (`javax.xml.*`; through `batik-css` 1.14).
 - Not in `shopizer.jar`: junit, hamcrest, mockito.
 
-## B4 contents (Java 25 build and runtime, Temurin 25.0.4), commit pending
+## B4 contents (Java 25 build and runtime, Temurin 25.0.4), commit 22880a4
 
 ### Versions (B3d → B4)
 | Item | B3d | B4 |
@@ -645,7 +645,7 @@ No source change was needed for release 25: everything compiled as it was. No ne
 22. **OSSRH release plugins (seen in B4):** the root pom still loads `nexus-staging-maven-plugin` (now 1.7.0) as a build extension, pointing at `oss.sonatype.org`, which Sonatype shut down in 2025, and declares `maven-release-plugin` and a `maven-source-plugin` `jar-no-fork` execution (every build attaches a sources jar). These are leftovers from publishing Shopizer to Maven Central. Lylac-One does not publish these artifacts, so they could be removed (separate change, needs your OK).
 
 ## Next step
-B4 done in the worktree (commit pending, main session commits). Then, after the owner's go-ahead, **B5: Spring Boot 4.2.x (latest patch; 4.2.0 is on Maven Central), Spring Framework 7 / Security 7, Hibernate 7, Jackson 3**, per the plan (`docs/development/stack-modernization-plan.md`, row B5):
+B4 committed as 22880a4. Then, after the owner's go-ahead, **B5: Spring Boot 4.2.x (latest patch; 4.2.0 is on Maven Central), Spring Framework 7 / Security 7, Hibernate 7, Jackson 3**, per the plan (`docs/development/stack-modernization-plan.md`, row B5):
 - OpenRewrite `UpgradeSpringBoot_4_x` (run from the command line as in B3a, keep only the relevant changes).
 - Spring Framework 7 / Security 7 changes (`AntPathRequestMatcher` is deprecated for removal; `MultipleEntryPointsSecurityConfig` uses it; the `ant-path-matcher` MVC setting).
 - **Jackson 3** (`com.fasterxml.jackson.databind` → `tools.jackson.databind` in about 17 files; the annotations package stays). If serialization output changes, use Boot's Jackson 2 compatibility first and migrate later. Contract diff must stay empty.
