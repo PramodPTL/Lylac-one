@@ -12,10 +12,12 @@
 ## Backend (Lylac-one-api) — existing setup (Verified)
 - Run with `.\mvnw.cmd test` from `Lylac-one-api/`. A single module: `.\mvnw.cmd -pl sm-shop -am test`.
 - Mostly JUnit 4 (`org.junit.Test`, `@RunWith(SpringRunner.class)`); a few classes use JUnit 5 `@ExtendWith`. Match the style of the file or package you are in.
-- **Core tests:** `sm-core/src/test/java/com/salesmanager/test/...`, with resources `sm-core/src/test/resources/` (`database.properties`, `shopizer-core.properties`). `TenantScopedSearchQueryTest` (`.../repositories/search/`) is the store-isolation example.
+- **Core tests:** `sm-core/src/test/java/com/salesmanager/test/...`, with resources `sm-core/src/test/resources/` (`database.properties`, `shopizer-core.properties`). `TenantScopedSearchQueryTest` (`.../repositories/search/`) covers store-scoped search queries; it does not test category access or API write authorization.
 - **API integration tests:** `sm-shop/src/test/java/com/salesmanager/test/shop/integration/<area>/` (cart, category, customer, order, product, search, store, system, tax, user).
   - They use `@SpringBootTest(classes = ShopApplication.class, webEnvironment = RANDOM_PORT)` and extend `com.salesmanager.test.shop.common.ServicesTestSupport`.
   - Configuration: `sm-shop/src/test/resources/application-test.properties`.
+  - Several tests are `@Ignore`d (six in `ProductManagementAPIIntegrationTest`). Whether the rest pass today was not checked.
+  - They exercise admin happy paths on the `DEFAULT` store. None covers cross-store access or a denied request; the inventory and gaps are in [tenant-isolation.md](../security/tenant-isolation.md#regression-test-coverage-source-checked).
 - **Populator and mapper unit tests:** `sm-shop/src/test/.../populator/store/`.
 - Database: H2 (test scope).
 
@@ -25,5 +27,5 @@
 - Lint: `npm run lint` (`ng lint`) and `npm run lint:styles` (stylelint). An end-to-end target exists (`ng e2e`, Protractor) but its state is unknown.
 
 ## Storefront (Lylac-One_Frontend) — existing setup (Verified)
-- **No test runner and no lint script** in `package.json`. Verify a change with `yarn build`, which also type-checks (`strict: false`).
+- **No test runner and no lint script** in `package.json`. Verify a change with `npm run build`, which also type-checks (`strict: false`).
 - **Open:** choosing a test framework (for example Vitest or Playwright) would add a dependency, so it needs the owner's approval.
