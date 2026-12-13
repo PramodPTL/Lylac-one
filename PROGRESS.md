@@ -14,6 +14,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A4 Angular 14.3 | `7e9ac7e` | 14.21.3 | pass | 36 run, 30 fail | 1998 (ESLint 8 + angular-eslint 14; 11 fewer from removed unused imports, the rest from rule changes) | not re-run (no SCSS changes) |
 | A5 Angular 15.2 | `4174455` | 14.21.3 | pass | 36 run, 30 fail | 1997 (angular-eslint 15; one fewer from the `test.ts` change) | 27 (same as before; SCSS import lines changed) |
 | A6 Angular 16.2 | `2dc055f` | 18.20.8 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 16 with the ng-cli-compat rules inlined; replaced code) | 27 (same files; new SCSS adds none) |
+| A7 Angular 17.3 | pending | 20.20.2 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 17 and typescript-eslint 7; every rule has the same count as A6) | not re-run (no SCSS changes) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -186,10 +187,45 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 | Content images (file manager) | ng6-file-man 3.0 + xhook | native page in `content/images` | Same requests: list `GET /v1/private/content/list?parentPath=`; upload one file at a time to `/v1/private/content/images/add` with `parentPath`, `qquuid`, `qqfilename`, `qqtotalfilesize` in the query string and multipart field `qqfile`; download, rename and delete with `path=<id>`. The token now comes from the AuthInterceptor, so failed requests also go through the global error interceptor. The folder tree, path bar and search box are gone: the backend has only the root folder, and folder creation and search were never supported. Rename and delete confirmations are inline in the side panel instead of modals. The upload list shows name, size and status instead of fine-uploader thumbnails and progress bars. |
 | Product images (`ngx-image-uploading`) | ngx-awesome-uploader 10 | `ngx-file-drop-zone` inside the same component | Same rules and order: at most 10 files per page visit, extensions jpg/jpeg/png/gif/webp, under 4 MB each, the same `COMMON.<code>` error codes. Same upload (POST to `addImageUrl`, field `file`) and the same `fileAdded`/`success`/`error` outputs. The drop box is the plain dashed box; the upload list was hidden before and is still not shown. |
 
+### A7 Angular 17 (pending)
+- **Node 18.20.8 → 20.20.2** (npm 10.8.2), with nvm-windows. `nvm install 20` reported that 20.20.2, the newest 20.x, was already installed; then `nvm use 20.20.2`. Angular 17 supports ^18.13 or ^20.9. nvm switches Node for the whole machine.
+- **How the update ran.** `ng update @angular/core@17 @angular/cli@17 @angular/cdk@17 @angular-eslint/schematics@17` (it installed a temporary CLI 17.3.17) stopped with "Incompatible peer dependencies found". Its resolver wanted 18.2.14 for several `@angular/*` packages (cdk 17 accepts `^17 || ^18`), and the Nebular 12 peers still needed 16. `--force` was not used. Instead:
+  1. I set the target versions in `package.json` by hand (listed below).
+  2. A plain `npm install` failed with ERESOLVE against the A6 lockfile (`@ali-hm/angular-tree-component` 16 → 17). I deleted `package-lock.json` and `node_modules` and regenerated both with a plain `npm install` (lockfileVersion 3, 1263 packages).
+  3. I ran the migrations with the local CLI 17 for `@angular/core`, `@angular/cli`, `@angular/cdk` and `@angular-eslint/schematics`: `node node_modules/@angular/cli/bin/ng.js update <pkg> --migrate-only --from=<old> --to=<new> --allow-dirty` with `NG_DISABLE_VERSION_CHECK=1`.
+  - Final state: no `--force` or `--legacy-peer-deps`. A flagless `npm install` reports "up to date" and leaves the lockfile byte-identical.
+- Its migrations:
+  - core: four migrations (escaping `@` and `}` in templates, `TransferState` imports, `useJit`/`missingTranslation`, invalid two-way bindings) all made no changes. The escaping migration is not the control-flow conversion, which was not run.
+  - CLI: `angular.json` `browserTarget` → `buildTarget` in `serve` (both configurations) and `extract-i18n`. The `@nguniversal` and `browser-sync` migrations found nothing.
+  - cdk: no changes.
+  - angular-eslint 17 (`update-17-0-0` and `update-17-3-0`): `@typescript-eslint/*` ^5.59.2 → ^7.2.0 (7.18.0 installed). ESLint ^8.39.0 → ^8.57.0 (8.57.1 installed, unchanged).
+  - Not run, per owner decision: standalone, control flow (`@if`/`@for`) and the application builder. `ng update` did not offer the optional `use-application-builder` migration at this step: CLI 17.3 registers it for version 18.0.0, so the update to 18 will offer it. The browser builder stays.
+- Versions:
+  - `@angular/*` 16.2.12 → 17.3.12, CLI and build-angular 16.2.16 → 17.3.17, `@angular/cdk` 16.2.14 → 17.3.10
+  - TypeScript 5.1.6 → 5.4.5 (Angular 17.3 supports >=5.2 <5.5)
+  - zone.js 0.13.3 → 0.14.10
+  - all `@nebular/*` 12.0.0 → 13.0.0 (still pinned exactly; peer `^17.1.0`)
+  - ngx-quill 22.1.2 → 24.0.5, its last line for quill 1.x (ngx-quill 25 needs quill 2). quill stays 1.3.7.
+  - ngx-toastr 17.0.2 → 18.0.0 (its Angular 17 line)
+  - `@ali-hm/angular-tree-component` 16.0.1 → 17.0.1, `ngx-angular-query-builder` 16.0.0 → 17.0.0
+  - angular2-smart-table stays 3.8.0. It already supports Angular 16 to 20, and 4.x needs Angular 18 or newer.
+  - `@ngx-translate/core` 15.0.0 and `http-loader` 8.0.0 stay. Their peers (`>=16`) already cover 17, so there is no API change.
+  - angular-eslint 16.3.1 → 17.5.3. RxJS 7.5.7 is unchanged.
+- **Code fixes forced:** none. No `.ts`, `.html` or `.scss` file changed. Only `package.json`, `package-lock.json` and `angular.json` changed.
+- Results:
+  - Build (prod): pass. The warnings are the same as A6: 12 "unused file", 3 CommonJS (eva-icons, moment, quill) and the bootstrap `:lang(en)` CSS optimiser note. Initial bundle 3.35 MB (A6: 3.33 MB).
+  - Tests: 36 run, 30 fail. I compared the failing names with an A6 run made just before this step: they are the same 30 names.
+  - ESLint: 1975, and every rule has the same count as A6. Stylelint was not re-run because no SCSS changed.
+- Odd things:
+  - Before the update, CLI 16 printed "The current version of Node (20.20.2) is not supported by Angular". It was only a warning. CLI 17 accepts Node 20.
+  - The test log still prints the scaffold specs' `NG0304 ... is not a known element` messages (16 lines, the same as A6).
+  - `npm install` reports 100 audit findings (4 low, 70 moderate, 23 high, 3 critical) and deprecation notices (glob, tar, uuid, bootstrap 4.3.1, eslint 8). All come from packages that were already there; this step does not address them.
+
 ## Next step (not started; waits for the owner)
-- **A7, Angular 17:** Node 18.13+ or 20.9+ (per the owner's Node policy, move to the newest Node 20.x that Angular 17 supports), TypeScript 5.2 to 5.4, cdk 17, Nebular 13, and the Angular 17 lines of ngx-toastr, ngx-translate, ngx-quill (still quill 1.3.7), angular2-smart-table, @ali-hm/angular-tree-component and ngx-angular-query-builder.
-  - Angular 17 brings the new control flow and the application builder; both are optional and stay off unless the owner decides otherwise.
-  - No View Engine library is left, so no more replacements are expected.
+- **A8, Angular 18:** Node ^18.19, ^20.11 or ^22. Per the owner's Node policy, that means the newest Node 22.x. Also TypeScript 5.4 to 5.5, cdk 18, Nebular 14 (peer `^18.1.2`), ngx-toastr 19, `@ali-hm/angular-tree-component` and `ngx-angular-query-builder` 18, and angular-eslint 18. angular2-smart-table 3.8 still covers 18.
+  - **Owner decision needed first: quill 2.** Every ngx-quill release for Angular 18 (26.x) needs `quill ^2.0.0`, and ngx-quill 24 (quill 1.x) has an Angular `^17` peer. Without `--force`, A8 has to move to quill 2, earlier than the A-final plan in Known breakage 1. Alternative: keep ngx-quill 24 with a peer conflict, which breaks the "no `--force`" rule.
+  - `ng update` to 18 will offer the optional `use-application-builder` migration. Skip it unless the owner decides otherwise.
+  - Expect `ng update` to fail on peers again. Use the same route as A7: set the versions by hand, regenerate the lockfile, and run the migrations with `--migrate-only`.
 
 ## Known breakages and behaviour notes
 1. **Rich text (summernote → quill)**, in the product, category, brand, price, content page, content box, store landing page and payment/shipping config forms:
@@ -212,6 +248,8 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - The production CSS optimiser prints `1 rules skipped due to selector errors: .custom-file-input:lang(en)~.custom-file-label`. The rule comes from bootstrap 4 CSS. It is harmless, and the build still passes.
 - The Sass `~` imports flagged at A4 were fixed in A5, because CLI 15 no longer resolves them.
 - npm 6 lays out `node_modules` without looking at peer dependencies. In A5 this broke the build until the lockfile was regenerated (see A5). Resolved in A6: Node 18 brings npm 10, which lays out peers correctly, and the lockfile was regenerated.
+- A7: `ng update` could not resolve the peer dependencies by itself (it chose 18.2.14 for some `@angular/*` packages). I set the versions by hand and ran the migrations with `--migrate-only`; see A7.
+- A8 blocker to decide: ngx-quill for Angular 18 needs quill 2 (see "Next step").
 - ESLint: there are still 1876 errors after the formatting pass. "Lint green" is not reachable without a code cleanup, which is outside this plan. The counts are tracked so they don't get worse.
 
 ## Owner decisions
