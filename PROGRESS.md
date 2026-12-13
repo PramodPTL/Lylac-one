@@ -18,7 +18,7 @@ Plan: `docs/development/stack-modernization-plan.md` (main checkout copy). Mode:
 | B3d stripe-java 34.2.0, AWS SDK v2 (S3, SES), Google Cloud libraries BOM, JUnit 4 → Jupiter (vintage removed) | f43cc22 | 17.0.21 (+ 25.0.4 check) | sm-core 82 / 0 / 0 / 6 (50 − 6 skip-only classes Jupiter does not report + 38 new tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only, same classes as B3c). Same per-class results on JDK 25. Contract `b3d-jdk17`: 32 of 32 identical to `b3c-jdk17`. |
 | B4 Java 25 (`release` 25), Mockito `-javaagent`, JDK 25 warnings, plugin bumps | 22880a4 | 25.0.4 | sm-core 82 / 0 / 0 / 6, sm-shop 34 / 0 / 4 / 6 (baseline errors only), same totals and the same erroring/skipped classes as B3d. DroolsRulesCharacterizationTest 12/12 (Drools gate passed). Contract `b4-jdk25`: 32 of 32 identical to `b3d-jdk17`. |
 | B5a Boot 4.2.0, Spring Framework 7.1, Security 7.2, Hibernate 7.4, springdoc 3.3 (Jackson 2 kept for HTTP JSON through Boot's compatibility module; Jackson 3 is B5b), allow-circular-references removed | 766a998 | 25.0.4 | sm-core 82 / 0 / 0 / 6. sm-shop 37 / 0 / 4 / 6 (34 + 3 new trailing-slash tests; baseline errors only, same erroring and skipped classes as B4). DroolsRulesCharacterizationTest 12/12. Contract `b5-jdk25`: 32 of 32 identical to `b4-jdk25`. |
-| B5b Jackson 3 (3.1.8) for HTTP JSON/XML and application code, `spring-boot-jackson2` removed | pending | 25.0.4 | sm-core 82 / 0 / 0 / 6. sm-shop 37 / 0 / 4 / 6 (baseline errors only, same erroring and skipped classes as B5a). DroolsRulesCharacterizationTest 12/12. Contract `b5b-jdk25`: 32 of 32 identical to `b5-jdk25`. Extra B5a-vs-B5b probes: identical except the text of malformed-JSON error messages (decision 26). |
+| B5b Jackson 3 (3.1.8) for HTTP JSON/XML and application code, `spring-boot-jackson2` removed | edac2fc | 25.0.4 | sm-core 82 / 0 / 0 / 6. sm-shop 37 / 0 / 4 / 6 (baseline errors only, same erroring and skipped classes as B5a). DroolsRulesCharacterizationTest 12/12. Contract `b5b-jdk25`: 32 of 32 identical to `b5-jdk25`. Extra B5a-vs-B5b probes: identical except the text of malformed-JSON error messages (decision 26). |
 
 ## B1 contents
 - Q5 removed: Canada Post starter, PayPal classic `merchantsdk` (+ `PayPalExpressCheckoutPayment`, and `PayPalRestPayment`, which needs the PayPal SDK and was not registered), Braintree (+ `BraintreePayment`), MySQL connector. Module entries removed from `shopizer-core-modules.xml` and `reference/integrationmodules.json`.
@@ -661,7 +661,7 @@ No new library: every added artifact is a Boot 4 module that replaces part of th
 ### Docs
 - `Lylac-one-api/CLAUDE.md` test line: JUnit Jupiter 6.x and `@AutoConfigureTestRestTemplate`. The Boot version is not named in the other backend docs inside `Lylac-one-api/`; the docs outside it (AGENTS.md, system-overview, backend-architecture, ADR 0007 "current" column) are on the end-of-track list.
 
-## B5b contents (Jackson 3 on Boot 4.2.0, Temurin 25.0.4), commit pending
+## B5b contents (Jackson 3 on Boot 4.2.0, Temurin 25.0.4), commit edac2fc
 
 ### Versions (B5a → B5b)
 | Item | B5a | B5b |
@@ -784,7 +784,7 @@ Checked and not needed: property naming (Jackson 3 always uses standard bean nam
 27. **Jackson 3 XML module (B5b):** `tools.jackson.dataformat:jackson-dataformat-xml` was added to sm-shop so `Accept: application/xml` keeps its B5a output (Boot-configured XML mapper). XML support itself only exists because google-cloud-storage brought jackson-dataformat-xml 2 in B3d; no Lylac-One client uses it. Alternative: do not support XML at all (remove the module and exclude the Jackson 2 XML jar from GCS; XML requests then get 406). Say if you prefer that.
 
 ## Next step
-B5b ready to commit (row above says "pending"); owner answers decisions 26 and 27. Then, after the owner's go-ahead, **B6: runtime + docs** (plan row B6, owner sign-off):
+B5b committed as edac2fc; owner answers decisions 26 and 27. Then, after the owner's go-ahead, **B6: runtime + docs** (plan row B6, owner sign-off):
 - Build and start the Docker image (`sm-shop/Dockerfile`, `eclipse-temurin:25-jre`, decision 21) once; no Docker on this machine so far.
 - Start against PostgreSQL 16 with the `postgres,dev` profile (done locally for every step on PG 16.16, port 5433; repeat on the target setup).
 - Run the `files/` Infinispan migration on the real data with the owner (B3c "Owner how-to"; export with a JDK 17 to 23, see B4 contents).
