@@ -11,17 +11,7 @@ import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.amazonaws.services.s3.AmazonS3;
-import com.amazonaws.services.s3.AmazonS3ClientBuilder;
-import com.amazonaws.services.s3.model.AmazonS3Exception;
-import com.amazonaws.services.s3.model.Bucket;
-import com.amazonaws.services.s3.model.CannedAccessControlList;
-import com.amazonaws.services.s3.model.ListObjectsV2Request;
-import com.amazonaws.services.s3.model.ListObjectsV2Result;
-import com.amazonaws.services.s3.model.ObjectMetadata;
-import com.amazonaws.services.s3.model.PutObjectRequest;
-import com.amazonaws.services.s3.model.S3Object;
-import com.amazonaws.services.s3.model.S3ObjectSummary;
+
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.modules.cms.content.ContentAssetsManager;
 import com.salesmanager.core.business.modules.cms.impl.CMSManager;
@@ -29,9 +19,23 @@ import com.salesmanager.core.model.content.FileContentType;
 import com.salesmanager.core.model.content.InputContentFile;
 import com.salesmanager.core.model.content.OutputContentFile;
 
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
+import software.amazon.awssdk.services.s3.model.ObjectCannedACL;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Object;
+
 /**
- * Static content management with S3
- * 
+ * Static content management with S3 (AWS SDK for Java v2).
+ *
+ * Same bucket, keys, content types and public-read ACL as the SDK v1 version. Like before,
+ * a listing reads one page of at most 1000 keys.
+ *
  * @author carlsamson
  *
  */
@@ -40,6 +44,9 @@ public class S3StaticContentAssetsManagerImpl implements ContentAssetsManager {
 	private static final long serialVersionUID = 1L;
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(S3StaticContentAssetsManagerImpl.class);
+
+	/** SDK v1 stored a stream without a content type as application/octet-stream. */
+	static final String DEFAULT_CONTENT_TYPE = "application/octet-stream";
 
 	private static S3StaticContentAssetsManagerImpl fileManager = null;
 
@@ -58,16 +65,15 @@ public class S3StaticContentAssetsManagerImpl implements ContentAssetsManager {
 	@Override
 	public OutputContentFile getFile(String merchantStoreCode, Optional<String> folderPath, FileContentType fileContentType, String contentName)
 			throws ServiceException {
-		try {
+		try (S3Client s3 = s3Client()) {
 			// get buckets
 			String bucketName = bucketName();
 
-			final AmazonS3 s3 = s3Client();
-
-			S3Object o = s3.getObject(bucketName, nodePath(merchantStoreCode, fileContentType) + contentName);
+			byte[] bytes = s3.getObjectAsBytes(GetObjectRequest.builder().bucket(bucketName)
+					.key(nodePath(merchantStoreCode, fileContentType) + contentName).build()).asByteArray();
 
 			LOGGER.info("Content getFile");
-			return getOutputContentFile(IOUtils.toByteArray(o.getObjectContent()));
+			return getOutputContentFile(bytes);
 		} catch (final Exception e) {
 			LOGGER.error("Error while getting file", e);
 			throw new ServiceException(e);
@@ -78,28 +84,27 @@ public class S3StaticContentAssetsManagerImpl implements ContentAssetsManager {
 	@Override
 	public List<String> getFileNames(String merchantStoreCode, Optional<String> folderPath, FileContentType fileContentType)
 			throws ServiceException {
-		try {
+		try (S3Client s3 = s3Client()) {
 			// get buckets
 			String bucketName = bucketName();
 
-			ListObjectsV2Request listObjectsRequest = new ListObjectsV2Request().withBucketName(bucketName)
-					.withPrefix(nodePath(merchantStoreCode, fileContentType));
+			ListObjectsV2Request listObjectsRequest = ListObjectsV2Request.builder().bucket(bucketName)
+					.prefix(nodePath(merchantStoreCode, fileContentType)).build();
 
 			List<String> fileNames = null;
 
-			final AmazonS3 s3 = s3Client();
-			ListObjectsV2Result results = s3.listObjectsV2(listObjectsRequest);
-			List<S3ObjectSummary> objects = results.getObjectSummaries();
-			for (S3ObjectSummary os : objects) {
-				if (isInsideSubFolder(os.getKey())) {
+			ListObjectsV2Response results = s3.listObjectsV2(listObjectsRequest);
+			List<S3Object> objects = results.contents();
+			for (S3Object os : objects) {
+				if (isInsideSubFolder(os.key())) {
 					continue;
 				}
 				if (fileNames == null) {
 					fileNames = new ArrayList<String>();
 				}
-				String mimetype = URLConnection.guessContentTypeFromName(os.getKey());
+				String mimetype = URLConnection.guessContentTypeFromName(os.key());
 				if (!StringUtils.isBlank(mimetype)) {
-					fileNames.add(getName(os.getKey()));
+					fileNames.add(getName(os.key()));
 				}
 			}
 
@@ -115,25 +120,24 @@ public class S3StaticContentAssetsManagerImpl implements ContentAssetsManager {
 	@Override
 	public List<OutputContentFile> getFiles(String merchantStoreCode, Optional<String> folderPath, FileContentType fileContentType)
 			throws ServiceException {
-		try {
+		try (S3Client s3 = s3Client()) {
 			// get buckets
 			String bucketName = bucketName();
 
-			ListObjectsV2Request listObjectsRequest = new ListObjectsV2Request().withBucketName(bucketName)
-					.withPrefix(nodePath(merchantStoreCode, fileContentType));
+			ListObjectsV2Request listObjectsRequest = ListObjectsV2Request.builder().bucket(bucketName)
+					.prefix(nodePath(merchantStoreCode, fileContentType)).build();
 
 			List<OutputContentFile> files = null;
-			final AmazonS3 s3 = s3Client();
-			ListObjectsV2Result results = s3.listObjectsV2(listObjectsRequest);
-			List<S3ObjectSummary> objects = results.getObjectSummaries();
-			for (S3ObjectSummary os : objects) {
+			ListObjectsV2Response results = s3.listObjectsV2(listObjectsRequest);
+			List<S3Object> objects = results.contents();
+			for (S3Object os : objects) {
 				if (files == null) {
 					files = new ArrayList<OutputContentFile>();
 				}
-				String mimetype = URLConnection.guessContentTypeFromName(os.getKey());
+				String mimetype = URLConnection.guessContentTypeFromName(os.key());
 				if (!StringUtils.isBlank(mimetype)) {
-					S3Object o = s3.getObject(bucketName, os.getKey());
-					byte[] byteArray = IOUtils.toByteArray(o.getObjectContent());
+					byte[] byteArray = s3.getObjectAsBytes(
+							GetObjectRequest.builder().bucket(bucketName).key(os.key()).build()).asByteArray();
 					ByteArrayOutputStream baos = new ByteArrayOutputStream(byteArray.length);
 					baos.write(byteArray, 0, byteArray.length);
 					OutputContentFile ct = new OutputContentFile();
@@ -154,21 +158,19 @@ public class S3StaticContentAssetsManagerImpl implements ContentAssetsManager {
 	@Override
 	public void addFile(String merchantStoreCode, Optional<String> folderPath, InputContentFile inputStaticContentData) throws ServiceException {
 
-		try {
+		try (S3Client s3 = s3Client()) {
 			// get buckets
 			String bucketName = bucketName();
 
 			String nodePath = nodePath(merchantStoreCode, inputStaticContentData.getFileContentType());
 
-			final AmazonS3 s3 = s3Client();
+			PutObjectRequest request = PutObjectRequest.builder().bucket(bucketName)
+					.key(nodePath + inputStaticContentData.getFileName())
+					.contentType(contentType(inputStaticContentData.getMimeType()))
+					.acl(ObjectCannedACL.PUBLIC_READ).build();
 
-			ObjectMetadata metadata = new ObjectMetadata();
-			metadata.setContentType(inputStaticContentData.getMimeType());
-			PutObjectRequest request = new PutObjectRequest(bucketName, nodePath + inputStaticContentData.getFileName(),
-					inputStaticContentData.getFile(), metadata);
-			request.setCannedAcl(CannedAccessControlList.PublicRead);
-
-			s3.putObject(request);
+			// SDK v1 also read the whole stream into memory when no content length was given
+			s3.putObject(request, RequestBody.fromBytes(IOUtils.toByteArray(inputStaticContentData.getFile())));
 
 			LOGGER.info("Content add file");
 		} catch (final Exception e) {
@@ -196,12 +198,12 @@ public class S3StaticContentAssetsManagerImpl implements ContentAssetsManager {
 	public void removeFile(String merchantStoreCode, FileContentType staticContentType, String fileName, Optional<String> folderPath)
 			throws ServiceException {
 
-		try {
+		try (S3Client s3 = s3Client()) {
 			// get buckets
 			String bucketName = bucketName();
 
-			final AmazonS3 s3 = s3Client();
-			s3.deleteObject(bucketName, nodePath(merchantStoreCode, staticContentType) + fileName);
+			s3.deleteObject(DeleteObjectRequest.builder().bucket(bucketName)
+					.key(nodePath(merchantStoreCode, staticContentType) + fileName).build());
 
 			LOGGER.info("Remove file");
 		} catch (final Exception e) {
@@ -215,12 +217,12 @@ public class S3StaticContentAssetsManagerImpl implements ContentAssetsManager {
 	@Override
 	public void removeFiles(String merchantStoreCode, Optional<String> folderPath) throws ServiceException {
 
-		try {
+		try (S3Client s3 = s3Client()) {
 			// get buckets
 			String bucketName = bucketName();
 
-			final AmazonS3 s3 = s3Client();
-			s3.deleteObject(bucketName, nodePath(merchantStoreCode));
+			// as before: deletes the single key "files/<store>/", not the objects below it
+			s3.deleteObject(DeleteObjectRequest.builder().bucket(bucketName).key(nodePath(merchantStoreCode)).build());
 
 			LOGGER.info("Remove folder");
 		} catch (final Exception e) {
@@ -231,57 +233,21 @@ public class S3StaticContentAssetsManagerImpl implements ContentAssetsManager {
 
 	}
 
-	private Bucket getBucket(String bucket_name) {
-		final AmazonS3 s3 = s3Client();
-		Bucket named_bucket = null;
-		List<Bucket> buckets = s3.listBuckets();
-		for (Bucket b : buckets) {
-			if (b.getName().equals(bucket_name)) {
-				named_bucket = b;
-			}
-		}
-
-		if (named_bucket == null) {
-			named_bucket = createBucket(bucket_name);
-		}
-
-		return named_bucket;
-	}
-
-	private Bucket createBucket(String bucket_name) {
-		final AmazonS3 s3 = s3Client();
-		Bucket b = null;
-		if (s3.doesBucketExistV2(bucket_name)) {
-			System.out.format("Bucket %s already exists.\n", bucket_name);
-			b = getBucket(bucket_name);
-		} else {
-			try {
-				b = s3.createBucket(bucket_name);
-			} catch (AmazonS3Exception e) {
-				System.err.println(e.getErrorMessage());
-			}
-		}
-		return b;
+	static String contentType(String mimeType) {
+		return mimeType == null ? DEFAULT_CONTENT_TYPE : mimeType;
 	}
 
 	/**
-	 * Builds an amazon S3 client
-	 * 
+	 * Builds an S3 client for the configured region. Credentials come from the SDK default
+	 * provider chain, as with SDK v1. The caller closes the client.
+	 *
 	 * @return
 	 */
-	private AmazonS3 s3Client() {
+	protected S3Client s3Client() {
 		String region = regionName();
 		LOGGER.debug("AWS CMS Using region " + region);
 
-		return AmazonS3ClientBuilder.standard().withRegion(region) // The
-																			// first
-																			// region
-																			// to
-																			// try
-																			// your
-																			// request
-																			// against
-				.build();
+		return S3Client.builder().region(Region.of(region)).build();
 	}
 
 	private String regionName() {

@@ -9,10 +9,10 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import org.apache.commons.io.IOUtils;
-import org.infinispan.tree.Fqn;
-import org.infinispan.tree.Node;
+import com.salesmanager.core.business.modules.cms.impl.CmsFqn;
+import com.salesmanager.core.business.modules.cms.impl.CmsTree;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.salesmanager.core.business.constants.Constants;
@@ -123,7 +123,7 @@ public class CmsImageFileManagerImpl implements ProductAssetsManager {
         nodePath.append(LARGE);
       }
 
-      Node<String, Object> productNode = this.getNode(nodePath.toString());
+      CmsTree.Node productNode = this.getNode(nodePath.toString());
 
 
       InputStream isFile = contentImage.getFile();
@@ -179,7 +179,7 @@ public class CmsImageFileManagerImpl implements ProductAssetsManager {
       StringBuilder nodePath = new StringBuilder();
       nodePath.append(product.getMerchantStore().getCode());
 
-      Node<String, Object> merchantNode = this.getNode(nodePath.toString());
+      CmsTree.Node merchantNode = this.getNode(nodePath.toString());
 
       if (merchantNode == null) {
         return null;
@@ -263,7 +263,7 @@ public class CmsImageFileManagerImpl implements ProductAssetsManager {
           .append(Constants.SLASH).append(productImage.getProduct().getSku());
 
 
-      Node<String, Object> productNode = this.getNode(nodePath.toString());
+      CmsTree.Node productNode = this.getNode(nodePath.toString());
       productNode.remove(productImage.getProductImage());
 
 
@@ -291,7 +291,7 @@ public class CmsImageFileManagerImpl implements ProductAssetsManager {
       nodePath.append(product.getMerchantStore().getCode());
 
 
-      Node<String, Object> merchantNode = this.getNode(nodePath.toString());
+      CmsTree.Node merchantNode = this.getNode(nodePath.toString());
 
       merchantNode.remove(product.getSku());
 
@@ -323,12 +323,12 @@ public class CmsImageFileManagerImpl implements ProductAssetsManager {
       nodePath.append(merchantStoreCode);
 
 
-      Node<String, Object> merchantNode = this.getNode(nodePath.toString());
+      CmsTree.Node merchantNode = this.getNode(nodePath.toString());
 
-      Set<Node<String, Object>> childs = merchantNode.getChildren();
+      Set<CmsTree.Node> childs = merchantNode.getChildren();
 
       // TODO image sizes
-      for (Node<String, Object> node : childs) {
+      for (CmsTree.Node node : childs) {
 
         for (String key : node.getKeys()) {
 
@@ -396,7 +396,7 @@ public class CmsImageFileManagerImpl implements ProductAssetsManager {
       nodePath.append(merchantStoreCode).append(Constants.SLASH).append(productCode)
           .append(Constants.SLASH).append(size);
 
-      Node<String, Object> productNode = this.getNode(nodePath.toString());
+      CmsTree.Node productNode = this.getNode(nodePath.toString());
 
 
       byte[] imageBytes = (byte[]) productNode.get(imageName);
@@ -435,14 +435,14 @@ public class CmsImageFileManagerImpl implements ProductAssetsManager {
 
 
   @SuppressWarnings("unchecked")
-  private Node<String, Object> getNode(final String node) {
+  private CmsTree.Node getNode(final String node) {
     LOGGER.debug("Fetching node for store {} from Infinispan", node);
     final StringBuilder merchantPath = new StringBuilder();
     merchantPath.append(getRootName()).append(node);
 
-    Fqn contentFilesFqn = Fqn.fromString(merchantPath.toString());
+    CmsFqn contentFilesFqn = CmsFqn.fromString(merchantPath.toString());
 
-    Node<String, Object> nd = cacheManager.getTreeCache().getRoot().getChild(contentFilesFqn);
+    CmsTree.Node nd = cacheManager.getTreeCache().getRoot().getChild(contentFilesFqn);
 
     if (nd == null) {
 

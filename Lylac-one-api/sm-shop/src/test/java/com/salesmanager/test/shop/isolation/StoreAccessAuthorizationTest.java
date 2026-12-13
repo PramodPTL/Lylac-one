@@ -2,8 +2,8 @@ package com.salesmanager.test.shop.isolation;
 
 import static com.salesmanager.test.shop.isolation.IsolationFixtures.storeA;
 import static com.salesmanager.test.shop.isolation.IsolationFixtures.storeB;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -16,14 +16,14 @@ import static org.mockito.Mockito.when;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.experimental.runners.Enclosed;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -46,14 +46,14 @@ import com.salesmanager.shop.store.facade.user.UserFacadeImpl;
  * Store admins must only reach their own store through /private endpoints.
  * SUPERADMIN keeps cross-store access.
  */
-@RunWith(Enclosed.class)
 public class StoreAccessAuthorizationTest {
 
 	private static final String PRIVATE_URI = "/api/v1/private/products";
 
 	/** UserFacadeImpl#authorizeStore: used for every endpoint that takes ?store=. */
-	@RunWith(MockitoJUnitRunner.class)
-	public static class AuthorizeStore {
+	@Nested
+	@ExtendWith(MockitoExtension.class)
+	class AuthorizeStore {
 
 		@Mock
 		private UserService userService;
@@ -66,13 +66,13 @@ public class StoreAccessAuthorizationTest {
 		@InjectMocks
 		private UserFacadeImpl userFacade;
 
-		@Before
+		@BeforeEach
 		public void authenticate() {
 			SecurityContextHolder.getContext()
 					.setAuthentication(new UsernamePasswordAuthenticationToken("admin@a", "n/a"));
 		}
 
-		@After
+		@AfterEach
 		public void clear() {
 			SecurityContextHolder.clearContext();
 		}
@@ -144,8 +144,9 @@ public class StoreAccessAuthorizationTest {
 	}
 
 	/** /private/store/{code}, /details and /merchant/{code}/stores read the path code directly. */
-	@RunWith(MockitoJUnitRunner.class)
-	public static class MerchantStoreEndpoints {
+	@Nested
+	@ExtendWith(MockitoExtension.class)
+	class MerchantStoreEndpoints {
 
 		@Mock
 		private StoreFacade storeFacade;
@@ -154,7 +155,7 @@ public class StoreAccessAuthorizationTest {
 		@InjectMocks
 		private MerchantStoreApi api;
 
-		@Before
+		@BeforeEach
 		public void adminOfStoreA() {
 			when(userFacade.authenticatedUser()).thenReturn("admin@a");
 		}
@@ -190,8 +191,9 @@ public class StoreAccessAuthorizationTest {
 	}
 
 	/** Cache clearing moved from /auth (any customer token) to /private with a store check. */
-	@RunWith(MockitoJUnitRunner.class)
-	public static class CacheEndpoint {
+	@Nested
+	@ExtendWith(MockitoExtension.class)
+	class CacheEndpoint {
 
 		@Mock
 		private StoreFacade storeFacade;

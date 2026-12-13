@@ -6,14 +6,6 @@ global com.salesmanager.core.business.modules.integration.shipping.impl.Decision
 
 dialect  "mvel"
 
-rule "Shipping decision Canada Post"
-    when
-        ShippingInputParameters(weight < 62)
-        ShippingInputParameters(size < 66)
-        ShippingInputParameters(country == "CA")
-    then
-        decision.setModuleName("canadapost");
-end
 
 rule "Shipping decision Home Delivery"
     when

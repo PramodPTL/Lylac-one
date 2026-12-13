@@ -3,24 +3,29 @@ package com.salesmanager.core.business.utils;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cache.Cache;
 import org.springframework.cache.Cache.ValueWrapper;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Component;
 
+import com.salesmanager.core.business.configuration.CacheConfiguration;
 import com.salesmanager.core.model.merchant.MerchantStore;
 
 @Component("cache")
 public class CacheUtils {
 	
 	
+    private final Cache cache;
+
     @Inject
-    @Qualifier("serviceCache")
-    private Cache cache;
+    public CacheUtils(@Qualifier("serviceCacheManager") CacheManager serviceCacheManager) {
+        this.cache = serviceCacheManager.getCache(CacheConfiguration.OBJECT_CACHE);
+    }
 	
 	
 	public final static String REFERENCE_CACHE = "REF";
@@ -51,9 +56,8 @@ public class CacheUtils {
 	
 	public List<String> getCacheKeys(MerchantStore store) throws Exception {
 		
-		  net.sf.ehcache.Cache cacheImpl = (net.sf.ehcache.Cache) cache.getNativeCache();
 		  List<String> returnKeys = new ArrayList<String>();
-		  for (Object key: cacheImpl.getKeys()) {
+		  for (Object key: nativeKeys()) {
 		    
 			  
 				try {
@@ -77,6 +81,16 @@ public class CacheUtils {
 		return returnKeys;
 	}
 	
+	/**
+	 * Snapshot of the keys of the cache (Caffeine native cache).
+	 */
+	private List<Object> nativeKeys() {
+		@SuppressWarnings("unchecked")
+		com.github.benmanes.caffeine.cache.Cache<Object, Object> nativeCache =
+				(com.github.benmanes.caffeine.cache.Cache<Object, Object>) cache.getNativeCache();
+		return new ArrayList<Object>(nativeCache.asMap().keySet());
+	}
+
 	public void shutDownCache() throws Exception {
 		
 	}
@@ -86,8 +100,7 @@ public class CacheUtils {
 	}
 	
 	public void removeAllFromCache(MerchantStore store) throws Exception {
-		  net.sf.ehcache.Cache cacheImpl = (net.sf.ehcache.Cache) cache.getNativeCache();
-		  for (Object key: cacheImpl.getKeys()) {
+		  for (Object key: nativeKeys()) {
 				try {
 					String sKey = (String)key;
 					

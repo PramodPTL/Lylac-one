@@ -7,7 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -26,7 +26,7 @@ import com.salesmanager.core.model.system.IntegrationConfiguration;
 import com.salesmanager.core.model.system.IntegrationModule;
 import com.salesmanager.core.modules.integration.IntegrationException;
 import com.salesmanager.core.modules.integration.payment.model.PaymentModule;
-import com.stripe.Stripe;
+import com.stripe.net.RequestOptions;
 import com.stripe.exception.AuthenticationException;
 import com.stripe.exception.CardException;
 import com.stripe.exception.InvalidRequestException;
@@ -74,7 +74,7 @@ public class Stripe3Payment implements PaymentModule {
 				throw te;
 			}
 
-			Stripe.apiKey = apiKey;
+			RequestOptions options = requestOptions(apiKey);
 
 			PaymentIntentCreateParams createParams = new PaymentIntentCreateParams.Builder()
 					.setCurrency(store.getCurrency().getCode())
@@ -83,7 +83,7 @@ public class Stripe3Payment implements PaymentModule {
 					.build();
 
 			// Create a PaymentIntent with the order amount and currency
-			PaymentIntent intent = PaymentIntent.create(createParams);
+			PaymentIntent intent = PaymentIntent.create(createParams, options);
 
 			intent.getClientSecret();
 
@@ -176,10 +176,10 @@ public class Stripe3Payment implements PaymentModule {
 				throw te;
 			}
 
-			Stripe.apiKey = apiKey;
+			RequestOptions options = requestOptions(apiKey);
 			
 			PaymentIntent paymentIntent = PaymentIntent.retrieve(
-					token
+					token, options
 			);
 			
 			transaction.setAmount(amount);
@@ -238,11 +238,11 @@ public class Stripe3Payment implements PaymentModule {
 			String strAmount = String.valueOf(amnt);
 			strAmount = strAmount.replace(".","");
 
-			Stripe.apiKey = apiKey;
+			RequestOptions options = requestOptions(apiKey);
 
 
 			PaymentIntent paymentIntent = PaymentIntent.retrieve(
-					chargeId
+					chargeId, options
 			);
 
 			PaymentIntentCaptureParams params =
@@ -255,7 +255,7 @@ public class Stripe3Payment implements PaymentModule {
 							)
 					.build();
 
-			paymentIntent = paymentIntent.capture(params);
+			paymentIntent = paymentIntent.capture(params, options);
 
 			transaction.setAmount(order.getTotal());
 			transaction.setOrder(order);
@@ -328,11 +328,11 @@ public class Stripe3Payment implements PaymentModule {
 			chargeParams.put("description", new StringBuilder().append(TRANSACTION).append(" - ").append(store.getStorename()).toString());
 			*/
 
-			Stripe.apiKey = apiKey;
+			RequestOptions options = requestOptions(apiKey);
 			
 
 			PaymentIntent paymentIntent = PaymentIntent.retrieve(
-					token
+					token, options
 		  	);
 
 			PaymentIntentCaptureParams params =
@@ -345,7 +345,7 @@ public class Stripe3Payment implements PaymentModule {
 							)
 					.build();
 
-			paymentIntent = paymentIntent.capture(params);
+			paymentIntent = paymentIntent.capture(params, options);
 	
 			//Map<String,String> metadata = ch.getMetadata();
 			
@@ -398,7 +398,7 @@ public class Stripe3Payment implements PaymentModule {
 			
 			String amnt = productPriceUtils.getAdminFormatedAmount(store, amount);
 			
-			Stripe.apiKey = apiKey;
+			RequestOptions options = requestOptions(apiKey);
 			
 			//stripe does not support floating point
 			//so amnt * 100 or remove floating point
@@ -408,13 +408,13 @@ public class Stripe3Payment implements PaymentModule {
 			strAmount = strAmount.replace(".","");
 
 			PaymentIntent paymentIntent = PaymentIntent.retrieve(
-					trnID
+					trnID, options
 			);
 
 			Map<String, Object> params = new HashMap<>();
 			params.put("payment_intent", paymentIntent.getId());
 			params.put("amount", strAmount);
-			Refund re = Refund.create(params);
+			Refund re = Refund.create(params, options);
 
 			transaction = new Transaction();
 			transaction.setAmount(order.getTotal());
@@ -440,6 +440,15 @@ public class Stripe3Payment implements PaymentModule {
 		
 	}
 	
+	/**
+	 * The store's secret key is sent with each request. Up to stripe-java 19 (B3c) the key was
+	 * written to the global Stripe.apiKey before each call, so two stores paying at the same
+	 * time could send a request with the other store's key.
+	 */
+	private static RequestOptions requestOptions(String apiKey) {
+		return RequestOptions.builder().setApiKey(apiKey).build();
+	}
+
 	private IntegrationException buildException(Exception ex) {
 		
 		

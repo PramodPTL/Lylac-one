@@ -1,9 +1,10 @@
 package com.salesmanager.core.business.repositories.user;
 
+import org.hibernate.jpa.HibernateHints;
 import java.util.List;
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
-import javax.persistence.Query;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Query;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -75,6 +76,7 @@ public class UserRepositoryImpl implements UserRepositoryCustom {
       
 /*      if(criteria.isLegacyPagination()) {
 	      if (criteria.getMaxCount() > 0) {
+	        q.setHint(HibernateHints.HINT_LIMIT_IN_MEMORY, true); // B5: keep Hibernate 6 in-memory paging over collection fetches
 	        q.setFirstResult(criteria.getStartIndex());
 	        if (criteria.getMaxCount() < count.intValue()) {
 	          q.setMaxResults(criteria.getMaxCount());
@@ -93,7 +95,7 @@ public class UserRepositoryImpl implements UserRepositoryCustom {
 
 
 
-    } catch (javax.persistence.NoResultException ers) {
+    } catch (jakarta.persistence.NoResultException ers) {
     } catch (Exception e) {
       LOGGER.error(e.getMessage());
       throw new ServiceException(e);

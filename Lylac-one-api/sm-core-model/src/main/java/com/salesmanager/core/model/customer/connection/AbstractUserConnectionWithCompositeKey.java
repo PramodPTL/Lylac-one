@@ -1,16 +1,14 @@
 package com.salesmanager.core.model.customer.connection;
 
-import javax.persistence.Id;
-import javax.persistence.MappedSuperclass;
-import javax.persistence.Table;
-import javax.persistence.UniqueConstraint;
+import jakarta.persistence.Id;
+import jakarta.persistence.MappedSuperclass;
 
 import com.salesmanager.core.constants.SchemaConstant;
 
 @Deprecated
 @MappedSuperclass
-@Table(name="USERCONNECTION", uniqueConstraints = { @UniqueConstraint(columnNames = { "userId",
-		"providerId", "userRank" }) })
+// Hibernate 6 rejects @Table on a @MappedSuperclass. Hibernate 5 ignored it: the table is "userconnection"
+// (entity UserConnection) without that unique constraint, so it is removed with no mapping change.
 public abstract class AbstractUserConnectionWithCompositeKey extends
 		AbstractUserConnection<UserConnectionPK> {
 

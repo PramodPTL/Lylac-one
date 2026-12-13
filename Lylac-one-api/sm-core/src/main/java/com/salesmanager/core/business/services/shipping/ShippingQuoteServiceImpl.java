@@ -1,8 +1,9 @@
 package com.salesmanager.core.business.services.shipping;
 
+import org.springframework.context.annotation.Lazy;
 import java.util.List;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import org.apache.commons.lang3.Validate;
 import org.slf4j.Logger;
@@ -25,6 +26,8 @@ public class ShippingQuoteServiceImpl extends SalesManagerEntityServiceImpl<Long
 	
 	private ShippingQuoteRepository shippingQuoteRepository;
 	
+	// B5: @Lazy breaks the shippingService <-> shippingQuoteService cycle (allow-circular-references removed)
+	@Lazy
 	@Inject
 	private ShippingService shippingService;
 	

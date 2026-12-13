@@ -3,10 +3,10 @@ package com.salesmanager.core.business.services.merchant;
 import java.util.List;
 import java.util.Optional;
 
-import javax.inject.Inject;
+import jakarta.inject.Inject;
 
 import com.salesmanager.core.model.storefront.StoreFrontResponse;
-import org.jsoup.helper.Validate;
+import com.salesmanager.core.business.utils.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;

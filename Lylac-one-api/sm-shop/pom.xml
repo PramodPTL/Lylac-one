@@ -44,14 +44,39 @@
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
 
+		<!-- B5 (Boot 4): Spring MVC with Boot's HTTP message converter auto-configuration. Up to B4 this came in
+		     transitively as spring-boot-starter-web (through springdoc 2.8); springdoc 3 brings only spring-boot-webmvc. -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-aop</artifactId>
+			<artifactId>spring-boot-starter-webmvc</artifactId>
+		</dependency>
+
+		<!-- B5b: Jackson 3 XML (Boot-managed). Up to B5a, `Accept: application/xml` responses were written by the
+		     Boot-configured Jackson 2 XmlMapper; jackson-dataformat-xml 2 only arrives through google-cloud-storage.
+		     Without the Jackson 3 module Spring falls back to an unconfigured Jackson 2 XML converter
+		     (dates as numbers). With it, Boot configures the XML converter from the same spring.jackson.* settings. -->
+		<dependency>
+			<groupId>tools.jackson.dataformat</groupId>
+			<artifactId>jackson-dataformat-xml</artifactId>
+		</dependency>
+
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-aspectj</artifactId>
 		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
+		<!-- B5 (Boot 4): cache auto-configuration moved to its own module. Needed so the Micrometer cache metrics
+		     (cache.size for the serviceCacheManager caches, as in B4) are still registered. The CacheManager itself
+		     is defined by sm-core (CacheConfiguration), so Boot's cache auto-configuration still backs off. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-cache</artifactId>
 		</dependency>
 
 		<dependency>
@@ -68,8 +93,13 @@
 		</dependency>
 
 		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-flyway</artifactId>
+		</dependency>
+		<!-- Flyway 10+: PostgreSQL support is a separate module -->
+		<dependency>
 			<groupId>org.flywaydb</groupId>
-			<artifactId>flyway-core</artifactId>
+			<artifactId>flyway-database-postgresql</artifactId>
 		</dependency>
 
 		<dependency>
@@ -115,15 +145,30 @@
 			<artifactId>jjwt</artifactId>
 		</dependency>
 
-		<!-- Swagger 2 documentation -->
+		<!-- jjwt 0.8 base64-decodes the secret with javax.xml.bind.DatatypeConverter. Up to Boot 2.7 that
+		     class came transitively (jakarta.xml.bind-api 2.3.x via Hibernate 5); Boot 3 / Hibernate 6 use
+		     jakarta.xml.bind 4.x, which no longer has the javax package. Temporary until jjwt is upgraded
+		     (0.10+ requires a >= 512-bit HS512 key, so that upgrade needs a new jwt.secret: owner decision). -->
 		<dependency>
-			<groupId>io.springfox</groupId>
-			<artifactId>springfox-swagger2</artifactId>
+			<groupId>javax.xml.bind</groupId>
+			<artifactId>jaxb-api</artifactId>
+			<version>${jaxb-api.version}</version>
 		</dependency>
 
+		<!-- OpenAPI 3 documentation (springdoc, replaces springfox) -->
 		<dependency>
-			<groupId>io.springfox</groupId>
-			<artifactId>springfox-swagger-ui</artifactId>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<!-- springdoc pulls in hibernate-validator (springdoc 2.8: through spring-boot-starter-validation; springdoc 3 /
+			     Boot 4: through the spring-boot-validation module). Up to B2 no Bean Validation
+			     provider was on the classpath, so @Valid and JPA persist-time validation were inactive. Excluding it
+			     keeps request and persistence behaviour unchanged; turning validation on is a separate decision. -->
+			<exclusions>
+				<exclusion>
+					<groupId>org.hibernate.validator</groupId>
+					<artifactId>hibernate-validator</artifactId>
+				</exclusion>
+			</exclusions>
 		</dependency>
 
 		<dependency>
@@ -135,6 +180,18 @@
 		<dependency>
 			<groupId>org.springframework.security</groupId>
 			<artifactId>spring-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- Boot 4: TestRestTemplate moved to its own module (org.springframework.boot.resttestclient) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-resttestclient</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-restclient</artifactId>
 			<scope>test</scope>
 		</dependency>
 
@@ -181,6 +238,44 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<!-- B4 (JDK 25): grant native access to the application (class path) in the shopizer.jar manifest,
+			     so `java -jar shopizer.jar` does not warn when Infinispan 16 (infinispan-commons) calls
+			     restricted java.lang.foreign methods. Same effect as the enable-native-access command-line option. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<configuration>
+					<archive>
+						<manifestEntries>
+							<Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
+						</manifestEntries>
+					</archive>
+				</configuration>
+			</plugin>
+			<!-- B4 (JDK 21+): load Mockito (the mockito-core jar from spring-boot-starter-test) as a
+			     -javaagent at test JVM start instead of letting it self-attach byte-buddy-agent at run
+			     time, which the JVM warns about and a future JDK will refuse by default. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>mockito-agent-path</id>
+						<goals>
+							<goal>properties</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<!-- -Xshare:off: the agent jar is appended to the boot class path, which makes the JVM print a CDS "Sharing is only supported for boot loader classes" warning.
+					     enable-native-access for ALL-UNNAMED: Infinispan 16 (infinispan-commons) calls restricted java.lang.foreign methods; JDK 25 warns unless native access is granted. -->
+					<argLine>-Xshare:off --enable-native-access=ALL-UNNAMED -javaagent:${org.mockito:mockito-core:jar}</argLine>
+				</configuration>
 			</plugin>
 		</plugins>
 		<finalName>shopizer</finalName>

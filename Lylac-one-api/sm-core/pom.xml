@@ -28,16 +28,10 @@
 			<artifactId>spring-boot-starter-data-jpa</artifactId>
 		</dependency>
 
-		<!-- https://mvnrepository.com/artifact/org.hibernate/hibernate-ehcache -->
+		<!-- Spring cache provider (replaces Ehcache 2, stack modernization Q7) -->
 		<dependency>
-			<groupId>org.hibernate</groupId>
-			<artifactId>hibernate-ehcache</artifactId>
-		</dependency>
-
-		<dependency>
-			<groupId>com.vladmihalcea</groupId>
-			<artifactId>hibernate-types-52</artifactId>
-			<version>2.21.1</version>
+			<groupId>com.github.ben-manes.caffeine</groupId>
+			<artifactId>caffeine</artifactId>
 		</dependency>
 
 		<!-- sm-core-model -->
@@ -52,27 +46,6 @@
 			<artifactId>sm-core-modules</artifactId>
 		</dependency>
 
-		<!-- canadapost -->
-		<dependency>
-			<groupId>com.shopizer</groupId>
-			<artifactId>shipping-canadapost-spring-boot-starter</artifactId>
-			<version>2.17.0</version>
-		</dependency>
-
-		<dependency>
-			<groupId>com.shopizer</groupId>
-			<artifactId>shopizer-commons</artifactId>
-			<version>1.0.6</version>
-		</dependency>
-
-		<!-- open search client -->
-		
-		<dependency>
-			<groupId>com.shopizer</groupId>
-			<artifactId>shopizer-search-opensearch-spring-boot-starter</artifactId>
-			<version>1.0.3</version>
-		</dependency>
-		
 
 		<!--
 		Want to use Square Payment Module ?
@@ -90,52 +63,23 @@
 			<artifactId>google-maps-services</artifactId>
 		</dependency>
 
-		<dependency>
-			<groupId>org.kie</groupId>
-			<artifactId>kie-ci</artifactId>
-			<exclusions>
-				<exclusion>
-					<groupId>com.google.guava</groupId>
-					<artifactId>guava</artifactId>
-				</exclusion>
-				<exclusion>
-					<groupId>javax.annotation</groupId>
-					<artifactId>jsr250-api</artifactId>
-				</exclusion>
-			</exclusions>
-		</dependency>
-
-		<dependency>
-			<groupId>org.drools</groupId>
-			<artifactId>drools-decisiontables</artifactId>
-		</dependency>
-
-		<dependency>
-			<groupId>org.drools</groupId>
-			<artifactId>drools-core</artifactId>
-		</dependency>
-
+		<!-- rules engine (Drools 10, classic DRL engine) -->
 		<dependency>
 			<groupId>org.drools</groupId>
 			<artifactId>drools-compiler</artifactId>
 		</dependency>
 
-		<!--spring integration -->
 		<dependency>
-			<groupId>org.kie</groupId>
-			<artifactId>kie-spring</artifactId>
+			<groupId>org.drools</groupId>
+			<artifactId>drools-mvel</artifactId>
 		</dependency>
+
 		<!-- end rules engine -->
 
 		<!-- Infinispan -->
 		<dependency>
 			<groupId>org.infinispan</groupId>
 			<artifactId>infinispan-core</artifactId>
-		</dependency>
-
-		<dependency>
-			<groupId>org.infinispan</groupId>
-			<artifactId>infinispan-tree</artifactId>
 		</dependency>
 
 		<!-- https://mvnrepository.com/artifact/org.apache.commons/commons-collections4 -->
@@ -174,48 +118,42 @@
 			<artifactId>httpclient</artifactId>
 		</dependency>
 
-		<!-- https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-s3 -->
+		<!-- AWS SDK v2 (versions from the software.amazon.awssdk BOM). Only the synchronous clients are used,
+		     so the Netty async HTTP client is left out; the sync clients use apache-client. -->
 		<dependency>
-			<groupId>com.amazonaws</groupId>
-			<artifactId>aws-java-sdk-s3</artifactId>
-		</dependency>
-
-		<!-- https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-ses -->
-		<dependency>
-			<groupId>com.amazonaws</groupId>
-			<artifactId>aws-java-sdk-ses</artifactId>
-		</dependency>
-
-		<!-- google cloud storage -->
-		<dependency>
-			<groupId>com.google.cloud</groupId>
-			<artifactId>google-cloud-storage</artifactId>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
 			<exclusions>
 				<exclusion>
-					<groupId>com.google.guava</groupId>
-					<artifactId>guava</artifactId>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>netty-nio-client</artifactId>
 				</exclusion>
 			</exclusions>
 		</dependency>
 
-		<!-- Payment dependencies -->
-
-		<!-- Paypal -->
 		<dependency>
-			<groupId>com.paypal.sdk</groupId>
-			<artifactId>merchantsdk</artifactId>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>ses</artifactId>
+			<exclusions>
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>netty-nio-client</artifactId>
+				</exclusion>
+			</exclusions>
 		</dependency>
+
+		<!-- google cloud storage (version from the Google Cloud libraries BOM) -->
+		<dependency>
+			<groupId>com.google.cloud</groupId>
+			<artifactId>google-cloud-storage</artifactId>
+		</dependency>
+
+		<!-- Payment dependencies -->
 
 		<!-- Stripe -->
 		<dependency>
 			<groupId>com.stripe</groupId>
 			<artifactId>stripe-java</artifactId>
-		</dependency>
-
-		<!-- Braintree -->
-		<dependency>
-			<groupId>com.braintreepayments.gateway</groupId>
-			<artifactId>braintree-java</artifactId>
 		</dependency>
 
 
@@ -225,9 +163,7 @@
 			<artifactId>geoip2</artifactId>
 		</dependency>
 
-		<!-- google cloud storage -->
-		<!-- https://mvnrepository.com/artifact/com.google.guava/guava -->
-		<!-- Up to date for GCP storage issue -->
+		<!-- guava (version from the Google Cloud libraries BOM) -->
 		<dependency>
 			<groupId>com.google.guava</groupId>
 			<artifactId>guava</artifactId>
@@ -248,5 +184,34 @@
 
 	</dependencies>
 	
+
+	<build>
+		<plugins>
+			<!-- B4 (JDK 21+): load Mockito (the mockito-core jar from spring-boot-starter-test) as a
+			     -javaagent at test JVM start instead of letting it self-attach byte-buddy-agent at run
+			     time, which the JVM warns about and a future JDK will refuse by default. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>mockito-agent-path</id>
+						<goals>
+							<goal>properties</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<!-- -Xshare:off: the agent jar is appended to the boot class path, which makes the JVM print a CDS "Sharing is only supported for boot loader classes" warning.
+					     enable-native-access for ALL-UNNAMED: Infinispan 16 (infinispan-commons) calls restricted java.lang.foreign methods; JDK 25 warns unless native access is granted. -->
+					<argLine>-Xshare:off --enable-native-access=ALL-UNNAMED -javaagent:${org.mockito:mockito-core:jar}</argLine>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
 
 </project>

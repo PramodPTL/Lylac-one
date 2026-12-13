@@ -5,13 +5,13 @@ Root rules in `../AGENTS.md` apply. This file adds backend-only guidance. Status
 ## Commands (run from `Lylac-one-api/`)
 | Task | Command |
 |---|---|
-| Build | `.\mvnw.cmd clean install` |
-| Test | `.\mvnw.cmd test` (one module: `.\mvnw.cmd -pl sm-shop -am test`) |
-| Run | `cd sm-shop; ..\mvnw.cmd spring-boot:run` |
-| Local DB | `docker compose up -d` (PostgreSQL 16, `docker-compose.yml`) |
+| Build | `.\mvnw.cmd clean install` (jar only: add `-DskipTests`; output `sm-shop\target\shopizer.jar`) |
+| Test | `.\mvnw.cmd test` (one module: `.\mvnw.cmd -pl sm-shop -am test`; one class: `-Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false`) |
+| Run | `cd sm-shop; java -jar target\shopizer.jar --spring.profiles.active=postgres,dev` (or `..\mvnw.cmd spring-boot:run`), with `DB_URL`, `DB_USER`, `DB_PASSWORD` set; port 8080 (`SERVER_PORT`). Check `/actuator/health`, `/swagger-ui/index.html`, `/v3/api-docs`. |
+| Local DB | PostgreSQL 16: `docker compose up -d` (`docker-compose.yml`) or a local install; Flyway creates the `salesmanager` and `lylac_storefront` schemas |
 | Lint | none configured (SpotBugs is declared in `pom.xml`, but no lint goal was verified) |
 
-Java 11 comes from `pom.xml`. The README's "Java 24" is wrong; the build files win.
+Stack: Java 25 (build and runtime), Spring Boot 4.2 (Spring Framework 7, Spring Security 7), Hibernate 7, Jackson 3 (`tools.jackson.*`; the annotations stay `com.fasterxml.jackson.annotation`), springdoc-openapi 3, Drools 10, Infinispan 16 (CMS file store), Flyway, PostgreSQL 16; tests on H2 and JUnit Jupiter 6. The versions come from the root `pom.xml` (`java.version`, the Boot parent); the build files win over any other doc. Build and run with a JDK 25 (`JAVA_HOME`). Run the app from `sm-shop/`: the CMS store (`files/store`, `files/repos`) is relative to the working directory. The standalone `tools/files-migration` export tool stays on release 17 and runs only on a JDK 17 to 23 (see its `pom.xml`).
 
 **Git trap:** the root `.gitignore` contains `*/sm-shop/**` and `*/sm-shop/src/main/resources/*`, with whitelist entries for a few paths. New files under `sm-shop` can be silently left out of a commit. Before committing backend work, run `git status --ignored -- Lylac-one-api/sm-shop` and list any new ignored files for the owner.
 
@@ -43,7 +43,9 @@ Java 11 comes from `pom.xml`. The README's "Java 24" is wrong; the build files w
 - **Shopizer code:** prefer extensions and adapters over editing generic Shopizer classes. Keep license headers.
 
 ## Tests
-- JUnit 4 is dominant (`@RunWith(SpringRunner.class)`). API integration tests use `@SpringBootTest(classes = ShopApplication.class, webEnvironment = RANDOM_PORT)` and extend `ServicesTestSupport`.
+- Tests use JUnit Jupiter (6.x with Boot 4); JUnit 4 and the vintage engine are gone. API integration tests use `@SpringBootTest(classes = ShopApplication.class, webEnvironment = RANDOM_PORT)` plus `@AutoConfigureTestRestTemplate` and extend `ServicesTestSupport`.
+- Four sm-shop tests already failed before the upgrade and still do (`CategoryManagementAPIIntegrationTest.getCategory` and `.manufacturerForItemsInCategory`, `MerchantStoreApiIntegrationTest.testGetDefaultStore`, `ActuatorTest.testPing`); any other failure is new. Use `-Dmaven.test.failure.ignore=true` to get every module's report.
+- Tests rewrite `sm-shop/files`; run `git checkout -- sm-shop/files` before staging.
 - `TenantScopedSearchQueryTest` is the store-isolation test example.
 - Every store-owned change needs a cross-store test.
 

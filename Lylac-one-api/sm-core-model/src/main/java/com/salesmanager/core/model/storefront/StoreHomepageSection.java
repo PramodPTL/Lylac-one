@@ -1,19 +1,18 @@
 package com.salesmanager.core.model.storefront;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.Index;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import javax.persistence.Table;
-import javax.validation.constraints.NotBlank;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
 
 import com.salesmanager.core.model.merchant.MerchantStore;
 
-import com.vladmihalcea.hibernate.type.json.JsonBinaryType;
-import org.hibernate.annotations.Type;
-import org.hibernate.annotations.TypeDef;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 @Entity
 @Table(
         name = "STORE_HOMEPAGE_SECTION",
@@ -25,7 +24,6 @@ import org.hibernate.annotations.TypeDef;
                 )
         }
 )
-@TypeDef(name = "jsonb", typeClass = JsonBinaryType.class)
 public class StoreHomepageSection extends StorefrontEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -45,7 +43,7 @@ public class StoreHomepageSection extends StorefrontEntity {
     @Column(name = "IMAGE_URL", length = 500)
     private String imageUrl;
 
-    @Type(type = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "CONFIGURATION", columnDefinition = "jsonb")
     private String configuration;
 
