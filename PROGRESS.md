@@ -19,7 +19,7 @@ Plan: `docs/development/stack-modernization-plan.md` (main checkout copy). Mode:
 | B4 Java 25 (`release` 25), Mockito `-javaagent`, JDK 25 warnings, plugin bumps | 22880a4 | 25.0.4 | sm-core 82 / 0 / 0 / 6, sm-shop 34 / 0 / 4 / 6 (baseline errors only), same totals and the same erroring/skipped classes as B3d. DroolsRulesCharacterizationTest 12/12 (Drools gate passed). Contract `b4-jdk25`: 32 of 32 identical to `b3d-jdk17`. |
 | B5a Boot 4.2.0, Spring Framework 7.1, Security 7.2, Hibernate 7.4, springdoc 3.3 (Jackson 2 kept for HTTP JSON through Boot's compatibility module; Jackson 3 is B5b), allow-circular-references removed | 766a998 | 25.0.4 | sm-core 82 / 0 / 0 / 6. sm-shop 37 / 0 / 4 / 6 (34 + 3 new trailing-slash tests; baseline errors only, same erroring and skipped classes as B4). DroolsRulesCharacterizationTest 12/12. Contract `b5-jdk25`: 32 of 32 identical to `b4-jdk25`. |
 | B5b Jackson 3 (3.1.8) for HTTP JSON/XML and application code, `spring-boot-jackson2` removed | edac2fc | 25.0.4 | sm-core 82 / 0 / 0 / 6. sm-shop 37 / 0 / 4 / 6 (baseline errors only, same erroring and skipped classes as B5a). DroolsRulesCharacterizationTest 12/12. Contract `b5b-jdk25`: 32 of 32 identical to `b5-jdk25`. Extra B5a-vs-B5b probes: identical except the text of malformed-JSON error messages (decision 26). |
-| B6 runtime + docs (Docker deferred by the owner) | pending | 25.0.4 | No code change, so no test or contract run. `shopizer.jar` (Temurin 25) on PG 16.16 `postgres,dev`: starts in 20 s, health UP, `/v3/api-docs` 200, Flyway at V1, startup WARN/ERROR set equal to B5b. `files/` migration rehearsed end to end on a fresh copy of the B0 backup: export 0 errors, import and verify `problems: 0`, logo served after restart with the same SHA-256; owner checklist written. Admin (Angular 21, 4201) and storefront (Next 16, 3000) served against 8080; their API calls return the same results as the B0 baseline (all failures pre-existing). Docs inside `Lylac-one-api/` updated; docs outside listed for after the merge. |
+| B6 runtime + docs (Docker deferred by the owner) | 6e778cf | 25.0.4 | No code change, so no test or contract run. `shopizer.jar` (Temurin 25) on PG 16.16 `postgres,dev`: starts in 20 s, health UP, `/v3/api-docs` 200, Flyway at V1, startup WARN/ERROR set equal to B5b. `files/` migration rehearsed end to end on a fresh copy of the B0 backup: export 0 errors, import and verify `problems: 0`, logo served after restart with the same SHA-256; owner checklist written. Admin (Angular 21, 4201) and storefront (Next 16, 3000) served against 8080; their API calls return the same results as the B0 baseline (all failures pre-existing). Docs inside `Lylac-one-api/` updated; docs outside listed for after the merge. |
 
 ## B1 contents
 - Q5 removed: Canada Post starter, PayPal classic `merchantsdk` (+ `PayPalExpressCheckoutPayment`, and `PayPalRestPayment`, which needs the PayPal SDK and was not registered), Braintree (+ `BraintreePayment`), MySQL connector. Module entries removed from `shopizer-core-modules.xml` and `reference/integrationmodules.json`.
@@ -711,7 +711,7 @@ Checked and not needed: property naming (Jackson 3 always uses standard bean nam
 - AWS SDK v2 uses its own shaded copy (`third-party-jackson-core`); `google-http-client-jackson2` (GCS) uses Jackson 2 core. Stripe uses Gson.
 - The application itself no longer imports any Jackson 2 class except the shared `com.fasterxml.jackson.annotation` package.
 
-## B6 contents (runtime + docs, Temurin 25.0.4), commit pending
+## B6 contents (runtime + docs, Temurin 25.0.4), commit 6e778cf
 No code change in B6 (docs and PROGRESS.md only), so the test suite and the contract replay were not re-run; the B5b results stand (sm-core 82 / 0 / 0 / 6, sm-shop 37 / 0 / 4 / 6, contract `b5b-jdk25` 32/32). `database.properties`, the repo's `files/` folders, the main checkout and the B0 backup were not written.
 
 ### Docker: deferred (owner, 2026-12-13)
@@ -859,7 +859,7 @@ Line numbers are from the main checkout working copy on 2026-12-13 (with the own
 27. **Jackson 3 XML module (B5b):** `tools.jackson.dataformat:jackson-dataformat-xml` was added to sm-shop so `Accept: application/xml` keeps its B5a output (Boot-configured XML mapper). XML support itself only exists because google-cloud-storage brought jackson-dataformat-xml 2 in B3d; no Lylac-One client uses it. Alternative: do not support XML at all (remove the module and exclude the Jackson 2 XML jar from GCS; XML requests then get 406). Say if you prefer that.
 
 ## Next step
-**Backend track (B0–B6) complete, pending owner sign-off.** The main session commits B6 (docs and PROGRESS.md only). Then, with the owner:
+**Backend track (B0–B6) complete, pending owner sign-off.** B6 committed as 6e778cf. Then, with the owner:
 - Run the real `files/` migration after the merge with the B6 "Owner checklist: real `files/` migration" (database and `files/` backups first; export with JDK 17; import and verify with the new jar on JDK 25).
 - Click through both frontends (B6 "Owner click list").
 - Docker (deferred by the owner): build and start `sm-shop/Dockerfile` once, answer decision 21.
