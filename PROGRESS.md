@@ -12,7 +12,7 @@ Plan: `docs/development/stack-modernization-plan.md` (main checkout copy). Mode:
 | B1 removals + DB search + characterization tests | `0cc15f2` (PROGRESS.md `bc95030`) | 11.0.33 | sm-core 44 / 0 / 0 / 13. sm-shop 35 / 0 / 4 / 8 (baseline errors only). |
 | B1.5 owner decisions 1–3 (search shape, MySQL profiles, Canada Post rule) | `e1c1c94` | 11.0.33 | sm-core 44 / 0 / 0 / 13. sm-shop 35 / 0 / 4 / 7 (baseline errors only; `SearchApiIntegrationTest` re-enabled and passing). |
 | B2 Boot 2.7.18 + Java 17 + Maven 3.9.16 | `94f158e` | 17.0.21 | sm-core 44 / 0 / 0 / 13. sm-shop 35 / 0 / 4 / 7 (baseline errors only). Contract snapshot `contract\b2-jdk17\` is the reference from B3a on. |
-| B3a Boot 3.5.16, jakarta, Hibernate 6.6, Spring Security 6.5, springdoc 2.8, Flyway 11 | pending | 17.0.21 | sm-core 43 / 0 / 0 / 12. sm-shop 34 / 0 / 4 / 6 (baseline errors only; the lower counts are two `@Ignore`d classes without test methods that JUnit 5.12 vintage no longer reports, see B3a contents). Contract: 31 of 32 identical to `b2-jdk17`. |
+| B3a Boot 3.5.16, jakarta, Hibernate 6.6, Spring Security 6.5, springdoc 2.8, Flyway 11 | `a5f1e12` | 17.0.21 | sm-core 43 / 0 / 0 / 12. sm-shop 34 / 0 / 4 / 6 (baseline errors only; the lower counts are two `@Ignore`d classes without test methods that JUnit 5.12 vintage no longer reports, see B3a contents). Contract: 31 of 32 identical to `b2-jdk17`. |
 
 ## B1 contents
 - Q5 removed: Canada Post starter, PayPal classic `merchantsdk` (+ `PayPalExpressCheckoutPayment`, and `PayPalRestPayment`, which needs the PayPal SDK and was not registered), Braintree (+ `BraintreePayment`), MySQL connector. Module entries removed from `shopizer-core-modules.xml` and `reference/integrationmodules.json`.
@@ -61,7 +61,7 @@ Build status (JDK 17.0.21, `mvnw clean install -Dmaven.test.failure.ignore=true`
 - **B3c:** Infinispan 16 plus the `files/` migration job, Stripe, AWS SDK v2, the GCS BOM, and the remaining JUnit 4 → Jupiter conversion.
 - Java 25 is B4.
 
-## B3a contents (Boot 3.5.16 on JDK 17.0.21), commit pending
+## B3a contents (Boot 3.5.16 on JDK 17.0.21), commit `a5f1e12`
 
 ### Versions (B2 → B3a, from the packaged `shopizer.jar`)
 | Library | B2 | B3a |
