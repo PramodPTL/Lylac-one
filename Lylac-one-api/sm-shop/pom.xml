@@ -44,14 +44,37 @@
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
 
+		<!-- B5 (Boot 4): Spring MVC with Boot's HTTP message converter auto-configuration. Up to B4 this came in
+		     transitively as spring-boot-starter-web (through springdoc 2.8); springdoc 3 brings only spring-boot-webmvc. -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-aop</artifactId>
+			<artifactId>spring-boot-starter-webmvc</artifactId>
+		</dependency>
+
+		<!-- B5 (Boot 4): Jackson 2 compatibility. Boot 4 auto-configures Jackson 3; this module keeps the Boot-configured
+		     Jackson 2 ObjectMapper and its HTTP message converter, so JSON output stays as in B4
+		     (spring.http.converters.preferred-json-mapper=jackson2). Deprecated by Boot; remove with the Jackson 3 step. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-jackson2</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-aspectj</artifactId>
 		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
+		<!-- B5 (Boot 4): cache auto-configuration moved to its own module. Needed so the Micrometer cache metrics
+		     (cache.size for the serviceCacheManager caches, as in B4) are still registered. The CacheManager itself
+		     is defined by sm-core (CacheConfiguration), so Boot's cache auto-configuration still backs off. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-cache</artifactId>
 		</dependency>
 
 		<dependency>
@@ -68,8 +91,8 @@
 		</dependency>
 
 		<dependency>
-			<groupId>org.flywaydb</groupId>
-			<artifactId>flyway-core</artifactId>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-flyway</artifactId>
 		</dependency>
 		<!-- Flyway 10+: PostgreSQL support is a separate module -->
 		<dependency>
@@ -134,13 +157,14 @@
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-			<!-- springdoc pulls in spring-boot-starter-validation (hibernate-validator). Up to B2 no Bean Validation
+			<!-- springdoc pulls in hibernate-validator (springdoc 2.8: through spring-boot-starter-validation; springdoc 3 /
+			     Boot 4: through the spring-boot-validation module). Up to B2 no Bean Validation
 			     provider was on the classpath, so @Valid and JPA persist-time validation were inactive. Excluding it
 			     keeps request and persistence behaviour unchanged; turning validation on is a separate decision. -->
 			<exclusions>
 				<exclusion>
-					<groupId>org.springframework.boot</groupId>
-					<artifactId>spring-boot-starter-validation</artifactId>
+					<groupId>org.hibernate.validator</groupId>
+					<artifactId>hibernate-validator</artifactId>
 				</exclusion>
 			</exclusions>
 		</dependency>
@@ -154,6 +178,18 @@
 		<dependency>
 			<groupId>org.springframework.security</groupId>
 			<artifactId>spring-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- Boot 4: TestRestTemplate moved to its own module (org.springframework.boot.resttestclient) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-resttestclient</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-restclient</artifactId>
 			<scope>test</scope>
 		</dependency>
 

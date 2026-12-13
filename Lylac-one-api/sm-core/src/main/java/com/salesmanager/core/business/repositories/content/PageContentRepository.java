@@ -1,5 +1,9 @@
 package com.salesmanager.core.business.repositories.content;
 
+import jakarta.persistence.QueryHint;
+
+import org.hibernate.jpa.HibernateHints;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -13,10 +17,12 @@ public interface PageContentRepository extends PagingAndSortingRepository<Mercha
 	
 	
 
+	@QueryHints(@QueryHint(name = HibernateHints.HINT_LIMIT_IN_MEMORY, value = "true"))
 	@Query(value = "select c from Content c left join fetch c.descriptions cd join fetch c.merchantStore cm where c.contentType = ?1 and cm.id = ?2 order by c.sortOrder asc",
       countQuery = "select count(distinct c) from Content c join c.merchantStore cm where c.contentType = ?1 and cm.id = ?2")
 	Page<Content> findByContentType(ContentType contentType, Integer storeId, Pageable pageable);
 	
+	@QueryHints(@QueryHint(name = HibernateHints.HINT_LIMIT_IN_MEMORY, value = "true"))
 	@Query(value = "select c from Content c left join fetch c.descriptions cd join fetch c.merchantStore cm join fetch cd.language cdl where c.contentType = ?1 and cm.id = ?2 and cdl.id = ?3 order by c.sortOrder asc",
 		      countQuery = "select count(distinct c) from Content c join c.merchantStore cm where c.contentType = ?1 and cm.id = ?2")
 			Page<Content> findByContentType(ContentType contentTypes, Integer storeId, Integer language, Pageable pageable);

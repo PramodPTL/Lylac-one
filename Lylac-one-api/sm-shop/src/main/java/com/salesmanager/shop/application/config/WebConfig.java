@@ -4,12 +4,14 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.webmvc.autoconfigure.WebMvcRegistrations;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.validation.Errors;
 import org.springframework.validation.Validator;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
-import org.springframework.web.servlet.config.annotation.PathMatchConfigurer;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import com.salesmanager.shop.store.api.filter.StorefrontStoreParamInterceptor;
@@ -35,13 +37,18 @@ public class WebConfig implements WebMvcConfigurer {
 	private boolean enforceStorefrontStoreParam;
 
 	/**
-	 * Spring Framework 6 no longer matches "/path/" to a "/path" mapping by default.
-	 * Keep the Spring 5 behaviour (no API contract change). Deprecated in Spring 6.
+	 * Spring Framework 6 no longer matches "/path/" to a "/path" mapping by default, and Framework 7
+	 * removed the setting ({@code setUseTrailingSlashMatch}) that kept the Spring 5 behaviour.
+	 * {@link TrailingSlashMatchHandlerMapping} keeps it (no API contract change).
 	 */
-	@Override
-	@SuppressWarnings("deprecation")
-	public void configurePathMatch(PathMatchConfigurer configurer) {
-		configurer.setUseTrailingSlashMatch(true);
+	@Bean
+	public WebMvcRegistrations trailingSlashMatchRegistrations() {
+		return new WebMvcRegistrations() {
+			@Override
+			public RequestMappingHandlerMapping getRequestMappingHandlerMapping() {
+				return new TrailingSlashMatchHandlerMapping();
+			}
+		};
 	}
 
 	/**

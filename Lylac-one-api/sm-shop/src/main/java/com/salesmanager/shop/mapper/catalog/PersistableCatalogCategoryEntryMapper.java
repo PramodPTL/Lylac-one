@@ -1,5 +1,6 @@
 package com.salesmanager.shop.mapper.catalog;
 
+import org.springframework.context.annotation.Lazy;
 import org.apache.commons.lang3.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -22,6 +23,8 @@ public class PersistableCatalogCategoryEntryMapper implements Mapper<Persistable
 	@Autowired
 	private CategoryFacade categoryFacade;
 	
+	// B5: @Lazy breaks the catalogFacade <-> persistableCatalogCategoryEntryMapper cycle (allow-circular-references removed)
+	@Lazy
 	@Autowired
 	private CatalogFacade catalogFacade;
 	

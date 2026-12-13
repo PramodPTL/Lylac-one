@@ -260,9 +260,12 @@ public class ProductImageApi {
 	 * @throws IOException
 	 */
 
+	// B5: parsed path patterns reject a variable captured twice; "/auth/product/{id}/image/{id}" is now
+	// "{id}/image/{authImageId}". As before, the "imageId" variable is missing on this path, so the call
+	// still fails while binding arguments (unchanged behaviour; see PROGRESS.md decisions).
 	@ResponseStatus(HttpStatus.OK)
 	@RequestMapping(value = { "/private/product/{id}/image/{imageId}",
-			"/auth/product/{id}/image/{id}" }, method = RequestMethod.PATCH)
+			"/auth/product/{id}/image/{authImageId}" }, method = RequestMethod.PATCH)
 	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
 			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
 	public void imageDetails(@PathVariable Long id, @PathVariable Long imageId,

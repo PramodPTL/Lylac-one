@@ -1,5 +1,6 @@
 package com.salesmanager.core.business.modules.integration.shipping.impl;
 
+import org.springframework.context.annotation.Lazy;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +23,8 @@ import com.salesmanager.core.modules.integration.shipping.model.Packaging;
 public class DefaultPackagingImpl implements Packaging {
 
 	
+	// B5: @Lazy breaks the shippingService <-> boxPackaging cycle (allow-circular-references removed)
+	@Lazy
 	@Inject
 	private ShippingService shippingService;
 	

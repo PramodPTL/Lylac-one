@@ -1,6 +1,7 @@
 package com.salesmanager.core.business.services.catalog.product;
 
 
+import org.springframework.context.annotation.Lazy;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -91,6 +92,8 @@ public class ProductServiceImpl extends SalesManagerEntityServiceImpl<Long, Prod
 	@Inject
 	CoreConfiguration configuration;
 
+	// B5: @Lazy breaks the productService <-> productReviewService cycle (allow-circular-references removed)
+	@Lazy
 	@Inject
 	ProductReviewService productReviewService;
 

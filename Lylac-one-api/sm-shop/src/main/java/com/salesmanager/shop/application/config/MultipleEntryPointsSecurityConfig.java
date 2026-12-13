@@ -1,6 +1,6 @@
 package com.salesmanager.shop.application.config;
 
-import static org.springframework.security.web.util.matcher.AntPathRequestMatcher.antMatcher;
+import static org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.pathPattern;
 
 import java.util.Arrays;
 
@@ -41,7 +41,9 @@ import com.salesmanager.shop.store.security.services.CredentialsServiceImpl;
  * WebSecurityConfigurerAdapter, same order, paths, rules, entry points and filters.
  * Each chain keeps its own {@link AuthenticationManager}, built as the adapter's
  * {@code configure(AuthenticationManagerBuilder)} built it.
- * Paths use {@code AntPathRequestMatcher}, the matcher the adapters used.
+ * Paths use {@code PathPatternRequestMatcher}: Spring Security 7 removed {@code AntPathRequestMatcher},
+ * the matcher the adapters used. The patterns are unchanged; they use only {@code *} inside a segment
+ * and a trailing {@code **}, which both matchers treat the same way.
  *
  * @author dur9213
  *
@@ -88,12 +90,12 @@ public class MultipleEntryPointsSecurityConfig {
 	@Bean
 	public WebSecurityCustomizer webSecurityCustomizer() {
 		return web -> web.ignoring().requestMatchers(
-				antMatcher("/"),
-				antMatcher("/error"),
-				antMatcher("/resources/**"),
-				antMatcher("/static/**"),
-				antMatcher("/services/public/**"),
-				antMatcher("/swagger-ui.html"));
+				pathPattern("/"),
+				pathPattern("/error"),
+				pathPattern("/resources/**"),
+				pathPattern("/static/**"),
+				pathPattern("/services/public/**"),
+				pathPattern("/swagger-ui.html"));
 	}
 
 	/**
@@ -101,8 +103,7 @@ public class MultipleEntryPointsSecurityConfig {
 	 * (password encoder = the PasswordEncoder bean).
 	 */
 	private static DaoAuthenticationProvider daoProvider(UserDetailsService userDetailsService, PasswordEncoder passwordEncoder) {
-		DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-		provider.setUserDetailsService(userDetailsService);
+		DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
 		provider.setPasswordEncoder(passwordEncoder);
 		return provider;
 	}
@@ -126,18 +127,18 @@ public class MultipleEntryPointsSecurityConfig {
 				@Qualifier("customerAuthenticationManager") AuthenticationManager customerAuthenticationManager)
 				throws Exception {
 			http
-				.securityMatcher(antMatcher("/shop/**"))
+				.securityMatcher(pathPattern("/shop/**"))
 				.authenticationManager(customerAuthenticationManager)
 				.csrf(csrf -> csrf.disable())
 				.authorizeHttpRequests(auth -> auth
-					.requestMatchers(antMatcher("/shop/")).permitAll()
-					.requestMatchers(antMatcher("/shop/**")).permitAll()
-					.requestMatchers(antMatcher("/shop/customer/logon*")).permitAll()
-					.requestMatchers(antMatcher("/shop/customer/registration*")).permitAll()
-					.requestMatchers(antMatcher("/shop/customer/logout*")).permitAll()
-					.requestMatchers(antMatcher("/shop/customer/customLogon*")).permitAll()
-					.requestMatchers(antMatcher("/shop/customer/denied*")).permitAll()
-					.requestMatchers(antMatcher("/shop/customer/**")).hasRole("AUTH_CUSTOMER")
+					.requestMatchers(pathPattern("/shop/")).permitAll()
+					.requestMatchers(pathPattern("/shop/**")).permitAll()
+					.requestMatchers(pathPattern("/shop/customer/logon*")).permitAll()
+					.requestMatchers(pathPattern("/shop/customer/registration*")).permitAll()
+					.requestMatchers(pathPattern("/shop/customer/logout*")).permitAll()
+					.requestMatchers(pathPattern("/shop/customer/customLogon*")).permitAll()
+					.requestMatchers(pathPattern("/shop/customer/denied*")).permitAll()
+					.requestMatchers(pathPattern("/shop/customer/**")).hasRole("AUTH_CUSTOMER")
 					.anyRequest().authenticated())
 				.httpBasic(basic -> basic.authenticationEntryPoint(shopAuthenticationEntryPoint()))
 				.logout(logout -> logout
@@ -175,12 +176,12 @@ public class MultipleEntryPointsSecurityConfig {
 				PasswordEncoder passwordEncoder,
 				ServicesAuthenticationSuccessHandler servicesAuthenticationSuccessHandler) throws Exception {
 			http
-				.securityMatcher(antMatcher("/services/**"))
+				.securityMatcher(pathPattern("/services/**"))
 				.authenticationManager(new ProviderManager(daoProvider(userDetailsService, passwordEncoder)))
 				.csrf(csrf -> csrf.disable())
 				.authorizeHttpRequests(auth -> auth
-					.requestMatchers(antMatcher("/services/public/**")).permitAll()
-					.requestMatchers(antMatcher("/services/private/**")).hasRole("AUTH")
+					.requestMatchers(pathPattern("/services/public/**")).permitAll()
+					.requestMatchers(pathPattern("/services/private/**")).hasRole("AUTH")
 					.anyRequest().authenticated())
 				.httpBasic(basic -> basic.authenticationEntryPoint(servicesAuthenticationEntryPoint()))
 				.formLogin(form -> form.successHandler(servicesAuthenticationSuccessHandler));
@@ -224,13 +225,13 @@ public class MultipleEntryPointsSecurityConfig {
 				@Qualifier("jwtAdminAuthenticationManager") AuthenticationManager jwtAdminAuthenticationManager)
 				throws Exception {
 			http
-				.securityMatcher(antMatcher(API_VERSION + "/private/**"))
+				.securityMatcher(pathPattern(API_VERSION + "/private/**"))
 				.authenticationManager(jwtAdminAuthenticationManager)
 				.authorizeHttpRequests(auth -> auth
-					.requestMatchers(antMatcher(API_VERSION + "/private/login*")).permitAll()
-					.requestMatchers(antMatcher(API_VERSION + "/private/refresh")).permitAll()
-					.requestMatchers(antMatcher(HttpMethod.OPTIONS, API_VERSION + "/private/**")).permitAll()
-					.requestMatchers(antMatcher(API_VERSION + "/private/**")).hasRole("AUTH")
+					.requestMatchers(pathPattern(API_VERSION + "/private/login*")).permitAll()
+					.requestMatchers(pathPattern(API_VERSION + "/private/refresh")).permitAll()
+					.requestMatchers(pathPattern(HttpMethod.OPTIONS, API_VERSION + "/private/**")).permitAll()
+					.requestMatchers(pathPattern(API_VERSION + "/private/**")).hasRole("AUTH")
 					.anyRequest().authenticated())
 				.httpBasic(basic -> basic.authenticationEntryPoint(apiAdminAuthenticationEntryPoint()))
 				.addFilterAfter(authenticationTokenFilter, BasicAuthenticationFilter.class)
@@ -246,8 +247,7 @@ public class MultipleEntryPointsSecurityConfig {
 		 */
 		@Bean("authenticationProvider")
 		public AuthenticationProvider authenticationProvider(JWTAdminServicesImpl jwtUserDetailsService) {
-			JWTAdminAuthenticationProvider provider = new JWTAdminAuthenticationProvider();
-			provider.setUserDetailsService(jwtUserDetailsService);
+			JWTAdminAuthenticationProvider provider = new JWTAdminAuthenticationProvider(jwtUserDetailsService);
 			return provider;
 		}
 
@@ -280,14 +280,14 @@ public class MultipleEntryPointsSecurityConfig {
 				@Qualifier("jwtCustomerAuthenticationManager") AuthenticationManager jwtCustomerAuthenticationManager)
 				throws Exception {
 			http
-				.securityMatcher(antMatcher(API_VERSION + "/auth/**"))
+				.securityMatcher(pathPattern(API_VERSION + "/auth/**"))
 				.authenticationManager(jwtCustomerAuthenticationManager)
 				.authorizeHttpRequests(auth -> auth
-					.requestMatchers(antMatcher(API_VERSION + "/auth/refresh")).permitAll()
-					.requestMatchers(antMatcher(API_VERSION + "/auth/login")).permitAll()
-					.requestMatchers(antMatcher(API_VERSION + "/auth/register")).permitAll()
-					.requestMatchers(antMatcher(HttpMethod.OPTIONS, API_VERSION + "/auth/**")).permitAll()
-					.requestMatchers(antMatcher(API_VERSION + "/auth/**")).hasRole("AUTH_CUSTOMER")
+					.requestMatchers(pathPattern(API_VERSION + "/auth/refresh")).permitAll()
+					.requestMatchers(pathPattern(API_VERSION + "/auth/login")).permitAll()
+					.requestMatchers(pathPattern(API_VERSION + "/auth/register")).permitAll()
+					.requestMatchers(pathPattern(HttpMethod.OPTIONS, API_VERSION + "/auth/**")).permitAll()
+					.requestMatchers(pathPattern(API_VERSION + "/auth/**")).hasRole("AUTH_CUSTOMER")
 					.anyRequest().authenticated())
 				.httpBasic(basic -> basic.authenticationEntryPoint(apiCustomerAuthenticationEntryPoint()))
 				.csrf(csrf -> csrf.disable())

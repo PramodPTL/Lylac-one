@@ -41,7 +41,7 @@ Java 25 (build and runtime) comes from `java.version` in the root `pom.xml`; the
 - **Shopizer code:** prefer extensions and adapters over editing generic Shopizer classes. Keep license headers.
 
 ## Tests
-- Tests use JUnit 5 (Jupiter); JUnit 4 and the vintage engine are gone. API integration tests use `@SpringBootTest(classes = ShopApplication.class, webEnvironment = RANDOM_PORT)` and extend `ServicesTestSupport`.
+- Tests use JUnit Jupiter (6.x with Boot 4); JUnit 4 and the vintage engine are gone. API integration tests use `@SpringBootTest(classes = ShopApplication.class, webEnvironment = RANDOM_PORT)` plus `@AutoConfigureTestRestTemplate` and extend `ServicesTestSupport`.
 - `TenantScopedSearchQueryTest` is the store-isolation test example.
 - Every store-owned change needs a cross-store test.
 

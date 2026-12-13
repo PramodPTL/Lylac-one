@@ -1,14 +1,16 @@
 package com.salesmanager.shop.application.config;
 
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
-import org.springframework.security.config.annotation.method.configuration.GlobalMethodSecurityConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 
+/**
+ * Spring Security 7 removed {@code @EnableGlobalMethodSecurity} and {@code GlobalMethodSecurityConfiguration}.
+ * {@code @EnableMethodSecurity} enables the same three annotation families ({@code prePostEnabled} is on by default).
+ */
 @Configuration
-@EnableGlobalMethodSecurity(
-  prePostEnabled = true, 
-  securedEnabled = true, 
+@EnableMethodSecurity(
+  securedEnabled = true,
   jsr250Enabled = true)
-public class MethodSecurityConfig extends GlobalMethodSecurityConfiguration {
+public class MethodSecurityConfig {
 
 }

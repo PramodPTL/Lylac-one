@@ -1,5 +1,6 @@
 package com.salesmanager.core.business.repositories.customer;
 
+import org.hibernate.jpa.HibernateHints;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
@@ -125,6 +126,7 @@ public class CustomerRepositoryImpl implements CustomerRepositoryCustom {
         int max = criteria.getMaxCount();
         int first = criteria.getStartIndex();
         
+        objectQ.setHint(HibernateHints.HINT_LIMIT_IN_MEMORY, true); // B5: keep Hibernate 6 in-memory paging over collection fetches
         objectQ.setFirstResult(first);
         
         

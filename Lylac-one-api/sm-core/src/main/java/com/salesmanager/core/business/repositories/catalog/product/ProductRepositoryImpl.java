@@ -1,5 +1,6 @@
 package com.salesmanager.core.business.repositories.catalog.product;
 
+import org.hibernate.jpa.HibernateHints;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -550,6 +551,7 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 		q.setParameter("lang", language.getId());
 		q.setParameter("mId", store.getId());
 
+		q.setHint(HibernateHints.HINT_LIMIT_IN_MEMORY, true); // B5: keep Hibernate 6 in-memory paging over collection fetches
 		q.setFirstResult(first);
 		if (max > 0) {
 			int maxCount = first + max;

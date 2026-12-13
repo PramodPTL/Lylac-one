@@ -3,9 +3,11 @@ package com.salesmanager.core.business.configuration;
 import java.io.Serializable;
 
 import org.hibernate.HibernateException;
+import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.id.IntegralDataTypeHolder;
 import org.hibernate.id.enhanced.AccessCallback;
 import org.hibernate.id.enhanced.Optimizer;
+import org.hibernate.sql.ast.tree.expression.Expression;
 
 /**
  * Keeps the identifier values of the {@code @TableGenerator}s (table {@code SM_SEQUENCER})
@@ -79,6 +81,24 @@ public class LegacyHiLoTableOptimizer implements Optimizer {
 	public boolean applyIncrementSizeToSourceValues() {
 		// the table value moves by 1 per block, as in Hibernate 5
 		return false;
+	}
+
+	/** Hibernate 7: forget the current block (for example after the schema manager truncates the tables). */
+	@Override
+	public synchronized void reset() {
+		lastSourceValue = null;
+		hi = null;
+		lo = incrementSize; // forces a new block on the next call
+	}
+
+	/**
+	 * Hibernate 7 calls this only to compute ids inside the SQL of an HQL/JPQL {@code insert ... select}
+	 * on an entity whose id comes from this generator. The application issues no such statement, so the
+	 * legacy hi/lo arithmetic is not ported to SQL; failing loudly is safer than generating other ids.
+	 */
+	@Override
+	public Expression createLowValueExpression(Expression databaseValue, SessionFactoryImplementor sessionFactory) {
+		throw new HibernateException("insert ... select with a generated id is not supported by " + getClass().getName());
 	}
 
 	public Class<?> getReturnClass() {
