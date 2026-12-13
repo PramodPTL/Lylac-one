@@ -43,7 +43,7 @@ export function StoreHeader({ store, saved, onToggleSave, onBack }) {
     <div className="relative">
       <div className="relative h-52 md:h-64 overflow-hidden">
         <img src={store.image} className="w-full h-full object-cover" alt={store.name} />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/40" />
+        <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/40 to-black/40" />
         <button onClick={onBack} className="absolute top-4 left-4 p-2 rounded-full bg-white/95 shadow-lg z-10"><ArrowLeft className="w-5 h-5 text-foreground" /></button>
         <button onClick={onToggleSave} className="absolute top-4 right-4 p-2 rounded-full bg-white/95 shadow-lg z-10">
           <Heart className={`w-5 h-5 ${saved ? 'fill-rose-500 text-rose-500' : 'text-foreground'}`} />
@@ -52,7 +52,7 @@ export function StoreHeader({ store, saved, onToggleSave, onBack }) {
       <div className="container -mt-14 md:-mt-20 relative z-10">
         <div className="bg-card border border-border rounded-2xl p-4 md:p-5 shadow-card">
           <div className="flex flex-col md:flex-row md:items-center gap-4">
-            <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-gradient-to-br from-primary to-secondary text-white text-2xl md:text-3xl font-bold flex items-center justify-center shadow-glow shrink-0">
+            <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-linear-to-br from-primary to-secondary text-white text-2xl md:text-3xl font-bold flex items-center justify-center shadow-glow shrink-0">
               {store.logo}
             </div>
             <div className="flex-1 min-w-0">

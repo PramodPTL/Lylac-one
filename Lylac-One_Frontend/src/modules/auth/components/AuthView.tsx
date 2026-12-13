@@ -117,7 +117,7 @@ export function AuthView({
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-teal-50 via-white to-emerald-50 dark:from-background dark:via-background dark:to-background flex flex-col">
+    <div className="min-h-screen bg-linear-to-br from-teal-50 via-white to-emerald-50 dark:from-background dark:via-background dark:to-background flex flex-col">
       <div className="p-4">
         <button
           onClick={onBack}
@@ -134,7 +134,7 @@ export function AuthView({
         >
           <div className="text-center mb-6">
             <div className="inline-flex items-center gap-2 mb-3">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-glow">
+              <div className="w-11 h-11 rounded-2xl bg-linear-to-br from-primary to-secondary flex items-center justify-center shadow-glow">
                 <Heart className="w-6 h-6 text-white" fill="white" />
               </div>
               <span className="text-2xl font-bold text-primary">

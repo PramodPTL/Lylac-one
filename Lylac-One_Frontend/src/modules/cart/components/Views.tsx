@@ -116,7 +116,7 @@ export function CartView({ cart, onAddToCart, onRemove, onNavigate, onBack }) {
 
   return (
     <div className="pb-32 md:pb-8">
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="container flex items-center gap-2 py-3">
           <button
             onClick={onBack}
@@ -341,7 +341,7 @@ export function CheckoutView({ cart, onBack, onNavigate, onPlaceOrder }) {
 
   return (
     <div className="pb-24 md:pb-8">
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="container flex items-center gap-2 py-3">
           <button
             onClick={onBack}
@@ -541,7 +541,7 @@ export function OrdersView({ onBack, onOpenOrder }) {
   const orders = ordersQuery.data?.orders || [];
   return (
     <div className="pb-24 md:pb-8">
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="container flex items-center gap-2 py-3">
           <button
             onClick={onBack}
@@ -612,7 +612,7 @@ export function OrderTrackingView({ orderId, onBack }) {
   const order = ORDERS.find((o) => o.id === orderId) || ORDERS[0];
   return (
     <div className="pb-24 md:pb-8">
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="container flex items-center gap-2 py-3">
           <button
             onClick={onBack}
@@ -635,7 +635,7 @@ export function OrderTrackingView({ orderId, onBack }) {
             </div>
           </Card>
           <Card className="overflow-hidden">
-            <div className="h-56 bg-gradient-to-br from-teal-100 via-emerald-50 to-cyan-100 dark:from-teal-950 dark:via-emerald-950 dark:to-cyan-950 relative">
+            <div className="h-56 bg-linear-to-br from-teal-100 via-emerald-50 to-cyan-100 dark:from-teal-950 dark:via-emerald-950 dark:to-cyan-950 relative">
               <div className="absolute top-6 left-8 flex flex-col items-center">
                 <div className="w-4 h-4 rounded-full bg-primary" />
                 <div className="text-[10px] font-bold text-primary mt-1">
@@ -874,7 +874,7 @@ export function ProfileView({ onBack, onNavigate }) {
 
   return (
     <div className="pb-24 md:pb-8">
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="container flex items-center gap-2 py-3">
           <button
             onClick={onBack}
@@ -888,7 +888,7 @@ export function ProfileView({ onBack, onNavigate }) {
       <div className="container py-4 max-w-3xl">
         <Card className="p-5 gradient-hero text-white">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur flex items-center justify-center text-2xl font-bold">
+            <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-2xl font-bold">
               A
             </div>
             <div className="flex-1">
@@ -1031,7 +1031,7 @@ export function ProfileView({ onBack, onNavigate }) {
 export function CategoriesView({ onBack, onNavigate }) {
   return (
     <div className="pb-24 md:pb-8">
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="container flex items-center gap-2 py-3">
           <button
             onClick={onBack}
@@ -1081,7 +1081,7 @@ export function LocationView({ onBack, currentLocation, onSelect }) {
   ];
   return (
     <div className="pb-24 md:pb-8">
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="container flex items-center gap-2 py-3">
           <button
             onClick={onBack}
@@ -1199,7 +1199,7 @@ export function StoreView({
           className="w-full h-full object-cover"
           alt={store.name}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/40" />
+        <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/40 to-black/40" />
         <button
           onClick={onBack}
           className="absolute top-4 left-4 p-2 rounded-full bg-white/95 shadow-lg"
@@ -1278,7 +1278,7 @@ export function StoreView({
       </div>
 
       {/* Sticky search + categories */}
-      <div className="sticky top-16 md:top-16 z-20 bg-background/95 backdrop-blur border-b border-border mt-4">
+      <div className="sticky top-16 md:top-16 z-20 bg-background/95 backdrop-blur-sm border-b border-border mt-4">
         <div className="container py-3">
           <div className="flex gap-2">
             <div className="flex-1 relative">
@@ -1287,7 +1287,7 @@ export function StoreView({
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder={`Search in ${store.name}…`}
-                className="w-full h-11 pl-10 rounded-full bg-muted/70 border-none outline-none focus:ring-2 focus:ring-primary"
+                className="w-full h-11 pl-10 rounded-full bg-muted/70 border-none outline-hidden focus:ring-2 focus:ring-primary"
               />
             </div>
             <Sheet open={showFilters} onOpenChange={setShowFilters}>
@@ -1468,7 +1468,7 @@ export function AllPharmaciesView({ onBack, onOpenStore }) {
   const { StoreCard } = require("../../store/components/Cards");
   return (
     <div className="pb-24 md:pb-8">
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="container flex items-center gap-2 py-3">
           <button
             onClick={onBack}
