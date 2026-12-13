@@ -689,24 +689,14 @@ public class UserFacadeImpl implements UserFacade {
 					}
 				}
 
-				boolean authorized = false;
-
-				// user store can be parent and requested store is child
-				// get parent
-				// TODO CACHE
-				MerchantStore parent = null;
-						
-				if(store.getParent()!=null) {
-					parent=merchantStoreService.getParent(merchant);
-				}
-
-				// user can be in parent
-				if (parent != null && parent.getCode().equals(store.getCode())) {
-					authorized = true;
-				}
-
-				// else false
-				return authorized;
+				// Upstream had a parent/child branch here that compared the parent of
+				// the user's store with the requested store. It never granted a
+				// retailer access to its child stores (its intent), but it did let an
+				// admin of a child store reach its parent store whenever that parent
+				// itself had a parent. Removed: only the user's own store (or
+				// SUPERADMIN) passes. Retailer-to-child access through ?store= stays
+				// unsupported, as it effectively was; add it deliberately if needed.
+				return false;
 			} catch (Exception e) {
 				throw new UnauthorizedException("Cannot authorize user " + authentication.getPrincipal().toString()
 						+ " for store " + store.getCode(), e.getMessage());

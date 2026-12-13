@@ -171,7 +171,8 @@ public interface CustomerFacade
 
 	void deleteByNick(String nick);
 	
-	void deleteById(Long id);
+	/** Deletes a customer of the given store; a customer of another store is not found. */
+	void deleteById(Long id, MerchantStore store);
 
 	void delete(Customer entity);
 

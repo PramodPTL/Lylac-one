@@ -69,6 +69,9 @@ public class MerchantStoreApi {
 	private static final Map<String, String> MAPPING_FIELDS = ImmutableMap.<String, String>builder()
 			.put("name", "name").put("readableAudit.user", "auditSection.modifiedBy").build();
 
+	/** Groups allowed to create a new store with its storefront configuration. */
+	static final List<String> STORE_CREATION_GROUPS = Arrays.asList(Constants.GROUP_SUPERADMIN);
+
 	@Inject
 	private StoreFacade storeFacade;
 
@@ -105,6 +108,7 @@ public class MerchantStoreApi {
 		}
 
 		userFacade.authorizedGroup(authenticatedUser, Stream.of("SUPERADMIN", "ADMIN_RETAILER").collect(Collectors.toList()));
+		validateUserPermission(authenticatedUser, code);
 		return storeFacade.getFullByCode(code, language);
 	}
 
@@ -121,6 +125,7 @@ public class MerchantStoreApi {
 
 		userFacade.authorizedGroup(authenticatedUser,
 				Stream.of("SUPERADMIN", "ADMIN_RETAILER").collect(Collectors.toList()));
+		validateUserPermission(authenticatedUser, code);
 		return storeFacade.getAdminDetailsByCode(code, language);
 	}
 
@@ -138,9 +143,9 @@ public class MerchantStoreApi {
 
 		userFacade.authorizedGroup(authenticatedUser, Stream.of("SUPERADMIN", "ADMIN_RETAILER").collect(Collectors.toList()));
 
-		//ADMIN_RETAILER only see pertaining stores
-		
-		
+		// ADMIN_RETAILER only sees its own retailer's stores
+		validateUserPermission(authenticatedUser, code);
+
 		return storeFacade.getChildStores(language, code, page, count);
 	}
 
@@ -248,18 +253,22 @@ public class MerchantStoreApi {
 	}
 
 	@ResponseStatus(HttpStatus.OK)
-	@PostMapping(value = { "/store" }, produces = MediaType.APPLICATION_JSON_VALUE)
-	@Operation(summary = "Creates a new store")
+	@PostMapping(value = { "/private/storefront" }, produces = MediaType.APPLICATION_JSON_VALUE)
+	@Operation(summary = "Creates a new store with its storefront configuration",
+			description = "Requires SUPERADMIN (Lylac One platform admin).")
 	public void addNewStore(@Valid @RequestBody StoreFrontResponse store) {
 
-//
-//		String authenticatedUser = userFacade.authenticatedUser();
-//		if (authenticatedUser == null) {
-//			throw new UnauthorizedException();
-//		}
-//
-//		userFacade.authorizedGroup(authenticatedUser, Stream.of("SUPERADMIN", "ADMIN_RETAILER").collect(Collectors.toList()));
+		// Lives under /private so the JWT filter in MultipleEntryPointsSecurityConfig
+		// (UserApiConfigurationAdapter) authenticates the caller. Outside /private there is
+		// no authentication, so this check would always fail or, if removed, let anyone in.
+		String authenticatedUser = userFacade.authenticatedUser();
+		if (authenticatedUser == null) {
+			throw new UnauthorizedException();
+		}
 
+		// Only the platform admin creates stores. Store owners (ADMIN_RETAILER) configure
+		// the store they belong to through the store-scoped /private/store/{code} endpoints.
+		userFacade.authorizedGroup(authenticatedUser, STORE_CREATION_GROUPS);
 
 		storeFacade.addNewStore(store);
 	}
@@ -282,6 +291,10 @@ public class MerchantStoreApi {
 		return principal.getName();
 	}
 
+	/**
+	 * The caller must belong to the store (or to its parent retailer). SUPERADMIN
+	 * passes for every store; see UserFacade#authorizedStore.
+	 */
 	private void validateUserPermission(String userName, String code) {
 		// TODO reviewed Spring Security should be used
 		if (!userFacade.authorizedStore(userName, code)) {

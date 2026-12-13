@@ -243,6 +243,11 @@ public class CategoryFacadeImpl implements CategoryFacade {
 			Category categoryModel = null;
 			if (language != null) {
 				categoryModel = getCategoryById(id, language);
+				// getOneByLanguage is not store-scoped: hide other stores' categories
+				if (categoryModel.getMerchantStore() == null
+						|| !categoryModel.getMerchantStore().getId().equals(store.getId())) {
+					throw new ResourceNotFoundException("Categori id [" + id + "] not found");
+				}
 			} else {// all langs
 				categoryModel = getById(store, id);
 			}
@@ -347,7 +352,7 @@ public class CategoryFacadeImpl implements CategoryFacade {
 		if (category == null) {
 			throw new ResourceNotFoundException("Category with id [" + id + "] not found");
 		}
-		if (category.getMerchantStore().getId().intValue() != store.getId().intValue()) {
+		if (!category.getMerchantStore().getId().equals(store.getId())) {
 			throw new UnauthorizedException("Unauthorized");
 		}
 		return category;
@@ -360,7 +365,7 @@ public class CategoryFacadeImpl implements CategoryFacade {
 	}
 
 	private Category getOne(Long categoryId, int storeId) {
-		return Optional.ofNullable(categoryService.getById(categoryId)).orElseThrow(
+		return Optional.ofNullable(categoryService.getById(categoryId, storeId)).orElseThrow(
 				() -> new ResourceNotFoundException(String.format("No Category found for ID : %s", categoryId)));
 	}
 

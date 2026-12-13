@@ -3,67 +3,45 @@ package com.salesmanager.shop.store.api.filter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.http.HttpMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+import com.salesmanager.shop.application.config.MerchantStoreArgumentResolver;
+import com.salesmanager.shop.store.api.exception.RestApiException;
+
 /**
- * Lylac One storefront interceptor that requires explicit store selection for
- * public storefront endpoints.
+ * Lylac One: rejects public storefront API calls that do not name a store.
+ *
+ * <p>Shopizer's {@link MerchantStoreArgumentResolver} silently falls back to the
+ * {@code DEFAULT} store when {@code ?store=} is missing, which would serve the
+ * DEFAULT catalog to a pharmacy's customers. This interceptor rejects such calls
+ * with a {@link RestApiException}, which {@code RestErrorHandler} maps to
+ * {@code 400 Bad Request}. It is registered for the catalog and search paths in
+ * {@code WebConfig} and controlled by {@code lylac.storefront.enforce-store-param}.
+ *
+ * <p>This is a guard against the silent fallback only. It does not authorize
+ * anything and does not check that the store exists; the argument resolver and
+ * the store facade still do that.
  */
 public class StorefrontStoreParamInterceptor implements HandlerInterceptor {
 
-	private static final Logger LOGGER = LoggerFactory.getLogger(StorefrontStoreParamInterceptor.class);
-
-	private static final String[] STOREFRONT_PREFIXES = {
-			"/api/v1/products",
-			"/api/v1/product/",
-			"/api/v1/category",
-			"/api/v1/search",
-			"/api/v1/store"
-	};
-
-	private static final String[] ADMIN_PREFIXES = {
-			"/api/v1/private/"
-	};
+	public static final String ERROR_CODE = "400";
+	public static final String ERROR_MESSAGE = "Missing required request parameter 'store'";
 
 	@Override
-	public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
-			throws Exception {
+	public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
 
-		String uri = request.getRequestURI();
-
-		for (String adminPrefix : ADMIN_PREFIXES) {
-			if (uri.contains(adminPrefix)) {
-				return true;
-			}
-		}
-
-		boolean isStorefrontEndpoint = false;
-		for (String prefix : STOREFRONT_PREFIXES) {
-			if (uri.contains(prefix)) {
-				isStorefrontEndpoint = true;
-				break;
-			}
-		}
-
-		if (!isStorefrontEndpoint) {
+		// CORS preflight requests do not carry the real call's query parameters.
+		if (HttpMethod.OPTIONS.matches(request.getMethod())) {
 			return true;
 		}
 
-		String storeParam = request.getParameter("store");
-		if (storeParam == null || storeParam.trim().isEmpty()) {
-			LOGGER.warn("[Lylac One] Storefront request to [{}] missing required ?store= parameter", uri);
-			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-			response.setContentType("application/json");
-			response.getWriter().write(
-					"{\"error\":\"Missing required parameter\","
-						+ "\"message\":\"A ?store=STORE_CODE parameter is required for storefront requests.\","
-						+ "\"status\":400}"
-			);
-			return false;
+		String store = request.getParameter(MerchantStoreArgumentResolver.REQUEST_PARAMATER_STORE);
+		if (StringUtils.isBlank(store)) {
+			throw new RestApiException(ERROR_CODE, ERROR_MESSAGE);
 		}
-
 		return true;
 	}
+
 }

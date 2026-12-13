@@ -30,3 +30,10 @@ sm-shop/src/main/resources/database.properties
 
 .mvnw/*.jar
 
+# Local runtime databases and logs (sm-shop sources are tracked normally;
+# only build output under target/ is ignored).
+*.h2.db
+*.trace.db
+*.lock.db
+*.mv.db
+*.log

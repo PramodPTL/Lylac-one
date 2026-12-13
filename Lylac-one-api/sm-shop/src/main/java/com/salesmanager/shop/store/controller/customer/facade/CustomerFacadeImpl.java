@@ -557,8 +557,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
   public ReadableCustomer getCustomerById(final Long id, final MerchantStore merchantStore,
       final Language language) {
 
-    Customer customerModel = Optional.ofNullable(customerService.getById(id))
-        .orElseThrow(() -> new ResourceNotFoundException("No Customer found for ID : " + id));
+    Customer customerModel = getCustomerInStore(id, merchantStore);
 
     return convertCustomerToReadableCustomer(customerModel, merchantStore, language);
   }
@@ -696,7 +695,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
       throw new ServiceRuntimeException("Can't update a customer with null id");
     }
 
-    Customer cust = customerService.getById(customer.getId());
+    Customer cust = getCustomerInStore(customer.getId(), store);
 
     try{
       customerPopulator.populate(customer, cust, store, store.getDefaultLanguage());
@@ -752,8 +751,8 @@ public class CustomerFacadeImpl implements CustomerFacade {
   public List<ReadableCustomerReview> getAllCustomerReviewsByReviewed(Long customerId,
       MerchantStore store, Language language) {
 
-    //customer exist
-    Customer customer = getCustomerById(customerId);
+    //customer exist in the request store
+    Customer customer = getCustomerInStore(customerId, store);
     Validate.notNull(customer, "Reviewed customer cannot be null");
 
     return customerReviewService.getByReviewedCustomer(customer)
@@ -774,15 +773,28 @@ public class CustomerFacadeImpl implements CustomerFacade {
     }
   }
 
-  private Customer getCustomerById(Long customerId) {
-    return Optional.ofNullable(customerService.getById(customerId))
-          .orElseThrow(() -> new ResourceNotFoundException("Customer id " + customerId + " does not exists"));
+  /**
+   * Loads a customer and checks it belongs to the request store. A customer of
+   * another store is reported as not found, so store admins cannot read or change
+   * other stores' customers by id.
+   * TODO ADR 0004: when customers become platform-wide, check the customer-store
+   * relationship here instead of CUSTOMER.MERCHANT_ID.
+   */
+  private Customer getCustomerInStore(Long customerId, MerchantStore store) {
+    Validate.notNull(store, "MerchantStore must not be null");
+    Customer customer = customerService.getById(customerId);
+    if (customer == null || customer.getMerchantStore() == null
+        || !customer.getMerchantStore().getId().equals(store.getId())) {
+      throw new ResourceNotFoundException("Customer id " + customerId + " does not exists");
+    }
+    return customer;
   }
 
 
   @Override
   public void deleteCustomerReview(Long customerId, Long reviewId, MerchantStore store, Language language) {
 
+    getCustomerInStore(customerId, store);
     CustomerReview customerReview = getCustomerReviewById(reviewId);
 
     if(!customerReview.getReviewedCustomer().getId().equals(customerId)) {
@@ -981,6 +993,8 @@ public class CustomerFacadeImpl implements CustomerFacade {
       MerchantStore merchantStore,
       Language language) {
 
+    getCustomerInStore(customerId, merchantStore);
+
     // rating already exist
     Optional<CustomerReview> customerReview =
         Optional.ofNullable(
@@ -1006,6 +1020,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
   public PersistableCustomerReview updateCustomerReview(Long id, Long reviewId, PersistableCustomerReview review,
       MerchantStore store, Language language) {
 
+    getCustomerInStore(id, store);
     CustomerReview customerReview = getCustomerReviewById(reviewId);
 
     if(! customerReview.getReviewedCustomer().getId().equals(id)) {
@@ -1023,16 +1038,16 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
 
   @Override
-  public void deleteById(Long id) {
-    Customer customer = getCustomerById(id);
+  public void deleteById(Long id, MerchantStore store) {
+    Customer customer = getCustomerInStore(id, store);
     delete(customer);
-    
   }
 
 
   @Override
   public void updateAddress(PersistableCustomer customer, MerchantStore store) {
 
+    getCustomerInStore(customer.getId(), store);
 
     if(customer.getBilling() != null) {
         Validate.notNull(customer.getBilling(), "Billing address can not be null");

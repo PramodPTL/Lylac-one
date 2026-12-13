@@ -13,6 +13,8 @@ Root rules in `../AGENTS.md` apply. This file adds backend-only guidance. Status
 
 Stack: Java 25 (build and runtime), Spring Boot 4.2 (Spring Framework 7, Spring Security 7), Hibernate 7, Jackson 3 (`tools.jackson.*`; the annotations stay `com.fasterxml.jackson.annotation`), springdoc-openapi 3, Drools 10, Infinispan 16 (CMS file store), Flyway, PostgreSQL 16; tests on H2 and JUnit Jupiter 6. The versions come from the root `pom.xml` (`java.version`, the Boot parent); the build files win over any other doc. Build and run with a JDK 25 (`JAVA_HOME`). Run the app from `sm-shop/`: the CMS store (`files/store`, `files/repos`) is relative to the working directory. The standalone `tools/files-migration` export tool stays on release 17 and runs only on a JDK 17 to 23 (see its `pom.xml`).
 
+**Git trap:** the root `.gitignore` contains `*/sm-shop/**` and `*/sm-shop/src/main/resources/*`, with whitelist entries for a few paths. New files under `sm-shop` can be silently left out of a commit. Before committing backend work, run `git status --ignored -- Lylac-one-api/sm-shop` and list any new ignored files for the owner.
+
 ## Module map and placement rules
 - `sm-core-model/`: JPA entities (`com.salesmanager.core.model.*`, including Lylac `storefront/*`).
 - `sm-core-modules/`: extension SPI interfaces only (payment, shipping, order totals).

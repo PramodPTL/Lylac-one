@@ -157,7 +157,9 @@ public class ProductGroupApi {
       // get the product
     	product = productService.getById(productId);
 
-      if (product == null) {
+      // a product of another store is reported as not found
+      if (product == null || product.getMerchantStore() == null
+          || !product.getMerchantStore().getId().equals(merchantStore.getId())) {
         response.sendError(404, "Product not fount for id " + productId);
         return null;
       }
@@ -198,7 +200,9 @@ public class ProductGroupApi {
       // get the product
       Product product = productService.getById(productId);
 
-      if (product == null) {
+      // a product of another store is reported as not found
+      if (product == null || product.getMerchantStore() == null
+          || !product.getMerchantStore().getId().equals(merchantStore.getId())) {
         response.sendError(404, "Product not fount for id " + productId);
         return null;
       }

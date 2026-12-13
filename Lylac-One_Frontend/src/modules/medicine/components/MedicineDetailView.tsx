@@ -36,10 +36,17 @@ export function MedicineDetailView({
   toggleWishlist,
   addToCompare,
   compare,
-}) {
-  // Keep product identity aligned with the server cart.
-  const liveProductsQ = useProducts({ count: 30 });
-  const liveList = liveProductsQ.data?.products || [];
+  storeCode = undefined,
+}: any) {
+  // Keep product identity aligned with the server cart. When opened from a
+  // store page, load that store's catalog and tag the medicine with its store
+  // so the cart is created in the right store.
+  const liveProductsQ = useProducts(
+    storeCode ? { count: 30, store: storeCode } : { count: 30 },
+  );
+  const liveList = (liveProductsQ.data?.products || []).map((m) =>
+    storeCode ? { ...m, storeCode } : m,
+  );
   const medicine = liveList.find((m) => String(m.id) === String(medicineId));
   const qty = medicine ? cart.find((c) => c.id === medicine.id)?.qty || 0 : 0;
   const alternatives = liveList

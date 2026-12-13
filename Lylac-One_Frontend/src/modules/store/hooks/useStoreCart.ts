@@ -25,7 +25,7 @@ export function useStoreCart(store: any) {
       if (index === -1 && delta > 0) {
         if (!currentStoreId) setCurrentStoreId(store.id);
         toast.success(`${medicine.name} added to cart`);
-        return [...currentCart, { ...medicine, qty: delta, storeId: store.id, storeName: store.name }];
+        return [...currentCart, { ...medicine, qty: delta, storeId: store.id, storeCode: store.code, storeName: store.name }];
       }
       if (index === -1) return currentCart;
 
@@ -49,7 +49,7 @@ export function useStoreCart(store: any) {
       setPendingItem(null);
       return;
     }
-    setCart([{ ...pendingItem.medicine, qty: pendingItem.delta, storeId: store.id, storeName: store.name }]);
+    setCart([{ ...pendingItem.medicine, qty: pendingItem.delta, storeId: store.id, storeCode: store.code, storeName: store.name }]);
     setCurrentStoreId(store.id);
     toast.success(`Switched to ${store.name}.`);
     setPendingItem(null);
