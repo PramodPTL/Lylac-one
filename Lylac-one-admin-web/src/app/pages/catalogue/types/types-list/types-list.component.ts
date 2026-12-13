@@ -8,7 +8,7 @@ import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dia
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TypesService } from '../services/types.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { ListingService } from '../../../shared/services/listing.service';
 
 @Component({
@@ -83,22 +83,23 @@ export class TypesListComponent implements OnInit {
       },
       pager: {
         display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
-          filter: false,
+          isFilterable: false,
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
         },
         store: {
           title: this.translate.instant('STORE.MERCHANT_STORE'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
         },
         code: {
           title: this.translate.instant('COMMON.CODE'),
           type: 'string',
-          filter: true,
+          isFilterable: true,
         },
       },
     };

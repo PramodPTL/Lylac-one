@@ -26,6 +26,8 @@ export class ProductGroupFormComponent implements OnInit {
   params = this.loadParams();
   itemsParams = this.loadItemsParams();
   products: Array<any> = [];
+  // nb-select updates the form control before it emits selectedChange, so the previous selection is kept here.
+  private previousSelection: Array<any> = [];
   constructor(
     private fb: UntypedFormBuilder,
     private productGroupsService: ProductGroupsService,
@@ -79,6 +81,12 @@ export class ProductGroupFormComponent implements OnInit {
         res.products.map((value) => {
           temp.push({ 'id': value.id, 'name': value.description.name });
         });
+        // Keep the selected products in the option list so nb-select does not drop them from the selection.
+        this.selectedItems.forEach((selected) => {
+          if (!temp.some((option) => option.id === selected.id)) {
+            temp.push(selected);
+          }
+        });
         this.products = temp;
       });
   }
@@ -113,12 +121,31 @@ export class ProductGroupFormComponent implements OnInit {
     return this.form.get('code');
   }
 
+  compareById(a: any, b: any): boolean {
+    return a && b ? a.id === b.id : a === b;
+  }
+
+  // nb-select emits the whole selection; translate it into the per-item select/deselect calls
+  // that ng-multiselect-dropdown used to emit.
+  onSelectionChange(selection: Array<any>) {
+    const current = selection || [];
+    const previous = this.previousSelection;
+    this.previousSelection = [...current];
+    current
+      .filter((item) => !previous.some((prev) => prev.id === item.id))
+      .forEach((item) => this.onItemSelect(item));
+    previous
+      .filter((prev) => !current.some((item) => item.id === prev.id))
+      .forEach((item) => this.onItemDeSelect(item));
+  }
+
   private createForm() {
     this.form = this.fb.group({
       code: ['', [Validators.required, Validators.pattern(validators.alphanumericwithhyphen)]],
       active: [true],
       product: [this.selectedItems],
     });
+    this.previousSelection = [...this.selectedItems];
   }
   private fillForm() {
     let data = JSON.parse(localStorage.getItem('groupData'));

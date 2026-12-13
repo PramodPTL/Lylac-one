@@ -55,10 +55,9 @@
                 <div class="form-group">
                   <label class="col-form-label inputLabel">{{ 'INVENTORY.INVENTORY_STORE' | translate}}</label>
                   <div>
-                    <p-dropdown *ngIf="stores.length" [options]="stores" formControlName='store' filter="true">
-                      <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-                      <ng-template let-car pTemplate="item">{{car.label}}</ng-template>
-                    </p-dropdown>
+                    <nb-select *ngIf="stores.length" fullWidth formControlName="store">
+                      <nb-option *ngFor="let item of stores" [value]="item.value">{{ item.label }}</nb-option>
+                    </nb-select>
                   </div>
                 </div>
                 <div class="form-group">
@@ -196,10 +195,9 @@
                 <div class="form-group">
                   <label class="col-form-label inputLabel">{{ 'Variation' | translate}}</label>
 
-                  <p-dropdown [options]="stores" formControlName='store' filter="true">
-                    <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-                    <ng-template let-car pTemplate="item">{{car.label}}</ng-template>
-                  </p-dropdown>
+                  <nb-select fullWidth formControlName="store">
+                    <nb-option *ngFor="let item of stores" [value]="item.value">{{ item.label }}</nb-option>
+                  </nb-select>
                 </div>
               </div>
               <div class="col-lg-1 col-md-1 col-sm-12 col-xs-12">

@@ -3,12 +3,8 @@
   <div class="col-md-6 file_part">
     <div class="uploader-wrapper">
 
-      <ngx-awesome-uploader [enableCropper]="false" [showPreviewContainer]="false" [adapter]="adapter"
-        [fileMaxCount]="10" [fileMaxSize]="4" [uploadType]="'multi'" (validationError)="onValidationError($event)"
-        [fileExtensions]="['jpg', 'jpeg', 'png', 'gif', 'webp']" [enableCropper]="false"
-        (uploadSuccess)="onUploadSuccess($event)" (uploadError)="onUploadError($event)"
-        (removeSuccess)="onRemoveSuccess($event)" (fileAdded)="onFileAdded($event)" [itemTemplate]="uploadItemTemplate"
-        [accept]="'.jpg, .png, .gif, .webp, .jpeg'">
+      <ngx-file-drop-zone class="file-drop-wrapper" [accept]="accept" [multiple]="true"
+        (filesSelected)="onFilesSelected($event)">
         <div class="dropzoneTemplate">
           <div class="content">
             <img src="../../../../../assets/img/cloud-computing.png" width="80">
@@ -17,17 +13,11 @@
             <button class="file-browse-button" type="button"> {{ 'COMMON.BROWSE_FILES' | translate}} </button>
           </div>
         </div>
-
-      </ngx-awesome-uploader>
+      </ngx-file-drop-zone>
 
     </div>
 
-    <ng-template #uploadItemTemplate *ngIf="details == true" let-fileItem="fileItem"
-      let-uploadProgress="uploadProgress">
-      <p>File Size: {{fileItem.file.size}}</p>
-      <p>File Name: {{fileItem.fileName}}</p>
-      <p>Upload Progress: {{uploadProgress}} % </p>
-    </ng-template>
+    <!-- The upload list stayed hidden before Angular 16 (showPreviewContainer=false), so none is shown here. -->
   </div>
 
 

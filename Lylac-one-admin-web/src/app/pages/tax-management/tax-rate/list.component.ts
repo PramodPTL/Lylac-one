@@ -3,7 +3,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { StorageService } from '../../shared/services/storage.service';
 import { StoreService } from '../../store-management/services/store.service';
 import { TaxService } from '../services/tax.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { Router } from '@angular/router';
 // import { MalihuScrollbarService } from 'ngx-malihu-scrollbar';
 import { TranslateService } from '@ngx-translate/core';
@@ -115,6 +115,7 @@ export class TaxRateListComponent implements OnInit {
       },
       pager: {
         display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
@@ -159,7 +160,7 @@ export class TaxRateListComponent implements OnInit {
           valuePrepareFunction: (value) => {
  return this._sanitizer.bypassSecurityTrustHtml(this.input);
 },
-          filter: false,
+          isFilterable: false,
         },
         taxClass: {
           title: this.translate.instant('TAX.TAX_CLASS_NAME'),

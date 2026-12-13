@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { OptionService } from '../services/option.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { TranslateService } from '@ngx-translate/core';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
 import { NbDialogService } from '@nebular/theme';
@@ -61,23 +61,24 @@ export class OptionsSetListComponent implements OnInit {
       },
       pager: {
         display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
-          filter: false,
+          isFilterable: false,
 
         },
         code: {
           title: this.translate.instant('COMMON.CODE'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
         },
         option: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.OPTION_NAME'),
           type: 'string',
-          filter: true,
+          isFilterable: true,
           valuePrepareFunction: (value) => {
             return value.name;
           },
@@ -85,7 +86,7 @@ export class OptionsSetListComponent implements OnInit {
         values: {
           title: this.translate.instant('COMPONENTS.OPTIONS_VALUE'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
           valuePrepareFunction: (data) => {
             if(data != null) {
               let value = data.map(a => a.name).join(', ');
@@ -96,7 +97,7 @@ export class OptionsSetListComponent implements OnInit {
         productTypes: {
           title: this.translate.instant('COMPONENTS.PRODUCT_TYPES'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
           valuePrepareFunction: (data) => {
             if(data != null) {
               let value = data.map(a => a.name).join(', ');

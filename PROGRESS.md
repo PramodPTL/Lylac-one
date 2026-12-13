@@ -13,6 +13,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A3 Angular 13.4 | `9587a64` | 14.21.3 | pass | 36 run, 30 fail | 2031 (angular-eslint 13 rules; same code) | not re-run (no SCSS changes) |
 | A4 Angular 14.3 | `7e9ac7e` | 14.21.3 | pass | 36 run, 30 fail | 1998 (ESLint 8 + angular-eslint 14; 11 fewer from removed unused imports, the rest from rule changes) | not re-run (no SCSS changes) |
 | A5 Angular 15.2 | `4174455` | 14.21.3 | pass | 36 run, 30 fail | 1997 (angular-eslint 15; one fewer from the `test.ts` change) | 27 (same as before; SCSS import lines changed) |
+| A6 Angular 16.2 | pending | 18.20.8 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 16 with the ng-cli-compat rules inlined; replaced code) | 27 (same files; new SCSS adds none) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -132,17 +133,63 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - No View Engine library blocked 15. ngcc still processes all 13, and none was replaced.
 - Node stays 14.21.3; nothing forced a change. npm 6 is the cause of the layout problem above. Any later `npm install <pkg>` on npm 6 can hoist badly again, so if the build breaks after an install, check this first.
 
+### A6 Angular 16 (pending)
+- **Node 14.21.3 → 18.20.8** (npm 10.8.2), with nvm-windows (`nvm use 18.20.8`; it was already installed and is the last 18.x). Angular 16 supports ^16.14 or ^18.10. nvm switches Node for the whole machine.
+- `ng update @angular/core@16 @angular/cli@16 @angular-eslint/schematics@16` brought Angular 16.2.12, CLI and build-angular 16.2.16, angular-eslint 16.3.1 and TypeScript 5.1.6.
+  - The first run stopped with `Cannot find module '@angular-devkit/core'` in the angular-eslint migration: a temporary `--force` install had nested that package. The core and CLI migrations were re-run with the local CLI (`node node_modules/@angular/cli/bin/ng.js update --migrate-only` with `NG_DISABLE_VERSION_CHECK=1`). Plain `npx ng` fetched CLI 22, which refuses Node 18. The angular-eslint migration ran after the lockfile was regenerated (see below).
+- Its migrations:
+  - core: removed the deprecated `CanActivate`/`CanActivateChild`/`CanDeactivate`/`CanLoad` interfaces from the 12 guards in `pages/shared/guards/`. The guard classes and their methods are unchanged. The `moduleId` and other core migrations found nothing.
+  - CLI: nothing to change.
+  - angular-eslint 16: `@typescript-eslint/*` ^5.59.2 and ESLint ^8.39.0 (installed: 5.62.0 and 8.57.1).
+- Matching libraries:
+  - `@angular/cdk` 15.2.9 → 16.2.14
+  - all `@nebular/*` 11.0.1 → 12.0.0 (still pinned exactly)
+  - `@ngx-translate/core` 14 → 15.0.0, `http-loader` 7 → 8.0.0
+  - ngx-quill 21.0.2 → 22.1.2 (its Angular 16 line; still quill 1.3.7)
+  - ngx-toastr 15.2.2 → 17.0.2
+  - zone.js 0.11 → 0.13.3 (set by `ng update`)
+  - jasmine-core ~3.6.0 → ~3.99.1. npm 10 checks peers strictly, and karma-jasmine-html-reporter 1.7 needs jasmine-core >= 3.8.
+- **Lockfile:** deleted and regenerated with a plain `npm install` (lockfileVersion 3). No `--force` or `--legacy-peer-deps` in the final state; a flagless `npm install` reports "up to date" and leaves the lockfile unchanged.
+- **View Engine libraries replaced** (owner-approved, 2026-12-13). None is left: every remaining Angular library ships an Ivy (partial) build with an Angular 16 peer.
+  - added: `angular2-smart-table` ^3.8.0 (lodash-es 4.18.1 comes in as its peer), `@ali-hm/angular-tree-component` ^16.0.1, `ngx-angular-query-builder` ^16.0.0
+  - removed: ng2-smart-table, angular-tree-component, angular2-query-builder, primeng, primeicons, ng-multiselect-dropdown, ngx-lightbox, ng6-file-man, ngx-awesome-uploader, ngx-dropzone, xhook (only ng6-file-man's token hook needed it) and the dev dependency ng2-completer (unused)
+  - new shared components in `pages/shared/components/` (declared and exported by `SharedModule`): `ngx-pick-list` (replaces p-pickList), `ngx-file-drop-zone` (native `<input type="file">` plus drag and drop) and `ngx-image-preview-dialog` (NbDialog, replaces ngx-lightbox)
+  - `NbAutocompleteModule` added to `ThemeModule`
+  - `angular.json`: the tree CSS now comes from `@ali-hm/angular-tree-component/css/`; the primeng, primeicons and lightbox CSS and the primeng, ngx-lightbox and xhook `allowedCommonJsDependencies` entries are removed
+- **ng2-smart-table → angular2-smart-table 3.8.0**, mechanical changes in 29 `.ts`, 26 `.html` and 27 `.scss` files:
+  - selector `<angular2-smart-table>`, `Angular2SmartTableModule` (exported by `SharedModule`), `LocalDataSource` from the new package
+  - column keys `editable` → `isEditable`, `filter: true/false` → `isFilterable`
+  - custom cell components (5: categories-list, product-attributes, products-list, groups-list, users-list) get a `componentInitFunction` that sets `value` and `rowData`, as ng2-smart-table did
+  - `valuePrepareFunction` now gets `(value, cell)`; the 5 functions that read the row (order-list ×3, boxes, pages) use `cell.getRow().getData()`
+  - the filter event sends a plain array: `listing.service.ts` and `order-list.component.ts` read `change.filter` instead of `change.filter.filters`
+  - `pager: { display: false }` meant "no paging" in ng2-smart-table but still pages at 10 rows in angular2-smart-table, so those 22 tables also get `perPage: Number.MAX_SAFE_INTEGER` (the server paginator is unchanged)
+  - CSS classes `ng2-smart-*`/`ng2-st-*` → `angular2-smart-*`/`angular2-st-*` in `@theme/styles/custom.scss`, `custom/overrided-styles.scss` and the list SCSS files
+- **Other fixes forced:**
+  - `src/test.ts`: zone.js 0.13 no longer ships `zone.js/dist/*`. The six deep imports became `import 'zone.js/testing'`, which bundles the same patches.
+  - `.eslintrc.json`: angular-eslint 16 removed the `ng-cli-compat` and `ng-cli-compat--formatting-add-on` configs. Their rules (copied from angular-eslint 15.2.1) are now inlined in the `*.ts` override, with the project's own rules on top as before. Same rules: compared with A5, the per-file counts only differ in files changed in this step.
+- Odd things:
+  - The build still prints the 12 "unused file" and the 3 CommonJS warnings (eva-icons, moment, quill), the same as A5. The initial bundle shrank from 3.91 MB to 3.33 MB.
+  - Leftover SCSS for removed libraries (`::ng-deep .multiselect-dropdown`, the `.ui-*` primeng rules and the ngx-awesome-uploader rules in `image-uploading.component.scss`) no longer matches anything. Left in place as dead CSS for a later clean-up.
+
+#### A6 per-screen replacements
+| Screen | Old library | New component | Differences that could not be avoided |
+|---|---|---|---|
+| All smart-table lists (brands, catalogues, categories, options, option sets, option values, variations, product groups, product attributes, inventory, prices, products, properties, types, content boxes, content pages, customers, orders, shipping packages, shipping rules, retailers, retailer stores, stores, tax classes, tax rates, users) | ng2-smart-table 1.5 | angular2-smart-table 3.8 | Same columns, actions, filters, sorting and server paging. The table's built-in styles differ slightly (filter inputs, action icons, sort arrows); the app's own overrides were renamed to the new classes. |
+| Category hierarchy (`categories-hierarchy`) | angular-tree-component 8.5 | @ali-hm/angular-tree-component 16 | None expected: same `<tree-root>` API, options, drag and drop and `moveNode` event. |
+| Shipping rules, promotions | angular2-query-builder 0.6 | ngx-angular-query-builder 16 | None expected: same `<query-builder>` selector, `QueryBuilderConfig`, `ngModel` binding and RuleSet/Rule JSON, so the saved shape is unchanged. |
+| Attribute form, inventory form, product form, property form, product-group creation, shipping rules, shipping configuration, shipping origin (13 dropdowns) | primeng `p-dropdown` | Nebular `nb-select` | No filter box inside the list (all had `filter="true"`). Dropdowns without a placeholder no longer show the first option before a choice (inventory store, product-group creation). The shipping configuration and origin store selects now show the selected store; primeng showed the first store whatever was selected. |
+| Store autocomplete (`custom-component/store-autocomplete`), product ordering category search | primeng `p-autoComplete` | Nebular `nb-autocomplete` | No dropdown button; the list opens on focus and on typing. |
+| Product to catalogue, product groups list | primeng `p-pickList` | `ngx-pick-list` | Same lists, filters (by code), buttons, double-click and drag and drop, and the same move events (now `moveToTarget` etc. instead of `onMoveToTarget`). Different look. The reorder controls were already hidden. |
+| Product to category, product group form | ng-multiselect-dropdown 0.3 | Nebular `nb-select multiple` | No search box inside the list, so the server search on typing (its result was ignored) no longer runs. Selected items show as comma-separated text, not chips with a "+N" limit. Each add and remove still calls the same API per item. Selected items missing from the first 50 options are added to the option list so they stay selected. |
+| Content files | ngx-dropzone 2.2 | `ngx-file-drop-zone` | Same click or drop, same upload (POST `/v1/private/file`, field `file`) and preview. Folders dropped on it are ignored. |
+| Content files (eye icon) | ngx-lightbox 2.5 | `ngx-image-preview-dialog` (NbDialog) | Plain Nebular dialog: no fade or resize animation. Same image, caption, previous/next and arrow keys; no wrap-around (the old default). |
+| Content images (file manager) | ng6-file-man 3.0 + xhook | native page in `content/images` | Same requests: list `GET /v1/private/content/list?parentPath=`; upload one file at a time to `/v1/private/content/images/add` with `parentPath`, `qquuid`, `qqfilename`, `qqtotalfilesize` in the query string and multipart field `qqfile`; download, rename and delete with `path=<id>`. The token now comes from the AuthInterceptor, so failed requests also go through the global error interceptor. The folder tree, path bar and search box are gone: the backend has only the root folder, and folder creation and search were never supported. Rename and delete confirmations are inline in the side panel instead of modals. The upload list shows name, size and status instead of fine-uploader thumbnails and progress bars. |
+| Product images (`ngx-image-uploading`) | ngx-awesome-uploader 10 | `ngx-file-drop-zone` inside the same component | Same rules and order: at most 10 files per page visit, extensions jpg/jpeg/png/gif/webp, under 4 MB each, the same `COMMON.<code>` error codes. Same upload (POST to `addImageUrl`, field `file`) and the same `fileAdded`/`success`/`error` outputs. The drop box is the plain dashed box; the upload list was hidden before and is still not shown. |
+
 ## Next step (not started; waits for the owner)
-- **A6, Angular 16 (Node 16.14+ or 18.10+; Node 14 is no longer supported, so switch Node here):** TypeScript 4.9 to 5.1, Nebular 12, cdk 16, primeng 16, ngx-quill at its Angular 16 line (still quill 1.3.7).
-  - **Angular 16 removes ngcc.** The View Engine libraries below stop working there, so they have to be replaced in A6, or just before it. Each replacement is a new dependency and needs the owner's approval first.
-  - Moving to Node 16 or 18 also brings npm 8+, which handles peer dependencies. Because ng2-smart-table declares an Angular ^10 peer, npm would refuse until it is replaced (or would need `--legacy-peer-deps`). Expect the lockfile to move to v2 or v3.
-- The ngcc-dependent View Engine libraries still in use have to go by Angular 16, at the latest. They are:
-  - ng2-smart-table → angular2-smart-table
-  - angular-tree-component → @ali-hm/angular-tree-component
-  - angular2-query-builder → ngx-angular-query-builder
-  - primeng → Nebular
-  - ng-multiselect-dropdown and ngx-lightbox → Nebular
-  - ng6-file-man, ngx-awesome-uploader and ngx-dropzone → native input + drag/drop
+- **A7, Angular 17:** Node 18.13+ or 20.9+ (per the owner's Node policy, move to the newest Node 20.x that Angular 17 supports), TypeScript 5.2 to 5.4, cdk 17, Nebular 13, and the Angular 17 lines of ngx-toastr, ngx-translate, ngx-quill (still quill 1.3.7), angular2-smart-table, @ali-hm/angular-tree-component and ngx-angular-query-builder.
+  - Angular 17 brings the new control flow and the application builder; both are optional and stay off unless the owner decides otherwise.
+  - No View Engine library is left, so no more replacements are expected.
 
 ## Known breakages and behaviour notes
 1. **Rich text (summernote → quill)**, in the product, category, brand, price, content page, content box, store landing page and payment/shipping config forms:
@@ -158,14 +205,18 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 4. **ng-bootstrap removed.** `NgbModule` was imported, but no `ngb*` component was used anywhere.
 5. **Orphan spec** `pages/shared/components/transferboxes/filterlistbox/filterlistbox.component.spec.ts` had no component next to it. Its import now points at `pages/shipping/transferlistbox/filterlistbox/`.
 6. **Router `relativeLinkResolution: 'legacy'` is gone** (removed by Angular 15, A5). Relative `routerLink`s inside components under empty-path routes now resolve the corrected way. All template `routerLink`s and `router.navigate` calls use absolute paths. The one relative case found is the customers right side-menu (`link: 'customer/set-credentials'` / `'customer/add'` in `pages/customers/customer/add.component.ts` and `set-credentials.component.ts`, rendered through `right-sidemenu.component.html`). Owner: check those two links in the click-through.
+7. **A6 library replacements** change some screens. The full list is in the A6 per-screen table. Owner: click through these screens: every list (paging, filters, actions), category hierarchy drag and drop, shipping rules and promotions query builder (open and save an existing rule), the dropdowns and autocompletes listed, product to catalogue and product groups pick lists, product to category and product group multiselects, content files, content images (list, upload, rename, download, delete) and product images upload.
+8. **Product to category screen** (pre-existing, not changed): each add or remove reloads the lists by appending to them, so options and selected items can show duplicates until the page is reopened. This was the same with ng-multiselect-dropdown.
 
 ## Issues and skipped items
 - The production CSS optimiser prints `1 rules skipped due to selector errors: .custom-file-input:lang(en)~.custom-file-label`. The rule comes from bootstrap 4 CSS. It is harmless, and the build still passes.
 - The Sass `~` imports flagged at A4 were fixed in A5, because CLI 15 no longer resolves them.
-- npm 6 lays out `node_modules` without looking at peer dependencies. In A5 this broke the build until the lockfile was regenerated (see A5). This stays a risk until Node and npm move up in A6.
+- npm 6 lays out `node_modules` without looking at peer dependencies. In A5 this broke the build until the lockfile was regenerated (see A5). Resolved in A6: Node 18 brings npm 10, which lays out peers correctly, and the lockfile was regenerated.
 - ESLint: there are still 1876 errors after the formatting pass. "Lint green" is not reachable without a code cleanup, which is outside this plan. The counts are tracked so they don't get worse.
 
 ## Owner decisions
+- Decided (owner, 2026-12-13): Node moves to the newest version each step allows, ending on the newest Node (26 LTS) at A-final. For A6 that is the newest Node 18.x (18.20.8).
+- Decided (owner, 2026-12-13): new dependencies approved for A6 to replace the View Engine libraries: angular2-smart-table, @ali-hm/angular-tree-component and ngx-angular-query-builder (Angular 16 lines). primeng, ng-multiselect-dropdown and ngx-lightbox go to Nebular components already installed; ng6-file-man, ngx-awesome-uploader and ngx-dropzone go to a native file input with drag and drop. Any other library without an Ivy release is isolated and reported, not replaced (none was found).
 - Decided (owner, after A2): keep `strictTemplates: false` for now.
 - Decided (owner, after A2): keep quill as it is for now (Known breakage 1 stays recorded). ngx-quill must reach quill 2 by Angular 21.
 - Decided (owner, after A2): leave the 30 scaffold specs alone. They get a separate fix-up step after Angular 21.

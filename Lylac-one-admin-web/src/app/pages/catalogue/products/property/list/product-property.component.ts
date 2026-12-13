@@ -4,7 +4,7 @@ import { PropertiesService } from '../../services/product-properties';
 import { ProductAttributesService } from '../../services/product-attributes.service';
 import { TranslateService } from '@ngx-translate/core';
 import { StorageService } from '../../../../shared/services/storage.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { NbDialogService } from '@nebular/theme';
 import { ProductPropertyForm } from '../form/product-property-form.component';
 import { Location } from '@angular/common';
@@ -129,19 +129,20 @@ export class ProductProperties implements OnInit {
       },
       pager: {
         display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
-          editable: false,
-          filter: false,
+          isEditable: false,
+          isFilterable: false,
         },
         option: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.OPTION_NAME'),
           type: 'string',
-          editable: false,
-          filter: false,
+          isEditable: false,
+          isFilterable: false,
           valuePrepareFunction: (name) => {
             return name.code;
           },
@@ -149,8 +150,8 @@ export class ProductProperties implements OnInit {
         optionValue: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.PRODUCT_OPTION'),
           type: 'string',
-          editable: false,
-          filter: false,
+          isEditable: false,
+          isFilterable: false,
           valuePrepareFunction: (name) => {
             return name.description.name;
           },

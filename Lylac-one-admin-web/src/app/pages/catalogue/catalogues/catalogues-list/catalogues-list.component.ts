@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ToastrService } from 'ngx-toastr';
 import { NbDialogService } from '@nebular/theme';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { TranslateService } from '@ngx-translate/core';
 import { StorageService } from '../../../shared/services/storage.service';
 import { CatalogService } from '../services/catalog.service';
@@ -92,10 +92,10 @@ export class CataloguesListComponent implements OnInit {
           { name: 'remove', title: this._sanitizer.bypassSecurityTrustHtml('<i class="nb-trash"></i>') },
         ],
       },
-      pager: { display: false },
+      pager: { display: false, perPage: Number.MAX_SAFE_INTEGER },
       columns: {
         id: {
-          filter: false,
+          isFilterable: false,
           title: this.translate.instant('COMMON.ID'),
         },
         code: {

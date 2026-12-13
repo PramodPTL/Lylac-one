@@ -11,7 +11,6 @@ import { ProductGroupFormComponent } from './product-group-form/product-group-fo
 import { ActiveButtonComponent } from './groups-list/active-button.component';
 import { CustomModule } from '../../custom-component/custom.module';
 
-import { NgMultiSelectDropDownModule } from 'ng-multiselect-dropdown';
 @NgModule({
     declarations: [
         ProductsGroupsComponent,
@@ -25,7 +24,6 @@ import { NgMultiSelectDropDownModule } from 'ng-multiselect-dropdown';
         ProductsGroupsRoutingModule,
         SharedModule,
         CustomModule,
-        NgMultiSelectDropDownModule.forRoot(),
     ]
 })
 export class ProductsGroupsModule {

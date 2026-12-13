@@ -134,7 +134,7 @@ nb-layout-footer {
 }
 
 // custom action column in table
-ng2-st-tbody-custom {
+angular2-st-tbody-custom {
   display: flex;
   flex-direction: row;
 }
@@ -184,8 +184,8 @@ ng2-st-tbody-custom {
 // }
 
 .nb-theme-corporate {
-  ng2-smart-table {
-    nav.ng2-smart-pagination-nav {
+  angular2-smart-table {
+    nav.angular2-smart-pagination-nav {
       .pagination {
         -webkit-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
         -moz-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
@@ -674,11 +674,11 @@ ng2-st-tbody-custom {
   }
 }
 
-.nb-theme-corporate ng2-smart-table .ng2-smart-actions {
+.nb-theme-corporate angular2-smart-table .angular2-smart-actions {
   padding: 0;
   height: auto !important;
 
-  .ng2-smart-title {
+  .angular2-smart-title {
     font-weight: 600;
   }
 }
@@ -692,13 +692,13 @@ ng2-st-tbody-custom {
     tbody {
       tr {
         td {
-          ng2-st-tbody-custom {
-            a.ng2-smart-action:not(:last-child) {
+          angular2-st-tbody-custom {
+            a.angular2-smart-action:not(:last-child) {
               padding-right: 7px;
               margin-right: 7px;
             }
 
-            a.ng2-smart-action {
+            a.angular2-smart-action {
               .nb-edit {
                 &::before {
                   font-size: 24px !important;
@@ -878,7 +878,7 @@ ng2-st-tbody-custom {
 
   .home-table {
     thead {
-      .ng2-smart-titles {
+      .angular2-smart-titles {
         th {
           a {
             font-weight: 600;
@@ -896,7 +896,7 @@ ng2-st-tbody-custom {
           background: #e6f3ff !important;
         }
 
-        a.ng2-smart-action:not(:last-child) {
+        a.angular2-smart-action:not(:last-child) {
           padding-right: 0 !important;
           margin-right: 0 !important;
         }

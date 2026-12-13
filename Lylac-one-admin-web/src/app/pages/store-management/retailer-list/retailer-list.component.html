@@ -3,8 +3,8 @@
     {{ 'COMPONENTS.RETAILER_LIST' | translate }}
   </nb-card-header>
   <nb-card-body [nbSpinner]="loadingList" nbSpinnerSize="large" nbSpinnerStatus="primary">
-    <ng2-smart-table [settings]="settings" [source]="source" (custom)="route($event)">
-    </ng2-smart-table>
+    <angular2-smart-table [settings]="settings" [source]="source" (custom)="route($event)">
+    </angular2-smart-table>
 
     <ngx-paginator
       (changePage)="changePage($event)"

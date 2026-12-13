@@ -16,18 +16,18 @@
 
       </nb-card-header>
     </div>
-    <p-pickList sourceHeader="{{ 'COMMON.AVAILABLE' | translate}}" targetHeader="{{ 'COMMON.SELECTED' | translate}}"
-      dragdrop="true" [responsive]="true" [source]="availableList" [target]="selectedList" sourceFilterPlaceholder="{{ 'COMMON.SEARCH' | translate}}"
-      targetFilterPlaceholder="{{ 'COMMON.SEARCH' | translate}}" [showSourceControls]="false" [showTargetControls]="false"
-      [disabled]="!selectedGroup" (onMoveToTarget)="moveEvent($event, 'toTarget')" (onMoveToSource)="moveEvent($event, 'toSource')"
-      (onMoveAllToTarget)="moveEvent($event, 'allToTarget')" (onMoveAllToSource)="moveEvent($event, 'allToSource')"
+    <ngx-pick-list sourceHeader="{{ 'COMMON.AVAILABLE' | translate}}" targetHeader="{{ 'COMMON.SELECTED' | translate}}"
+      [dragdrop]="true" [source]="availableList" [target]="selectedList" sourceFilterPlaceholder="{{ 'COMMON.SEARCH' | translate}}"
+      targetFilterPlaceholder="{{ 'COMMON.SEARCH' | translate}}"
+      [disabled]="!selectedGroup" (moveToTarget)="moveEvent($event, 'toTarget')" (moveToSource)="moveEvent($event, 'toSource')"
+      (moveAllToTarget)="moveEvent($event, 'allToTarget')" (moveAllToSource)="moveEvent($event, 'allToSource')"
       filterBy="code">
-      <ng-template let-item pTemplate="item">
+      <ng-template let-item>
         <div class="ui-helper-clearfix item-picklist">
           <div>{{item?.id}}</div>
           <div>{{item?.description?.name}}</div>
         </div>
       </ng-template>
-    </p-pickList>
+    </ngx-pick-list>
   </nb-card-body>
 </nb-card>

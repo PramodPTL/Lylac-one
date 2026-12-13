@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { StoreService } from '../services/store.service';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -70,7 +70,7 @@ export class RetailerListComponent implements OnInit {
           },
         ],
       },
-      pager: { display: false },
+      pager: { display: false, perPage: Number.MAX_SAFE_INTEGER },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),

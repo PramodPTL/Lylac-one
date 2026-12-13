@@ -1,0 +1,3 @@
+<input #fileInput type="file" class="ngx-file-drop-zone-input" [attr.accept]="accept || null" [multiple]="multiple"
+  (click)="$event.stopPropagation()" (change)="onInputChange(fileInput)">
+<ng-content></ng-content>

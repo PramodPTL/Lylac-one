@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { CrudService } from '../../shared/services/crud.service';
 import { Router } from '@angular/router';
 import { NbDialogService } from '@nebular/theme';
@@ -107,7 +107,8 @@ export class PageComponent {
         description: {
           title: this.translate.instant('CONTENT.NAME'),
           type: 'string',
-          valuePrepareFunction: (cell, row) => {
+          valuePrepareFunction: (rawValue, cell) => {
+            const row = cell.getRow().getData();
             // console.log(row.description.name)
             if (row.description) {
               return row.description.name;
@@ -119,7 +120,8 @@ export class PageComponent {
         friendlyUrl: {
           title: this.translate.instant('CONTENT.URL'),
           type: 'string',
-          valuePrepareFunction: (cell, row) => {
+          valuePrepareFunction: (rawValue, cell) => {
+            const row = cell.getRow().getData();
             // console.log(row.description.name)
             if (row.description) {
               return row.description.friendlyUrl;

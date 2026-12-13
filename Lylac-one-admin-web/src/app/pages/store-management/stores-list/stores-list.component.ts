@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { StoreService } from '../services/store.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { TranslateService } from '@ngx-translate/core';
 import { SecurityService } from '../../shared/services/security.service';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -124,20 +124,20 @@ export class StoresListComponent implements OnInit {
         sort: true,
         custom: customs,
       },
-      pager: { display: false },
+      pager: { display: false, perPage: Number.MAX_SAFE_INTEGER },
       columns: {
         id: {
-          filter: false,
+          isFilterable: false,
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
         },
         code: {
-          filter: false,
+          isFilterable: false,
           title: this.translate.instant('COMMON.CODE'),
           type: 'string',
         },
         retailer: {
-          filter: false,
+          isFilterable: false,
           title: this.translate.instant('COMPONENTS.RETAILER'),
           type: 'boolean',
         },

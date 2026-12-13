@@ -4,10 +4,9 @@
       <h1 class="page_title">{{ 'SHIPPING.EXPEDITION' | translate}}</h1>
       <div class="content_spacing " *ngIf="isSuperAdmin">
         <div class="select_store">
-          <p-dropdown *ngIf="stores.length> 0" [options]="stores" filter="true" (onChange)="onSelectStore($event)">
-            <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-            <ng-template let-car pTemplate="item">{{car.label}}</ng-template>
-          </p-dropdown>
+          <nb-select *ngIf="stores.length> 0" fullWidth [selected]="selectedStore" (selectedChange)="onSelectStore({ value: $event })">
+            <nb-option *ngFor="let item of stores" [value]="item.value">{{ item.label }}</nb-option>
+          </nb-select>
         </div>
 
       </div>

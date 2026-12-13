@@ -1,6 +1,6 @@
 import { Component, OnInit, Input, Output, EventEmitter } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { ProductAttributesService } from '../../services/product-attributes.service';
 import { ProductService } from '../../services/product.service';
 import { AttributeFormComponent } from '../attribute-form/attribute-form.component';
@@ -138,19 +138,20 @@ export class ProductAttributesComponent implements OnInit {
       },
       pager: {
         display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
-          editable: false,
-          filter: false,
+          isEditable: false,
+          isFilterable: false,
         },
         option: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.OPTION_NAME'),
           type: 'string',
-          editable: false,
-          filter: false,
+          isEditable: false,
+          isFilterable: false,
           valuePrepareFunction: (name) => {
             return name.code;
           },
@@ -158,20 +159,24 @@ export class ProductAttributesComponent implements OnInit {
         optionValue: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.PRODUCT_OPTION'),
           type: 'string',
-          editable: false,
-          filter: false,
+          isEditable: false,
+          isFilterable: false,
           valuePrepareFunction: (name) => {
             return name.code;
           },
         },
         /**
         attributeDisplayOnly: {
-           filter: false,
+           isFilterable: false,
            title: this.translate.instant('PRODUCT_ATTRIBUTES.DISPLAY_ONLY'),
            type: 'custom',
            renderComponent: ActiveButtonComponent,
+           componentInitFunction: (instance, cell) => {
+             instance.value = cell.getValue();
+             instance.rowData = cell.getRow().getData();
+           },
            defaultValue: false,
-           editable: true,
+           isEditable: true,
            editor: {
              type: 'checkbox'
            }
@@ -182,20 +187,20 @@ export class ProductAttributesComponent implements OnInit {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.DISPLAY_ONLY'),
           type: 'html',
           valuePrepareFunction: (value) => { return this._sanitizer.bypassSecurityTrustHtml(this.input) },
-          filter: false
+          isFilterable: false
         },
         **/
         productAttributePrice: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.PRICE'),
           type: 'string',
-          editable: false,
-          filter: false,
+          isEditable: false,
+          isFilterable: false,
         },
         sortOrder: {
           title: this.translate.instant('COMMON.ORDER'),
           type: 'string',
-          editable: false,
-          filter: false,
+          isEditable: false,
+          isFilterable: false,
         },
       },
     };

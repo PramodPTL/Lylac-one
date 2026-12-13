@@ -31,7 +31,6 @@ import { NbMomentDateModule } from '@nebular/moment';
 import { GlobalHttpInterceptorService } from './pages/shared/interceptors/globalError.interceptor';
 import { ToastrModule } from 'ngx-toastr';
 import { ImageBrowserComponent } from './@theme/components/image-browser/image-browser.component';
-import { FileManagerModule } from 'ng6-file-man';
 import { ResetPasswordComponent } from './pages/auth/resetpassword/reset.component';
 import { CustomComponent } from './pages/custom-component/custom.component';
 import { EqualValidator } from './pages/shared/validation/equal-validator';
@@ -71,7 +70,6 @@ import { ValueAddComponent } from './pages/customers/optionsvalue/add.component'
       },
     }),
     ToastrModule.forRoot(),
-    FileManagerModule,
   ],
   bootstrap: [AppComponent],
   providers: [

@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { ProductService } from '../../services/product.service';
 import { NbDialogService } from '@nebular/theme';
 import { TranslateService } from '@ngx-translate/core';
@@ -95,12 +95,12 @@ export class ManageInventoryComponent implements OnInit {
           { name: 'remove', title: '<i class="nb-trash"></i>' },
         ],
       },
-      pager: { display: false },
+      pager: { display: false, perPage: Number.MAX_SAFE_INTEGER },
       columns: {
         store: {
           title: this.translate.instant('INVENTORY.INVENTORY_STORE'),
           type: 'string',
-          editable: false,
+          isEditable: false,
           valuePrepareFunction: (store) => {
             return store.code;
           },
@@ -108,7 +108,7 @@ export class ManageInventoryComponent implements OnInit {
         owner: {
           title: this.translate.instant('INVENTORY.INVENTORY_OWNER'),
           type: 'string',
-          editable: false,
+          isEditable: false,
           valuePrepareFunction: (owner) => {
             return owner ? owner : 'null';
           },
@@ -116,12 +116,12 @@ export class ManageInventoryComponent implements OnInit {
         quantity: {
           title: this.translate.instant('PRODUCT.QTY'),
           type: 'number',
-          editable: true,
+          isEditable: true,
         },
         prices: {
           title: this.translate.instant('PRODUCT.PRICE'),
           type: 'string',
-          editable: true,
+          isEditable: true,
           valuePrepareFunction: (prices) => {
             return (prices.length && prices[0].originalPrice) ? prices[0].originalPrice : 'null';
           },
@@ -129,7 +129,7 @@ export class ManageInventoryComponent implements OnInit {
         creationDate: {
           title: this.translate.instant('PRODUCT.CREATION_DATE'),
           type: 'string',
-          editable: false,
+          isEditable: false,
         },
       },
     };

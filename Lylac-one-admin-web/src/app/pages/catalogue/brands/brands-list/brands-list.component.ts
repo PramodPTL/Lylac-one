@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 
 import { BrandService } from '../services/brand.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { TranslateService } from '@ngx-translate/core';
 import { NbDialogService } from '@nebular/theme';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
@@ -89,10 +89,10 @@ export class BrandsListComponent implements OnInit {
           },
         ],
       },
-      pager: { display: false },
+      pager: { display: false, perPage: Number.MAX_SAFE_INTEGER },
       columns: {
         id: {
-          filter: false,
+          isFilterable: false,
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
         },

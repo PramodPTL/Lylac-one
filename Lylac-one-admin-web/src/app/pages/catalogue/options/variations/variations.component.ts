@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { VariationService } from '../services/variation.service';
 // import { OptionService } from '../services/option.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { TranslateService } from '@ngx-translate/core';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
 import { NbDialogService } from '@nebular/theme';
@@ -74,18 +74,18 @@ export class VariationsListComponent implements OnInit {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
-          filter: false,
+          isFilterable: false,
 
         },
         code: {
           title: this.translate.instant('COMMON.CODE'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
         },
         option: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.OPTION_NAME'),
           type: 'string',
-          filter: true,
+          isFilterable: true,
           valuePrepareFunction: (value) => {
             return value.name;
           },
@@ -93,7 +93,7 @@ export class VariationsListComponent implements OnInit {
         values: {
           title: this.translate.instant('COMPONENTS.OPTIONS_VALUE'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
           valuePrepareFunction: (data) => {
             if (data != null) {
               let value = data.map(a => a.name).join(', ');

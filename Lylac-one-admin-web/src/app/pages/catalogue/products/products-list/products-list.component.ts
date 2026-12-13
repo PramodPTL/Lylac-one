@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ProductService } from '../services/product.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { AvailableButtonComponent } from './available-button.component';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
 import { NbDialogService } from '@nebular/theme';
@@ -145,39 +145,44 @@ export class ProductsListComponent implements OnInit {
       },
       pager: {
         display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
-          editable: false,
-          filter: false,
+          isEditable: false,
+          isFilterable: false,
         },
         sku: {
           title: this.translate.instant('PRODUCT.SKU'),
           type: 'string',
-          editable: false,
-          filter: true,
+          isEditable: false,
+          isFilterable: true,
         },
         name: {
           title: this.translate.instant('PRODUCT.PRODUCT_NAME'),
           type: 'html',
-          filter: true,
-          editable: false,
+          isFilterable: true,
+          isEditable: false,
         },
         quantity: {
           title: this.translate.instant('PRODUCT.QTY'),
           type: 'number',
-          editable: true,
-          filter: false,
+          isEditable: true,
+          isFilterable: false,
         },
         available: {
-          filter: false,
+          isFilterable: false,
           title: this.translate.instant('COMMON.AVAILABLE'),
           type: 'custom',
           renderComponent: AvailableButtonComponent,
+          componentInitFunction: (instance, cell) => {
+            instance.value = cell.getValue();
+            instance.rowData = cell.getRow().getData();
+          },
           defaultValue: false,
-          editable: true,
+          isEditable: true,
           editor: {
             type: 'checkbox',
           },
@@ -185,14 +190,14 @@ export class ProductsListComponent implements OnInit {
         price: {
           title: this.translate.instant('PRODUCT.PRICE'),
           type: 'string',
-          editable: true,
-          filter: false,
+          isEditable: true,
+          isFilterable: false,
         },
         creationDate: {
           title: this.translate.instant('PRODUCT.CREATION_DATE'),
           type: 'string',
-          editable: false,
-          filter: false,
+          isEditable: false,
+          isFilterable: false,
         },
       },
     };

@@ -26,7 +26,6 @@ import { CustomModule } from '../../custom-component/custom.module';
 import { ProductsImagesComponent } from './products-images/products-images.component';
 import { ProductProperties } from './property/list/product-property.component';
 import { ProductPropertyForm } from './property/form/product-property-form.component';
-import { NgMultiSelectDropDownModule } from 'ng-multiselect-dropdown';
 import { NbDialogModule } from '@nebular/theme';
 import { ProductDiscountComponent } from './product-discount/product-discount.component';
 import { ProductOrderingComponent } from './product-ordering/product-ordering.component';
@@ -66,7 +65,6 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
         CustomModule,
         QuillModule,
         NbDialogModule.forChild(),
-        NgMultiSelectDropDownModule.forRoot(),
         DragDropModule,
     ]
 })

@@ -76,11 +76,9 @@
                     <label class="col-form-label inputLabel">{{ 'PRODUCT.MANUFACTURER' | translate}} <span
                         class="mandatory">*</span></label>
                     <div>
-                      <p-dropdown [options]="manufacturers" placeholder="{{ 'PRODUCT.MANUFACTURER' | translate}}"
-                        formControlName='manufacturer' filter="true" required>
-                        <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-                        <ng-template let-el pTemplate="item">{{el.label}}</ng-template>
-                      </p-dropdown>
+                      <nb-select fullWidth placeholder="{{ 'PRODUCT.MANUFACTURER' | translate}}" formControlName="manufacturer" required>
+                        <nb-option *ngFor="let item of manufacturers" [value]="item.value">{{ item.label }}</nb-option>
+                      </nb-select>
                     </div>
                     <span *ngIf="(manufacturer.dirty || manufacturer.touched) && manufacturer.invalid"
                       class="err-message">
@@ -97,11 +95,9 @@
                   <div class="form-group">
                     <label class=" col-form-label inputLabel">{{ 'PRODUCT.PRODUCT_TYPE' | translate}}</label>
                     <div>
-                      <p-dropdown [options]="productTypes" placeholder="{{ 'PRODUCT.PRODUCT_TYPE' | translate}}"
-                        formControlName='type' filter="true">
-                        <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-                        <ng-template let-el pTemplate="item">{{el.label}}</ng-template>
-                      </p-dropdown>
+                      <nb-select fullWidth placeholder="{{ 'PRODUCT.PRODUCT_TYPE' | translate}}" formControlName="type">
+                        <nb-option *ngFor="let item of productTypes" [value]="item.value">{{ item.label }}</nb-option>
+                      </nb-select>
                     </div>
                   </div>
                 </div>

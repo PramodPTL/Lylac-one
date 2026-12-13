@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { NbDialogService } from '@nebular/theme';
 import { TranslateService } from '@ngx-translate/core';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
@@ -68,20 +68,24 @@ export class GroupsListComponent implements OnInit {
                     { name: 'remove', title: '<i class="nb-trash"></i>' },
                 ],
             },
-            pager: { display: false },
+            pager: { display: false, perPage: Number.MAX_SAFE_INTEGER },
             columns: {
                 code: {
                     title: this.translate.instant('COMMON.CODE'),
                     type: 'string',
-                    editable: false,
+                    isEditable: false,
                 },
                 active: {
-                    filter: false,
+                    isFilterable: false,
                     title: this.translate.instant('COMMON.ACTIVE'),
                     type: 'custom',
                     renderComponent: ActiveButtonComponent,
+                    componentInitFunction: (instance, cell) => {
+                      instance.value = cell.getValue();
+                      instance.rowData = cell.getRow().getData();
+                    },
                     defaultValue: false,
-                    editable: true,
+                    isEditable: true,
                     editor: {
                         type: 'checkbox',
                     },

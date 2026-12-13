@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { CrudService } from '../../shared/services/crud.service';
 import { Router } from '@angular/router';
 import { StoreService } from '../../store-management/services/store.service';
@@ -104,7 +104,8 @@ export class BoxesComponent {
         description: {
           title: this.translate.instant('CONTENT.NAME'),
           type: 'string',
-          valuePrepareFunction: (cell, row) => {
+          valuePrepareFunction: (rawValue, cell) => {
+            const row = cell.getRow().getData();
             // console.log(row.descriptions)
             if (this.params.lang == '_all') {
               return row.descriptions[0].name;

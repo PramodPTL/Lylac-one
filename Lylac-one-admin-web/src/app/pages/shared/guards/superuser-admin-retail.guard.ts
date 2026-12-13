@@ -1,12 +1,12 @@
 import { Injectable } from '@angular/core';
-import { ActivatedRouteSnapshot, CanActivate, Router, RouterStateSnapshot } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
 
 import { Observable } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
 })
-export class SuperuserAdminRetailGuard implements CanActivate {
+export class SuperuserAdminRetailGuard  {
 
   constructor(
     private router: Router,

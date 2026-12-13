@@ -11,7 +11,7 @@ import { CategoryFormComponent } from './category-form/category-form.component';
 import { CategoryDetailComponent } from './category-detail/category-detail.component';
 import { QuillModule } from 'ngx-quill';
 import { NbDialogModule } from '@nebular/theme';
-import { TreeModule, TreeDraggedElement } from 'angular-tree-component';
+import { TreeModule, TreeDraggedElement } from '@ali-hm/angular-tree-component';
 
 
 @NgModule({

@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { QueryBuilderConfig } from 'angular2-query-builder';
+import { QueryBuilderConfig } from 'ngx-angular-query-builder';
 import { Router } from '@angular/router';
 import { SharedService } from '../services/shared.service';
 import { StoreService } from '../../store-management/services/store.service';

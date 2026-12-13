@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { OptionService } from '../services/option.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { TranslateService } from '@ngx-translate/core';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
 import { NbDialogService } from '@nebular/theme';
@@ -92,19 +92,20 @@ export class OptionsListComponent implements OnInit {
       },
       pager: {
         display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
-          filter: false,
+          isFilterable: false,
 
         },
         descriptions: {
           title: this.translate.instant('COMMON.NAME'),
           type: 'html',
-          editable: false,
-          filter: true,
+          isEditable: false,
+          isFilterable: true,
           valuePrepareFunction: (descriptions) => {
             // parent_id for link
             let parent_id = -1;
@@ -123,7 +124,7 @@ export class OptionsListComponent implements OnInit {
         type: {
           title: 'Type',
           type: 'string',
-          filter: false,
+          isFilterable: false,
           valuePrepareFunction: (type) => {
             return this.translate.instant('COMMON.' + type);
           },

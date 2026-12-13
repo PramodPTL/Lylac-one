@@ -1,9 +1,11 @@
 import { Component } from '@angular/core';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { CrudService } from '../../shared/services/crud.service';
 import { NbDialogService } from '@nebular/theme';
 import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
-import { Lightbox } from 'ngx-lightbox';
+import {
+  ImagePreviewDialogComponent,
+} from '../../shared/components/image-preview-dialog/image-preview-dialog.component';
 
 @Component({
   selector: 'files-content',
@@ -70,7 +72,6 @@ export class FilesComponent {
   constructor(
     private crudService: CrudService,
     private dialogService: NbDialogService,
-    private _lightbox: Lightbox,
   ) {
     this.getFiles();
   }
@@ -179,9 +180,8 @@ export class FilesComponent {
      **/
   }
   openImage(index: number): void {
-    this._lightbox.open(this._albums, index);
-  }
-  close(): void {
-    this._lightbox.close();
+    this.dialogService.open(ImagePreviewDialogComponent, {
+      context: { albums: this._albums, index },
+    });
   }
 }

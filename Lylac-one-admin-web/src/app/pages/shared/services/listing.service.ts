@@ -90,13 +90,14 @@ export class ListingService {
 
       var self = this;
 
-      if(filters.filters == null) {
+      // angular2-smart-table 3.x passes the filter list directly (ng2-smart-table used { filters: [...] }).
+      if(!Array.isArray(filters)) {
           //console.log('Everything is null');
           return null;
       }
       //console.log(JSON.stringify(filters));
 
-      filters.filters.forEach(function(filter) {
+      filters.forEach(function(filter) {
 
         if(!self.isNullOrWhiteSpace(filter.search)) {
           //console.log('---> name ' + filter.field);

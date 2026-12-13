@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { Router } from '@angular/router';
 import { StorageService } from '../../shared/services/storage.service';
 import { CustomersService } from '../services/customer.service';
@@ -98,12 +98,13 @@ export class ListComponent implements OnInit {
       },
       pager: {
         display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
-          filter: false,
+          isFilterable: false,
         },
         storeCode: {
           title: this.translate.instant('STORE.MERCHANT_STORE'),
@@ -112,7 +113,7 @@ export class ListComponent implements OnInit {
         firstName: {
           title: this.translate.instant('ORDER_FORM.FIRST_NAME'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
         },
         lastName: {
           title: this.translate.instant('ORDER_FORM.LAST_NAME'),

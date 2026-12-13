@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { TranslateService } from '@ngx-translate/core';
 import { OptionValuesService } from '../services/option-values.service';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
@@ -98,22 +98,23 @@ export class OptionsValuesListComponent implements OnInit {
       },
       pager: {
         display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
-          filter: false,
+          isFilterable: false,
         },
         code: {
           title: this.translate.instant('COMMON.CODE'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
         },
         descriptions: {
           title: this.translate.instant('COMMON.NAME'),
           type: 'html',
-          filter: true,
+          isFilterable: true,
           valuePrepareFunction: (descriptions) => {
             // parent_id for link
             let parent_id = -1;

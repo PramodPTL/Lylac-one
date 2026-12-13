@@ -5,7 +5,6 @@ import { CategoryService } from '../../categories/services/category.service';
 import { ProductService } from '../services/product.service';
 import { TranslateService } from '@ngx-translate/core';
 import { StorageService } from '../../../shared/services/storage.service';
-import { IDropdownSettings } from 'ng-multiselect-dropdown';
 import { forkJoin } from 'rxjs';
 import { Location } from '@angular/common';
 
@@ -31,6 +30,8 @@ export class ProductToCategoryComponent implements OnInit {
     filteredCategories = [];
 
     params = this.loadParams();
+    // nb-select updates the model before it emits selectedChange, so the previous selection is kept here.
+    private previousSelection: Array<any> = [];
     constructor(
         private translate: TranslateService,
         private categoryService: CategoryService,
@@ -69,6 +70,24 @@ export class ProductToCategoryComponent implements OnInit {
         el.scrollIntoView();
     }
 
+    compareById(a: any, b: any): boolean {
+        return a && b ? a.id === b.id : a === b;
+    }
+
+    // nb-select emits the whole selection; translate it into the per-item select/deselect calls
+    // that ng-multiselect-dropdown used to emit.
+    onSelectionChange(selection: Array<any>) {
+        const current = selection || [];
+        const previous = this.previousSelection;
+        this.previousSelection = [...current];
+        current
+            .filter((item) => !previous.some((prev) => prev.id === item.id))
+            .forEach((item) => this.onItemSelect(item));
+        previous
+            .filter((prev) => !current.some((item) => item.id === prev.id))
+            .forEach((item) => this.onItemDeSelect(item));
+    }
+
     private load() {
         this.loading = true;
 
@@ -84,6 +103,13 @@ export class ProductToCategoryComponent implements OnInit {
                     this.getChildren(value);
 
                 });
+                // Keep the selected categories in the option list so nb-select does not drop them from the selection.
+                this.selectedItems.forEach((selected) => {
+                    if (!this.categories.some((option) => option.id === selected.id)) {
+                        this.categories.push(selected);
+                    }
+                });
+                this.previousSelection = [...this.selectedItems];
                 this.loading = false;
         });
 

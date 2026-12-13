@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 
 import { CategoryService } from '../services/category.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { ButtonRenderComponent } from './button-render.component';
 import { NbDialogService } from '@nebular/theme';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
@@ -166,41 +166,46 @@ export class CategoriesListComponent implements OnInit {
       },
       pager: {
         display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
-          filter: false,
+          isFilterable: false,
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
         },
         store: {
           title: this.translate.instant('STORE.MERCHANT_STORE'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
         },
         name: {
           title: this.translate.instant('CATEGORY.CATEGORY_NAME'),
           type: 'string',
-          filter: true,
+          isFilterable: true,
         },
         code: {
           title: this.translate.instant('COMMON.CODE'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
         },
         parent: {
           title: this.translate.instant('CATEGORY.PARENT'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
           valuePrepareFunction: (parent: { code: any }) => {
             return parent ? parent.code : 'root';
           },
         },
         visible: {
-          filter: false,
+          isFilterable: false,
           title: this.translate.instant('COMMON.VISIBLE'),
           type: 'custom',
           renderComponent: ButtonRenderComponent,
+          componentInitFunction: (instance, cell) => {
+            instance.value = cell.getValue();
+            instance.rowData = cell.getRow().getData();
+          },
           defaultValue: false,
         },
       },

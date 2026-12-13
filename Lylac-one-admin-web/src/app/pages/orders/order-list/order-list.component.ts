@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { StorageService } from '../../shared/services/storage.service';
 import { StoreService } from '../../store-management/services/store.service';
 import { OrdersService } from '../services/orders.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { Router } from '@angular/router';
 // import { MalihuScrollbarService } from 'ngx-malihu-scrollbar';
 import { TranslateService } from '@ngx-translate/core';
@@ -69,7 +69,7 @@ export class OrderListComponent implements OnInit {
 
       this.timeoutHandler = setTimeout(() => {
         if (change.action == 'filter') {
-          change.filter.filters.map((a) => {
+          change.filter.map((a) => {
             if (a.field == 'id') {
               this.params['id'] = a.search;
             } else if (a.field == 'billingName') {
@@ -137,6 +137,7 @@ export class OrderListComponent implements OnInit {
       },
       pager: {
         display: false,
+        perPage: Number.MAX_SAFE_INTEGER,
       },
       columns: {
         id: {
@@ -149,7 +150,8 @@ export class OrderListComponent implements OnInit {
         billingName: {
           title: this.translate.instant('ORDER.CUSTOMER_NAME'),
           type: 'string',
-          valuePrepareFunction: (customer, data) => {
+          valuePrepareFunction: (customer, cell) => {
+            const data = cell.getRow().getData();
             // console.log(data);
             return data.billing.firstName + ' ' + data.billing.lastName;
           },
@@ -160,7 +162,8 @@ export class OrderListComponent implements OnInit {
         billingPhone: {
           title: this.translate.instant('ORDER.CUSTOMER_PHONE'),
           type: 'string',
-          valuePrepareFunction: (customer, data) => {
+          valuePrepareFunction: (customer, cell) => {
+            const data = cell.getRow().getData();
             // console.log(customer)
             return data.billing.phone;
           },
@@ -171,7 +174,8 @@ export class OrderListComponent implements OnInit {
         billingEmail: {
           title: this.translate.instant('ORDER.CUSTOMER_EMAIL'),
           type: 'string',
-          valuePrepareFunction: (customer, data) => {
+          valuePrepareFunction: (customer, cell) => {
+            const data = cell.getRow().getData();
             // console.log(customer)
             return data.billing.email;
           },
@@ -182,7 +186,7 @@ export class OrderListComponent implements OnInit {
         total: {
           title: this.translate.instant('ORDER.TOTAL'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
           valuePrepareFunction: (total) => {
             return total.value;
           },
@@ -190,7 +194,7 @@ export class OrderListComponent implements OnInit {
         datePurchased: {
           title: this.translate.instant('ORDER.ORDER_DATE'),
           type: 'string',
-          filter: false,
+          isFilterable: false,
           // valuePrepareFunction: (date) => {
           //   if (date) {
           //     return new DatePipe('en-GB').transform(date, 'yyyy-MM-dd');

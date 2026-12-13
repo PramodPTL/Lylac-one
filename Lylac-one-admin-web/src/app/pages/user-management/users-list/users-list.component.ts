@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { UserService } from '../../shared/services/user.service';
-import { LocalDataSource } from 'ng2-smart-table';
+import { LocalDataSource } from 'angular2-smart-table';
 import { TranslateService } from '@ngx-translate/core';
 import { NbDialogService } from '@nebular/theme';
 import { StorageService } from '../../shared/services/storage.service';
@@ -142,35 +142,39 @@ export class UsersListComponent implements OnInit {
         columnTitle: '',
         add: false,
         edit: false,
-        filter: false,
+        isFilterable: false,
         delete: false,
         position: 'right',
         sort: true,
         custom: customs,
       },
 
-      pager: { display: false },
+      pager: { display: false, perPage: Number.MAX_SAFE_INTEGER },
       columns: {
         id: {
-          filter: false,
+          isFilterable: false,
           title: this.translate.instant('COMMON.ID'),
           type: 'number',
         },
         name: {
-          filter: true,
+          isFilterable: true,
           title: this.translate.instant('COMMON.NAME'),
           type: 'string',
         },
         emailAddress: {
-          filter: true,
+          isFilterable: true,
           title: this.translate.instant('COMMON.EMAIL_ADDRESS'),
           type: 'string',
         },
         active: {
-          filter: false,
+          isFilterable: false,
           title: this.translate.instant('COMMON.STATUS'),
           type: 'custom',
           renderComponent: ButtonRenderUserComponent,
+          componentInitFunction: (instance, cell) => {
+            instance.value = cell.getValue();
+            instance.rowData = cell.getRow().getData();
+          },
           defaultValue: false,
         },
       },
