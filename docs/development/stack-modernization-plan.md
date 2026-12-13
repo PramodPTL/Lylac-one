@@ -63,7 +63,7 @@ Confirm exact patch versions at the start of each track (`npm view <pkg> version
 ## Track B: backend (`Lylac-one-api/`)
 **Size:** large (about 3 to 5 weeks, a rough estimate). **Install:** Temurin 25 (already installed), Docker Desktop (**not installed as of 2026-12-13**; B0 cannot start without it).
 
-**Git gotcha:** the root `.gitignore` ignores `*/sm-shop/**` and `*/sm-shop/src/main/resources/*`. Tracked files still show changes, but **new files under `sm-shop` are silently not committed**. After each phase, run `git status --ignored -- Lylac-one-api/sm-shop` and list new ignored files for the owner. Add them with `git add -f` only with the owner's OK.
+**Git note:** the old `.gitignore` rules `*/sm-shop/**` and `*/sm-shop/src/main/resources/*` were removed, so new files under `sm-shop` are now committed normally. Only `target/`, `database.properties` and local H2 databases and logs are ignored.
 
 | Phase | Work | Done when |
 |---|---|---|

@@ -113,6 +113,7 @@ public class MerchantStoreApi {
 		}
 
 		userFacade.authorizedGroup(authenticatedUser, Stream.of("SUPERADMIN", "ADMIN_RETAILER").collect(Collectors.toList()));
+		validateUserPermission(authenticatedUser, code);
 		return storeFacade.getFullByCode(code, language);
 	}
 
@@ -131,6 +132,7 @@ public class MerchantStoreApi {
 
 		userFacade.authorizedGroup(authenticatedUser,
 				Stream.of("SUPERADMIN", "ADMIN_RETAILER").collect(Collectors.toList()));
+		validateUserPermission(authenticatedUser, code);
 		return storeFacade.getAdminDetailsByCode(code, language);
 	}
 
@@ -148,9 +150,9 @@ public class MerchantStoreApi {
 
 		userFacade.authorizedGroup(authenticatedUser, Stream.of("SUPERADMIN", "ADMIN_RETAILER").collect(Collectors.toList()));
 
-		//ADMIN_RETAILER only see pertaining stores
-		
-		
+		// ADMIN_RETAILER only sees its own retailer's stores
+		validateUserPermission(authenticatedUser, code);
+
 		return storeFacade.getChildStores(language, code, page, count);
 	}
 
@@ -296,6 +298,10 @@ public class MerchantStoreApi {
 		return principal.getName();
 	}
 
+	/**
+	 * The caller must belong to the store (or to its parent retailer). SUPERADMIN
+	 * passes for every store; see UserFacade#authorizedStore.
+	 */
 	private void validateUserPermission(String userName, String code) {
 		// TODO reviewed Spring Security should be used
 		if (!userFacade.authorizedStore(userName, code)) {

@@ -72,7 +72,6 @@ Run commands from the indicated application directory.
 - `Lylac-one-api/sm-core/.../repositories/search/EntitySearchSpecifications.java` — store-scoped JPA specifications; use them for new store-scoped queries.
 
 ## Gotchas
-- The root `.gitignore` contains `*/sm-shop/**` and `*/sm-shop/src/main/resources/*`, so new files under `sm-shop` are silently not committed unless whitelisted. Run `git status --ignored` before committing backend work.
 - Public store API is `/api/v1/merchant/store/{code}` and `/api/v1/merchant/store/{code}/details` (renamed from upstream `/api/v1/store/{code}`).
 - Flyway currently only creates schemas; tables come from Hibernate in the `dev` profile. Real migrations are still missing.
 

@@ -1,16 +1,17 @@
 import api from '@/lib/api';
+import { cartStoreParams } from '@/modules/cart/services/cart.service';
 
 // POST /api/v1/cart/{code}/checkout (guest) or /api/v1/auth/cart/{code}/checkout (authed)
 export async function checkoutCart({ code, authed = false, payload = {} }) {
   const url = authed ? `/api/v1/auth/cart/${code}/checkout` : `/api/v1/cart/${code}/checkout`;
-  const { data } = await api.post(url, payload);
+  const { data } = await api.post(url, payload, { params: cartStoreParams() });
   return data;
 }
 
 // POST /api/v1/cart/{code}/payment/init
 export async function initPayment({ code, authed = false, payload = {} }) {
   const url = authed ? `/api/v1/auth/cart/${code}/payment/init` : `/api/v1/cart/${code}/payment/init`;
-  const { data } = await api.post(url, payload);
+  const { data } = await api.post(url, payload, { params: cartStoreParams() });
   return data;
 }
 
@@ -32,7 +33,7 @@ export async function getOrder(id) {
 // GET /api/v1/cart/{code}/shipping (or authed)
 export async function getShippingQuote({ code, authed = false, payload = {} }) {
   const url = authed ? `/api/v1/auth/cart/${code}/shipping` : `/api/v1/cart/${code}/shipping`;
-  const { data } = await api.get(url, { params: payload });
+  const { data } = await api.get(url, { params: { ...payload, ...cartStoreParams() } });
   return data;
 }
 
