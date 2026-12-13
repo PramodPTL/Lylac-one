@@ -229,7 +229,7 @@ function ToggleRow({ icon: Icon, label, sub, defaultChecked }: { icon?: React.El
 
 export function Header({ title, onBack, right }: { title: string; onBack: () => void; right?: React.ReactNode }) {
   return (
-    <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
+    <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
       <div className="container flex items-center gap-2 py-3">
         <button onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-muted"><ArrowLeft className="w-5 h-5" /></button>
         <h1 className="text-lg font-bold flex-1">{title}</h1>

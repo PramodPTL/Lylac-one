@@ -14,16 +14,16 @@ export function StoreCard({ store, onClick }) {
     >
       <div className="relative h-32 sm:h-36 overflow-hidden">
         <img src={store.image} alt={store.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+        <div className="absolute inset-0 bg-linear-to-t from-black/40 to-transparent" />
         <div className="absolute top-2 left-2 flex gap-1.5">
           {store.freeDelivery && (
-            <Badge className="bg-success text-white border-0 gap-1 shadow-sm">
+            <Badge className="bg-success text-white border-0 gap-1 shadow-xs">
               <Truck className="w-3 h-3" /> FREE
             </Badge>
           )}
-          {!store.isOpen && <Badge variant="destructive" className="shadow-sm">Closed</Badge>}
+          {!store.isOpen && <Badge variant="destructive" className="shadow-xs">Closed</Badge>}
         </div>
-        <div className="absolute bottom-2 right-2 bg-white/95 backdrop-blur px-2 py-0.5 rounded-full text-xs font-bold text-primary shadow-sm">
+        <div className="absolute bottom-2 right-2 bg-white/95 backdrop-blur-sm px-2 py-0.5 rounded-full text-xs font-bold text-primary shadow-xs">
           {store.discount}
         </div>
       </div>
@@ -112,14 +112,14 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
         <div className="relative aspect-square bg-muted overflow-hidden">
           <img src={medicine.image} alt={medicine.name} className="w-full h-full object-cover" />
           {medicine.discount > 0 && (
-            <Badge className="absolute top-2 left-2 bg-secondary text-white border-0 shadow-sm">{medicine.discount}% OFF</Badge>
+            <Badge className="absolute top-2 left-2 bg-secondary text-white border-0 shadow-xs">{medicine.discount}% OFF</Badge>
           )}
           {medicine.rx && <Badge variant="outline" className="absolute top-2 right-2 bg-white/90 text-xs">Rx</Badge>}
           {onToggleWish && (
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onToggleWish(); }}
-              className={`absolute bottom-2 right-2 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur transition ${wishlisted ? 'bg-rose-500 text-white' : 'bg-white/90 hover:bg-white text-muted-foreground hover:text-rose-500'}`}
+              className={`absolute bottom-2 right-2 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm transition ${wishlisted ? 'bg-rose-500 text-white' : 'bg-white/90 hover:bg-white text-muted-foreground hover:text-rose-500'}`}
               aria-label="Toggle wishlist"
             >
               <Heart className={`w-4 h-4 ${wishlisted ? 'fill-current' : ''}`} />
@@ -170,7 +170,7 @@ export function CategoryCard({ category, onClick }) {
 
 export function HealthConcernCard({ concern, onClick }) {
   return (
-    <motion.button whileHover={{ scale: 1.03 }} onClick={onClick} className="bg-gradient-to-br from-accent to-white border border-border rounded-2xl p-3 sm:p-4 flex flex-col items-center gap-2 min-w-[110px] hover:shadow-card transition">
+    <motion.button whileHover={{ scale: 1.03 }} onClick={onClick} className="bg-linear-to-br from-accent to-white border border-border rounded-2xl p-3 sm:p-4 flex flex-col items-center gap-2 min-w-[110px] hover:shadow-card transition">
       <div className="text-3xl">{concern.emoji}</div>
       <span className="text-xs font-semibold text-center">{concern.name}</span>
     </motion.button>
@@ -183,7 +183,7 @@ export function OfferCard({ offer }) {
       <div className="text-xs font-semibold opacity-90 uppercase tracking-wider">Limited Time</div>
       <div className="text-2xl font-extrabold mt-1">{offer.title}</div>
       <div className="text-sm opacity-90 mt-0.5">{offer.subtitle}</div>
-      <div className="mt-3 inline-flex items-center gap-1 bg-white/20 backdrop-blur px-2.5 py-1 rounded-full text-xs font-bold">
+      <div className="mt-3 inline-flex items-center gap-1 bg-white/20 backdrop-blur-sm px-2.5 py-1 rounded-full text-xs font-bold">
         <Zap className="w-3 h-3" /> CODE: {offer.code}
       </div>
     </div>

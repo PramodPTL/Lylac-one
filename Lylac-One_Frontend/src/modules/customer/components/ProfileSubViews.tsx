@@ -125,7 +125,7 @@ function EditProfileView({ onBack }) {
       <div className="container py-4 max-w-2xl">
         <div className="flex flex-col items-center py-4">
           <div className="relative">
-            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white text-3xl font-bold shadow-glow">
+            <div className="w-24 h-24 rounded-full bg-linear-to-br from-primary to-secondary flex items-center justify-center text-white text-3xl font-bold shadow-glow">
               A
             </div>
             <button className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-white shadow-lg flex items-center justify-center border border-border">
@@ -583,7 +583,7 @@ function LoyaltyView({ onBack }) {
     <div className="pb-24 md:pb-8">
       <Header title="Loyalty Points" onBack={onBack} />
       <div className="container py-4 max-w-2xl">
-        <Card className="p-6 text-center bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-glow">
+        <Card className="p-6 text-center bg-linear-to-br from-amber-400 to-orange-500 text-white shadow-glow">
           <Award className="w-12 h-12 mx-auto mb-2" />
           <div className="text-xs uppercase font-bold opacity-90">
             Lylac Gold Member
@@ -1113,7 +1113,7 @@ function AboutView({ onBack }) {
       <Header title="About Lylac One" onBack={onBack} />
       <div className="container py-4 max-w-2xl">
         <Card className="p-6 text-center">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center mb-3 shadow-glow">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-linear-to-br from-primary to-secondary flex items-center justify-center mb-3 shadow-glow">
             <Heart className="w-8 h-8 text-white" fill="white" />
           </div>
           <h1 className="text-2xl font-bold text-primary">Lylac One</h1>
