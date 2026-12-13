@@ -14,6 +14,7 @@ Plan: `docs/development/stack-modernization-plan.md` (main checkout copy). Mode:
 | B2 Boot 2.7.18 + Java 17 + Maven 3.9.16 | `94f158e` | 17.0.21 | sm-core 44 / 0 / 0 / 13. sm-shop 35 / 0 / 4 / 7 (baseline errors only). Contract snapshot `contract\b2-jdk17\` is the reference from B3a on. |
 | B3a Boot 3.5.16, jakarta, Hibernate 6.6, Spring Security 6.5, springdoc 2.8, Flyway 11 | `a5f1e12` | 17.0.21 | sm-core 43 / 0 / 0 / 12. sm-shop 34 / 0 / 4 / 6 (baseline errors only; the lower counts are two `@Ignore`d classes without test methods that JUnit 5.12 vintage no longer reports, see B3a contents). Contract: 31 of 32 identical to `b2-jdk17`. |
 | B3b Drools 7.32 → 10.2.0 (classic engine), `--add-opens` removed | `0e72900` | 17.0.21 | sm-core 43 / 0 / 0 / 12. sm-shop 34 / 0 / 4 / 6 (baseline errors only). DroolsRulesCharacterizationTest 12/12 unchanged. Contract `b3b-jdk17`: 32 of 32 identical to `b3a-jdk17`. |
+| B3c Infinispan 9.4 → 16.3.3, `files/` export/import job, Caffeine pin removed | pending | 17.0.21 (+ 25.0.4 check) | sm-core 50 / 0 / 0 / 12 (43 + 7 new CMS tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only). Same counts on JDK 25: the B3b early-signal failures are gone. Contract `b3c-jdk17`: 32 of 32 identical to `b3b-jdk17`. Round trip on a copy of the B0 backup: all entries verified by SHA-256 after a restart. |
 
 ## B1 contents
 - Q5 removed: Canada Post starter, PayPal classic `merchantsdk` (+ `PayPalExpressCheckoutPayment`, and `PayPalRestPayment`, which needs the PayPal SDK and was not registered), Braintree (+ `BraintreePayment`), MySQL connector. Module entries removed from `shopizer-core-modules.xml` and `reference/integrationmodules.json`.
@@ -59,8 +60,12 @@ Build status (JDK 17.0.21, `mvnw clean install -Dmaven.test.failure.ignore=true`
 ## B3 checkpoints (owner decision 2026-12-13)
 - **B3a:** Spring Boot 3.5.x (latest patch), javax → jakarta, Hibernate 6, Spring Security 6, springdoc; green on JDK 17.
 - **B3b:** Drools 7 → 10, and remove the Drools `--add-opens` (property `jvm.add-opens`, surefire `argLine`, spring-boot plugin `jvmArguments`, manifest `Add-Opens`).
-- **B3c:** Infinispan 16 plus the `files/` migration job, Stripe, AWS SDK v2, the GCS BOM, and the remaining JUnit 4 → Jupiter conversion.
+- ~~**B3c:** Infinispan 16 plus the `files/` migration job, Stripe, AWS SDK v2, the GCS BOM, and the remaining JUnit 4 → Jupiter conversion.~~ Split on 2026-12-13 (below).
 - Java 25 is B4.
+
+**B3c split (decided by the main session on 2026-12-13 while the owner was away; the owner can reverse it):**
+- **B3c:** Infinispan 9.4 → 16, the `files/` export/import job, and removal of the Caffeine 2.9.3 pin (Boot-managed Caffeine 3.x once Infinispan 9.4 is gone).
+- **B3d:** Stripe → current stripe-java, AWS SDK v1 → v2 (S3, SES), the GCS libraries-bom, and the remaining JUnit 4 → Jupiter conversion (drop the vintage engine).
 
 ## B3a contents (Boot 3.5.16 on JDK 17.0.21), commit `a5f1e12`
 
@@ -219,8 +224,8 @@ Build status (JDK 17.0.21, `mvnw clean install -Dmaven.test.failure.ignore=true`
 - javax.* jars left, and who brings them in:
   - ~~`javax.inject:javax.inject:1` and `javax.enterprise:cdi-api:1.0`: `kie-ci` 7.32 (guice, sisu).~~ Gone in B3b.
   - ~~`javax.xml.stream:stax-api:1.0-2`: `drools-decisiontables` 7.32.~~ Gone in B3b.
-  - `org.jboss.spec.javax.transaction:jboss-transaction-api_1.2_spec`: `infinispan-core` 9.4. B3c.
-  - `javax.annotation:javax.annotation-api:1.3.2`: `google-cloud-storage` 1.74. B3c, with the GCS BOM.
+  - ~~`org.jboss.spec.javax.transaction:jboss-transaction-api_1.2_spec`: `infinispan-core` 9.4.~~ Gone in B3c (Infinispan 16 uses `jakarta.transaction-api` 2.0.1).
+  - `javax.annotation:javax.annotation-api:1.3.2`: `google-cloud-storage` 1.74. B3d, with the GCS BOM.
   - `javax.xml.bind:jaxb-api:2.3.1` and `javax.activation:javax.activation-api:1.2.0`: added for jjwt 0.8, see Known breakages.
 
 ## B3b contents (Drools 10.2.0 on JDK 17.0.21), commit `0e72900`
@@ -283,8 +288,146 @@ Build status (JDK 17.0.21, `mvnw clean install -Dmaven.test.failure.ignore=true`
 ### dependency:tree (all modules)
 - `javax.inject`, `cdi-api` and `stax-api` are **gone**. So are kie-ci, drools-decisiontables, guice, sisu, jsoup and XStream.
 - One version each: Drools/KIE 10.2.0 (20 artifacts), MVEL 2.5.2.Final; Spring Framework 6.2.19, Boot 3.5.16, Security 6.5.11, Data 3.5.13.
-- javax.* jars left: `jboss-transaction-api_1.2_spec` (infinispan-core 9.4, B3c), `javax.annotation-api` 1.3.2 (google-cloud-storage 1.74, B3c), `jaxb-api` 2.3.1 + `javax.activation-api` 1.2.0 (jjwt 0.8, decision 4).
+- javax.* jars left: ~~`jboss-transaction-api_1.2_spec` (infinispan-core 9.4)~~ gone in B3c, `javax.annotation-api` 1.3.2 (google-cloud-storage 1.74, B3d), `jaxb-api` 2.3.1 + `javax.activation-api` 1.2.0 (jjwt 0.8, decision 4).
 - **ecj version:** drools-ecj 10.2.0 asks for ecj 3.44.0, but in sm-shop Maven picks **3.33.0** from `tomcat-embed-jasper` (provided; nearer path), and Boot packages it into `shopizer.jar`. Harmless today (Drools only loads 3 ECJ interfaces, see Tests). Not pinned, because no non-Drools change was allowed; see decision 10.
+
+## B3c contents (Infinispan 16.3.3 on JDK 17.0.21), commit pending
+
+### Versions (B3b → B3c)
+| Library | B3b | B3c |
+|---|---|---|
+| Infinispan | infinispan-core + infinispan-tree 9.4.18.Final (+ managed, unused `infinispan-cachestore-jdbc`) | infinispan-core **16.3.3** (latest on Maven Central on 2026-12-13; jakarta). infinispan-tree no longer exists. |
+| Transitive through Infinispan | infinispan-commons 9.4, jboss-marshalling-osgi 2.0.6, rxjava 2.2.4, jgroups 4.0.21, `jboss-transaction-api_1.2_spec` | infinispan-commons and infinispan-counter-api 16.3.3, protostream and protostream-types 6.0.12, rxjava3 3.1.12, jgroups 5.5.7.Final, jboss-threads 3.11.0 (+ wildfly-common, smallrye-common-*), `jakarta.transaction-api` 2.0.1 |
+| Caffeine | 2.9.3 (pinned in the root pom, B3a) | **3.2.4**, Boot-managed (pin removed) |
+| Infinispan 9.4 | application | only in the standalone `tools/files-migration` (not in the reactor) |
+
+### Poms (paths under `Lylac-one-api/`)
+- Root `pom.xml`: `infinispan.version` 16.3.3; removed `infinispan.tree.version`, the managed `infinispan-tree` and `infinispan-cachestore-jdbc` (no user), and the `caffeine.version` pin.
+- `sm-core/pom.xml`: removed `infinispan-tree`. `infinispan-core` and `caffeine` stay (versions from the root / Boot).
+- `CacheConfiguration` (B3a) is unchanged and works on Caffeine 3: it compiles, sm-core/sm-shop tests and the contract pass, and the app starts.
+
+### Ported classes and the API mapping (`sm-core/.../core/business/modules/cms/`)
+| Class | Change |
+|---|---|
+| `impl/CmsFqn` (new) | Replaces `org.infinispan.tree.Fqn`. `fromString` is copied from 9.4: a leading "/" is dropped, then `split("/")`, so inner empty elements are kept and trailing ones dropped; null, "" and "/" are the root. |
+| `impl/CmsTree` (new) | Replaces `TreeCache`/`Node` on a plain `Cache<String, byte[]>`. Same operations and results as 9.4 `NodeImpl` (read from the infinispan-tree 9.4.18 sources): `getRoot`, `getChild(Fqn)`, `addChild(Fqn)`, `getKeys`, `getChildren`, `get`, `put`, `remove(key)`. |
+| `impl/CacheManager` | `TreeCache getTreeCache()` → `CmsTree getTreeCache()`; new `getCacheName()`. |
+| `impl/CacheManagerImpl` | Single-file store → **soft-index file store** (SIFS, the Infinispan 16 default file store; `SingleFileStore` is deprecated), `segmented(false)`, `async` write-behind, no preload, not shared, as before. `invocationBatching` dropped: it only served the tree's atomic maps; node changes are now atomic through `Cache.compute`. A start failure still leaves `getTreeCache()` null, so the managers still answer with a ServiceException. |
+| `impl/VendorCacheManager` | Unchanged (`new DefaultCacheManager()`; global state off, the Infinispan 16 default). |
+| `product/infinispan/CmsImageFileManagerImpl`, `content/infinispan/CmsStaticContentFileManagerImpl` | Type swap only: `Fqn` → `CmsFqn`, `Node<String, Object>` → `CmsTree.Node`. No logic, path, key or message changed. |
+| `StoreCacheManagerImpl`, `StaticContentCacheManagerImpl`, `DownloadCacheManagerImpl`, `shopizer-core-cms.xml`, `ShopServletContextListener` | Unchanged. |
+
+Old → new API:
+| Infinispan 9.4 (infinispan-tree) | B3c |
+|---|---|
+| `Fqn.fromString(s)` | `CmsFqn.fromString(s)` (same parsing) |
+| `new TreeCacheFactory().createTreeCache(cache)` | `new CmsTree(cache)` (creates the root node, as `TreeCacheImpl` did) |
+| `treeCache.getRoot().getChild(fqn)` | `getRoot().getChild(fqn)`: more than one element → the absolute node must exist; one element → the name must be in this node's structure map |
+| `treeCache.getRoot().addChild(fqn)` | same: puts the **last element** into the structure map of the node it is called on (so a multi-element add on the root also lands in the root's map, as in 9.4), then creates the node and missing ancestors, each registered with its real parent |
+| `node.put / get / remove(key)`, `getKeys()`, `getChildren()` | same names; values are `byte[]` (the only type the managers ever stored); key and child sets are unordered, as before |
+
+### Behaviour kept on purpose (characterized on 9.4 first, then on 16)
+`CmsAssetsCharacterizationTest` (sm-core, 6 tests) was written and run **against the 9.4 code first (6/6)**, then unchanged against the port (6/6). It covers:
+- Product images: add SMALL/LARGE, overwrite, get, mime type, missing image, other sku, other store with the same code prefix.
+- The 9.4 quirks:
+  - both listings return empty (images sit two levels below the merchant node);
+  - `removeProductImage`, `removeProductImages` and `removeImages` leave the images in place (wrong node or key);
+  - a product image with a type other than PRODUCT/PRODUCTLG goes to the sku node, and the store listing then fails with a ServiceException.
+- Content files: add/addFiles, get by type, getFiles, getFileNames, removeFile, store isolation.
+  - Also quirks: `removeFiles` removes nothing; `addFolder` only creates nodes; `listFolders` returns null.
+- The ContentImagesTest flow (logo through `ContentService`) and the StaticContentTest flow (content image), with the classpath `img/icon.png` instead of their machine-specific paths. Those two classes stay `@Ignore`d and are unchanged.
+- **Wiring, a pre-existing quirk:** `defaultContentAssetsManager` and `defaultDownloadsManager` are the same singleton (`getInstance()`), and each bean definition sets its own cache manager on it. The last init wins:
+  - in the app it is `DownlaodRepository` / root `product-file` (startup log "setting rootproduct-file", and the B0 `files/` data is there);
+  - in the sm-core test context it is `FilesRepository` / root `store-merchant`.
+  - The port does not change this. The test asserts only that the root follows the cache manager. See owner decision 11.
+
+### Store layout (Infinispan 16)
+- Same configured roots: `config.cms.store.location` (`./files/store`) and `config.cms.files.location` (`./files/repos`). Note that the legacy `PropertyPlaceholderConfigurer` in `shopizer-core-config.xml` takes these from `shopizer-core.properties` before system properties and ignores command-line arguments. So in practice they are relative to the working directory (unchanged behaviour).
+- Per cache: `<location>/<cache>/data/ispn12.0` (data log) and `<location>/<cache>/index/{index.0, index-count, index.stats}`. While the app runs, or after a hard kill, there is also `<location>/<cache>/<cache>.lck`. After `taskkill /F` the app restarts cleanly, and the imported data still verifies (checked).
+- The 9.4 files `<location>/<cache>.dat` are **not touched or deleted** (different names), so they remain as the export source.
+- Inside the cache (key and value types are `String` and `byte[]`, so Infinispan's ProtoStream marshaller needs no custom schema):
+  - `N:<path>` → node record (version, data keys, structure map child name → absolute path);
+  - `V:<length of path>:<path>:<file name>` → file bytes. `<path>` is "/" + the elements joined with "/".
+- Keys are still `<root><store code>/...`, one subtree per store; nothing in the port reads across stores (cross-store assertions in both new tests).
+
+### Export/import job
+**Export** — `Lylac-one-api/tools/files-migration/` (standalone Maven project `com.lylacone.tools:files-export`, own `pom.xml` with Infinispan 9.4.18 + infinispan-tree; **not** in the parent's `<modules>`; build plugins maven-jar 3.4.2 and maven-dependency 3.8.1 only to make a runnable jar with `target/lib/`; `target/` is ignored by a local `.gitignore`).
+- `FilesExport` copies `StoreRepository.dat`, `DownlaodRepository.dat` (store location) and `FilesRepository.dat` (files location) to `<out>/.work` and opens **only the copies**, using the app's old single-file-store settings plus preload. The SHA-256 of the originals is checked before and after.
+- It lists every tree node from the cache keys (`NodeKey`), cross-checks that everything reachable from the root is listed, and writes:
+  - `files/<cache>/<path elements>/<file name>`: plain files. Names are percent-encoded where Windows would refuse them (also reserved names and trailing dots); a `~n` suffix is added on case-insensitive collisions;
+  - `manifest.json` (format `lylac-cms-export-v1`): sources with SHA-256, per-cache counts, every node with its exact structure map, and every entry with cache, path, root, merchant, file name, content type, size, SHA-256 and file;
+  - `checksums.sha256` (`sha256sum -c` format).
+- Exit code 0 when OK, 2 on unexpected data (a non-`byte[]` value or a non-String key), 1 on usage or I/O errors. `<out>` must be empty and outside the source locations.
+
+**Import** — `sm-core/.../modules/cms/migration/CmsFilesImport` + `CmsFilesImportRunner` (an `ApplicationRunner`, created only when `lylac.cms.import.dir` is set; never on by default; the settings are read from the Spring `Environment`).
+- It restores every node with its structure map first, then each entry to the **same cache and path**:
+  - product images (`product-merchant<store>/<sku>/SMALL|LARGE`) through `CmsImageFileManagerImpl.addProductImage`;
+  - content files (`<content root><store>/<FileContentType>`) in the cache the content manager is wired to, through `CmsStaticContentFileManagerImpl.addFile`;
+  - anything else at its path through `CmsTree`, the storage layer of both managers. That covers the unwired content cache, sku-node entries and folder nodes.
+  - Before routing an entry to a manager, the importer checks that the manager's own path for the derived store/sku/type is exactly the exported path.
+- It refuses a non-empty target (unless `lylac.cms.import.allow-non-empty=true`) and refuses `config.cms.method` other than `default`. Each export file is checked against the manifest's size and SHA-256 before it is imported.
+- **Verify** (always after an import, or alone with `lylac.cms.import.mode=verify`):
+  - every node exists, and its structure map contains the exported one (the count of exactly equal maps is reported);
+  - every entry is read at its path, and through the manager where the manager can address it, and compared by size and SHA-256.
+- It writes `import-report-<mode>-<time>.txt` next to the manifest. By default it then stops the CMS caches (flushing the write-behind store) and exits: 0 OK, 3 verification failed, 1 error.
+- `CmsFilesImportTest` (sm-core) covers every route, the non-empty guard, store isolation (same-prefix store sees nothing), the 9.4 root-structure quirk, a folder node, and a tampered export file.
+
+### Round trip on a copy of the B0 backup
+- `files-backup-2026-12-13` was copied to a scratch folder and checked with SHA-256 (6/6 OK); the backup and the repo's `files/` folders were never written.
+- Results on the packaged `shopizer.jar`, JDK 17, PG 5433. The target folder held a copy of the old `.dat` files, as on a real server:
+
+| Source | Export (9.4) | Import | Verify after a restart |
+|---|---|---|---|
+| `sm-shop-files` (the app's data) | 6 nodes, **1 entry** (`DownlaodRepository` `product-fileDEFAULT/LOGO/image.jpg`, 29968 bytes, SHA-256 `64473d10…f36a`), 0 errors | 1 via the content manager; 6/6 structure maps exactly equal; 1/1 at path, 1/1 through the manager; OK | OK (same counts) |
+| `root-files` (repo root `files/`) | 3 nodes (empty roots), 0 entries, 0 errors | 3/3 nodes; OK | OK |
+| sm-core test store written by the 9.4 code (extra fixture with product images, content files, quirk and folder nodes; copied from the ignored `sm-core/files`) | 65 nodes, 12 entries, 19816 bytes, 0 errors | 6 via the product manager, 6 via the tree; 65/65 maps exactly equal; 12/12 at path, 6/6 through the managers; OK | OK |
+
+- `sha256sum -c checksums.sha256` passes on the exports.
+- The old `.dat` files in the targets are byte-identical after import and verify (3/3 each).
+- Over HTTP, against the migrated `sm-shop-files` store, `GET /static/files/DEFAULT/LOGO/image.jpg` returns 200 `image/jpeg`, 29968 bytes, with the same SHA-256 as the 9.4 export.
+- After a forced kill of the app, a restart in verify mode passes.
+
+### Owner how-to (run on the real data in B6)
+From `Lylac-one-api`, with JDK 17+ and PostgreSQL running. `<app dir>` is the working directory the backend runs in, whose `files/store` and `files/repos` hold the 9.4 `.dat` files. Use folders outside the repo for everything else.
+1. Stop the backend. Copy the whole `<app dir>\files` folder to a safe place, for example `D:\lylac-files-backup-<date>`, and keep it.
+2. Build the export tool: `.\mvnw.cmd -f tools\files-migration\pom.xml clean package`.
+3. Export from the copy: `java -jar tools\files-migration\target\files-export.jar --source D:\lylac-files-backup-<date> --out D:\lylac-files-export`. Check that the last line says `0 errors`. If `sha256sum` is available, run `sha256sum -c checksums.sha256` in the export folder.
+4. Start the new backend once, **from `<app dir>`**, with the import switched on. It imports, verifies and exits:
+   `java -jar <path to the new shopizer.jar> --spring.profiles.active=postgres,dev --lylac.cms.import.dir=D:\lylac-files-export` (with the usual `DB_URL`, `DB_USER`, `DB_PASSWORD` environment)
+   The exit code must be 0. Read `D:\lylac-files-export\import-report-import-*.txt`: it must say `problems: 0` and `result: OK`.
+5. Start it again with `--lylac.cms.import.dir=D:\lylac-files-export --lylac.cms.import.mode=verify`. This reads the data back after a restart; again exit code 0 and `result: OK`.
+6. Start the backend normally (no `lylac.cms.import.*`). Open a store logo or product image URL and check that it loads.
+7. Keep the old `files/store/*.dat` and `files/repos/*.dat` until you sign off B6; then they can be deleted (the new store lives in `files/store/<cache>/` and `files/repos/FilesRepository/`).
+- If the import refuses a non-empty target, the new store already has data (for example from an earlier start). Move the `files/store/<cache>/` and `files/repos/FilesRepository/` folders away (not the `.dat` files) and run step 4 again.
+
+### Tests
+- JDK 17.0.21 (`mvnw clean install -Dmaven.test.failure.ignore=true`): sm-core **50 / 0 F / 0 E / 12 skipped**, sm-shop **34 / 0 F / 4 E / 6 skipped**.
+  - The 4 errors are the baseline ones.
+  - sm-core +7 = `CmsAssetsCharacterizationTest` (6) + `CmsFilesImportTest` (1).
+- Targeted:
+  - `ProductTest` 1/1 (product image insert/view through Infinispan 16);
+  - `MerchantStoreApiIntegrationTest.testAddAndDeleteStoreLogo` passes;
+  - `ContentImagesTest` and `StaticContentTest`: still `@Ignore`d (1 skipped each, unchanged; their flows are covered by the characterization test);
+  - TenantScopedSearchQueryTest 3, ProductSearchCrossStoreTest 1, DroolsRulesCharacterizationTest 12.
+- No "Cannot start manager" or Infinispan error in any report.
+- **Temurin 25.0.4** (same command, `maven.compiler.release` still 17): sm-core **50 / 0 / 0 / 12**, sm-shop **34 / 0 / 4 / 6**, the same as JDK 17.
+  - The B3b early-signal failures (`ProductTest.testCreateProduct`, `testAddAndDeleteStoreLogo`, both from Infinispan 9.4 not starting) are **gone**.
+  - The Caffeine 2.9.3 `sun.misc.Unsafe` warnings are gone. Infinispan's own `protostream` 6.0.12 (`StringUtil`, `Unsafe::staticFieldOffset`) logs the JDK 25 "terminally deprecated" warning (warning only).
+- Tracked `sm-shop/files/*.dat` were not modified by the tests this time (they no longer open the 9.4 store).
+
+### Contract replay (`contract\b3c-jdk17\` vs `contract\b3b-jdk17\`)
+- **32 of 32 files byte-identical.**
+- The app (JDK 17, `postgres,dev`) starts against PG 5433; `/actuator/health` UP.
+- The ERROR lines in the run log are the same set as in B3b:
+  - "Can't load temporary default image" (**unchanged**: it is `ResourceUtils.getFile` on a classpath resource inside the jar in `ImagesController`, not Infinispan);
+  - the known 500/503 responses (StoreThemeConfig `merchantId`, shipping quote, checkout).
+
+### dependency:tree (all modules)
+- **No Infinispan 9.x**: `infinispan-core`, `infinispan-commons` and `infinispan-counter-api` 16.3.3; `protostream` and `protostream-types` 6.0.12.
+- **No `jboss-transaction-api` / javax.transaction**; `jakarta.transaction-api` 2.0.1.
+- **One Caffeine version: 3.2.4** (sm-core and sm-shop).
+- javax.* jars left: `javax.annotation-api` 1.3.2 (google-cloud-storage 1.74, B3d) and `jaxb-api` 2.3.1 + `javax.activation-api` 1.2.0 (jjwt 0.8, decision 4).
+- No new direct dependency. The new transitive jars come from infinispan-core 16 (jgroups 5.5.7, rxjava3, jboss-threads/wildfly-common/smallrye-common).
 
 ## Tests failing on the old code (reference, not regressions)
 1. `CategoryManagementAPIIntegrationTest.getCategory`: 400.
@@ -300,7 +443,11 @@ Build status (JDK 17.0.21, `mvnw clean install -Dmaven.test.failure.ignore=true`
 
 ## Known breakages
 - Java 17 temporary workarounds (B2): ~~`--add-opens` for Drools 7~~ (removed in B3b, none kept) and allow-circular-references (B5). ~~springfox BeanPostProcessor~~: removed in B3a (springdoc).
-- B3a: **Caffeine pinned to 2.9.3** (`caffeine.version` in the root pom). Infinispan 9.4 needs the Caffeine 2 API (`CacheWriter`), and Boot 3.5 manages Caffeine 3, which fails with `NoClassDefFoundError`. Remove the pin with Infinispan 16 (B3c).
+- ~~B3a: **Caffeine pinned to 2.9.3**~~ Resolved in B3c: the pin is removed and Caffeine is the Boot-managed 3.2.4 (Infinispan 9.4, which needed the Caffeine 2 `CacheWriter` API, is gone).
+- B3c: **old 9.4 store files stay in `files/`** (`files/store/*.dat`, `files/repos/*.dat`). Infinispan 16 cannot read them; the application ignores them. They are the export source for the B6 migration and can be deleted after the owner signs off B6.
+- B3c: **CMS data written before the B6 migration is not visible.** Until the owner runs the export/import on the real data, a backend on B3c starts with an empty Infinispan 16 store (logos and product images uploaded under 9.4 return "not found"). Only the B0 backup data exists today (1 store logo).
+- B3c: **write-behind kept.** The CMS store is still `async` (write-behind) as in 9.4, so files written in the last moments before a hard kill can be lost, as before. A clean stop (or the import runner's exit) flushes it.
+- B3c: on JDK 25, **protostream 6.0.12** (Infinispan 16.3.3) logs the "terminally deprecated `sun.misc.Unsafe::staticFieldOffset`" warning. Warning only; follow Infinispan releases in B4.
 - B3a: **`javax.xml.bind:jaxb-api` 2.3.1** (sm-shop) keeps jjwt 0.8 working. Until B2 it came in through Hibernate 5. Remove it when jjwt is upgraded. jjwt 0.10+ rejects HS512 keys under 512 bits, and the current `jwt.secret` is the 7-character upstream default (about 40 bits after base64 decoding), so that upgrade needs a new secret (owner decision 4).
 - B3a: **no Bean Validation provider, on purpose** (springdoc's `spring-boot-starter-validation` is excluded; `WebConfig.getValidator()` is a no-op), same as B2. `@Valid` and the entity constraints (`@NotEmpty` and so on) are not enforced (owner decision 5).
 - B3a: **Hibernate 6.6 rejects `merge()` of an entity whose id has no row.** Fixed for tax class and tax rate. About 24 other services/populators share the "`id > 0` → update, else create" pattern (CategoryServiceImpl, ContentServiceImpl, CustomerOption*, Manufacturer, MerchantConfiguration, Order, ProductOption*, ProductRelationship, ProductType, ProductVariation, ShoppingCart and others). Their create paths covered by tests and the contract (category, product, customer, cart, order list) work. An uncovered create path that receives id 0 from a DTO would now return a 500 instead of inserting. A generic fix (clearing id 0 before save) was not made, because it would switch merge to persist and change cascade behaviour.
@@ -323,16 +470,20 @@ Build status (JDK 17.0.21, `mvnw clean install -Dmaven.test.failure.ignore=true`
 8. **springdoc host (B3a):** the springfox Docket pinned `host localhost:8080`; springdoc uses the request's server URL. Docs only.
 9. **jsoup `Validate` replacement (B3b):** 33 classes used `org.jsoup.helper.Validate` from an undeclared jsoup 1.7.2 that only came through kie-ci. B3b replaced it with an in-house `core.business.utils.Validate` with identical behaviour (import-only change). Alternatives: declare a current jsoup (a new direct dependency only for argument checks), or move to Spring `Assert` later (same exception type, but touches about 190 call sites).
 10. **ecj 3.33.0 vs 3.44.0 (B3b):** pinning `org.eclipse.jdt:ecj` to the Drools version would also change tomcat-embed-jasper's ecj. Not needed while the rules use only the mvel dialect.
+11. **Content/downloads singleton wiring (seen in B3c, pre-existing, unchanged):** `defaultContentAssetsManager` and `defaultDownloadsManager` are one `CmsStaticContentFileManagerImpl` instance (`factory-method="getInstance"`). Each bean sets its own cache manager, and the last init wins. In the app, content files (logos, content images, static files) and product downloads all go to `DownlaodRepository` / root `product-file`. In the sm-core tests they go to `FilesRepository` / root `store-merchant`, so `FilesRepository` is dead data in the app. Fixing it (separate instances) changes where files are stored and would need a data move. The B3c import keeps every entry at its exported cache and path, so it works with either wiring.
+12. **CMS remove methods that do not remove (pre-existing, kept in B3c):** `removeProductImage`, `removeProductImages`, `removeImages` (product) and `removeFiles` (content) address the wrong node or key and leave the files in place. Also, `getImages(product)` and `getImages(store, type)` always return empty lists, and `listFolders`/`removeFolder` are not implemented. `CmsAssetsCharacterizationTest` records this as current behaviour; fixing it is a behaviour change.
+13. **ContentImagesTest / StaticContentTest (B3c):** both are class-level `@Ignore` and read machine-specific paths (`C:/doc/Hadoop.jpg`, `/Users/carlsamson/...`), so they cannot run anywhere. Their flows now run in `CmsAssetsCharacterizationTest` with a classpath image. Options: keep them as they are, rewrite them on the classpath image and un-ignore them (in B3d with the Jupiter conversion), or delete them (needs your OK).
+14. **CMS locations cannot be overridden at start-up (pre-existing):** the legacy `PropertyPlaceholderConfigurer` (`shopizer-core-config.xml`) prefers `shopizer-core.properties` over system properties and ignores command-line arguments, so `config.cms.*.location` (and every other `shopizer-core.properties` value) only changes by editing the file or the working directory. Moving to Spring's `Environment` (`PropertySourcesPlaceholderConfigurer`) would fix it but changes property precedence for the whole core config.
 
 ## Next step
-B3c: Infinispan 16 plus the `files/` migration job, Stripe, AWS SDK v2, the GCS BOM, and the remaining JUnit 4 → Jupiter conversion. Waiting for the owner's review of B3b and the go-ahead.
+B3d: Stripe → current stripe-java, AWS SDK v1 → v2 (S3, SES), the GCS libraries-bom, and the remaining JUnit 4 → Jupiter conversion (drop the vintage engine). Waiting for the owner's review of B3c (commit pending) and the go-ahead.
 
 ## Local environment (not in git)
 - PostgreSQL 16.16 (EDB binaries, SHA-256 verified) in `C:\Users\itspr\tools\pgsql16`, data in `C:\Users\itspr\tools\pgdata16`, running on port **5433**. The existing Windows postgres service on 5432 is not touched. Database `shopizer`, schemas `salesmanager` and `lylac_storefront`.
 - Snapshot scripts are in `C:\Users\itspr\lylac-baseline\backend\scripts\`. Use `snapshot-run.sh <JAVA_HOME> <label>`: it resets the DB, starts the app on 8090, takes the snapshot and stops the app.
 - `Lylac-one-api/sm-shop/src/main/resources/database.properties` is local-only and gitignored. Its template is `database.properties.example`.
-- Tests rewrite the tracked `sm-shop/files/store/*.dat` files. Restore them with `git checkout -- Lylac-one-api/sm-shop/files` before staging.
+- Up to B3b, tests rewrote the tracked `sm-shop/files/store/*.dat` files; from B3c they write the ignored Infinispan 16 folders `sm-shop/files/store/<cache>/` and `sm-shop/files/repos/FilesRepository/` instead. Still run `git checkout -- Lylac-one-api/sm-shop/files` before staging.
 
 ## Owner actions still open (whole track)
-- Run the `files/` Infinispan migration on real data (B3c job, B6).
+- Run the `files/` Infinispan migration on real data in B6: see "Owner how-to" in B3c contents (export tool `tools/files-migration`, import with `--lylac.cms.import.dir`).
 - Edit `AGENTS.md` and `docs/architecture/system-overview.md` at the end of the track. The search response change must also go into `docs/architecture/api-conventions.md` (Track B docs list).
