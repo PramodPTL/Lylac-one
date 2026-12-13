@@ -1,11 +1,11 @@
 package com.salesmanager.test.content;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -18,7 +18,7 @@ import java.util.UUID;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -156,7 +156,7 @@ public class CmsFilesImportTest extends AbstractSalesManagerCoreTestCase {
 		}
 
 		CmsFilesImport.Result imported = importer().run(dir, true, true);
-		assertTrue(imported.toString(), imported.ok());
+		assertTrue(imported.ok(), imported.toString());
 		assertEquals(6, imported.entries);
 		assertEquals(2, imported.viaProductManager);
 		assertEquals(2, imported.viaContentManager);
@@ -166,7 +166,7 @@ public class CmsFilesImportTest extends AbstractSalesManagerCoreTestCase {
 		assertEquals(9, imported.nodesOk);
 
 		CmsFilesImport.Result verified = importer().run(dir, false, false);
-		assertTrue(verified.toString(), verified.ok());
+		assertTrue(verified.ok(), verified.toString());
 
 		// public manager reads
 		assertArrayEquals(bytes("small"), productAssets.getProductImage(s, "SKU-A", "a.png").getFile().toByteArray());
@@ -187,6 +187,6 @@ public class CmsFilesImportTest extends AbstractSalesManagerCoreTestCase {
 		Files.write(dir.resolve("files/6/y.jpg"), bytes("tampered"));
 		CmsFilesImport.Result tampered = importer().run(dir, true, true);
 		assertFalse(tampered.ok());
-		assertTrue(tampered.toString(), tampered.problems.stream().anyMatch(p -> p.contains("does not match the manifest")));
+		assertTrue(tampered.problems.stream().anyMatch(p -> p.contains("does not match the manifest")), tampered.toString());
 	}
 }

@@ -39,7 +39,14 @@
 
 		<maven.compiler.release>${java.version}</maven.compiler.release>
 
-		<guava.version>27.1-jre</guava.version>
+		<!-- B3d: replacements of the Stripe 19.5.0, AWS SDK v1 1.11.640 and google-cloud-storage 1.74.0 dependencies -->
+		<stripe-java.version>34.2.0</stripe-java.version>
+		<aws-sdk-v2.version>2.60.4</aws-sdk-v2.version>
+		<google-cloud-libraries-bom.version>26.96.0</google-cloud-libraries-bom.version>
+		<!-- Spring Boot 3.5 manages OpenTelemetry 1.49.0, which would win over the libraries BOM. google-cloud-storage
+		     2.81 is built against 1.68.0 (and brings opentelemetry-common 1.68.0), so Boot's property is aligned to it.
+		     Nothing else in the application uses OpenTelemetry. -->
+		<opentelemetry.version>1.68.0</opentelemetry.version>
 		<commons-lang.version>3.5</commons-lang.version>
 		<commons-io.version>2.7</commons-io.version>
 		<commons-collections4.version>4.1</commons-collections4.version>
@@ -196,33 +203,24 @@
 				</exclusions>
 			</dependency>
 
-			<!-- https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-s3 -->
+			<!-- AWS SDK for Java v2, S3 and SES only (replaces aws-java-sdk-s3 / aws-java-sdk-ses 1.11.640) -->
 			<dependency>
-				<groupId>com.amazonaws</groupId>
-				<artifactId>aws-java-sdk-s3</artifactId>
-				<version>1.11.640</version>
+				<groupId>software.amazon.awssdk</groupId>
+				<artifactId>bom</artifactId>
+				<version>${aws-sdk-v2.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
 			</dependency>
 
-			<!-- https://mvnrepository.com/artifact/com.amazonaws/aws-java-sdk-ses -->
-			<dependency>
-				<groupId>com.amazonaws</groupId>
-				<artifactId>aws-java-sdk-ses</artifactId>
-				<version>1.11.640</version>
-			</dependency>
-
-			<!-- google cloud storage -->
+			<!-- Google Cloud libraries BOM: google-cloud-storage and the Google libraries it needs
+			     (guava, protobuf, grpc, auth). Versions managed by the Spring Boot parent still win. -->
 			<dependency>
 				<groupId>com.google.cloud</groupId>
-				<artifactId>google-cloud-storage</artifactId>
-				<version>1.74.0</version>
-				<exclusions>
-					<exclusion>
-						<groupId>com.google.guava</groupId>
-						<artifactId>guava</artifactId>
-					</exclusion>
-				</exclusions>
+				<artifactId>libraries-bom</artifactId>
+				<version>${google-cloud-libraries-bom.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
 			</dependency>
-
 
 			<!-- Payment dependencies -->
 
@@ -230,7 +228,7 @@
 			<dependency>
 				<groupId>com.stripe</groupId>
 				<artifactId>stripe-java</artifactId>
-				<version>19.5.0</version>
+				<version>${stripe-java.version}</version>
 			</dependency>
 
 			<!-- https://mvnrepository.com/artifact/com.maxmind.geoip2/geoip2 -->
@@ -240,14 +238,7 @@
 				<version>${geoip2.version}</version>
 			</dependency>
 
-			<!-- google cloud storage -->
-			<!-- https://mvnrepository.com/artifact/com.google.guava/guava -->
-			<!-- Up to date for GCP storage issue -->
-			<dependency>
-				<groupId>com.google.guava</groupId>
-				<artifactId>guava</artifactId>
-				<version>${guava.version}</version>
-			</dependency>
+			<!-- guava: version from the Google Cloud libraries BOM (google-cloud-storage needs guava 33) -->
 
 			<dependency>
 				<groupId>commons-io</groupId>
@@ -343,12 +334,6 @@
 
 		<!-- postgres <dependency> <groupId>org.postgresql</groupId> <artifactId>postgresql</artifactId> 
 			</dependency> -->
-
-		<dependency>
-			<groupId>org.junit.vintage</groupId>
-			<artifactId>junit-vintage-engine</artifactId>
-			<scope>test</scope>
-		</dependency>
 
 
 	</dependencies>

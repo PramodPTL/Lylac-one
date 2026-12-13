@@ -15,6 +15,7 @@ Plan: `docs/development/stack-modernization-plan.md` (main checkout copy). Mode:
 | B3a Boot 3.5.16, jakarta, Hibernate 6.6, Spring Security 6.5, springdoc 2.8, Flyway 11 | `a5f1e12` | 17.0.21 | sm-core 43 / 0 / 0 / 12. sm-shop 34 / 0 / 4 / 6 (baseline errors only; the lower counts are two `@Ignore`d classes without test methods that JUnit 5.12 vintage no longer reports, see B3a contents). Contract: 31 of 32 identical to `b2-jdk17`. |
 | B3b Drools 7.32 → 10.2.0 (classic engine), `--add-opens` removed | `0e72900` | 17.0.21 | sm-core 43 / 0 / 0 / 12. sm-shop 34 / 0 / 4 / 6 (baseline errors only). DroolsRulesCharacterizationTest 12/12 unchanged. Contract `b3b-jdk17`: 32 of 32 identical to `b3a-jdk17`. |
 | B3c Infinispan 9.4 → 16.3.3, `files/` export/import job, Caffeine pin removed | 6e8fd3f | 17.0.21 (+ 25.0.4 check) | sm-core 50 / 0 / 0 / 12 (43 + 7 new CMS tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only). Same counts on JDK 25: the B3b early-signal failures are gone. Contract `b3c-jdk17`: 32 of 32 identical to `b3b-jdk17`. Round trip on a copy of the B0 backup: all entries verified by SHA-256 after a restart. |
+| B3d stripe-java 34.2.0, AWS SDK v2 (S3, SES), Google Cloud libraries BOM, JUnit 4 → Jupiter (vintage removed) | pending | 17.0.21 (+ 25.0.4 check) | sm-core 82 / 0 / 0 / 6 (50 − 6 skip-only classes Jupiter does not report + 38 new tests). sm-shop 34 / 0 / 4 / 6 (baseline errors only, same classes as B3c). Same per-class results on JDK 25. Contract `b3d-jdk17`: 32 of 32 identical to `b3c-jdk17`. |
 
 ## B1 contents
 - Q5 removed: Canada Post starter, PayPal classic `merchantsdk` (+ `PayPalExpressCheckoutPayment`, and `PayPalRestPayment`, which needs the PayPal SDK and was not registered), Braintree (+ `BraintreePayment`), MySQL connector. Module entries removed from `shopizer-core-modules.xml` and `reference/integrationmodules.json`.
@@ -225,7 +226,7 @@ Build status (JDK 17.0.21, `mvnw clean install -Dmaven.test.failure.ignore=true`
   - ~~`javax.inject:javax.inject:1` and `javax.enterprise:cdi-api:1.0`: `kie-ci` 7.32 (guice, sisu).~~ Gone in B3b.
   - ~~`javax.xml.stream:stax-api:1.0-2`: `drools-decisiontables` 7.32.~~ Gone in B3b.
   - ~~`org.jboss.spec.javax.transaction:jboss-transaction-api_1.2_spec`: `infinispan-core` 9.4.~~ Gone in B3c (Infinispan 16 uses `jakarta.transaction-api` 2.0.1).
-  - `javax.annotation:javax.annotation-api:1.3.2`: `google-cloud-storage` 1.74. B3d, with the GCS BOM.
+  - ~~`javax.annotation:javax.annotation-api:1.3.2`: `google-cloud-storage` 1.74.~~ Gone in B3d (google-cloud-storage 2.81 from the libraries BOM).
   - `javax.xml.bind:jaxb-api:2.3.1` and `javax.activation:javax.activation-api:1.2.0`: added for jjwt 0.8, see Known breakages.
 
 ## B3b contents (Drools 10.2.0 on JDK 17.0.21), commit `0e72900`
@@ -288,7 +289,7 @@ Build status (JDK 17.0.21, `mvnw clean install -Dmaven.test.failure.ignore=true`
 ### dependency:tree (all modules)
 - `javax.inject`, `cdi-api` and `stax-api` are **gone**. So are kie-ci, drools-decisiontables, guice, sisu, jsoup and XStream.
 - One version each: Drools/KIE 10.2.0 (20 artifacts), MVEL 2.5.2.Final; Spring Framework 6.2.19, Boot 3.5.16, Security 6.5.11, Data 3.5.13.
-- javax.* jars left: ~~`jboss-transaction-api_1.2_spec` (infinispan-core 9.4)~~ gone in B3c, `javax.annotation-api` 1.3.2 (google-cloud-storage 1.74, B3d), `jaxb-api` 2.3.1 + `javax.activation-api` 1.2.0 (jjwt 0.8, decision 4).
+- javax.* jars left: ~~`jboss-transaction-api_1.2_spec` (infinispan-core 9.4)~~ gone in B3c, ~~`javax.annotation-api` 1.3.2 (google-cloud-storage 1.74)~~ gone in B3d, `jaxb-api` 2.3.1 + `javax.activation-api` 1.2.0 (jjwt 0.8, decision 4).
 - **ecj version:** drools-ecj 10.2.0 asks for ecj 3.44.0, but in sm-shop Maven picks **3.33.0** from `tomcat-embed-jasper` (provided; nearer path), and Boot packages it into `shopizer.jar`. Harmless today (Drools only loads 3 ECJ interfaces, see Tests). Not pinned, because no non-Drools change was allowed; see decision 10.
 
 ## B3c contents (Infinispan 16.3.3 on JDK 17.0.21), commit 6e8fd3f
@@ -426,8 +427,98 @@ From `Lylac-one-api`, with JDK 17+ and PostgreSQL running. `<app dir>` is the wo
 - **No Infinispan 9.x**: `infinispan-core`, `infinispan-commons` and `infinispan-counter-api` 16.3.3; `protostream` and `protostream-types` 6.0.12.
 - **No `jboss-transaction-api` / javax.transaction**; `jakarta.transaction-api` 2.0.1.
 - **One Caffeine version: 3.2.4** (sm-core and sm-shop).
-- javax.* jars left: `javax.annotation-api` 1.3.2 (google-cloud-storage 1.74, B3d) and `jaxb-api` 2.3.1 + `javax.activation-api` 1.2.0 (jjwt 0.8, decision 4).
+- javax.* jars left: ~~`javax.annotation-api` 1.3.2 (google-cloud-storage 1.74)~~ gone in B3d; `jaxb-api` 2.3.1 + `javax.activation-api` 1.2.0 (jjwt 0.8, decision 4).
 - No new direct dependency. The new transitive jars come from infinispan-core 16 (jgroups 5.5.7, rxjava3, jboss-threads/wildfly-common/smallrye-common).
+
+## B3d contents (Stripe, AWS SDK v2, Google Cloud BOM, Jupiter on JDK 17.0.21), commit pending
+
+### Versions (B3c → B3d)
+| Library | B3c | B3d |
+|---|---|---|
+| stripe-java | 19.5.0 (Stripe API version `2020-03-02`) | **34.2.0** (latest stable on Maven Central on 2026-12-13; API version `2026-11-18.endive`, see decision 15) |
+| AWS SDK | v1 `aws-java-sdk-s3` / `aws-java-sdk-ses` 1.11.640 (+ aws-java-sdk-core, kms, jmespath) | v2 **2.60.4** through the `software.amazon.awssdk:bom`; only `s3` and `ses` are declared. The Netty async client (`netty-nio-client`) is excluded; the sync clients use the SDK's default `apache5-client` (new transitive: httpclient5 5.5.2, httpcore5 5.3.6) |
+| google-cloud-storage | 1.74.0 (guava excluded) | **2.81.0** from `com.google.cloud:libraries-bom` **26.96.0** (no exclusion) |
+| guava | 27.1-jre (pinned in the root pom) | **33.8.0-jre**, from the libraries BOM (pin and `guava.version` removed; google-cloud-storage 2.x needs guava 33) |
+| protobuf-java | 3.7.1 (google-cloud-core 1.74) | 4.33.6 (libraries BOM) |
+| OpenTelemetry | none | 1.68.0: Boot's `opentelemetry.version` property set to the version google-cloud-storage 2.81 is built with (Boot 3.5 would otherwise force 1.49.0 next to `opentelemetry-common` 1.68.0). Nothing else in the app uses OpenTelemetry |
+| New transitive through google-cloud-storage 2.x | | grpc 1.85.1 (incl. `grpc-netty-shaded`, `grpc-xds`, `grpc-alts`), gax 2.93, google-auth 1.60, google-http-client 2.2.1, OpenTelemetry SDK, `google-cloud-monitoring` 3.106 and the Google OpenTelemetry exporter. About 32 MB of jars in `shopizer.jar` (decision 16) |
+| JUnit | Jupiter 5.12.2 + `junit-vintage-engine` (JUnit 4.13.2) | Jupiter 5.12.2 only; `junit-vintage-engine` removed from the root pom; the junit 4 that `json-simple` 1.1.1 drags in is now also excluded in `sm-core-model` (it already was in the root pom) |
+| `javax.annotation-api` 1.3.2 | google-cloud-storage 1.74 | **gone** |
+
+### Poms (paths under `Lylac-one-api/`)
+- Root `pom.xml`: properties `stripe-java.version`, `aws-sdk-v2.version`, `google-cloud-libraries-bom.version`, `opentelemetry.version`; removed `guava.version`. In `dependencyManagement`: AWS v1 entries and the GCS/guava entries replaced by the two BOM imports; stripe-java uses the property. `junit-vintage-engine` dependency removed.
+- `sm-core/pom.xml`: `software.amazon.awssdk:s3` and `:ses` (both excluding `netty-nio-client`) replace the v1 artifacts; google-cloud-storage without the guava exclusion; guava without a version.
+- `sm-core-model/pom.xml`: junit exclusion on `json-simple`.
+- No other new library. Mockito, spring-test and hamcrest used by the new tests come with the existing `spring-boot-starter-test`; the stubs use the JDK's `com.sun.net.httpserver`.
+
+### Stripe (`sm-core/.../modules/integration/payment/impl/`)
+| Class | Change |
+|---|---|
+| `StripePayment` (module `stripe`, Charges API) | Same calls: `Charge.create(map)` with `amount`, `capture`, `currency`, `source`, `description`; `Charge.retrieve` + `capture`; `Charge.retrieve` + `Refund.create(charge, amount)`. Same transaction details, types, messages and error mapping. |
+| `Stripe3Payment` (module `stripe3`, PaymentIntents) | Same calls: `PaymentIntent.create` (manual capture), `retrieve`, `capture(amount_to_capture, statement_descriptor ≤ 22 chars)`, `Refund.create(payment_intent, amount)`. Same details (incl. `INTENTSECRET`), types, messages and error mapping. |
+
+- The only code change: each Stripe call now gets `RequestOptions` with the store's secret key, instead of writing the key into the global static `Stripe.apiKey` before the call. With the global, two stores paying at the same time could send a request with the other store's key (another pharmacy's Stripe account). `Stripe.apiKey` now stays unset (asserted in the tests).
+- Everything else compiled unchanged against 34.2.0 (the static resource methods and the exception classes still exist).
+- Characterized pre-existing behaviour (unchanged, see decision 17): admin-formatted amounts of 1000 or more keep the grouping separator (`1234.56` is sent as `amount=1,23456`); `IntegrationException(String)` stores its text as the message code, which `setMessageCode` then replaces, so `getMessage()` is null; a refund is recorded with type `CAPTURE`, the refund reason as `TRNAPPROVED` and a null `TRANSACTIONID`; `Stripe3Payment.initTransaction` builds the amount from the raw `BigDecimal` (`12.50` → `1250`, but `12.5` → `125`).
+
+### AWS SDK v1 → v2 (`sm-core/.../modules/`)
+| Class | v1 | v2 (same behaviour) |
+|---|---|---|
+| `cms/content/aws/S3StaticContentAssetsManagerImpl` | `AmazonS3ClientBuilder.standard().withRegion(r)`; `getObject`, `listObjectsV2`, `putObject(bucket, key, stream, metadata)` with `CannedAccessControlList.PublicRead`, `deleteObject(bucket, key)` | `S3Client.builder().region(Region.of(r))`, closed after each call (v1 clients were never closed); `getObjectAsBytes`, `listObjectsV2` (one page, at most 1000 keys, as before), `putObject(PutObjectRequest{bucket, key, contentType, acl=PUBLIC_READ}, RequestBody.fromBytes(...))`, `deleteObject(DeleteObjectRequest)` |
+| `cms/product/aws/S3ProductContentFileManager` | same calls | same mapping |
+| `email/SESEmailSenderImpl` | `AmazonSimpleEmailServiceClientBuilder...withRegion(Regions.valueOf(region.toUpperCase()))`, `SendEmailRequest` with To, Source, Subject/HTML/Text in UTF-8 | `SesClient`, closed after the call; same fields; `config.emailSender.region` keeps the v1 format (`US_EAST_1` / `us_east_1`), converted to `us-east-1`; an unknown name still fails with `IllegalArgumentException` before anything is sent |
+
+- Bucket names (`config.cms` root name, defaults `shopizer` / `shopizer-content`), regions (`getLocation()`, default `us-east-1`), keys (`files/<store>/[<TYPE>/]<name>`, `products/<store>/<sku>/SMALL|LARGE/<name>`), public-read ACL and content types are unchanged. A null mime type is stored as `application/octet-stream`, which is what v1 did for streams.
+- v1 read the whole upload stream into memory (no content length given); v2 does the same explicitly (`IOUtils.toByteArray`).
+- The same quirks are kept: `removeFiles`/`removeImages`/`removeProductImages` delete the single "folder" key, not the objects below it; `removeProductImage` uses a key without `SMALL`/`LARGE`; the `getProductImage` methods return null.
+- Removed the private `getBucket`/`createBucket` helpers of both S3 managers: they had no caller (bucket auto-creation never ran).
+- `s3Client()` and `sesClient(Region)` are now `protected` so the tests can substitute a mocked client.
+- Credentials still come from the SDK default chain, but v2 reads a narrower set of names, see Known breakages.
+
+### Google Cloud Storage
+- `GCPStaticContentAssetsManagerImpl` and `GCPProductContentFileManager` compile unchanged against 2.81.0 (`Storage`, `Blob`, `BlobInfo`, `Acl`, `BlobListOption`, `BucketGetOption` kept their API). No code change.
+- `GcsClientCompatibilityTest` runs the client on the application's classpath (with the OpenTelemetry alignment) against a local stub of the GCS JSON API: create, get (404 → null), list by prefix, delete.
+
+### JUnit 4 → Jupiter (42 test files, sm-core and sm-shop)
+- Mechanical: `org.junit.Test` → `org.junit.jupiter.api.Test`; `@Ignore` → `@Disabled` (none had a reason text); `@Before`/`@After` → `@BeforeEach`/`@AfterEach`; `org.junit.Assert` → `org.junit.jupiter.api.Assertions`; JUnit 4 `assertThat` → hamcrest `MatcherAssert.assertThat`; `@RunWith(SpringRunner/SpringJUnit4ClassRunner)` removed (every such class has `@SpringBootTest`, which registers the Spring extension).
+- Message-first assertions were reordered to Jupiter's message-last form: `OrderTest` (2) and `CmsFilesImportTest` (3). Every multi-argument assertion in the converted files was checked; the remaining ones are `assertEquals(double, double, delta)` in `DataUtilsTest`, which mean the same in Jupiter.
+- `ContentImagesTest` and `StaticContentTest` stay disabled (owner confirmed 2026-12-13), now `@Disabled`, otherwise unchanged.
+- No test logic was changed, deleted or disabled. No JUnit 4 import is left (`grep org.junit.[A-Z]`), and junit 4 is no longer on any classpath.
+
+### New tests (sm-core, all without network and with fake keys)
+| Test | Tests | Covers |
+|---|---|---|
+| `modules/payment/StripePaymentTest` | 12 | authorize, authorize+capture (`paymentToken`), capture, refund: request path, form fields and `Authorization` per store; transaction details; error mapping for declined card, invalid/incorrect CVC, other card errors, invalid request (400), authentication (401); missing token; the grouping-separator quirk |
+| `modules/payment/Stripe3PaymentTest` | 8 | initTransaction, authorize, capture (truncated statement descriptor), authorize+capture, refund, per-store keys, declined capture, missing key |
+| `modules/payment/StripeStubServer` (helper) | | local Stripe stand-in on 127.0.0.1 (`Stripe.overrideApiBase`), records each request |
+| `modules/aws/S3AssetsManagersTest` | 13 | both S3 managers with a mocked `S3Client`: bucket, keys, content type, ACL, bytes, listing filters, defaults, error wrapping, client closed |
+| `modules/aws/SesEmailSenderTest` | 4 | all SES request fields, region conversion (`US_EAST_1`, `ap_south_1`), unknown and missing region |
+| `modules/gcp/GcsClientCompatibilityTest` | 1 | see above |
+
+Test resource: `sm-core/src/test/resources/templates/email/ses_test_template.ftl`.
+
+### Tests
+- JDK 17.0.21 (`mvnw clean install -Dmaven.test.failure.ignore=true`): sm-core **82 / 0 F / 0 E / 6 skipped**, sm-shop **34 / 0 F / 4 E / 6 skipped**. The 4 errors are the baseline ones.
+- sm-core count change versus B3c (50 / 12), test by test (B3c per-class results re-run from `git archive 6e8fd3f`):
+  - **−6 run, −6 skipped:** `AbstractSalesManagerCoreTestCase`, `ContentFolderTest`, `ContentImagesTest`, `InvoiceTest`, `ReferencesTest`, `ShippingQuoteByWeightTest`. Each is class-level disabled and has **no `@Test` method** (only disabled methods without `@Test`, or none). The vintage engine reported each as one skipped test; Jupiter only discovers classes that contain test methods, so they are no longer reported. Nothing ran in them before either.
+  - The other 6 skipped classes are reported as before, 1 skipped each: `StaticContentTest`, `CustomerTest`, `OrderTest`, `ShippingMethodDecisionTest`, `SendEmailTest`, `UtilsTestCase`.
+  - **+38 run:** the new tests above.
+  - Every other class has the same run/fail/error/skip numbers as in B3c.
+- sm-shop: the same classes and numbers as B3c (`ProductManagementAPIIntegrationTest` 7 run / 6 skipped; `OrderApiIntegrationTest` is still not reported, as since B3a).
+- **Temurin 25.0.4** (same command, `maven.compiler.release` still 17): sm-core 82 / 0 / 0 / 6, sm-shop 34 / 0 / 4 / 6, identical per class to JDK 17. No new JDK 25 warning from the new libraries; the Infinispan/protostream warnings are as in B3c. Mockito's inline mock maker (new tests) makes the JVM print the "Java agent has been loaded dynamically (byte-buddy-agent)" warning; test-only (B4).
+
+### Contract replay (`contract\b3d-jdk17\` vs `contract\b3c-jdk17\`)
+- **32 of 32 files byte-identical.**
+- The app (JDK 17, `postgres,dev`) starts against PG 5433. The ERROR lines in the run log are the same set as in B3c ("Can't load temporary default image", StoreThemeConfig `merchantId`, shipping quote, checkout).
+- The contract does not reach Stripe, S3, SES or GCS (no payment module or cloud CMS configured), so those paths are covered only by the new unit tests.
+
+### dependency:tree (all modules)
+- No `com.amazonaws`, no `junit:junit`, no `junit-vintage-engine`, no `javax.annotation-api`.
+- One version each: stripe-java 34.2.0; AWS SDK 2.60.4; google-cloud-storage 2.81.0; guava 33.8.0-jre; protobuf 4.33.6; grpc 1.85.1; OpenTelemetry 1.68.0. Spring and Jackson unchanged.
+- javax.* jars left, and why:
+  - `javax.xml.bind:jaxb-api` 2.3.1 + `javax.activation:javax.activation-api` 1.2.0: jjwt 0.8 (sm-shop), expected until the jjwt upgrade (decision 4).
+  - Jars with other coordinates that contain `javax.*` packages (found by listing `shopizer.jar`; both already there before B3d): `com.google.code.findbugs:jsr305` 3.0.2 (`javax.annotation.Nonnull` etc.; through guava before, now through google-cloud-storage) and `xml-apis:xml-apis` 1.4.01 (`javax.xml.*`; through `batik-css` 1.14).
+- Not in `shopizer.jar`: junit, hamcrest, mockito.
 
 ## Tests failing on the old code (reference, not regressions)
 1. `CategoryManagementAPIIntegrationTest.getCategory`: 400.
@@ -451,6 +542,12 @@ From `Lylac-one-api`, with JDK 17+ and PostgreSQL running. `<app dir>` is the wo
 - B3a: **`javax.xml.bind:jaxb-api` 2.3.1** (sm-shop) keeps jjwt 0.8 working. Until B2 it came in through Hibernate 5. Remove it when jjwt is upgraded. jjwt 0.10+ rejects HS512 keys under 512 bits, and the current `jwt.secret` is the 7-character upstream default (about 40 bits after base64 decoding), so that upgrade needs a new secret (owner decision 4).
 - B3a: **no Bean Validation provider, on purpose** (springdoc's `spring-boot-starter-validation` is excluded; `WebConfig.getValidator()` is a no-op), same as B2. `@Valid` and the entity constraints (`@NotEmpty` and so on) are not enforced (owner decision 5).
 - B3a: **Hibernate 6.6 rejects `merge()` of an entity whose id has no row.** Fixed for tax class and tax rate. About 24 other services/populators share the "`id > 0` → update, else create" pattern (CategoryServiceImpl, ContentServiceImpl, CustomerOption*, Manufacturer, MerchantConfiguration, Order, ProductOption*, ProductRelationship, ProductType, ProductVariation, ShoppingCart and others). Their create paths covered by tests and the contract (category, product, customer, cart, order list) work. An uncovered create path that receives id 0 from a DTO would now return a 500 instead of inserting. A generic fix (clearing id 0 before save) was not made, because it would switch merge to persist and change cascade behaviour.
+- B3d: **Stripe API version moved** from `2020-03-02` (pinned by stripe-java 19.5.0) to `2026-11-18.endive` (pinned by 34.2.0). Request shapes are unchanged and tested against a local stub, but Stripe-side behaviour of these calls follows the new version (for example, since `2023-08-16` a PaymentIntent created without `payment_method_types` has automatic payment methods turned on). Not tested against Stripe itself (no keys). Owner decision 15.
+- B3d: **AWS credentials, narrower names in SDK v2.** Both versions use the default provider chain (environment, Java system properties, `~/.aws` profile, container/instance role). v1 also accepted the environment variables `AWS_ACCESS_KEY` and `AWS_SECRET_KEY` and the system property `aws.secretKey`; v2 reads only `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` (+ `AWS_SESSION_TOKEN`) and `aws.accessKeyId` / `aws.secretAccessKey`. A server that sets the old alternative names must rename them before using the `aws` CMS or the SES sender. (The setup comments in `shopizer-core.properties` already show `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`; `config.cms.method` is `default` except in the `aws` profile.)
+- B3d: **S3 SDK v2 sends request checksums by default** (CRC32 on `PutObject`, SDK 2.30+). Amazon S3 accepts them; an S3-compatible third-party store that does not would need `requestChecksumCalculation(WHEN_REQUIRED)` on the client. Only relevant if the `aws` CMS method is pointed at such a store.
+- B3d: **google-cloud-storage 2.x is much larger** (grpc, OpenTelemetry SDK, google-cloud-monitoring, about 32 MB of jars in `shopizer.jar`) although the app uses only its JSON/HTTP API and only when `config.cms.method=gcp`. Owner decision 16.
+- B3d: **OpenTelemetry version overridden** (`opentelemetry.version` 1.68.0 in the root pom instead of Boot 3.5's 1.49.0), to match google-cloud-storage 2.81. Re-check when Spring Boot or the libraries BOM is upgraded.
+- B3d: on JDK 21+, **Mockito's inline mock maker** (used by the new S3/SES tests) makes the JVM print "A Java agent has been loaded dynamically (byte-buddy-agent)". Test-only warning; a future JDK will refuse dynamic agents by default, so B4 should add Mockito as a `-javaagent` to surefire (or avoid inline mocks).
 - Resolved in B1.5: (1) the legacy MySQL profiles were deleted; (2) the Canada Post branch of `ShippingDecision.drl` was deleted.
 
 ## API contract changes (approved)
@@ -472,11 +569,15 @@ From `Lylac-one-api`, with JDK 17+ and PostgreSQL running. `<app dir>` is the wo
 10. **ecj 3.33.0 vs 3.44.0 (B3b):** pinning `org.eclipse.jdt:ecj` to the Drools version would also change tomcat-embed-jasper's ecj. Not needed while the rules use only the mvel dialect.
 11. **Content/downloads singleton wiring (seen in B3c, pre-existing, unchanged):** `defaultContentAssetsManager` and `defaultDownloadsManager` are one `CmsStaticContentFileManagerImpl` instance (`factory-method="getInstance"`). Each bean sets its own cache manager, and the last init wins. In the app, content files (logos, content images, static files) and product downloads all go to `DownlaodRepository` / root `product-file`. In the sm-core tests they go to `FilesRepository` / root `store-merchant`, so `FilesRepository` is dead data in the app. Fixing it (separate instances) changes where files are stored and would need a data move. The B3c import keeps every entry at its exported cache and path, so it works with either wiring.
 12. **CMS remove methods that do not remove (pre-existing, kept in B3c):** `removeProductImage`, `removeProductImages`, `removeImages` (product) and `removeFiles` (content) address the wrong node or key and leave the files in place. Also, `getImages(product)` and `getImages(store, type)` always return empty lists, and `listFolders`/`removeFolder` are not implemented. `CmsAssetsCharacterizationTest` records this as current behaviour; fixing it is a behaviour change.
-13. **ContentImagesTest / StaticContentTest (B3c):** both are class-level `@Ignore` and read machine-specific paths (`C:/doc/Hadoop.jpg`, `/Users/carlsamson/...`), so they cannot run anywhere. Their flows now run in `CmsAssetsCharacterizationTest` with a classpath image. Options: keep them as they are, rewrite them on the classpath image and un-ignore them (in B3d with the Jupiter conversion), or delete them (needs your OK).
+13. ~~**ContentImagesTest / StaticContentTest (B3c):** both are class-level `@Ignore` and read machine-specific paths, so they cannot run anywhere; their flows run in `CmsAssetsCharacterizationTest`.~~ **Owner confirmed 2026-12-13: keep both disabled.** Done in B3d: `@Disabled` (no reason text, as the `@Ignore` had none), otherwise unchanged. Under Jupiter, `ContentImagesTest` (no `@Test` method) is no longer listed in the surefire report; `StaticContentTest` is listed as 1 skipped.
 14. **CMS locations cannot be overridden at start-up (pre-existing):** the legacy `PropertyPlaceholderConfigurer` (`shopizer-core-config.xml`) prefers `shopizer-core.properties` over system properties and ignores command-line arguments, so `config.cms.*.location` (and every other `shopizer-core.properties` value) only changes by editing the file or the working directory. Moving to Spring's `Environment` (`PropertySourcesPlaceholderConfigurer`) would fix it but changes property precedence for the whole core config.
+15. **Stripe API version (B3d):** stripe-java pins the API version it sends; moving 19.5.0 → 34.2.0 moves it from `2020-03-02` to `2026-11-18.endive`. The SDK offers only an "unsafe" per-request override to keep the old version, so it was not used. Before taking a Stripe module live, test both modules once in Stripe test mode with the storefront's real flow (card token for `stripe`, Payment Element / `confirmCardPayment` for `stripe3`). The legacy `stripe` module uses the Charges API with `source` tokens, which Stripe treats as legacy; `stripe3` (PaymentIntents) is the one to keep if only one stays.
+16. **google-cloud-storage footprint (B3d):** the current client brings grpc, the OpenTelemetry SDK and google-cloud-monitoring (about 32 MB) for a code path that is used only with `config.cms.method=gcp`. Options: keep it (current), exclude the gRPC/metrics transitive jars (needs a test of the GCP path on a real bucket), or remove the GCP CMS managers if Lylac-One will never store files in GCS (needs your OK).
+17. **Stripe pre-existing quirks, kept in B3d and recorded in the new tests:** (a) amounts of 1000 or more are sent with the grouping separator (`1234.56` → `amount=1,23456`), which Stripe would reject; (b) `Stripe3Payment.initTransaction` builds the amount from the raw `BigDecimal` (`12.5` → 1.25); (c) the module error texts are lost (`IntegrationException(String)` uses the text as a message code that `setMessageCode` replaces), so only the message codes reach callers; (d) a refund is stored as type `CAPTURE` with a null `TRANSACTIONID`. Fixing them changes payment behaviour (amounts actually charged in a), b)), so each needs your go-ahead.
+18. **`spring-boot-starter-test` in compile scope in `sm-core/pom.xml` (pre-existing):** JUnit Jupiter, Mockito, AssertJ and spring-test are on sm-core's compile classpath and are passed on to its users at compile time. They do not end up in `shopizer.jar` (sm-shop declares the starter with test scope). Adding `<scope>test</scope>` is a one-line change, not made because it was outside B3d.
 
 ## Next step
-B3d: Stripe → current stripe-java, AWS SDK v1 → v2 (S3, SES), the GCS libraries-bom, and the remaining JUnit 4 → Jupiter conversion (drop the vintage engine). B3c committed as 6e8fd3f; B3d in progress.
+B4: Java 25 — `java.version` / `maven.compiler.release` 25, and remove anything that blocks JDK 25 (watch: Infinispan protostream `sun.misc.Unsafe` warning, Mockito dynamic agent warning in tests, the OpenTelemetry override). B3d is done and waiting for the main session to commit ("pending" in the table above).
 
 ## Local environment (not in git)
 - PostgreSQL 16.16 (EDB binaries, SHA-256 verified) in `C:\Users\itspr\tools\pgsql16`, data in `C:\Users\itspr\tools\pgdata16`, running on port **5433**. The existing Windows postgres service on 5432 is not touched. Database `shopizer`, schemas `salesmanager` and `lylac_storefront`.

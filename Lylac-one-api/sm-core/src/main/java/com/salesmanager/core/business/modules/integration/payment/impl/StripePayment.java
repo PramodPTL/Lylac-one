@@ -27,7 +27,7 @@ import com.salesmanager.core.model.system.IntegrationConfiguration;
 import com.salesmanager.core.model.system.IntegrationModule;
 import com.salesmanager.core.modules.integration.IntegrationException;
 import com.salesmanager.core.modules.integration.payment.model.PaymentModule;
-import com.stripe.Stripe;
+import com.stripe.net.RequestOptions;
 // import com.stripe.exception.APIConnectionException;
 import com.stripe.exception.AuthenticationException;
 import com.stripe.exception.CardException;
@@ -156,10 +156,10 @@ public class StripePayment implements PaymentModule {
 			chargeParams.put("source", token); // obtained with Stripe.js
 			chargeParams.put("description", new StringBuilder().append(TRANSACTION).append(" - ").append(store.getStorename()).toString());
 			
-			Stripe.apiKey = apiKey;
+			RequestOptions options = requestOptions(apiKey);
 			
 			
-			Charge ch = Charge.create(chargeParams);
+			Charge ch = Charge.create(chargeParams, options);
 
 			//Map<String,String> metadata = ch.getMetadata();
 			
@@ -219,10 +219,10 @@ public class StripePayment implements PaymentModule {
 				}
 				
 
-				Stripe.apiKey = apiKey;
+				RequestOptions options = requestOptions(apiKey);
 				
-				Charge ch = Charge.retrieve(chargeId);
-				ch.capture();
+				Charge ch = Charge.retrieve(chargeId, options);
+				ch.capture(options);
 				
 				
 				transaction.setAmount(order.getTotal());
@@ -301,10 +301,10 @@ public class StripePayment implements PaymentModule {
 			chargeParams.put("source", token); // obtained with Stripe.js
 			chargeParams.put("description", new StringBuilder().append(TRANSACTION).append(" - ").append(store.getStorename()).toString());
 			
-			Stripe.apiKey = apiKey;
+			RequestOptions options = requestOptions(apiKey);
 			
 			
-			Charge ch = Charge.create(chargeParams);
+			Charge ch = Charge.create(chargeParams, options);
 	
 			//Map<String,String> metadata = ch.getMetadata();
 			
@@ -355,7 +355,7 @@ public class StripePayment implements PaymentModule {
 			
 			String amnt = productPriceUtils.getAdminFormatedAmount(store, amount);
 			
-			Stripe.apiKey = apiKey;
+			RequestOptions options = requestOptions(apiKey);
 			
 			//stripe does not support floating point
 			//so amnt * 100 or remove floating point
@@ -364,12 +364,12 @@ public class StripePayment implements PaymentModule {
 			String strAmount = String.valueOf(amnt);
 			strAmount = strAmount.replace(".","");
 
-			Charge ch = Charge.retrieve(trnID);
+			Charge ch = Charge.retrieve(trnID, options);
 
 			Map<String, Object> params = new HashMap<>();
 			params.put("charge", ch.getId());
 			params.put("amount", strAmount);
-			Refund re = Refund.create(params);
+			Refund re = Refund.create(params, options);
 
 			transaction = new Transaction();
 			transaction.setAmount(order.getTotal());
@@ -395,6 +395,15 @@ public class StripePayment implements PaymentModule {
 		
 	}
 	
+	/**
+	 * The store's secret key is sent with each request. Up to stripe-java 19 (B3c) the key was
+	 * written to the global Stripe.apiKey before each call, so two stores paying at the same
+	 * time could send a request with the other store's key.
+	 */
+	private static RequestOptions requestOptions(String apiKey) {
+		return RequestOptions.builder().setApiKey(apiKey).build();
+	}
+
 	private IntegrationException buildException(Exception ex) {
 		
 		
