@@ -7,11 +7,7 @@ import { APP_BASE_HREF } from '@angular/common';
 import { BrowserModule } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { NgModule } from '@angular/core';
-import {
-  HTTP_INTERCEPTORS,
-  HttpClient,
-  HttpClientModule,
-} from '@angular/common/http';
+import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { ErrorHandler } from '@angular/core';
 
 import { CoreModule } from './@core/core.module';
@@ -19,6 +15,7 @@ import { AppComponent } from './app.component';
 import { AppRoutingModule } from './app-routing.module';
 import { ThemeModule } from './@theme/theme.module';
 import { QuillModule } from 'ngx-quill';
+import { QUILL_ROOT_CONFIG } from './pages/shared/editor/quill-config';
 import { AuthInterceptor } from './pages/shared/interceptors/auth.interceptor';
 import {
   TranslateLoader,
@@ -38,55 +35,49 @@ import { TinyMCEComponent } from './@theme/components/tiny-mce/tiny-mce.componen
 import { ManageAddComponent } from './pages/customers/manageoptions/add.component';
 import { OptionsAddComponent } from './pages/customers/options/add.component';
 import { ValueAddComponent } from './pages/customers/optionsvalue/add.component';
-@NgModule({
-  declarations: [
-    AppComponent,
-    ResetPasswordComponent,
-    EqualValidator,
-    ImageBrowserComponent,
-    TinyMCEComponent,
-    CustomComponent,
-    ManageAddComponent,
-    ValueAddComponent,
-    OptionsAddComponent,
-  ],
-  imports: [
-    BrowserModule,
-    BrowserAnimationsModule,
-    HttpClientModule,
-    AppRoutingModule,
-    NbDateFnsDateModule.forRoot({
-      format: 'yyyy-MM-dd',
-    }),
-    NbMomentDateModule,
-    QuillModule.forRoot(),
-    ThemeModule.forRoot(),
-    CoreModule.forRoot(),
-    TranslateModule.forRoot({
-      loader: {
-        provide: TranslateLoader,
-        useFactory: HttpLoaderFactory,
-        deps: [HttpClient],
-      },
-    }),
-    ToastrModule.forRoot(),
-  ],
-  bootstrap: [AppComponent],
-  providers: [
-    { provide: APP_BASE_HREF, useValue: '/' },
-    {
-      provide: HTTP_INTERCEPTORS,
-      useClass: AuthInterceptor,
-      multi: true,
-    },
-    {
-      provide: HTTP_INTERCEPTORS,
-      useClass: GlobalHttpInterceptorService,
-      multi: true,
-    },
-    TranslateService,
-  ],
-})
+@NgModule({ declarations: [
+        AppComponent,
+        ResetPasswordComponent,
+        EqualValidator,
+        ImageBrowserComponent,
+        TinyMCEComponent,
+        CustomComponent,
+        ManageAddComponent,
+        ValueAddComponent,
+        OptionsAddComponent,
+    ],
+    bootstrap: [AppComponent], imports: [BrowserModule,
+        BrowserAnimationsModule,
+        AppRoutingModule,
+        NbDateFnsDateModule.forRoot({
+            format: 'yyyy-MM-dd',
+        }),
+        NbMomentDateModule,
+        QuillModule.forRoot(QUILL_ROOT_CONFIG),
+        ThemeModule.forRoot(),
+        CoreModule.forRoot(),
+        TranslateModule.forRoot({
+            loader: {
+                provide: TranslateLoader,
+                useFactory: HttpLoaderFactory,
+                deps: [HttpClient],
+            },
+        }),
+        ToastrModule.forRoot()], providers: [
+        { provide: APP_BASE_HREF, useValue: '/' },
+        {
+            provide: HTTP_INTERCEPTORS,
+            useClass: AuthInterceptor,
+            multi: true,
+        },
+        {
+            provide: HTTP_INTERCEPTORS,
+            useClass: GlobalHttpInterceptorService,
+            multi: true,
+        },
+        TranslateService,
+        provideHttpClient(withInterceptorsFromDi()),
+    ] })
 export class AppModule { }
 
 export function HttpLoaderFactory(http: HttpClient) {

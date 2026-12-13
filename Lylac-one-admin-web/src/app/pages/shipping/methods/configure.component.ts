@@ -9,7 +9,7 @@ let customRulesData = require('../services/customrules.json');
 let storePickUpData = require('../services/storepickup.json');
 let weightBased = require('../services/weightbased.json');
 import { SharedService } from '../services/shared.service';
-import { buildQuillModules } from '../../shared/editor/quill-config';
+import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
 
 @Component({
   selector: 'ngx-shipping-configure',
@@ -24,6 +24,7 @@ export class ShippingConfigureComponent implements OnInit {
   shippingType: any;
   shippingData: any;
   editorConfig = buildQuillModules();
+  htmlValueGetter = quillHtmlValueGetter;
   constructor(
     private toastr: ToastrService,
     private router: Router,

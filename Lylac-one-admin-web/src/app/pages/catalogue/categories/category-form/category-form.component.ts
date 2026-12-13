@@ -12,7 +12,7 @@ import { SecurityService } from '../../../shared/services/security.service';
 import { validators } from '../../../shared/validation/validators';
 import { slugify } from '../../../shared/utils/slugifying';
 import { ImageBrowserComponent } from '../../../../@theme/components/image-browser/image-browser.component';
-import { buildQuillModules } from '../../../shared/editor/quill-config';
+import { buildQuillModules, quillHtmlValueGetter } from '../../../shared/editor/quill-config';
 @Component({
   selector: 'ngx-category-form',
   templateUrl: './category-form.component.html',
@@ -39,6 +39,7 @@ export class CategoryFormComponent implements OnInit {
 
   //inline editor
   editorConfig = buildQuillModules((insert) => this.customButton(insert));
+  htmlValueGetter = quillHtmlValueGetter;
   //loader image
   loader = false;
   loading = false;

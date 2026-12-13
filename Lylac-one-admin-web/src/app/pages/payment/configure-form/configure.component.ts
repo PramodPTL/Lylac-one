@@ -10,7 +10,7 @@ let paytmData = require('../services/paytm.json');
 
 import { PaymentService } from '../services/payment.service';
 import { NbDateAdapterService } from '@nebular/theme';
-import { buildQuillModules } from '../../shared/editor/quill-config';
+import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
 @Component({
   selector: 'ngx-payment-configure',
   templateUrl: './configure.component.html',
@@ -25,6 +25,7 @@ export class ConfigureComponent implements OnInit {
   paymentType: any;
   paymentData: any;
   editorConfig = buildQuillModules();
+  htmlValueGetter = quillHtmlValueGetter;
   constructor(
     private paymentService: PaymentService,
     private toastr: ToastrService,

@@ -10,7 +10,7 @@ import { validators } from '../../shared/validation/validators';
 import { slugify } from '../../shared/utils/slugifying';
 
 import { TranslateService } from '@ngx-translate/core';
-import { buildQuillModules } from '../../shared/editor/quill-config';
+import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
 
 @Component({
   selector: 'add-page',
@@ -46,6 +46,7 @@ export class AddPageComponent implements OnInit {
 
 
   editorConfig = buildQuillModules((insert) => this.customButton(insert));
+  htmlValueGetter = quillHtmlValueGetter;
   constructor(
     private crudService: CrudService,
     public router: Router,

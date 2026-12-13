@@ -136,7 +136,7 @@
                 <div *ngFor="let descr of descriptions.controls; let j=index">
                   <div *ngIf="descr.value.language === selectedLanguage.value">
                     <div [formGroupName]="j">
-                      <quill-editor [modules]="editorConfig" formControlName="description" [styles]="{ height: '300px' }"></quill-editor>
+                      <quill-editor [valueGetter]="htmlValueGetter" [modules]="editorConfig" formControlName="description" [styles]="{ height: '300px' }"></quill-editor>
                     </div>
                   </div>
                 </div>

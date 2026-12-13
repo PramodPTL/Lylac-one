@@ -11,7 +11,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ConfigService } from '../../shared/services/config.service';
 import { forkJoin } from 'rxjs';
 import { Description } from '../../shared/models/description';
-import { buildQuillModules } from '../../shared/editor/quill-config';
+import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
 
 @Component({
   selector: 'add-box',
@@ -43,6 +43,7 @@ export class AddBoxComponent implements OnInit {
     order: '',
   };
   config = buildQuillModules((insert) => this.customButton(insert));
+  htmlValueGetter = quillHtmlValueGetter;
   params = this.param();
   public scrollbarOptions = { axis: 'y', theme: 'minimal-dark' };
   constructor(

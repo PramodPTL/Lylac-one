@@ -15,6 +15,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A5 Angular 15.2 | `4174455` | 14.21.3 | pass | 36 run, 30 fail | 1997 (angular-eslint 15; one fewer from the `test.ts` change) | 27 (same as before; SCSS import lines changed) |
 | A6 Angular 16.2 | `2dc055f` | 18.20.8 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 16 with the ng-cli-compat rules inlined; replaced code) | 27 (same files; new SCSS adds none) |
 | A7 Angular 17.3 | `f46f551` | 20.20.2 | pass | 36 run, 30 fail (same 30 names) | 1975 (angular-eslint 17 and typescript-eslint 7; every rule has the same count as A6) | not re-run (no SCSS changes) |
+| A8 Angular 18.2 + quill 2 | pending | 22.24.0 | pass | 42 run, 30 fail (same 30 names; 6 new quill specs pass) | 1974 (angular-eslint 18 no longer flags the `success` output) | not re-run (no SCSS changes) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -221,18 +222,81 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
   - The test log still prints the scaffold specs' `NG0304 ... is not a known element` messages (16 lines, the same as A6).
   - `npm install` reports 100 audit findings (4 low, 70 moderate, 23 high, 3 critical) and deprecation notices (glob, tar, uuid, bootstrap 4.3.1, eslint 8). All come from packages that were already there; this step does not address them.
 
+### A8 Angular 18 (pending)
+- **Node 20.20.2 → 22.24.0** (npm 10.9.9). `nvm install 22` installed 22.24.0, the newest 22.x; then `nvm use 22.24.0`. Angular 18 supports ^18.19.1, ^20.11.1 or >=22. nvm switches Node for the whole machine.
+- **How the update ran:** the same route as A7, without trying the combined `ng update` first.
+  1. I set the target versions in `package.json` by hand (listed below).
+  2. A plain `npm install` failed with ERESOLVE against the A7 lockfile (`@ali-hm/angular-tree-component` 17 → 18). I deleted `package-lock.json` and `node_modules` and regenerated both with a plain `npm install`.
+  3. I ran the migrations with the local CLI 18.2.21 (`node node_modules/@angular/cli/bin/ng.js update <pkg> --migrate-only --from=<old> --to=<new> --allow-dirty`, `NG_DISABLE_VERSION_CHECK=1`) for `@angular/core`, `@angular/cli`, `@angular/cdk` and `@angular-eslint/schematics`.
+  - The second plain `npm install` still changed the tree (added 4, removed 16, changed 2 packages). The third reported "up to date" and left the lockfile byte-identical. Final state: no `--force` or `--legacy-peer-deps`; a flagless `npm install` reports "up to date, audited 1350 packages".
+- Its migrations:
+  - core, "Replace deprecated HTTP related modules with provider functions": in `app.module.ts`, `HttpClientModule` is removed from `imports` and `provideHttpClient(withInterceptorsFromDi())` is added to `providers`. The two class interceptors (`AuthInterceptor`, `GlobalHttpInterceptorService`) are still registered through `HTTP_INTERCEPTORS`, and `withInterceptorsFromDi()` keeps them active, so requests behave the same. The migration also reformatted the `@NgModule` block and collapsed one multi-line import in `pages/shared/interceptors/globalError.interceptor.ts`. Accepted as generated. The other core migrations (two-way bindings, `afterRender` phases, `BootstrapContext`) made no changes.
+  - CLI: no required migrations. It offered only the optional `use-application-builder` ("Migrate application projects to the new build system"). **Skipped:** we keep the browser builder for now.
+  - cdk: no changes. angular-eslint 18 (`update to v18.2`): no changes. `@typescript-eslint/*` stays ^7.2.0 (7.18.0 installed), which angular-eslint 18 accepts, and ESLint stays 8.57.1.
+  - Not run (owner decision): standalone and control flow (`@if`/`@for`).
+- Versions:
+  - `@angular/*` 17.3.12 → 18.2.14; CLI and build-angular 17.3.17 → 18.2.21; `@angular/cdk` 17.3.10 → 18.2.14
+  - TypeScript 5.4.5 → 5.5.4 (build-angular 18.2 supports >=5.4 <5.6)
+  - zone.js stays 0.14.10 (`@angular/core` 18 peer `~0.14.10`)
+  - all `@nebular/*` 13.0.0 → 14.0.2 (still pinned exactly; peer `^18.1.2`)
+  - **quill 1.3.7 → 2.0.3, ngx-quill 24.0.5 → 26.0.10** (decision by the main session; see Owner decisions)
+  - ngx-toastr 18.0.0 → 19.1.0
+  - `@ali-hm/angular-tree-component` 17.0.1 → 18.0.5; `ngx-angular-query-builder` 17.0.0 → 18.0.0
+  - angular2-smart-table stays 3.8.0 (supports Angular 16 to 20). `@ngx-translate/core` 15.0.0 and `http-loader` 8.0.0 stay (peers `>=16`). RxJS 7.5.7 is unchanged.
+  - angular-eslint 17.5.3 → 18.4.3
+- **quill 2 port:**
+  - Toolbar (`pages/shared/editor/quill-config.ts`): unchanged. Every toolbar entry (bold/italic/underline/strike, sub/super, font, size, color/background, header 1–6, ordered/bullet list, align, link/image/video, clean) is still a quill 2 format. Before this step there were no custom formats or blots. A8 adds one, the iframe video format (below).
+  - Gallery image button: unchanged. quill 2 still calls toolbar handlers with `this` = the toolbar module, and `this.quill.getSelection(true)` and `insertEmbed(index, 'image', url, 'user')` work the same, so it inserts the same `<img src="…">` at the cursor. It is used by the product, category, content page and content box forms; the others use quill's default file picker, as before.
+  - CSS: `angular.json` stays as it is. quill 2 still ships `node_modules/quill/dist/quill.snow.css` (and `quill.core.css`), so the existing path is valid.
+  - **Value getter (new, `quillHtmlValueGetter` in `quill-config.ts`):** ngx-quill 26 gets the form value from quill 2's `getSemanticHTML()`. Without this getter, two things would change for every saved text:
+    - quill 2.0.3 writes every space as `&nbsp;`, so saved descriptions would be one unbreakable line wherever they are displayed (storefront included). The getter turns `&nbsp;` back into a space. That is an exact inverse, because quill's escaping (`& < > " '`) never produces `&nbsp;` itself.
+    - Blank lines come out as `<p></p>`, which browsers show with no height. The getter writes empty `p`, `h1`–`h6` and `blockquote` elements as `<p><br></p>` etc., as quill 1 saved them.
+    - An empty editor still gives `null`, as ngx-quill's default does.
+    - It is bound as `[valueGetter]="htmlValueGetter"` on all 9 editors. The component gets `htmlValueGetter = quillHtmlValueGetter;` and the template gets the binding, in:
+    - `pages/catalogue/brands/brand-form/brand-form.component.{ts,html}`
+    - `pages/catalogue/categories/category-form/category-form.component.{ts,html}`
+    - `pages/catalogue/products/price/price-form/price-form.component.{ts,html}`
+    - `pages/catalogue/products/product-form/product-form.component.{ts,html}`
+    - `pages/content/boxes/add-box.component.{ts,html}`
+    - `pages/content/pages/add-page.component.{ts,html}`
+    - `pages/payment/configure-form/configure.component.{ts,html}`
+    - `pages/shipping/methods/configure.component.{ts,html}`
+    - `pages/store-management/store-landing-page/store-landing-page.component.{ts,html}`
+  - **Iframe video format (new, `QUILL_ROOT_CONFIG` in `quill-config.ts`, passed to `QuillModule.forRoot(...)` in `app.module.ts`):** quill 2's video format writes a plain `<a href="…">…</a>` link into the semantic HTML. So a video inserted with the toolbar, or one in an existing description, would be saved as a link. A subclass of quill's video format returns the iframe (`<iframe class="ql-video" frameborder="0" allowfullscreen="true" src="…">`, the same markup as quill 1). It is registered once through ngx-quill's `customModules` with `suppressGlobalRegisterWarning: true`, and it is built from the same lazy `import('quill')`, so quill stays out of the eager code path.
+  - New spec `pages/shared/editor/quill-config.spec.ts` (6 tests, real quill 2 in Karma). It checks:
+    - plain spaces and `<ul>`/`<ol>` output
+    - blank lines saved as `<p><br></p>`
+    - videos saved as iframes
+    - `null` for an empty editor
+    - typed text `&nbsp;` stays escaped
+    - the gallery button inserts the chosen image at the cursor
+  - The remaining changes to saved HTML were checked by pasting sample HTML into quill 2 in Karma, with a temporary probe spec that was deleted afterwards. They are listed under Known breakage 1.
+- Results:
+  - Build (prod): pass. Warnings: the same 12 "unused file" warnings and the bootstrap `:lang(en)` CSS note. CommonJS warnings are still 3, but quill's is replaced by `quill-delta` (quill 2 itself is ESM): eva-icons, moment, quill-delta. Initial bundle 3.52 MB (A7: 3.35 MB).
+  - Tests: 42 run, 30 fail. The 30 failing names are the same as A7 (compared by name). The 6 new quill specs pass.
+  - ESLint: 1974 (A7: 1975). Same count for every rule except `@angular-eslint/no-output-native` 2 → 1: angular-eslint 18 no longer treats `success` as a DOM event name (`image-uploading.component.ts` line 65, unchanged code). The new code adds no findings. Stylelint was not re-run (no SCSS changes).
+- Odd things:
+  - `npm install` reports 97 audit findings (7 low, 64 moderate, 23 high, 3 critical), all in existing packages, not handled in this step.
+
 ## Next step (not started; waits for the owner)
-- **A8, Angular 18:** Node ^18.19, ^20.11 or ^22. Per the owner's Node policy, that means the newest Node 22.x. Also TypeScript 5.4 to 5.5, cdk 18, Nebular 14 (peer `^18.1.2`), ngx-toastr 19, `@ali-hm/angular-tree-component` and `ngx-angular-query-builder` 18, and angular-eslint 18. angular2-smart-table 3.8 still covers 18.
-  - **Owner decision needed first: quill 2.** Every ngx-quill release for Angular 18 (26.x) needs `quill ^2.0.0`, and ngx-quill 24 (quill 1.x) has an Angular `^17` peer. Without `--force`, A8 has to move to quill 2, earlier than the A-final plan in Known breakage 1. Alternative: keep ngx-quill 24 with a peer conflict, which breaks the "no `--force`" rule.
-  - `ng update` to 18 will offer the optional `use-application-builder` migration. Skip it unless the owner decides otherwise.
-  - Expect `ng update` to fail on peers again. Use the same route as A7: set the versions by hand, regenerate the lockfile, and run the migrations with `--migrate-only`.
+- **A9, Angular 19:** Node: Angular 19 officially supports ^18.19.1, ^20.11.1 or ^22, so stay on the newest Node 22.x. Its npm `engines` field says `>=22.0.0`, so Node 24 would install, but it is not on the support list. TypeScript 5.5 to 5.8, cdk 19, Nebular 15.0.0 (peer `^19.1.6`), ngx-quill 27 (quill ^2, Angular ^19), `@ali-hm/angular-tree-component` 19, `ngx-angular-query-builder` 19, angular-eslint 19, and zone.js as Angular 19 requires. angular2-smart-table 3.8 still covers 19. ngx-toastr 19 and `@ngx-translate` 15 have open-ended peers (check them).
+  - Angular 19 makes components standalone by default. The `ng update` migration adds `standalone: false` to the NgModule-declared components; accept that, because it keeps NgModules. Do not run the optional standalone or control-flow migrations, and skip `use-application-builder` again.
+  - Use the A7/A8 route (versions by hand, regenerate the lockfile, `--migrate-only`).
+  - Re-run `quill-config.spec.ts` after the update. If a newer quill fixes the `&nbsp;` output or the video HTML, the workarounds are harmless and can be removed later.
 
 ## Known breakages and behaviour notes
 1. **Rich text (summernote → quill)**, in the product, category, brand, price, content page, content box, store landing page and payment/shipping config forms:
    - There is no HTML code view any more.
    - Quill normalises HTML it doesn't support (tables, for example) when an existing description is opened and saved.
    - The editor height is now fixed (300px, 195px for boxes).
-   - Owner: check existing descriptions after the upgrade. At A-final this moves to quill 2.
+   - **quill 2 (A8)** changes the HTML that is saved when a text is opened and saved again. Checked in Karma with quill 2.0.3, ngx-quill 26 and the A8 value getter:
+     - Unchanged: paragraphs, `<strong>`/`<em>`/`<u>`/`<s>`, colour and background (inline `style`), `ql-align-*`, `ql-size-*` and `ql-font-*` classes on paragraphs and spans, headings, blockquotes, images, and links (`rel="noopener noreferrer" target="_blank"`, as quill 1). `<div>` still becomes `<p>`, and `<br>` inside a paragraph still splits it into two paragraphs. Bullet lists stay `<ul><li>` and numbered lists `<ol><li>`; the `<ol data-list="…">` markup quill 2 uses inside the editor is not saved. Spaces stay plain spaces, blank lines stay `<p><br></p>` and videos stay `<iframe class="ql-video" …>`, thanks to the A8 workarounds in `quill-config.ts`.
+     - **Nested (indented) list items:** quill 1 saved a flat list with `class="ql-indent-1"` (and so on) on the `<li>`. quill 2 saves real nested lists (`<ul><li>a<ul><li>b</li></ul></li></ul>`). Displays without quill's CSS now show the indent. Sites that styled `.ql-indent-*` lose that styling.
+     - **Alignment on list items is dropped:** `<li class="ql-align-center">` is saved as `<li>`. This is a known quill 2 limitation (quill issue 4103). Paragraph alignment is kept.
+     - **Tables are kept now.** quill 1 flattened them into paragraphs. quill 2 saves `<table style="border: 1px solid #000;"><tbody><tr><td data-row="1">…`, adding an inline border and `data-row` attributes. The toolbar has no table button.
+     - **Code blocks** (`<pre class="ql-syntax">` from old content; there is no toolbar button) are saved as `<pre data-language="plain">` with a line break after the opening and before the closing tag.
+     - Unsupported HTML is still normalised as before (unknown tags and attributes are dropped).
+   - Owner: open and save a few existing product, category and content descriptions, especially ones with indented lists, aligned list items, tables or videos, and check them on the storefront.
 2. **Template handlers that never existed** were removed from the templates. Before, they threw `is not a function` at runtime:
    - `inventory-form.component.html`: `checkSku`, `transformTotal` (×2), `onImageChanged`
    - `filterlistbox.component.html`: `onDelete`
@@ -249,7 +313,9 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - The Sass `~` imports flagged at A4 were fixed in A5, because CLI 15 no longer resolves them.
 - npm 6 lays out `node_modules` without looking at peer dependencies. In A5 this broke the build until the lockfile was regenerated (see A5). Resolved in A6: Node 18 brings npm 10, which lays out peers correctly, and the lockfile was regenerated.
 - A7: `ng update` could not resolve the peer dependencies by itself (it chose 18.2.14 for some `@angular/*` packages). I set the versions by hand and ran the migrations with `--migrate-only`; see A7.
-- A8 blocker to decide: ngx-quill for Angular 18 needs quill 2 (see "Next step").
+- A8: ngx-quill for Angular 18 needs quill 2. The main session decided to move to quill 2 in A8 (see Owner decisions).
+- A8: quill 2 needed two small workarounds in `pages/shared/editor/quill-config.ts`: the value getter (`&nbsp;` and blank lines) and the iframe video format. They keep the saved HTML close to quill 1's output, with no new library. If the owner prefers quill 2's raw semantic HTML, remove the `[valueGetter]` bindings and `QUILL_ROOT_CONFIG`.
+- A8: the second plain `npm install` after regenerating the lockfile still changed the tree (+4/−16/~2). The third was stable. After regenerating, always run `npm install` until it reports "up to date".
 - ESLint: there are still 1876 errors after the formatting pass. "Lint green" is not reachable without a code cleanup, which is outside this plan. The counts are tracked so they don't get worse.
 
 ## Owner decisions
@@ -257,5 +323,7 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - Decided (owner, 2026-12-13): new dependencies approved for A6 to replace the View Engine libraries: angular2-smart-table, @ali-hm/angular-tree-component and ngx-angular-query-builder (Angular 16 lines). primeng, ng-multiselect-dropdown and ngx-lightbox go to Nebular components already installed; ng6-file-man, ngx-awesome-uploader and ngx-dropzone go to a native file input with drag and drop. Any other library without an Ivy release is isolated and reported, not replaced (none was found).
 - Decided (owner, after A2): keep `strictTemplates: false` for now.
 - Decided (owner, after A2): keep quill as it is for now (Known breakage 1 stays recorded). ngx-quill must reach quill 2 by Angular 21.
+- Decided (main session, 2026-12-13, owner may reverse): quill 1.3.7 → quill 2.x happens in A8, with ngx-quill's Angular 18 line (26.x). Every ngx-quill release for Angular 18 needs quill ^2, and keeping quill 1 would need `--force`. quill was already a dependency, so this is an upgrade, not a new library.
+- Decided (owner, 2026-12-13, via the main session): for A7 and later, keep the browser builder. Skip `use-application-builder` when it is offered (offered and skipped at A8).
 - Decided (owner, after A2): leave the 30 scaffold specs alone. They get a separate fix-up step after Angular 21.
 - Still open: once Track A lands, apply the doc edits that `AGENTS.md` and `system-overview.md` need (to be listed at A-final).

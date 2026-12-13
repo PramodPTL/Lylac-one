@@ -11,7 +11,7 @@ import { InventoryService } from '../../services/inventory.service';
 import { formatMoney } from '../../../../shared/validation/price-validation';
 import { slugify } from '../../../../shared/utils/slugifying';
 import { Location } from '@angular/common';
-import { buildQuillModules } from '../../../../shared/editor/quill-config';
+import { buildQuillModules, quillHtmlValueGetter } from '../../../../shared/editor/quill-config';
 
 @Component({
   selector: 'ngx-price-form',
@@ -27,6 +27,7 @@ export class PriceFormComponent implements OnInit {
   languages = [];
   prices = [];
   config = buildQuillModules();
+  htmlValueGetter = quillHtmlValueGetter;
   inventory;
   params = {
     productId: '',

@@ -8,7 +8,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { StorageService } from '../../shared/services/storage.service';
 import { forkJoin } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
-import { buildQuillModules } from '../../shared/editor/quill-config';
+import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
 
 
 @Component({
@@ -42,6 +42,7 @@ export class StoreLandingPageComponent implements OnInit {
     },
   ];
   config = buildQuillModules();
+  htmlValueGetter = quillHtmlValueGetter;
   loading = false;
   page;
 

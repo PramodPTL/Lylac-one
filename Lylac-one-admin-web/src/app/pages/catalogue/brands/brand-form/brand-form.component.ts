@@ -8,7 +8,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { Router } from '@angular/router';
 import { validators } from '../../../shared/validation/validators';
 import { slugify } from '../../../shared/utils/slugifying';
-import { buildQuillModules } from '../../../shared/editor/quill-config';
+import { buildQuillModules, quillHtmlValueGetter } from '../../../shared/editor/quill-config';
 
 @Component({
   selector: 'ngx-brand-form',
@@ -23,6 +23,7 @@ export class BrandFormComponent implements OnInit {
   defaultLanguage = localStorage.getItem('lang');
   languages = [];
   config = buildQuillModules();
+  htmlValueGetter = quillHtmlValueGetter;
   isCodeUnique = true;
 
   constructor(

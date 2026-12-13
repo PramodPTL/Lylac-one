@@ -17,7 +17,7 @@ import { TypesService } from '../../types/services/types.service';
 import { StorageService } from '../../../shared/services/storage.service';
 import { Image } from '../../../shared/models/image';
 import { ImageBrowserComponent } from '../../../../@theme/components/image-browser/image-browser.component';
-import { buildQuillModules } from '../../../shared/editor/quill-config';
+import { buildQuillModules, quillHtmlValueGetter } from '../../../shared/editor/quill-config';
 //import { threadId } from 'worker_threads';
 
 export interface TabItem {
@@ -84,6 +84,7 @@ export class ProductFormComponent implements OnInit {
 
   //summernote
   config = buildQuillModules((insert) => this.customButton(insert));
+  htmlValueGetter = quillHtmlValueGetter;
   isCodeUnique = true;
   uploadData = new FormData();
   removedImagesArray = [];
