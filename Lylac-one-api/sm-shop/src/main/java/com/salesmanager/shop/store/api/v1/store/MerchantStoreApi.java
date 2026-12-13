@@ -72,6 +72,9 @@ public class MerchantStoreApi {
 	private static final Map<String, String> MAPPING_FIELDS = ImmutableMap.<String, String>builder()
 			.put("name", "name").put("readableAudit.user", "auditSection.modifiedBy").build();
 
+	/** Groups allowed to create a new store with its storefront configuration. */
+	static final List<String> STORE_CREATION_GROUPS = Arrays.asList(Constants.GROUP_SUPERADMIN);
+
 	@Inject
 	private StoreFacade storeFacade;
 
@@ -257,18 +260,22 @@ public class MerchantStoreApi {
 	}
 
 	@ResponseStatus(HttpStatus.OK)
-	@PostMapping(value = { "/store" }, produces = MediaType.APPLICATION_JSON_VALUE)
-	@ApiOperation(httpMethod = "POST", value = "Creates a new store", notes = "", response = ReadableMerchantStore.class)
+	@PostMapping(value = { "/private/storefront" }, produces = MediaType.APPLICATION_JSON_VALUE)
+	@ApiOperation(httpMethod = "POST", value = "Creates a new store with its storefront configuration",
+			notes = "Requires SUPERADMIN (Lylac One platform admin).", response = Void.class)
 	public void addNewStore(@Valid @RequestBody StoreFrontResponse store) {
 
-//
-//		String authenticatedUser = userFacade.authenticatedUser();
-//		if (authenticatedUser == null) {
-//			throw new UnauthorizedException();
-//		}
-//
-//		userFacade.authorizedGroup(authenticatedUser, Stream.of("SUPERADMIN", "ADMIN_RETAILER").collect(Collectors.toList()));
+		// Lives under /private so the JWT filter in MultipleEntryPointsSecurityConfig
+		// (UserApiConfigurationAdapter) authenticates the caller. Outside /private there is
+		// no authentication, so this check would always fail or, if removed, let anyone in.
+		String authenticatedUser = userFacade.authenticatedUser();
+		if (authenticatedUser == null) {
+			throw new UnauthorizedException();
+		}
 
+		// Only the platform admin creates stores. Store owners (ADMIN_RETAILER) configure
+		// the store they belong to through the store-scoped /private/store/{code} endpoints.
+		userFacade.authorizedGroup(authenticatedUser, STORE_CREATION_GROUPS);
 
 		storeFacade.addNewStore(store);
 	}

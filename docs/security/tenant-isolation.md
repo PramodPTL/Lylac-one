@@ -48,7 +48,7 @@ These are **Proposed**; each fix needs its own plan and owner approval. The earl
 1. ~~Make `CategoryFacadeImpl.getOne` and `getById(..., language)` store-scoped.~~ Done.
 2. ~~Remove the `/auth/products` write mappings.~~ Done.
 3. Make `authorizeStore` cover `/auth/**` and every non-public route.
-4. Secure `POST /api/v1/store` and replace its body type with a DTO.
+4. ~~Secure `POST /api/v1/store`~~ (done: now `POST /api/v1/private/storefront`, SUPERADMIN only). Still to do: replace its body type with a DTO.
 5. Tighten CORS in `AuthenticationTokenFilter`.
 6. Fix the `Integer` comparison in the cart facade.
 7. Consider a central tenant filter instead of per-facade checks (candidate ADR; see [decisions/README.md](../decisions/README.md#candidate-decisions-not-yet-adrs)).
@@ -57,7 +57,7 @@ These are **Proposed**; each fix needs its own plan and owner approval. The earl
 1. Start `sm-shop` with the `dev` profile.
 2. Call `DELETE /api/v1/private/category/{otherStoreCatId}?store=<ownStore>` with a store-admin JWT.
 3. Call `POST /api/v1/auth/products?store=<anyStore>` with a customer JWT.
-4. Call `POST /api/v1/store` with no token.
+4. Call `POST /api/v1/private/storefront` with no token (expect 401).
 
 ## Review checklist for store-owned features
 - [ ] The store comes from the `MerchantStore` argument, not a raw parameter.
