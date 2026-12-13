@@ -401,13 +401,13 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
   - The Karma builder builds the test bundle twice in a single run (also at A10). It is harmless now; it is noted in case a disconnect shows up again.
 
 ## Next step (not started; waits for the owner)
-- **A12, Angular 22 on Node 26** (owner approved 2026-12-13). angular.dev lists Angular 22.x with Node ^22.22.3 || ^24.15.0 || ^26.0.0, TypeScript >=6.0 <6.1 and RxJS ^6.5.3 || ^7.4. Install the newest Node 26.x with nvm. Facts checked on npm at A11:
+- **A-final: verification and cleanup.** The admin stops at Angular 21 on Node 24 (owner decision 2026-12-13, below). Notes kept for a later A12 (Angular 22 on Node 26), not scheduled: angular.dev lists Angular 22.x with Node ^22.22.3 || ^24.15.0 || ^26.0.0, TypeScript >=6.0 <6.1 and RxJS ^6.5.3 || ^7.4. Install the newest Node 26.x with nvm. Facts checked on npm at A11:
   - `@angular/core` 22.3.3 (engines `^22.22.3 || ^24.15.0 || >=26.0.0`, zone.js `~0.15.0 || ~0.16.0`), compiler-cli needs TypeScript >=6.0 <6.1, cdk 22.3.3.
   - **Blocker: Nebular has no Angular 22 release.** The newest is 17.0.0 (peers `^21.0.0`). A plain `npm install` will fail with ERESOLVE unless Nebular publishes 18.x. Check before starting; without it A12 cannot be done under the no-`--force` rule, and the owner must decide (wait, or accept a peer override).
   - Also check whether Nebular's next release still needs the cdk 21.0 pin (`_VIEW_REPEATER_STRATEGY`).
   - ngx-quill 31.x (Angular ^22, quill ^2); `@ali-hm/angular-tree-component` 22.3.1; `ngx-angular-query-builder` 22.0.0; angular-eslint 22.8.0; angular2-smart-table 4.2.0 covers 22 (`18 - 22`); ngx-toastr 19.1.0 (`>=16`); `@ngx-translate` 15 (`>=16`).
   - Skip `control-flow-migration` (no longer optional since 21) and `use-application-builder` again, unless the owner changes those decisions.
-- Otherwise: A-final verification and cleanup.
+- A-final waits for the owner's go-ahead.
 
 ## Known breakages and behaviour notes
 1. **Rich text (summernote → quill)**, in the product, category, brand, price, content page, content box, store landing page and payment/shipping config forms:
@@ -459,6 +459,6 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - Decided (owner, after A2): keep quill as it is for now (Known breakage 1 stays recorded). ngx-quill must reach quill 2 by Angular 21.
 - Decided (main session, 2026-12-13; owner confirmed 2026-12-13: keep the workarounds): quill 1.3.7 → quill 2.x happens in A8, with ngx-quill's Angular 18 line (26.x). Every ngx-quill release for Angular 18 needs quill ^2, and keeping quill 1 would need `--force`. quill was already a dependency, so this is an upgrade, not a new library. The quill 2 output workarounds (`quillHtmlValueGetter` and the `QUILL_ROOT_CONFIG` iframe video format in `quill-config.ts`) stay, and must keep working in later steps (checked at A9, A10 and A11: `quill-config.spec.ts` passes).
 - Decided (owner, 2026-12-13, via the main session): for A7 and later, keep the browser builder. Skip `use-application-builder` when it is offered (offered and skipped at A8, A9, A10 and A11).
-- Decided: owner approved 2026-12-13: A12 Angular 22 on Node 26 (TypeScript 6.0), after A11.
+- Decided: owner 2026-12-13: stop the admin at Angular 21 on Node 24; A12 (Angular 22 on Node 26) dropped because Nebular has no Angular 22 release. Replaces the earlier same-day approval of A12.
 - Decided (owner, after A2): leave the 30 scaffold specs alone. They get a separate fix-up step after Angular 21.
 - Still open: once Track A lands, apply the doc edits that `AGENTS.md` and `system-overview.md` need (to be listed at A-final).
