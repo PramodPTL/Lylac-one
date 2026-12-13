@@ -19,7 +19,7 @@ Paths are relative to `Lylac-One_Frontend/`. **Verified** by reading at snapshot
 src/app/                 routes (App Router)
   layout.tsx             root layout: Providers + Toaster
   page.tsx               "/" — client-side single-page app, switched by view state
-  store/[slug]/page.tsx  "/store/<slug>" — server component, generateMetadata, generateStaticParams
+  store/[slug]/page.tsx  "/store/<slug>" — server component (force-dynamic), generateMetadata, not-found.tsx, error.tsx
 src/modules/<feature>/{components,services,hooks}   auth, cart, customer, marketplace, medicine, order, search, store
 src/services/index.ts    barrel: authApi, storeApi, medicineApi, cartApi, orderApi, contentApi
 src/lib/api.ts           the axios instance, tokenStore, fixImageUrl
@@ -31,9 +31,10 @@ Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/comp
 
 ## Rendering and routing
 - `/` (`src/app/page.tsx`) is a `"use client"` component. It keeps a `view` state (home, search, medicine, cart, checkout, orders, tracking, profile, auth, ...) and reads `?view=&id=`. Only navigation to a store uses the real router (`/store/<slug>`).
-- `/store/[slug]` is a **server component**. It calls `storeApi.getStore(slug.toUpperCase())`, builds SEO metadata from the store's SEO config, then renders the client component `StoreStorefront`. A missing store calls `notFound()`.
+- `/store/[slug]` is a **server component**, rendered per request (`dynamic = "force-dynamic"`). It calls `storeApi.getStore(slug.toUpperCase())` once (React `cache`, shared with `generateMetadata`), builds SEO metadata from the store's SEO config, then renders the client component `StoreStorefront`.
+  - A backend 404 (unknown store code) → `notFound()` → `store/[slug]/not-found.tsx`. Any other failure (backend down, 5xx) is rethrown → `store/[slug]/error.tsx`, so an outage is never shown as "store not found".
+  - Everything on the store page (products, categories, branding) uses the store code from the URL, never `NEXT_PUBLIC_STORE_CODE`.
   - The slug is the **store code**, lower-cased in URLs. The `MerchantStore.storeSlug` field is not used. **Decision:** URLs move to `storeSlug` ([ADR 0006](../decisions/0006-public-store-urls-use-store-slug.md)); not implemented yet.
-  - `generateStaticParams` returns only `NEXT_PUBLIC_STORE_CODE`.
 - Almost every component under `modules/` is a client component. Server-side code is limited to `store/[slug]/page.tsx`.
 
 ## API integration with the backend
@@ -43,7 +44,7 @@ Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/comp
   - `fixImageUrl` rewrites `http://localhost:8080` image URLs to the API host.
 - Feature services (`modules/*/services/*.service.ts`) wrap endpoints and normalise payloads. Example: `store.service.ts` `normalizeStore` adds **placeholder defaults** for fields the backend lacks (rating, distance, delivery time, discount).
 - React Query hooks are in `src/shared/hooks/useCatalog.ts`: `useProducts`, `useProduct`, `useCategories`, `useManufacturers`, `useReviews`, `useLiveStore`, `useContentBoxes`, `useNearbyStores`.
-- Endpoints used: `/api/v1/store/{code}`, `/api/v1/nearbyStore`, `/merchant-store/{id}/*` (store configuration fallbacks), `/api/v1/products`, `/api/v1/product/{id}/related|reviews`, `/api/v1/search[/autocomplete]`, `/api/v1/category`, `/api/v1/manufacturers`, `/api/v1/cart[/{code}]`, `/api/v1/auth/orders[/{id}]`, `/api/v1/content/boxes|pages`, `/api/v1/config`, customer auth endpoints (below).
+- Endpoints used: `/api/v1/merchant/store/{code}/details`, `/api/v1/nearbyStore`, `/api/v1/products`, `/api/v1/product/{id}/related|reviews`, `/api/v1/search[/autocomplete]`, `/api/v1/category`, `/api/v1/manufacturers`, `/api/v1/cart[/{code}]`, `/api/v1/auth/orders[/{id}]`, `/api/v1/content/boxes|pages`, `/api/v1/config`, customer auth endpoints (below).
 
 ## Customer authentication
 `src/modules/auth/services/auth.service.ts` and `hooks/useAuth.ts`:
@@ -59,7 +60,7 @@ The product brief makes the pharmacy brand primary.
 - `modules/store/components/StoreStorefront.tsx` → `buildStoreExperience(store)` merges the store's theme config (`primaryColor`, `secondaryColor`, `accentColor`, `backgroundColor`, `textColor`, `fontFamily`, `logoUrl`, or a JSON `configuration`) with fallback brand values from `mockData.STORE_BRAND`.
 - The result is applied as CSS variables `--pf-primary`, `--pf-secondary`, `--pf-accent`, `--pf-dark`, `--pf-hero`, `--pf-surface`, `--pf-radius` (and `--radius`) on a `.storefront-theme` wrapper. Many components also use inline `style={{ color: theme.primary }}`.
 - Style variants: the `data-button-style`, `data-card-style` and `data-header-style` attributes, styled in `globals.css`. `data-store-template` comes from `storeTemplate`.
-- Store configuration comes embedded in `/api/v1/store/{code}`, or from `/merchant-store/{merchantId}/*` endpoints as a fallback (`getStoreConfiguration`).
+- Store configuration comes from `GET /api/v1/merchant/store/{code}/details` (`ReadableMerchantStoreDetails`), mapped by `normalizeStoreDetailsConfiguration` in `store.service.ts`.
 - Homepage sections are ordered by `displayOrder`. `HERO` sections drive the hero.
 - **Rule:** new store-facing UI takes colours, fonts and logos from the theme variables, not hard-coded Lylac branding.
 
@@ -69,7 +70,7 @@ The product brief makes the pharmacy brand primary.
 ## Cart and checkout
 - Local cart: `localStorage` `lylac-cart` plus `lylac-current-store` (`usePersistedState`), shared between `/` and `/store/[slug]`.
 - `modules/store/hooks/useStoreCart.ts` **asks the user to switch store** when they add a product from a different store. This matches the current single-store backend cart.
-- Backend cart: `cart.service.ts` keeps one cart code in `localStorage` `lylac-cart-code`. It uses `POST /api/v1/cart`, `PUT /api/v1/cart/{code}` and `DELETE /api/v1/cart/{code}/product/{sku}`, and items are identified by **SKU**, not database id.
+- Backend cart: `cart.service.ts` keeps one cart code in `localStorage` `lylac-cart-code`, and the store it was created in under `lylac-cart-store`. Every later cart and checkout call sends that store as `?store=`. Items added on a store page carry `storeCode`; the medicine view opened from a store page (`/?view=medicine&id=&from=<slug>`) loads that store's catalog. It uses `POST /api/v1/cart`, `PUT /api/v1/cart/{code}` and `DELETE /api/v1/cart/{code}/product/{sku}`, and items are identified by **SKU**, not database id.
 - Checkout: `orderApi.checkoutCart` → `/api/v1/auth/cart/{code}/checkout` when logged in, otherwise `/api/v1/cart/{code}/checkout`. The cart code is then cleared.
 - Target: one shared cart split into per-store orders ([ADR 0005](../decisions/0005-shared-cart-split-into-store-orders.md)). The store-switch prompt will need to change when the backend supports it.
 
