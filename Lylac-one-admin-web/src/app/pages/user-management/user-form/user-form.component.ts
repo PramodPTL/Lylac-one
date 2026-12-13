@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import {
   Router,
   UrlTree,
@@ -61,7 +61,7 @@ interface SideMenuLink {
   styleUrls: ['./user-form.component.scss'],
 })
 export class UserFormComponent implements OnInit {
-  form: FormGroup | undefined;
+  form: UntypedFormGroup | undefined;
   @Input() title: string | undefined;
   private _user: User | undefined;
 
@@ -139,7 +139,7 @@ export class UserFormComponent implements OnInit {
   loader = false;
 
   constructor(
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     private configService: ConfigService,
     private userService: UserService,
     private storeService: StoreService,
@@ -304,7 +304,7 @@ export class UserFormComponent implements OnInit {
       this.loader = false;
     });
   }
-  checkPasswords(group: FormGroup) {
+  checkPasswords(group: UntypedFormGroup) {
     // here we have the 'passwords' group
     const password = group.get('password')?.value;
     const confirmPassword = group.get('repeatPassword')?.value;

@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
-import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ProductService } from '../../services/product.service';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
@@ -22,7 +22,7 @@ export class PriceFormComponent implements OnInit {
   price;
   priceId;
   id: any;
-  form: FormGroup;
+  form: UntypedFormGroup;
   loader = false;
   languages = [];
   prices = [];
@@ -35,7 +35,7 @@ export class PriceFormComponent implements OnInit {
 
   constructor(
     private activatedRoute: ActivatedRoute,
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     private router: Router,
     private toastr: ToastrService,
     private location: Location,
@@ -93,7 +93,7 @@ export class PriceFormComponent implements OnInit {
   }
 
   addFormArray() {
-    const control = <FormArray>this.form.controls.descriptions;
+    const control = <UntypedFormArray>this.form.controls.descriptions;
     this.languages.forEach(lang => {
       control.push(
         this.fb.group({
@@ -126,7 +126,7 @@ export class PriceFormComponent implements OnInit {
     this.form.value.descriptions.forEach((desc, index) => {
       this.price.descriptions.forEach((description) => {
         if (desc.language === description.language) {
-          (<FormArray>this.form.get('descriptions')).at(index).patchValue({
+          (<UntypedFormArray>this.form.get('descriptions')).at(index).patchValue({
             language: description.language,
             name: description.name,
             highlights: description.highlights,
@@ -145,12 +145,12 @@ export class PriceFormComponent implements OnInit {
     return this.form.get('selectedLanguage');
   }
 
-  get descriptions(): FormArray {
-    return <FormArray>this.form.get('descriptions');
+  get descriptions(): UntypedFormArray {
+    return <UntypedFormArray>this.form.get('descriptions');
   }
 
   changeName(event, index) {
-    (<FormArray>this.form.get('descriptions')).at(index).patchValue({
+    (<UntypedFormArray>this.form.get('descriptions')).at(index).patchValue({
       friendlyUrl: slugify(event),
     });
   }

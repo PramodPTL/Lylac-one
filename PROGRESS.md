@@ -11,6 +11,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | Lint formatting pass | `ae11069` | 14.21.3 | pass | 36 run, 30 fail | 1876 | 27 |
 | A2 Angular 12.2 | `de56fd4` | 14.21.3 | pass | 36 run, 30 fail | 1944 (newer angular-eslint 12 rules; same code) | not re-run (no SCSS rule changes) |
 | A3 Angular 13.4 | `9587a64` | 14.21.3 | pass | 36 run, 30 fail | 2031 (angular-eslint 13 rules; same code) | not re-run (no SCSS changes) |
+| A4 Angular 14.3 | pending | 14.21.3 | pass | 36 run, 30 fail | 1998 (ESLint 8 + angular-eslint 14; 11 fewer from removed unused imports, the rest from rule changes) | not re-run (no SCSS changes) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -65,8 +66,45 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 - RxJS 7 fix: `Subject.next()` now needs an argument. Two calls became `next(undefined)`, with the same runtime behaviour: `@core/utils/layout.service.ts` and `pages/shipping/services/shared.service.ts`.
 - No View Engine library blocked 13. They still run through ngcc, which the CLI invokes automatically. None was replaced.
 
+### A4 Angular 14 (pending)
+- `ng update @angular/core@14 @angular/cli@14 @angular-eslint/schematics@14 --force` brought Angular 14.3.0, CLI and build-angular 14.2.13, and angular-eslint 14.4.0. TypeScript stays at 4.6.4 (Angular 14 supports 4.6 to 4.8).
+  - `--force` was needed because ng2-smart-table declares a peer of Angular ^10. That has been true since A1; it still runs through ngcc. `@angular-eslint/schematics` had to be in the same command, because its 13.x peer range blocks CLI 14.
+  - This time `ng update` exited 0. The A3 `'*' is not recognized` error did not come back.
+- Its migrations:
+  - angular-eslint 14: `@typescript-eslint/*` 5.27.1 → ^5.36.2 (5.62.0 installed), ESLint 7 → ^8.23.0 (8.57.1 installed)
+  - removed `defaultProject` from `angular.json`
+  - tsconfig `target` es2015 → es2020
+  - typed forms: `FormGroup`/`FormBuilder`/`FormArray` → `UntypedFormGroup`/`UntypedFormBuilder`/`UntypedFormArray` in 28 files (143 lines changed). Accepted as generated; forms are not refactored to typed.
+  - the `pathMatch` and `entryComponents` migrations found nothing to change
+- Matching libraries:
+  - `@angular/cdk` 13.3.9 → 14.2.7
+  - all `@nebular/*` 9.0.3 → 10.0.0 (still pinned exactly)
+  - ngx-toastr 14.3 → 15.2.2
+  - primeng 13.4.1 → 14.2.3, and primeicons 4.1 → 6.0.1, because primeng 14 needs primeicons ^6. The `nova` theme still ships in primeng 14. The app uses no `pi-*` icon classes itself.
+  - ngx-quill 16.2.1 → 17.1.1 (the Angular 14 line; still quill 1.3.7)
+  - `@ngx-translate/core` 14 and `http-loader` 7 already support 14, so they are unchanged. RxJS 7.5.7 and zone.js 0.11 are also unchanged.
+- Fixes forced:
+  - 11 files had unused imports of Angular compiler internals: `import { error } from '@angular/compiler/src/util'`, and `stringify` in `transferlistbox.component.ts`. Angular 14 no longer publishes that deep path, so the build failed with TS2307. The imported names were never used, since the only `error` is a local callback parameter. The import lines are removed, with no behaviour change. Files, all under `src/app/pages/`:
+    - `catalogue/options/options-set/option-set.component.ts`
+    - `catalogue/options/variations/add-variations.component.ts`
+    - `orders/order-list/order-list.component.ts`
+    - `payment/methods/methods.component.ts`
+    - `shipping/methods/methods.component.ts`
+    - `shipping/packages/packages-list.component.ts`
+    - `shipping/rules/rules-list.component.ts`
+    - `shipping/rules/rules.component.ts`
+    - `shipping/transferlistbox/transferlistbox.component.ts`
+    - `tax-management/tax-class/list.component.ts`
+    - `tax-management/tax-rate/list.component.ts`
+  - ESLint 8 crashed with eslint-plugin-import 2.22.1 (`Package subpath './lib/util/glob-util' is not defined by "exports"`). So eslint-plugin-import 2.22.1 → 2.27.5 and eslint-plugin-jsdoc 30.7.6 → 39.9.1, which is the newest line that supports both ESLint 8 and Node 14. Both packages were already declared.
+- Odd things:
+  - A cold build now prints Sass warnings: "imports '~…' with a tilde. Usage of '~' in imports is deprecated". They cover the `@theme` components, `styles.scss` and `themes.scss`. They are only warnings, and the build passes. The SCSS is unchanged in this step. Dropping the `~` prefix is a later clean-up, before the CLI stops accepting it.
+  - The build prints `'wmic.exe' is not recognized`. Windows 11 has no `wmic` any more, and the CLI only uses it for a CPU probe. It is harmless.
+  - `nvm use 14.21.3` switches Node globally (nvm-windows), not only for this worktree.
+- No View Engine library blocked 14. They still run through ngcc, which the CLI invokes automatically. None was replaced.
+
 ## Next step (not started; waits for the owner)
-- **A4, Angular 14 on Node 14 or 16:** typed forms (`Untyped*` migration accepted as is), Nebular 10, cdk 14, ngx-toastr 15.
+- **A5, Angular 15 (Node 14.20+, 16 or 18):** TypeScript 4.8, Nebular 11, cdk 15, primeng 15, and ngx-quill at its Angular 15 line (still quill 1.3.7). ngcc still exists in 15. Watch the tsconfig change (ES2022 target, `useDefineForClassFields`) that the 15 migration makes.
 - The ngcc-dependent View Engine libraries still in use have to go by Angular 16, at the latest. They are:
   - ng2-smart-table → angular2-smart-table
   - angular-tree-component → @ali-hm/angular-tree-component
@@ -91,6 +129,7 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
 
 ## Issues and skipped items
 - The production CSS optimiser prints `1 rules skipped due to selector errors: .custom-file-input:lang(en)~.custom-file-label`. The rule comes from bootstrap 4 CSS. It is harmless, and the build still passes.
+- Since A4, a cold build prints warnings that Sass `~` imports are deprecated (see A4). They are harmless for now.
 - ESLint: there are still 1876 errors after the formatting pass. "Lint green" is not reachable without a code cleanup, which is outside this plan. The counts are tracked so they don't get worse.
 
 ## Owner decisions
