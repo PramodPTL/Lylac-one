@@ -18,7 +18,7 @@ Mode: **paused, one step at a time.** Continuous mode ended by the owner. After 
 | A8 Angular 18.2 + quill 2 | a3cc5a1 | 22.24.0 | pass | 42 run, 30 fail (same 30 names; 6 new quill specs pass) | 1974 (angular-eslint 18 no longer flags the `success` output) | not re-run (no SCSS changes) |
 | A9 Angular 19.2 | 3df71f6 | 22.24.0 | pass | 42 run, 30 fail (same 30 names; quill specs pass) | 1975 (angular-eslint 19 now flags the existing `search` output; migrated code adds none) | not re-run (no SCSS changes) |
 | A10 Angular 20.3 | d26d131 | 24.24.0 | pass | 42 run, 30 fail (same 30 names; quill specs pass) | 1975 (angular-eslint 20; every finding identical to A9) | not re-run (no SCSS changes) |
-| A11 Angular 21.2 | pending | 24.24.0 | pass | 42 run, 29 fail (the A10 names minus `SharedServiceService`, which now passes; quill specs pass) | 1975 (angular-eslint 21 with `template/prefer-control-flow` off; every finding identical to A10) | not re-run (no SCSS changes) |
+| A11 Angular 21.2 | 0b25b73 | 24.24.0 | pass | 42 run, 29 fail (the A10 names minus `SharedServiceService`, which now passes; quill specs pass) | 1975 (angular-eslint 21 with `template/prefer-control-flow` off; every finding identical to A10) | not re-run (no SCSS changes) |
 
 The 30 failing specs are the existing scaffold specs. They lack test providers (`HttpClientTestingModule`, `ActivatedRoute`, `FormBuilder`, `TranslateModule`, Toastr). They are the reference count; a separate spec fix-up comes later (owner).
 
@@ -358,7 +358,7 @@ The 30 failing specs are the existing scaffold specs. They lack test providers (
   - `@angular/animations` 20.3.36 is marked deprecated on npm (Angular moves to `animate.enter`/`animate.leave`). Nebular 16 still needs it as a peer, so it stays.
   - `npm install` reports 45 audit findings (1 low, 39 moderate, 4 high, 1 critical; A9: 79), all in existing packages, not handled in this step.
 
-### A11 Angular 21 (pending)
+### A11 Angular 21 (0b25b73)
 - **Node stays 24.24.0** (npm 11.21.3). `nvm install 24` found no newer 24.x. Angular 21 supports ^20.19, ^22.12 or ^24.0 (angular.dev); Node 26 needs Angular 22.
 - **How the update ran:** the A7–A10 route.
   1. I set the target versions in `package.json` by hand (listed below).
