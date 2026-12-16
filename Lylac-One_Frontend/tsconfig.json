@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2017",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": false,
     "skipLibCheck": true,
     "strict": false,
@@ -14,20 +18,46 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
-    "plugins": [{ "name": "next" }],
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
     // "baseUrl": "./",
     "paths": {
-      "@/*": ["./src/*"],
-      "@/components/ui/*": ["./src/shared/components/ui/*"],
-      "@/components/*": ["./src/shared/components/*"],
-      "@/hooks/*": ["./src/shared/hooks/*"],
-      "@/lib/constants/*": ["./src/shared/utils/constants/*"],
-      "@/lib/services": ["./src/services/index"],
-      "@/lib/*": ["./src/lib/*"],
-      "@/services": ["./src/services/index"],
-      "@/services/*": ["./src/services/*"],
-      "@/providers/*": ["./src/providers/*"],
-      "@/app/*": ["./src/app/*"]
+      "@/*": [
+        "./src/*"
+      ],
+      "@/components/ui/*": [
+        "./src/shared/components/ui/*"
+      ],
+      "@/components/*": [
+        "./src/shared/components/*"
+      ],
+      "@/hooks/*": [
+        "./src/shared/hooks/*"
+      ],
+      "@/lib/constants/*": [
+        "./src/shared/utils/constants/*"
+      ],
+      "@/lib/services": [
+        "./src/services/index"
+      ],
+      "@/lib/*": [
+        "./src/lib/*"
+      ],
+      "@/services": [
+        "./src/services/index"
+      ],
+      "@/services/*": [
+        "./src/services/*"
+      ],
+      "@/providers/*": [
+        "./src/providers/*"
+      ],
+      "@/app/*": [
+        "./src/app/*"
+      ]
     }
   },
   "include": [
@@ -37,5 +67,7 @@
     "src/**/*.tsx",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules"
+  ]
 }
