@@ -61,6 +61,9 @@ export class AuthService {
     };
     return this.crudService.get(`/v1/store/unique`, params);
   }
+  checkIfEmailExist(email: string): Observable<any> {
+    return this.crudService.get(`/v1/store/signup/email/unique`, { 'email': email });
+  }
   register(param): Observable<any> {
     return this.crudService.post('/v1/store/signup', param);
   }

@@ -26,7 +26,7 @@ export class CategoryService {
     const params = {
       lang: '_all',
     };
-    return this.crudService.get(`/v1/category/${id}`, params);
+    return this.crudService.get(`/v1/category/id/${id}`, params);
   }
 
   getCategoryByProductId(id: any): Observable<any> {

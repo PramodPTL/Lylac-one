@@ -1,5 +1,8 @@
 package com.salesmanager.shop.store.api.v1.marketplace;
 
+import java.util.Locale;
+import java.util.regex.Pattern;
+
 import jakarta.inject.Inject;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,11 +19,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.language.Language;
+import com.salesmanager.shop.model.entity.EntityExists;
 import com.salesmanager.shop.model.marketplace.ReadableMarketPlace;
 import com.salesmanager.shop.model.marketplace.SignupStore;
-import com.salesmanager.shop.model.user.ReadableUser;
 import com.salesmanager.shop.store.api.exception.OperationNotAllowedException;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
+import com.salesmanager.shop.store.api.exception.RestApiException;
 import com.salesmanager.shop.store.controller.marketplace.facade.MarketPlaceFacade;
 import com.salesmanager.shop.store.controller.store.facade.StoreFacade;
 import com.salesmanager.shop.store.controller.user.facade.UserFacade;
@@ -35,6 +39,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @RestController
 @RequestMapping("/api/v1")
 public class MarketPlaceApi {
+
+	private static final Pattern EMAIL_PATTERN = Pattern.compile("^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]{2,}[.][a-zA-Z0-9-.]{2,}$");
 
 	@Autowired
 	private MarketPlaceFacade marketPlaceFacade;
@@ -66,15 +72,12 @@ public class MarketPlaceApi {
 	@Operation(summary = "Signup store")
 	public void signup(@RequestBody SignupStore store, @Parameter(hidden = true) Language language) {
 
-		ReadableUser user = null;
-		try {
-			// check if user exists
-			user = userFacade.findByUserName(store.getEmail());
-
-		} catch (ResourceNotFoundException ignore) {//that is what will happen if user does not exists
+		// same normalization as the email availability check
+		if (store.getEmail() != null) {
+			store.setEmail(normalizeEmail(store.getEmail()));
 		}
 
-		if (user != null) {
+		if (store.getEmail() != null && isEmailRegistered(store.getEmail())) {
 			throw new OperationNotAllowedException(
 					"User [" + store.getEmail() + "] already exist and cannot be registered");
 		}
@@ -92,7 +95,35 @@ public class MarketPlaceApi {
 		// send notification
 
 	}
-	
+
+	/**
+	 * Public availability check for the admin email used at store signup. An email
+	 * is taken when an admin user already uses it as login name (the rule applied by
+	 * {@link #signup}). The email is trimmed and lower-cased before the lookup.
+	 */
+	@ResponseStatus(HttpStatus.OK)
+	@GetMapping(value = { "/store/signup/email/unique" }, produces = MediaType.APPLICATION_JSON_VALUE)
+	@Operation(summary = "Check if a signup email is already registered")
+	public EntityExists emailExists(@RequestParam(value = "email") String email) {
+		String normalized = normalizeEmail(email);
+		if (normalized == null || !EMAIL_PATTERN.matcher(normalized).matches()) {
+			throw new RestApiException("400", "Invalid email address");
+		}
+		return new EntityExists(isEmailRegistered(normalized));
+	}
+
+	private static String normalizeEmail(String email) {
+		return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+	}
+
+	private boolean isEmailRegistered(String email) {
+		try {
+			return userFacade.findByUserName(email) != null;
+		} catch (ResourceNotFoundException e) { // no admin user with this email
+			return false;
+		}
+	}
+
 	@ResponseStatus(HttpStatus.OK)
 	@GetMapping(value = { "/store/{store}/signup/{token}" }, produces = MediaType.APPLICATION_JSON_VALUE)
 	@Operation(summary = "Validate store signup token")

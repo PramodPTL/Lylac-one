@@ -112,7 +112,7 @@ export class InventoryFormComponent implements OnInit {
         this.toastr.success(this.translate.instant('INVENTORY.INVENTORY_UPDATED'));
       });
     } else {
-      this.inventoryService.createInventory(inventoryObj).subscribe((res) => {
+      this.inventoryService.createInventory(this.productId, inventoryObj).subscribe((res) => {
         this.toastr.success(this.translate.instant('INVENTORY.INVENTORY_CREATED'));
         this.inventory = res;
       });

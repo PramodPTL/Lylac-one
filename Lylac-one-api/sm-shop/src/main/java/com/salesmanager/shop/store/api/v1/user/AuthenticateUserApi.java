@@ -26,6 +26,9 @@ import com.salesmanager.shop.store.security.AuthenticationResponse;
 import com.salesmanager.shop.store.security.JWTTokenUtil;
 import com.salesmanager.shop.store.security.user.JWTUser;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
@@ -59,6 +62,12 @@ public class AuthenticateUserApi {
 	 * @return
 	 * @throws AuthenticationException
 	 */
+    @Operation(summary = "Authenticates an administration user", description = "Returns a JWT token, request is {\"username\":\"admin\",\"password\":\"password\"}")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Authenticated, returns the user id and a JWT token"),
+        @ApiResponse(responseCode = "401", description = "Bad credentials"),
+        @ApiResponse(responseCode = "404", description = "User not found or authentication failed")
+    })
     @RequestMapping(value = "/private/login", method = RequestMethod.POST)
     public ResponseEntity<?> authenticate(@RequestBody @Valid AuthenticationRequest authenticationRequest) throws AuthenticationException {
 
@@ -100,6 +109,11 @@ public class AuthenticateUserApi {
 
     }
 
+    @Operation(summary = "Refreshes an administration user JWT token", description = "Reads the current token from the Authorization header (Bearer) and returns a new one")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Returns the user id and the refreshed JWT token"),
+        @ApiResponse(responseCode = "400", description = "The token cannot be refreshed")
+    })
     @RequestMapping(value = "/auth/refresh", method = RequestMethod.GET)
     public ResponseEntity<AuthenticationResponse> refreshAndGetAuthenticationToken(HttpServletRequest request) {
         String token = request.getHeader(tokenHeader);
