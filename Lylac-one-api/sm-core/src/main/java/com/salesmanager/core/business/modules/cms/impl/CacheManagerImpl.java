@@ -51,7 +51,12 @@ public abstract class CacheManagerImpl implements CacheManager {
           .preload(false).shared(false)
           .build();
 
-      manager.getManager().defineConfiguration(namedCache, config);
+      // The vendor cache manager is one per JVM. A second Spring context in the same JVM (the
+      // test suite starts several) finds the cache already defined; it then uses that cache
+      // instead of failing and leaving the file managers without one.
+      if (manager.getManager().getCacheConfiguration(namedCache) == null) {
+        manager.getManager().defineConfiguration(namedCache, config);
+      }
 
       final Cache<String, byte[]> cache = manager.getManager().getCache(namedCache);
 
