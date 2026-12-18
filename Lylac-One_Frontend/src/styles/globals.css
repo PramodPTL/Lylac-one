@@ -59,7 +59,8 @@ layer(base);
     --popover-foreground: 173 60% 10%;
     --primary: 175 84% 26%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 173 80% 40%;
+    /* 28% lightness keeps white text on it and it on white above 4.5:1 (WCAG AA, found by the axe scan). */
+    --secondary: 173 80% 28%;
     --secondary-foreground: 0 0% 100%;
     --muted: 180 20% 96%;
     --muted-foreground: 175 15% 40%;

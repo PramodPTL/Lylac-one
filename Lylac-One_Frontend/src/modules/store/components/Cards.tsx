@@ -123,7 +123,7 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
             <SmartImage src={medicine.image} alt={medicine.name} className="w-full h-full object-cover" sizes="80px" />
           </div>
         </button>
-        <div className="flex-1 min-w-0" onClick={onClick} role="button">
+        <button type="button" className="flex-1 min-w-0 text-left" onClick={onClick}>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h4 className="font-semibold text-sm truncate">{medicine.name}</h4>
@@ -136,7 +136,7 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
             <span className="text-xs text-muted-foreground line-through">₹{medicine.mrp}</span>
             <span className="text-xs text-success font-semibold">{medicine.discount}% off</span>
           </div>
-        </div>
+        </button>
         <div className="flex items-center">
           {cartQty > 0 ? (
             <div className="flex items-center gap-1 bg-primary text-primary-foreground rounded-full">
@@ -155,14 +155,24 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
   }
   return (
     <motion.div whileHover={{ y: -2 }} className="bg-card border border-border rounded-2xl overflow-hidden shadow-soft hover:shadow-card transition min-w-[170px] w-[170px] sm:w-auto">
-      <div onClick={onClick} role="button" tabIndex={0} className="block w-full text-left cursor-pointer">
-        <div className="relative aspect-square bg-muted overflow-hidden">
+      {/* The picture and the text both open the product. Only the text is a tab stop, so a
+          keyboard user meets one control per product and the wishlist button is not nested
+          inside another control (axe nested-interactive). */}
+      <div className="relative">
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          onClick={onClick}
+          className="relative block w-full aspect-square bg-muted overflow-hidden cursor-pointer"
+        >
           <SmartImage src={medicine.image} alt={medicine.name} className="w-full h-full object-cover" sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" />
           {medicine.discount > 0 && (
             <Badge className="absolute top-2 left-2 bg-secondary text-white border-0 shadow-xs">{medicine.discount}% OFF</Badge>
           )}
           {medicine.rx && <Badge variant="outline" className="absolute top-2 right-2 bg-card/90 text-xs">Rx</Badge>}
-          {onToggleWish && (
+        </button>
+        {onToggleWish && (
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onToggleWish(); }}
@@ -172,8 +182,8 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
               <Heart className={`w-4 h-4 ${wishlisted ? 'fill-current' : ''}`} />
             </button>
           )}
-        </div>
-        <div className="p-3">
+      </div>
+      <button type="button" onClick={onClick} className="block w-full text-left cursor-pointer p-3">
           <h4 className="font-semibold text-sm line-clamp-1">{medicine.name}</h4>
           <p className="text-[11px] text-muted-foreground line-clamp-1">{medicine.brand}</p>
           <p className="text-[11px] text-muted-foreground mt-0.5">{medicine.pack}</p>
@@ -186,8 +196,7 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
               <Star className="w-3 h-3 fill-current" aria-hidden /> {medicine.rating} ({medicine.reviews})
             </div>
           )}
-        </div>
-      </div>
+      </button>
       <div className="px-3 pb-3">
         {cartQty > 0 ? (
           <div className="flex items-center justify-between bg-primary text-primary-foreground rounded-full w-full">

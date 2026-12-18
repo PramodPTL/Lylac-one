@@ -412,7 +412,7 @@ function SectionHeader({
             {title}
           </h2>
           {pillLabel && (
-            <span className="text-[10px] font-bold uppercase tracking-wider text-secondary bg-secondary/10 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-primary bg-accent px-2 py-0.5 rounded-full inline-flex items-center gap-1">
               {pillLabel === "Live" && (
                 <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
               )}
