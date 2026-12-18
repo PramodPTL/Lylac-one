@@ -1,4 +1,14 @@
 import api, { fixImageUrl } from "@/lib/api";
+import type {
+  ReadableCategory,
+  ReadableCategoryList,
+  ReadableManufacturerList,
+  ReadableProduct,
+  ReadableProductList,
+  ReadableProductReview,
+  ReadableSearchProductList,
+  ValueList,
+} from "@/types/api";
 
 // GET /api/v1/products (list)
 type ProductListParams = {
@@ -19,36 +29,36 @@ export async function listProducts({
   manufacturer,
   name,
   keyword,
-}: ProductListParams = {}) {
+}: ProductListParams = {}): Promise<ProductPage> {
   const params: Record<string, number | string> = { page, count };
   if (store !== undefined) params.store = store;
   if (category) params.category = category;
   if (manufacturer) params.manufacturer = manufacturer;
-  if (name || keyword) params.name = name || keyword;
-  const { data } = await api.get("/api/v1/products", { params });
+  const search = name || keyword;
+  if (search) params.name = search;
+  const { data } = await api.get<ReadableProductList>("/api/v1/products", { params });
   return {
     total: data?.recordsTotal || 0,
     totalPages: data?.totalPages || 1,
     page: data?.number || 0,
-    products: (data?.products || []).map(normalizeProduct),
+    products: normalizeProducts(data?.products),
   };
 }
 
 // GET /api/v1/product/{friendlyUrl}
-export async function getProduct(friendlyUrl: string) {
-  const { data } = await api.get(
+export async function getProduct(friendlyUrl: string): Promise<NormalizedProduct | null> {
+  const { data } = await api.get<ReadableProduct>(
     `/api/v1/product/${encodeURIComponent(friendlyUrl)}`,
   );
   return normalizeProduct(data);
 }
 
 // GET /api/v1/product/{id}/related
-export async function getRelated(id: string) {
+// Response: List<ReadableProduct>
+export async function getRelated(id: string): Promise<NormalizedProduct[]> {
   try {
-    const { data } = await api.get(`/api/v1/product/${id}/related`);
-    return (Array.isArray(data) ? data : data?.products || []).map(
-      normalizeProduct,
-    );
+    const { data } = await api.get<ReadableProduct[]>(`/api/v1/product/${id}/related`);
+    return normalizeProducts(data);
   } catch {
     return [];
   }
@@ -58,11 +68,11 @@ export async function getRelated(id: string) {
 export async function searchProducts({
   query,
   count = 20,
-}: { query?: string; count?: number } = {}) {
+}: { query?: string; count?: number } = {}): Promise<{ products: NormalizedProduct[]; total: number }> {
   try {
-    const { data } = await api.post("/api/v1/search", { query, count });
+    const { data } = await api.post<ReadableSearchProductList>("/api/v1/search", { query, count });
     return {
-      products: (data?.products || []).map(normalizeProduct),
+      products: normalizeProducts(data?.products),
       total: data?.count || 0,
     };
   } catch {
@@ -71,9 +81,9 @@ export async function searchProducts({
 }
 
 // POST /api/v1/search/autocomplete
-export async function autocomplete(query: string) {
+export async function autocomplete(query: string): Promise<string[]> {
   try {
-    const { data } = await api.post("/api/v1/search/autocomplete", { query });
+    const { data } = await api.post<ValueList>("/api/v1/search/autocomplete", { query });
     return data?.values || [];
   } catch {
     return [];
@@ -81,12 +91,21 @@ export async function autocomplete(query: string) {
 }
 
 // GET /api/v1/category (list)
-export async function listCategories(storeCode?: string | number) {
-  const { data } = await api.get("/api/v1/category", {
+export interface NormalizedCategory {
+  id: number | null | undefined;
+  code: string | null | undefined;
+  name: string | null | undefined;
+  slug: string | null | undefined;
+  productCount: number;
+  children: ReadableCategory[];
+}
+
+export async function listCategories(storeCode?: string | number): Promise<NormalizedCategory[]> {
+  const { data } = await api.get<ReadableCategoryList>("/api/v1/category", {
     params: storeCode !== undefined ? { store: storeCode } : undefined,
   });
-  const arr: any[] = data?.categories || data?.list || [];
-  return arr.map((c: any) => ({
+  const arr: ReadableCategory[] = data?.categories || [];
+  return arr.map((c) => ({
     id: c.id,
     code: c.code,
     name: c?.description?.name || c.code,
@@ -97,10 +116,10 @@ export async function listCategories(storeCode?: string | number) {
 }
 
 // GET /api/v1/manufacturers
-export async function listManufacturers() {
+export async function listManufacturers(): Promise<{ id: number | null | undefined; code: string | null | undefined; name: string | null | undefined }[]> {
   try {
-    const { data } = await api.get("/api/v1/manufacturers");
-    return (data?.manufacturers || []).map((m: any) => ({
+    const { data } = await api.get<ReadableManufacturerList>("/api/v1/manufacturers");
+    return (data?.manufacturers || []).map((m) => ({
       id: m.id,
       code: m.code,
       name: m?.description?.name || m.code,
@@ -111,44 +130,82 @@ export async function listManufacturers() {
 }
 
 // GET /api/v1/product/{id}/reviews
-export async function listReviews(id: string) {
+// Response: List<ReadableProductReview>
+export async function listReviews(id: string): Promise<ReadableProductReview[]> {
   try {
-    const { data } = await api.get(`/api/v1/product/${id}/reviews`);
-    return Array.isArray(data) ? data : data?.reviews || [];
+    const { data } = await api.get<ReadableProductReview[]>(`/api/v1/product/${id}/reviews`);
+    return Array.isArray(data) ? data : [];
   } catch {
     return [];
   }
 }
 
-export function normalizeProduct(p: any) {
+export interface ProductPage {
+  total: number;
+  totalPages: number;
+  page: number;
+  products: NormalizedProduct[];
+}
+
+export interface NormalizedProduct {
+  id: number | null | undefined;
+  sku: string | null | undefined;
+  slug: string;
+  name: string;
+  brand: string;
+  manufacturer: string;
+  image: string | null;
+  price: number;
+  mrp: number;
+  discount: number;
+  rating: number;
+  reviews: number;
+  pack: string;
+  composition: string;
+  uses: string;
+  dosage: string;
+  sideEffects: string;
+  rx: boolean;
+  category: string;
+  concern: string | null;
+  inStock: boolean;
+  fastDelivery: boolean;
+  isLive: boolean;
+}
+
+function normalizeProducts(list: ReadableProduct[] | null | undefined): NormalizedProduct[] {
+  return (list || [])
+    .map(normalizeProduct)
+    .filter((p): p is NormalizedProduct => p !== null);
+}
+
+/** Parse a display price such as "₹1,200.50" into 1200.5. */
+function parseDisplayPrice(value: string): number {
+  return parseFloat(value.replace(/[^\d.]/g, ""));
+}
+
+// ReadableProduct has no inventory, product specification "dimensions" or image "path":
+// those reads were always empty and are gone; the result is unchanged.
+export function normalizeProduct(p: ReadableProduct | null | undefined): NormalizedProduct | null {
   if (!p) return null;
   const desc = p.description || {};
-  const price = p.finalPrice
-    ? parseFloat(String(p.finalPrice).replace(/[^\d.]/g, ""))
-    : (p.price?.value ?? p.price);
-  const mrp = p.originalPrice
-    ? parseFloat(String(p.originalPrice).replace(/[^\d.]/g, ""))
-    : price;
+  const price = p.finalPrice ? parseDisplayPrice(p.finalPrice) : (p.price ?? 0);
+  const mrp = p.originalPrice ? parseDisplayPrice(p.originalPrice) : price;
   const discount = mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
   return {
     id: p.id,
     sku: p.sku,
     slug: desc.friendlyUrl || `product-${p.id}`,
     name: desc.name || "Unnamed product",
-    brand: p?.manufacturer?.description?.name || p?.manufacturer?.code || "—",
-    manufacturer: p?.manufacturer?.description?.name || "Unknown",
-    image: fixImageUrl(
-      p?.image?.imageUrl ||
-        p?.image?.path ||
-        p?.images?.[0]?.imageUrl ||
-        p?.images?.[0]?.path,
-    ),
+    brand: p.manufacturer?.description?.name || p.manufacturer?.code || "—",
+    manufacturer: p.manufacturer?.description?.name || "Unknown",
+    image: fixImageUrl(p.image?.imageUrl || p.images?.[0]?.imageUrl),
     price: price || 0,
     mrp: mrp || 0,
     discount,
     rating: p.rating || 4.5,
     reviews: p.ratingCount || 0,
-    pack: p.productSpecifications?.dimensions ? "" : desc.title || "",
+    pack: desc.title || "",
     composition: desc.description || "",
     uses: desc.metaDescription || desc.description || "",
     dosage: "As prescribed",
@@ -156,10 +213,7 @@ export function normalizeProduct(p: any) {
     rx: false, // TODO: Backend has no prescription flag; assume false
     category: "otc",
     concern: null,
-    inStock:
-      (p.quantity ?? p.inventory?.quantity ?? 0) > 0 ||
-      p.available ||
-      p.inventory?.available,
+    inStock: (p.quantity ?? 0) > 0 || !!p.available,
     fastDelivery: true,
     isLive: true,
   };
