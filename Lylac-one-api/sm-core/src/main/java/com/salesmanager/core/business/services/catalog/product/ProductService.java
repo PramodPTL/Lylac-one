@@ -21,6 +21,10 @@ import com.salesmanager.core.model.tax.taxclass.TaxClass;
 
 public interface ProductService extends SalesManagerEntityService<Long, Product> {
 
+	/**
+	 * A product of this store, for changing it. Unlike {@link #findOne(Long, MerchantStore)}, a
+	 * product of the store's parent does not match.
+	 */
 	Optional<Product> retrieveById(Long id, MerchantStore store);
 
 	void addProductDescription(Product product, ProductDescription description) throws ServiceException;
