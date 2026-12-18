@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.repositories.customer.CustomerRepository;
+import com.salesmanager.core.business.repositories.customer.CustomerStoreRepository;
 import com.salesmanager.core.business.services.common.generic.SalesManagerEntityServiceImpl;
 import com.salesmanager.core.business.services.customer.attribute.CustomerAttributeService;
 import com.salesmanager.core.model.common.Address;
@@ -34,6 +35,9 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 	
 	@Inject
 	private GeoLocation geoLocation;
+
+	@Inject
+	private CustomerStoreRepository customerStoreRepository;
 
 	
 	@Inject
@@ -107,6 +111,8 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 				customerAttributeService.delete(attribute);
 			}
 		}
+		// Store links go with the account (ADR 0017). PostgreSQL also cascades them.
+		customerStoreRepository.deleteByCustomerId(customer.getId());
 		customerRepository.delete(customer);
 
 	}

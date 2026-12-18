@@ -97,6 +97,22 @@ public class RestErrorHandler {
         return errorEntity;
     }
 
+    @RequestMapping(produces = "application/json")
+    @ExceptionHandler(ConflictException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public @ResponseBody ErrorEntity handleConflict(ConflictException exception) {
+        log.warn(exception.getErrorMessage());
+        return createErrorEntity(exception.getErrorCode(), exception.getErrorMessage(), null);
+    }
+
+    @RequestMapping(produces = "application/json")
+    @ExceptionHandler(ForbiddenException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public @ResponseBody ErrorEntity handleForbidden(ForbiddenException exception) {
+        log.warn(exception.getErrorMessage());
+        return createErrorEntity(exception.getErrorCode(), exception.getErrorMessage(), null);
+    }
+
     private ErrorEntity createErrorEntity(String errorCode, String message, String detailMessage) {
         ErrorEntity errorEntity = new ErrorEntity();
         Optional.ofNullable(errorCode)

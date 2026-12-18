@@ -73,6 +73,9 @@ import com.salesmanager.shop.populator.customer.CustomerBillingAddressPopulator;
 import com.salesmanager.shop.populator.customer.CustomerDeliveryAddressPopulator;
 import com.salesmanager.shop.populator.customer.CustomerEntityPopulator;
 import com.salesmanager.shop.populator.customer.CustomerPopulator;
+import com.salesmanager.shop.store.api.exception.ConflictException;
+import com.salesmanager.core.business.services.customer.CustomerStoreService;
+import com.salesmanager.core.model.customer.CustomerStore.LinkSource;
 import com.salesmanager.shop.populator.customer.PersistableCustomerBillingAddressPopulator;
 import com.salesmanager.shop.populator.customer.PersistableCustomerReviewPopulator;
 import com.salesmanager.shop.populator.customer.PersistableCustomerShippingAddressPopulator;
@@ -160,6 +163,9 @@ public class CustomerFacadeImpl implements CustomerFacade {
   
   @Autowired
   private CustomerPopulator customerPopulator;
+
+  @Inject
+  private CustomerStoreService customerStoreService;
 
   @Inject
   private EmailUtils emailUtils;
@@ -311,9 +317,8 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
   /**
    * <p>
-   * Method to check if given user exists for given username under given store. System treat
-   * username as unique for a given store, customer is not allowed to use same username twice for a
-   * given store, however it can be used for different stores.
+   * Whether the sign-in name is taken. Sign-in names are unique across the platform: one
+   * account works at every store (ADR 0017), so the store no longer matters here.
    * </p>
    * 
    * @param userName Customer slected userName
@@ -326,15 +331,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
   public boolean checkIfUserExists(final String userName, final MerchantStore store)
       throws Exception {
     if (StringUtils.isNotBlank(userName) && store != null) {
-      Customer customer = customerService.getByNick(userName, store.getId());
-      if (customer != null) {
-        LOG.info("Customer with userName {} already exists for store {} ", userName,
-            store.getStorename());
-        return true;
-      }
-
-      LOG.info("No customer found with userName {} for store {} ", userName, store.getStorename());
-      return false;
+      return userExist(userName);
 
     }
     LOG.info("Either userName is empty or we have not found any value for store");
@@ -360,6 +357,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
     LOG.info("About to persist customer to database.");
     customerService.saveOrUpdate(customerModel);
+    customerStoreService.link(customerModel, merchantStore, LinkSource.REGISTERED);
 
     LOG.info("Returning customer data to controller..");
     // return customerEntityPoulator(customerModel,merchantStore);
@@ -586,7 +584,8 @@ public class CustomerFacadeImpl implements CustomerFacade {
 	//set customer user name
 	customer.setUserName(customer.getEmailAddress());
     if (userExist(customer.getUserName())) {
-      throw new ServiceRuntimeException("User already exist");
+      // Accounts are shared by every store (ADR 0017): the person already has one.
+      throw new ConflictException("A customer account with this email address already exists");
     }
     //end user exists
 
@@ -598,6 +597,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
 	}
     saveCustomer(customerToPopulate);
     customer.setId(customerToPopulate.getId());
+    customerStoreService.link(customerToPopulate, store, LinkSource.REGISTERED);
 
     notifyNewCustomer(customer, store, customerToPopulate.getDefaultLanguage());
     //convert to readable

@@ -19,9 +19,10 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
 ## Schema and migrations (current state)
 - Database: PostgreSQL 16 at runtime (`docker-compose.yml`); H2 in tests (test scope in `sm-shop/pom.xml`).
 - Flyway is configured in `application-postgres.yml` for schemas `salesmanager` and `lylac_storefront`.
-- The **only** migration is `V1__create_application_schemas.sql`, which only creates the two schemas.
-- Profile `dev` uses `ddl-auto: update`, so every table, including the Lylac storefront tables and the new `MERCHANT_STORE` columns, is created by Hibernate.
-- Profile `postgres` uses `validate`. **No migration path exists today for a fresh production database.** A baseline migration is a candidate decision ([decisions/README.md](../decisions/README.md#candidate-decisions-not-yet-adrs)).
+- Migrations: `db/migration/V1__create_application_schemas.sql` (both databases) creates the two schemas. PostgreSQL-only migrations live in `db/migration-postgresql` and Flyway reads them through `locations: classpath:db/migration,classpath:db/migration-{vendor}`; the H2 test database gets V1 only and Hibernate builds its tables.
+  - `V2__baseline_schema.sql`: the schema as Hibernate built it at the end of plan phase 2 ([ADR 0011](../decisions/0011-flyway-baseline-migration.md)). It does nothing on a database that already has `salesmanager.customer`.
+  - `V3__customer_accounts.sql`: one customer account per sign-in name and the `CUSTOMER_STORE` links ([ADR 0017](../decisions/0017-customer-store-links.md), Proposed). Stops without changing anything while duplicate sign-in names exist; [docs/operations/customer-duplicates.sql](../operations/customer-duplicates.sql) lists them.
+- Profile `dev` uses `ddl-auto: update`; profile `postgres` uses `validate`. Every new schema change ships as the next numbered migration in `db/migration-postgresql`, in the same pull request as the entity change.
 
 ## MerchantStore
 `merchant/MerchantStore.java`, table `MERCHANT_STORE`. It represents the pharmacy store and is the tenant ([ADR 0003](../decisions/0003-merchantstore-is-the-tenant-boundary.md)).
@@ -62,10 +63,10 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
 - **Open:** pharmacy product attributes (prescription required, composition, schedule, HSN/GST) do not exist on `Product`. Modelling them as a separate pharmacy extension is a candidate decision.
 
 ## Customer (`customer/Customer.java`, table `CUSTOMER`)
-- `merchantStore` NOT NULL. **Unique `(MERCHANT_ID, CUSTOMER_NICK)`**, so today a customer belongs to one store.
+- **Unique `CUSTOMER_NICK`** across the platform (the sign-in name; the storefront sends the email). One account works at every store ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md), design in [ADR 0017](../decisions/0017-customer-store-links.md), Proposed).
+- `merchantStore` (`MERCHANT_ID`, NOT NULL) is the **home store**, where the account was created. It is set once; a profile update at another store does not move it.
 - Other fields: `emailAddress`, `password` (BCrypt), `groups` (through `CUSTOMER_GROUP`), billing and delivery addresses, `anonymous`.
-- **Decision:** customers become platform-wide ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md)). This needs a constraint change and a migration for existing rows.
-- **Open:** `findByNick(String)` returns a single `Customer`, so duplicate nicks across stores would throw `IncorrectResultSize` (depends on the data).
+- `CustomerStore` (`CUSTOMER_STORE`, key `(CUSTOMER_ID, MERCHANT_ID)`, plus `LINK_SOURCE` `REGISTERED` / `SIGN_IN` / `ORDER` and `DATE_CREATED`): the stores the customer has used. Created once by `CustomerStoreService.link` on registration (or an admin creating the customer), sign-in and order at a store; deleted with the customer.
 
 ## Cart and order
 - `ShoppingCart` (`SHOPPING_CART`): `merchantStore` NOT NULL, `shoppingCartCode`, `customerId`, `lineItems`. `ShoppingCartItem` → `product` plus attributes. **One store per cart.**
