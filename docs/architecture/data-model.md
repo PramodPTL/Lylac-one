@@ -34,7 +34,7 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
 - `defaultLanguage`, `languages`, `currency`, `country`, `zone`, `domainName`, `storeLogo`, `storeTemplate`.
 
 **Lylac-added fields:**
-- `storeSlug` (**not unique, no index**; [ADR 0006](../decisions/0006-public-store-urls-use-store-slug.md) decides it becomes unique);
+- `storeSlug`, the web address name in `/<store-slug>`: unique (constraint `UK_MERCHANT_STORE_SLUG`, PostgreSQL migration V4), lower case, 2 to 60 letters, digits and single hyphens, and not a reserved storefront word (plan module 4.1, [ADR 0006](../decisions/0006-public-store-urls-use-store-slug.md), [ADR 0009](../decisions/0009-store-urls-at-site-root.md));
 - `storeDescription`, `coverImageUrl`, `faviconUrl`, `status`, `verified`, `featured`, `acceptingOrders`;
 - `latitude` / `longitude`, `googlePlaceId`, `whatsappNumber`;
 - `pharmacyLicenseNumber`, `gstNumber`, `drugLicenseNumber`, `licenseExpiryDate`;

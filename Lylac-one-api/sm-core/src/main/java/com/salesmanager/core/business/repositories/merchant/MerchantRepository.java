@@ -27,6 +27,13 @@ public interface MerchantRepository extends JpaRepository<MerchantStore, Integer
 	@Query("SELECT COUNT(m) > 0 FROM MerchantStore m WHERE m.code = :code")
 	boolean existsByCode(String code);
 
+	@Query("select m from MerchantStore m left join fetch m.parent mp left join fetch m.country mc left join fetch m.currency mcu left join fetch m.zone mz left join fetch m.defaultLanguage md left join fetch m.languages mls where m.storeSlug = ?1")
+	MerchantStore findByStoreSlug(String storeSlug);
+
+	/** True when another store than {@code exceptId} uses the slug. Pass -1 to check every store. */
+	@Query("SELECT COUNT(m) > 0 FROM MerchantStore m WHERE m.storeSlug = :storeSlug and m.id <> :exceptId")
+	boolean existsByStoreSlug(String storeSlug, Integer exceptId);
+
 	@Query("select new com.salesmanager.core.model.merchant.MerchantStore(m.id, m.code, m.storename) from MerchantStore m")
 	List<MerchantStore> findAllStoreNames();
 

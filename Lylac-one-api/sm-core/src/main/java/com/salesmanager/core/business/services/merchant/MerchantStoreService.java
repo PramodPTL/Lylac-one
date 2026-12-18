@@ -34,6 +34,12 @@ public interface MerchantStoreService extends SalesManagerEntityService<Integer,
 	Page<MerchantStore> listChildren(String code, int page, int count) throws ServiceException;
 
 	boolean existByCode(String code);
+
+	/** The store whose web address name is {@code storeSlug}, or null. */
+	MerchantStore getByStoreSlug(String storeSlug);
+
+	/** True when a store other than {@code exceptStoreId} uses the slug; null checks every store. */
+	boolean isStoreSlugTaken(String storeSlug, Integer exceptStoreId);
 	
 	/**
 	 * Is parent or child and part of a specific group

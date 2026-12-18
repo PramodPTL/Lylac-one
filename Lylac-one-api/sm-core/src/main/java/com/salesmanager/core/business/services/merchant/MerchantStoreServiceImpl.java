@@ -61,6 +61,19 @@ public class MerchantStoreServiceImpl extends SalesManagerEntityServiceImpl<Inte
 	}
 
 	@Override
+	public MerchantStore getByStoreSlug(String storeSlug) {
+		if (storeSlug == null) {
+			return null;
+		}
+		return merchantRepository.findByStoreSlug(storeSlug);
+	}
+
+	@Override
+	public boolean isStoreSlugTaken(String storeSlug, Integer exceptStoreId) {
+		return merchantRepository.existsByStoreSlug(storeSlug, exceptStoreId == null ? -1 : exceptStoreId);
+	}
+
+	@Override
 	public GenericEntityList<MerchantStore> getByCriteria(MerchantStoreCriteria criteria) throws ServiceException {
 		return merchantRepository.listByCriteria(criteria);
 	}

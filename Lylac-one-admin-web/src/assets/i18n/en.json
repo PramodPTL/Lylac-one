@@ -195,6 +195,10 @@
     "NETWORKS_UPDATED": "Social networks updated."
   },
   "STORE_FORM": {
+    "STORE_SLUG": "Web address name",
+    "STORE_SLUG_PLACEHOLDER": "rajaram-medical",
+    "STORE_SLUG_HINT": "The store page address: /<name>. Leave empty to make it from the store code. Only a platform admin can change it later.",
+    "STORE_SLUG_RULE": "Use 2 to 60 lower-case letters, digits and single hyphens.",
     "STORE_NAME": "Store name",
     "STORE_NAME_REQUIRED": "Store name is required.",
     "STORE_CODE": "Unique Store Code",

@@ -40,6 +40,9 @@ public interface StoreFacade {
 
 	ReadableMerchantStore getByCode(String code, String lang);
 
+	/** The public store data for a web address name (ADR 0006); 404 when no store has it. */
+	ReadableMerchantStore getBySlug(String slug, String lang);
+
 	ReadableMerchantStore getFullByCode(String code, String lang);
 
 	ReadableMerchantStoreList findAll(MerchantStoreCriteria criteria, Language language, int page, int count);

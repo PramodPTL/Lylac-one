@@ -47,6 +47,7 @@ import com.salesmanager.shop.model.store.ReadableMerchantStoreDetails;
 import com.salesmanager.shop.model.store.ReadableMerchantStoreList;
 import com.salesmanager.shop.store.api.exception.RestApiException;
 import com.salesmanager.shop.store.api.exception.UnauthorizedException;
+import com.salesmanager.shop.store.api.exception.ForbiddenException;
 import com.salesmanager.shop.store.controller.store.facade.StoreFacade;
 import com.salesmanager.shop.store.controller.user.facade.UserFacade;
 import com.salesmanager.shop.utils.ServiceRequestCriteriaBuilderUtils;
@@ -81,6 +82,14 @@ public class MerchantStoreApi {
 		//return storeFacade.getByCode(code, lang);
 		ReadableMerchantStore readable =  storeFacade.getByCode(code, lang);
 		return readable;
+	}
+
+	@GetMapping(value = { "/store/slug/{slug}" }, produces = MediaType.APPLICATION_JSON_VALUE)
+	@Operation(summary = "Get a merchant store by its web address name",
+			description = "Public. Resolves the slug in /<store-slug> to the store's public data, including the store code used by every other API (ADR 0006).")
+	public ReadableMerchantStore storeBySlug(@PathVariable String slug,
+			@RequestParam(value = "lang", required = false) String lang) {
+		return storeFacade.getBySlug(slug, lang);
 	}
 
 	@GetMapping(value = { "/merchant/store/{code}/details" }, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -257,6 +266,15 @@ public class MerchantStoreApi {
 		String userName = getUserFromRequest(request);
 		validateUserPermission(userName, code);
 		store.setCode(code);
+		if (store.getSlug() != null && !store.getSlug().trim().equalsIgnoreCase(
+				java.util.Objects.toString(storeFacade.get(code).getStoreSlug(), ""))) {
+			// Changing a slug breaks every link to the store page, so only a platform admin may.
+			try {
+				userFacade.authorizedGroup(userName, Stream.of("SUPERADMIN").collect(Collectors.toList()));
+			} catch (UnauthorizedException e) {
+				throw new ForbiddenException("Only a platform admin can change a store's web address name");
+			}
+		}
 		storeFacade.update(store);
 	}
 
