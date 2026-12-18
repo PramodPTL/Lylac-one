@@ -69,8 +69,9 @@ public class OfflinePaymentCheckoutIntegrationTest extends ServicesTestSupport {
     String cartCode = createCart(product.getSku(), 2);
     String amount = cartTotal(cartCode);
 
-    // The request claims a card payment; the module decides the type.
-    String order = "{\"customer\":{\"emailAddress\":\"cod.buyer@orders.test\",\"firstName\":\"Cod\",\"lastName\":\"Buyer\","
+    // The request claims a card payment; the module decides the type. The note the storefront
+    // sends with the order is kept as its first status entry.
+    String order = "{\"comments\":\"Please ring the bell\",\"customer\":{\"emailAddress\":\"cod.buyer@orders.test\",\"firstName\":\"Cod\",\"lastName\":\"Buyer\","
         + "\"billing\":{\"firstName\":\"Cod\",\"lastName\":\"Buyer\",\"address\":\"1 Main road\",\"city\":\"Pune\","
         + "\"postalCode\":\"411001\",\"country\":\"CA\",\"stateProvince\":\"QC\",\"phone\":\"9000000001\"}},"
         + "\"currency\":\"CAD\",\"payment\":{\"paymentModule\":\"cod\",\"paymentType\":\"CREDITCARD\",\"transactionType\":\"AUTHORIZECAPTURE\","
