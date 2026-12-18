@@ -80,7 +80,7 @@ public class CustomerOrdersAllStoresIntegrationTest extends ServicesTestSupport 
     assertEquals(2, all.get("recordsTotal").asInt());
     assertEquals(STORE_B, storeOf(all, atB));
     assertEquals(STORE_A, storeOf(all, atA));
-    assertFalse(all.toString().contains("\"id\":" + notMine + ","), all.toString());
+    assertFalse(orderIds(all).contains(notMine), all.toString());
     assertTrue(all.get("orders").get(0).get("store").hasNonNull("name"));
 
     JsonNode onlyA = get("/api/v1/auth/orders?store=" + STORE_A, auth);
@@ -93,6 +93,14 @@ public class CustomerOrdersAllStoresIntegrationTest extends ServicesTestSupport 
     ResponseEntity<String> response = testRestTemplate.getForEntity("/api/v1/auth/customer/orders?store=" + STORE_A,
         String.class);
     assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+  }
+
+  private static java.util.List<Long> orderIds(JsonNode list) {
+    java.util.List<Long> ids = new java.util.ArrayList<>();
+    for (JsonNode order : list.get("orders")) {
+      ids.add(order.get("id").asLong());
+    }
+    return ids;
   }
 
   private static String storeOf(JsonNode list, Long orderId) {
