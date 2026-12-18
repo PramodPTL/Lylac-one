@@ -88,7 +88,7 @@ Source: `v1/store/MerchantStoreApi`, `v1/marketplace/MarketPlaceApi`.
 | GET | `/api/v1/nearbyStore` | Public | Find nearby pharmacy stores. |
 | GET | `/api/v1/private/store/{code}` | Admin | Get a store. |
 | GET | `/api/v1/private/store/{code}/details` | Admin | Get store details. |
-| GET | `/api/v1/private/stores` | Admin (SUPERADMIN, ADMIN, ADMIN_RETAIL, ADMIN_RETAILER) | List stores (paged); non-superadmin sees only own store. |
+| GET | `/api/v1/private/stores` | Admin (SUPERADMIN, ADMIN, ADMIN_RETAILER) | List stores (paged); non-superadmin sees only own store. |
 | GET | `/api/v1/private/stores/names` | Admin (same groups) | List store names (lookup); non-superadmin sees only own store. |
 | GET | `/api/v1/private/merchant/{code}/stores` | Admin | Stores of a merchant. |
 | GET | `/api/v1/private/merchant/{code}/children` | Admin | Child stores of a store. |

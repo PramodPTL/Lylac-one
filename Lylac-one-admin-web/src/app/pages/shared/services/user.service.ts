@@ -76,7 +76,7 @@ export class UserService {
           case 'CUSTOMER':
             this.roles.isCustomer = true;
             break;
-          case 'ADMIN_RETAIL':
+          case 'ADMIN_RETAILER':
             this.roles.isAdminRetail = true;
             break;
         }

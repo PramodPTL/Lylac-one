@@ -74,7 +74,7 @@ public class SearchToolsApi {
 		}
 
 		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_ADMIN_CATALOGUE, Constants.GROUP_ADMIN_RETAIL)
+				Constants.GROUP_ADMIN_CATALOGUE, Constants.GROUP_ADMIN_RETAILER)
 				.collect(Collectors.toList()));
 
 		if(!user.getMerchant().equals(merchantStore.getCode())) {
