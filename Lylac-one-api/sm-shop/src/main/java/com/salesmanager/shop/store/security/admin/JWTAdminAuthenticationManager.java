@@ -77,7 +77,7 @@ public class JWTAdminAuthenticationManager extends CustomAuthenticationManager {
       // For simple validation it is completely sufficient to just check the token integrity. You
       // don't have to call
       // the database compellingly. Again it's up to you ;)
-      if (userDetails != null && jwtTokenUtil.validateToken(authToken, userDetails)
+      if (userDetails != null && userDetails.isEnabled() && jwtTokenUtil.validateToken(authToken, userDetails)
           && storeClaimMatches(authToken, username)) {
         authentication = new UsernamePasswordAuthenticationToken(userDetails, null,
             userDetails.getAuthorities());

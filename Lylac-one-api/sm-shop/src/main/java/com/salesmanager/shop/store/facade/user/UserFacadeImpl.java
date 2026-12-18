@@ -399,17 +399,18 @@ public class UserFacadeImpl implements UserFacade {
 		Validate.notNull(store, "store cannot be null");
 
 		try {
-			User userModel = userService.getById(id);
-			if (userModel == null) {
-				throw new ServiceRuntimeException("Cannot find user [" + user.getUserName() + "]");
-			}
-			if (userModel.getId().longValue() != id.longValue()) {
-				throw new ServiceRuntimeException(
-						"Cannot find user [" + user.getUserName() + "] id or name does not match");
-			}
 			User auth = userService.getByUserName(authenticatedUser);
 			if (auth == null) {
 				throw new ServiceRuntimeException("Cannot find user [" + authenticatedUser + "]");
+			}
+			boolean callerIsSuperadmin = isSuperadmin(auth);
+
+			// A store admin edits only the users of the store in the request (that store is checked
+			// against the admin's own by the store argument resolver). Users of other stores are not
+			// found, so their ids stay private. Only a superadmin reaches any user.
+			User userModel = callerIsSuperadmin ? userService.getById(id) : userService.findByStore(id, store.getCode());
+			if (userModel == null) {
+				throw new ResourceNotFoundException("User [" + id + "] not found for store [" + store.getCode() + "]");
 			}
 			User adminName = getByUserName(user.getUserName());
 			if (adminName != null) {
@@ -423,31 +424,18 @@ public class UserFacadeImpl implements UserFacade {
 			Group superadmin = originalGroups.stream()
 					.filter(group -> Constants.GROUP_SUPERADMIN.equals(group.getGroupName())).findAny().orElse(null);
 
-			// changing store ?
-			/**
-			 * Can't change self store Only admin and superadmin can change
-			 * another user store
-			 */
+			// Only a superadmin changes a superadmin (name, email or password).
+			if (superadmin != null && !callerIsSuperadmin) {
+				throw new OperationNotAllowedException("Only a superadmin can change user [" + id + "]");
+			}
 
-			// i'm i editing my own profile ?
-			if (authenticatedUser.equals(adminName)) {
-
-				if (!userModel.getMerchantStore().getCode().equals(store.getCode())) {
-					throw new OperationNotAllowedException("User [" + adminName + "] cannot change owning store");
-				}
-
-			} else {
-				// i am an admin or super admin
-				Group adminOrSuperadmin = originalGroups.stream()
-						.filter(group -> (Constants.GROUP_SUPERADMIN.equals(group.getGroupName())
-								|| Constants.ADMIN_USER.equals(group.getGroupName())
-								|| Constants.ADMIN_STORE.equals(group.getGroupName())))
-						.findAny().orElse(null);
-
-				if (!userModel.getMerchantStore().getCode().equals(store.getCode()) && adminOrSuperadmin == null) {
-					throw new OperationNotAllowedException("User [" + adminName + "] cannot change owning store");
-				}
-
+			// The owning store changes only when a superadmin moves another user. A user editing
+			// their own profile, or a store admin, cannot move a user to another store.
+			String requestedStore = StringUtils.isBlank(user.getStore()) ? store.getCode() : user.getStore();
+			boolean editingSelf = auth.getId().longValue() == userModel.getId().longValue();
+			if ((editingSelf || !callerIsSuperadmin)
+					&& !userModel.getMerchantStore().getCode().equals(requestedStore)) {
+				throw new OperationNotAllowedException("User [" + id + "] cannot change owning store");
 			}
 
 			userModel = converPersistabletUserToUser(store, languageService.defaultLanguage(), userModel, user);
@@ -637,6 +625,13 @@ public class UserFacadeImpl implements UserFacade {
 						"User with id [" + user.getId() + "] not found for store [" + store.getCode() + "]");
 			}
 
+			// A store admin cannot disable a superadmin who belongs to their store.
+			if (isSuperadmin(modelUser)) {
+				User caller = userService.getByUserName(authenticatedUser());
+				if (caller == null || !isSuperadmin(caller)) {
+					throw new OperationNotAllowedException("Only a superadmin can change user [" + user.getId() + "]");
+				}
+			}
 			modelUser.setActive(user.isActive());
 			userService.saveOrUpdate(modelUser);
 
@@ -644,6 +639,11 @@ public class UserFacadeImpl implements UserFacade {
 			throw new ServiceRuntimeException("Error while updating user enable flag", e);
 		}
 
+	}
+
+	private static boolean isSuperadmin(User user) {
+		return user.getGroups() != null && user.getGroups().stream()
+				.anyMatch(g -> Constants.GROUP_SUPERADMIN.equals(g.getGroupName()));
 	}
 
 	@Override
