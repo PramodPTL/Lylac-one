@@ -7,7 +7,6 @@ import type {
   ReadableProduct,
   ReadableProductList,
   ReadableProductReview,
-  ReadableSearchProductList,
   ValueList,
 } from "@/types/api";
 
@@ -79,22 +78,6 @@ export async function getRelated(id: string, store?: string | number): Promise<N
     return normalizeProducts(data);
   } catch {
     return [];
-  }
-}
-
-// POST /api/v1/search
-export async function searchProducts({
-  query,
-  count = 20,
-}: { query?: string; count?: number } = {}): Promise<{ products: NormalizedProduct[]; total: number }> {
-  try {
-    const { data } = await api.post<ReadableSearchProductList>("/api/v1/search", { query, count });
-    return {
-      products: normalizeProducts(data?.products),
-      total: data?.count || 0,
-    };
-  } catch {
-    return { products: [], total: 0 };
   }
 }
 

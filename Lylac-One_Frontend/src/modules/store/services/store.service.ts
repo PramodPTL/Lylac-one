@@ -173,18 +173,6 @@ function normalizeStores(list: ReadableMerchantStore[] | null | undefined): Norm
 
 //http://localhost:8080/api/v1/private/stores?count=10&page=0
 
-// GET /api/v1/private/stores  -- requires admin auth, may fail for customers
-// Alternative: we know DEFAULT is the only public store.
-// TODO: Backend has no public 'nearby pharmacies' endpoint — we fall back to mock list merged with live store.
-export async function listStores(): Promise<NormalizedStore[]> {
-  try {
-    const { data } = await api.get<ReadableMerchantStoreList>("/api/v1/private/stores");
-    return normalizeStores(data?.data);
-  } catch {
-    return [];
-  }
-}
-
 export interface NormalizedStore {
   id: string;
   slug: string;
