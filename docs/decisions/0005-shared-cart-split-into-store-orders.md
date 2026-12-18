@@ -1,6 +1,6 @@
 # 0005. One shared cart, split into one order per store at checkout
 
-- **Status:** Accepted (design and implementation not started)
+- **Status:** Accepted (design proposed in [0018](0018-shared-cart-as-store-cart-group.md), plan phase 6)
 - **Date:** 2026-12-12
 - **Decided by:** Owner, recorded in the original analysis ([archive](../archive/shopizer-architecture-analysis-2026-12-12.md), section "Decisions taken"). Source requirement: [product brief](../product/product-brief.md) (orders are routed through Lylac-One); this records platform routing and shared-cart ownership, not payment-processing scope. The owner's description of the "common lylac-one cart" in the earlier `AGENTS.md`.
 - **Related:** [0003](0003-merchantstore-is-the-tenant-boundary.md), [0004](0004-platform-wide-customer-accounts.md), [backend-architecture.md](../architecture/backend-architecture.md#cart-and-checkout-flow), [storefront-architecture.md](../architecture/storefront-architecture.md#cart-and-checkout)
