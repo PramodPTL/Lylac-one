@@ -49,6 +49,9 @@ public class AuthenticationTokenFilter extends OncePerRequestFilter {
     @Inject
     private CorsOriginPolicy corsOriginPolicy;
 
+    @Inject
+    private CustomerSessionCookie customerSessionCookie;
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
         
@@ -82,6 +85,20 @@ public class AuthenticationTokenFilter extends OncePerRequestFilter {
 		        } else if(requestHeader != null && requestHeader.startsWith(FACEBOOK_TOKEN)) {
 		        	//Facebook
 		        	//facebookCustomerAuthenticationManager.authenticateRequest(request, response);
+		        } else if (customerSessionCookie.token(request) != null) {
+		        	// Lylac-One (ADR 0024): the session cookie. A call that changes data must also
+		        	// send the CSRF token that goes with it, or it is refused before it runs.
+		        	String cookieToken = customerSessionCookie.token(request);
+		        	if (!CustomerSessionCookie.safeMethod(request)
+		        			&& !customerSessionCookie.csrfMatches(request, cookieToken)) {
+		        		response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+		        		response.setContentType("application/json");
+		        		response.getWriter().write("{\"message\":\"This request needs the session's CSRF token.\"}");
+		        		postFilter(request, response, chain);
+		        		return;
+		        	}
+		        	request.setAttribute(CustomerSessionCookie.TOKEN_ATTRIBUTE, cookieToken);
+		        	jwtCustomCustomerAuthenticationManager.authenticateRequest(request, response);
 		        } else {
 		        	LOGGER.warn("couldn't find any authorization token, will ignore the header");
 		        }
