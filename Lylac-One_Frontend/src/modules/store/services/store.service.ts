@@ -1,4 +1,5 @@
 import api, { fixImageUrl, isApiError } from "@/lib/api";
+import { isStoreSlug, normalizeStoreSlug } from "@/lib/storeSlug";
 import type {
   BusinessHoursDetails,
   DeliveryConfigDetails,
@@ -68,8 +69,26 @@ export async function getStore(code: string): Promise<StoreWithConfiguration | n
   };
 }
 
+// GET /api/v1/store/slug/{slug}, then the store's details.
+// The slug in /<store-slug> (ADR 0006, ADR 0009) names the store; the code it resolves to is
+// what every other API call takes. Returns null for a slug no store has, without a call
+// when it cannot be one (a reserved word or a bad shape). Other errors are rethrown.
+export async function getStoreBySlug(segment: string): Promise<StoreWithConfiguration | null> {
+  const slug = normalizeStoreSlug(segment);
+  if (!isStoreSlug(slug)) return null;
+  let code: string | null | undefined;
+  try {
+    const { data } = await api.get<ReadableMerchantStore>(`/api/v1/store/slug/${encodeURIComponent(slug)}`);
+    code = data?.code;
+  } catch (error) {
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
+  }
+  return code ? getStore(code) : null;
+}
+
 // Map ReadableMerchantStoreDetails onto the configuration shape that
-// StoreStorefront.buildStoreExperience reads.
+// buildStoreExperience (modules/store/lib/storeExperience.ts) reads.
 function normalizeStoreDetailsConfiguration(payload: ReadableMerchantStoreDetails): StoreConfiguration {
   const pages = asArray(payload.pages);
   return {
@@ -236,7 +255,8 @@ export function normalizeStore(s: ReadableMerchantStore | null | undefined): Nor
   const coverImageUrl = profile.coverImageUrl ? fixImageUrl(profile.coverImageUrl) : null;
   return {
     id: `live-${storeCode}`,
-    slug: storeCode.toLowerCase(),
+    // The store's web address name (ADR 0006); a store without one falls back to its code.
+    slug: text(profile.slug)?.toLowerCase() || storeCode.toLowerCase(),
     code: storeCode,
     name: storeName || "Store",
     logo: (storeName || "S").charAt(0).toUpperCase(),

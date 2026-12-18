@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { normalizeProduct } from "./medicine.service";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import api from "@/lib/api";
+import { getProduct, normalizeProduct } from "./medicine.service";
 import type { ReadableProduct } from "@/types/api";
 
 describe("normalizeProduct", () => {
@@ -80,5 +81,21 @@ describe('list calls (plan module 2.9)', () => {
     get.mockRejectedValue(new Error('down'));
     expect(await listManufacturers()).toEqual([]);
     get.mockRestore();
+  });
+});
+
+describe("getProduct", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("asks for the product in the store a store page names", async () => {
+    const get = vi.spyOn(api, "get").mockResolvedValue({ data: { id: 3, price: 5 } });
+    await getProduct("paracetamol-500", "CITYCARE");
+    expect(get).toHaveBeenCalledWith("/api/v1/product/friendly/paracetamol-500", { params: { store: "CITYCARE" } });
+  });
+
+  it("leaves the store to the request defaults when none is given", async () => {
+    const get = vi.spyOn(api, "get").mockResolvedValue({ data: { id: 3, price: 5 } });
+    await getProduct(3);
+    expect(get).toHaveBeenCalledWith("/api/v1/product/3", undefined);
   });
 });

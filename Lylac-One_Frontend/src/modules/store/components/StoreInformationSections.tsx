@@ -12,7 +12,6 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
-  Star,
   Twitter,
   Youtube,
 } from "lucide-react";
@@ -103,46 +102,6 @@ export function StoreInformationSections({
         </section>
       )}
 
-      {brand.testimonials?.length > 0 && !details.configuredStore && (
-        <section className="container mt-14">
-          <SectionTitle
-            title="What our customers say"
-            subtitle={
-              typeof store.reviews === "number"
-                ? `${store.reviews.toLocaleString()}+ happy customers`
-                : undefined
-            }
-            theme={theme}
-          />
-          <div className="grid md:grid-cols-3 gap-4">
-            {brand.testimonials.map((testimonial, index) => (
-            <Card key={`${testimonial.n}-${index}`} className="p-5">
-              <div className="flex text-amber-500 mb-2">
-                {[...Array(testimonial.r)].map((_, starIndex) => (
-                  <Star key={starIndex} className="w-4 h-4 fill-current" />
-                ))}
-              </div>
-              <p className="text-sm leading-relaxed">"{testimonial.t}"</p>
-              <div className="mt-4 flex items-center gap-3 pt-3 border-t border-border">
-                <div
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold"
-                  style={{ background: theme.primary }}
-                >
-                  {testimonial.n.charAt(0)}
-                </div>
-                <div>
-                  <div className="font-semibold text-sm">{testimonial.n}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {testimonial.role}
-                  </div>
-                </div>
-              </div>
-            </Card>
-          ))}
-          </div>
-        </section>
-      )}
-
       <section id="about" className="container mt-14">
         <div className="grid md:grid-cols-2 gap-8 items-center">
           <div>
@@ -161,49 +120,13 @@ export function StoreInformationSections({
             <p className="text-sm md:text-base text-muted-foreground mt-3 leading-relaxed">
               {aboutPage?.description || details.description}
             </p>
-            {!details.configuredStore && (
-              <>
-                <div className="grid grid-cols-3 gap-3 mt-6">
-                  <MiniStat
-                    n={`${brand.yearsInBusiness}+`}
-                    label="Years"
-                    color={theme.primary}
-                  />
-                  <MiniStat
-                    n={details.ordersCompleted}
-                    label="Orders"
-                    color={theme.primary}
-                  />
-                  <MiniStat
-                    n={`${details.products.toLocaleString()}+`}
-                    label="Products"
-                    color={theme.primary}
-                  />
-                </div>
-                <div
-                  className="mt-5 flex items-center gap-3 p-3 rounded-xl border"
-                  style={{ borderColor: theme.primary, background: theme.accent }}
-                >
-                  <img
-                    src={brand.ownerImage}
-                    className="w-14 h-14 rounded-full object-cover shrink-0"
-                    alt={brand.ownerName}
-                  />
-                  <div>
-                    <div className="font-bold">{brand.ownerName}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {brand.ownerTitle} · License No: {brand.licenseNo}
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
             <ConfiguredPageSections
               page={aboutPage}
               sections={content.pageSections}
               theme={theme}
             />
           </div>
+          {brand.banner && (
           <div className="relative">
             <img
               src={brand.banner}
@@ -245,6 +168,7 @@ export function StoreInformationSections({
               </div>
             )}
           </div>
+          )}
         </div>
       </section>
 
@@ -565,16 +489,6 @@ function InfoBadge({ text, theme }) {
     >
       {text}
     </span>
-  );
-}
-function MiniStat({ n, label, color }) {
-  return (
-    <div className="text-center p-3 rounded-xl bg-muted/40">
-      <div className="text-2xl font-extrabold" style={{ color }}>
-        {n}
-      </div>
-      <div className="text-xs text-muted-foreground">{label}</div>
-    </div>
   );
 }
 function ContactRow({ icon: Icon, label, value, color, href = undefined }) {

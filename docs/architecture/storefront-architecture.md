@@ -21,7 +21,9 @@ Paths are relative to `Lylac-One_Frontend/`. **Verified** by reading at snapshot
 src/app/                 routes (App Router)
   layout.tsx             root layout: Providers + Toaster
   page.tsx               "/" — client-side single-page app, switched by view state
-  store/[slug]/page.tsx  "/store/<slug>" — server component, generateMetadata, generateStaticParams
+  [storeSlug]/layout.tsx  "/<store slug>" — server layout: resolves the slug, metadata, StoreShell
+  [storeSlug]/page.tsx, product/[productSlug], category/[categoryId], search — store pages
+  store/[slug]/page.tsx  "/store/<code>" — old address, moves to /<store slug>
 src/modules/<feature>/{components,services,hooks}   auth, cart, customer, marketplace, medicine, order, search, store
 src/services/index.ts    barrel: authApi, storeApi, medicineApi, cartApi, orderApi, contentApi
 src/lib/api.ts           the axios instance, tokenStore, fixImageUrl
@@ -32,17 +34,17 @@ src/styles/globals.css   Tailwind layers and .storefront-theme style variants
 Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/components`, `@/hooks/*` → `shared/hooks`, `@/lib/constants/*` → `shared/utils/constants`, `@/services`. Use the aliases; do not use deep relative imports.
 
 ## Rendering and routing
-- `/` (`src/app/page.tsx`) is a `"use client"` component. It keeps a `view` state (home, search, medicine, cart, checkout, orders, tracking, profile, auth, ...) and reads `?view=&id=`. Only navigation to a store uses the real router (`/store/<slug>`).
-- `/store/[slug]` is a **server component**. It calls `storeApi.getStore(slug.toUpperCase())`, builds SEO metadata from the store's SEO config, then renders the client component `StoreStorefront`. A missing store calls `notFound()`.
+- `/` (`src/app/page.tsx`) is a `"use client"` component. It keeps a `view` state (home, search, medicine, cart, checkout, orders, tracking, profile, auth, ...) and reads `?view=&id=`. Only navigation to a store uses the real router (`/<store slug>`, ADR 0009).
+- `/[storeSlug]` (plan phase 4) has a **server layout**. It resolves the slug with `GET /api/v1/store/slug/{slug}` then the store's details (`getStoreBySlug`), builds SEO metadata from the store's SEO config and wraps every page under it in the client `StoreShell`, which keeps the store's theme, header, search, cart button and WhatsApp link. A missing store calls `notFound()`. Pages: the home page, `product/<friendly URL or product-<id>>` (metadata from the product; an unlisted product is not found), `category/<id>?page=N` (24 a page) and `search?q=&page=N`. The header search asks the server (`listProducts` with `name`, debounced 300 ms). Old `/store/<code>` links look the store up by code and move permanently to its slug.
   - The slug is the **store code**, lower-cased in URLs. The `MerchantStore.storeSlug` field is not used. **Decision:** URLs move to `storeSlug` ([ADR 0006](../decisions/0006-public-store-urls-use-store-slug.md)); not implemented yet.
   - `generateStaticParams` returns only `NEXT_PUBLIC_STORE_CODE`.
-- Almost every component under `modules/` is a client component. Server-side code is limited to `store/[slug]/page.tsx`.
+- Almost every component under `modules/` is a client component. Server-side code is limited to the `[storeSlug]` layout and route files and `store/[slug]/page.tsx`.
 
 ## API integration with the backend
 - **One HTTP path:** the axios instance in `src/lib/api.ts` (base `NEXT_PUBLIC_API_URL`, 20 s timeout).
   - **Typed API layer:** backend response and request shapes live in `src/types/api.ts`, one interface per `sm-shop-model` class, checked against the Java source. Services pass them to `api.get<T>()` and friends and return typed results (`NormalizedProduct`, `NormalizedStore`, `NormalizedOrder`, ...). `src/lib/api.ts`, `src/services/` and `src/modules/*/services/` compile under strict TypeScript: `npm run typecheck:services` (`tsconfig.services.json`). The rest of the app still builds with `strict: false`. When a backend DTO changes, update its interface; a read of a field the DTO lacks then fails the check.
   - Rejected calls reject with `ApiError` (`{ status, message, data, isNetwork }`); use `isApiError()` to narrow a caught value.
-  - Request interceptor: adds `Authorization: Bearer <lylac-token>` and `?store=` to every `/api/vN/` call unless the caller passes `params.store` (plan module 2.4, `src/lib/storeContext.ts`, tested in `storeContext.test.ts`). The store is, in order: the store page the shopper is on in this tab (`lylac-viewing-store` in sessionStorage, set by `StoreStorefront` and cleared by the marketplace `HomeView`); otherwise `NEXT_PUBLIC_STORE_CODE`. Signed-in customer calls (`/api/vN/auth/...`) follow the same rule, because one account works at every store (plan module 3.3, ADR 0017); module 2.4 had sent them to the store the account signed in to (`lylac-account-store`, now unused and cleared on sign-out with the other `lylac-*` keys). Registration sends the store being viewed as the account's home store, or the configured store on the marketplace home. Before 2.4 only catalog paths got a store, so sign-in, profile and orders always used the backend's DEFAULT store.
+  - Request interceptor: adds `Authorization: Bearer <lylac-token>` and `?store=` to every `/api/vN/` call unless the caller passes `params.store` (plan module 2.4, `src/lib/storeContext.ts`, tested in `storeContext.test.ts`). The store is, in order: the store page the shopper is on in this tab (`lylac-viewing-store` in sessionStorage, set by `StoreShell` and cleared by the marketplace `HomeView`); otherwise `NEXT_PUBLIC_STORE_CODE`. Signed-in customer calls (`/api/vN/auth/...`) follow the same rule, because one account works at every store (plan module 3.3, ADR 0017); module 2.4 had sent them to the store the account signed in to (`lylac-account-store`, now unused and cleared on sign-out with the other `lylac-*` keys). Registration sends the store being viewed as the account's home store, or the configured store on the marketplace home. Before 2.4 only catalog paths got a store, so sign-in, profile and orders always used the backend's DEFAULT store.
   - Response interceptor: normalises errors to `{status, message, data, isNetwork}`. On a 401 to a call that carried the token (not sign-in or registration, where 401 means wrong credentials) it clears the token and dispatches the `lylac:unauthorized` window event. Tests: `src/lib/api.test.ts`.
   - `fixImageUrl` rewrites `http://localhost:8080` image URLs to the API host.
 - Marketplace home location (plan module 2.8): `modules/marketplace/location.ts`. The customer picks a preset area or shares the device position (`navigator.geolocation`); the choice is kept in `localStorage` `lylac-location` (kept on sign-out) as `{label, latitude, longitude}`. With no choice, the home asks for one and calls nothing. `useNearbyStores(location)` calls `/api/v1/nearbyStore` with `latitude` and `longitude` by name, then labels and orders the stores by distance from their profile coordinates.
@@ -67,7 +69,7 @@ Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/comp
 
 ## Store branding and theming
 The product brief makes the pharmacy brand primary.
-- `modules/store/components/StoreStorefront.tsx` → `buildStoreExperience(store)` merges the store's theme config (`primaryColor`, `secondaryColor`, `accentColor`, `backgroundColor`, `textColor`, `fontFamily`, `logoUrl`, or a JSON `configuration`) with fallback brand values from `mockData.STORE_BRAND`.
+- `modules/store/lib/storeExperience.ts` → `buildStoreExperience(store)` reads the store's theme config (`primaryColor`, `secondaryColor`, `accentColor`, `backgroundColor`, `textColor`, `fontFamily`, `logoUrl`, or a JSON `configuration`), falling back to the platform colours (`DEFAULT_STORE_THEME`). Since plan module 4.6 nothing falls back to sample data: no banner, offers, testimonials or ratings show unless the store has them.
 - The result is applied as CSS variables `--pf-primary`, `--pf-secondary`, `--pf-accent`, `--pf-dark`, `--pf-hero`, `--pf-surface`, `--pf-radius` (and `--radius`) on a `.storefront-theme` wrapper. Many components also use inline `style={{ color: theme.primary }}`.
 - Style variants: the `data-button-style`, `data-card-style` and `data-header-style` attributes, styled in `globals.css`. `data-store-template` comes from `storeTemplate`.
 - Store configuration comes embedded in `/api/v1/store/{code}`, or from `/merchant-store/{merchantId}/*` endpoints as a fallback (`getStoreConfiguration`).
@@ -75,10 +77,10 @@ The product brief makes the pharmacy brand primary.
 - **Rule:** new store-facing UI takes colours, fonts and logos from the theme variables, not hard-coded Lylac branding.
 
 ## Products and categories
-`StoreStorefront` loads `useProducts({ store: store.code, count: 24 })` and `useCategories(store.code)`, and filters search client-side. Catalog sections are in `StoreCatalogSections.tsx`; cards are in `Cards.tsx`. The medicine detail view is `modules/medicine/components/MedicineDetailView.tsx`. Several views fall back to `mockData` (`MEDICINES`, `PHARMACIES`, `CATEGORIES`, ...) when live data is missing.
+`StoreHome` loads `useProducts({ store: store.code, count: 24 })` and `useCategories(store.code)`; search runs on the server (plan module 4.5). Loading, empty and error states use `StoreState`. Catalog sections are in `StoreCatalogSections.tsx`; cards are in `Cards.tsx`. The medicine detail view is `modules/medicine/components/MedicineDetailView.tsx`. Several views fall back to `mockData` (`MEDICINES`, `PHARMACIES`, `CATEGORIES`, ...) when live data is missing.
 
 ## Cart and checkout
-- Local cart: `localStorage` `lylac-cart` plus `lylac-current-store` (`usePersistedState`), shared between `/` and `/store/[slug]`.
+- Local cart: `localStorage` `lylac-cart` plus `lylac-current-store` (`usePersistedState`), shared between `/` and `/[storeSlug]`.
 - `modules/store/hooks/useStoreCart.ts` **asks the user to switch store** when they add a product from a different store. This matches the current single-store backend cart.
 - Backend cart: `cart.service.ts` keeps one cart code in `localStorage` `lylac-cart-code`. It uses `POST /api/v1/cart`, `PUT /api/v1/cart/{code}` and `DELETE /api/v1/cart/{code}/product/{sku}`, and items are identified by **SKU**, not database id.
 - Checkout: `orderApi.checkoutCart` → `/api/v1/auth/cart/{code}/checkout` when logged in, otherwise `/api/v1/cart/{code}/checkout`. The cart code is then cleared.

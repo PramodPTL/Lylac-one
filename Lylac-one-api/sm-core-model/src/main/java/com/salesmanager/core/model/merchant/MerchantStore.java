@@ -21,6 +21,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.TableGenerator;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
@@ -45,7 +46,9 @@ import lombok.Getter;
 
 @Entity
 @Table(name = "MERCHANT_STORE",
-	indexes = @Index(columnList = "LINEAGE"))
+	indexes = @Index(columnList = "LINEAGE"),
+	// One store per web address name (ADR 0006). PostgreSQL migration V4 adds the same constraint.
+	uniqueConstraints = @UniqueConstraint(name = "UK_MERCHANT_STORE_SLUG", columnNames = "STORE_SLUG"))
 public class MerchantStore extends SalesManagerEntity<Integer, MerchantStore> implements Auditable {
 
   private static final long serialVersionUID = 1L;

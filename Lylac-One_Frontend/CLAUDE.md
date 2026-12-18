@@ -21,7 +21,7 @@ Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict:
 
 ## Structure (existing)
 - `src/app/page.tsx`: `/`, a client-side app that switches screens through a `view` state (`?view=&id=`).
-- `src/app/store/[slug]/page.tsx`: `/store/<slug>`, a server component (`generateMetadata`, `notFound`) that renders the client component `StoreStorefront`. The slug is the store **code**, lower-cased.
+- `src/app/[storeSlug]/`: a store's pages at `/<store slug>` (ADR 0009, plan phase 4). `layout.tsx` is a server component that resolves the slug (`GET /api/v1/store/slug/{slug}`), sets metadata, calls `notFound()` for an unknown slug and wraps every page in the client `StoreShell` (theme, header, search, cart button). Pages: home (`page.tsx`), `product/[productSlug]`, `category/[categoryId]`, `search`. `src/app/store/[slug]/page.tsx` only moves old `/store/<code>` links to the new address.
 - `src/modules/<feature>/{components,services,hooks}`: auth, cart, customer, marketplace, medicine, order, search, store.
 - `src/services/index.ts`: barrel (`authApi`, `storeApi`, `medicineApi`, `cartApi`, `orderApi`, `contentApi`).
 - `src/shared/components/ui/`: shadcn primitives. `src/shared/hooks/`: `useCatalog` (React Query), `usePersistedState`.
@@ -33,9 +33,9 @@ Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict:
   - Never call `fetch` or axios directly from components.
   - Never read a database from Next.js: the storefront reaches data only through backend APIs.
 - **Security headers:** `src/proxy.ts` sets a Content Security Policy with a fresh nonce on every page (`src/config/securityHeaders.ts`), so the root layout renders per request. Scripts load only from this site; a new third-party script, font, image or API host needs a change there. Only this site may frame the storefront.
-- **Server/client boundary:** server components are only route files that fetch for SEO (`store/[slug]/page.tsx`). Interactive UI is `"use client"`. Keep `localStorage`/`window` access inside client code, guarded by `typeof window`.
+- **Server/client boundary:** server components are only route files that fetch for SEO (`[storeSlug]/layout.tsx` and its pages). Interactive UI is `"use client"`. Keep `localStorage`/`window` access inside client code, guarded by `typeof window`.
 - **Branding:**
-  - Store visuals come from the store theme config, mapped to the CSS variables `--pf-primary`, `--pf-secondary`, `--pf-accent`, `--pf-dark`, `--pf-hero`, `--pf-surface`, `--pf-radius` in `modules/store/components/StoreStorefront.tsx`, and the `.storefront-theme` variants in `src/styles/globals.css`.
+  - Store visuals come from the store theme config, mapped to the CSS variables `--pf-primary`, `--pf-secondary`, `--pf-accent`, `--pf-dark`, `--pf-hero`, `--pf-surface`, `--pf-radius` in `modules/store/components/StoreShell.tsx` (built by `modules/store/lib/storeExperience.ts`), and the `.storefront-theme` variants in `src/styles/globals.css`.
   - Use these variables or the `theme` object; do not hard-code Lylac colours on store pages.
 - **Products and cart:**
   - Cart items are identified by **SKU**, not by id.

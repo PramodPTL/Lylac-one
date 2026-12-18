@@ -57,16 +57,25 @@ export function productPath(idOrSlug: string | number): string {
     : `/api/v1/product/friendly/${encodeURIComponent(value)}`;
 }
 
-export async function getProduct(idOrSlug: string | number): Promise<NormalizedProduct | null> {
-  const { data } = await api.get<ReadableProduct>(productPath(idOrSlug));
+// Pass `store` to read the product in that store's catalogue (a store page), which
+// overrides the store the request interceptor would otherwise pick.
+export async function getProduct(
+  idOrSlug: string | number,
+  store?: string | number,
+): Promise<NormalizedProduct | null> {
+  const { data } = await api.get<ReadableProduct>(productPath(idOrSlug), storeParams(store));
   return normalizeProduct(data);
+}
+
+function storeParams(store?: string | number) {
+  return store === undefined || store === "" ? undefined : { params: { store } };
 }
 
 // GET /api/v1/product/{id}/related
 // Response: List<ReadableProduct>
-export async function getRelated(id: string): Promise<NormalizedProduct[]> {
+export async function getRelated(id: string, store?: string | number): Promise<NormalizedProduct[]> {
   try {
-    const { data } = await api.get<ReadableProduct[]>(`/api/v1/product/${id}/related`);
+    const { data } = await api.get<ReadableProduct[]>(`/api/v1/product/${id}/related`, storeParams(store));
     return normalizeProducts(data);
   } catch {
     return [];
@@ -166,9 +175,9 @@ export async function listManufacturers(): Promise<{ id: number | null | undefin
 
 // GET /api/v1/product/{id}/reviews
 // Response: List<ReadableProductReview>
-export async function listReviews(id: string): Promise<ReadableProductReview[]> {
+export async function listReviews(id: string, store?: string | number): Promise<ReadableProductReview[]> {
   try {
-    const { data } = await api.get<ReadableProductReview[]>(`/api/v1/product/${id}/reviews`);
+    const { data } = await api.get<ReadableProductReview[]>(`/api/v1/product/${id}/reviews`, storeParams(store));
     return Array.isArray(data) ? data : [];
   } catch {
     return [];

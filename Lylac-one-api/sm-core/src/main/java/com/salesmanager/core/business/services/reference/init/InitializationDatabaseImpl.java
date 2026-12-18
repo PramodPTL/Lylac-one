@@ -397,6 +397,7 @@ public class InitializationDatabaseImpl implements InitializationDatabase {
 		store.setStorename("Shopizer");
 		store.setStorephone("888-888-8888");
 		store.setCode(MerchantStore.DEFAULT_STORE);
+		store.setStoreSlug(com.salesmanager.core.business.utils.StoreSlugs.fromCode(MerchantStore.DEFAULT_STORE));
 		store.setStorecity("My city");
 		store.setStoreaddress("1234 Street address");
 		store.setStorepostalcode("H2H-2H2");

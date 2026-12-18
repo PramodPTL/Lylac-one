@@ -1,73 +1,22 @@
-import { cache } from "react";
-import { notFound } from "next/navigation";
-import { STORE_DETAILS } from "@/lib/constants/mockData";
-import { storeApi } from "@/services";
-import { StoreStorefront } from "@/modules/store/components/StoreStorefront";
+import { notFound, permanentRedirect } from "next/navigation";
+import { storePaths } from "@/lib/storeSlug";
+import { getStore } from "@/modules/store/services/store.service";
 
-// Store pages are rendered per request from the store in the URL, so branding
-// and catalog edits show up without a rebuild and any store code works.
 export const dynamic = "force-dynamic";
 
-type StoreRouteParams = { params: Promise<{ slug: string }> };
-
-// The URL segment is the store code, lower-cased (ADR 0006 moves this to
-// MerchantStore.storeSlug). Deduplicated between generateMetadata and the page.
-const loadStore = cache(async (slug: string) => {
-  const code = decodeURIComponent(slug || "").trim().toUpperCase();
-  if (!code) return null;
-  return storeApi.getStore(code);
-});
-
-export async function generateMetadata({ params }: StoreRouteParams) {
+// Stores used to open at /store/<store code, lower-cased>. They now open at
+// /<web address name> (plan module 4.1), which can differ from the code, so old links
+// look the store up by its code and move to its new address.
+export default async function OldStoreAddress({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  let store;
+  let code = "";
   try {
-    store = await loadStore(slug);
+    code = decodeURIComponent(slug || "").trim().toUpperCase();
   } catch {
-    // The page itself reports the error; keep metadata generic.
-    return { title: "Lylac One" };
+    notFound();
   }
-  if (!store) return { title: "Store not found | Lylac One" };
-  const details = STORE_DETAILS[store.id];
-  const seo = store.configuration?.seo;
-  const description =
-    seo?.metaDescription ||
-    details?.description ||
-    `Order genuine medicines from ${store.name} delivered fast.`;
-  const title = seo?.metaTitle || `${store.name} | Lylac One`;
-  return {
-    title,
-    description,
-    keywords: seo?.metaKeywords,
-    alternates: seo?.canonicalUrl ? { canonical: seo.canonicalUrl } : undefined,
-    openGraph: {
-      title: seo?.ogTitle || title,
-      description: seo?.ogDescription || description,
-      images: [
-        {
-          url: seo?.ogImage || store.image,
-          width: 940,
-          height: 650,
-          alt: store.name,
-        },
-      ],
-      type: "website",
-      siteName: "Lylac One",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [store.image],
-    },
-  };
-}
-
-export default async function StorePage({ params }: StoreRouteParams) {
-  const { slug } = await params;
-  // Unknown store -> 404 page. Backend/network errors are not swallowed: they
-  // reach error.tsx instead of being shown as "store not found".
-  const store = await loadStore(slug);
+  if (!code) notFound();
+  const store = await getStore(code);
   if (!store) notFound();
-  return <StoreStorefront store={store} isLive />;
+  permanentRedirect(storePaths.home(store.slug));
 }

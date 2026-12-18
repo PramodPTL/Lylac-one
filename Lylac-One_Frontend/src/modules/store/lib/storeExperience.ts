@@ -1,24 +1,16 @@
-"use client";
+// Turns a store (with its configuration from the details endpoint) into what the
+// store pages draw: brand, theme, details and content. Moved out of
+// StoreStorefront so every page under /[storeSlug] shares it (plan module 4.2).
 
-import { viewingStore } from "@/lib/storeContext";
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-import {
-  useDarkMode,
-  usePersistedState,
-} from "@/shared/hooks/usePersistedState";
-import { useCategories, useProducts } from "@/shared/hooks/useCatalog";
-import { STORE_BRAND, STORE_DETAILS } from "@/shared/utils/constants/mockData";
-import { useStoreCart } from "../hooks/useStoreCart";
-import { StoreHeader } from "./StoreHeader";
-import { StoreCatalogSections } from "./StoreCatalogSections";
-import { StoreInformationSections } from "./StoreInformationSections";
-import {
-  CartSwitchDialog,
-  StoreFloatingActions,
-  StoreSearchResults,
-} from "./StoreOverlays";
+// The platform's own colours, used where a store has not set a theme.
+export const DEFAULT_STORE_THEME = {
+  primary: "#0F766E",
+  secondary: "#0EA5E9",
+  accent: "#ECFEFF",
+  dark: "#134E4A",
+  hero: "linear-gradient(135deg, #0F766E 0%, #0EA5E9 100%)",
+  font: "Inter, sans-serif",
+};
 
 function parseConfiguration(value: unknown) {
   if (typeof value !== "string") return value || {};
@@ -61,12 +53,12 @@ function formatBusinessHours(hours: any[], fallback: string | null): string | nu
     : fallback;
 }
 
-function buildStoreExperience(store: any) {
+export function buildStoreExperience(store: any) {
   const configuration = store.configuration || {};
   const merchant = configuration.merchant || store.raw || {};
-  const hasStoreConfiguration = Boolean(configuration.merchant);
-  const fallbackBrand = STORE_BRAND[store.id] || {
-    ...STORE_BRAND["ph-1"],
+  // Only what the store itself has set: no sample pharmacy, photos or numbers
+  // stand in for missing data (plan module 4.6).
+  const fallbackBrand = {
     slogan: store.shortDescription || `Welcome to ${store.name}`,
     tagline:
       store.description || `Shop healthcare essentials from ${store.name}.`,
@@ -77,27 +69,23 @@ function buildStoreExperience(store: any) {
     licenseNo: store.pharmacyLicenseNumber || "",
     ownerName: store.name,
     ownerTitle: "Pharmacy Team",
-    ownerImage: store.image,
+    ownerImage: store.image || null,
     contact: store.phone || "",
     whatsapp: store.whatsappNumber || "",
-    testimonials: [],
-    whyChoose: [],
+    banner: null as string | null,
+    heroImage: null as string | null,
+    whyChoose: [] as any[],
+    theme: DEFAULT_STORE_THEME,
   };
-  const fallbackDetails = hasStoreConfiguration
-    ? {
-        description:
-          store.description ||
-          `Learn more about ${store.name} and its services.`,
-        products: 0,
-        categories: 0,
-        ordersCompleted: null,
-        avgDelivery: "at checkout",
-        deliveryRadius: "Not specified",
-        paymentOptions: "Contact store",
-        license: store.pharmacyLicenseNumber || "",
-        verified: store.isVerified === true,
-      }
-    : STORE_DETAILS[store.id] || STORE_DETAILS["ph-1"];
+  const fallbackDetails = {
+    description:
+      store.description || `Learn more about ${store.name} and its services.`,
+    avgDelivery: "at checkout",
+    deliveryRadius: "Not specified",
+    paymentOptions: "Contact store",
+    minimumOrderAmount: null as number | null,
+    license: store.pharmacyLicenseNumber || "",
+  };
   const gatewayTheme = configuration.theme || {};
   const delivery = configuration.delivery || {};
   const payment = configuration.payment || {};
@@ -229,8 +217,7 @@ function buildStoreExperience(store: any) {
     drugLicenseNumber: store.drugLicenseNumber,
     gstNumber: store.gstNumber,
     licenseExpiryDate: store.licenseExpiryDate,
-    verified: hasStoreConfiguration ? store.isVerified === true : fallbackDetails.verified,
-    configuredStore: hasStoreConfiguration,
+    verified: store.isVerified === true,
   };
   const navigationRecords = recordsFromConfiguration(
     configuration.navigationRecords,
@@ -292,188 +279,4 @@ function buildStoreExperience(store: any) {
   };
 }
 
-export function StoreStorefront({
-  store,
-  isLive: _isLive,
-}: {
-  store: any;
-  isLive?: boolean;
-}) {
-  const router = useRouter();
-  const experience = buildStoreExperience(store);
-  store = experience.store;
-  const { details, brand } = experience;
-  const theme = brand.theme;
-  // Calls made from here on (sign-in, search, cart) go to this store (plan module 2.4).
-  useEffect(() => {
-    viewingStore.set(store.code);
-  }, [store.code]);
-  const [darkTheme, setDarkTheme] = useDarkMode();
-  const [wishlist, setWishlist] = usePersistedState("lylac-wishlist", []);
-  const [savedStores, setSavedStores] = usePersistedState(
-    "lylac-saved-stores",
-    [],
-  );
-  const [query, setQuery] = useState("");
-  const {
-    cart,
-    cartCount,
-    pendingItem,
-    setPendingItem,
-    addToCart,
-    confirmSwitch,
-    cartQty,
-  } = useStoreCart(store);
-  const productsQuery = useProducts({ store: store.code, count: 24 });
-  const categoriesQuery = useCategories(store.code);
-  const products = productsQuery.data?.products || [];
-  const categories = categoriesQuery.data || [];
-  const saved = savedStores.includes(store.id);
-  const searchResults = useMemo(() => {
-    if (!query) return [];
-    const normalizedQuery = query.toLowerCase();
-    return products.filter((medicine) =>
-      `${medicine.name} ${medicine.brand} ${medicine.composition || ""}`
-        .toLowerCase()
-        .includes(normalizedQuery),
-    );
-  }, [products, query]);
-
-  const toggleWishlist = (id: string) => {
-    setWishlist((currentWishlist) => {
-      const exists = currentWishlist.includes(id);
-      toast.success(exists ? "Removed from wishlist" : "Added to wishlist");
-      return exists
-        ? currentWishlist.filter((item) => item !== id)
-        : [...currentWishlist, id];
-    });
-  };
-  const toggleSave = () => {
-    setSavedStores((currentStores) =>
-      currentStores.includes(store.id)
-        ? currentStores.filter((id) => id !== store.id)
-        : [...currentStores, store.id],
-    );
-    toast.success(
-      saved ? "Removed from saved pharmacies" : "Saved to your pharmacies",
-    );
-  };
-  const scrollTo = (id: string) => {
-    document
-      .getElementById(id)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-  const themeStyle = {
-    "--pf-primary": theme.primary,
-    "--pf-secondary": theme.secondary,
-    "--pf-accent": theme.accent,
-    "--pf-dark": theme.dark,
-    "--pf-hero": theme.hero,
-    "--pf-surface": theme.background,
-    "--pf-radius": theme.borderRadius,
-    "--radius": theme.borderRadius,
-    fontFamily: theme.font,
-  } as React.CSSProperties;
-
-  return (
-    <div
-      style={{
-        ...themeStyle,
-        backgroundColor: theme.background,
-        color: theme.dark,
-      }}
-      className="storefront-theme min-h-screen bg-background"
-      data-store-template={store.raw?.storeTemplate || undefined}
-      data-header-style={theme.headerStyle || undefined}
-      data-footer-style={theme.footerStyle || undefined}
-      data-card-style={theme.cardStyle || undefined}
-      data-button-style={theme.buttonStyle || undefined}
-    >
-      <StoreHeader
-        store={store}
-        brand={brand}
-        theme={theme}
-        query={query}
-        onQueryChange={setQuery}
-        cartCount={cartCount}
-        saved={saved}
-        onToggleSave={toggleSave}
-        darkTheme={darkTheme}
-        onToggleTheme={() =>
-          setDarkTheme(darkTheme === "dark" ? "light" : "dark")
-        }
-        onOpenCart={() => router.push("/?view=cart")}
-        onMarketplace={() => router.push("/")}
-        onScroll={scrollTo}
-        navigation={store.content?.navigation}
-      />
-      <StoreSearchResults
-        query={query}
-        results={searchResults}
-        store={store}
-        theme={theme}
-        cartQty={cartQty}
-        onAddToCart={addToCart}
-        onOpenMedicine={(id) =>
-          router.push(`/?view=medicine&id=${id}&from=${store.slug}`)
-        }
-        wishlist={wishlist}
-        onToggleWishlist={toggleWishlist}
-        onClear={() => setQuery("")}
-        onSearchAll={() => router.push("/?view=search")}
-        onNotify={() =>
-          toast.success("We will notify you when it is available")
-        }
-      />
-      {!query && (
-        <>
-          <StoreCatalogSections
-            store={store}
-            brand={brand}
-            details={details}
-            theme={theme}
-            products={products}
-            categories={categories}
-            offers={store.content?.offers}
-            cartQty={cartQty}
-            onOpenMedicine={(id) =>
-              router.push(`/?view=medicine&id=${id}&from=${store.slug}`)
-            }
-            onAddToCart={addToCart}
-            wishlist={wishlist}
-            onToggleWishlist={toggleWishlist}
-            onScroll={scrollTo}
-          />
-          <StoreInformationSections
-            store={store}
-            brand={brand}
-            details={details}
-            theme={theme}
-            onScroll={scrollTo}
-            onMarketplace={() => router.push("/")}
-            onSearchAll={() => router.push("/?view=search")}
-            onNotify={() =>
-              toast.success("We will notify you when it is available")
-            }
-            content={store.content}
-          />
-        </>
-      )}
-      <StoreFloatingActions
-        store={store}
-        brand={brand}
-        theme={theme}
-        cartCount={cartCount}
-        onOpenCart={() => router.push("/?view=cart")}
-      />
-      <CartSwitchDialog
-        pendingItem={pendingItem}
-        cart={cart}
-        store={store}
-        theme={theme}
-        onClose={() => setPendingItem(null)}
-        onConfirm={confirmSwitch}
-      />
-    </div>
-  );
-}
+export type StoreExperience = ReturnType<typeof buildStoreExperience>;

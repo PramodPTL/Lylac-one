@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { storePaths } from "@/lib/storeSlug";
 import {
   ChevronLeft,
   Heart,
@@ -109,7 +110,7 @@ export function StoreHeader({
       <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border shadow-xs">
         <div className="container flex items-center gap-3 h-16">
           <Link
-            href={`/store/${store.slug}`}
+            href={storePaths.home(store.slug)}
             className="flex items-center gap-2.5 shrink-0"
           >
             {store.logoUrl ? (

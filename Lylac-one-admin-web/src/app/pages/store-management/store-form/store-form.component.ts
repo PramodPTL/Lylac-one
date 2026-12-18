@@ -202,6 +202,8 @@ export class StoreFormComponent implements OnInit {
     this.form = this.fb.group({
       name: ['', [Validators.required]],
       code: [{ value: '', disabled: false }, [Validators.required, Validators.pattern(validators.alphanumeric)]],
+      // the store's web address name, /<slug> on the storefront (ADR 0006). Empty on create: made from the code.
+      slug: ['', [Validators.minLength(2), Validators.maxLength(60), Validators.pattern(/^[a-z0-9]+(-[a-z0-9]+)*$/)]],
       phone: ['', [Validators.required]],
       email: ['', [Validators.required, Validators.pattern(validators.emailPattern)]],
       address: this.fb.group({
@@ -316,6 +318,11 @@ export class StoreFormComponent implements OnInit {
       retailerStore: this.parentRetailer != null ? this.parentRetailer.code : '',
     });
     const profile = this.store.profile || {};
+    this.form.controls['slug'].setValue(profile.slug || '');
+    // changing a slug breaks links to the store page, so only a platform admin may (the API checks too)
+    if (!this.roles.isSuperadmin) {
+      this.form.controls['slug'].disable();
+    }
     this.form.controls['profile'].patchValue({
       shortDescription: profile.shortDescription || '',
       description: profile.description || '',
@@ -350,6 +357,10 @@ export class StoreFormComponent implements OnInit {
 
   get code() {
     return this.form.get('code');
+  }
+
+  get slug() {
+    return this.form.get('slug');
   }
 
   get phone() {
@@ -412,6 +423,11 @@ export class StoreFormComponent implements OnInit {
 
 
     storeObj.supportedLanguages = this.supportedLanguagesSelected;
+
+    // an empty slug is left out: on create the server makes one from the code, on update it keeps the current one
+    if (!storeObj.slug) {
+      delete storeObj.slug;
+    }
 
     // An empty coordinate is sent as null (left as it is), not as an empty string.
     if (storeObj.profile) {
