@@ -8,7 +8,6 @@ import { HomeView } from "@/modules/marketplace/components/HomeView";
 import { SearchView } from "@/modules/search/components/SearchView";
 import { MedicineDetailView } from "@/modules/medicine/components/MedicineDetailView";
 import {
-  CheckoutView,
   OrdersView,
   OrderTrackingView,
   ProfileView,
@@ -26,7 +25,6 @@ import {
 } from "@/modules/customer/components/ProfileSubViews";
 import { usePersistedState, useDarkMode } from "@/hooks/usePersistedState";
 import { PHARMACIES } from "@/lib/constants/mockData";
-import { orderApi } from "@/services";
 import { CartRedirect } from "@/modules/cart/components/CartRedirect";
 import { cart as cartEngine, useCart } from "@/modules/cart/hooks/useCart";
 import { cartCount as cartItemCount, cartViewItems, errorMessage } from "@/modules/cart/lib/cartEngine";
@@ -166,22 +164,6 @@ function InnerApp() {
     }
     send();
   };
-  const placeOrder = async (payload = {}) => {
-    const code = cartEngine.getState().code;
-    if (!code)
-      throw { message: "Your cart is not connected to the pharmacy API." };
-    const confirmation = await orderApi.checkoutCart({
-      code,
-      authed: isAuthed,
-      payload,
-    });
-    const order = confirmation;
-    cartEngine.reset();
-    setView("tracking");
-    setSelectedOrder(order?.id);
-    return order;
-  };
-
   const toggleWishlist = (id) => {
     setWishlist((w) => {
       const has = w.includes(id);
@@ -243,14 +225,7 @@ function InnerApp() {
       case "cart":
         return <CartRedirect to="cart" onBrowse={() => navigate("all-pharmacies")} />;
       case "checkout":
-        return (
-          <CheckoutView
-            cart={cart}
-            onBack={back}
-            onNavigate={navigate}
-            onPlaceOrder={placeOrder}
-          />
-        );
+        return <CartRedirect to="checkout" onBrowse={() => navigate("all-pharmacies")} />;
       case "orders":
         return <OrdersView onBack={back} onOpenOrder={openOrder} />;
       case "tracking":
