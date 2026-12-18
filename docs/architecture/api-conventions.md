@@ -9,8 +9,7 @@ Paths are relative to `Lylac-one-api/`. **Verified** at snapshot `e07e945` (2026
 - **Versions:**
   - `v0` (`store/api/v0`, deprecated);
   - `v1` (main);
-  - `v2` (products and variants);
-  - the unversioned Lylac endpoint `/api/store/{code}`.
+  - `v2` (products and variants).
 - **Path families and their security:**
 
   | Path | Who | Security chain |
@@ -41,7 +40,7 @@ Paths are relative to `Lylac-one-api/`. **Verified** at snapshot `e07e945` (2026
   - Public: `GET /api/v1/merchant/store/{code}[/details]` and `GET /api/v1/nearbyStore`.
   - Admin: `POST|PUT|DELETE /api/v1/private/store[/{code}]`, guarded by `authorizedGroup` or `authorizedStore`.
   - Admin: `POST /api/v1/private/storefront` creates a store with its storefront configuration; SUPERADMIN only.
-  - Lylac storefront: `GET /api/store/{storeCode}` (`store/api/storefront/StoreFrontApi`).
+  - The unversioned `GET /api/store/{storeCode}` (`StoreFrontApi`) is retired (plan module 1.3): it returned the core-model `StoreFrontResponse`, payment configuration included, had no client and failed with a 500. The storefront reads `/api/v1/merchant/store/{code}/details`.
 - **Catalog APIs:**
   - `store/api/v1/product/*Api`: product, image, price, inventory, type, manufacturer, attribute/option, relationship, review, group.
   - `store/api/v2/product/`: `ProductApiV2`, `ProductVariantApi`, `ProductVariantGroupApi`, `ProductVariationApi`.
@@ -51,12 +50,11 @@ Paths are relative to `Lylac-one-api/`. **Verified** at snapshot `e07e945` (2026
 ## Known violations
 These are Verified. Do not copy these patterns.
 - Core-model types used at the API boundary:
-  - `StoreFrontResponse` (`sm-core-model`) in `StoreFrontApi` and as the request body of `POST /api/v1/private/storefront`. **Follow-up (owner decision, open):** `GET /api/store/{storeCode}` returns this core-model class directly, which `AGENTS.md` forbids; it needs an `sm-shop-model` DTO;
+  - `StoreFrontResponse` (`sm-core-model`) as the request body of `POST /api/v1/private/storefront`;
   - `List<Language>` in `GET /store/languages`.
 - Some endpoints bypass `RestErrorHandler`: `response.sendError(503, ...)` in checkout, and hand-built JSON strings in login.
 - Internal numeric ids appear in paths everywhere.
 - `ProductApi` maps four customer-authenticated product writes next to the admin ones: POST `/api/v1/auth/products` and PUT, DELETE and PATCH `/api/v1/auth/product/{id}`. They are a security issue; the route inventory and remediation are in [tenant-isolation.md](../security/tenant-isolation.md#product-write-routes-source-verified).
-- `/api/store/{code}` is unversioned.
 
 ## Rules for new or changed endpoints
 - Keep controllers thin. Put business rules in services or facades, not in controllers or repositories.

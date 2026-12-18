@@ -23,7 +23,7 @@ Controller (`*Api`) → Facade (`*FacadeImpl`) → core Service (`*ServiceImpl`)
 
 Facades live in **two parallel package trees**: `store/facade/**` (newer) and `store/controller/**/facade` (older). Some names exist in both:
 - `ShoppingCartFacadeImpl`: `@Service("shoppingCartFacadev1")` in `store/facade/shoppingCart` and `@Service("shoppingCartFacade")` in `store/controller/shoppingCart/facade`.
-- The same applies to `CustomerFacadeImpl`, `OrderFacadeImpl` and `StorefrontFacade`.
+- The same applies to `CustomerFacadeImpl` and `OrderFacadeImpl`.
 
 Before editing a facade, confirm which bean the controller actually injects.
 
@@ -42,11 +42,10 @@ Generic service base: `SalesManagerEntityServiceImpl<K,E>` (`sm-core/.../service
 
 ## Lylac storefront slice
 - Entities: `sm-core-model/.../core/model/storefront/*`, in database schema `lylac_storefront`.
-- Repositories and services: `sm-core/.../business/{repositories,services}/storefront`.
-- Facade and API: `StorefrontFacade` and `StoreFrontApi` (`GET /api/store/{storeCode}`, unversioned).
+- Read through the store details DTO (`ReadableMerchantStoreDetails`, `GET /api/v1/merchant/store/{code}/details`). The old `StoreFrontApi` (`GET /api/store/{storeCode}`) and its facade, service and repository were removed in plan module 1.3.
 - DTOs: `Persistable*` in `sm-shop-model/.../shop/model/storefront/*`.
 - Git history shows that a set of per-entity storefront services was added and later removed. The current shape is persisted through `MerchantStore` cascades and `PersistableMerchantStorePopulator`.
-- `StoreFrontApi` returns `StoreFrontResponse`, a class from `sm-core-model`. This is a known API-boundary violation ([api-conventions.md](api-conventions.md#known-violations)).
+- `POST /api/v1/private/storefront` takes `StoreFrontResponse`, a class from `sm-core-model`, as its body. This is a known API-boundary violation ([api-conventions.md](api-conventions.md#known-violations)).
 
 ## Cart and checkout flow
 Cart API: `sm-shop/.../store/api/v1/shoppingCart/ShoppingCartApi.java`. Endpoints:
@@ -99,7 +98,7 @@ The decided target (a shared cart split into one order per store) is in [ADR 000
 - Extended `MerchantStore`.
 - `StorefrontStoreParamInterceptor`.
 - Store-scoped customer login.
-- `StoreFrontApi`, and `MerchantStoreApi` `/details` endpoints.
+- `MerchantStoreApi` `/details` endpoints (the earlier `StoreFrontApi` is retired).
 - `GET /api/v1/nearbyStore`.
 - `EntitySearchSpecifications` plus `TenantScopedSearchQueryTest`.
 
