@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   clearSessionData,
   isCredentialsCall,
+  parseCookieSession,
   refreshDelay,
+  refreshDelayAt,
   REFRESH_WINDOW_MS,
   signInErrorMessage,
   tokenExpiry,
@@ -66,5 +68,22 @@ describe("signInErrorMessage", () => {
   });
   it("names network failures", () => {
     expect(signInErrorMessage({ isNetwork: true })).toMatch(/reach the server/);
+  });
+});
+
+describe("cookie session (ADR 0024)", () => {
+  const now = 1_000_000_000_000;
+  it("times the refresh from the session's end time", () => {
+    expect(refreshDelayAt(now + REFRESH_WINDOW_MS + 5_000, now)).toBe(5_000);
+    expect(refreshDelayAt(now + 1_000, now)).toBe(0);
+    expect(refreshDelayAt(now - 1, now)).toBeNull();
+    expect(refreshDelayAt(null, now)).toBeNull();
+  });
+  it("reads a stored session and ignores anything else", () => {
+    expect(parseCookieSession(JSON.stringify({ csrf: "c", expires: 5 }))).toEqual({ csrf: "c", expires: 5 });
+    expect(parseCookieSession(JSON.stringify({ csrf: "", expires: 5 }))).toBeNull();
+    expect(parseCookieSession(JSON.stringify({ csrf: "c" }))).toBeNull();
+    expect(parseCookieSession("not json")).toBeNull();
+    expect(parseCookieSession(null)).toBeNull();
   });
 });

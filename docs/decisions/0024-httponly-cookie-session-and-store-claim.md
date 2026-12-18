@@ -36,3 +36,13 @@ What the code has today:
 - CORS must allow credentials from the storefront's origin only, and the cookie domain and CSRF check are new parts to test in the journey tests.
 - New work when accepted: the cookie and CSRF handling in the customer security chain, sign-out and refresh endpoints that work with the cookie, the storefront's API client and auth provider, and the admin claim check. No schema change.
 - Follow-up decisions: the production domains; the cookie lifetime and refresh rule.
+
+## Implementation notes (plan module 8.15)
+- Backend: `CustomerSessionCookie` sets, reads and clears the cookie `lylac_session`. A client asks for it with `X-Session: cookie` on sign-in, sign-up and refresh, and then gets `csrfToken` and `expires` in the body and no token. Calls that change data need `X-CSRF-Token` (403 without it). The CSRF token is the SHA-256 of the session token, so nothing new is stored. `POST /api/v1/customer/logout` removes the cookie. Bearer clients are unchanged. No schema change.
+- The cookie domain and the `Secure` flag are settings (`LYLAC_SESSION_COOKIE_DOMAIN`, `LYLAC_SESSION_COOKIE_SECURE`). With a blank domain the cookie stays on the API's host, which is enough for local work on `localhost`.
+- Storefront: the cookie session is switched on with `NEXT_PUBLIC_SESSION_COOKIE=true`. It is **off by default** until the production domains are chosen, because the cookie only reaches the API when both sites share a parent domain. The journey tests still run the bearer session; the cookie session is covered by backend integration tests and storefront unit tests.
+- Admin store claim: `/private/login` puts the admin's store code in the claim `store`. Each admin request is refused when the claim is missing or differs from the user's store in the database. After the claim, the existing path checks (`AuthorizationUtils`, `MerchantStoreArgumentResolver`) compare the path's store with that same database store, so the path is not compared with the claim a second time. Admin tokens issued before this change have no claim, so admins sign in again once.
+- Still open: the production domains, and the cookie lifetime and refresh rule (the cookie lasts as long as the token, 7 days, refreshed in the last day as before).
+
+- 2026-12-18: Pramod asked for this piece of phase 8 ("All four in order"). The status stays Proposed until he marks it accepted.
+

@@ -130,6 +130,12 @@ public abstract class JWTTokenUtil implements Serializable {
 	        return doGenerateToken(claims, userDetails.getUsername(), generateAudience());
 	    }
 
+	    /** A token with extra claims, such as the admin's store (ADR 0024). */
+	    protected String generateToken(UserDetails userDetails, Map<String, Object> extraClaims) {
+	        Map<String, Object> claims = new HashMap<>(extraClaims);
+	        return doGenerateToken(claims, userDetails.getUsername(), generateAudience());
+	    }
+
 	    private String doGenerateToken(Map<String, Object> claims, String subject, String audience) {
 	        final Date createdDate = DateUtil.getDate();
 	        final Date expirationDate = calculateExpirationDate(createdDate);

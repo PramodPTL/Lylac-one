@@ -1,5 +1,7 @@
 package com.salesmanager.shop.store.security.customer;
 
+import com.salesmanager.shop.store.security.CustomerSessionCookie;
+
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -40,8 +42,11 @@ public class JWTCustomerAuthenticationManager extends CustomAuthenticationManage
 		final String requestHeader = request.getHeader(super.getTokenHeader());//token
         String username = null;
         String authToken = null;
-        if (requestHeader != null && requestHeader.startsWith("Bearer ")) {//Bearer
-            authToken = requestHeader.substring(7);
+        // The bearer header, or the session cookie the filter already checked (ADR 0024).
+        String sessionToken = CustomerSessionCookie.acceptedToken(request);
+        if ((requestHeader != null && requestHeader.startsWith("Bearer ")) || sessionToken != null) {
+            authToken = requestHeader != null && requestHeader.startsWith("Bearer ")
+                ? requestHeader.substring(7) : sessionToken;
             try {
                 username = jwtTokenUtil.getUsernameFromToken(authToken);
             } catch (IllegalArgumentException e) {

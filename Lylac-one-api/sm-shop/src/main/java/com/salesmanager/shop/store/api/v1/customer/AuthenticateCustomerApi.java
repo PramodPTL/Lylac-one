@@ -2,11 +2,13 @@ package com.salesmanager.shop.store.api.v1.customer;
 
 import com.salesmanager.core.model.customer.CustomerStore.LinkSource;
 import com.salesmanager.core.business.services.customer.CustomerStoreService;
+import java.util.Date;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 import org.apache.http.auth.AuthenticationException;
@@ -42,6 +44,7 @@ import com.salesmanager.shop.store.controller.store.facade.StoreFacade;
 import com.salesmanager.shop.store.controller.user.facade.UserFacade;
 import com.salesmanager.shop.store.security.AuthenticationRequest;
 import com.salesmanager.shop.store.security.AuthenticationResponse;
+import com.salesmanager.shop.store.security.CustomerSessionCookie;
 import com.salesmanager.shop.store.security.CustomerTokenUtil;
 import com.salesmanager.shop.store.security.PasswordRequest;
 import com.salesmanager.shop.store.security.user.JWTUser;
@@ -91,6 +94,9 @@ public class AuthenticateCustomerApi {
     @Autowired
     private UserFacade userFacade;
 
+    @Inject
+    private CustomerSessionCookie sessionCookie;
+
     /**
      * Create new customer for a given MerchantStore, then authenticate that customer
      */
@@ -103,7 +109,8 @@ public class AuthenticateCustomerApi {
     public ResponseEntity<?> register(
     		@Valid @RequestBody PersistableCustomer customer, 
 			@Parameter(hidden = true) MerchantStore merchantStore,
-			@Parameter(hidden = true) Language language) throws Exception {
+			@Parameter(hidden = true) Language language,
+			HttpServletRequest request, HttpServletResponse response) throws Exception {
 
 
             customer.setUserName(customer.getEmailAddress());
@@ -147,8 +154,8 @@ public class AuthenticateCustomerApi {
             final JWTUser userDetails = (JWTUser)jwtCustomerDetailsService.loadUserByUsername(customer.getUserName());
             final String token = jwtTokenUtil.generateToken(userDetails);
 
-            // Return the token
-            return ResponseEntity.ok(new AuthenticationResponse(customer.getId(),token));
+            // Return the token, or put it in the session cookie (ADR 0024)
+            return signedIn(customer.getId(), token, request, response);
 
         
     }
@@ -175,7 +182,8 @@ public class AuthenticateCustomerApi {
     @ResponseBody
     public ResponseEntity<?> authenticate(@RequestBody @Valid AuthenticationRequest authenticationRequest,
             @Parameter(hidden = true) MerchantStore merchantStore,
-            @Parameter(hidden = true) Language language) throws AuthenticationException {
+            @Parameter(hidden = true) Language language,
+            HttpServletRequest request, HttpServletResponse response) throws AuthenticationException {
 
         // Perform the security
         Authentication authentication = null;
@@ -210,13 +218,44 @@ public class AuthenticateCustomerApi {
         customerStoreService.link(customerFacade.getCustomerByUserName(authenticationRequest.getUsername(), merchantStore),
                 merchantStore, LinkSource.SIGN_IN);
 
-        // Return the token
-        return ResponseEntity.ok(new AuthenticationResponse(userDetails.getId(),token));
+        // Return the token, or put it in the session cookie (ADR 0024)
+        return signedIn(userDetails.getId(), token, request, response);
+    }
+
+    /**
+     * Lylac-One (ADR 0024): a client that sends {@code X-Session: cookie} gets the token in the
+     * httpOnly session cookie and a CSRF token in the body. Others get the token in the body.
+     */
+    private ResponseEntity<AuthenticationResponse> signedIn(Long id, String token,
+            HttpServletRequest request, HttpServletResponse response) {
+        if (!sessionCookie.requested(request)) {
+            return ResponseEntity.ok(new AuthenticationResponse(id, token));
+        }
+        Date expires = jwtTokenUtil.getExpirationDateFromToken(token);
+        AuthenticationResponse body = new AuthenticationResponse(id, null);
+        body.setCsrfToken(sessionCookie.issue(response, token, expires));
+        body.setExpires(expires.getTime());
+        return ResponseEntity.ok(body);
+    }
+
+    /**
+     * Ends a cookie session (ADR 0024): removes the session cookie. A bearer client just forgets
+     * its token. Answers 204 whether or not there was a session.
+     */
+    @RequestMapping(value = "/customer/logout", method = RequestMethod.POST)
+    @Operation(summary = "Signs the customer out of a cookie session", description = "Removes the httpOnly session cookie")
+    public ResponseEntity<Void> logout(HttpServletResponse response) {
+        sessionCookie.clear(response);
+        return ResponseEntity.noContent().build();
     }
 
     @RequestMapping(value = "/auth/customer/refresh", method = RequestMethod.GET, produces ={ "application/json" })
-    public ResponseEntity<?> refreshToken(HttpServletRequest request) {
+    public ResponseEntity<?> refreshToken(HttpServletRequest request, HttpServletResponse response) {
         String token = JWTTokenUtil.bearerToken(request.getHeader(tokenHeader));
+        if (token == null) {
+            // Cookie session (ADR 0024)
+            token = CustomerSessionCookie.acceptedToken(request);
+        }
         if (token == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
@@ -227,7 +266,7 @@ public class AuthenticateCustomerApi {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
             }
             String refreshedToken = jwtTokenUtil.refreshToken(token);
-            return ResponseEntity.ok(new AuthenticationResponse(user.getId(), refreshedToken));
+            return signedIn(user.getId(), refreshedToken, request, response);
         } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
             // A token from the other realm, a tampered or expired token, or a removed account.
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
