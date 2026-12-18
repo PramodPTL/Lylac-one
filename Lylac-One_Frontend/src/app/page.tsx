@@ -145,32 +145,15 @@ function InnerApp() {
       return;
     }
     const code = medicine.storeCode || fromStoreCode || viewingStore.get() || STORE_CODE;
-    const store =
-      cartState.store?.code === code
-        ? cartState.store
-        : { code, name: medicine.storeName || null, slug: null };
+    const store = cartEngine.cartFor(code)?.store || { code, name: medicine.storeName || null, slug: null, currency: null };
     const before = cartEngine.quantityOf(medicine.id, code);
-    const send = () =>
-      cartEngine
-        .add(medicine, store, delta)
-        .then(() => {
-          if (delta > 0 && before === 0) toast.success(`${medicine.name} added to cart`);
-        })
-        .catch((error) => toast.error(errorMessage(error, "Could not update your cart")));
-    if (delta > 0 && cartEngine.belongsToOtherStore(code)) {
-      toast(`Your cart has items from ${cartState.store?.name || "another pharmacy"}.`, {
-        description: "A cart holds one pharmacy's items.",
-        action: {
-          label: "Start a new cart",
-          onClick: () => {
-            cartEngine.reset();
-            send();
-          },
-        },
-      });
-      return;
-    }
-    send();
+    // Each pharmacy keeps its own cart, side by side (plan module 6.2), so nothing is replaced.
+    cartEngine
+      .add(medicine, store, delta)
+      .then(() => {
+        if (delta > 0 && before === 0) toast.success(`${medicine.name} added to cart`);
+      })
+      .catch((error) => toast.error(errorMessage(error, "Could not update your cart")));
   };
   const toggleWishlist = (id) => {
     setWishlist((w) => {
@@ -231,9 +214,9 @@ function InnerApp() {
       case "all-pharmacies":
         return <AllPharmaciesView onBack={back} onOpenStore={openStore} />;
       case "cart":
-        return <CartRedirect to="cart" onBrowse={() => navigate("all-pharmacies")} />;
+        return <CartRedirect to="cart" />;
       case "checkout":
-        return <CartRedirect to="checkout" onBrowse={() => navigate("all-pharmacies")} />;
+        return <CartRedirect to="checkout" />;
       case "orders":
         return <OrdersView onBack={back} onOpenOrder={openOrder} />;
       case "tracking":

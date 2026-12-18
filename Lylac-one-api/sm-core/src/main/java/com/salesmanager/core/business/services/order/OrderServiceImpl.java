@@ -11,8 +11,10 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -40,6 +42,7 @@ import com.salesmanager.core.business.services.shoppingcart.ShoppingCartService;
 import com.salesmanager.core.business.services.tax.TaxService;
 import com.salesmanager.core.model.catalog.product.Product;
 import com.salesmanager.core.model.catalog.product.availability.ProductAvailability;
+import com.salesmanager.core.constants.SchemaConstant;
 import com.salesmanager.core.model.catalog.product.price.FinalPrice;
 import com.salesmanager.core.model.common.UserContext;
 import com.salesmanager.core.model.customer.Customer;
@@ -143,6 +146,10 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
     	}
 
 
+    	// Check the stock before taking payment (plan module 6.3): an order that would take a
+    	// product's stock below zero is refused, so nothing is charged or saved for it.
+    	Map<Long, StockLine> stock = stockToTake(order, store);
+
     	//first process payment
     	Transaction processTransaction = paymentService.processPayment(customer, store, payment, items, order);
 
@@ -188,32 +195,78 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
     	}
 
         /**
-         * decrement inventory
+         * decrement inventory: only the row that stockToTake picked for each product
          */
     	LOGGER.debug( "Update inventory" );
+        for (StockLine line : stock.values()) {
+            line.row().setProductQuantity(quantityOf(line.row()) - line.quantity());
+            productService.update(line.product());
+        }
+
+    	return order;
+    }
+
+    /** A product's stock row and how much an order takes from it. */
+    private record StockLine(Product product, ProductAvailability row, int quantity) {}
+
+    /**
+     * The stock row each ordered product's quantity comes off, by row id. Throws
+     * EXCEPTION_INVENTORY_MISMATCH when a product is not found in the store, has no stock row,
+     * or has less stock than the order asks for.
+     */
+    private Map<Long, StockLine> stockToTake(Order order, MerchantStore store) throws ServiceException {
+        Map<Long, StockLine> lines = new LinkedHashMap<>();
         Set<OrderProduct> products = order.getOrderProducts();
-        for(OrderProduct orderProduct : products) {
+        if (products == null) {
+            return lines;
+        }
+        for (OrderProduct orderProduct : products) {
             // The ordered product is found by its SKU in the order's store. This used the
             // OrderProduct's own id as a product id, which failed the checkout (or reduced
             // another product's stock) whenever the two ids differed.
             Product p = orderProduct.getSku() == null ? null : productService.getBySku(orderProduct.getSku(), store);
-            if(p == null)
-                throw new ServiceException(ServiceException.EXCEPTION_INVENTORY_MISMATCH);
-            for(ProductAvailability availability : p.getAvailabilities()) {
-                int qty = availability.getProductQuantity();
-                if(qty < orderProduct.getProductQuantity()) {
-                    //throw new ServiceException(ServiceException.EXCEPTION_INVENTORY_MISMATCH);
-                	LOGGER.error("APP-BACKEND [" + ServiceException.EXCEPTION_INVENTORY_MISMATCH + "]");
-                }
-                qty = qty - orderProduct.getProductQuantity();
-                availability.setProductQuantity(qty);
+            if (p == null) {
+                throw new ServiceException(ServiceException.EXCEPTION_INVENTORY_MISMATCH,
+                        "Product " + orderProduct.getSku() + " is not sold by this store");
             }
-            productService.update(p);
+            ProductAvailability row = stockRow(p, store);
+            if (row == null) {
+                throw new ServiceException(ServiceException.EXCEPTION_INVENTORY_MISMATCH,
+                        "Product " + orderProduct.getSku() + " has no stock");
+            }
+            Long key = row.getId() != null ? row.getId() : Long.valueOf(System.identityHashCode(row));
+            StockLine before = lines.get(key);
+            int wanted = orderProduct.getProductQuantity() + (before == null ? 0 : before.quantity());
+            if (quantityOf(row) < wanted) {
+                throw new ServiceException(ServiceException.EXCEPTION_INVENTORY_MISMATCH,
+                        "Not enough stock for " + orderProduct.getSku());
+            }
+            lines.put(key, new StockLine(p, row, wanted));
         }
+        return lines;
+    }
 
+    /**
+     * The one stock row an order uses: the store's own row for all regions, else the store's
+     * first row. Reducing every row, as before, counted the same sale once per region.
+     */
+    static ProductAvailability stockRow(Product product, MerchantStore store) {
+        if (product.getAvailabilities() == null) {
+            return null;
+        }
+        List<ProductAvailability> rows = product.getAvailabilities().stream()
+                .filter(a -> a.getMerchantStore() == null || store == null
+                        || Objects.equals(a.getMerchantStore().getId(), store.getId()))
+                .collect(Collectors.toList());
+        return rows.stream()
+                .filter(a -> StringUtils.isBlank(a.getRegion()) || SchemaConstant.ALL_REGIONS.equals(a.getRegion()))
+                .filter(a -> StringUtils.isBlank(a.getRegionVariant()))
+                .findFirst()
+                .orElse(rows.isEmpty() ? null : rows.get(0));
+    }
 
-
-    	return order;
+    private static int quantityOf(ProductAvailability row) {
+        return row.getProductQuantity() == null ? 0 : row.getProductQuantity();
     }
 
     private OrderTotalSummary caculateOrder(OrderSummary summary, Customer customer, final MerchantStore store, final Language language) throws Exception {

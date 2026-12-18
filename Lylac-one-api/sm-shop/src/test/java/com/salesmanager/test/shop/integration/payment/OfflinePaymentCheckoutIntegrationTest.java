@@ -20,8 +20,16 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import com.salesmanager.core.business.services.catalog.product.ProductService;
+import com.salesmanager.core.business.services.catalog.product.availability.ProductAvailabilityService;
+import com.salesmanager.core.business.services.merchant.MerchantStoreService;
 import com.salesmanager.core.business.services.reference.init.InitializationDatabase;
+import com.salesmanager.core.model.catalog.product.Product;
+import com.salesmanager.core.model.catalog.product.availability.ProductAvailability;
+import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.business.services.system.ModuleConfigurationService;
 import com.salesmanager.core.model.order.orderstatus.OrderStatus;
 import com.salesmanager.core.model.payments.PaymentType;
@@ -48,6 +56,14 @@ public class OfflinePaymentCheckoutIntegrationTest extends ServicesTestSupport {
   private ModuleConfigurationService moduleConfigurationService;
   @Autowired
   private InitializationDatabase initializationDatabase;
+  @Autowired
+  private ProductService productService;
+  @Autowired
+  private ProductAvailabilityService productAvailabilityService;
+  @Autowired
+  private MerchantStoreService merchantStoreService;
+  @Autowired
+  private PlatformTransactionManager transactionManager;
 
   @Test
   void cashOnDeliveryIsListedAndCreatesAnUnpaidCodOrder() throws Exception {
@@ -121,6 +137,56 @@ public class OfflinePaymentCheckoutIntegrationTest extends ServicesTestSupport {
     assertEquals(List.of("payatpharmacy"), added);
     assertNotNull(moduleConfigurationService.getByCode("payatpharmacy"));
     assertTrue(initializationDatabase.addMissingModules().isEmpty());
+  }
+
+  @Test
+  void anOrderTakesStockFromOneRowAndCannotOversell() throws Exception {
+    configure("cod", true, true);
+    ReadableProduct product = sampleProduct("codstockrows");
+    MerchantStore store = merchantStoreService.getByCode(STORE_A);
+    int stockBefore = rowQuantity(product.getId(), store, "*");
+
+    // A second stock row for one region: the order must not take its quantity from this row too.
+    Product entity = productService.getById(product.getId());
+    ProductAvailability regional = new ProductAvailability(entity, store);
+    regional.setRegion("CA");
+    regional.setProductQuantity(50);
+    productAvailabilityService.saveOrUpdate(regional);
+
+    // Asking for more than the store has is refused, and the stock stays as it was.
+    String tooMany = createCart(product.getSku(), stockBefore + 1);
+    ResponseEntity<String> refused = post("/api/v1/cart/" + tooMany + "/checkout?store=" + STORE_A,
+        codOrder("oversell@orders.test", cartTotal(tooMany)));
+    assertEquals(HttpStatus.BAD_REQUEST, refused.getStatusCode(), refused.getBody());
+    assertTrue(refused.getBody().contains("Not enough stock"), refused.getBody());
+    assertEquals(stockBefore, rowQuantity(product.getId(), store, "*"));
+
+    String cartCode = createCart(product.getSku(), 2);
+    ResponseEntity<String> confirmation = post("/api/v1/cart/" + cartCode + "/checkout?store=" + STORE_A,
+        codOrder("onerow@orders.test", cartTotal(cartCode)));
+    assertEquals(HttpStatus.OK, confirmation.getStatusCode(), confirmation.getBody());
+
+    assertEquals(stockBefore - 2, rowQuantity(product.getId(), store, "*"));
+    assertEquals(50, rowQuantity(product.getId(), store, "CA"));
+  }
+
+  private int rowQuantity(Long productId, MerchantStore store, String region) {
+    List<ProductAvailability> rows = new TransactionTemplate(transactionManager)
+        .execute(status -> List.copyOf(productService.getById(productId).getAvailabilities()));
+    return rows.stream()
+        .filter(a -> region.equals(a.getRegion() == null || a.getRegion().isBlank() ? "*" : a.getRegion()))
+        .findFirst()
+        .orElseThrow(() -> new AssertionError("no " + region + " row in " + rows.stream()
+            .map(a -> a.getRegion() + "=" + a.getProductQuantity()).toList()))
+        .getProductQuantity();
+  }
+
+  private static String codOrder(String email, String amount) {
+    return "{\"customer\":{\"emailAddress\":\"" + email + "\",\"firstName\":\"Stock\",\"lastName\":\"Buyer\","
+        + "\"billing\":{\"firstName\":\"Stock\",\"lastName\":\"Buyer\",\"address\":\"1 Main road\",\"city\":\"Pune\","
+        + "\"postalCode\":\"411001\",\"country\":\"CA\",\"stateProvince\":\"QC\",\"phone\":\"9000000001\"}},"
+        + "\"currency\":\"CAD\",\"payment\":{\"paymentModule\":\"cod\",\"paymentType\":\"COD\",\"transactionType\":\"AUTHORIZECAPTURE\","
+        + "\"amount\":\"" + amount + "\"}}";
   }
 
   private void configure(String code, boolean active, boolean defaultSelected) {

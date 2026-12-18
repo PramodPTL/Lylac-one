@@ -12,7 +12,7 @@ const browserStorage = () => {
   }
 };
 
-/** The storefront's one cart (plan module 5.1). Every screen reads and changes it through here. */
+/** The storefront's shared cart: one backend cart per pharmacy (plan modules 5.1 and 6.2). Every screen reads and changes it through here. */
 export const cart = createCartEngine(
   {
     createCart: (args) => cartService.createCart(args),

@@ -52,6 +52,7 @@ import com.salesmanager.shop.populator.customer.ReadableCustomerPopulator;
 import com.salesmanager.shop.store.api.exception.GenericRuntimeException;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
 import com.salesmanager.shop.store.api.exception.UnauthorizedException;
+import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.store.controller.customer.facade.CustomerFacade;
 import com.salesmanager.shop.store.controller.order.facade.OrderFacade;
@@ -419,6 +420,11 @@ public class OrderApi {
 		} catch (Exception e) {
 			LOGGER.error("Error while processing checkout", e);
 			try {
+				String stock = stockProblem(e);
+				if (stock != null) {
+					response.sendError(400, stock);
+					return null;
+				}
 				response.sendError(503, "Error while processing checkout " + e.getMessage());
 			} catch (Exception ignore) {
 			}
@@ -494,6 +500,10 @@ public class OrderApi {
 			if(e instanceof CredentialsException) {
 				throw new GenericRuntimeException("412","Credentials creation Failed [" + e.getMessage() + "]");
 			}
+			String stock = stockProblem(e);
+			if (stock != null) {
+				throw new ServiceRuntimeException(stock, e);
+			}
 			String message = e.getMessage();
 			if(StringUtils.isBlank(message)) {//exception type
 				message = "APP-BACKEND";
@@ -568,5 +578,22 @@ public class OrderApi {
 
 		orderFacade.updateOrderStatus(order, statusEnum, merchantStore);
 		return;
+	}
+
+	/**
+	 * The shopper-facing message when a checkout failed for lack of stock (plan module 6.3),
+	 * else null. The order service throws EXCEPTION_INVENTORY_MISMATCH; the facade wraps it.
+	 */
+	static String stockProblem(Throwable e) {
+		for (Throwable t = e; t != null; t = t.getCause()) {
+			if (t instanceof ServiceException se
+					&& se.getExceptionType() == ServiceException.EXCEPTION_INVENTORY_MISMATCH) {
+				return "Not enough stock for an item in your cart. Please lower the quantity and try again.";
+			}
+			if (t.getCause() == t) {
+				break;
+			}
+		}
+		return null;
 	}
 }

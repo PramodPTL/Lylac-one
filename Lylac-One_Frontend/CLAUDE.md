@@ -39,9 +39,9 @@ Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict:
   - Use these variables or the `theme` object; do not hard-code Lylac colours on store pages.
 - **Products and cart:**
   - Cart items are identified by **SKU**, not by id.
-  - There is one cart, the backend's: `modules/cart/lib/cartEngine.ts` (singleton in `modules/cart/hooks/useCart.ts`). Do not add a local cart. The cart code lives in `localStorage` (`lylac-cart-code`).
+  - The cart is the backend's, one cart per pharmacy: `modules/cart/lib/cartEngine.ts` (singleton in `modules/cart/hooks/useCart.ts`). Do not add a local cart. The list of cart codes lives in `localStorage` (`lylac-carts`).
   - `PUT /api/v1/cart/{code}` sets an absolute quantity; send the engine's quantity, not a change.
-  - The cart holds one store's items (`useStoreCart.ts` asks before starting a new cart); the decided target is the shared cart (ADR 0005).
+  - Items from several pharmacies sit side by side, grouped by pharmacy on `/cart`; checkout places one order per pharmacy (`modules/order/lib/splitCheckout.ts`, ADR 0005 and proposed ADR 0018).
   - Checkout offers the store's offline payment methods from `GET /api/v1/payment/methods` (ADR 0008) and sends the backend's total as the amount.
 - **Customer auth:** `modules/auth/services/auth.service.ts` and `hooks/useAuth.ts`. The token is in `localStorage` (`lylac-token`); a 401 dispatches `lylac:unauthorized`. UI checks never replace backend authorization.
 - **Mock data:** `src/shared/utils/constants/mockData.ts` still backs some views. Do not extend mock fallbacks for features that have a backend endpoint.
