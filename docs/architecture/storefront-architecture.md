@@ -26,10 +26,10 @@ src/app/                 routes (App Router)
   [storeSlug]/page.tsx, product/[productSlug], category/[categoryId], search — store pages
   store/[slug]/page.tsx  "/store/<code>" — old address, moves to /<store slug>
 src/modules/<feature>/{components,services,hooks}   auth, cart, customer, marketplace, medicine, order, search, store
-src/services/index.ts    barrel: authApi, storeApi, medicineApi, cartApi, orderApi, contentApi
+src/services/index.ts    barrel: authApi, storeApi, medicineApi, cartApi, orderApi
 src/lib/api.ts           the axios instance, tokenStore, fixImageUrl
 src/shared/              ui/ (shadcn), hooks/ (useCatalog, usePersistedState, ...), utils/constants/ (mockData)
-src/providers/           Providers.tsx (LegacyProviders.tsx is unused)
+src/providers/           Providers.tsx
 src/styles/globals.css   Tailwind layers and .storefront-theme style variants
 ```
 Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/components`, `@/hooks/*` → `shared/hooks`, `@/lib/constants/*` → `shared/utils/constants`, `@/services`. Use the aliases; do not use deep relative imports.
