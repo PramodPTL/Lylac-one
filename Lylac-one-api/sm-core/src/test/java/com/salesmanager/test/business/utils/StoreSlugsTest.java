@@ -48,6 +48,7 @@ class StoreSlugsTest {
 		assertEquals("default", StoreSlugs.fromCode("DEFAULT"));
 		assertEquals("raja-ram-01", StoreSlugs.fromCode("RAJA_RAM__01"));
 		assertEquals("cart-store", StoreSlugs.fromCode("CART"));
+		assertEquals("customer-store", StoreSlugs.fromCode("CUSTOMER")); // the reset page lives under /customer
 		assertEquals("store-x", StoreSlugs.fromCode("X"));
 		assertEquals("store-store", StoreSlugs.fromCode("__")); // "store" is reserved
 		assertEquals(60, StoreSlugs.fromCode("A".repeat(80)).length());

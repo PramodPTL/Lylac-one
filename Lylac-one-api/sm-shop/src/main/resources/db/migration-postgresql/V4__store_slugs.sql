@@ -17,7 +17,7 @@ WHERE store_slug IS NOT NULL
   AND (length(store_slug) NOT BETWEEN 2 AND 60
        OR store_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$'
        OR store_slug IN ('account', 'api', 'auth', 'cart', 'checkout', 'help', 'login', 'logout',
-                         'orders', 'register', 'search', 'store', 'stores', '_next', 'static', 'admin'));
+                         'orders', 'register', 'search', 'store', 'stores', '_next', 'static', 'admin', 'customer'));
 
 WITH base AS (
     SELECT merchant_id,
@@ -34,7 +34,7 @@ WITH base AS (
 UPDATE salesmanager.merchant_store m
 SET store_slug = CASE
         WHEN sized.s IN ('account', 'api', 'auth', 'cart', 'checkout', 'help', 'login', 'logout',
-                         'orders', 'register', 'search', 'store', 'stores', '_next', 'static', 'admin')
+                         'orders', 'register', 'search', 'store', 'stores', '_next', 'static', 'admin', 'customer')
             THEN sized.s || '-store'
         ELSE sized.s END
 FROM sized
