@@ -1,6 +1,5 @@
 "use client";
 import { SmartImage } from "@/shared/components/SmartImage";
-import { useState } from "react";
 import { Header } from "./SettingsView";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,8 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
   Plus,
-  Home,
-  Briefcase,
   Trash2,
   Edit,
   CreditCard,
@@ -34,7 +31,8 @@ import {
   Award,
   Camera,
 } from "lucide-react";
-import { ADDRESSES, PHARMACIES } from "@/lib/constants/mockData";
+import { PHARMACIES } from "@/lib/constants/mockData";
+import { SavedAddressForm } from "./AccountForms";
 import { toast } from "sonner";
 import { StoreState } from "../../store/components/StoreState";
 import { isScreenAvailable } from "@/lib/previewScreens";
@@ -186,52 +184,11 @@ function EditProfileView({ onBack }: BackProps) {
 }
 
 function AddressesView({ onBack }: BackProps) {
-  const [addrs] = useState(ADDRESSES);
   return (
     <div className="pb-24 md:pb-8">
-      <Header title="Saved Addresses" onBack={onBack} />
-      <div className="container py-4 max-w-2xl space-y-3">
-        {addrs.map((a) => (
-          <Card key={a.id} className="p-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-lg bg-accent text-primary flex items-center justify-center">
-                {a.label === "Home" ? (
-                  <Home className="w-4 h-4" />
-                ) : (
-                  <Briefcase className="w-4 h-4" />
-                )}
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold">{a.label}</span>
-                  {a.default && (
-                    <Badge variant="outline" className="text-[10px]">
-                      Default
-                    </Badge>
-                  )}
-                </div>
-                <div className="text-sm text-muted-foreground mt-0.5">
-                  {a.address}
-                </div>
-                <div className="text-xs text-muted-foreground">{a.phone}</div>
-              </div>
-              <div className="flex flex-col gap-1">
-                <button aria-label="Edit address" className="p-2 hover:bg-muted rounded">
-                  <Edit className="w-4 h-4 text-muted-foreground" />
-                </button>
-                <button aria-label="Delete address" className="p-2 hover:bg-muted rounded">
-                  <Trash2 className="w-4 h-4 text-destructive" />
-                </button>
-              </div>
-            </div>
-          </Card>
-        ))}
-        <Button
-          variant="outline"
-          className="w-full rounded-full h-12 border-dashed border-2 gap-2"
-        >
-          <Plus className="w-4 h-4" /> Add New Address
-        </Button>
+      <Header title="Saved Address" onBack={onBack} />
+      <div className="container py-4 max-w-2xl">
+        <SavedAddressForm />
       </div>
     </div>
   );
