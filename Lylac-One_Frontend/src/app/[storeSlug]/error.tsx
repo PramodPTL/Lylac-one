@@ -15,7 +15,7 @@ export default function StoreError({ reset }: { error: Error; reset: () => void 
     });
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-8 text-center">
-      <h1 className="text-2xl font-bold">We couldn't load this pharmacy</h1>
+      <h1 className="text-2xl font-bold">We couldn&apos;t load this pharmacy</h1>
       <p className="text-muted-foreground mt-2 max-w-sm">
         Something went wrong on our side. Please try again in a moment.
       </p>

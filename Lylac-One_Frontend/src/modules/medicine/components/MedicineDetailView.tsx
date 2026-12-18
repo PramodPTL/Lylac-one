@@ -1,22 +1,16 @@
 "use client";
 import { SmartImage } from "@/shared/components/SmartImage";
-import { motion } from "framer-motion";
-import { useState } from "react";
 import {
   ArrowLeft,
   Star,
   ShieldCheck,
   Truck,
   RefreshCw,
-  ChevronRight,
   Info,
   AlertTriangle,
   Pill,
   Heart,
   Share2,
-  Store as StoreIcon,
-  Clock,
-  MapPin,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

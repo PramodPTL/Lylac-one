@@ -13,10 +13,12 @@ const config = [
   {
     // Still broken by existing code (counts in testing-strategy.md). Warnings until the screens
     // they sit in are cleaned up. no-explicit-any, immutability and purity are errors again
-    // since phase 7 (modules 7.3 and 7.6).
+    // since phase 7 (modules 7.3 and 7.6),
+    // and react/no-unescaped-entities since chore 11a.
     rules: {
-      "react/no-unescaped-entities": "warn", // 9
       "react-hooks/set-state-in-effect": "warn", // 2
+      // Cleared in chore 11a; errors so they don't come back.
+      "@typescript-eslint/no-unused-vars": "error",
     },
   },
 ];

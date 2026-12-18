@@ -32,7 +32,7 @@
 
 ## Storefront (Lylac-One_Frontend) — setup (ADR [0012](../decisions/0012-storefront-lint-and-test-tools.md))
 - **Lint:** `npm run lint` (ESLint 10 flat config, `eslint.config.mjs`, `eslint-config-next` core-web-vitals and TypeScript rules).
-  - Rules the code broke when lint was added are warnings for now (see the comment in `eslint.config.mjs`). After phase 7 (2026-12-18): `react/no-unescaped-entities` 9 and `react-hooks/set-state-in-effect` 2. Warnings also include 28 unused variables and 7 `<img>` elements. `no-explicit-any`, `react-hooks/immutability` and `react-hooks/purity` are errors again.
+  - Rules the code broke when lint was added are warnings for now (see the comment in `eslint.config.mjs`). After chore 11a (2026-12-18) only `react-hooks/set-state-in-effect` (2) and `@next/next/no-img-element` (7) are left as warnings. `no-explicit-any`, `react-hooks/immutability`, `react-hooks/purity`, `react/no-unescaped-entities` and `@typescript-eslint/no-unused-vars` are errors.
   - Do not add new errors; fix warnings in files you touch.
 - **Types:** `npm run typecheck` checks the whole app with `strict: true` (module 7.6). The separate `typecheck:services` step is gone.
 - **Unit tests:** `npm test` runs Vitest (`vitest.config.mts`, jsdom, Testing Library, `@/` aliases as in `tsconfig.json`). Put tests next to the code as `*.test.ts(x)`. Cover services, hooks and mappers.
