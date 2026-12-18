@@ -136,6 +136,9 @@ public class OrderFacadeImpl implements OrderFacade {
 	private ShoppingCartFacade shoppingCartFacade;
 	@Inject
 	private ShippingQuoteService shippingQuoteService;
+
+	@Inject
+	private StoreDeliveryFacade storeDeliveryFacade;
 	@Inject
 	private CoreConfiguration coreConfiguration;
 	@Inject
@@ -1289,6 +1292,35 @@ public class OrderFacadeImpl implements OrderFacade {
 				if (shippingSummary != null) {
 					modelOrder.setShippingModuleCode(shippingSummary.getShippingModule());
 				}
+			}
+
+			// ADR 0020: a store with delivery settings prices delivery or pickup itself. The amount
+			// paid must then include the delivery charge, as GET /cart/{code}/delivery shows it.
+			if (shippingSummary == null && storeDeliveryFacade.configured(store)) {
+				OrderSummary itemsOnly = new OrderSummary();
+				itemsOnly.setProducts(new ArrayList<ShoppingCartItem>(cart.getLineItems()));
+				BigDecimal subTotal = orderService.caculateOrderTotal(itemsOnly, customer, store, language).getSubTotal();
+				StoreDeliveryFacade.Choice choice = storeDeliveryFacade.choose(store, order.getDeliveryMethod(), customer,
+						subTotal);
+				shippingSummary = choice.summary();
+				if (shippingSummary != null) {
+					modelOrder.setShippingModuleCode(shippingSummary.getShippingModule());
+				}
+				// The pharmacy reads whether to deliver or to hand the order over from this attribute.
+				Set<OrderAttribute> attrs = new HashSet<OrderAttribute>();
+				if (modelOrder.getOrderAttributes() != null) {
+					for (OrderAttribute attr : modelOrder.getOrderAttributes()) {
+						if (!StoreDeliveryFacade.ATTRIBUTE.equals(attr.getKey())) {
+							attrs.add(attr);
+						}
+					}
+				}
+				OrderAttribute method = new OrderAttribute();
+				method.setKey(StoreDeliveryFacade.ATTRIBUTE);
+				method.setValue(choice.method().name());
+				method.setOrder(modelOrder);
+				attrs.add(method);
+				modelOrder.setOrderAttributes(attrs);
 			}
 
 			// requires Order Totals, this needs recalculation and then compare

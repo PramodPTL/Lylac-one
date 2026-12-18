@@ -83,6 +83,11 @@ describe("checkoutPayload", () => {
     });
     expect(payload.payment.amount).toBe("99.50");
   });
+
+  it("sends the delivery method when the store prices delivery", () => {
+    const payload = checkoutPayload({ form, method: cod, total: 155, currency: "INR", country: "IN", guest: false, deliveryMethod: "DELIVERY" });
+    expect(payload).toMatchObject({ deliveryMethod: "DELIVERY", payment: { amount: "155.00" } });
+  });
 });
 
 describe("formFromProfile", () => {

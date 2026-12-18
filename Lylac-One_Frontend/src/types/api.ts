@@ -474,6 +474,30 @@ export interface ReadableOrder {
 }
 
 /** com.salesmanager.shop.model.order.history.ReadableOrderStep */
+/** GET /api/v1/cart/{code}/delivery: one way to get the order, priced for the cart (ADR 0020). */
+export interface ReadableDeliveryOption {
+  method: "DELIVERY" | "PICKUP" | string;
+  available: boolean;
+  /** Why it cannot be used, in words for the customer. */
+  message?: string | null;
+  charge: number;
+  displayCharge?: string | null;
+  free: boolean;
+  minimumOrder?: number | null;
+  freeDeliveryAbove?: number | null;
+  displayFreeDeliveryAbove?: string | null;
+  estimatedMinutesMin?: number | null;
+  estimatedMinutesMax?: number | null;
+  zoneName?: string | null;
+}
+
+/** With configured false the store has no delivery settings and checkout takes the cart total. */
+export interface ReadableDeliveryOptions {
+  configured: boolean;
+  subTotal?: number | null;
+  options: ReadableDeliveryOption[];
+}
+
 export interface ReadableOrderStep {
   status?: string | null;
   /** ISO-8601 instant in UTC, e.g. 2026-12-18T10:15:30Z; null when the time is unknown. */

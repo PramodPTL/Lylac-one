@@ -22,6 +22,8 @@ const stores = {
     slug: "city-care",
     city: "Pune",
     methods: [{ code: "cod", paymentType: "COD", defaultSelected: true }],
+    // Delivery settings (ADR 0020): a flat charge, free from 500, pickup too. Green Leaf has none.
+    delivery: { charge: 20, freeAbove: 500, etaMin: 30, etaMax: 60 },
     products: [
       { id: 101, sku: "CC-PARA", name: "Paracetamol 500 mg tablets", slug: "paracetamol-500", price: 30 },
       { id: 102, sku: "CC-VITC", name: "Vitamin C 1000 mg tablets", slug: "vitamin-c-1000", price: 120 },
@@ -117,6 +119,32 @@ function cartDto(cart) {
     totals: [
       { code: "order.total.subtotal", title: "order.total.subtotal", value: subtotal, text: money(subtotal) },
       { code: "order.total.total", title: "order.total.total", value: subtotal, text: money(subtotal) },
+    ],
+  };
+}
+
+// GET /api/v1/cart/{code}/delivery: delivery and pickup priced for the cart (ADR 0020).
+function deliveryOptions(cart) {
+  const settings = cart.store.delivery;
+  if (!settings) return { configured: false, options: [] };
+  const subTotal = cartDto(cart).subtotal;
+  const charge = subTotal >= settings.freeAbove ? 0 : settings.charge;
+  return {
+    configured: true,
+    subTotal,
+    options: [
+      {
+        method: "DELIVERY",
+        available: true,
+        charge,
+        displayCharge: money(charge),
+        free: charge === 0,
+        freeDeliveryAbove: settings.freeAbove,
+        displayFreeDeliveryAbove: money(settings.freeAbove),
+        estimatedMinutesMin: settings.etaMin,
+        estimatedMinutesMax: settings.etaMax,
+      },
+      { method: "PICKUP", available: true, charge: 0, displayCharge: money(0), free: true },
     ],
   };
 }
@@ -222,6 +250,10 @@ function route(method, url, body, authed) {
     carts.set(cart.code, cart);
     return { status: 201, body: cartDto(cart) };
   }
+  if (method === "GET" && (match = path.match(/^\/api\/v1\/cart\/([^/]+)\/delivery$/))) {
+    const cart = carts.get(decodeURIComponent(match[1]));
+    return cart ? { status: 200, body: deliveryOptions(cart) } : { status: 404, body: { message: "Cart not found" } };
+  }
   if ((match = path.match(/^\/api\/v1\/cart\/([^/]+)(\/product\/([^/]+))?$/))) {
     const cart = carts.get(decodeURIComponent(match[1]));
     if (!cart) return { status: 404, body: { message: "Cart not found" } };
@@ -246,7 +278,17 @@ function route(method, url, body, authed) {
     if (!offered.includes(body?.payment?.paymentModule)) {
       return { status: 400, body: { message: "This pharmacy does not take that payment method" } };
     }
-    const total = cartDto(cart).total;
+    // The amount must be the cart total plus the chosen method's charge, as the backend checks.
+    const priced = deliveryOptions(cart);
+    let total = cartDto(cart).total;
+    if (priced.configured) {
+      const chosen = priced.options.find((option) => option.method === (body?.deliveryMethod || "DELIVERY"));
+      if (!chosen) return { status: 400, body: { message: "Choose delivery or pickup." } };
+      total += chosen.charge;
+    }
+    if (Number(body?.payment?.amount) !== total) {
+      return { status: 400, body: { message: `Payment.amount does not match what the system has calculated ${total}` } };
+    }
     cart.order = nextOrder;
     nextOrder += 1;
     return {

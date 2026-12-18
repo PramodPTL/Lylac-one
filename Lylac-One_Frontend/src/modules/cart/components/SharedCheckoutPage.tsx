@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQueries } from "@tanstack/react-query";
+import { keepPreviousData, useQueries } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,8 @@ import {
   type PaymentMethod,
 } from "@/modules/order/lib/checkout";
 import { checkoutSummary, orderErrorMessage, placeStoreOrders, type StoreOrderResult } from "@/modules/order/lib/splitCheckout";
-import { checkoutCart, listPaymentMethods } from "@/modules/order/services/order.service";
+import { deliveryOptionLabel, linesWithDelivery, pickDelivery } from "@/modules/order/lib/delivery";
+import { checkoutCart, getDeliveryOptions, listPaymentMethods } from "@/modules/order/services/order.service";
 import { getStore } from "@/modules/store/services/store.service";
 import { StoreState } from "@/modules/store/components/StoreState";
 import { cart as cartEngine, useCart } from "../hooks/useCart";
@@ -41,7 +42,8 @@ const FIELDS: { name: keyof CheckoutForm; label: string; type?: string; autoComp
 
 // Checkout for the shared cart (plan modules 5.3 and 6.3, ADR 0018): one delivery form, one
 // payment choice per pharmacy from that store's own methods, and one order per pharmacy,
-// each for the total the backend works out for that store's cart.
+// each for the total the backend works out for that store's cart. A store with delivery settings
+// also offers delivery or pickup, and its charge is added to that order (ADR 0020).
 export function SharedCheckoutPage({
   theme = DEFAULT_THEME,
   cartHref,
@@ -58,6 +60,7 @@ export function SharedCheckoutPage({
   const form: CheckoutForm = { ...(profile ? formFromProfile(profile) : EMPTY_FORM), ...edits };
   const [errors, setErrors] = useState<Partial<Record<keyof CheckoutForm, string>>>({});
   const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [chosenDelivery, setChosenDelivery] = useState<Record<string, string>>({});
   const [placing, setPlacing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [results, setResults] = useState<StoreOrderResult[] | null>(null);
@@ -67,6 +70,17 @@ export function SharedCheckoutPage({
   const codes = carts.map((cart) => cart.store.code);
   const stores = useQueries({
     queries: codes.map((code) => ({ queryKey: ["store", code], queryFn: () => getStore(code), staleTime: 5 * 60_000 })),
+  });
+  // Delivery is priced for the PIN code, so wait until one is typed rather than asking on each key.
+  const typedPin = form.postalCode.trim();
+  const pin = typedPin.length >= 4 ? typedPin : "";
+  const deliveries = useQueries({
+    queries: carts.map((cart) => ({
+      queryKey: ["delivery-options", cart.code, cart.store.code, pin, cart.total],
+      queryFn: () => getDeliveryOptions({ code: cart.code, store: cart.store.code, postalCode: pin }),
+      placeholderData: keepPreviousData,
+      staleTime: 30_000,
+    })),
   });
   const methods = useQueries({
     queries: codes.map((code) => ({
@@ -154,17 +168,22 @@ export function SharedCheckoutPage({
     const offered = offeredMethods(methods[index]?.data);
     const method: PaymentMethod | null =
       offered.find((item) => item.code === chosen[cart.store.code]) || offered[0] || null;
+    const deliveryOptions = deliveries[index]?.data;
     return {
       cart,
       store,
       offered,
       method,
-      loading: !!(stores[index]?.isLoading || methods[index]?.isLoading),
-      failed: !!(stores[index]?.isError || methods[index]?.isError),
+      deliveryOptions,
+      delivery: pickDelivery(deliveryOptions, chosenDelivery[cart.store.code]),
+      loading: !!(stores[index]?.isLoading || methods[index]?.isLoading || deliveries[index]?.isLoading),
+      failed: !!(stores[index]?.isError || methods[index]?.isError || deliveries[index]?.isError),
       closed: store?.acceptingOrders === false,
     };
   });
-  const blocked = groups.filter((group) => group.closed || (!group.loading && !group.failed && !group.method));
+  const blocked = groups.filter(
+    (group) => group.closed || (!group.loading && !group.failed && (!group.method || !!group.delivery.problem)),
+  );
   const loading = groups.some((group) => group.loading);
   const failed = groups.some((group) => group.failed);
 
@@ -199,6 +218,18 @@ export function SharedCheckoutPage({
         place: async (cart) => {
           const group = byCode.get(cart.store.code);
           if (!group?.method) throw new Error("Choose how to pay this pharmacy.");
+          // Price delivery again for the cart as it is now; the amount must include the charge.
+          let delivery = group.delivery;
+          if (group.deliveryOptions?.configured) {
+            delivery = pickDelivery(
+              await getDeliveryOptions({ code: cart.code, store: cart.store.code, postalCode: form.postalCode }),
+              group.delivery.method,
+            );
+            if (delivery.problem) throw new Error(delivery.problem);
+            if (delivery.method !== group.delivery.method) {
+              throw new Error("Delivery for this order has changed. Check how you get it and try again.");
+            }
+          }
           const confirmation = await checkoutCart({
             code: cart.code,
             authed: isAuthed,
@@ -206,7 +237,8 @@ export function SharedCheckoutPage({
             payload: checkoutPayload({
               form,
               method: group.method,
-              total: cart.total,
+              total: cart.total + delivery.charge,
+              deliveryMethod: delivery.method,
               currency: group.store?.currency || cart.store.currency || "INR",
               country: countryOf(cart.store.code),
               guest: !isAuthed,
@@ -272,6 +304,49 @@ export function SharedCheckoutPage({
 
           {groups.map((group) => {
             const name = group.cart.store.name || group.store?.name || group.cart.store.code;
+            const options = group.deliveryOptions?.configured ? group.deliveryOptions.options : [];
+            if (options.length === 0) return null;
+            return (
+              <fieldset key={`delivery-${group.cart.store.code}`} className="rounded-2xl border bg-card p-5">
+                <legend className="font-bold px-1">Get it from {name}</legend>
+                {!pin && (
+                  <p className="text-sm text-muted-foreground mt-1">Enter your PIN code above to see delivery for your area.</p>
+                )}
+                {group.delivery.problem && (
+                  <p className="text-sm text-destructive mt-2" role="alert">
+                    {group.delivery.problem} Remove its items from your cart to check out the rest.
+                  </p>
+                )}
+                <div className="space-y-3 mt-2">
+                  {options.map((option) => {
+                    const { label, detail } = deliveryOptionLabel(option);
+                    return (
+                      <label
+                        key={option.method}
+                        className={`flex gap-3 rounded-xl border p-3 ${option.available ? "cursor-pointer" : "opacity-70"}`}
+                      >
+                        <input
+                          type="radio"
+                          name={`delivery-${group.cart.store.code}`}
+                          value={option.method}
+                          disabled={!option.available}
+                          checked={group.delivery.method === option.method}
+                          onChange={() => setChosenDelivery((current) => ({ ...current, [group.cart.store.code]: option.method }))}
+                        />
+                        <span>
+                          <span className="font-semibold block">{label}</span>
+                          <span className="text-sm text-muted-foreground">{detail}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            );
+          })}
+
+          {groups.map((group) => {
+            const name = group.cart.store.name || group.store?.name || group.cart.store.code;
             return (
               <fieldset key={group.cart.store.code} className="rounded-2xl border bg-card p-5">
                 <legend className="font-bold px-1">Pay {name}</legend>
@@ -316,7 +391,7 @@ export function SharedCheckoutPage({
 
         <aside className="rounded-2xl border bg-card p-5 h-fit space-y-4">
           <h2 className="font-bold">Order summary</h2>
-          {carts.map((cart) => (
+          {groups.map(({ cart, delivery }) => (
             <div key={cart.store.code} className="space-y-2">
               {carts.length > 1 && <p className="text-sm font-semibold">{cart.store.name || cart.store.code}</p>}
               <ul className="space-y-1 text-sm">
@@ -330,7 +405,9 @@ export function SharedCheckoutPage({
                 ))}
               </ul>
               <dl className="space-y-1 text-sm border-t pt-2">
-                {totalLines(cart, cart.store.currency).map((line) => (
+                {linesWithDelivery(totalLines(cart, cart.store.currency), delivery, cart.total, (value) =>
+                  formatMoney(value, cart.store.currency),
+                ).map((line) => (
                   <div key={line.code} className={`flex justify-between ${line.grand ? "font-semibold" : ""}`}>
                     <dt>{line.label}</dt>
                     <dd>{line.amount}</dd>
@@ -342,7 +419,7 @@ export function SharedCheckoutPage({
           {carts.length > 1 && (
             <div className="flex justify-between border-t pt-3 text-base font-bold">
               <span>Total for {carts.length} orders</span>
-              <span>{formatMoney(groupTotal(state), currency)}</span>
+              <span>{formatMoney(groupTotal(state) + groups.reduce((sum, group) => sum + group.delivery.charge, 0), currency)}</span>
             </div>
           )}
           {failure && (
