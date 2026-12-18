@@ -47,7 +47,7 @@ Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/comp
   - `fixImageUrl` rewrites `http://localhost:8080` image URLs to the API host.
 - Feature services (`modules/*/services/*.service.ts`) wrap endpoints and normalise payloads. Example: `store.service.ts` `normalizeStore` adds **placeholder defaults** for fields the backend lacks (rating, distance, delivery time, discount).
 - React Query hooks are in `src/shared/hooks/useCatalog.ts`: `useProducts`, `useProduct`, `useCategories`, `useManufacturers`, `useReviews`, `useLiveStore`, `useContentBoxes`, `useNearbyStores`.
-- Endpoints used: `/api/v1/store/{code}`, `/api/v1/nearbyStore`, `/merchant-store/{id}/*` (store configuration fallbacks), `/api/v1/products`, `/api/v1/product/{id}/related|reviews`, `/api/v1/search[/autocomplete]`, `/api/v1/category`, `/api/v1/manufacturers`, `/api/v1/cart[/{code}]`, `/api/v1/auth/orders[/{id}]`, `/api/v1/content/boxes|pages`, `/api/v1/config`, customer auth endpoints (below).
+- Endpoints used: `/api/v1/store/{code}`, `/api/v1/nearbyStore`, `/merchant-store/{id}/*` (store configuration fallbacks), `/api/v1/products`, `/api/v1/product/{id}` and `/api/v1/product/friendly/{slug}` (`medicineApi.getProduct` picks one by whether the value is a number; plan module 2.6), `/api/v1/product/{id}/related|reviews`, `/api/v1/search[/autocomplete]`, `/api/v1/category`, `/api/v1/manufacturers`, `/api/v1/cart[/{code}]`, `/api/v1/auth/orders[/{id}]`, `/api/v1/content/boxes|pages`, `/api/v1/config`, customer auth endpoints (below).
 
 ## Customer authentication
 `src/modules/auth/services/auth.service.ts` (endpoints), `AuthProvider.tsx` (the session) and `session.ts` (pure helpers, tested in `session.test.ts`):

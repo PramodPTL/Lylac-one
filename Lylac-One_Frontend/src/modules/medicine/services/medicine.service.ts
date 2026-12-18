@@ -45,11 +45,18 @@ export async function listProducts({
   };
 }
 
-// GET /api/v1/product/{friendlyUrl}
-export async function getProduct(friendlyUrl: string): Promise<NormalizedProduct | null> {
-  const { data } = await api.get<ReadableProduct>(
-    `/api/v1/product/${encodeURIComponent(friendlyUrl)}`,
-  );
+// A product opens by id (GET /api/v1/product/{id}) or by its friendly URL
+// (GET /api/v1/product/friendly/{slug}). Both used to share /product/{x}, which the
+// backend could not tell apart (plan module 2.6).
+export function productPath(idOrSlug: string | number): string {
+  const value = String(idOrSlug).trim();
+  return /^\d+$/.test(value)
+    ? `/api/v1/product/${value}`
+    : `/api/v1/product/friendly/${encodeURIComponent(value)}`;
+}
+
+export async function getProduct(idOrSlug: string | number): Promise<NormalizedProduct | null> {
+  const { data } = await api.get<ReadableProduct>(productPath(idOrSlug));
   return normalizeProduct(data);
 }
 

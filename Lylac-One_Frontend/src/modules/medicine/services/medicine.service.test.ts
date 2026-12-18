@@ -28,3 +28,13 @@ describe("normalizeProduct", () => {
     expect(normalized.price).toBe(10);
   });
 });
+
+describe('productPath (plan module 2.6)', () => {
+  it('opens a number by id and anything else by friendly URL', async () => {
+    const { productPath } = await import('./medicine.service');
+    expect(productPath(42)).toBe('/api/v1/product/42');
+    expect(productPath('42')).toBe('/api/v1/product/42');
+    expect(productPath('paracetamol-500')).toBe('/api/v1/product/friendly/paracetamol-500');
+    expect(productPath('a b')).toBe('/api/v1/product/friendly/a%20b');
+  });
+});
