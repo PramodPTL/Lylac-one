@@ -300,8 +300,9 @@ public class ProductTest extends com.salesmanager.test.common.AbstractSalesManag
 	    
 		//System.out.println("Number of manufacturer for all category " + manufacturers.size());
 		
-		//Update product -- get first from the list
-		Product updatableProduct = products.get(0);
+		//Update the product this test created. Other tests share the database and
+		//leave products in the same store, so the first one listed may not be it.
+		Product updatableProduct = createdProduct(products);
 
 		//Get first availability, which is the only one created
 		ProductAvailability updatableAvailability = updatableProduct.getAvailabilities().iterator().next();
@@ -332,7 +333,7 @@ public class ProductTest extends com.salesmanager.test.common.AbstractSalesManag
 		//go and get products again
 		products = productService.listByStore(store);
 
-		updatableProduct = products.get(0);
+		updatableProduct = createdProduct(products);
 		
 		//test attributes
 		this.testAttributes(updatableProduct);
@@ -350,6 +351,13 @@ public class ProductTest extends com.salesmanager.test.common.AbstractSalesManag
 	}
 
 	
+	private static Product createdProduct(List<Product> products) {
+		return products.stream()
+				.filter(p -> "CT12345".equals(p.getSku()))
+				.findFirst()
+				.orElseThrow(() -> new AssertionError("product CT12345 not listed for the store"));
+	}
+
 	private void testAttributes(Product product) throws Exception {
 		
 		
