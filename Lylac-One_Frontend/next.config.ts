@@ -2,12 +2,15 @@ import type { NextConfig } from 'next';
 import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 import { checkRequiredEnv } from './src/config/requiredEnv';
 import { STATIC_SECURITY_HEADERS } from './src/config/securityHeaders';
+import { imageRemotePatterns } from './src/config/imageHosts';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // Pictures from the API host and NEXT_PUBLIC_IMAGE_HOSTS are resized and compressed
+  // (plan module 7.5, src/config/imageHosts.ts); SmartImage shows any other picture as it is.
   images: {
-    unoptimized: true,
     remotePatterns: [
+      ...imageRemotePatterns(process.env),
       { protocol: 'https', hostname: 'avatars.githubusercontent.com', pathname: '/**' },
     ],
   },

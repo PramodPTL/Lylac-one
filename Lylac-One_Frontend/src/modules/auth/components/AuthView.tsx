@@ -37,6 +37,8 @@ import {
   phoneProblem,
   splitName,
 } from "@/modules/auth/validation";
+import type { FormEvent } from "react";
+import type { LucideIcon } from "lucide-react";
 
 // Countries a shopper can register from. The backend needs a billing country code.
 const COUNTRIES = [
@@ -75,7 +77,7 @@ export function AuthView({
   const [busy, setBusy] = useState(false);
   const { login, register } = useAuth();
 
-  const submitLogin = async (e) => {
+  const submitLogin = async (e?: FormEvent) => {
     e?.preventDefault?.();
     if (!form.email || !form.password)
       return toast.error("Enter email & password");
@@ -89,7 +91,7 @@ export function AuthView({
       setBusy(false);
     }
   };
-  const submitSignup = async (e) => {
+  const submitSignup = async (e?: FormEvent) => {
     e?.preventDefault?.();
     const { firstName, lastName } = splitName(form.name);
     const problem =
@@ -153,7 +155,7 @@ export function AuthView({
   return (
     <div className="min-h-screen bg-linear-to-br from-teal-50 via-white to-emerald-50 dark:from-background dark:via-background dark:to-background flex flex-col">
       <div className="p-4">
-        <button
+        <button aria-label="Back"
           onClick={onBack}
           className="p-2 -ml-2 rounded-full hover:bg-muted"
         >
@@ -197,7 +199,7 @@ export function AuthView({
                   label="Email"
                   type="email"
                   value={form.email}
-                  onChange={(v) => setForm({ ...form, email: v })}
+                  onChange={(v: string) => setForm({ ...form, email: v })}
                   placeholder="you@email.com"
                 />
                 <div>
@@ -215,7 +217,7 @@ export function AuthView({
                       className="pl-10 pr-10 h-11"
                       placeholder="Enter password"
                     />
-                    <button
+                    <button aria-label={showPass ? "Hide password" : "Show password"}
                       type="button"
                       onClick={() => setShowPass(!showPass)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
@@ -253,7 +255,7 @@ export function AuthView({
                   icon={UserIcon}
                   label="Full Name"
                   value={form.name}
-                  onChange={(v) => setForm({ ...form, name: v })}
+                  onChange={(v: string) => setForm({ ...form, name: v })}
                   placeholder="Arjun Sharma"
                 />
                 <Field
@@ -261,7 +263,7 @@ export function AuthView({
                   label="Phone"
                   type="tel"
                   value={form.phone}
-                  onChange={(v) => setForm({ ...form, phone: v })}
+                  onChange={(v: string) => setForm({ ...form, phone: v })}
                   placeholder="+91 98765 43210"
                 />
                 <div>
@@ -289,7 +291,7 @@ export function AuthView({
                   label="Email"
                   type="email"
                   value={form.email}
-                  onChange={(v) => setForm({ ...form, email: v })}
+                  onChange={(v: string) => setForm({ ...form, email: v })}
                   placeholder="you@email.com"
                 />
                 <Field
@@ -297,7 +299,7 @@ export function AuthView({
                   label="Password"
                   type="password"
                   value={form.password}
-                  onChange={(v) => setForm({ ...form, password: v })}
+                  onChange={(v: string) => setForm({ ...form, password: v })}
                   placeholder="Create a password"
                 />
                 <p className="text-xs text-muted-foreground">{PASSWORD_RULE}</p>
@@ -320,7 +322,7 @@ export function AuthView({
                   label="Email"
                   type="email"
                   value={form.email}
-                  onChange={(v) => setForm({ ...form, email: v })}
+                  onChange={(v: string) => setForm({ ...form, email: v })}
                   placeholder="you@email.com"
                 />
                 <Button
@@ -391,6 +393,13 @@ function Field({
   onChange,
   placeholder,
   type = "text",
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  type?: string;
 }) {
   return (
     <div>

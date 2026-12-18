@@ -14,14 +14,15 @@ export interface PaymentMethod {
 // own page or token first (phase 8), so they are not offered yet.
 const OFFLINE_TYPES = new Set(["COD", "MONEYORDER"]);
 
-const LABELS: Record<string, { label: string; detail: string }> = {
-  cod: { label: "Cash on delivery", detail: "Pay in cash when the order reaches you." },
-  payatpharmacy: { label: "Pay at the pharmacy", detail: "Pay when you collect the order at the pharmacy." },
-  moneyorder: { label: "Money order", detail: "Send a money order; the pharmacy ships once it arrives." },
+// `pay` finishes the sentence "You pay ..." on the order confirmation.
+const LABELS: Record<string, { label: string; detail: string; pay: string }> = {
+  cod: { label: "Cash on delivery", detail: "Pay in cash when the order reaches you.", pay: "by cash on delivery" },
+  payatpharmacy: { label: "Pay at the pharmacy", detail: "Pay when you collect the order at the pharmacy.", pay: "at the pharmacy" },
+  moneyorder: { label: "Money order", detail: "Send a money order; the pharmacy ships once it arrives.", pay: "by money order" },
 };
 
-export function paymentLabel(method: Pick<PaymentMethod, "code">): { label: string; detail: string } {
-  return LABELS[method.code] || { label: method.code, detail: "" };
+export function paymentLabel(method: Pick<PaymentMethod, "code">): { label: string; detail: string; pay: string } {
+  return LABELS[method.code] || { label: method.code, detail: "", pay: `by ${method.code}` };
 }
 
 /** The store's methods the storefront can take, the store's default first. */

@@ -1,13 +1,20 @@
 'use client';
+import { SmartImage } from "@/shared/components/SmartImage";
 import { motion } from 'framer-motion';
-import { Star, Clock, MapPin, Zap, Plus, Minus, Truck, ShieldCheck, Heart } from 'lucide-react';
+import { Star, Clock, MapPin, Zap, Plus, Minus, Truck, ShieldCheck, Heart, Pill } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import * as Icons from 'lucide-react';
+import { NamedIcon } from "@/shared/components/NamedIcon";
+import type { NormalizedStore } from "@/modules/store/services/store.service";
+import type { NormalizedProduct } from "@/modules/medicine/services/medicine.service";
+
+// A store as the marketplace lists it. Sample stores (behind the preview flag) carry only some
+// of the fields, so every one is optional here.
+export type StoreCardStore = Partial<NormalizedStore> & { name: string; logo?: string | null };
 
 // Shows only what the store data carries. Rating, delivery time, discount, minimum order
 // and open/closed appear when a value exists; the backend sends none of them today (ADR 0014).
-export function StoreCard({ store, onClick }) {
+export function StoreCard({ store, onClick }: { store: StoreCardStore; onClick?: () => void }) {
   const hasRating = typeof store.rating === 'number';
   const hasMeta = store.distance || store.deliveryTime;
   const hasFooter = typeof store.minOrder === 'number' || typeof store.isOpen === 'boolean' || store.acceptingOrders === false;
@@ -19,7 +26,7 @@ export function StoreCard({ store, onClick }) {
     >
       <div className="relative h-32 sm:h-36 overflow-hidden bg-muted">
         {store.image ? (
-          <img src={store.image} alt={store.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+          <SmartImage src={store.image} alt={store.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-4xl font-bold text-muted-foreground" aria-hidden>
             {store.logo || (store.name || 'S').charAt(0)}
@@ -89,8 +96,14 @@ export function StoreCard({ store, onClick }) {
   );
 }
 
+// What a product card shows: a listed product, or a saved one with its store.
+export type CardProduct = Pick<
+  NormalizedProduct,
+  "id" | "name" | "brand" | "pack" | "image" | "price" | "mrp" | "discount" | "rating" | "reviews" | "rx" | "inStock"
+>;
+
 type MedicineCardProps = {
-  medicine: any;
+  medicine: CardProduct;
   onAdd?: () => void;
   onClick?: () => void;
   cartQty?: number;
@@ -105,9 +118,9 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
   if (layout === 'row') {
     return (
       <div className="flex gap-3 bg-card border border-border rounded-xl p-3 hover:shadow-soft transition">
-        <button onClick={onClick} className="shrink-0">
+        <button aria-label={`Open ${medicine.name}`} onClick={onClick} className="shrink-0">
           <div className="w-20 h-20 rounded-lg bg-muted overflow-hidden">
-            <img src={medicine.image} alt={medicine.name} className="w-full h-full object-cover" />
+            <SmartImage src={medicine.image} alt={medicine.name} className="w-full h-full object-cover" sizes="80px" />
           </div>
         </button>
         <div className="flex-1 min-w-0" onClick={onClick} role="button">
@@ -127,9 +140,9 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
         <div className="flex items-center">
           {cartQty > 0 ? (
             <div className="flex items-center gap-1 bg-primary text-primary-foreground rounded-full">
-              <button onClick={onDec} className="p-1.5 hover:bg-primary/80 rounded-l-full"><Minus className="w-3 h-3" /></button>
+              <button aria-label="Decrease quantity" onClick={onDec} className="p-1.5 hover:bg-primary/80 rounded-l-full"><Minus className="w-3 h-3" /></button>
               <span className="text-sm font-bold min-w-[20px] text-center">{cartQty}</span>
-              <button onClick={onInc} className="p-1.5 hover:bg-primary/80 rounded-r-full"><Plus className="w-3 h-3" /></button>
+              <button aria-label="Increase quantity" onClick={onInc} className="p-1.5 hover:bg-primary/80 rounded-r-full"><Plus className="w-3 h-3" /></button>
             </div>
           ) : (
             <Button onClick={onAdd} variant="outline" size="sm" className="rounded-full border-primary text-primary hover:bg-primary hover:text-primary-foreground">
@@ -144,11 +157,11 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
     <motion.div whileHover={{ y: -2 }} className="bg-card border border-border rounded-2xl overflow-hidden shadow-soft hover:shadow-card transition min-w-[170px] w-[170px] sm:w-auto">
       <div onClick={onClick} role="button" tabIndex={0} className="block w-full text-left cursor-pointer">
         <div className="relative aspect-square bg-muted overflow-hidden">
-          <img src={medicine.image} alt={medicine.name} className="w-full h-full object-cover" />
+          <SmartImage src={medicine.image} alt={medicine.name} className="w-full h-full object-cover" sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" />
           {medicine.discount > 0 && (
             <Badge className="absolute top-2 left-2 bg-secondary text-white border-0 shadow-xs">{medicine.discount}% OFF</Badge>
           )}
-          {medicine.rx && <Badge variant="outline" className="absolute top-2 right-2 bg-white/90 text-xs">Rx</Badge>}
+          {medicine.rx && <Badge variant="outline" className="absolute top-2 right-2 bg-card/90 text-xs">Rx</Badge>}
           {onToggleWish && (
             <button
               type="button"
@@ -168,17 +181,19 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
             <span className="font-bold text-sm">₹{medicine.price}</span>
             <span className="text-xs text-muted-foreground line-through">₹{medicine.mrp}</span>
           </div>
-          <div className="flex items-center gap-1 mt-1 text-[11px] text-success font-medium">
-            <Star className="w-3 h-3 fill-current" /> {medicine.rating} ({medicine.reviews})
-          </div>
+          {medicine.rating != null && (
+            <div className="flex items-center gap-1 mt-1 text-[11px] text-success font-medium">
+              <Star className="w-3 h-3 fill-current" aria-hidden /> {medicine.rating} ({medicine.reviews})
+            </div>
+          )}
         </div>
       </div>
       <div className="px-3 pb-3">
         {cartQty > 0 ? (
           <div className="flex items-center justify-between bg-primary text-primary-foreground rounded-full w-full">
-            <button onClick={onDec} className="p-2 hover:bg-primary/80 rounded-l-full"><Minus className="w-3.5 h-3.5" /></button>
+            <button aria-label="Decrease quantity" onClick={onDec} className="p-2 hover:bg-primary/80 rounded-l-full"><Minus className="w-3.5 h-3.5" /></button>
             <span className="text-sm font-bold">{cartQty}</span>
-            <button onClick={onInc} className="p-2 hover:bg-primary/80 rounded-r-full"><Plus className="w-3.5 h-3.5" /></button>
+            <button aria-label="Increase quantity" onClick={onInc} className="p-2 hover:bg-primary/80 rounded-r-full"><Plus className="w-3.5 h-3.5" /></button>
           </div>
         ) : (
           <Button onClick={onAdd} variant="outline" size="sm" className="w-full rounded-full border-primary text-primary hover:bg-primary hover:text-primary-foreground font-semibold">
@@ -190,19 +205,24 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
   );
 }
 
-export function CategoryCard({ category, onClick }) {
-  const Icon = Icons[category.icon] || Icons.Pill;
+export interface CategoryTile {
+  name?: string | null;
+  icon?: string | null;
+  color?: string | null;
+}
+
+export function CategoryCard({ category, onClick }: { category: CategoryTile; onClick?: () => void }) {
   return (
     <motion.button whileHover={{ y: -2 }} onClick={onClick} className="flex flex-col items-center gap-2 group">
       <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl ${category.color} flex items-center justify-center transition group-hover:scale-105 shadow-soft`}>
-        <Icon className="w-7 h-7 sm:w-8 sm:h-8" />
+        <NamedIcon name={category.icon} fallback={Pill} className="w-7 h-7 sm:w-8 sm:h-8" />
       </div>
       <span className="text-xs sm:text-sm font-medium text-center max-w-[80px] leading-tight">{category.name}</span>
     </motion.button>
   );
 }
 
-export function HealthConcernCard({ concern, onClick }) {
+export function HealthConcernCard({ concern, onClick }: { concern: { name: string; emoji?: string }; onClick?: () => void }) {
   return (
     <motion.button whileHover={{ scale: 1.03 }} onClick={onClick} className="bg-linear-to-br from-accent to-white border border-border rounded-2xl p-3 sm:p-4 flex flex-col items-center gap-2 min-w-[110px] hover:shadow-card transition">
       <div className="text-3xl">{concern.emoji}</div>
@@ -211,7 +231,14 @@ export function HealthConcernCard({ concern, onClick }) {
   );
 }
 
-export function OfferCard({ offer }) {
+export interface OfferTile {
+  title?: string;
+  subtitle?: string;
+  code?: string;
+  bg?: string;
+}
+
+export function OfferCard({ offer }: { offer: OfferTile }) {
   return (
     <div style={{ background: offer.bg }} className="rounded-2xl p-5 text-white min-w-[260px] w-[260px] shadow-glow">
       <div className="text-xs font-semibold opacity-90 uppercase tracking-wider">Limited Time</div>

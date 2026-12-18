@@ -1,15 +1,16 @@
 "use client";
-import { useTheme } from "next-themes"
+import { useDocumentTheme } from "@/hooks/useDocumentTheme"
 import { Toaster as Sonner } from "sonner"
 
 const Toaster = ({
   ...props
 }) => {
-  const { theme = "system" } = useTheme()
+  // The storefront sets its theme with a class on the root element, not next-themes (plan module 7.4).
+  const theme = useDocumentTheme()
 
   return (
     <Sonner
-      theme={theme as "system" | "light" | "dark"}
+      theme={theme}
       className="toaster group"
       toastOptions={{
         classNames: {

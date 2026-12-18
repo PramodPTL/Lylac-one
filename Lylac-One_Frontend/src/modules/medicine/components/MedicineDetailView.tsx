@@ -1,4 +1,5 @@
 "use client";
+import { SmartImage } from "@/shared/components/SmartImage";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import {
@@ -21,9 +22,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
-import { PHARMACIES } from "@/lib/constants/mockData";
 import { MedicineCard } from "../../store/components/Cards";
-import { useProducts } from "@/hooks/useCatalog";
+import { useProduct, useProducts } from "@/hooks/useCatalog";
+import type { ScreenProps, SavedProductInput } from "@/modules/marketplace/screenProps";
+import type { ProductId } from "@/modules/saved/lib/savedItems";
+import type { LucideIcon } from "lucide-react";
 
 export function MedicineDetailView({
   medicineId,
@@ -36,8 +39,13 @@ export function MedicineDetailView({
   toggleWishlist,
   addToCompare,
   compare,
-  storeCode = undefined,
-}: any) {
+  storeCode,
+}: ScreenProps & {
+  medicineId: string | null;
+  addToCompare: (product: SavedProductInput) => void;
+  compare: ProductId[];
+  storeCode?: string;
+}) {
   // Keep product identity aligned with the server cart. When opened from a
   // store page, load that store's catalog and tag the medicine with its store
   // so the cart is created in the right store.
@@ -47,16 +55,19 @@ export function MedicineDetailView({
   const liveList = (liveProductsQ.data?.products || []).map((m) =>
     storeCode ? { ...m, storeCode } : m,
   );
-  const medicine = liveList.find((m) => String(m.id) === String(medicineId));
-  const qty = medicine ? cart.find((c) => c.id === medicine.id)?.qty || 0 : 0;
+  // The product itself is read by its id, so one that is not among the first products of
+  // the list (for example a later search result) still opens.
+  const productQ = useProduct(medicineId, storeCode);
+  const loaded = productQ.data ? (storeCode ? { ...productQ.data, storeCode } : productQ.data) : null;
+  const medicine = loaded ?? liveList.find((m) => String(m.id) === String(medicineId));
+  const qty = medicine ? cart.find((c) => String(c.id) === String(medicine.id))?.qty || 0 : 0;
   const alternatives = liveList
     .filter((m) => m.id !== medicine?.id && m.category === medicine?.category)
     .slice(0, 4);
-  const [selectedStore, setSelectedStore] = useState(PHARMACIES[0].id);
   const isWishlisted = medicine && wishlist?.includes(medicine.id);
   const inCompare = medicine && compare?.includes(medicine.id);
 
-  if (liveProductsQ.isLoading)
+  if (!medicine && (productQ.isLoading || liveProductsQ.isLoading))
     return (
       <div className="container py-16 text-center">Loading medicine...</div>
     );
@@ -72,9 +83,9 @@ export function MedicineDetailView({
 
   return (
     <div className="pb-28 md:pb-8">
-      <div className="sticky top-0 z-30 bg-white border-b border-border">
+      <div className="sticky top-0 z-30 bg-background border-b border-border">
         <div className="container flex items-center justify-between py-3">
-          <button
+          <button aria-label="Back"
             onClick={onBack}
             className="p-2 -ml-2 rounded-full hover:bg-muted"
           >
@@ -108,7 +119,7 @@ export function MedicineDetailView({
                 <path d="M3 6h18M3 12h18M3 18h18" />
               </svg>
             </button>
-            <button className="p-2 rounded-full hover:bg-muted">
+            <button aria-label="Share" className="p-2 rounded-full hover:bg-muted">
               <Share2 className="w-5 h-5" />
             </button>
           </div>
@@ -118,21 +129,13 @@ export function MedicineDetailView({
       <div className="container py-6 grid md:grid-cols-2 gap-8">
         <div>
           <div className="aspect-square rounded-2xl bg-muted overflow-hidden shadow-soft">
-            <img
+            <SmartImage
               src={medicine.image}
               alt={medicine.name}
               className="w-full h-full object-cover"
+              sizes="(min-width: 768px) 50vw, 100vw"
+              priority
             />
-          </div>
-          <div className="mt-3 flex gap-2">
-            {[medicine.image, medicine.image, medicine.image].map((img, i) => (
-              <div
-                key={i}
-                className={`w-16 h-16 rounded-lg overflow-hidden border-2 ${i === 0 ? "border-primary" : "border-border"}`}
-              >
-                <img src={img} className="w-full h-full object-cover" alt="" />
-              </div>
-            ))}
           </div>
         </div>
 
@@ -153,14 +156,16 @@ export function MedicineDetailView({
             • {medicine.manufacturer}
           </p>
 
-          <div className="flex items-center gap-3 mt-3">
-            <div className="flex items-center gap-1 bg-success/10 px-2 py-0.5 rounded text-success text-sm font-semibold">
-              <Star className="w-3.5 h-3.5 fill-current" /> {medicine.rating}
+          {medicine.rating != null && (
+            <div className="flex items-center gap-3 mt-3">
+              <div className="flex items-center gap-1 bg-success/10 px-2 py-0.5 rounded text-success text-sm font-semibold">
+                <Star className="w-3.5 h-3.5 fill-current" aria-hidden /> {medicine.rating}
+              </div>
+              <span className="text-sm text-muted-foreground">
+                {medicine.reviews.toLocaleString()} reviews
+              </span>
             </div>
-            <span className="text-sm text-muted-foreground">
-              {medicine.reviews.toLocaleString()} reviews
-            </span>
-          </div>
+          )}
 
           <div className="mt-4 p-4 rounded-2xl border border-border bg-accent/30">
             <div className="flex items-baseline gap-3">
@@ -192,38 +197,6 @@ export function MedicineDetailView({
             </div>
           </div>
 
-          <div className="mt-4">
-            <h4 className="font-semibold text-sm mb-2 flex items-center gap-2">
-              <StoreIcon className="w-4 h-4" /> Available at nearby stores
-            </h4>
-            <div className="space-y-2">
-              {PHARMACIES.slice(0, 3).map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => setSelectedStore(p.id)}
-                  className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 transition text-left ${selectedStore === p.id ? "border-primary bg-accent" : "border-border hover:bg-muted/50"}`}
-                >
-                  <div
-                    className={`w-2 h-2 rounded-full ${selectedStore === p.id ? "bg-primary" : "bg-border"}`}
-                  />
-                  <div className="flex-1">
-                    <div className="font-semibold text-sm">{p.name}</div>
-                    <div className="text-xs text-muted-foreground flex items-center gap-2">
-                      <MapPin className="w-3 h-3" />
-                      {p.distance} • <Clock className="w-3 h-3" />
-                      {p.deliveryTime}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="font-bold text-sm">₹{medicine.price}</div>
-                    <div className="text-[10px] text-success font-medium">
-                      In stock
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
 
@@ -311,7 +284,7 @@ export function MedicineDetailView({
               medicine={m}
               onClick={() => onOpenMedicine(m.id)}
               onAdd={() => onAddToCart(m, 1)}
-              cartQty={cart.find((c) => c.id === m.id)?.qty || 0}
+              cartQty={cart.find((c) => String(c.id) === String(m.id))?.qty || 0}
               onInc={() => onAddToCart(m, 1)}
               onDec={() => onAddToCart(m, -1)}
             />
@@ -320,7 +293,7 @@ export function MedicineDetailView({
       </div>
 
       {/* Sticky bottom bar */}
-      <div className="fixed bottom-16 md:bottom-0 inset-x-0 z-30 bg-white border-t border-border p-3 shadow-lg">
+      <div className="fixed bottom-16 md:bottom-0 inset-x-0 z-30 bg-background border-t border-border p-3 shadow-lg">
         <div className="container flex items-center gap-3">
           <div className="flex-1">
             <div className="text-xs text-muted-foreground">Total</div>
@@ -386,7 +359,7 @@ export function MedicineDetailView({
   );
 }
 
-function InfoBlock({ icon: Icon, title, text, tone = "default" }) {
+function InfoBlock({ icon: Icon, title, text, tone = "default" }: { icon: LucideIcon; title: string; text: string; tone?: string }) {
   return (
     <div
       className={`p-4 rounded-2xl border ${tone === "warning" ? "border-amber-200 bg-amber-50" : "border-border bg-muted/30"}`}
@@ -397,7 +370,9 @@ function InfoBlock({ icon: Icon, title, text, tone = "default" }) {
         />
         {title}
       </div>
-      <p className="text-sm text-muted-foreground leading-relaxed">{text}</p>
+      <p className="text-sm text-muted-foreground leading-relaxed">
+        {text || "The pharmacy has not added this yet. Ask the pharmacist before use."}
+      </p>
     </div>
   );
 }

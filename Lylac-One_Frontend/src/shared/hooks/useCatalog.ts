@@ -10,10 +10,10 @@ export function useProducts(params = {}) {
     staleTime: 60_000,
   });
 }
-export function useProduct(slug) {
+export function useProduct(slug: string | number | null | undefined, store?: string) {
   return useQuery({
-    queryKey: ['product', slug],
-    queryFn: () => medicineApi.getProduct(slug),
+    queryKey: ['product', slug, store ?? null],
+    queryFn: () => medicineApi.getProduct(slug as string | number, store),
     enabled: !!slug,
   });
 }
@@ -27,11 +27,11 @@ export function useCategories(storeCode?: string | number) {
 export function useManufacturers() {
   return useQuery({ queryKey: ['manufacturers'], queryFn: medicineApi.listManufacturers, staleTime: 300_000 });
 }
-export function useReviews(id) {
-  return useQuery({ queryKey: ['reviews', id], queryFn: () => medicineApi.listReviews(id), enabled: !!id });
+export function useReviews(id: string | null | undefined) {
+  return useQuery({ queryKey: ['reviews', id], queryFn: () => medicineApi.listReviews(id as string), enabled: !!id });
 }
-export function useLiveStore(code) {
-  return useQuery({ queryKey: ['store', code], queryFn: () => storeApi.getStore(code), enabled: !!code });
+export function useLiveStore(code: string | null | undefined) {
+  return useQuery({ queryKey: ['store', code], queryFn: () => storeApi.getStore(code as string), enabled: !!code });
 }
 export function useContentBoxes() {
   return useQuery({ queryKey: ['content-boxes'], queryFn: contentApi.listContentBoxes });

@@ -6,12 +6,13 @@
 Paths are relative to `Lylac-One_Frontend/`. **Verified** by reading at snapshot `e07e945` (2026-12-12). The project was scaffolded with the Emergent tool (`package.json` name `nextjs-mongo-template`). Its MongoDB route, `mongodb`/`uuid` dependencies and testing-agent files were removed on 2026-12-12 at the owner's request. On 2026-12-13 (stack modernization, phase S1) the package was renamed `lylac-one-storefront`, upgraded to Next 16 / React 19, and the unused `@hookform/resolvers`, `@tanstack/react-table`, `date-fns`, `dayjs`, `lodash`, `swr` and `zod` were removed.
 
 ## Stack
-- Next.js 16.5 App Router (Turbopack for dev and build), React 19.2, TypeScript 5.9 with `strict: false`, npm (`package-lock.json`).
+- Next.js 16.5 App Router (Turbopack for dev and build), React 19.2, TypeScript 5.9 with `strict: true` (module 7.6), npm (`package-lock.json`).
 - Tailwind 4 (`@tailwindcss/postcss`; `globals.css` imports `tailwindcss` and loads `tailwind.config.ts` via `@config`), shadcn/ui (Radix) components in `src/shared/components/ui/`, `framer-motion`, `sonner` toasts, `lucide-react`.
 - Data: axios with `@tanstack/react-query` (`src/providers/Providers.tsx` creates one `QueryClient`, `staleTime` 60 s).
 - `next.config.ts`:
-  - `output: 'standalone'`, `images.unoptimized`, `onDemandEntries`; no custom `webpack()` hook (dev file-watch polling: see the storefront `CLAUDE.md`);
-  - permissive headers (`X-Frame-Options: ALLOWALL`, `frame-ancestors *`, CORS `*` by default).
+  - `output: 'standalone'`, `onDemandEntries`; no custom `webpack()` hook (dev file-watch polling: see the storefront `CLAUDE.md`);
+  - `images.remotePatterns` from `src/config/imageHosts.ts`: pictures from the API host and `NEXT_PUBLIC_IMAGE_HOSTS` are resized by Next; `SmartImage` (`src/shared/components/SmartImage.tsx`) shows any other picture as it is (module 7.5);
+  - security headers from `src/config/securityHeaders.ts`; the Content Security Policy is set per request in `src/proxy.ts` (module 1.4). The storefront sends no CORS headers.
 - Environment variables: `NEXT_PUBLIC_API_URL` (no trailing slash) and `NEXT_PUBLIC_STORE_CODE`. For local work, copy `.env.example` to `.env.local`, which git ignores; never commit `.env` or `.env*.local`.
   - `next.config.ts` calls `checkRequiredEnv()` (`src/config/requiredEnv.ts`) in the production build phase: `npm run build` stops with a message listing what is missing or malformed. `next dev` keeps the fallbacks in `src/lib/api.ts` (`http://localhost:8080`, `DEFAULT`).
   - `next.config.ts` exports a function of the build phase for this; keep that shape when adding config.
@@ -34,7 +35,9 @@ src/styles/globals.css   Tailwind layers and .storefront-theme style variants
 Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/components`, `@/hooks/*` → `shared/hooks`, `@/lib/constants/*` → `shared/utils/constants`, `@/services`. Use the aliases; do not use deep relative imports.
 
 ## Rendering and routing
-- `/` (`src/app/page.tsx`) is a `"use client"` component. It keeps a `view` state (home, search, medicine, cart, checkout, orders, tracking, profile, auth, ...) and reads `?view=&id=`. Only navigation to a store uses the real router (`/<store slug>`, ADR 0009).
+- `/` (`src/app/page.tsx`) is a `"use client"` component that shows one screen (home, search, medicine, orders, tracking, profile, auth, ...). The screen lives in the address, `/?view=<screen>&id=<id>` (`src/lib/appNav.ts`, module 7.3), so the back button, reload and shared links work. Navigation to a store uses `/<store slug>` (ADR 0009); the cart and checkout have their own pages (`/cart`, `/checkout`).
+- Screens that would show invented data (edit profile, addresses, wallet, prescription upload and the others in `src/lib/previewScreens.ts`) say "not available yet" (module 7.1). `NEXT_PUBLIC_SHOW_PREVIEW_SCREENS=true` shows them for design work only; never set it for a public deployment.
+- Search engines: `src/app/robots.txt`, a sitemap index at `/sitemap.xml` and one sitemap per store at `/<store slug>/sitemap.xml` with its products and categories (`src/lib/sitemap.ts`, module 7.5). The index lists only the configured store, because the backend has no public list of stores.
 - `/[storeSlug]` (plan phase 4) has a **server layout**. It resolves the slug with `GET /api/v1/store/slug/{slug}` then the store's details (`getStoreBySlug`), builds SEO metadata from the store's SEO config and wraps every page under it in the client `StoreShell`, which keeps the store's theme, header, search, cart button and WhatsApp link. A missing store calls `notFound()`. Pages: the home page, `product/<friendly URL or product-<id>>` (metadata from the product; an unlisted product is not found), `category/<id>?page=N` (24 a page) and `search?q=&page=N`. The header search asks the server (`listProducts` with `name`, debounced 300 ms). Old `/store/<code>` links look the store up by code and move permanently to its slug.
   - The slug is the **store code**, lower-cased in URLs. The `MerchantStore.storeSlug` field is not used. **Decision:** URLs move to `storeSlug` ([ADR 0006](../decisions/0006-public-store-urls-use-store-slug.md)); not implemented yet.
   - `generateStaticParams` returns only `NEXT_PUBLIC_STORE_CODE`.
@@ -42,7 +45,7 @@ Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/comp
 
 ## API integration with the backend
 - **One HTTP path:** the axios instance in `src/lib/api.ts` (base `NEXT_PUBLIC_API_URL`, 20 s timeout).
-  - **Typed API layer:** backend response and request shapes live in `src/types/api.ts`, one interface per `sm-shop-model` class, checked against the Java source. Services pass them to `api.get<T>()` and friends and return typed results (`NormalizedProduct`, `NormalizedStore`, `NormalizedOrder`, ...). `src/lib/api.ts`, `src/services/` and `src/modules/*/services/` compile under strict TypeScript: `npm run typecheck:services` (`tsconfig.services.json`). The rest of the app still builds with `strict: false`. When a backend DTO changes, update its interface; a read of a field the DTO lacks then fails the check.
+  - **Typed API layer:** backend response and request shapes live in `src/types/api.ts`, one interface per `sm-shop-model` class, checked against the Java source. Services pass them to `api.get<T>()` and friends and return typed results (`NormalizedProduct`, `NormalizedStore`, `NormalizedOrder`, ...). The whole app compiles under strict TypeScript (`npm run typecheck`, module 7.6), and `no-explicit-any` is a lint error. When a backend DTO changes, update its interface; a read of a field the DTO lacks then fails the check.
   - Rejected calls reject with `ApiError` (`{ status, message, data, isNetwork }`); use `isApiError()` to narrow a caught value.
   - Request interceptor: adds `Authorization: Bearer <lylac-token>` and `?store=` to every `/api/vN/` call unless the caller passes `params.store` (plan module 2.4, `src/lib/storeContext.ts`, tested in `storeContext.test.ts`). The store is, in order: the store page the shopper is on in this tab (`lylac-viewing-store` in sessionStorage, set by `StoreShell` and cleared by the marketplace `HomeView`); otherwise `NEXT_PUBLIC_STORE_CODE`. Signed-in customer calls (`/api/vN/auth/...`) follow the same rule, because one account works at every store (plan module 3.3, ADR 0017); module 2.4 had sent them to the store the account signed in to (`lylac-account-store`, now unused and cleared on sign-out with the other `lylac-*` keys). Registration sends the store being viewed as the account's home store, or the configured store on the marketplace home. Before 2.4 only catalog paths got a store, so sign-in, profile and orders always used the backend's DEFAULT store.
   - Response interceptor: normalises errors to `{status, message, data, isNetwork}`. On a 401 to a call that carried the token (not sign-in or registration, where 401 means wrong credentials) it clears the token and dispatches the `lylac:unauthorized` window event. Tests: `src/lib/api.test.ts`.
@@ -69,15 +72,16 @@ Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/comp
 
 ## Store branding and theming
 The product brief makes the pharmacy brand primary.
-- `modules/store/lib/storeExperience.ts` → `buildStoreExperience(store)` reads the store's theme config (`primaryColor`, `secondaryColor`, `accentColor`, `backgroundColor`, `textColor`, `fontFamily`, `logoUrl`, or a JSON `configuration`), falling back to the platform colours (`DEFAULT_STORE_THEME`). Since plan module 4.6 nothing falls back to sample data: no banner, offers, testimonials or ratings show unless the store has them.
+- `modules/store/lib/storeExperience.ts` → `buildStoreExperience(store)` reads the store's theme config (`ThemeConfigDetails`: `primaryColor`, `secondaryColor`, `accentColor`, `backgroundColor`, `textColor`, `fontFamily` and the style fields), falling back to the platform colours (`DEFAULT_STORE_THEME`). Since plan module 4.6 nothing falls back to sample data: no banner, offers, testimonials or ratings show unless the store has them.
 - The result is applied as CSS variables `--pf-primary`, `--pf-secondary`, `--pf-accent`, `--pf-dark`, `--pf-hero`, `--pf-surface`, `--pf-radius` (and `--radius`) on a `.storefront-theme` wrapper. Many components also use inline `style={{ color: theme.primary }}`.
-- Style variants: the `data-button-style`, `data-card-style` and `data-header-style` attributes, styled in `globals.css`. `data-store-template` comes from `storeTemplate`.
-- Store configuration comes embedded in `/api/v1/store/{code}`, or from `/merchant-store/{merchantId}/*` endpoints as a fallback (`getStoreConfiguration`).
+- Style variants: the `data-button-style`, `data-card-style` and `data-header-style` attributes, styled in `globals.css`.
+- Text colours on the store's colours are picked for contrast (`onPrimary`, `onHero`, module 7.4); colours, focus rings and motion respect dark mode and a request for reduced motion.
+- Store configuration comes embedded in `GET /api/v1/merchant/store/{code}/details`.
 - Homepage sections are ordered by `displayOrder`. `HERO` sections drive the hero.
 - **Rule:** new store-facing UI takes colours, fonts and logos from the theme variables, not hard-coded Lylac branding.
 
 ## Products and categories
-`StoreHome` loads `useProducts({ store: store.code, count: 24 })` and `useCategories(store.code)`; search runs on the server (plan module 4.5). Loading, empty and error states use `StoreState`. Catalog sections are in `StoreCatalogSections.tsx`; cards are in `Cards.tsx`. The medicine detail view is `modules/medicine/components/MedicineDetailView.tsx`. Several views fall back to `mockData` (`MEDICINES`, `PHARMACIES`, `CATEGORIES`, ...) when live data is missing.
+`StoreHome` loads `useProducts({ store: store.code, count: 24 })` and `useCategories(store.code)`; search runs on the server (plan module 4.5). Loading, empty and error states use `StoreState`. Catalog sections are in `StoreCatalogSections.tsx`; cards are in `Cards.tsx`. The medicine detail view is `modules/medicine/components/MedicineDetailView.tsx`; it loads the product by id (module 7.6). A product without reviews shows no rating, and an empty dosage or side-effects field says the pharmacy has not added it. Saved items and recently viewed hold product ids and load the products from the API (module 7.2). The marketplace home, search and profile screens still import `mockData` for presets and pictures (`src/shared/utils/constants/mockData.ts`).
 
 ## Cart and checkout
 - **Shared cart: one backend cart per pharmacy** (plan modules 5.1 and 6.2, design in [ADR 0018](../decisions/0018-shared-cart-as-store-cart-group.md), proposed). `modules/cart/lib/cartEngine.ts` keeps a group of ordinary single-store backend carts, shared by `/` and `/[storeSlug]`; `modules/cart/hooks/useCart.ts` exports the engine (`cart`) and `useCart()`. `localStorage` holds only `lylac-carts`, the list of `{code, store}` pairs. The phase 5 keys (`lylac-cart-code`, `lylac-cart-store`, `lylac-cart-store-info`) are moved into that list once and removed; the old local cart keys (`lylac-cart`, `lylac-current-store`) are dropped.
@@ -94,13 +98,14 @@ The product brief makes the pharmacy brand primary.
 
 ## Frontend security (current state)
 - JWT in `localStorage` (readable by any script on the page). Token storage is a candidate decision.
-- Permissive framing and CORS headers in `next.config.ts`.
+- Framing is limited to the storefront itself and a nonce-based Content Security Policy is sent on every page (module 1.4); the smoke journey checks both.
 - Never put secrets in `NEXT_PUBLIC_*` variables; they are shipped to the browser.
 - The backend must authorize every call. UI checks are cosmetic. See [tenant-isolation.md](../security/tenant-isolation.md).
 
 ## Known gaps and open questions
 - The storefront has no API routes of its own; all data comes from the backend ([ADR 0002](../decisions/0002-application-split-admin-storefront.md)). Do not add Next.js API routes or database clients.
 - Store resolution is by code rather than `storeSlug`, and the API default store comes from one env variable (`NEXT_PUBLIC_STORE_CODE`). **Decision:** resolve by `storeSlug` ([ADR 0006](../decisions/0006-public-store-urls-use-store-slug.md)); the implementation plan, including the env default, is still to be written.
-- Mock data still drives the home, marketplace and pharmacy lists. The "Upload prescription" view is a static placeholder (prescription verification is out of v1 scope).
-- There is no test runner in `package.json`.
+- The product normalizer still assumes some values the backend does not send: not prescription-only, category "otc", fast delivery. Prescription and schedule attributes wait for phase 8.
+- `src/app/page.tsx` still uses the `PHARMACIES` sample list to look up a pharmacy screen by id.
+- Tests: Vitest unit tests and Playwright journeys run on every pull request; see [testing-strategy.md](../development/testing-strategy.md).
 - `next start` warns that it does not work with `output: 'standalone'`; the standalone server is `node .next/standalone/server.js`.

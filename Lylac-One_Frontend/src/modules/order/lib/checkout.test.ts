@@ -40,6 +40,11 @@ describe("offeredMethods", () => {
     expect(paymentLabel({ code: "payatpharmacy" }).label).toBe("Pay at the pharmacy");
     expect(paymentLabel({ code: "other" }).label).toBe("other");
   });
+
+  it("finishes the confirmation's 'You pay ...' sentence", () => {
+    expect(paymentLabel(cod).pay).toBe("by cash on delivery");
+    expect(paymentLabel({ code: "payatpharmacy" }).pay).toBe("at the pharmacy");
+  });
 });
 
 describe("validateCheckout", () => {

@@ -11,11 +11,33 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
+import type { Navigate } from '@/lib/appNav';
+import type { LucideIcon } from 'lucide-react';
+import { asColourTheme, type ColourTheme } from '@/shared/hooks/usePersistedState';
 
-export function SettingsView({ onBack, theme, setTheme, onNavigate }) {
-  const [section, setSection] = useState(null);
+type SettingsSectionId =
+  | 'account'
+  | 'personal'
+  | 'password'
+  | 'language'
+  | 'theme'
+  | 'notifications'
+  | 'location'
+  | 'privacy'
+  | 'security'
+  | 'devices'
+  | 'delete'
+  | 'logout';
+
+interface ThemeProps {
+  theme: ColourTheme;
+  setTheme: (theme: ColourTheme) => void;
+}
+
+export function SettingsView({ onBack, theme, setTheme }: ThemeProps & { onBack: () => void; onNavigate?: Navigate }) {
+  const [section, setSection] = useState<Exclude<SettingsSectionId, 'logout'> | null>(null);
   const { logout } = useAuth();
-  const sections = [
+  const sections: { id: SettingsSectionId; label: string; icon: LucideIcon; sub: string; danger?: boolean }[] = [
     { id: 'account', label: 'Account Settings', icon: User, sub: 'Manage your Lylac account' },
     { id: 'personal', label: 'Personal Information', icon: User, sub: 'Name, email, DOB, gender' },
     { id: 'password', label: 'Change Password', icon: Key, sub: 'Update your password' },
@@ -58,15 +80,15 @@ export function SettingsView({ onBack, theme, setTheme, onNavigate }) {
   );
 }
 
-function SettingsSection({ id, onBack, theme, setTheme }) {
-  const titles = { account: 'Account Settings', personal: 'Personal Information', password: 'Change Password', language: 'Language', theme: 'Theme', notifications: 'Notification Preferences', location: 'Location Preferences', privacy: 'Privacy Settings', security: 'Security Settings', devices: 'Connected Devices', delete: 'Delete Account' };
+function SettingsSection({ id, onBack, theme, setTheme }: ThemeProps & { id: Exclude<SettingsSectionId, 'logout'>; onBack: () => void }) {
+  const titles: Record<Exclude<SettingsSectionId, 'logout'>, string> = { account: 'Account Settings', personal: 'Personal Information', password: 'Change Password', language: 'Language', theme: 'Theme', notifications: 'Notification Preferences', location: 'Location Preferences', privacy: 'Privacy Settings', security: 'Security Settings', devices: 'Connected Devices', delete: 'Delete Account' };
   return (
     <div className="pb-24 md:pb-8">
       <Header title={titles[id]} onBack={onBack} />
       <div className="container py-4 max-w-2xl">
         {id === 'theme' && (
           <Card className="p-5">
-            <RadioGroup value={theme} onValueChange={setTheme} className="space-y-2">
+            <RadioGroup value={theme} onValueChange={(value) => setTheme(asColourTheme(value))} className="space-y-2">
               {[
                 { v: 'light', l: 'Light', icon: Sun, s: 'Bright interface' },
                 { v: 'dark', l: 'Dark', icon: Moon, s: 'Easier on the eyes' },
@@ -181,7 +203,7 @@ export function Header({ title, onBack, right }: { title: string; onBack: () => 
   return (
     <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
       <div className="container flex items-center gap-2 py-3">
-        <button onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-muted"><ArrowLeft className="w-5 h-5" /></button>
+        <button aria-label="Back" onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-muted"><ArrowLeft className="w-5 h-5" /></button>
         <h1 className="text-lg font-bold flex-1">{title}</h1>
         {right}
       </div>

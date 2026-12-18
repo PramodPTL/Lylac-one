@@ -1,0 +1,105 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Journeys (plan module 7.7): browse, search, cart, checkout and sign-in on two pharmacies.
+// They run against e2e/stub-api/server.mjs, a stand-in backend with two stores, because CI has
+// no Shopizer backend. The stand-in's data: City Care Pharmacy (/city-care, pays by cash on
+// delivery) and Green Leaf Chemists (/green-leaf, pays at the pharmacy).
+
+const CUSTOMER = { email: "asha@example.test", password: "Journey1pass" };
+
+function failOnPageErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  return errors;
+}
+
+async function addFromProductPage(page: Page, path: string, name: string) {
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await page.getByRole("button", { name: "Add to cart" }).click();
+  await expect(page.getByText(`${name} added to cart`)).toBeVisible();
+}
+
+test("a shopper browses a pharmacy and opens a product", async ({ page }) => {
+  const errors = failOnPageErrors(page);
+  await page.goto("/city-care");
+  await expect(page).toHaveTitle(/City Care Pharmacy/);
+  await page.getByRole("button", { name: /Paracetamol 500 mg tablets/ }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/city-care\/product\/paracetamol-500$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Paracetamol 500 mg tablets" })).toBeVisible();
+  await expect(page.getByText("₹30", { exact: true }).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("each pharmacy shows only its own products", async ({ page }) => {
+  await page.goto("/green-leaf");
+  await expect(page.getByText("ORS sachets, pack of 10").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("Paracetamol 500 mg tablets")).toHaveCount(0);
+});
+
+test("a shopper searches one pharmacy", async ({ page }) => {
+  await page.goto("/city-care/search?q=vitamin");
+  await expect(page.getByRole("heading", { level: 1, name: 'Results for "vitamin"' })).toBeVisible();
+  await expect(page.getByText("1 product at City Care Pharmacy")).toBeVisible();
+  await expect(page.getByText("Vitamin C 1000 mg tablets").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("Paracetamol 500 mg tablets")).toHaveCount(0);
+
+  // The header search shows matches as the shopper types.
+  await page.getByRole("textbox", { name: "Search medicines at City Care Pharmacy" }).filter({ visible: true }).fill("para");
+  await expect(page.getByText(/1 result for "para"/)).toBeVisible();
+});
+
+test("an unknown pharmacy address shows the not-found page", async ({ page }) => {
+  const response = await page.goto("/no-such-pharmacy");
+  expect(response?.status()).toBe(404);
+});
+
+test("a guest buys from two pharmacies and gets one order from each", async ({ page }) => {
+  const errors = failOnPageErrors(page);
+  await addFromProductPage(page, "/city-care/product/paracetamol-500", "Paracetamol 500 mg tablets");
+  await addFromProductPage(page, "/green-leaf/product/ors-sachets", "ORS sachets, pack of 10");
+
+  await page.goto("/green-leaf/cart");
+  await expect(page.getByText("2 items from 2 pharmacies. Each pharmacy gets its own order.")).toBeVisible();
+  await expect(page.getByText("Paracetamol 500 mg tablets").first()).toBeVisible();
+  await expect(page.getByText("ORS sachets, pack of 10").first()).toBeVisible();
+  await page.getByRole("link", { name: "Go to checkout" }).click();
+
+  await expect(page).toHaveURL(/\/green-leaf\/checkout$/);
+  // Sending an empty form names the missing fields instead of placing an order.
+  await page.getByRole("button", { name: "Place 2 orders" }).click();
+  await expect(page.getByText("Enter your first name.")).toBeVisible();
+
+  await page.getByLabel("Email", { exact: true }).fill(CUSTOMER.email);
+  await page.getByLabel("First name", { exact: true }).fill("Asha");
+  await page.getByLabel("Last name", { exact: true }).fill("Rao");
+  await page.getByLabel("Phone", { exact: true }).fill("+91 98765 43210");
+  await page.getByLabel("Delivery address", { exact: true }).fill("12 Lake View Road");
+  await page.getByLabel("City", { exact: true }).fill("Pune");
+  await page.getByLabel("PIN code", { exact: true }).fill("411001");
+  await page.getByRole("button", { name: "Place 2 orders" }).click();
+
+  await expect(page.getByText(/Order #\d+ for ₹30\.00\. You pay by cash on delivery\./)).toBeVisible();
+  await expect(page.getByText(/Order #\d+ for ₹45\.00\. You pay at the pharmacy\./)).toBeVisible();
+  await expect(page.getByText(`Each pharmacy sends its confirmation to ${CUSTOMER.email}.`)).toBeVisible();
+
+  // Both carts are emptied once their orders are placed.
+  await page.goto("/city-care/cart");
+  await expect(page.getByText("Your cart is empty.")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a customer signs in after a wrong password", async ({ page }) => {
+  await page.goto("/?view=auth");
+  await page.getByPlaceholder("you@email.com").fill(CUSTOMER.email);
+  await page.getByPlaceholder("Enter password").fill("not-the-password");
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await expect(page.getByText("Invalid email or password.")).toBeVisible();
+
+  await page.getByPlaceholder("Enter password").fill(CUSTOMER.password);
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await expect(page.getByText("Welcome back!")).toBeVisible();
+
+  await page.goto("/?view=profile");
+  await expect(page.getByText("Asha Rao")).toBeVisible();
+});

@@ -1,5 +1,6 @@
 "use client";
 
+import { SmartImage } from "@/shared/components/SmartImage";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Heart, Minus, Plus, ShieldCheck, Star } from "lucide-react";
@@ -66,8 +67,8 @@ export function StoreProductPage({ segment }: { segment: string }) {
       </main>
     );
 
-  const quantity = cart.cartQty(medicine.id as any);
-  const wished = wishlist.includes(medicine.id as any);
+  const quantity = cart.cartQty(medicine.id);
+  const wished = wishlist.includes(medicine.id);
   const details = [
     ["Composition", medicine.composition],
     ["Uses", medicine.uses],
@@ -87,7 +88,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
       <div className="grid md:grid-cols-2 gap-8">
         <div className="rounded-2xl bg-muted/40 overflow-hidden aspect-square flex items-center justify-center">
           {medicine.image ? (
-            <img src={medicine.image} alt={medicine.name} className="w-full h-full object-contain" />
+            <SmartImage src={medicine.image} alt={medicine.name} className="w-full h-full object-contain" sizes="(min-width: 768px) 50vw, 100vw" priority />
           ) : (
             <span className="text-sm text-muted-foreground">No picture</span>
           )}
@@ -122,7 +123,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
           {!medicine.inStock && <p className="mt-3 text-sm font-semibold text-destructive">Out of stock</p>}
           <div className="mt-6 flex items-center gap-3">
             {quantity > 0 ? (
-              <div className="flex items-center gap-2 rounded-full text-white" style={{ background: theme.primary }}>
+              <div className="flex items-center gap-2 rounded-full text-white" style={{ background: theme.primary, color: theme.onPrimary }}>
                 <Button
                   size="icon"
                   variant="ghost"
@@ -147,7 +148,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
               <Button
                 size="lg"
                 className="rounded-full text-white font-semibold"
-                style={{ background: theme.primary }}
+                style={{ background: theme.primary, color: theme.onPrimary }}
                 disabled={!medicine.inStock}
                 onClick={() => cart.addToCart(medicine, 1)}
               >
@@ -159,7 +160,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
               variant="outline"
               className="rounded-full"
               aria-pressed={wished}
-              onClick={() => toggleWishlist(medicine.id as any)}
+              onClick={() => toggleWishlist(medicine.id)}
             >
               <Heart className={`w-4 h-4 mr-2 ${wished ? "fill-current" : ""}`} />
               {wished ? "In wishlist" : "Wishlist"}

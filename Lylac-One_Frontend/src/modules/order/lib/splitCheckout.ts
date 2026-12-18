@@ -15,7 +15,7 @@ export interface StoreOrderResult {
 
 export interface SplitCheckoutInput<T extends { store: CartStoreRef }> {
   carts: T[];
-  /** Places one store's order and returns its id, total and payment method label. */
+  /** Places one store's order and returns its id, total and how the customer pays. */
   place: (cart: T) => Promise<{ orderId: number; total?: string | null; method: string }>;
   /** Runs once before the first order, e.g. saving a signed-in customer's address. */
   before?: () => Promise<void>;

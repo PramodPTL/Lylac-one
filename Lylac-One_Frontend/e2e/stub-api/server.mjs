@@ -1,0 +1,297 @@
+// Stand-in backend for the journey tests (plan module 7.7).
+//
+// CI has no Shopizer backend, so the journeys run against this small server instead. It answers
+// the calls the storefront makes for browsing, search, the cart, checkout and sign-in, with two
+// pharmacies, in the shapes of the backend's DTOs (src/types/api.ts names each Java class).
+// It keeps carts and orders in memory, needs nothing beyond Node, and listens on the port the
+// production build calls (NEXT_PUBLIC_API_URL, http://localhost:8080 in CI).
+//
+// It is test data, not a mock of every rule: journeys that need the real backend's behaviour
+// (stock, tax, shipping) still need a test against the backend itself.
+import { createServer } from "node:http";
+
+const port = Number(process.env.STUB_API_PORT ?? 8080);
+
+const CUSTOMER = { email: "asha@example.test", password: "Journey1pass" };
+
+const stores = {
+  CITYCARE: {
+    id: 11,
+    code: "CITYCARE",
+    name: "City Care Pharmacy",
+    slug: "city-care",
+    city: "Pune",
+    methods: [{ code: "cod", paymentType: "COD", defaultSelected: true }],
+    products: [
+      { id: 101, sku: "CC-PARA", name: "Paracetamol 500 mg tablets", slug: "paracetamol-500", price: 30 },
+      { id: 102, sku: "CC-VITC", name: "Vitamin C 1000 mg tablets", slug: "vitamin-c-1000", price: 120 },
+    ],
+  },
+  GREENLEAF: {
+    id: 12,
+    code: "GREENLEAF",
+    name: "Green Leaf Chemists",
+    slug: "green-leaf",
+    city: "Mumbai",
+    methods: [{ code: "payatpharmacy", paymentType: "COD", defaultSelected: true }],
+    products: [
+      { id: 201, sku: "GL-ORS", name: "ORS sachets, pack of 10", slug: "ors-sachets", price: 45 },
+      { id: 202, sku: "GL-COUGH", name: "Cough syrup 100 ml", slug: "cough-syrup", price: 95 },
+    ],
+  },
+};
+
+const money = (value) => `₹${value.toFixed(2)}`;
+
+function storeDto(store) {
+  return {
+    id: store.id,
+    code: store.code,
+    name: store.name,
+    email: `orders@${store.slug}.example.test`,
+    phone: "+91 20 5555 0100",
+    currency: "INR",
+    defaultLanguage: "en",
+    retailer: true,
+    address: { address: "1 Market Road", city: store.city, country: "IN", postalCode: "411001" },
+    profile: {
+      slug: store.slug,
+      shortDescription: `${store.name}, ${store.city}`,
+      acceptingOrders: true,
+      verified: true,
+      status: "ACTIVE",
+    },
+  };
+}
+
+function productDto(product) {
+  return {
+    id: product.id,
+    sku: product.sku,
+    description: { id: product.id, language: "en", name: product.name, friendlyUrl: product.slug },
+    finalPrice: money(product.price),
+    price: product.price,
+    quantity: 50,
+    available: true,
+    visible: true,
+    canBePurchased: true,
+    ratingCount: 0,
+  };
+}
+
+const categoryDto = (store) => ({
+  id: store.id * 10,
+  code: `${store.code}-PAIN`,
+  description: { name: "Pain relief", friendlyUrl: "pain-relief" },
+  productCount: store.products.length,
+  visible: true,
+  children: [],
+});
+
+const storeOf = (url) => stores[url.searchParams.get("store") ?? ""] ?? null;
+const allProducts = () => Object.values(stores).flatMap((store) => store.products.map((product) => ({ store, product })));
+
+// Carts and orders live in memory for the life of the test run.
+const carts = new Map();
+let nextCart = 1;
+let nextOrder = 5001;
+
+function cartDto(cart) {
+  const products = cart.lines.map(({ product, quantity }) => ({
+    ...productDto(product),
+    quantity,
+    subTotal: product.price * quantity,
+    displaySubTotal: money(product.price * quantity),
+  }));
+  const subtotal = products.reduce((sum, line) => sum + line.subTotal, 0);
+  return {
+    id: cart.id,
+    code: cart.code,
+    subtotal,
+    displaySubTotal: money(subtotal),
+    total: subtotal,
+    displayTotal: money(subtotal),
+    quantity: cart.lines.reduce((sum, line) => sum + line.quantity, 0),
+    order: cart.order,
+    products,
+    totals: [
+      { code: "order.total.subtotal", title: "order.total.subtotal", value: subtotal, text: money(subtotal) },
+      { code: "order.total.total", title: "order.total.total", value: subtotal, text: money(subtotal) },
+    ],
+  };
+}
+
+// Sets a line to the quantity asked for, as the backend's PUT /cart/{code} does (module 5.1).
+function setLine(cart, body) {
+  const found = cart.store.products.find((product) => product.sku === body?.product);
+  if (!found) return { status: 404, body: { message: `Product ${body?.product} is not sold by ${cart.store.name}` } };
+  const quantity = Number(body.quantity ?? 1);
+  cart.lines = cart.lines.filter((line) => line.product.sku !== found.sku);
+  if (quantity > 0) cart.lines.push({ product: found, quantity });
+  return null;
+}
+
+// A JWT-shaped token: the storefront reads its expiry and drops an expired one.
+function token() {
+  const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  return `${part({ alg: "none", typ: "JWT" })}.${part({ sub: CUSTOMER.email, exp })}.journey`;
+}
+
+const profile = {
+  id: 77,
+  userName: CUSTOMER.email,
+  emailAddress: CUSTOMER.email,
+  firstName: "Asha",
+  lastName: "Rao",
+  language: "en",
+  billing: { firstName: "Asha", lastName: "Rao", country: "IN" },
+};
+
+async function readBody(request) {
+  let raw = "";
+  for await (const chunk of request) raw += chunk;
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function route(method, url, body, authed) {
+  const path = url.pathname;
+  let match;
+  if (path === "/__health") return { status: 200, body: { ok: true } };
+
+  // Stores
+  if (method === "GET" && (match = path.match(/^\/api\/v1\/store\/slug\/([^/]+)$/))) {
+    const store = Object.values(stores).find((item) => item.slug === decodeURIComponent(match[1]));
+    return store ? { status: 200, body: storeDto(store) } : { status: 404, body: { message: "Store not found" } };
+  }
+  if (method === "GET" && (match = path.match(/^\/api\/v1\/merchant\/store\/([^/]+)\/details$/))) {
+    const store = stores[decodeURIComponent(match[1])];
+    if (!store) return { status: 404, body: { message: "Store not found" } };
+    return {
+      status: 200,
+      body: { ...storeDto(store), businessHours: [], homepageSections: [], navigations: [], pages: [], policies: [], socialLinks: [] },
+    };
+  }
+  if (method === "GET" && path === "/api/v1/nearbyStore") {
+    return { status: 200, body: { data: Object.values(stores).map(storeDto), recordsTotal: 2, totalPages: 1 } };
+  }
+
+  // Catalogue
+  if (method === "GET" && path === "/api/v1/products") {
+    const store = storeOf(url);
+    const name = (url.searchParams.get("name") ?? "").toLowerCase();
+    const products = (store ? store.products : []).filter((product) => product.name.toLowerCase().includes(name));
+    return { status: 200, body: { products: products.map(productDto), recordsTotal: products.length, totalPages: 1, number: products.length } };
+  }
+  if (method === "GET" && (match = path.match(/^\/api\/v1\/product\/(friendly\/)?([^/]+)$/))) {
+    const key = decodeURIComponent(match[2]);
+    const store = storeOf(url);
+    const found = allProducts().find(
+      ({ store: owner, product }) =>
+        (!store || owner === store) && (match[1] ? product.slug === key : String(product.id) === key),
+    );
+    return found ? { status: 200, body: productDto(found.product) } : { status: 404, body: { message: "Product not found" } };
+  }
+  if (method === "GET" && /^\/api\/v1\/product\/[^/]+\/(related|reviews)$/.test(path)) return { status: 200, body: [] };
+  if (method === "GET" && path === "/api/v1/category") {
+    const store = storeOf(url);
+    return { status: 200, body: { categories: store ? [categoryDto(store)] : [], recordsTotal: store ? 1 : 0 } };
+  }
+  if (method === "GET" && path === "/api/v1/manufacturers") return { status: 200, body: { manufacturers: [] } };
+  if (method === "POST" && path === "/api/v1/search") {
+    const store = storeOf(url);
+    const query = String(body?.query ?? "").toLowerCase();
+    const products = (store ? store.products : []).filter((product) => product.name.toLowerCase().includes(query));
+    return { status: 200, body: { products: products.map(productDto), count: products.length } };
+  }
+  if (method === "POST" && path === "/api/v1/search/autocomplete") return { status: 200, body: { values: [] } };
+
+  // Cart (ReadableShoppingCart). A cart belongs to the store in ?store=.
+  if (method === "POST" && path === "/api/v1/cart") {
+    const store = storeOf(url);
+    if (!store) return { status: 400, body: { message: "No store" } };
+    const cart = { id: nextCart, code: `journey-cart-${nextCart}`, store, lines: [], order: null };
+    nextCart += 1;
+    const problem = setLine(cart, body);
+    if (problem) return problem;
+    carts.set(cart.code, cart);
+    return { status: 201, body: cartDto(cart) };
+  }
+  if ((match = path.match(/^\/api\/v1\/cart\/([^/]+)(\/product\/([^/]+))?$/))) {
+    const cart = carts.get(decodeURIComponent(match[1]));
+    if (!cart) return { status: 404, body: { message: "Cart not found" } };
+    if (method === "GET" && !match[2]) return { status: 200, body: cartDto(cart) };
+    if (method === "PUT" && !match[2]) return setLine(cart, body) ?? { status: 200, body: cartDto(cart) };
+    if (method === "DELETE" && match[3]) {
+      cart.lines = cart.lines.filter((line) => line.product.sku !== decodeURIComponent(match[3]));
+      return { status: 200, body: cartDto(cart) };
+    }
+  }
+
+  // Checkout with an offline payment (ADR 0008), as a guest or signed in.
+  if (method === "GET" && path === "/api/v1/payment/methods") {
+    const store = storeOf(url);
+    return { status: 200, body: store ? store.methods : [] };
+  }
+  if (method === "POST" && (match = path.match(/^\/api\/v1\/(auth\/)?cart\/([^/]+)\/checkout$/))) {
+    if (match[1] && !authed) return { status: 401, body: { message: "Unauthorized" } };
+    const cart = carts.get(decodeURIComponent(match[2]));
+    if (!cart || !cart.lines.length) return { status: 404, body: { message: "Cart not found" } };
+    const offered = cart.store.methods.map((item) => item.code);
+    if (!offered.includes(body?.payment?.paymentModule)) {
+      return { status: 400, body: { message: "This pharmacy does not take that payment method" } };
+    }
+    const total = cartDto(cart).total;
+    cart.order = nextOrder;
+    nextOrder += 1;
+    return {
+      status: 201,
+      body: {
+        id: cart.order,
+        payment: body.payment.paymentModule,
+        total: { grandTotal: money(total), totals: [] },
+        products: cart.lines.map(({ product, quantity }) => ({ sku: product.sku, productName: product.name, orderedQuantity: quantity })),
+      },
+    };
+  }
+
+  // Sign-in (AuthenticationResponse) and the signed-in customer's profile.
+  if (method === "POST" && path === "/api/v1/customer/login") {
+    if (body?.username === CUSTOMER.email && body?.password === CUSTOMER.password) {
+      return { status: 200, body: { id: profile.id, token: token() } };
+    }
+    return { status: 401, body: { message: "Bad credentials" } };
+  }
+  if (path.startsWith("/api/v1/auth/")) {
+    if (!authed) return { status: 401, body: { message: "Unauthorized" } };
+    if (method === "GET" && path === "/api/v1/auth/customer/profile") return { status: 200, body: profile };
+    if (method === "GET" && path === "/api/v1/auth/customer/orders") return { status: 200, body: { orders: [], recordsTotal: 0 } };
+    if (method === "PATCH" && path === "/api/v1/auth/customer/address") return { status: 200, body: {} };
+  }
+
+  return { status: 404, body: { message: `The journey test server has no ${method} ${path}` } };
+}
+
+createServer(async (request, response) => {
+  const url = new URL(request.url ?? "/", `http://localhost:${port}`);
+  // The browser calls this server from the storefront's origin.
+  response.setHeader("Access-Control-Allow-Origin", request.headers.origin ?? "*");
+  response.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, Accept");
+  response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+  if (request.method === "OPTIONS") {
+    response.writeHead(204).end();
+    return;
+  }
+  const body = await readBody(request);
+  const authed = /^Bearer .+\.journey$/.test(request.headers.authorization ?? "");
+  const answer = route(request.method ?? "GET", url, body, authed);
+  response.writeHead(answer.status, { "Content-Type": "application/json" });
+  response.end(JSON.stringify(answer.body));
+}).listen(port, () => {
+  console.log(`Journey test API listening on http://localhost:${port}`);
+});

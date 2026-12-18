@@ -7,7 +7,7 @@ type StoreStateProps = {
   kind: 'loading' | 'empty' | 'error';
   title: string;
   detail?: string;
-  theme?: { primary?: string; accent?: string };
+  theme?: { primary?: string; accent?: string; onPrimary?: string };
   onRetry?: () => void;
   action?: { label: string; onClick: () => void };
 };
@@ -32,7 +32,7 @@ export function StoreState({ kind, title, detail, theme, onRetry, action }: Stor
       {(onRetry || action) && (
         <div className="mt-4 flex justify-center gap-2">
           {kind === 'error' && onRetry && (
-            <Button onClick={onRetry} style={{ background: theme?.primary }} className="text-white">
+            <Button onClick={onRetry} style={{ background: theme?.primary, color: theme?.onPrimary }} className="text-white">
               Try again
             </Button>
           )}

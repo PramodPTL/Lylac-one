@@ -131,7 +131,8 @@ async function readAllPages<T>(
 // ReadableCategory.productCount is never filled in by the backend (always 0), so it is not
 // mapped; nothing on screen showed it.
 export interface NormalizedCategory {
-  id: number | null | undefined;
+  /** Always set: a category without an id cannot be opened. */
+  id: number;
   code: string | null | undefined;
   name: string | null | undefined;
   slug: string | null | undefined;
@@ -145,13 +146,13 @@ export async function listCategories(storeCode?: string | number): Promise<Norma
     const { data } = await api.get<ReadableCategoryList>("/api/v1/category", { params });
     return { rows: data?.categories || [], totalPages: data?.totalPages };
   });
-  return categories.map((c) => ({
+  return categories.flatMap((c) => (c.id === null || c.id === undefined ? [] : [{
     id: c.id,
     code: c.code,
     name: c?.description?.name || c.code,
     slug: c?.description?.friendlyUrl,
     children: c.children || [],
-  }));
+  }]));
 }
 
 // GET /api/v1/manufacturers
@@ -192,7 +193,8 @@ export interface ProductPage {
 }
 
 export interface NormalizedProduct {
-  id: number | null | undefined;
+  /** Always set: a product without an id cannot be opened, saved or put in a cart. */
+  id: number;
   sku: string | null | undefined;
   slug: string;
   name: string;
@@ -202,11 +204,13 @@ export interface NormalizedProduct {
   price: number;
   mrp: number;
   discount: number;
-  rating: number;
+  /** The average review score, or null while the product has no reviews. */
+  rating: number | null;
   reviews: number;
   pack: string;
   composition: string;
   uses: string;
+  /** Empty: the backend has no dosage or side-effect fields, and none is made up here. */
   dosage: string;
   sideEffects: string;
   rx: boolean;
@@ -231,7 +235,7 @@ function parseDisplayPrice(value: string): number {
 // ReadableProduct has no inventory, product specification "dimensions" or image "path":
 // those reads were always empty and are gone; the result is unchanged.
 export function normalizeProduct(p: ReadableProduct | null | undefined): NormalizedProduct | null {
-  if (!p) return null;
+  if (!p || p.id === null || p.id === undefined) return null;
   const desc = p.description || {};
   const price = p.finalPrice ? parseDisplayPrice(p.finalPrice) : (p.price ?? 0);
   const mrp = p.originalPrice ? parseDisplayPrice(p.originalPrice) : price;
@@ -247,13 +251,13 @@ export function normalizeProduct(p: ReadableProduct | null | undefined): Normali
     price: price || 0,
     mrp: mrp || 0,
     discount,
-    rating: p.rating || 4.5,
+    rating: p.ratingCount && typeof p.rating === "number" ? p.rating : null,
     reviews: p.ratingCount || 0,
     pack: desc.title || "",
     composition: desc.description || "",
     uses: desc.metaDescription || desc.description || "",
-    dosage: "As prescribed",
-    sideEffects: "—",
+    dosage: "",
+    sideEffects: "",
     rx: false, // TODO: Backend has no prescription flag; assume false
     category: "otc",
     concern: null,

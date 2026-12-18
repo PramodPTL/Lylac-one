@@ -1,5 +1,6 @@
 "use client";
 
+import { scrollBehavior } from "@/lib/motion";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -11,8 +12,19 @@ import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { listProducts } from "@/modules/medicine/services/medicine.service";
 import { useStoreCart } from "../hooks/useStoreCart";
 import { buildStoreExperience, type StoreExperience } from "../lib/storeExperience";
+import type { StoreWithConfiguration } from "../services/store.service";
 import { StoreHeader } from "./StoreHeader";
 import { StoreFloatingActions, StoreSearchResults } from "./StoreOverlays";
+import {
+  addRecent,
+  hasProduct,
+  type ProductId,
+  readRefs,
+  RECENT_KEY,
+  savedIds,
+  toggleProduct,
+  WISHLIST_KEY,
+} from "@/modules/saved/lib/savedItems";
 
 // How many matches the header search shows before "See all" (plan module 4.5).
 export const HEADER_SEARCH_COUNT = 15;
@@ -20,8 +32,8 @@ export const HEADER_SEARCH_COUNT = 15;
 type StoreShellValue = StoreExperience & {
   theme: StoreExperience["brand"]["theme"];
   cart: ReturnType<typeof useStoreCart>;
-  wishlist: string[];
-  toggleWishlist: (id: string) => void;
+  wishlist: ProductId[];
+  toggleWishlist: (id: ProductId) => void;
   openMedicine: (medicine: { id: string | number; slug?: string | null }) => void;
   openCategory: (category: { id: string | number }) => void;
   goToSection: (id: string) => void;
@@ -37,7 +49,7 @@ export function useStoreShell(): StoreShellValue {
 
 // Every page under /[storeSlug] sits inside this shell (plan module 4.2): the store's
 // theme, header, search, cart button and WhatsApp link stay the same on each page.
-export function StoreShell({ store: input, children }: { store: any; children: React.ReactNode }) {
+export function StoreShell({ store: input, children }: { store: StoreWithConfiguration; children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const experience = useMemo(() => buildStoreExperience(input), [input]);
@@ -51,8 +63,13 @@ export function StoreShell({ store: input, children }: { store: any; children: R
   }, [store.code]);
 
   const [darkTheme, setDarkTheme] = useDarkMode();
-  const [wishlist, setWishlist] = usePersistedState("lylac-wishlist", []);
-  const [savedStores, setSavedStores] = usePersistedState("lylac-saved-stores", []);
+  // Saved items keep this store with each product (plan module 7.2).
+  // Stored lists are read with readRefs, which accepts the older plain-id form too.
+  const [savedWishlist, setWishlist] = usePersistedState<unknown>(WISHLIST_KEY, []);
+  const [, setRecent] = usePersistedState<unknown>(RECENT_KEY, []);
+  const wishlistRefs = readRefs(savedWishlist);
+  const wishlist = savedIds(wishlistRefs);
+  const [savedStores, setSavedStores] = usePersistedState<string[]>("lylac-saved-stores", []);
   const [query, setQuery] = useState("");
   const cart = useStoreCart(store);
   const saved = savedStores.includes(store.id);
@@ -67,12 +84,10 @@ export function StoreShell({ store: input, children }: { store: any; children: R
     staleTime: 60_000,
   });
 
-  const toggleWishlist = (id: string) => {
-    setWishlist((current) => {
-      const exists = current.includes(id);
-      toast.success(exists ? "Removed from wishlist" : "Added to wishlist");
-      return exists ? current.filter((item) => item !== id) : [...current, id];
-    });
+  const toggleWishlist = (id: ProductId) => {
+    const exists = hasProduct(wishlistRefs, id);
+    setWishlist((current: unknown) => toggleProduct(readRefs(current), { id, storeCode: store.code }));
+    toast.success(exists ? "Removed from wishlist" : "Added to wishlist");
   };
   const toggleSave = () => {
     setSavedStores((current) =>
@@ -82,11 +97,12 @@ export function StoreShell({ store: input, children }: { store: any; children: R
   };
   const goToSection = (id: string) => {
     const target = pathname === home ? document.getElementById(id) : null;
-    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (target) target.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     else router.push(storePaths.section(store.slug, id));
   };
   const openMedicine = (medicine: { id: string | number; slug?: string | null }) => {
     setQuery("");
+    setRecent((current: unknown) => addRecent(readRefs(current), { id: medicine.id, storeCode: store.code }));
     router.push(storePaths.product(store.slug, productSegment(medicine)));
   };
   const openCategory = (category: { id: string | number }) =>
@@ -122,7 +138,6 @@ export function StoreShell({ store: input, children }: { store: any; children: R
       <div
         style={{ ...themeStyle, backgroundColor: theme.background, color: theme.dark }}
         className="storefront-theme min-h-screen bg-background"
-        data-store-template={store.raw?.storeTemplate || undefined}
         data-header-style={theme.headerStyle || undefined}
         data-footer-style={theme.footerStyle || undefined}
         data-card-style={theme.cardStyle || undefined}

@@ -7,13 +7,50 @@ import {
   ShieldCheck,
   Star,
   Truck,
-  Upload,
+  Upload, Pill
 } from "lucide-react";
-import * as Icons from "lucide-react";
+import { NamedIcon } from "@/shared/components/NamedIcon";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MedicineCard } from "./Cards";
 import { StoreState } from "./StoreState";
+import type { NormalizedCategory, NormalizedProduct } from "@/modules/medicine/services/medicine.service";
+import type { ProductId } from "@/modules/saved/lib/savedItems";
+import { parseSectionSettings } from "../lib/storeExperience";
+import type { ConfigRecord, StoreBrand, StoreDetails, StoreInfo, StoreTheme } from "../lib/storeExperience";
+
+// What every product row needs to draw cards and act on them.
+interface ProductHandlers {
+  theme: StoreTheme;
+  cartQty: (id: ProductId) => number;
+  onOpenMedicine: (medicine: NormalizedProduct) => void;
+  onAddToCart: (medicine: NormalizedProduct, delta: number) => void;
+  wishlist: ProductId[];
+  onToggleWishlist: (id: ProductId) => void;
+}
+
+// An offer the store set up in its configuration (see buildStoreExperience).
+interface StoreOffer {
+  title?: string;
+  subtitle?: string;
+  code?: string;
+  color?: string;
+}
+
+type CategoryWithIcon = NormalizedCategory & { icon?: string | null };
+
+interface StoreCatalogSectionsProps extends ProductHandlers {
+  store: StoreInfo;
+  brand: StoreBrand;
+  details: StoreDetails;
+  products: NormalizedProduct[];
+  categories?: CategoryWithIcon[];
+  offers?: StoreOffer[];
+  onScroll: (id: string) => void;
+  onOpenCategory?: (category: NormalizedCategory) => void;
+  productsState?: "ready" | "loading" | "error";
+  onRetryProducts?: () => void;
+}
 
 export function StoreCatalogSections({
   store,
@@ -29,23 +66,23 @@ export function StoreCatalogSections({
   wishlist,
   onToggleWishlist,
   onScroll,
-  onOpenCategory = undefined,
+  onOpenCategory,
   productsState = "ready",
-  onRetryProducts = undefined,
-}) {
+  onRetryProducts,
+}: StoreCatalogSectionsProps) {
   // Real data only (plan module 4.6): sections show what the store's catalogue holds and
   // nothing else, so there are no sample categories, offers or made-up product groups.
   const featured = products.slice(0, 10);
   const rxMeds = products.filter((medicine) => medicine.rx).slice(0, 5);
   const otcMeds = products.filter((medicine) => !medicine.rx).slice(0, 5);
   const visibleCategories = categories;
-  const homepageSections = store.content?.homepageSections || [];
+  const homepageSections: ConfigRecord[] = store.content?.homepageSections || [];
   const heroSection = homepageSections.find(
     (section) => section.sectionType?.toUpperCase() === "HERO",
   );
-  const heroConfiguration = parseConfiguration(heroSection?.configuration);
+  const heroConfiguration = parseSectionSettings(heroSection?.configuration);
   const bannerSections = homepageSections.filter((section) =>
-    ["BANNER", "IMAGE"].includes(section.sectionType?.toUpperCase()),
+    ["BANNER", "IMAGE"].includes(section.sectionType?.toUpperCase() ?? ""),
   );
   const visibleOffers = offers;
 
@@ -54,7 +91,7 @@ export function StoreCatalogSections({
       <section
         id="home"
         className="relative overflow-hidden text-white"
-        style={{ background: theme.hero }}
+        style={{ background: theme.hero, color: theme.onHero }}
       >
         <div className="container py-10 md:py-16 grid md:grid-cols-2 gap-8 items-center relative z-10">
           <motion.div
@@ -185,19 +222,20 @@ export function StoreCatalogSections({
               {section.content && (
                 <p className="mt-3 text-sm leading-relaxed">{section.content}</p>
               )}
-              {parseConfiguration(section.configuration).ctaText && (
+              {parseSectionSettings(section.configuration).ctaText && (
                 <Button
                   className="mt-5 rounded-full text-white"
-                  style={{ background: theme.primary }}
+                  style={{ background: theme.primary, color: theme.onPrimary }}
                   onClick={() => onScroll("contact")}
                 >
-                  {parseConfiguration(section.configuration).ctaText}
+                  {parseSectionSettings(section.configuration).ctaText}
                 </Button>
               )}
             </div>
             {section.imageUrl && (
               <img
                 src={section.imageUrl}
+                loading="lazy"
                 alt={section.title || store.name}
                 className="h-56 md:h-full min-h-56 w-full object-cover"
                 onError={(event) => {
@@ -218,7 +256,6 @@ export function StoreCatalogSections({
         />
         <div className="grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4">
           {visibleCategories.slice(0, 8).map((category) => {
-            const Icon = Icons[category.icon] || Icons.Pill;
             return (
               <button
                 key={category.id}
@@ -231,7 +268,7 @@ export function StoreCatalogSections({
                   className="w-16 h-16 md:w-20 md:h-20 rounded-2xl flex items-center justify-center shadow-soft group-hover:scale-105 transition"
                   style={{ background: theme.accent, color: theme.primary }}
                 >
-                  <Icon className="w-7 h-7 md:w-8 md:h-8" />
+                  <NamedIcon name={category.icon} fallback={Pill} className="w-7 h-7 md:w-8 md:h-8" />
                 </div>
                 <span className="text-xs md:text-sm font-medium text-center leading-tight">
                   {category.name}
@@ -318,7 +355,7 @@ export function StoreCatalogSections({
             <Button
               size="lg"
               className="rounded-full mt-4 text-white font-semibold"
-              style={{ background: theme.primary }}
+              style={{ background: theme.primary, color: theme.onPrimary }}
             >
               <Upload className="w-4 h-4 mr-2" /> Upload Prescription
             </Button>
@@ -342,16 +379,15 @@ export function StoreCatalogSections({
   );
 }
 
-function parseConfiguration(value) {
-  if (typeof value !== "string") return value || {};
-  try {
-    return JSON.parse(value);
-  } catch {
-    return {};
-  }
+
+interface ProductSectionProps extends ProductHandlers {
+  id?: string;
+  title: string;
+  subtitle?: string;
+  items: NormalizedProduct[];
 }
 
-function ProductSection({ id = undefined, title, subtitle, items, ...props }) {
+function ProductSection({ id, title, subtitle, items, ...props }: ProductSectionProps) {
   if (!items.length) return null;
   return (
     <section id={id} className="container mt-12">
@@ -371,13 +407,13 @@ function ProductSection({ id = undefined, title, subtitle, items, ...props }) {
   );
 }
 function productProps(
-  theme,
-  cartQty,
-  onOpenMedicine,
-  onAddToCart,
-  wishlist,
-  onToggleWishlist,
-) {
+  theme: ProductHandlers["theme"],
+  cartQty: ProductHandlers["cartQty"],
+  onOpenMedicine: ProductHandlers["onOpenMedicine"],
+  onAddToCart: ProductHandlers["onAddToCart"],
+  wishlist: ProductHandlers["wishlist"],
+  onToggleWishlist: ProductHandlers["onToggleWishlist"],
+): ProductHandlers {
   return {
     theme,
     cartQty,
@@ -394,7 +430,7 @@ function ProductRow({
   onAddToCart,
   wishlist,
   onToggleWishlist,
-}) {
+}: ProductHandlers & { items: NormalizedProduct[] }) {
   return (
     <>
       <div className="hidden md:grid md:grid-cols-4 lg:grid-cols-5 gap-3">
@@ -430,7 +466,17 @@ function ProductRow({
     </>
   );
 }
-function SectionTitle({ title, subtitle, theme, small = false }) {
+function SectionTitle({
+  title,
+  subtitle,
+  theme,
+  small = false,
+}: {
+  title: string;
+  subtitle?: string;
+  theme: StoreTheme;
+  small?: boolean;
+}) {
   return (
     <div className="container mb-4">
       <h2

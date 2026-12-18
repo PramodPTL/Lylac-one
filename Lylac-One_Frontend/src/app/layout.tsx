@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import '../styles/globals.css';
 
 import { Toaster } from "@/components/ui/sonner";
@@ -10,7 +11,7 @@ export const metadata = {
     "Order medicines from nearby pharmacies. Fast delivery, verified stores, and trusted healthcare — all in one app.",
 };
 
-export default async function RootLayout({ children }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
   // Render per request so Next.js can put the Content Security Policy nonce from
   // src/proxy.ts on its inline scripts (plan module 1.4); a prebuilt page has no nonce.
   await connection();

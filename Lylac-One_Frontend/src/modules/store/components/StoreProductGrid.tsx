@@ -2,9 +2,10 @@
 
 import { MedicineCard } from "./Cards";
 import { useStoreShell } from "./StoreShell";
+import type { NormalizedProduct } from "@/modules/medicine/services/medicine.service";
 
 // A grid of the store's products, used by the category and search pages.
-export function StoreProductGrid({ items }: { items: any[] }) {
+export function StoreProductGrid({ items }: { items: NormalizedProduct[] }) {
   const { cart, wishlist, toggleWishlist, openMedicine } = useStoreShell();
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
