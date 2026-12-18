@@ -50,9 +50,9 @@ export async function requestPasswordReset(email: string): Promise<unknown> {
   return data;
 }
 
-/** com.salesmanager.shop.store.security.PasswordRequest */
+/** com.salesmanager.shop.store.security.PasswordRequest. username must be the signed-in customer. */
 export interface PasswordChangeRequest {
-  username?: string;
+  username: string;
   current: string;
   password: string;
   repeatPassword: string;
@@ -70,6 +70,11 @@ export async function refreshToken(): Promise<AuthenticationResponse> {
   const { data } = await api.get<AuthenticationResponse>('/api/v1/auth/customer/refresh');
   const t = data?.token; if (t) tokenStore.set(t);
   return data;
+}
+
+// DELETE /api/v1/auth/customer/ (deletes the signed-in customer's account)
+export async function deleteAccount(): Promise<void> {
+  await api.delete('/api/v1/auth/customer/');
 }
 
 export function logout(): void { tokenStore.clear(); }

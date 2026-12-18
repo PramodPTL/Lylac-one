@@ -58,6 +58,7 @@ Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/comp
 - Login: `POST /api/v1/customer/login`. Register: `POST /api/v1/customer/register`, with `storeCode: NEXT_PUBLIC_STORE_CODE` taken from `AuthView`.
 - The token is stored in `localStorage` (`lylac-token`).
 - Profile: `GET /api/v1/auth/customer/profile`. Refresh: `GET /api/v1/auth/customer/refresh`. Also update profile, address and password.
+- Settings screens (`modules/customer/components/AccountForms.tsx`): personal details save with `PATCH /auth/customer/`, password change with `POST /auth/customer/password`, and Delete Account with `DELETE /auth/customer/` followed by sign-out. Field checks (password policy, email, phone) are in `modules/auth/validation.ts`. The other settings sections (notifications, privacy, devices, language) are still local only.
 - Only `AuthProvider` listens for `lylac:unauthorized`.
 - Not implemented: OTP and social login (TODOs in the file).
 - Target model: platform-wide accounts ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md)). Backend details: [authentication-authorization.md](../security/authentication-authorization.md).

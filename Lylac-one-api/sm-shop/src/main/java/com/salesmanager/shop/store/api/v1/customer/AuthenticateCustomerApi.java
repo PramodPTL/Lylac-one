@@ -239,9 +239,15 @@ public class AuthenticateCustomerApi {
     
 
     @RequestMapping(value = "/auth/customer/password", method = RequestMethod.POST, produces ={ "application/json" })
-    @Operation(summary = "Sends a request to reset password", description = "Password reset request is {\"username\":\"test@email.com\"}")
+    @Operation(summary = "Changes the signed-in customer's password", description = "Body {\"username\", \"current\", \"password\", \"repeatPassword\"}; username must be the signed-in customer. Requires authentication")
     public ResponseEntity<?> changePassword(@RequestBody @Valid PasswordRequest passwordRequest, HttpServletRequest request) {
 
+
+        // Only the signed-in customer's own password can be changed (plan module 2.2).
+        java.security.Principal principal = request.getUserPrincipal();
+        if (principal == null || !principal.getName().equals(passwordRequest.getUsername())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
 
         try {
             
