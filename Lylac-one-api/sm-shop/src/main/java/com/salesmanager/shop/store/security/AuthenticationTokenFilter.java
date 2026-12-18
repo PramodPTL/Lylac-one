@@ -10,13 +10,13 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.salesmanager.core.model.common.UserContext;
+import com.salesmanager.shop.filter.CorsOriginPolicy;
 import com.salesmanager.shop.store.security.common.CustomAuthenticationManager;
 import com.salesmanager.shop.utils.GeoLocationUtils;
 
@@ -46,19 +46,15 @@ public class AuthenticationTokenFilter extends OncePerRequestFilter {
     @Inject
     private CustomAuthenticationManager jwtCustomAdminAuthenticationManager;
 
+    @Inject
+    private CorsOriginPolicy corsOriginPolicy;
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
         
 
-    	String origin = "*";
-    	if(!StringUtils.isBlank(request.getHeader("origin"))) {
-    		origin = request.getHeader("origin");
-    	}
-    	//in flight
-    	response.setHeader("Access-Control-Allow-Methods", "POST, GET, PUT, OPTIONS, DELETE, PATCH");
-    	response.setHeader("Access-Control-Allow-Origin", origin);
-    	response.setHeader("Access-Control-Allow-Headers", "X-Auth-Token, Content-Type, Authorization, Cache-Control, X-Requested-With");
-    	response.setHeader("Access-Control-Allow-Credentials", "true");
+    	// Lylac-One: CORS headers only for allowed origins (was: echo any Origin with credentials)
+    	corsOriginPolicy.apply(request, response);
 
     	try {
     		

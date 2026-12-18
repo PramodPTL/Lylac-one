@@ -23,7 +23,7 @@ Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.jav
 | 6 | `/api/v*/auth/**` | customer JWT, `ROLE_AUTH_CUSTOMER`; `/auth/login`, `/register` and `/refresh` are open |
 | — | everything else (`/api/v1/products`, `/cart`, `/store`, `/customer/register`, ...) | **no chain matches, so the endpoint is unauthenticated** |
 
-`sm-shop/.../store/security/AuthenticationTokenFilter.java` picks the customer manager for `/api/v1/auth` and the admin manager for `/api/v1|v2/private`. It also **echoes any `Origin` with `Access-Control-Allow-Credentials: true`** (permissive CORS).
+`sm-shop/.../store/security/AuthenticationTokenFilter.java` picks the customer manager for `/api/v1/auth` and the admin manager for `/api/v1|v2/private`. It also adds CORS headers through `sm-shop/.../filter/CorsOriginPolicy.java`, as does the `CorsFilter` interceptor on `/api/**` and `/services/**`: only origins listed in `lylac.cors.allowed-origins` (env `LYLAC_CORS_ALLOWED_ORIGINS`, comma separated, no trailing slash; default `http://localhost:3000,http://localhost:4200` for local work) get `Access-Control-Allow-Origin` with credentials, and every response carries `Vary: Origin`. Any other origin gets no CORS headers. Set the variable in each environment to the storefront and admin URLs. Until module 1.2 of the storefront plan, the filter echoed any `Origin` with credentials.
 
 ## Tokens
 `sm-shop/.../store/security/JWTTokenUtil.java`:
@@ -63,5 +63,5 @@ Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.jav
 ## Open questions and candidate decisions
 - Add a store or tenant claim to the JWT?
 - Where should the storefront keep the token (`localStorage` today)?
-- Tighten CORS (in the backend filter and in `next.config.ts`).
+- Tighten CORS in `next.config.ts` (the backend side is done: allow-list in `CorsOriginPolicy`).
 - Fix `authorizeStore` coverage ([tenant-isolation.md](tenant-isolation.md#hardening-backlog)).

@@ -37,7 +37,7 @@ Paths are relative to `Lylac-one-api/`. **Verified** by reading at snapshot `e07
 | 2 | **Fixed (store isolation PR).** `getById(store, id, language)` with a language calls `categoryService.getOneByLanguage(id, language)`, which has no store filter. | `CategoryFacadeImpl` |
 | 3 | **Fixed (store isolation PR):** all four customer product-write aliases (POST `/auth/products`; PUT, DELETE and PATCH `/auth/product/{id}`) and the product-image `/auth` writes are removed; product writes exist only under `/private`. Before the fix, because `authorizeStore` skips non-`/private/` paths, any logged-in customer JWT could write products in any store. | `sm-shop/.../store/api/v1/product/ProductApi.java` |
 | 4 | **Partly fixed (store creation PR):** `POST /api/v1/store` (`addNewStore`) had its auth check commented out and matched no security chain, so anyone could create a store; it is now `POST /api/v1/private/storefront`, SUPERADMIN only. It still takes the core-model class `StoreFrontResponse` as its body. | `sm-shop/.../store/api/v1/store/MerchantStoreApi.java` |
-| 5 | `AuthenticationTokenFilter` echoes any `Origin` with `Access-Control-Allow-Credentials: true`. | `sm-shop/.../store/security/AuthenticationTokenFilter.java` |
+| 5 | **Fixed (CORS allow-list PR).** `AuthenticationTokenFilter` and `CorsFilter` echoed any `Origin` with `Access-Control-Allow-Credentials: true`; both now answer only origins in `lylac.cors.allowed-origins`, through `CorsOriginPolicy`. Tests: `CorsOriginPolicyTest`, `CorsAllowListIntegrationTest`. | `sm-shop/.../store/security/AuthenticationTokenFilter.java` |
 | 6 | Customer JWTs carry no store or tenant claim. | `JWTTokenUtil` |
 | 7 | The multi-item cart path compares `Integer` ids with `!=`, so store checks misfire for ids above 127. | `store/controller/shoppingCart/facade/ShoppingCartFacadeImpl.java` (around line 359) |
 
@@ -49,7 +49,7 @@ These are **Proposed**; each fix needs its own plan and owner approval. The earl
 2. ~~Remove all four customer product-write aliases.~~ Done. Still open: make `saveProduct` and `changeProductOrder` verify that the product belongs to the resolved store, as `deleteProduct` already does.
 3. Make `authorizeStore` cover `/auth/**` and every non-public route.
 4. ~~Secure `POST /api/v1/store`~~ (done: now `POST /api/v1/private/storefront`, SUPERADMIN only). Still to do: replace its body type with a DTO.
-5. Tighten CORS in `AuthenticationTokenFilter`.
+5. ~~Tighten CORS in `AuthenticationTokenFilter`.~~ Done.
 6. Fix the `Integer` comparison in the cart facade.
 7. `GET /api/store/{storeCode}` (`StoreFrontApi`) returns the core-model class `StoreFrontResponse` directly, which `AGENTS.md` forbids. It needs an `sm-shop-model` DTO (owner decision).
 8. Consider a central tenant filter instead of per-facade checks (candidate ADR; see [decisions/README.md](../decisions/README.md#candidate-decisions-not-yet-adrs)).
@@ -77,7 +77,8 @@ Checked by reading the 55 test files under `Lylac-one-api/sm-core/src/test` and 
 | 1, 2: category access across stores | `CategoryManagementAPIIntegrationTest` (sm-shop): admin create, update, get and friendly-URL on the `DEFAULT` store via `/api/v1/private/category`. Its `deleteCategory` calls the legacy `/services/DEFAULT/category/100` and asserts nothing. `CategoryTest` (sm-core) saves one category in `DEFAULT`. | No second store and no expected 401, 403 or 404. A store-A admin must not delete or read store B's category. |
 | 3: product writes | `ProductManagementAPIIntegrationTest.createProductWithCategory` and `ProductV2ManagementAPIIntegrationTest.createProductWithCategory`: admin POST `/api/v1/private/product` and `/api/v2/private/product` on `DEFAULT`. Six other tests in the v1 class (including `putProduct` and `postProduct`) are `@Disabled`. | No test calls any `/auth` product route or a product PUT, PATCH or DELETE under `/api/v1`. A customer JWT must be refused on all four `/auth` writes (or the routes must be gone); a store-A admin must not change store B's product. |
 | 4: store creation | `MerchantStoreApiIntegrationTest.testCreateStore`: admin POST `/api/v1/private/store/` returns 200. | Does not exercise `POST /api/v1/store`. Anonymous and customer calls must be rejected; authorized creation must still work. |
-| 5 to 7: CORS, JWT claim, cart id comparison | Not checked in this pass. | Decide when the fixes are planned. |
+| 5: CORS | `CorsOriginPolicyTest` (6 unit tests) and `CorsAllowListIntegrationTest`: public, `/auth` and `/private` paths answer an allowed origin and send no CORS headers to another origin. | Preflight `OPTIONS` requests are not covered separately. |
+| 6, 7: JWT claim, cart id comparison | Not checked in this pass. | Decide when the fixes are planned. |
 
 ### Admin store check lets every store admin into every store (found 2026-12-18, Confirmed)
 - `UserFacadeImpl.authorizedStore(user, code)` asks `UserServiceImpl.findByStore(userId, code)`, which returns the user whenever `MerchantStoreService.isStoreInGroup(code)` is true. `MerchantRepository.listByGroup` always returns the store itself, so that is true for any existing store, and the user's own store is never compared.
