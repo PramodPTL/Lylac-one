@@ -449,6 +449,8 @@
     "ACTIONS": "Actions",
     "ORDERED": "Ordered",
     "PROCESSED": "Processed",
+    "OUT_FOR_DELIVERY": "Out for delivery",
+    "READY_FOR_PICKUP": "Ready for pickup",
     "DELIVERED": "Delivered",
     "REFUNDED": "Refunded",
     "CANCELED": "Canceled",

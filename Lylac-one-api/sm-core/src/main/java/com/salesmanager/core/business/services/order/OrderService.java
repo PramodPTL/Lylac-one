@@ -13,6 +13,7 @@ import com.salesmanager.core.model.order.OrderCriteria;
 import com.salesmanager.core.model.order.OrderList;
 import com.salesmanager.core.model.order.OrderSummary;
 import com.salesmanager.core.model.order.OrderTotalSummary;
+import com.salesmanager.core.model.order.orderstatus.OrderStatus;
 import com.salesmanager.core.model.order.orderstatus.OrderStatusHistory;
 import com.salesmanager.core.model.payments.Payment;
 import com.salesmanager.core.model.payments.Transaction;
@@ -25,6 +26,15 @@ import com.salesmanager.core.model.shoppingcart.ShoppingCartItem;
 public interface OrderService extends SalesManagerEntityService<Long, Order> {
 
     void addOrderStatusHistory(Order order, OrderStatusHistory history)
+                    throws ServiceException;
+
+    /**
+     * Moves an order to its next step and records the step with the time and the staff
+     * member's note (ADR 0020). Only the moves in {@link OrderStatusFlow} are allowed; any other
+     * throws a ServiceException of type EXCEPTION_VALIDATION and changes nothing. Cancelling an
+     * order that was not delivered gives its quantities back to the store's stock.
+     */
+    void changeStatus(Order order, OrderStatus newStatus, String comments, MerchantStore store)
                     throws ServiceException;
 
     /**

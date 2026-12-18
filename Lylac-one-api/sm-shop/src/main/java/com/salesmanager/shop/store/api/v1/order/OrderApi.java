@@ -1,5 +1,7 @@
 package com.salesmanager.shop.store.api.v1.order;
 
+import java.util.Arrays;
+
 import com.salesmanager.core.business.services.customer.CustomerStoreService;
 import com.salesmanager.core.model.customer.CustomerStore.LinkSource;
 import java.security.Principal;
@@ -574,10 +576,27 @@ public class OrderApi {
 			throw new GenericRuntimeException("412", "Order not found [" + id + "]");
 		}
 
-		OrderStatus statusEnum = OrderStatus.valueOf(status);
+		OrderStatus statusEnum = parseStatus(status);
 
 		orderFacade.updateOrderStatus(order, statusEnum, merchantStore);
 		return;
+	}
+
+	/**
+	 * The status in the request body: the bare name (PROCESSED) or a JSON string ("PROCESSED"),
+	 * in any case. An unknown name is answered with 400 and the names that exist.
+	 */
+	static OrderStatus parseStatus(String body) {
+		String name = body == null ? "" : body.trim();
+		if (name.length() >= 2 && name.startsWith("\"") && name.endsWith("\"")) {
+			name = name.substring(1, name.length() - 1).trim();
+		}
+		try {
+			return OrderStatus.valueOf(name.toUpperCase(Locale.ROOT));
+		} catch (IllegalArgumentException e) {
+			throw new ServiceRuntimeException("400", "Unknown order status [" + name + "]. Known statuses: "
+					+ Arrays.toString(OrderStatus.values()));
+		}
 	}
 
 	/**

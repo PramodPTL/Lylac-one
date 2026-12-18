@@ -100,6 +100,7 @@ import com.salesmanager.shop.populator.order.ReadableOrderProductPopulator;
 import com.salesmanager.shop.populator.order.ShoppingCartItemPopulator;
 import com.salesmanager.shop.populator.order.transaction.PersistablePaymentPopulator;
 import com.salesmanager.shop.populator.order.transaction.ReadableTransactionPopulator;
+import com.salesmanager.shop.store.api.exception.ConflictException;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.store.controller.customer.facade.CustomerFacade;
@@ -1173,6 +1174,10 @@ public class OrderFacadeImpl implements OrderFacade {
 			throw new ServiceRuntimeException("Error while getting order [" + orderId + "]");
 		}
 
+		// ADR 0020: the steps for the customer's order timeline, without staff notes
+		readableOrder.setStatusHistory(OrderTimeline.steps(modelOrder));
+		readableOrder.setNextStatuses(OrderTimeline.nextStatuses(modelOrder));
+
 		return readableOrder;
 	}
 
@@ -1496,12 +1501,20 @@ public class OrderFacadeImpl implements OrderFacade {
 					"Order with id [" + id + "] does not exist for merchant [" + store.getCode() + "]");
 		}
 
+		// A new status moves the order to that step (ADR 0020); the admin's order screen changes
+		// the status this way. Before, only a history line was added and the order kept its
+		// old status, so the customer never saw it move.
+		if (status.getStatus() != null && status.getStatus() != order.getStatus()) {
+			changeStatus(order, status.getStatus(), status.getComments(), store);
+			return;
+		}
+
 		try {
 			OrderStatusHistory history = new OrderStatusHistory();
 			history.setComments(status.getComments());
 			history.setDateAdded(DateUtil.getDate(status.getDate()));
 			history.setOrder(order);
-			history.setStatus(status.getStatus());
+			history.setStatus(order.getStatus());
 
 			orderService.addOrderStatusHistory(order, history);
 
@@ -1651,26 +1664,25 @@ public class OrderFacadeImpl implements OrderFacade {
 
 	@Override
 	public void updateOrderStatus(Order order, OrderStatus newStatus, MerchantStore store) {
-
-		// make sure we are changing to different that current status
-		if (order.getStatus().equals(newStatus)) {
-			return; // we have the same status, lets just return
+		// The same status again changes nothing, as before.
+		if (newStatus == order.getStatus()) {
+			return;
 		}
-		OrderStatus oldStatus = order.getStatus();
-		order.setStatus(newStatus);
-		OrderStatusHistory history = new OrderStatusHistory();
+		changeStatus(order, newStatus, null, store);
+	}
 
-		history.setComments( messages.getMessage("email.order.status.changed", new String[] {oldStatus.name(),
-				newStatus.name()}, LocaleUtils.getLocale(store)));
-		history.setCustomerNotified(0);
-		history.setStatus(newStatus);
-		history.setDateAdded(new Date() );
-
+	/**
+	 * Moves the order to its next step (ADR 0020). A move the order's steps do not allow is
+	 * answered with 409 and the steps that are allowed.
+	 */
+	private void changeStatus(Order order, OrderStatus newStatus, String comments, MerchantStore store) {
 		try {
-			orderService.addOrderStatusHistory(order, history);
+			orderService.changeStatus(order, newStatus, comments, store);
 		} catch (ServiceException e) {
-			e.printStackTrace();
+			if (e.getExceptionType() == ServiceException.EXCEPTION_VALIDATION) {
+				throw new ConflictException(e.getMessage());
+			}
+			throw new ServiceRuntimeException("The order status could not be changed", e);
 		}
-
 	}
 }
