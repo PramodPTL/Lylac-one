@@ -100,7 +100,8 @@ public class CustomerAnyStoreIntegrationTest extends ServicesTestSupport {
     String body = "{\"billing\":{\"firstName\":\"Asha\",\"lastName\":\"Rao\",\"address\":\"12 MG Road\","
         + "\"city\":\"Pune\",\"postalCode\":\"411001\",\"country\":\"IN\",\"stateProvince\":\"MH\","
         + "\"phone\":\"9000000002\"},"
-        + "\"delivery\":{\"firstName\":\"Asha\",\"lastName\":\"Rao\",\"address\":\"Flat 4, 12 MG Road\"}}";
+        + "\"delivery\":{\"firstName\":\"Asha\",\"lastName\":\"Rao\",\"address\":\"Flat 4, 12 MG Road\","
+        + "\"stateProvince\":\"MH\"}}";
     HttpHeaders json = new HttpHeaders(atA);
     json.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
     ResponseEntity<String> saved = testRestTemplate.exchange("/api/v1/auth/customer/address?store=" + STORE_B,
@@ -112,7 +113,9 @@ public class CustomerAnyStoreIntegrationTest extends ServicesTestSupport {
     tools.jackson.databind.JsonNode read = new tools.jackson.databind.ObjectMapper().readTree(profile.getBody());
     assertEquals("Flat 4, 12 MG Road", read.get("delivery").get("address").asString(), profile.getBody());
     assertEquals("Pune", read.get("delivery").get("city").asString(), profile.getBody());
+    // The state stays the state; it overwrote the delivery postal code.
     assertEquals("411001", read.get("delivery").get("postalCode").asString(), profile.getBody());
+    assertEquals("MH", read.get("delivery").get("stateProvince").asString(), profile.getBody());
     assertEquals("12 MG Road", read.get("billing").get("address").asString(), profile.getBody());
   }
 
