@@ -83,7 +83,9 @@ Checked by reading the 55 test files under `Lylac-one-api/sm-core/src/test` and 
 | 6: customer store scope | `CustomerStoreScopeIntegrationTest`: a store-B customer reads its own profile, is refused (401) on `?store=DEFAULT`. | `/auth/**` routes with no `MerchantStore` argument are not covered by the check. |
 | 7: cart id comparison | Not checked in this pass. | Planned in module 1.6. |
 
-### Admin store check lets every store admin into every store (found 2026-12-18, Confirmed)
-- `UserFacadeImpl.authorizedStore(user, code)` asks `UserServiceImpl.findByStore(userId, code)`, which returns the user whenever `MerchantStoreService.isStoreInGroup(code)` is true. `MerchantRepository.listByGroup` always returns the store itself, so that is true for any existing store, and the user's own store is never compared.
-- Every admin endpoint that relies on `authorizedStore` alone (for example `/api/v1/private/store/{code}/marketing`) therefore serves any store to any store admin.
-- Found by the first two-store test (the `ServicesTestSupport` two-store helpers, module 0.5): store B's admin read the `DEFAULT` store's branding (200). Module 1.6 fixes the check and adds the refusal test.
+### Admin store check let every store admin into every store (found 2026-12-18, Fixed in plan module 1.6)
+- `UserFacadeImpl.authorizedStore(user, code)` asked `UserServiceImpl.findByStore(userId, code)`, which returned the user whenever `MerchantStoreService.isStoreInGroup(code)` was true. `MerchantRepository.listByGroup` always returns the store itself, so that was true for any existing store, and the user's own store was never compared.
+- Every admin endpoint that relied on `authorizedStore` alone (for example `/api/v1/private/store/{code}/marketing`), and user delete and enable/disable through `?store=` of the caller's own store, therefore reached any store.
+- Fix: `findByStore` returns the user only when the user belongs to the store asked for. `authorizedStore` still lets a parent store's admin into its child stores, as before.
+- User delete now answers 404 for a user outside the store (500 before), and its superadmin guard works (upstream compared `Group` objects with a `String`, so it never matched).
+- Tests: `CrossStoreAccessIntegrationTest` (store B's admin is refused the `DEFAULT` store's branding, and cannot disable or delete a `DEFAULT` user).

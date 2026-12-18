@@ -382,11 +382,12 @@ public class UserFacadeImpl implements UserFacade {
 		try {
 			User user = userService.findByStore(id, merchant);
 			if (user == null) {
-				throw new ServiceRuntimeException("Cannot find user [" + id + "]");
+				// Not in this store, or no such user: same answer, so ids of other stores' users stay private.
+				throw new ResourceNotFoundException("User [" + id + "] not found for store [" + merchant + "]");
 			}
 
-			// cannot delete superadmin
-			if (user.getGroups().contains(Constants.GROUP_SUPERADMIN)) {
+			// cannot delete superadmin (upstream compared Group objects with a String, so this never matched)
+			if (user.getGroups().stream().anyMatch(g -> Constants.GROUP_SUPERADMIN.equals(g.getGroupName()))) {
 				throw new ServiceRuntimeException("Cannot delete superadmin user [" + id + "]");
 			}
 
