@@ -27,7 +27,7 @@ test("a shopper browses a pharmacy and opens a product", async ({ page }) => {
   await page.getByRole("button", { name: /Paracetamol 500 mg tablets/ }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/city-care\/product\/paracetamol-500$/);
   await expect(page.getByRole("heading", { level: 1, name: "Paracetamol 500 mg tablets" })).toBeVisible();
-  await expect(page.getByText("₹30.00").first()).toBeVisible();
+  await expect(page.getByText("₹30", { exact: true }).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 

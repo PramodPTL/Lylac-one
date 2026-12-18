@@ -191,6 +191,7 @@ export function Navbar({
             <button
               onClick={() => onNavigate("cart")}
               className="relative p-2 rounded-full hover:bg-muted transition"
+              aria-label={cartCount > 0 ? `Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}` : "Cart"}
             >
               <ShoppingCart className="w-5 h-5" />
 
