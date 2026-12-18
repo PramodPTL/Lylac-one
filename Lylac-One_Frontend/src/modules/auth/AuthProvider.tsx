@@ -11,6 +11,7 @@ import { STORE_CODE, tokenStore, type ApiError } from '@/lib/api';
 import type { AuthenticationResponse, PersistableCustomer, ReadableCustomer } from '@/types/api';
 import type { LoginRequest } from './services/auth.service';
 import { clearSessionData, refreshDelay, signInErrorMessage } from './session';
+import { cart } from '@/modules/cart/hooks/useCart';
 
 export interface AuthState {
   token: string | null;
@@ -67,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setToken(null);
       qc.clear();
       clearSessionData(window.localStorage);
+      cart.reset();
     };
     window.addEventListener('lylac:unauthorized', onUnauthorized);
     return () => window.removeEventListener('lylac:unauthorized', onUnauthorized);

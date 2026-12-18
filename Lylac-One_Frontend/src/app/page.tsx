@@ -27,8 +27,11 @@ import {
 } from "@/modules/customer/components/ProfileSubViews";
 import { usePersistedState, useDarkMode } from "@/hooks/usePersistedState";
 import { PHARMACIES } from "@/lib/constants/mockData";
-import { cartApi, orderApi } from "@/services";
-import { cartCodeStore } from "@/modules/cart/services/cart.service";
+import { orderApi } from "@/services";
+import { cart as cartEngine, useCart } from "@/modules/cart/hooks/useCart";
+import { cartCount as cartItemCount, cartViewItems, errorMessage } from "@/modules/cart/lib/cartEngine";
+import { viewingStore } from "@/lib/storeContext";
+import { STORE_CODE } from "@/lib/api";
 import { LOCATION_STORAGE_KEY, isPickedLocation } from "@/modules/marketplace/location";
 import { storePaths } from "@/lib/storeSlug";
 
@@ -49,12 +52,9 @@ function InnerApp() {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [profileSubRoute, setProfileSubRoute] = useState(null);
 
-  // Persistence (shared with /store/[slug] via localStorage)
-  const [cart, setCart] = usePersistedState("lylac-cart", []);
-  const [currentStoreId, setCurrentStoreId] = usePersistedState(
-    "lylac-current-store",
-    null,
-  );
+  // The one backend cart (plan module 5.1), shared with the store pages.
+  const cartState = useCart();
+  const cart = cartViewItems(cartState);
   const [wishlist, setWishlist] = usePersistedState("lylac-wishlist", []);
   const [compare, setCompare] = usePersistedState("lylac-compare", []);
   const [recentlyViewed, setRecentlyViewed] = usePersistedState(
@@ -131,77 +131,49 @@ function InnerApp() {
   const openStore = (idOrSlug) => navigate("store", idOrSlug);
   const openOrder = (id) => navigate("tracking", id);
 
-  const addToCart = async (medicine, delta) => {
-    let nextQty = 0;
-    setCart((c) => {
-      const idx = c.findIndex((i) => i.id === medicine.id);
-      if (idx === -1 && delta > 0) {
-        toast.success(`${medicine.name} added to cart`);
-        return [...c, { ...medicine, qty: delta }];
-      }
-      if (idx === -1) return c;
-      const newQty = c[idx].qty + delta;
-      nextQty = Math.max(0, newQty);
-      if (newQty <= 0) {
-        const next = c.filter((_, i) => i !== idx);
-        if (next.length === 0) setCurrentStoreId(null);
-        return next;
-      }
-      const next = [...c];
-      next[idx] = { ...next[idx], qty: newQty };
-      return next;
-    });
-    if (!medicine?.isLive) return;
-    try {
-      const code = cartCodeStore.get();
-      const store = medicine.storeCode;
-      if (delta < 0 && nextQty <= 0 && code)
-        await cartApi.removeCartItem({
-          code,
-          sku: medicine.sku,
-          store,
-        });
-      else if (code)
-        await cartApi.updateCartItem({
-          code,
-          productSku: medicine.sku,
-          quantity: nextQty || delta,
-          store,
-        });
-      else if (delta > 0)
-        await cartApi.createCart({
-          productSku: medicine.sku,
-          quantity: delta,
-          store,
-        });
-    } catch (error) {
-      toast.error(error?.message || "Could not update the pharmacy cart");
+  // Marketplace products come from the store the tab last viewed, else the configured
+  // store (lib/storeContext.ts), so they go into that store's cart.
+  const addToCart = (medicine, delta) => {
+    if (!medicine?.isLive || !medicine?.sku) {
+      toast.error("This item cannot be ordered online yet.");
+      return;
     }
+    const code = medicine.storeCode || fromStoreCode || viewingStore.get() || STORE_CODE;
+    const store =
+      cartState.store?.code === code
+        ? cartState.store
+        : { code, name: medicine.storeName || null, slug: null };
+    const before = cartEngine.quantityOf(medicine.id, code);
+    const send = () =>
+      cartEngine
+        .add(medicine, store, delta)
+        .then(() => {
+          if (delta > 0 && before === 0) toast.success(`${medicine.name} added to cart`);
+        })
+        .catch((error) => toast.error(errorMessage(error, "Could not update your cart")));
+    if (delta > 0 && cartEngine.belongsToOtherStore(code)) {
+      toast(`Your cart has items from ${cartState.store?.name || "another pharmacy"}.`, {
+        description: "A cart holds one pharmacy's items.",
+        action: {
+          label: "Start a new cart",
+          onClick: () => {
+            cartEngine.reset();
+            send();
+          },
+        },
+      });
+      return;
+    }
+    send();
   };
-  const removeFromCart = async (id) => {
-    const item = cart.find((entry) => entry.id === id);
-    setCart((c) => {
-      const next = c.filter((i) => i.id !== id);
-      if (next.length === 0) setCurrentStoreId(null);
-      return next;
-    });
-    if (item?.isLive && cartCodeStore.get()) {
-      try {
-        await cartApi.removeCartItem({
-          code: cartCodeStore.get(),
-          sku: item.sku,
-          store: item.storeCode,
-        });
-      } catch (error) {
-        toast.error(
-          error?.message || "Could not remove item from pharmacy cart",
-        );
-      }
-    }
-    toast.info("Removed from cart");
+  const removeFromCart = (id) => {
+    cartEngine
+      .remove({ id })
+      .then(() => toast.info("Removed from cart"))
+      .catch((error) => toast.error(errorMessage(error, "Could not remove the item")));
   };
   const placeOrder = async (payload = {}) => {
-    const code = cartCodeStore.get();
+    const code = cartEngine.getState().code;
     if (!code)
       throw { message: "Your cart is not connected to the pharmacy API." };
     const confirmation = await orderApi.checkoutCart({
@@ -210,9 +182,7 @@ function InnerApp() {
       payload,
     });
     const order = confirmation;
-    setCart([]);
-    setCurrentStoreId(null);
-    cartCodeStore.clear();
+    cartEngine.reset();
     setView("tracking");
     setSelectedOrder(order?.id);
     return order;
@@ -245,7 +215,7 @@ function InnerApp() {
   };
   const removeCompare = (id) => setCompare((c) => c.filter((x) => x !== id));
 
-  const cartCount = cart.reduce((s, i) => s + i.qty, 0);
+  const cartCount = cartItemCount(cartState);
 
   const commonProps = {
     cart,

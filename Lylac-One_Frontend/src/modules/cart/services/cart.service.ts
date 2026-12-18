@@ -171,7 +171,7 @@ export async function removeCartItem({
 }
 
 // POST /api/v1/cart/{code}/promo/{promo}
-export async function applyPromo({ code, promo }: { code?: string | null; promo: string }): Promise<ReadableShoppingCart> {
+export async function applyPromo({ code, promo, store }: { code?: string | null; promo: string; store?: string }): Promise<ReadableShoppingCart> {
   const cartCode = code || cartCodeStore.get();
 
   if (!cartCode) {
@@ -185,7 +185,7 @@ export async function applyPromo({ code, promo }: { code?: string | null; promo:
   const { data } = await api.post<ReadableShoppingCart>(
     `/api/v1/cart/${encodeURIComponent(cartCode)}/promo/${encodeURIComponent(promo)}`,
     undefined,
-    { params: cartStoreParams() },
+    { params: cartStoreParams(store) },
   );
 
   return data;

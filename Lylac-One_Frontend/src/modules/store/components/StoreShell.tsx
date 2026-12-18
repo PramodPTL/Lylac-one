@@ -179,7 +179,7 @@ export function StoreShell({ store: input, children }: { store: any; children: R
         />
         <CartSwitchDialog
           pendingItem={cart.pendingItem}
-          cart={cart.cart}
+          cartStoreName={cart.cartStoreName}
           store={store}
           theme={theme}
           onClose={() => cart.setPendingItem(null)}
