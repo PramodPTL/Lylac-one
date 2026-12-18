@@ -27,7 +27,7 @@ import org.springframework.stereotype.Component;
 public class CorsOriginPolicy {
 
 	static final String ALLOWED_METHODS = "POST, GET, PUT, OPTIONS, DELETE, PATCH";
-	static final String ALLOWED_HEADERS = "X-Auth-Token, Content-Type, Authorization, Cache-Control, X-Requested-With";
+	static final String ALLOWED_HEADERS = "X-Auth-Token, Content-Type, Authorization, Cache-Control, X-Requested-With, X-Session, X-CSRF-Token";
 
 	private final Set<String> allowedOrigins;
 

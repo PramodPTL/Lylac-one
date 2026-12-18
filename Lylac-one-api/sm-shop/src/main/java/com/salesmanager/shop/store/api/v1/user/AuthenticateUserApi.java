@@ -1,5 +1,9 @@
 package com.salesmanager.shop.store.api.v1.user;
 
+import com.salesmanager.core.business.exception.ServiceException;
+import com.salesmanager.core.business.services.user.UserService;
+import com.salesmanager.core.model.user.User;
+
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -58,6 +62,9 @@ public class AuthenticateUserApi {
     @Inject
     private AdminTokenUtil jwtTokenUtil;
 
+    @Inject
+    private UserService userService;
+
 	/**
 	 * Authenticate a user using username & password
 	 * @param authenticationRequest
@@ -105,7 +112,18 @@ public class AuthenticateUserApi {
         // Reload password post-security so we can generate token
         final JWTUser userDetails = (JWTUser)jwtAdminDetailsService.loadUserByUsername(authenticationRequest.getUsername());
         
-        final String token = jwtTokenUtil.generateToken(userDetails);
+        // The token names the admin's store (ADR 0024); every request checks it against the database.
+        final String token;
+        try {
+            User user = userService.getByUserName(authenticationRequest.getUsername());
+            if (user == null || user.getMerchantStore() == null) {
+                return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+            }
+            token = jwtTokenUtil.generateToken(userDetails, user.getMerchantStore().getCode());
+        } catch (ServiceException e) {
+            LOGGER.error("Could not read the store of " + authenticationRequest.getUsername(), e);
+            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
 
         // Return the token
         return ResponseEntity.ok(new AuthenticationResponse(userDetails.getId(),token));

@@ -1,4 +1,4 @@
-import api, { tokenStore } from '@/lib/api';
+import api, { sessionStore, usesCookieSession } from '@/lib/api';
 import type { Address, AuthenticationResponse, PersistableCustomer, ReadableCustomer } from '@/types/api';
 
 export interface LoginRequest {
@@ -7,11 +7,10 @@ export interface LoginRequest {
 }
 
 // POST /api/v1/customer/login
-// Response: AuthenticationResponse { id, token }
+// Response: AuthenticationResponse { id, token }, or { id, csrfToken, expires } in a cookie session
 export async function login({ username, password }: LoginRequest): Promise<AuthenticationResponse> {
   const { data } = await api.post<AuthenticationResponse>('/api/v1/customer/login', { username, password });
-  const token = data?.token;
-  if (token) tokenStore.set(token);
+  sessionStore.save(data);
   return data;
 }
 
@@ -19,8 +18,7 @@ export async function login({ username, password }: LoginRequest): Promise<Authe
 // Body: PersistableCustomer. Response: AuthenticationResponse { id, token }
 export async function register(payload: PersistableCustomer): Promise<AuthenticationResponse> {
   const { data } = await api.post<AuthenticationResponse>('/api/v1/customer/register', payload);
-  const token = data?.token;
-  if (token) tokenStore.set(token);
+  sessionStore.save(data);
   return data;
 }
 
@@ -85,10 +83,10 @@ export async function changePassword(payload: PasswordChangeRequest): Promise<un
 }
 
 // GET /api/v1/auth/customer/refresh
-// Response: AuthenticationResponse { id, token }
+// Response: AuthenticationResponse { id, token }, or { id, csrfToken, expires } in a cookie session
 export async function refreshToken(): Promise<AuthenticationResponse> {
   const { data } = await api.get<AuthenticationResponse>('/api/v1/auth/customer/refresh');
-  const t = data?.token; if (t) tokenStore.set(t);
+  sessionStore.save(data);
   return data;
 }
 
@@ -97,6 +95,15 @@ export async function deleteAccount(): Promise<void> {
   await api.delete('/api/v1/auth/customer/');
 }
 
-export function logout(): void { tokenStore.clear(); }
+// POST /api/v1/customer/logout removes the session cookie (ADR 0024); a bearer token is just forgotten.
+export async function logout(): Promise<void> {
+  try {
+    if (usesCookieSession()) await api.post('/api/v1/customer/logout');
+  } catch {
+    // Signed out on this device either way; the cookie ends with the session.
+  } finally {
+    sessionStore.clear();
+  }
+}
 // TODO: Missing backend endpoint for OTP verification (SMS/phone)
 // TODO: Missing backend endpoint for Google/Social login
