@@ -719,10 +719,9 @@ export function ProfileView({ onBack, onNavigate }) {
   const { profile, isAuthed, logout } = useAuth();
   const profileName =
     [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") ||
-    profile?.name ||
     "Your profile";
   const profileEmail =
-    profile?.emailAddress || profile?.email || "Sign in to manage your account";
+    profile?.emailAddress || "Sign in to manage your account";
   const groups = [
     {
       t: "Orders & Prescriptions",

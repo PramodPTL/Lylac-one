@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { AxiosError } from "axios";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
@@ -16,7 +16,7 @@ export const tokenStore = {
     typeof window !== "undefined"
       ? window.localStorage.getItem("lylac-token")
       : null,
-  set: (t) => {
+  set: (t: string) => {
     if (typeof window !== "undefined")
       window.localStorage.setItem("lylac-token", t);
   },
@@ -43,14 +43,26 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+/** Every rejected API call rejects with this shape (see the response interceptor). */
+export interface ApiError {
+  status?: number;
+  message: string;
+  data?: unknown;
+  isNetwork: boolean;
+}
+
+export function isApiError(value: unknown): value is ApiError {
+  return typeof value === "object" && value !== null && "isNetwork" in value && "message" in value;
+}
+
 // Response interceptor — normalize errors
 api.interceptors.response.use(
   (res) => res,
-  (err) => {
+  (err: AxiosError<{ message?: string } | undefined>) => {
     const status = err?.response?.status;
     const msg =
       err?.response?.data?.message || err?.message || "Something went wrong";
-    const normalized = {
+    const normalized: ApiError = {
       status,
       message: msg,
       data: err?.response?.data,
@@ -66,7 +78,7 @@ api.interceptors.response.use(
 );
 
 // Fix image URLs coming from backend (localhost) -> point to API host
-export function fixImageUrl(url) {
+export function fixImageUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   return url.replace(/http:\/\/localhost:8080/gi, API_BASE);
 }

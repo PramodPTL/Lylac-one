@@ -9,6 +9,7 @@ Root rules in `../AGENTS.md` apply. This file adds storefront-only guidance. Cus
 | Dev | `npm run dev` (Turbopack, port 3000); `npm run dev:webpack` for the webpack dev server |
 | Build (also type-checks) | `npm run build` (needs `.env.local` or the two variables set) |
 | Start built app | `npm run start` |
+| Type-check the API layer (strict) | `npm run typecheck:services` |
 | Test / lint | none configured; verify with `npm run build`. Adding a tool needs owner approval. |
 
 Dev file-watch polling (only if changes are not picked up, e.g. in Docker or on a network drive): `next dev` uses Turbopack, which polls when `watchOptions.pollIntervalMs` is set in `next.config.ts` (not set today). `WATCHPACK_POLLING=true` works only with the webpack dev server (`npm run dev:webpack`).
@@ -25,6 +26,7 @@ Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict:
 
 ## Conventions
 - **Data access:** only through the axios instance in `src/lib/api.ts`. It adds the Bearer token and `?store=`, and normalises errors. Add endpoints to the feature's `services/*.service.ts`, and expose reads as React Query hooks.
+  - Type every new call with the backend DTO from `src/types/api.ts` (add the interface there, checked against the Java class), and keep `npm run typecheck:services` passing: no `any` in services.
   - Never call `fetch` or axios directly from components.
   - Never read a database from Next.js: the storefront reaches data only through backend APIs.
 - **Server/client boundary:** server components are only route files that fetch for SEO (`store/[slug]/page.tsx`). Interactive UI is `"use client"`. Keep `localStorage`/`window` access inside client code, guarded by `typeof window`.
