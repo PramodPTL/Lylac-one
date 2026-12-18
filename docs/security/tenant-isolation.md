@@ -49,12 +49,12 @@ Also fixed in the store isolation PR (cross-store reads or writes by id, now sco
 Customers since plan module 3.4 (ADR [0017](../decisions/0017-customer-store-links.md)): a store admin lists and reads by id only the customers linked to their store in `CUSTOMER_STORE` (registered, signed in or ordered there), through `CustomerRepositoryImpl.listByStore`, `CustomerFacadeImpl.getCustomerInStore` and `GET /private/orders/customers/{id}`; anyone else is not found. Orders listed for a customer are still only the request store's. Changing or deleting an account (`PUT`, `DELETE /private/customer/{id}` and `PATCH .../address`) needs `SUPERADMIN`, because the account serves every store; a store admin gets 403. A store admin may still create a customer (409 when the email is taken). Tests: `CustomerStoreAdminViewIntegrationTest`, `CustomerStoreIsolationTest`.
 
 ## Holes that block public signup
-Verified by reading on 2026-12-18. [Public store signup](authentication-authorization.md#public-store-signup) lets anyone obtain an admin account, so keep it disabled on any reachable server until these are fixed.
+Verified by reading on 2026-12-18. [Public store signup](authentication-authorization.md#public-store-signup) lets anyone obtain an admin account. The holes found so far are fixed:
 
-| Hole | Effect |
+| Hole | Fixed |
 |---|---|
-| `PUT /private/user/{id}` does not check that the target user belongs to the caller's store | A store admin can change the password of an admin of another store, or of a superadmin |
-| `JWTAdminServicesImpl` passes `enabled=true` | Disabled users can still sign in |
+| `PUT /private/user/{id}` did not check that the target user belongs to the caller's store, so a store admin could change the password of an admin of another store, or of a superadmin, and could move a user to another store | 2026-12-18: a store admin finds only the users of the request's store (others get 404), cannot change a superadmin, and cannot change a user's store; editing your own profile cannot change your store either. Only a superadmin reaches every user and moves users between stores. `PATCH /private/user/{id}/enabled` also refuses a store admin who targets a superadmin. Test: `AdminUserScopeIntegrationTest` |
+| `JWTAdminServicesImpl` passed `enabled=true`, so disabled users could still sign in | 2026-12-18: the account's `active` flag is used. A disabled admin's sign-in gets the same 401 as a wrong password, and a token they already hold is refused and cannot be refreshed. Test: `AdminUserScopeIntegrationTest` |
 
 The `authorizedStore` and cross-store user deletion holes are fixed ([plan module 1.6](#admin-store-check-let-every-store-admin-into-every-store-found-2026-12-18-fixed-in-plan-module-16)).
 

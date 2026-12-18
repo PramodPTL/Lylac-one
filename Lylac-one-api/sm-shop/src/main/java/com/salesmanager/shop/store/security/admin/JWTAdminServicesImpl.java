@@ -63,7 +63,8 @@ public class JWTAdminServicesImpl implements UserDetailsService{
                 user.getAdminEmail(),
                 user.getAdminPassword(),
                 authorities,
-                true,
+                // A disabled account cannot sign in or use a token it already holds.
+                user.isActive(),
                 lastModified
         );
 	}
