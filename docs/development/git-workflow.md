@@ -15,7 +15,7 @@
 | `docs/*` | documentation and decision records |
 | `chore/*` | tooling, config and dependency housekeeping |
 
-- **Plan modules (ADR [0013](../decisions/0013-branch-and-pull-request-per-module.md), 2026-12-18):** each module of an approved implementation plan is one short-lived branch and one pull request into `main`, with the module number in the title. The owner reviews and merges; the branch is deleted after merge. A pull request that touches the same files as another one says so. Small owner-led changes may still go straight to `main`.
+- **Plan phases (ADR [0016](../decisions/0016-pull-request-per-phase.md), 2026-12-18, superseding [0013](../decisions/0013-branch-and-pull-request-per-module.md)):** each phase of an approved implementation plan is one branch, `phase/<n>-<name>`, and one pull request; each module inside it is one commit with the module number in the message. Phase branches stack: a phase's pull request targets the previous phase's branch until that one is merged. The owner reviews and merges; branches are deleted after merge. Small owner-led changes may still go straight to `main`.
 - Commit messages use a type prefix and stay focused and reviewable:
   ```text
   feat: add store slug lookup

@@ -27,9 +27,10 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0010](0010-storefront-token-storage-v1.md) | v1 keeps the customer token in localStorage, protected by a Content Security Policy | Accepted | 2026-12-18 |
 | [0011](0011-flyway-baseline-migration.md) | Add a Flyway baseline of the current schema; every later schema change is a migration | Accepted | 2026-12-18 |
 | [0012](0012-storefront-lint-and-test-tools.md) | Storefront uses ESLint, Vitest and Playwright, run in CI on every pull request | Accepted | 2026-12-18 |
-| [0013](0013-branch-and-pull-request-per-module.md) | One short-lived branch and pull request per plan module | Accepted | 2026-12-18 |
+| [0013](0013-branch-and-pull-request-per-module.md) | One short-lived branch and pull request per plan module | Superseded by 0016 | 2026-12-18 |
 | [0014](0014-marketplace-home-shows-real-data-only.md) | Keep the marketplace home, with real store data only | Accepted | 2026-12-18 |
 | [0015](0015-separate-customer-and-admin-token-secrets.md) | Customer and admin tokens use separate signing secrets, read from the environment | Accepted | 2026-12-18 |
+| [0016](0016-pull-request-per-phase.md) | One pull request per plan phase, one commit per module | Accepted | 2026-12-18 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.

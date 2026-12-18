@@ -1,6 +1,6 @@
 # 0013. Implementation work lands as one short-lived branch and pull request per plan module
 
-- **Status:** Accepted
+- **Status:** Superseded by [0016](0016-pull-request-per-phase.md) (2026-12-18)
 - **Date:** 2026-12-18
 - **Decided by:** Pramod (owner), 2026-12-18. He asked that day to start phases 0 and 1 of the storefront implementation plan with one pull request per module, and accepted this record as written.
 - **Related:** [git-workflow.md](../development/git-workflow.md)
