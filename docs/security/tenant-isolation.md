@@ -41,18 +41,18 @@ Paths are relative to `Lylac-one-api/`. **Verified** by reading at snapshot `e07
 | 4 | **Partly fixed (store creation PR):** `POST /api/v1/store` (`addNewStore`) had its auth check commented out and matched no security chain, so anyone could create a store; it is now `POST /api/v1/private/storefront`, SUPERADMIN only. It still takes the core-model class `StoreFrontResponse` as its body. | `sm-shop/.../store/api/v1/store/MerchantStoreApi.java` |
 | 5 | **Fixed (CORS allow-list PR).** `AuthenticationTokenFilter` and `CorsFilter` echoed any `Origin` with `Access-Control-Allow-Credentials: true`; both now answer only origins in `lylac.cors.allowed-origins`, through `CorsOriginPolicy`. Tests: `CorsOriginPolicyTest`, `CorsAllowListIntegrationTest`. | `sm-shop/.../store/security/AuthenticationTokenFilter.java` |
 | 6 | Customer JWTs carry no store or tenant claim. **Mitigated (plan module 1.5):** `/auth/**` routes that resolve a store now refuse a customer with no account in that store (401). Test: `CustomerStoreScopeIntegrationTest`. Before the fix a store-B customer could read and change their profile through `?store=DEFAULT`. | `JWTTokenUtil`, `UserFacadeImpl.authorizeStore` |
-| 7 | The multi-item cart path compares `Integer` ids with `!=`, so store checks misfire for ids above 127. | `store/controller/shoppingCart/facade/ShoppingCartFacadeImpl.java` (around line 359) |
+| 7 | **Fixed (plan module 1.6).** The multi-item cart path compared `Integer` ids with `!=`, so store checks misfired for ids above 127. | `store/controller/shoppingCart/facade/ShoppingCartFacadeImpl.java` (around line 359) |
 
 Also fixed in the store isolation PR (cross-store reads or writes by id, now scoped to the request store): `GET /private/store/{code}`, `/private/store/{code}/details` and `/private/merchant/{code}/stores` (role-only before); admin customer read/update/delete/address and customer reviews (`CustomerFacadeImpl`); `GET /private/orders/customers/{id}`; manufacturer delete; product image delete by id; product review create/update/delete; adding or removing another store's product in a product group; cache clearing (moved from `/auth/cache/...` to `/private/cache/...` with a store check). Tests: `sm-shop/src/test/.../shop/isolation/`.
 
 ## Hardening backlog
 These are **Proposed**; each fix needs its own plan and owner approval. The earlier analysis recommended doing them before the customer and cart work.
 1. ~~Make `CategoryFacadeImpl.getOne` and `getById(..., language)` store-scoped.~~ Done.
-2. ~~Remove all four customer product-write aliases.~~ Done. Still open: make `saveProduct` and `changeProductOrder` verify that the product belongs to the resolved store, as `deleteProduct` already does.
-3. Make `authorizeStore` cover `/auth/**` and every non-public route.
+2. ~~Remove all four customer product-write aliases.~~ Done. ~~Make `saveProduct` and `changeProductOrder` verify the product's store.~~ Done (plan module 1.6): both load the product with `retrieveById(id, store)` and answer 404 otherwise. `changeProductOrder` was also unreachable (the inventory `PATCH` has the same path; it now needs `?order=`) and never saved the position. Test: `ProductStoreScopeIntegrationTest`. Note that `ProductRepositoryImpl.get` also matches products of the store's parent, so a child store's admin can still change a parent-store product.
+3. Make `authorizeStore` cover `/auth/**` and every non-public route. `/auth/**` done in plan module 1.5 for routes that resolve a store.
 4. ~~Secure `POST /api/v1/store`~~ (done: now `POST /api/v1/private/storefront`, SUPERADMIN only). Still to do: replace its body type with a DTO.
 5. ~~Tighten CORS in `AuthenticationTokenFilter`.~~ Done.
-6. Fix the `Integer` comparison in the cart facade.
+6. ~~Fix the `Integer` comparison in the cart facade.~~ Done (plan module 1.6), with the same fix in `ProductFacadeV2Impl`, `ProductCommonFacadeImpl`, `PersistableProductVariantMapper`, `PersistableInventoryMapper` and the `Long` comparison in `ProductInventoryFacadeImpl.delete`. Store ids above 127 are needed to show the old bug, so no integration test reproduces it; existing cart and product tests cover the changed lines.
 7. ~~`GET /api/store/{storeCode}` (`StoreFrontApi`) returns the core-model class `StoreFrontResponse` directly.~~ Done: the endpoint is retired (plan module 1.3); `PublicStoreResponsesIntegrationTest` checks that no public store response carries payment settings.
 8. Consider a central tenant filter instead of per-facade checks (candidate ADR; see [decisions/README.md](../decisions/README.md#candidate-decisions-not-yet-adrs)).
 
@@ -81,7 +81,7 @@ Checked by reading the 55 test files under `Lylac-one-api/sm-core/src/test` and 
 | 4: store creation | `MerchantStoreApiIntegrationTest.testCreateStore`: admin POST `/api/v1/private/store/` returns 200. | Does not exercise `POST /api/v1/store`. Anonymous and customer calls must be rejected; authorized creation must still work. |
 | 5: CORS | `CorsOriginPolicyTest` (6 unit tests) and `CorsAllowListIntegrationTest`: public, `/auth` and `/private` paths answer an allowed origin and send no CORS headers to another origin. | Preflight `OPTIONS` requests are not covered separately. |
 | 6: customer store scope | `CustomerStoreScopeIntegrationTest`: a store-B customer reads its own profile, is refused (401) on `?store=DEFAULT`. | `/auth/**` routes with no `MerchantStore` argument are not covered by the check. |
-| 7: cart id comparison | Not checked in this pass. | Planned in module 1.6. |
+| 7: cart id comparison | Existing cart tests run the changed line with small ids. | Ids above 127 are not reproduced. |
 
 ### Admin store check let every store admin into every store (found 2026-12-18, Fixed in plan module 1.6)
 - `UserFacadeImpl.authorizedStore(user, code)` asked `UserServiceImpl.findByStore(userId, code)`, which returned the user whenever `MerchantStoreService.isStoreInGroup(code)` was true. `MerchantRepository.listByGroup` always returns the store itself, so that was true for any existing store, and the user's own store was never compared.
