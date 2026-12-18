@@ -55,6 +55,7 @@ import com.salesmanager.shop.store.api.exception.GenericRuntimeException;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
 import com.salesmanager.shop.store.api.exception.UnauthorizedException;
 import com.salesmanager.core.business.exception.ServiceException;
+import com.salesmanager.core.business.services.shipping.delivery.DeliveryUnavailableException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.store.controller.customer.facade.CustomerFacade;
 import com.salesmanager.shop.store.controller.order.facade.OrderFacade;
@@ -421,6 +422,10 @@ public class OrderApi {
 
 		} catch (Exception e) {
 			LOGGER.error("Error while processing checkout", e);
+			String delivery = deliveryProblem(e);
+			if (delivery != null) {
+				throw new ServiceRuntimeException("400", delivery);
+			}
 			try {
 				String stock = stockProblem(e);
 				if (stock != null) {
@@ -501,6 +506,10 @@ public class OrderApi {
 		} catch (Exception e) {
 			if(e instanceof CredentialsException) {
 				throw new GenericRuntimeException("412","Credentials creation Failed [" + e.getMessage() + "]");
+			}
+			String delivery = deliveryProblem(e);
+			if (delivery != null) {
+				throw new ServiceRuntimeException("400", delivery);
 			}
 			String stock = stockProblem(e);
 			if (stock != null) {
@@ -603,6 +612,19 @@ public class OrderApi {
 	 * The shopper-facing message when a checkout failed for lack of stock (plan module 6.3),
 	 * else null. The order service throws EXCEPTION_INVENTORY_MISMATCH; the facade wraps it.
 	 */
+	/** The customer's words for a delivery or pickup the store cannot do (ADR 0020), else null. */
+	static String deliveryProblem(Throwable e) {
+		for (Throwable t = e; t != null; t = t.getCause()) {
+			if (t instanceof DeliveryUnavailableException) {
+				return t.getMessage();
+			}
+			if (t.getCause() == t) {
+				break;
+			}
+		}
+		return null;
+	}
+
 	static String stockProblem(Throwable e) {
 		for (Throwable t = e; t != null; t = t.getCause()) {
 			if (t instanceof ServiceException se

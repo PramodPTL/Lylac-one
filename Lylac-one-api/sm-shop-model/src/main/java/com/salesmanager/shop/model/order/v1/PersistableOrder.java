@@ -18,6 +18,8 @@ public class PersistableOrder extends Order {
 	
 	private PersistablePayment payment;
 	private Long shippingQuote;
+	/** DELIVERY or PICKUP, for a store with delivery settings (ADR 0020); blank means DELIVERY. */
+	private String deliveryMethod;
 	@JsonIgnore
 	private Long shoppingCartId;
 	@JsonIgnore
@@ -47,6 +49,14 @@ public class PersistableOrder extends Order {
 
 	public void setPayment(PersistablePayment payment) {
 		this.payment = payment;
+	}
+
+	public String getDeliveryMethod() {
+		return deliveryMethod;
+	}
+
+	public void setDeliveryMethod(String deliveryMethod) {
+		this.deliveryMethod = deliveryMethod;
 	}
 
 	public Long getShippingQuote() {
