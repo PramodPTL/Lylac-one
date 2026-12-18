@@ -32,6 +32,7 @@ Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict:
   - Type every new call with the backend DTO from `src/types/api.ts` (add the interface there, checked against the Java class), and keep `npm run typecheck:services` passing: no `any` in services.
   - Never call `fetch` or axios directly from components.
   - Never read a database from Next.js: the storefront reaches data only through backend APIs.
+- **Security headers:** `src/proxy.ts` sets a Content Security Policy with a fresh nonce on every page (`src/config/securityHeaders.ts`), so the root layout renders per request. Scripts load only from this site; a new third-party script, font, image or API host needs a change there. Only this site may frame the storefront.
 - **Server/client boundary:** server components are only route files that fetch for SEO (`store/[slug]/page.tsx`). Interactive UI is `"use client"`. Keep `localStorage`/`window` access inside client code, guarded by `typeof window`.
 - **Branding:**
   - Store visuals come from the store theme config, mapped to the CSS variables `--pf-primary`, `--pf-secondary`, `--pf-accent`, `--pf-dark`, `--pf-hero`, `--pf-surface`, `--pf-radius` in `modules/store/components/StoreStorefront.tsx`, and the `.storefront-theme` variants in `src/styles/globals.css`.

@@ -36,7 +36,7 @@
   - Do not add new errors; fix warnings in files you touch.
 - **Types:** `npm run typecheck` (whole app, `strict: false`) and `npm run typecheck:services` (API layer, strict).
 - **Unit tests:** `npm test` runs Vitest (`vitest.config.mts`, jsdom, Testing Library, `@/` aliases as in `tsconfig.json`). Put tests next to the code as `*.test.ts(x)`. Cover services, hooks and mappers.
-- **Journey tests:** `npm run test:e2e` runs Playwright (`playwright.config.ts`, `e2e/`). It serves the production build with `next start` on port 3100 (`E2E_PORT`), so run `npm run build` first; install the browser once with `npx playwright install chromium`. `e2e/smoke.spec.ts` loads the home page and fails on a page error. Journeys that need backend data come with module 7.7.
+- **Journey tests:** `npm run test:e2e` runs Playwright (`playwright.config.ts`, `e2e/`). It serves the production build with `next start` on port 3100 (`E2E_PORT`), so run `npm run build` first; install the browser once with `npx playwright install chromium`. `e2e/smoke.spec.ts` loads the home page, fails on a page error, and checks the security headers and that the page raises no Content Security Policy violation (module 1.4). Journeys that need backend data come with module 7.7.
 - **Build:** `npm run build` (needs `.env.local` or the two variables).
 
 ## Continuous integration

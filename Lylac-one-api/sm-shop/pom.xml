@@ -147,8 +147,9 @@
 
 		<!-- jjwt 0.8 base64-decodes the secret with javax.xml.bind.DatatypeConverter. Up to Boot 2.7 that
 		     class came transitively (jakarta.xml.bind-api 2.3.x via Hibernate 5); Boot 3 / Hibernate 6 use
-		     jakarta.xml.bind 4.x, which no longer has the javax package. Temporary until jjwt is upgraded
-		     (0.10+ requires a >= 512-bit HS512 key, so that upgrade needs a new jwt.secret: owner decision). -->
+		     jakarta.xml.bind 4.x, which no longer has the javax package. Temporary until jjwt is upgraded.
+		     The secrets now come from LYLAC_JWT_*_SECRET and must be >= 64 bytes (ADR 0015), which already meets
+		     the 512-bit HS512 key rule of jjwt 0.10+, so that upgrade no longer needs new secrets. -->
 		<dependency>
 			<groupId>javax.xml.bind</groupId>
 			<artifactId>jaxb-api</artifactId>

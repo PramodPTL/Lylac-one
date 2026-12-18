@@ -15,11 +15,12 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 
-import com.salesmanager.shop.store.security.JWTTokenUtil;
+import com.salesmanager.shop.store.security.CustomerTokenUtil;
 import com.salesmanager.shop.store.security.common.CustomAuthenticationException;
 import com.salesmanager.shop.store.security.common.CustomAuthenticationManager;
 
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 
 @Component("jwtCustomCustomerAuthenticationManager")//different than jwtCustomerAuthenticationManager
 public class JWTCustomerAuthenticationManager extends CustomAuthenticationManager {
@@ -27,7 +28,7 @@ public class JWTCustomerAuthenticationManager extends CustomAuthenticationManage
 	protected final Log logger = LogFactory.getLog(getClass());
 	
     @Inject
-    private JWTTokenUtil jwtTokenUtil;
+    private CustomerTokenUtil jwtTokenUtil;
     
     @Inject
     private UserDetailsService jwtCustomerDetailsService;
@@ -47,6 +48,9 @@ public class JWTCustomerAuthenticationManager extends CustomAuthenticationManage
             	logger.error("an error occured during getting username from token", e);
             } catch (ExpiredJwtException e) {
             	logger.warn("the token is expired and not valid anymore", e);
+            } catch (JwtException e) {
+                // wrong signature or audience: a token of the other role, or one signed with an old secret
+                logger.warn("the token was rejected: " + e.getMessage());
             }
         } else {
         	throw new CustomAuthenticationException("No Bearer token found in the request");

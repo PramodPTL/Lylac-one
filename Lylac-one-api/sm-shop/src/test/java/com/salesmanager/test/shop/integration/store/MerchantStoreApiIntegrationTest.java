@@ -18,7 +18,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.LinkedMultiValueMap;
 import com.salesmanager.core.model.merchant.MerchantStore;
-import com.salesmanager.core.model.storefront.StoreFrontResponse;
 import com.salesmanager.shop.application.ShopApplication;
 import com.salesmanager.shop.model.references.PersistableAddress;
 import com.salesmanager.shop.model.store.PersistableMerchantStore;
@@ -89,45 +88,31 @@ public class MerchantStoreApiIntegrationTest extends ServicesTestSupport {
   
 
   /**
-   * Creating a store with its storefront configuration needs an authenticated caller.
+   * Store creation goes through POST /api/v1/private/store/ (testCreateStore). The storefront
+   * creation route took a core-model entity and its service did nothing; it is retired (plan
+   * module 1.6), and the old public path stays closed.
    */
   @Test
-  public void testCreateStorefrontRejectsAnonymousCaller() {
+  public void testRetiredStoreCreationPathsAreGone() {
+      HttpHeaders headers = getHeader();
+      headers.setContentType(MediaType.APPLICATION_JSON);
+      final HttpEntity<String> httpEntity = new HttpEntity<>("{}", headers);
+
+      ResponseEntity<String> storefront = testRestTemplate.exchange("/api/v1/private/storefront", HttpMethod.POST, httpEntity, String.class);
+      assertThat(storefront.getStatusCode().is2xxSuccessful(), is(false));
+      assertThat(storefront.getStatusCode().is4xxClientError(), is(true));
+
+      ResponseEntity<String> oldPublic = testRestTemplate.exchange("/api/v1/store", HttpMethod.POST,
+          new HttpEntity<>("{}", jsonOnly()), String.class);
+      assertThat(oldPublic.getStatusCode().is2xxSuccessful(), is(false));
+  }
+
+  private static HttpHeaders jsonOnly() {
       HttpHeaders headers = new HttpHeaders();
       headers.setContentType(MediaType.APPLICATION_JSON);
-      final HttpEntity<StoreFrontResponse> httpEntity = new HttpEntity<>(new StoreFrontResponse(), headers);
-
-      ResponseEntity<String> response = testRestTemplate.exchange("/api/v1/private/storefront", HttpMethod.POST, httpEntity, String.class);
-
-      assertThat(response.getStatusCode(), is(HttpStatus.UNAUTHORIZED));
+      return headers;
   }
 
-  /**
-   * The old public path must no longer accept store creation.
-   */
-  @Test
-  public void testOldPublicCreateStorePathIsGone() {
-      HttpHeaders headers = new HttpHeaders();
-      headers.setContentType(MediaType.APPLICATION_JSON);
-      final HttpEntity<StoreFrontResponse> httpEntity = new HttpEntity<>(new StoreFrontResponse(), headers);
-
-      ResponseEntity<String> response = testRestTemplate.exchange("/api/v1/store", HttpMethod.POST, httpEntity, String.class);
-
-      assertThat(response.getStatusCode().is2xxSuccessful(), is(false));
-  }
-
-  /**
-   * The superadmin (Lylac One platform admin) can create a store with its storefront configuration.
-   */
-  @Test
-  public void testCreateStorefrontAsSuperadmin() {
-      final HttpEntity<StoreFrontResponse> httpEntity = new HttpEntity<>(new StoreFrontResponse(), getHeader());
-
-      ResponseEntity<String> response = testRestTemplate.exchange("/api/v1/private/storefront", HttpMethod.POST, httpEntity, String.class);
-
-      assertThat(response.getStatusCode(), is(HttpStatus.OK));
-  }
-  
   @Test
   public void testAddAndDeleteStoreLogo() {
       LinkedMultiValueMap<String, Object> parameters = new LinkedMultiValueMap<String, Object>();

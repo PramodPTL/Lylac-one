@@ -91,7 +91,7 @@ public class PersistableInventoryMapper implements Mapper<PersistableInventory, 
 						(
 								source.getProductId() != null && (a.getProduct().getId().longValue() == source.getProductId().longValue())
 								&&
-								a.getMerchantStore().getId() == store.getId()
+								Objects.equals(a.getMerchantStore().getId(), store.getId())
 								&&
 								(source.getVariant() == null && a.getProductVariant() == null) || (a.getProductVariant() != null && source.getVariant()!= null && a.getProductVariant().getId().longValue() == source.getVariant().longValue())
 								&&
@@ -99,7 +99,7 @@ public class PersistableInventoryMapper implements Mapper<PersistableInventory, 
 						)).findAny().orElse(null);
 			}
 			if(existing != null) {
-				if(existing.getMerchantStore().getId() != store.getId()) {
+				if(!Objects.equals(existing.getMerchantStore().getId(), store.getId())) {
 					throw new ResourceNotFoundException("Product Inventory with id [" + source.getId() + "] not found for store [" + store.getCode() + "]");
 				}
 				destination = existing;

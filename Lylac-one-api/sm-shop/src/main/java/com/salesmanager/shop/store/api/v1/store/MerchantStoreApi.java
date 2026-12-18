@@ -14,7 +14,6 @@ import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-import com.salesmanager.core.model.storefront.StoreFrontResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -68,9 +67,6 @@ public class MerchantStoreApi {
 
 	private static final Map<String, String> MAPPING_FIELDS = ImmutableMap.<String, String>builder()
 			.put("name", "name").put("readableAudit.user", "auditSection.modifiedBy").build();
-
-	/** Groups allowed to create a new store with its storefront configuration. */
-	static final List<String> STORE_CREATION_GROUPS = Arrays.asList(Constants.GROUP_SUPERADMIN);
 
 	@Inject
 	private StoreFacade storeFacade;
@@ -250,27 +246,6 @@ public class MerchantStoreApi {
 
 		
 		storeFacade.create(store);
-	}
-
-	@ResponseStatus(HttpStatus.OK)
-	@PostMapping(value = { "/private/storefront" }, produces = MediaType.APPLICATION_JSON_VALUE)
-	@Operation(summary = "Creates a new store with its storefront configuration",
-			description = "Requires SUPERADMIN (Lylac One platform admin).")
-	public void addNewStore(@Valid @RequestBody StoreFrontResponse store) {
-
-		// Lives under /private so the JWT filter in MultipleEntryPointsSecurityConfig
-		// (UserApiConfigurationAdapter) authenticates the caller. Outside /private there is
-		// no authentication, so this check would always fail or, if removed, let anyone in.
-		String authenticatedUser = userFacade.authenticatedUser();
-		if (authenticatedUser == null) {
-			throw new UnauthorizedException();
-		}
-
-		// Only the platform admin creates stores. Store owners (ADMIN_RETAILER) configure
-		// the store they belong to through the store-scoped /private/store/{code} endpoints.
-		userFacade.authorizedGroup(authenticatedUser, STORE_CREATION_GROUPS);
-
-		storeFacade.addNewStore(store);
 	}
 
 	@ResponseStatus(HttpStatus.OK)

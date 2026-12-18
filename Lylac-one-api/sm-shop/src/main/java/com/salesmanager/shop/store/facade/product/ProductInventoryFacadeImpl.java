@@ -1,5 +1,6 @@
 package com.salesmanager.shop.store.facade.product;
 
+import java.util.Objects;
 import static com.salesmanager.shop.util.ReadableEntityUtil.createReadableList;
 
 import java.util.ArrayList;
@@ -66,7 +67,7 @@ public class ProductInventoryFacadeImpl implements ProductInventoryFacade {
 		Optional<ProductAvailability> availability = productAvailabilityService.getById(inventoryId, store);
 		try {
 			if (availability.isPresent()) {
-				if(availability.get().getProduct().getId() == productId) {
+				if(Objects.equals(availability.get().getProduct().getId(), productId)) {
 					productAvailabilityService.delete(availability.get());
 				} else {
 					throw new ResourceNotFoundException("Product with id [" + productId + "] and inventory id [" +  inventoryId + "] not found for store id [" + store.getId() + "]");

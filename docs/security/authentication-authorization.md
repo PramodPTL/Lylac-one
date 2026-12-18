@@ -23,11 +23,14 @@ Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.jav
 | 6 | `/api/v*/auth/**` | customer JWT, `ROLE_AUTH_CUSTOMER`; `/auth/login`, `/register` and `/refresh` are open |
 | — | everything else (`/api/v1/products`, `/cart`, `/store`, `/customer/register`, ...) | **no chain matches, so the endpoint is unauthenticated** |
 
-`sm-shop/.../store/security/AuthenticationTokenFilter.java` picks the customer manager for `/api/v1/auth` and the admin manager for `/api/v1|v2/private`. It also **echoes any `Origin` with `Access-Control-Allow-Credentials: true`** (permissive CORS).
+`sm-shop/.../store/security/AuthenticationTokenFilter.java` picks the customer manager for `/api/v1/auth` and the admin manager for `/api/v1|v2/private`. It also adds CORS headers through `sm-shop/.../filter/CorsOriginPolicy.java`, as does the `CorsFilter` interceptor on `/api/**` and `/services/**`: only origins listed in `lylac.cors.allowed-origins` (env `LYLAC_CORS_ALLOWED_ORIGINS`, comma separated, no trailing slash; default `http://localhost:3000,http://localhost:4200` for local work) get `Access-Control-Allow-Origin` with credentials, and every response carries `Vary: Origin`. Any other origin gets no CORS headers. Set the variable in each environment to the storefront and admin URLs. Until module 1.2 of the storefront plan, the filter echoed any `Origin` with credentials.
 
 ## Tokens
-`sm-shop/.../store/security/JWTTokenUtil.java`:
+`sm-shop/.../store/security/JWTTokenUtil.java`, with `CustomerTokenUtil` and `AdminTokenUtil` (ADR [0015](../decisions/0015-separate-customer-and-admin-token-secrets.md), plan module 1.1):
 - HS512 signature; claims `sub` (username), `aud`, `iat`, `exp`.
+- Customer and admin tokens are signed with different secrets and carry a different audience (`lylac-customer`, `lylac-admin`); each side checks both, so a customer token is refused on `/private` and an admin token on `/auth`.
+- `JwtSecrets` reads `lylac.jwt.customer-secret` and `lylac.jwt.admin-secret` (env `LYLAC_JWT_CUSTOMER_SECRET`, `LYLAC_JWT_ADMIN_SECRET`). Outside the `dev` profile startup fails if either is missing, under 64 bytes, equal to the old committed default (`aSecret`) or equal to the other. Under `dev` an unusable value is replaced by a random secret for that run, with a warning, so local tokens end on restart.
+- The old `jwt.secret` property is gone; tokens signed with it are refused.
 - **No store or tenant claim.**
 - Expiry comes from `jwt.expiration=604800` (7 days) in `sm-core/src/main/resources/authentication.properties`.
 
@@ -40,11 +43,13 @@ Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.jav
 - **Login:** `POST /api/v1/customer/login` → `AuthenticateCustomerApi.authenticate()`.
   - A Lylac-added block (around lines 166–183) **rejects login when the customer is not registered in the requested `?store=`** (store-scoped login).
   - It then authenticates via `JWTCustomerServicesImpl` / `AbstractCustomerServices.loadUserByUsername()` → `customerService.getByNick(userName)` (global lookup), granting `ROLE_AUTH_CUSTOMER` plus group permissions.
-- **Refresh:** `GET /api/v1/auth/customer/refresh`.
+- **Refresh:** `GET /api/v1/auth/customer/refresh` with `Authorization: Bearer <token>` (a bare token is still accepted). Returns a new token, or 401 when the header is missing, the token is invalid, expired or from the admin realm, or the account is gone. Before plan module 1.5 the customer endpoint passed the whole header, `Bearer ` included, to the parser and always failed.
+- **Store scope:** a signed-in customer is served on `/auth/**` routes only for a store where the account exists (`UserFacadeImpl.authorizeStore`, plan module 1.5; see [tenant-isolation.md](tenant-isolation.md#how-isolation-works-today)).
 - **Conflict:** the store-scoped login and the per-store `Customer` row contradict the decision for platform-wide accounts ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md)). Both must change under that ADR's plan.
 - Storefront side: [storefront-architecture.md](../architecture/storefront-architecture.md#customer-authentication).
 
 ## Admin authentication and roles
+- Admin token refresh is `GET /api/v1/auth/refresh` with the admin token as `Bearer`. It returns 401 for a missing, invalid or customer token. Before plan module 1.5, `canTokenBeRefreshedWithGrace` printed to standard output and always returned `true`; it now applies the real check (not issued before the last password reset; expired at most 200 seconds ago).
 - Admin login is `POST /api/v1/private/login`. It is global: `UserRepository.findByUserName(userName)` has no store filter, although `USERS` is unique per `(MERCHANT_ID, ADMIN_NAME)`.
 - Model: `User` → `Group` (`SM_GROUP`, type `ADMIN` or `CUSTOMER`) → `Permission` ([data-model.md](../architecture/data-model.md#users-and-groups-modeluser)).
 - Group names are in `sm-shop/.../shop/constants/Constants.java`: `SUPERADMIN`, `ADMIN`, `ADMIN_CATALOGUE`, `ADMIN_ORDER`, `ADMIN_RETAIL`, `CUSTOMER`, `SHIPPING`.
@@ -62,6 +67,5 @@ Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.jav
 
 ## Open questions and candidate decisions
 - Add a store or tenant claim to the JWT?
-- Where should the storefront keep the token (`localStorage` today)?
-- Tighten CORS (in the backend filter and in `next.config.ts`).
+- Where should the storefront keep the token? ADR 0010 keeps `localStorage`, guarded by the storefront's Content Security Policy (`src/config/securityHeaders.ts`, set per request by `src/proxy.ts`, module 1.4).
 - Fix `authorizeStore` coverage ([tenant-isolation.md](tenant-isolation.md#hardening-backlog)).

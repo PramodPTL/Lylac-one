@@ -41,9 +41,12 @@ import com.salesmanager.shop.store.controller.store.facade.StoreFacade;
 import com.salesmanager.shop.store.controller.user.facade.UserFacade;
 import com.salesmanager.shop.store.security.AuthenticationRequest;
 import com.salesmanager.shop.store.security.AuthenticationResponse;
-import com.salesmanager.shop.store.security.JWTTokenUtil;
+import com.salesmanager.shop.store.security.CustomerTokenUtil;
 import com.salesmanager.shop.store.security.PasswordRequest;
 import com.salesmanager.shop.store.security.user.JWTUser;
+import io.jsonwebtoken.JwtException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import com.salesmanager.shop.store.security.JWTTokenUtil;
 import com.salesmanager.shop.utils.AuthorizationUtils;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -67,7 +70,7 @@ public class AuthenticateCustomerApi {
     private AuthenticationManager jwtCustomerAuthenticationManager;
 
     @Inject
-    private JWTTokenUtil jwtTokenUtil;
+    private CustomerTokenUtil jwtTokenUtil;
 
     @Inject
     private UserDetailsService jwtCustomerDetailsService;
@@ -215,16 +218,21 @@ public class AuthenticateCustomerApi {
 
     @RequestMapping(value = "/auth/customer/refresh", method = RequestMethod.GET, produces ={ "application/json" })
     public ResponseEntity<?> refreshToken(HttpServletRequest request) {
-        String token = request.getHeader(tokenHeader);
-
-        String username = jwtTokenUtil.getUsernameFromToken(token);
-        JWTUser user = (JWTUser) jwtCustomerDetailsService.loadUserByUsername(username);
-
-        if (jwtTokenUtil.canTokenBeRefreshed(token, user.getLastPasswordResetDate())) {
+        String token = JWTTokenUtil.bearerToken(request.getHeader(tokenHeader));
+        if (token == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        try {
+            String username = jwtTokenUtil.getUsernameFromToken(token);
+            JWTUser user = (JWTUser) jwtCustomerDetailsService.loadUserByUsername(username);
+            if (!jwtTokenUtil.canTokenBeRefreshed(token, user.getLastPasswordResetDate())) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
             String refreshedToken = jwtTokenUtil.refreshToken(token);
-            return ResponseEntity.ok(new AuthenticationResponse(user.getId(),refreshedToken));
-        } else {
-            return ResponseEntity.badRequest().body(null);
+            return ResponseEntity.ok(new AuthenticationResponse(user.getId(), refreshedToken));
+        } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
+            // A token from the other realm, a tampered or expired token, or a removed account.
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
     }
     

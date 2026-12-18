@@ -113,6 +113,16 @@ Access the headless web application at: http://localhost:8080/swagger-ui/index.h
 The instructions above will let you run the application with default settings and configurations.
 Lylac-One runs on PostgreSQL (profile `postgres`, settings `DB_URL`, `DB_USER`, `DB_PASSWORD`). Please read the instructions on how to configure an email server and configure other subsystems
 
+Settings every non-`dev` environment must provide (the `dev` profile has safe local defaults):
+
+| Variable | What |
+|---|---|
+| `LYLAC_JWT_CUSTOMER_SECRET` | Signs customer tokens. At least 64 bytes, random, different from the admin secret. Startup fails outside `dev` if it is missing or weak. |
+| `LYLAC_JWT_ADMIN_SECRET` | Signs admin tokens, same rules. Generate each with `openssl rand -base64 64`. |
+| `LYLAC_CORS_ALLOWED_ORIGINS` | Comma-separated storefront and admin URLs allowed to call the API from a browser. |
+
+Never commit these values. Changing a token secret signs everyone of that role out.
+
 
 ### Documentation:
 -------------------

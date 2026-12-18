@@ -1,5 +1,6 @@
 package com.salesmanager.shop.store.facade.product;
 
+import java.util.Objects;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -94,7 +95,11 @@ public class ProductCommonFacadeImpl implements ProductCommonFacade {
 
 		Product target = null;
 		if (product.getId() != null && product.getId().longValue() > 0) {
-			target = productService.getById(product.getId());
+			// Only a product of this store may be changed (plan module 1.6). Upstream loaded any
+			// product by id, so a store admin could overwrite another store's product.
+			target = productService.retrieveById(product.getId(), store)
+					.orElseThrow(() -> new ResourceNotFoundException("Product with id [" + product.getId()
+							+ "] not found for store [" + store.getCode() + "]"));
 		} else {
 			target = new Product();
 		}
@@ -131,7 +136,7 @@ public class ProductCommonFacadeImpl implements ProductCommonFacade {
 			throw new ResourceNotFoundException("Product [" + id + "] not found");
 		}
 
-		if (product.getMerchantStore().getId() != store.getId()) {
+		if (!Objects.equals(product.getMerchantStore().getId(), store.getId())) {
 			throw new ResourceNotFoundException("Product [" + id + "] not found for store [" + store.getId() + "]");
 		}
 

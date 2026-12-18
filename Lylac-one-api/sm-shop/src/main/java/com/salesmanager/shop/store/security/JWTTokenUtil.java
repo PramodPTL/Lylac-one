@@ -9,7 +9,6 @@ import java.util.function.Function;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Component;
 
 import com.salesmanager.shop.store.security.user.JWTUser;
 import com.salesmanager.shop.utils.DateUtil;
@@ -19,12 +18,15 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 
 /**
- * Used for managing token based authentication for customer and user
+ * Used for managing token based authentication for customer and user.
+ *
+ * <p>Customer and admin tokens are signed with separate secrets and carry their own audience
+ * (ADR 0015). Use {@link CustomerTokenUtil} or {@link AdminTokenUtil}; a token issued by one is
+ * rejected by the other.
  * @author c.samson
  *
  */
-@Component
-public class JWTTokenUtil implements Serializable {
+public abstract class JWTTokenUtil implements Serializable {
 
 	/**
 	 * 
@@ -47,11 +49,17 @@ public class JWTTokenUtil implements Serializable {
 	    static final String AUDIENCE_TABLET = "tablet";
 
 
-	    @Value("${jwt.secret}")
-	    private String secret;
+	    private final transient byte[] secret;
+
+	    private final String audience;
 
 	    @Value("${jwt.expiration}")
 	    private Long expiration;
+
+	    protected JWTTokenUtil(byte[] secret, String audience) {
+	        this.secret = secret.clone();
+	        this.audience = audience;
+	    }
 
 	    public String getUsernameFromToken(String token) {
 	        return getClaimFromToken(token, Claims::getSubject);
@@ -77,6 +85,7 @@ public class JWTTokenUtil implements Serializable {
 	    private Claims getAllClaimsFromToken(String token) {
 	        return Jwts.parser()
 	                .setSigningKey(secret)
+	                .requireAudience(audience)
 	                .parseClaimsJws(token)
 	                .getBody();
 	    }
@@ -108,7 +117,7 @@ public class JWTTokenUtil implements Serializable {
 	    }
 
 	    private String generateAudience() {
-	        return AUDIENCE_API;
+	        return audience;
 	    }
 
 	    private Boolean ignoreTokenExpiration(String token) {
@@ -125,8 +134,6 @@ public class JWTTokenUtil implements Serializable {
 	        final Date createdDate = DateUtil.getDate();
 	        final Date expirationDate = calculateExpirationDate(createdDate);
 
-	        System.out.println("doGenerateToken " + createdDate);
-
 	        return Jwts.builder()
 	                .setClaims(claims)
 	                .setSubject(subject)
@@ -137,18 +144,30 @@ public class JWTTokenUtil implements Serializable {
 	                .compact();
 	    }
 	    
-        public Boolean canTokenBeRefreshedWithGrace(String token, Date lastPasswordReset) {
-          final Date created = getIssuedAtDateFromToken(token);
-          boolean t = isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset);
-          boolean u = isTokenExpiredWithGrace(token);
-          boolean v =  ignoreTokenExpiration(token);
-          System.out.println(t + " " +  u + " " + v);
-          System.out.println(!isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset)
-                  && (!isTokenExpiredWithGrace(token) || ignoreTokenExpiration(token)));
-          //return !isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset)
-          //        && (!isTokenExpired(token) || ignoreTokenExpiration(token));
-          return true;
-        }	    
+	    /**
+	     * Like {@link #canTokenBeRefreshed(String, Date)}, but a token that expired less than
+	     * {@link #GRACE_PERIOD} seconds ago may still be refreshed.
+	     */
+	    public Boolean canTokenBeRefreshedWithGrace(String token, Date lastPasswordReset) {
+	        final Date created = getIssuedAtDateFromToken(token);
+	        return !isCreatedBeforeLastPasswordReset(created, lastPasswordReset)
+	                && (!isTokenExpiredWithGrace(token) || ignoreTokenExpiration(token));
+	    }
+
+	    /**
+	     * Takes the token out of an Authorization header value. Accepts "Bearer &lt;token&gt;"
+	     * and, for older clients, the bare token. Returns null when there is no token.
+	     */
+	    public static String bearerToken(String header) {
+	        if (header == null) {
+	            return null;
+	        }
+	        String value = header.trim();
+	        if (value.regionMatches(true, 0, "Bearer ", 0, "Bearer ".length())) {
+	            value = value.substring("Bearer ".length()).trim();
+	        }
+	        return value.isEmpty() ? null : value;
+	    }
 
 	    public Boolean canTokenBeRefreshed(String token, Date lastPasswordReset) {
 	        final Date created = getIssuedAtDateFromToken(token);

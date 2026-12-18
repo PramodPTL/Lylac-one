@@ -9,7 +9,6 @@ import java.util.stream.Collectors;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 
-import com.salesmanager.core.model.storefront.StoreFrontResponse;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.Validate;
 import org.apache.commons.lang3.StringUtils;
@@ -224,10 +223,6 @@ public class StoreFacadeImpl implements StoreFacade {
 
 	}
 
-	@Override
-	public void addNewStore(StoreFrontResponse store) {
-		merchantStoreService.addNewStore(store);
-	}
 
 	private void createMerchantStore(MerchantStore mStore) {
 		try {

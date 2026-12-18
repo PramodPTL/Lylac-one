@@ -143,10 +143,13 @@ public class ProductApi {
 			// Make sure we have consistency in this request
 			if (!id.equals(product.getId())) {
 				response.sendError(400, "Error url id does not match object id");
+				return;
 			}
 
 			productCommonFacade.saveProduct(merchantStore, product,
 					merchantStore.getDefaultLanguage());
+		} catch (ResourceNotFoundException e) {
+			throw e;
 		} catch (Exception e) {
 			LOGGER.error("Error while updating product", e);
 			try {
@@ -497,7 +500,9 @@ public class ProductApi {
 	 */
 
 	@ResponseStatus(HttpStatus.OK)
-	@RequestMapping(value = { "/private/product/{id}" }, method = RequestMethod.PATCH)
+	// params = "order": the inventory PATCH above has the same path, so without it this handler
+	// was never chosen (plan module 1.6).
+	@RequestMapping(value = { "/private/product/{id}" }, method = RequestMethod.PATCH, params = "order")
 	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
 			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
 	@Operation(summary = "Patch product sort order", description = "Change product sortOrder")
@@ -505,25 +510,15 @@ public class ProductApi {
 			@RequestParam(value = "order", required = false, defaultValue = "0") Integer position,
 			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language) throws IOException {
 
+		// Store-scoped lookup (plan module 1.6). Upstream compared Integer ids with != (wrong
+		// above 127), turned the not-found into a 500, and never saved the new position.
+		Product p = productService.retrieveById(id, merchantStore)
+				.orElseThrow(() -> new ResourceNotFoundException(
+						"Product [" + id + "] not found for merchant [" + merchantStore.getCode() + "]"));
+
 		try {
-
-			Product p = productService.getById(id);
-
-			if (p == null) {
-				throw new ResourceNotFoundException(
-						"Product [" + id + "] not found for merchant [" + merchantStore.getCode() + "]");
-			}
-
-			if (p.getMerchantStore().getId() != merchantStore.getId()) {
-				throw new ResourceNotFoundException(
-						"Product [" + id + "] not found for merchant [" + merchantStore.getCode() + "]");
-			}
-
-			/**
-			 * Change order
-			 */
 			p.setSortOrder(position);
-
+			productService.saveProduct(p);
 		} catch (Exception e) {
 			LOGGER.error("Error while updating Product position", e);
 			throw new ServiceRuntimeException("Product [" + id + "] cannot be edited");
