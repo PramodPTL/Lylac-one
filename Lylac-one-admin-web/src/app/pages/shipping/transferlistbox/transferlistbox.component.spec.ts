@@ -20,6 +20,11 @@ describe('TransferlistboxComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(TransferlistboxComponent);
     component = fixture.componentInstance;
+    // The screen that hosts this box always passes these inputs.
+    component.code = 'countryCode';
+    component.label = 'name';
+    component.leftAreaList = [{ countryCode: 'IN', name: 'India' }];
+    component.rightAreaList = [];
     fixture.detectChanges();
   });
 
