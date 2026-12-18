@@ -48,7 +48,9 @@ public class TenantScopedSearchQueryTest {
 				org.mockito.ArgumentCaptor.forClass(String.class);
 		verify(entityManager, times(2)).createQuery(queryCaptor.capture());
 		for (String query : queryCaptor.getAllValues()) {
-			assertTrue(query.contains("where c.merchantStore.id=:mId"));
+			// Customers of a store are those linked to it (ADR 0017, plan module 3.4).
+			assertTrue(query.contains(
+					"where c.id in (select l.id.customerId from CustomerStore l where l.id.merchantId = :mId)"));
 			assertTrue(query.contains(
 					"and (c.billing.firstName like:nm or c.billing.lastName like:nm)"));
 			assertTrue(query.contains("and c.billing.firstName like:fn"));

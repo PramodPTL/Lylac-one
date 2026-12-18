@@ -98,7 +98,8 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
 		try {
 			// get customer by user name
-			Customer customer = customerService.getByNick(customerName, store.getId());
+			// One account for every store (ADR 0017): look the sign-in name up across the platform.
+			Customer customer = customerService.getByNick(customerName);
 
 			if (customer == null) {
 				// Answer the same as for a real account, so the reset form cannot be used to
@@ -232,7 +233,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
 		Customer customer = null;
 		try {
-			customer = customerService.getByPasswordResetToken(store, token);
+			customer = customerService.getByPasswordResetToken(token);
 			if (customer == null) {
 				throw new ResourceNotFoundException(
 						"Customer not fount for store [" + store + "] and token [" + token + "]");
@@ -259,7 +260,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
 	@Override
 	public boolean customerExists(String userName, MerchantStore store) {
-	    return Optional.ofNullable(customerService.getByNick(userName, store.getId()))
+	    return Optional.ofNullable(customerService.getByNick(userName))
 	            .isPresent();
 	}
 

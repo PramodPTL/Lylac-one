@@ -34,18 +34,22 @@ export interface OrderPage {
   orders: NormalizedOrder[];
 }
 
-// GET /api/v1/auth/orders
+// GET /api/v1/auth/customer/orders: the signed-in customer's orders from every store, newest
+// first, each with its store (plan module 3.5). It used /auth/orders, which lists one store's.
 export async function listOrders({ page = 0, count = 20 }: { page?: number; count?: number } = {}): Promise<OrderPage> {
-  const { data } = await api.get<ReadableOrderList>('/api/v1/auth/orders', { params: { page, count } });
+  const { data } = await api.get<ReadableOrderList>('/api/v1/auth/customer/orders', { params: { page, count } });
   return {
     total: data?.recordsTotal || 0,
     orders: (data?.orders || []).map(normalizeOrder).filter((o): o is NormalizedOrder => o !== null),
   };
 }
 
-// GET /api/v1/auth/orders/{id}
-export async function getOrder(id: number | string): Promise<NormalizedOrder | null> {
-  const { data } = await api.get<ReadableOrder>(`/api/v1/auth/orders/${id}`);
+// GET /api/v1/auth/orders/{id}. Pass the order's store (NormalizedOrder.storeCode) for an order
+// placed at another store than the one being viewed.
+export async function getOrder(id: number | string, storeCode?: string | null): Promise<NormalizedOrder | null> {
+  const { data } = await api.get<ReadableOrder>(`/api/v1/auth/orders/${id}`, {
+    params: storeCode ? { store: storeCode } : undefined,
+  });
   return normalizeOrder(data);
 }
 
@@ -72,7 +76,9 @@ export interface NormalizedOrder {
   total: number;
   date: string | number | null | undefined;
   items: number;
+  /** The store the order was placed at. */
   pharmacy: string;
+  storeCode: string | null;
   products: ReadableOrderProduct[];
   raw: ReadableOrder;
 }
@@ -88,7 +94,9 @@ export function normalizeOrder(o: ReadableOrder | null | undefined): NormalizedO
     total: o.total?.value || 0,
     date: o.datePurchased,
     items: (o.products || []).length,
-    pharmacy: o.store?.name || 'Rajaram Medical store',
+    // A made-up store name was shown when the order had none (plan module 3.5).
+    pharmacy: o.store?.name || o.store?.code || '',
+    storeCode: o.store?.code ?? null,
     products: o.products || [],
     raw: o,
   };

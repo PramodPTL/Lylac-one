@@ -1038,6 +1038,34 @@ public class OrderFacadeImpl implements OrderFacade {
 
 	}
 
+	@Override
+	public com.salesmanager.shop.model.order.v0.ReadableOrderList getReadableOrderListOfCustomer(Customer customer,
+			int page, int count, Language language) throws Exception {
+		Validate.notNull(customer, "Customer cannot be null");
+		int size = count > 0 ? Math.min(count, 100) : 20;
+		int start = Math.max(page, 0) * size;
+		OrderList orderList = orderService.listByCustomer(customer, start, size);
+
+		com.salesmanager.shop.model.order.v0.ReadableOrderList returnList = new com.salesmanager.shop.model.order.v0.ReadableOrderList();
+		Locale locale = LocaleUtils.getLocale(language);
+		readableOrderPopulator.setLocale(locale);
+		List<com.salesmanager.shop.model.order.v0.ReadableOrder> readableOrders = new ArrayList<>();
+		for (Order order : orderList.getOrders()) {
+			// Each order is shown with its own store's settings (currency, store name).
+			MerchantStore orderStore = order.getMerchant();
+			com.salesmanager.shop.model.order.v0.ReadableOrder readableOrder = new com.salesmanager.shop.model.order.v0.ReadableOrder();
+			readableOrderPopulator.populate(order, readableOrder, orderStore, language);
+			setOrderProductList(order, locale, orderStore, language, readableOrder);
+			readableOrders.add(readableOrder);
+		}
+		returnList.setOrders(readableOrders);
+		long total = orderList.getTotalCount();
+		returnList.setRecordsTotal(total);
+		returnList.setNumber(readableOrders.size());
+		returnList.setTotalPages((int) ((total + size - 1) / size));
+		return returnList;
+	}
+
 	private void setOrderProductList(final Order order, final Locale locale, final MerchantStore store,
 			final Language language, final com.salesmanager.shop.model.order.v0.ReadableOrder readableOrder)
 			throws ConversionException {

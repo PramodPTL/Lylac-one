@@ -74,6 +74,10 @@ public interface CustomerRepository extends JpaRepository<Customer, Long>, JpaSp
 			+ "where c.credentialsResetRequest.credentialsRequest = ?1 and cm.code = ?2")
 	Customer findByResetPasswordToken(String token, String store);
 	
+	/** Reset tokens are random and the account is platform-wide (ADR 0017), so no store filter. */
+	@Query("select c from Customer c join fetch c.merchantStore cm where c.credentialsResetRequest.credentialsRequest = ?1")
+	Customer findByResetPasswordToken(String token);
+
 	@Query("select distinct c from Customer c join fetch c.merchantStore cm left join fetch c.defaultLanguage cl left join fetch c.attributes ca left join fetch ca.customerOption cao left join fetch ca.customerOptionValue cav left join fetch cao.descriptions caod left join fetch cav.descriptions left join fetch c.groups  where cm.id = ?1")
 	List<Customer> findByStore(int storeId);
 	

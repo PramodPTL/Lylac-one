@@ -563,6 +563,12 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
         return orderRepository.listOrders(store, criteria);
     }
 
+    @Override
+    public OrderList listByCustomer(final Customer customer, final int startIndex, final int maxCount) {
+        Validate.notNull(customer, "Customer cannot be null");
+        return orderRepository.listByCustomer(customer.getId(), startIndex, maxCount);
+    }
+
 
     @Override
     public void saveOrUpdate(final Order order) throws ServiceException {

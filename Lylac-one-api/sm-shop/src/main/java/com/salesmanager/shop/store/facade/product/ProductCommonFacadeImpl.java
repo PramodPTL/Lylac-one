@@ -1,5 +1,6 @@
 package com.salesmanager.shop.store.facade.product;
 
+import com.salesmanager.core.business.services.customer.CustomerStoreService;
 import java.util.Objects;
 import java.util.ArrayList;
 import java.util.Date;
@@ -71,6 +72,9 @@ public class ProductCommonFacadeImpl implements ProductCommonFacade {
 
 	@Inject
 	private CustomerService customerService;
+
+	@Inject
+	private CustomerStoreService customerStoreService;
 
 	@Inject
 	private ProductReviewService productReviewService;
@@ -309,6 +313,7 @@ public class ProductCommonFacadeImpl implements ProductCommonFacade {
 		PersistableProductReviewPopulator populator = new PersistableProductReviewPopulator();
 		populator.setLanguageService(languageService);
 		populator.setCustomerService(customerService);
+		populator.setCustomerStoreService(customerStoreService);
 		populator.setProductService(productService);
 
 		com.salesmanager.core.model.catalog.product.review.ProductReview rev = new com.salesmanager.core.model.catalog.product.review.ProductReview();

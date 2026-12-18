@@ -95,6 +95,9 @@ public interface OrderService extends SalesManagerEntityService<Long, Order> {
 	 */
 	OrderList getOrders(OrderCriteria criteria, MerchantStore store);
 
+	/** A customer's orders from every store, newest first (plan module 3.5, ADR 0017). */
+	OrderList listByCustomer(Customer customer, int startIndex, int maxCount);
+
     void saveOrUpdate(Order order) throws ServiceException;
 
 	Order processOrder(Order order, Customer customer,

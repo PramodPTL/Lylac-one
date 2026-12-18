@@ -21,6 +21,9 @@ public interface CustomerService  extends SalesManagerEntityService<Long, Custom
 
 	Customer getByNick(String nick);
 
+	/** The account holding this password reset token, whatever its home store (ADR 0017). */
+	Customer getByPasswordResetToken(String token);
+
 	void saveOrUpdate(Customer customer) throws ServiceException ;
 
 	CustomerList getListByStore(MerchantStore store, CustomerCriteria criteria);

@@ -1,5 +1,7 @@
 package com.salesmanager.shop.store.api.v1.customer;
 
+import com.salesmanager.core.model.customer.CustomerStore.LinkSource;
+import com.salesmanager.core.business.services.customer.CustomerStoreService;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -80,6 +82,9 @@ public class AuthenticateCustomerApi {
     @Inject
     private StoreFacade storeFacade;
 
+    @Inject
+    private CustomerStoreService customerStoreService;
+
     @Autowired
     AuthorizationUtils authorizationUtils;
     
@@ -156,9 +161,9 @@ public class AuthenticateCustomerApi {
     }
 
     /**
-     * Authenticate a customer using username & password, scoped to a specific pharmacy store.
-     * The ?store= parameter is required; defaults to DEFAULT if omitted.
-     * Verifies the customer belongs to the requested store before issuing a JWT.
+     * Authenticate a customer using username & password. One account works at every store
+     * (ADR 0017): signing in at a store links the account to it, so that store's admins see the
+     * customer. The ?store= parameter names that store; defaults to DEFAULT if omitted.
      * @param authenticationRequest
      * @param merchantStore — resolved from ?store= query param (see MerchantStoreArgumentResolver)
      * @throws AuthenticationException
@@ -171,25 +176,6 @@ public class AuthenticateCustomerApi {
     public ResponseEntity<?> authenticate(@RequestBody @Valid AuthenticationRequest authenticationRequest,
             @Parameter(hidden = true) MerchantStore merchantStore,
             @Parameter(hidden = true) Language language) throws AuthenticationException {
-
-        // --- Lylac One: Store-scoped login ---
-        // Verify this customer is registered at the requested pharmacy store.
-        // Prevents a customer from one pharmacy using their credentials at another.
-        try {
-            Customer storeCustomer = customerFacade.getCustomerByUserName(
-                    authenticationRequest.getUsername(), merchantStore);
-            if (storeCustomer == null) {
-                LOGGER.warn("Login attempt for user [{}] not found in store [{}]",
-                        authenticationRequest.getUsername(), merchantStore.getCode());
-                return new ResponseEntity<>(
-                        "{\"message\":\"Customer not found for this pharmacy store\"}",
-                        HttpStatus.UNAUTHORIZED);
-            }
-        } catch (Exception e) {
-            LOGGER.error("Error verifying customer store membership during login", e);
-            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-        // --- End Lylac One store-scoped login ---
 
         // Perform the security
         Authentication authentication = null;
@@ -220,6 +206,9 @@ public class AuthenticateCustomerApi {
         final JWTUser userDetails = (JWTUser)jwtCustomerDetailsService.loadUserByUsername(authenticationRequest.getUsername());
         
         final String token = jwtTokenUtil.generateToken(userDetails);
+
+        customerStoreService.link(customerFacade.getCustomerByUserName(authenticationRequest.getUsername(), merchantStore),
+                merchantStore, LinkSource.SIGN_IN);
 
         // Return the token
         return ResponseEntity.ok(new AuthenticationResponse(userDetails.getId(),token));

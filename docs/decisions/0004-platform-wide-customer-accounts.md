@@ -3,7 +3,7 @@
 - **Status:** Accepted (design and implementation not started)
 - **Date:** 2026-12-12
 - **Decided by:** Owner, recorded in the original analysis ([archive](../archive/shopizer-architecture-analysis-2026-12-12.md), section "Decisions taken"). Source requirement: [product brief](../product/product-brief.md) ("Customer accounts belong to Lylac-one, shared across all stores"); owner principle 4.
-- **Related:** [0003](0003-merchantstore-is-the-tenant-boundary.md), [0005](0005-shared-cart-split-into-store-orders.md), [authentication-authorization.md](../security/authentication-authorization.md#customer-authentication), [data-model.md](../architecture/data-model.md#customer-customercustomerjava-table-customer)
+- **Related:** design proposed in [0017](0017-customer-store-links.md), [0003](0003-merchantstore-is-the-tenant-boundary.md), [0005](0005-shared-cart-split-into-store-orders.md), [authentication-authorization.md](../security/authentication-authorization.md#customer-authentication), [data-model.md](../architecture/data-model.md#customer-customercustomerjava-table-customer)
 
 ## Context and problem
 In the current code, `Customer` (table `CUSTOMER`) has `merchantStore` NOT NULL and a unique `(MERCHANT_ID, CUSTOMER_NICK)`, so a customer belongs to one store. Lylac added a store-scoped login check in `AuthenticateCustomerApi.authenticate()` that rejects login at other stores. Registration and `loadUserByUsername` use a global `getByNick`. The code contradicts the product brief.
