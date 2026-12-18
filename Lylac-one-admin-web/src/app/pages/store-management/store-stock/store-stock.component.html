@@ -1,0 +1,111 @@
+<nb-card class="page-card">
+  <div *ngIf="loading" class="loading-block" [nbSpinner]="loading" nbSpinnerSize="large" nbSpinnerStatus="primary">
+  </div>
+  <nb-card-body *ngIf="!loading">
+    <div class="inner_pages_legacy">
+      <nb-card-header class="main_header">
+        <h1 class="page_title">{{ 'STORE_STOCK.TITLE' | translate }}</h1>
+        <div class="content_spacing">
+          <nb-select [(selected)]="selectedItem" outline shape="rectangle">
+            <nb-option *ngFor="let item of sidemenuLinks" [value]="item.id" (click)="route(item.link)">{{ item.title }}
+            </nb-option>
+          </nb-select>
+        </div>
+      </nb-card-header>
+
+      <div *ngIf="loadFailed" class="load-failed" role="alert">
+        <p>{{ 'STORE_STOCK.LOAD_FAILED' | translate }}</p>
+        <button type="button" nbButton (click)="load()">{{ 'STORE_STOCK.TRY_AGAIN' | translate }}</button>
+      </div>
+
+      <div *ngIf="!loadFailed" class="stock-page">
+        <!-- Import counts -->
+        <nb-card class="inline-form-card">
+          <nb-card-header>{{ 'STORE_STOCK.IMPORT_TITLE' | translate }}</nb-card-header>
+          <nb-card-body>
+            <p class="hint">{{ 'STORE_STOCK.IMPORT_HINT' | translate: { max: maxLines } }}</p>
+            <div class="file-row">
+              <label for="stockFile" class="inputLabel">{{ 'STORE_STOCK.CHOOSE_FILE' | translate }}</label>
+              <input id="stockFile" type="file" accept=".csv,text/csv,text/plain" (change)="chooseFile($event)">
+              <span *ngIf="fileName" class="file-name">{{ fileName }}</span>
+            </div>
+            <div class="field">
+              <label for="stockCsv" class="inputLabel">{{ 'STORE_STOCK.CSV_LABEL' | translate }}</label>
+              <textarea id="stockCsv" class="form-control csv" rows="10" [(ngModel)]="csv"
+                (ngModelChange)="result = null" placeholder="sku,quantity&#10;PARA-500,12"
+                aria-describedby="stockCsvCount"></textarea>
+              <small id="stockCsvCount" class="hint" [class.err-message]="lineCount > maxLines">
+                {{ 'STORE_STOCK.LINE_COUNT' | translate: { count: lineCount, max: maxLines } }}</small>
+            </div>
+            <div class="field narrow">
+              <label for="stockCountedAt" class="inputLabel">{{ 'STORE_STOCK.COUNTED_AT' | translate }}</label>
+              <input id="stockCountedAt" type="datetime-local" class="form-control inputText"
+                [(ngModel)]="countedAtLocal" aria-describedby="stockCountedAtHint">
+              <small id="stockCountedAtHint" class="hint">{{ 'STORE_STOCK.COUNTED_AT_HINT' | translate }}</small>
+              <span *ngIf="countedAt === null" class="err-message">{{ 'STORE_STOCK.COUNTED_AT_INVALID' | translate }}</span>
+            </div>
+            <button type="button" nbButton class="success_button" [nbSpinner]="importing" nbSpinnerSize="large"
+              nbSpinnerStatus="control" [disabled]="!canImport" (click)="importCounts()">
+              {{ ( !importing ? 'STORE_STOCK.IMPORT' : '' ) | translate }}
+            </button>
+
+            <div *ngIf="result" class="result" role="status">
+              <p class="result-line">
+                {{ 'STORE_STOCK.RESULT' | translate: { updated: result.updated || 0, received: result.received || 0 } }}
+              </p>
+              <div *ngFor="let group of skipped" class="skipped">
+                <p class="skipped-title">{{ ('STORE_STOCK.SKIPPED_' + group.key) | translate: { count: group.skus.length } }}</p>
+                <p class="skus">{{ group.skus.join(', ') }}</p>
+              </div>
+            </div>
+          </nb-card-body>
+        </nb-card>
+
+        <!-- Low-stock level -->
+        <nb-card class="inline-form-card">
+          <nb-card-header>{{ 'STORE_STOCK.THRESHOLD_TITLE' | translate }}</nb-card-header>
+          <nb-card-body>
+            <p class="hint">{{ 'STORE_STOCK.THRESHOLD_HINT' | translate }}</p>
+            <div class="inline">
+              <div class="field narrow">
+                <label for="stockThreshold" class="inputLabel">{{ 'STORE_STOCK.THRESHOLD' | translate }}</label>
+                <input id="stockThreshold" type="text" inputmode="numeric" class="form-control inputText"
+                  [(ngModel)]="threshold">
+                <span *ngIf="!thresholdValid" class="err-message">{{ 'STORE_STOCK.THRESHOLD_INVALID' | translate }}</span>
+              </div>
+              <button type="button" nbButton class="success_button" [nbSpinner]="savingThreshold" nbSpinnerSize="large"
+                nbSpinnerStatus="control" [disabled]="savingThreshold || !thresholdValid" (click)="saveThreshold()">
+                {{ ( !savingThreshold ? 'COMMON.SAVE' : '' ) | translate }}
+              </button>
+            </div>
+          </nb-card-body>
+        </nb-card>
+
+        <!-- Stock key for pharmacy software -->
+        <nb-card class="inline-form-card" *ngIf="canManageKey">
+          <nb-card-header>{{ 'STORE_STOCK.KEY_TITLE' | translate }}</nb-card-header>
+          <nb-card-body>
+            <p class="hint">{{ 'STORE_STOCK.KEY_HINT' | translate }}</p>
+            <p *ngIf="settings.keySet">{{ 'STORE_STOCK.KEY_SET' | translate }}
+              <span *ngIf="settings.keyCreated">({{ settings.keyCreated | date: 'medium' }})</span></p>
+            <p *ngIf="!settings.keySet">{{ 'STORE_STOCK.NO_KEY' | translate }}</p>
+
+            <div *ngIf="newKey" class="new-key" role="alert">
+              <p>{{ 'STORE_STOCK.KEY_SHOWN_ONCE' | translate }}</p>
+              <code class="key">{{ newKey }}</code>
+              <button type="button" nbButton size="small" (click)="copyKey()">{{ 'STORE_STOCK.COPY_KEY' | translate }}</button>
+            </div>
+
+            <div class="key-actions">
+              <button type="button" nbButton status="primary" [disabled]="keyBusy" (click)="makeKey()">
+                {{ (settings.keySet ? 'STORE_STOCK.REPLACE_KEY' : 'STORE_STOCK.NEW_KEY') | translate }}
+              </button>
+              <button type="button" nbButton status="danger" *ngIf="settings.keySet" [disabled]="keyBusy"
+                (click)="removeKey()">{{ 'STORE_STOCK.REMOVE_KEY' | translate }}</button>
+            </div>
+          </nb-card-body>
+        </nb-card>
+      </div>
+    </div>
+  </nb-card-body>
+</nb-card>

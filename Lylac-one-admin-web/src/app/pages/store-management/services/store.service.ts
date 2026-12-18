@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { HttpHeaders } from '@angular/common/http';
 
 import { CrudService } from '../../shared/services/crud.service';
 import { Observable } from 'rxjs';
@@ -106,5 +107,32 @@ export class StoreService {
   }
 
   // end DELIVERY SETTINGS
+
+  // start STOCK IMPORT (ADR 0022)
+
+  getStockSettings(code: string): Observable<any> {
+    return this.crudService.get(`/v1/private/store/${code}/stock/settings`);
+  }
+
+  updateStockSettings(code: string, body: { lowStockThreshold: number | null }): Observable<any> {
+    return this.crudService.put(`/v1/private/store/${code}/stock/settings`, body);
+  }
+
+  /** Sends the CSV as text; countedAt is an ISO time with offset, or blank for now. */
+  importStockCsv(code: string, csv: string, countedAt: string | null): Observable<any> {
+    const query = countedAt ? `?countedAt=${encodeURIComponent(countedAt)}` : '';
+    return this.crudService.post(`/v1/private/store/${code}/stock/csv${query}`, csv,
+      { headers: new HttpHeaders({ 'Content-Type': 'text/csv' }) });
+  }
+
+  newStockKey(code: string): Observable<any> {
+    return this.crudService.post(`/v1/private/store/${code}/stock/key`, null);
+  }
+
+  removeStockKey(code: string): Observable<any> {
+    return this.crudService.delete(`/v1/private/store/${code}/stock/key`);
+  }
+
+  // end STOCK IMPORT
 
 }
