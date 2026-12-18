@@ -13,6 +13,7 @@ import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.shop.model.catalog.SearchProductRequest;
 import com.salesmanager.shop.model.entity.ValueList;
+import com.salesmanager.shop.store.controller.pharmacy.PharmacyProductFacade;
 import com.salesmanager.shop.store.controller.search.facade.SearchFacade;
 
 import io.swagger.v3.oas.annotations.Parameter;
@@ -35,6 +36,8 @@ public class SearchApi {
 
   @Inject private SearchFacade searchFacade;
 
+  @Inject private PharmacyProductFacade pharmacyProductFacade;
+
 
   /**
    * Search products from underlying elastic search
@@ -49,7 +52,11 @@ public class SearchApi {
       @Parameter(hidden = true) MerchantStore merchantStore,
       @Parameter(hidden = true) Language language) {
 
-    return searchFacade.search(merchantStore, language, searchRequest);
+    ReadableSearchProductList products = searchFacade.search(merchantStore, language, searchRequest);
+    if (products != null) {
+      pharmacyProductFacade.attach(products.getProducts());
+    }
+    return products;
   }
 
   @PostMapping("/search/autocomplete")

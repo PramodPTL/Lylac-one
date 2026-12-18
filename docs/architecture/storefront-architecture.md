@@ -106,7 +106,7 @@ The product brief makes the pharmacy brand primary.
 ## Known gaps and open questions
 - The storefront has no API routes of its own; all data comes from the backend ([ADR 0002](../decisions/0002-application-split-admin-storefront.md)). Do not add Next.js API routes or database clients.
 - Store resolution is by code rather than `storeSlug`, and the API default store comes from one env variable (`NEXT_PUBLIC_STORE_CODE`). **Decision:** resolve by `storeSlug` ([ADR 0006](../decisions/0006-public-store-urls-use-store-slug.md)); the implementation plan, including the env default, is still to be written.
-- The product normalizer still assumes some values the backend does not send: not prescription-only, category "otc", fast delivery. Prescription and schedule attributes wait for [ADR 0021](../decisions/0021-pharmacy-product-extension-and-prescriptions.md) (Proposed).
+- The product normalizer still assumes some values the backend does not send: category "otc" and fast delivery. A medicine needs a prescription only when the product's `pharmacy` details say so (plan module 8.16, [ADR 0021](../decisions/0021-pharmacy-product-extension-and-prescriptions.md), Proposed), and the saved composition replaces the description there. No details means not marked. There is no prescription upload yet.
 - `src/app/page.tsx` still uses the `PHARMACIES` sample list to look up a pharmacy screen by id.
 - Tests: Vitest unit tests and Playwright journeys run on every pull request; see [testing-strategy.md](../development/testing-strategy.md).
 - `next start` warns that it does not work with `output: 'standalone'`; the standalone server is `node .next/standalone/server.js`.

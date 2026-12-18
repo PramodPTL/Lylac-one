@@ -97,6 +97,20 @@ export interface ReadableProduct {
   images?: ReadableImage[] | null;
   manufacturer?: ReadableManufacturer | null;
   categories?: ReadableCategory[] | null;
+  /** Pharmacy details (ADR 0021); left out when the store has saved none for the product. */
+  pharmacy?: ReadablePharmacyProduct | null;
+}
+
+/** com.salesmanager.shop.model.catalog.product.pharmacy.ReadablePharmacyProduct (ADR 0021) */
+export interface ReadablePharmacyProduct {
+  productId?: number | null;
+  prescriptionRequired?: boolean;
+  /** A code from the store's schedule list, for example "H1"; null when none is set. */
+  drugSchedule?: string | null;
+  composition?: string | null;
+  hsnCode?: string | null;
+  /** Percentage, for example 12. */
+  gstRate?: number | null;
 }
 
 /** com.salesmanager.shop.model.catalog.product.ReadableProductList */

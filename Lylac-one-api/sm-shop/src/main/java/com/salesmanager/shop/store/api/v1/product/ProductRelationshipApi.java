@@ -20,6 +20,7 @@ import com.salesmanager.core.model.catalog.product.Product;
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.shop.model.catalog.product.ReadableProduct;
+import com.salesmanager.shop.store.controller.pharmacy.PharmacyProductFacade;
 import com.salesmanager.shop.store.controller.product.facade.ProductFacade;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,6 +36,8 @@ public class ProductRelationshipApi {
   @Inject private ProductFacade productFacade;
 
   @Inject private ProductService productService;
+
+  @Inject private PharmacyProductFacade pharmacyProductFacade;
 
   private static final Logger LOGGER = LoggerFactory.getLogger(ProductRelationshipApi.class);
 
@@ -63,6 +66,7 @@ public class ProductRelationshipApi {
 
       List<ReadableProduct> relatedItems =
           productFacade.relatedItems(merchantStore, product, language);
+      pharmacyProductFacade.attach(relatedItems);
 
       return relatedItems;
 

@@ -40,3 +40,12 @@ The product read API returns these as a `pharmacy` block, the admin edits them o
 - New work when accepted: the migration and entity, the product API and admin form, a private file store, the checkout upload step, an order "awaiting prescription check" step (see ADR 0020 for order steps) and the pharmacist's verify screen.
 - The storefront's `rx` mapping and the hidden prescription screens are replaced, not patched.
 - Follow-up decisions: the schedule list and retention period (after legal advice); whether a prescription can cover several orders.
+
+## Implementation notes (product details only, plan module 8.16)
+- Built: the `lylac_storefront.PHARMACY_PRODUCT` table (migration V7), its entity and `PharmacyProductService`, the admin calls `GET` and `PUT /api/v1/private/product/{id}/pharmacy` and `GET /api/v1/private/pharmacy/schedules`, and the `pharmacy` block on the product reads the storefront uses (one product, friendly URL, list, related and search). A save replaces the whole set; a field left out is cleared.
+- Checks on save: the schedule must be on the list, the HSN code 4, 6 or 8 digits, the GST rate from 0 to 100 with at most two decimals, and the composition at most 2,000 characters. Superadmin, admin, catalogue and retail admins of the product's store can save; another store's product answers 404.
+- **The schedule list is provisional**: over the counter, G, H, H1 and X (`PharmacySchedules`). It changes once the owner's legal advice is in.
+- The storefront marks a medicine as needing a prescription only when its saved details say so, and shows the saved composition when there is one. A product with no row still reads as not needing a prescription.
+- Not built, by the owner's choice until the legal advice is in: prescription upload, the private file store, the pharmacist's check, the order step that waits for it and the block on restricted schedules. **Until then a customer can order a medicine marked as needing a prescription without sending one.** Also not built yet: the pharmacy fields on the admin product form and the admin's flag on products with no row.
+
+- 2026-12-18: Pramod asked for the product details only, with no prescription upload or check until his legal advice is in. The status stays Proposed until he marks it accepted.
