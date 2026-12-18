@@ -55,3 +55,17 @@ export function checkoutSummary(results: StoreOrderResult[]): string {
   if (placed === 0) return failed === 1 ? "Your order could not be placed." : "None of your orders could be placed.";
   return `${placed} of ${results.length} orders are placed. The rest are still in your cart.`;
 }
+
+/** The backend answers 400 when an order asks for more than the store's stock (plan module 6.3). */
+export const NOT_ENOUGH_STOCK =
+  "Not enough stock for an item in this pharmacy's cart. Please lower the quantity and try again.";
+
+/** What to show for one store's failed order. */
+export function orderErrorMessage(error: unknown, fallback = "The order could not be placed."): string {
+  const e = (typeof error === "object" && error !== null ? error : {}) as { status?: number; message?: unknown };
+  const message = typeof e.message === "string" ? e.message.trim() : "";
+  if (e.status === 400 && (!message || /^Request failed/i.test(message) || /stock/i.test(message))) {
+    return NOT_ENOUGH_STOCK;
+  }
+  return message && !/^Request failed/i.test(message) ? message : fallback;
+}

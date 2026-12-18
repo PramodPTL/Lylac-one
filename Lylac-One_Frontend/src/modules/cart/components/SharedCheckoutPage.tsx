@@ -21,7 +21,7 @@ import {
   type CheckoutForm,
   type PaymentMethod,
 } from "@/modules/order/lib/checkout";
-import { checkoutSummary, placeStoreOrders, type StoreOrderResult } from "@/modules/order/lib/splitCheckout";
+import { checkoutSummary, orderErrorMessage, placeStoreOrders, type StoreOrderResult } from "@/modules/order/lib/splitCheckout";
 import { checkoutCart, listPaymentMethods } from "@/modules/order/services/order.service";
 import { getStore } from "@/modules/store/services/store.service";
 import { StoreState } from "@/modules/store/components/StoreState";
@@ -219,7 +219,7 @@ export function SharedCheckoutPage({
             method: paymentLabel(group.method).label,
           };
         },
-        describeError: (error) => errorMessage(error, "The order could not be placed."),
+        describeError: (error) => orderErrorMessage(error),
       });
       setEmail(form.email.trim());
       setResults(placed);

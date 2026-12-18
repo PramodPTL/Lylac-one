@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkoutSummary, placeStoreOrders } from "./splitCheckout";
+import { checkoutSummary, NOT_ENOUGH_STOCK, orderErrorMessage, placeStoreOrders } from "./splitCheckout";
 
 const a = { store: { code: "A", name: "City Care" } };
 const b = { store: { code: "B", name: "Health Plus" } };
@@ -59,5 +59,14 @@ describe("placeStoreOrders", () => {
     expect(checkoutSummary([{ store: a.store, ok: true }])).toBe("Your order is placed.");
     expect(checkoutSummary([{ store: a.store, ok: false }])).toBe("Your order could not be placed.");
     expect(checkoutSummary([])).toBe("Nothing was ordered.");
+  });
+
+  it("names a stock refusal and keeps other messages", () => {
+    expect(orderErrorMessage({ status: 400, message: "Request failed with status code 400" })).toBe(NOT_ENOUGH_STOCK);
+    expect(orderErrorMessage({ status: 400, message: "Error during checkout [Not enough stock]" })).toBe(NOT_ENOUGH_STOCK);
+    expect(orderErrorMessage({ status: 503, message: "Store closed" })).toBe("Store closed");
+    expect(orderErrorMessage({ status: 503, message: "Request failed with status code 503" })).toBe(
+      "The order could not be placed.",
+    );
   });
 });
