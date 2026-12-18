@@ -79,6 +79,12 @@ export class StoreFormComponent implements OnInit {
       key: 'COMPONENTS.STORE_DELIVERY',
       link: 'store-delivery',
     },
+    {
+      id: '3',
+      title: 'Stock import',
+      key: 'COMPONENTS.STORE_STOCK',
+      link: 'store-stock',
+    },
   ];
   constructor(
     private fb: UntypedFormBuilder,

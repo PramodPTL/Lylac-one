@@ -37,6 +37,12 @@ export class StoreDetailsComponent implements OnInit {
       key: 'COMPONENTS.STORE_DELIVERY',
       link: 'store-delivery',
     },
+    {
+      id: '4',
+      title: 'Stock import',
+      key: 'COMPONENTS.STORE_STOCK',
+      link: 'store-stock',
+    },
   ];
 
   constructor(
