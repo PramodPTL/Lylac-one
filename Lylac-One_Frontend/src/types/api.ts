@@ -368,6 +368,8 @@ export interface ReadableMerchantStoreDetails extends ReadableMerchantStore {
   socialLinks?: SocialLinkDetails[] | null;
   themeConfig?: ThemeConfigDetails | null;
   supportedLanguageCodes?: string[] | null;
+  /** Below this quantity the storefront says "only a few left" (ADR 0022); null when the store set none. */
+  lowStockThreshold?: number | null;
 }
 
 /** com.salesmanager.shop.model.order.total.ReadableOrderTotal (and OrderTotal) */
