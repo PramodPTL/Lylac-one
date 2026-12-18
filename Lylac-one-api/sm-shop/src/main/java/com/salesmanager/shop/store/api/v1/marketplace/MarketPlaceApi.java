@@ -1,10 +1,15 @@
 package com.salesmanager.shop.store.api.v1.marketplace;
 
+import java.util.Locale;
+import java.util.regex.Pattern;
+
 import jakarta.inject.Inject;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,14 +21,15 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.language.Language;
+import com.salesmanager.shop.model.entity.EntityExists;
 import com.salesmanager.shop.model.marketplace.ReadableMarketPlace;
+import com.salesmanager.shop.model.marketplace.ReadableStoreSignup;
 import com.salesmanager.shop.model.marketplace.SignupStore;
-import com.salesmanager.shop.model.user.ReadableUser;
-import com.salesmanager.shop.store.api.exception.OperationNotAllowedException;
-import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
+import com.salesmanager.shop.store.api.exception.ErrorEntity;
+import com.salesmanager.shop.store.api.exception.RestApiException;
 import com.salesmanager.shop.store.controller.marketplace.facade.MarketPlaceFacade;
-import com.salesmanager.shop.store.controller.store.facade.StoreFacade;
-import com.salesmanager.shop.store.controller.user.facade.UserFacade;
+import com.salesmanager.shop.store.facade.signup.SignupException;
+import com.salesmanager.shop.store.facade.signup.StoreSignupFacade;
 import com.salesmanager.shop.utils.LanguageUtils;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,14 +42,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @RequestMapping("/api/v1")
 public class MarketPlaceApi {
 
+	private static final Pattern EMAIL_PATTERN = Pattern.compile("^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]{2,}[.][a-zA-Z0-9-.]{2,}$");
+
 	@Autowired
 	private MarketPlaceFacade marketPlaceFacade;
 
-	@Autowired
-	private UserFacade userFacade;
-
 	@Inject
-	private StoreFacade storeFacade;
+	private StoreSignupFacade storeSignupFacade;
 
 	@Inject
 	private LanguageUtils languageUtils;
@@ -62,37 +67,38 @@ public class MarketPlaceApi {
 	}
 
 	// signup new merchant
-	@PostMapping("/store/signup")
-	@Operation(summary = "Signup store")
-	public void signup(@RequestBody SignupStore store, @Parameter(hidden = true) Language language) {
-
-		ReadableUser user = null;
-		try {
-			// check if user exists
-			user = userFacade.findByUserName(store.getEmail());
-
-		} catch (ResourceNotFoundException ignore) {//that is what will happen if user does not exists
-		}
-
-		if (user != null) {
-			throw new OperationNotAllowedException(
-					"User [" + store.getEmail() + "] already exist and cannot be registered");
-		}
-
-		// check if store exists
-		if (storeFacade.existByCode(store.getCode())) {
-			throw new OperationNotAllowedException(
-					"Store [" + store.getCode() + "] already exist and cannot be registered");
-		}
-
-		// create user
-
-		// create store
-
-		// send notification
-
+	@PostMapping(value = { "/store/signup" }, produces = MediaType.APPLICATION_JSON_VALUE)
+	@Operation(summary = "Register a pharmacy store and its owner", description = "Public. Creates the store, the owner admin user and their link in one transaction. "
+			+ "Answers 403 unless lylac.signup.enabled is true, and 400 for an invalid request or an email or store code already in use.")
+	public ReadableStoreSignup signup(@RequestBody SignupStore store) {
+		return storeSignupFacade.signup(store);
 	}
-	
+
+	/**
+	 * Public availability check for the admin email used at store signup. An email
+	 * is taken when an admin user of any store already uses it as login name, the
+	 * rule applied by {@link #signup}. The email is trimmed and lower-cased first.
+	 */
+	@ResponseStatus(HttpStatus.OK)
+	@GetMapping(value = { "/store/signup/email/unique" }, produces = MediaType.APPLICATION_JSON_VALUE)
+	@Operation(summary = "Check if a signup email is already registered")
+	public EntityExists emailExists(@RequestParam(value = "email") String email) {
+		String normalized = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+		if (normalized == null || !EMAIL_PATTERN.matcher(normalized).matches()) {
+			throw new RestApiException("400", "Invalid email address");
+		}
+		return new EntityExists(storeSignupFacade.isEmailRegistered(normalized));
+	}
+
+	/** Scoped to this controller: the shared error handler is not changed. */
+	@ExceptionHandler(SignupException.class)
+	public ResponseEntity<ErrorEntity> handleSignupException(SignupException exception) {
+		ErrorEntity error = new ErrorEntity();
+		error.setErrorCode(String.valueOf(exception.getStatus().value()));
+		error.setMessage(exception.getMessage());
+		return ResponseEntity.status(exception.getStatus()).body(error);
+	}
+
 	@ResponseStatus(HttpStatus.OK)
 	@GetMapping(value = { "/store/{store}/signup/{token}" }, produces = MediaType.APPLICATION_JSON_VALUE)
 	@Operation(summary = "Validate store signup token")

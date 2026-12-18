@@ -1,0 +1,42 @@
+import { of } from 'rxjs';
+import { ProductService } from './product.service';
+
+describe('ProductService store context', () => {
+  let crud: jasmine.SpyObj<any>;
+  let service: ProductService;
+
+  beforeEach(() => {
+    crud = jasmine.createSpyObj('CrudService', ['get', 'post', 'patch', 'delete', 'put']);
+    Object.values<any>(crud).forEach((spy) => spy.and.returnValue(of({})));
+    const storage = jasmine.createSpyObj('StorageService', ['getMerchant']);
+    storage.getMerchant.and.returnValue('MY_STORE');
+    service = new ProductService(crud, storage);
+  });
+
+  // without ?store= the backend resolves DEFAULT and refuses a store owner (401 -> admin web logs out)
+  it('sends the store on product types', () => {
+    service.getProductTypes().subscribe();
+    expect(crud.get).toHaveBeenCalledWith('/v1/private/product/types', { store: 'MY_STORE' });
+  });
+
+  it('sends the store on the SKU uniqueness check', () => {
+    service.checkProductSku('SKU1').subscribe();
+    expect(crud.get).toHaveBeenCalledWith('/v1/private/product/unique', { store: 'MY_STORE', code: 'SKU1' });
+  });
+
+  it('sends the store on delete and category changes', () => {
+    service.deleteProduct(5).subscribe();
+    expect(crud.delete).toHaveBeenCalledWith('/v1/private/product/5', { params: { store: 'MY_STORE' } });
+    service.addProductToCategory(5, 2).subscribe();
+    expect(crud.post).toHaveBeenCalledWith('/v1/private/product/5/category/2', {}, { params: { store: 'MY_STORE' } });
+    service.removeProductFromCategory(5, 2).subscribe();
+    expect(crud.delete).toHaveBeenCalledWith('/v1/private/product/5/category/2', { params: { store: 'MY_STORE' } });
+  });
+
+  it('sends the store on the table quick update and definition lookup', () => {
+    service.updateProductFromTable(5, { available: true, price: 1, quantity: 2 }).subscribe();
+    expect(crud.patch).toHaveBeenCalledWith('/v1/private/product/5', jasmine.any(Object), { params: { store: 'MY_STORE' } });
+    service.getProductDefinitionById(5).subscribe();
+    expect(crud.get).toHaveBeenCalledWith('/v2/private/product/5', { store: 'MY_STORE', lang: '_all' });
+  });
+});

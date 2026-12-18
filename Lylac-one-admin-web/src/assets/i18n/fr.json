@@ -693,5 +693,8 @@
         "PRODUCT_PROPERTY_UPDATED": "La propriété du produit a été mise à jour.",
         "PRODUCT_PROPERTY_CREATED": "La propriété produit a été créée.",
         "PRODUCT_PROPERTY_REMOVED": "La propriété du produit a été supprimée."
+    },
+    "REGISTER_FORM": {
+        "SUCCESS": "Votre boutique est enregistrée. Vous pouvez maintenant vous connecter avec {{email}}."
     }
 }

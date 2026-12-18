@@ -9,7 +9,7 @@ import { ToastrService } from 'ngx-toastr';
     standalone: false,
 })
 export class AvailableButtonComponent implements OnInit {
-  @Input() value: boolean;
+  @Input() value?: boolean;
   @Input() rowData: any;
 
   constructor(

@@ -40,7 +40,7 @@ export class UserService {
   }
 
   getMerchant(storeCode?: string): Observable<any> {
-    return this.crudService.get(`/v1/store/${storeCode}`);
+    return this.crudService.get(`/v1/private/store/${storeCode}`);
   }
 
   updateUserEnabled(user: any): Observable<any> {

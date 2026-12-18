@@ -48,6 +48,18 @@ Also fixed in the store isolation PR (cross-store reads or writes by id, now sco
 
 Customers since plan module 3.4 (ADR [0017](../decisions/0017-customer-store-links.md)): a store admin lists and reads by id only the customers linked to their store in `CUSTOMER_STORE` (registered, signed in or ordered there), through `CustomerRepositoryImpl.listByStore`, `CustomerFacadeImpl.getCustomerInStore` and `GET /private/orders/customers/{id}`; anyone else is not found. Orders listed for a customer are still only the request store's. Changing or deleting an account (`PUT`, `DELETE /private/customer/{id}` and `PATCH .../address`) needs `SUPERADMIN`, because the account serves every store; a store admin gets 403. A store admin may still create a customer (409 when the email is taken). Tests: `CustomerStoreAdminViewIntegrationTest`, `CustomerStoreIsolationTest`.
 
+## Holes that block public signup
+Verified by reading on 2026-12-18. [Public store signup](authentication-authorization.md#public-store-signup) lets anyone obtain an admin account, so keep it disabled on any reachable server until these are fixed.
+
+| Hole | Effect |
+|---|---|
+| `PUT /private/user/{id}` does not check that the target user belongs to the caller's store | A store admin can change the password of an admin of another store, or of a superadmin |
+| `JWTAdminServicesImpl` passes `enabled=true` | Disabled users can still sign in |
+
+The `authorizedStore` and cross-store user deletion holes are fixed ([plan module 1.6](#admin-store-check-let-every-store-admin-into-every-store-found-2026-12-18-fixed-in-plan-module-16)).
+
+`authorizeStore` (the `?store=` argument resolver) does refuse another store on `/private/` paths; `StoreSignupIntegrationTest.newOwnerCannotWriteIntoAnotherStore` covers category and order requests.
+
 ## Hardening backlog
 These are **Proposed**; each fix needs its own plan and owner approval. The earlier analysis recommended doing them before the customer and cart work.
 1. ~~Make `CategoryFacadeImpl.getOne` and `getById(..., language)` store-scoped.~~ Done.

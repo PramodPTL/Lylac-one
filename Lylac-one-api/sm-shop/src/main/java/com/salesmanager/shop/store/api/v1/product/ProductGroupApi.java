@@ -224,7 +224,9 @@ public class ProductGroupApi {
   }
   
   @ResponseStatus(HttpStatus.OK)
-  @DeleteMapping("/products/group/{code}")
+  // Admin write: it must stay under /private so the admin chain requires a token and
+  // MerchantStoreArgumentResolver limits the caller to its own store (or SUPERADMIN).
+  @DeleteMapping("/private/products/group/{code}")
   @Operation(summary = "Delete product group by group code")
   @Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
 			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })

@@ -35,6 +35,14 @@ public interface MerchantStoreService extends SalesManagerEntityService<Integer,
 
 	boolean existByCode(String code);
 
+	boolean existByCodeIgnoreCase(String code);
+
+	/**
+	 * Locks the store row for the rest of the current transaction. The name must
+	 * not start with get/list/search, which the transaction advice marks read-only.
+	 */
+	MerchantStore lockByCode(String code);
+
 	/** The store whose web address name is {@code storeSlug}, or null. */
 	MerchantStore getByStoreSlug(String storeSlug);
 

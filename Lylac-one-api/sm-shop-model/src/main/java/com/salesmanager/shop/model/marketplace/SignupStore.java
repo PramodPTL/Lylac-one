@@ -4,6 +4,13 @@ import java.io.Serializable;
 
 import jakarta.validation.constraints.NotEmpty;
 
+/**
+ * Public store signup request. It deliberately has no role, group, id, parent,
+ * retailer, verified or active property: the server decides those.
+ * <p>
+ * No Bean Validation provider is on the classpath, so the annotations only
+ * describe the contract; StoreSignupFacade enforces the rules.
+ */
 public class SignupStore implements Serializable {
 
 	/**
@@ -36,12 +43,17 @@ public class SignupStore implements Serializable {
 	private String stateProvince;
 	@NotEmpty
 	private String country;
-	
 	@NotEmpty
+	private String phone;
+
 	private String returnUrl;
 	
-	
-	
+	public String getPhone() {
+		return phone;
+	}
+	public void setPhone(String phone) {
+		this.phone = phone;
+	}
 	public String getReturnUrl() {
 		return returnUrl;
 	}
