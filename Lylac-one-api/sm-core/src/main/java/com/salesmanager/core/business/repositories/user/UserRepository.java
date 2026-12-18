@@ -9,7 +9,10 @@ import com.salesmanager.core.model.user.User;
 
 public interface UserRepository extends JpaRepository<User, Long>, UserRepositoryCustom {
 
-	@Query("select distinct u from User as u left join fetch u.groups ug left join fetch ug.permissions ugp join fetch u.merchantStore um left join fetch u.defaultLanguage ul where u.adminName = ?1")
+	// Groups only: fetching their permissions too gave each group once per permission in the
+	// user's groups list, and a save in the same session wrote those copies to USER_GROUP.
+	// Permissions are read with PermissionService.getPermissions.
+	@Query("select distinct u from User as u left join fetch u.groups ug join fetch u.merchantStore um left join fetch u.defaultLanguage ul where u.adminName = ?1")
 	User findByUserName(String userName);
 
 	@Query("select count(u) > 0 from User u where lower(u.adminName) = lower(?1)")

@@ -1,5 +1,7 @@
 package com.salesmanager.core.business.services.user;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import jakarta.inject.Inject;
 
@@ -18,6 +20,7 @@ import com.salesmanager.core.business.services.merchant.MerchantStoreService;
 import com.salesmanager.core.model.common.Criteria;
 import com.salesmanager.core.model.common.GenericEntityList;
 import com.salesmanager.core.model.merchant.MerchantStore;
+import com.salesmanager.core.model.user.Group;
 import com.salesmanager.core.model.user.User;
 import com.salesmanager.core.model.user.UserCriteria;
 
@@ -75,7 +78,29 @@ public class UserServiceImpl extends SalesManagerEntityServiceImpl<Long, User> i
 
 	@Override
 	public void saveOrUpdate(User user) throws ServiceException {
+		removeDuplicateGroups(user);
 		userRepository.save(user);
+	}
+
+	@Override
+	public void save(User user) throws ServiceException {
+		removeDuplicateGroups(user);
+		super.save(user);
+	}
+
+	/**
+	 * A user belongs to each group once. USER_GROUP has a primary key on (user, group) since V8,
+	 * so a list holding a group twice would fail the save.
+	 */
+	private static void removeDuplicateGroups(User user) {
+		if (user == null || user.getGroups() == null) {
+			return;
+		}
+		List<Group> distinct = new ArrayList<>(new LinkedHashSet<>(user.getGroups()));
+		if (distinct.size() != user.getGroups().size()) {
+			user.getGroups().clear();
+			user.getGroups().addAll(distinct);
+		}
 	}
 
 	@Override
