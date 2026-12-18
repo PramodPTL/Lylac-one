@@ -47,6 +47,25 @@ import {
 } from "@/lib/constants/mockData";
 import { toast } from "sonner";
 import { MedicineCard } from "../../store/components/Cards";
+import { StoreState } from "../../store/components/StoreState";
+import { isScreenAvailable } from "@/lib/previewScreens";
+
+// Shown in place of a screen that has no backend yet (plan module 7.1).
+export function UnavailableScreen({ onBack, onSettings }: { onBack: () => void; onSettings?: () => void }) {
+  return (
+    <div className="pb-24 md:pb-8">
+      <Header title="Not available yet" onBack={onBack} />
+      <div className="container py-8 max-w-2xl">
+        <StoreState
+          kind="empty"
+          title="This is not available yet."
+          detail="Your orders, wishlist and account settings are ready to use."
+          action={onSettings ? { label: "Go to settings", onClick: onSettings } : undefined}
+        />
+      </div>
+    </div>
+  );
+}
 
 // ----- Sub view mapping helper -----
 export function ProfileSubView({
@@ -58,6 +77,10 @@ export function ProfileSubView({
   cart,
   removeFromWishlist,
 }) {
+  // Screens with invented data stay hidden until their backend exists (plan module 7.1).
+  if (!isScreenAvailable(view)) {
+    return <UnavailableScreen onBack={onBack} onSettings={() => onNavigate("settings")} />;
+  }
   switch (view) {
     case "edit-profile":
       return <EditProfileView onBack={onBack} />;

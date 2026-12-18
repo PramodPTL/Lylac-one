@@ -39,6 +39,7 @@ import { STORE_CODE } from "@/lib/api";
 import { storeApi } from "@/services";
 import { useEffect, useMemo } from "react";
 import * as Icons from "lucide-react";
+import { isScreenAvailable } from "@/lib/previewScreens";
 
 export function HomeView({
   onNavigate,
@@ -101,6 +102,7 @@ export function HomeView({
                     >
                       <Search className="w-4 h-4 mr-2" /> Search Medicines
                     </Button>
+                    {isScreenAvailable("upload") && (
                     <Button
                       onClick={() => onNavigate("upload")}
                       variant="outline"
@@ -108,6 +110,7 @@ export function HomeView({
                     >
                       <Upload className="w-4 h-4 mr-2" /> Upload Prescription
                     </Button>
+                    )}
                   </div>
                 </motion.div>
               </div>

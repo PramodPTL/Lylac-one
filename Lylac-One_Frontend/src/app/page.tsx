@@ -20,6 +20,7 @@ import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { SettingsView } from "@/modules/customer/components/SettingsView";
 import {
   ProfileSubView,
+  UnavailableScreen,
   CompareView,
   RecentlyViewedView,
 } from "@/modules/customer/components/ProfileSubViews";
@@ -32,6 +33,7 @@ import { viewingStore } from "@/lib/storeContext";
 import { STORE_CODE } from "@/lib/api";
 import { LOCATION_STORAGE_KEY, isPickedLocation } from "@/modules/marketplace/location";
 import { storePaths } from "@/lib/storeSlug";
+import { isScreenAvailable } from "@/lib/previewScreens";
 
 function InnerApp() {
   const router = useRouter();
@@ -303,6 +305,10 @@ function InnerApp() {
           />
         );
       case "upload":
+        // Prescription upload has no backend yet (plan module 7.1).
+        if (!isScreenAvailable("upload")) {
+          return <UnavailableScreen onBack={back} onSettings={() => navigate("settings")} />;
+        }
         return (
           <div className="container py-12 text-center max-w-lg mx-auto">
             <div className="w-20 h-20 mx-auto rounded-full bg-accent flex items-center justify-center mb-4 text-3xl">

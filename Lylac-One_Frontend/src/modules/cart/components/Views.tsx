@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { isScreenAvailable, previewScreensOn } from "@/lib/previewScreens";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
@@ -260,6 +261,14 @@ export function OrderTrackingView({ orderId, storeCode, onBack }) {
 }
 
 // =============== PROFILE ===============
+type ProfileItem = {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  sub?: string;
+  route: string;
+  danger?: boolean;
+};
+
 export function ProfileView({ onBack, onNavigate }) {
   const { profile, isAuthed, logout } = useAuth();
   const profileName =
@@ -267,14 +276,14 @@ export function ProfileView({ onBack, onNavigate }) {
     "Your profile";
   const profileEmail =
     profile?.emailAddress || "Sign in to manage your account";
-  const groups = [
+  const groups: { t: string; items: ProfileItem[] }[] = [
     {
       t: "Orders & Prescriptions",
       items: [
         {
           icon: Package,
           label: "My Orders",
-          sub: "24 orders",
+          sub: "Your orders and their status",
           route: "orders",
         },
         {
@@ -286,7 +295,7 @@ export function ProfileView({ onBack, onNavigate }) {
         {
           icon: FileText,
           label: "Prescription History",
-          sub: "4 uploads",
+          sub: "Past uploads",
           route: "prescription-history",
         },
         {
@@ -298,7 +307,7 @@ export function ProfileView({ onBack, onNavigate }) {
         {
           icon: MapPinned,
           label: "Saved Pharmacies",
-          sub: "3 stores",
+          sub: "Pharmacies you follow",
           route: "saved-pharmacies",
         },
       ],
@@ -309,25 +318,25 @@ export function ProfileView({ onBack, onNavigate }) {
         {
           icon: Wallet,
           label: "Lylac Wallet",
-          sub: "₹250 balance",
+          sub: "Balance",
           route: "wallet",
         },
         {
           icon: Award,
           label: "Loyalty Points",
-          sub: "1,240 pts • Gold",
+          sub: "Points",
           route: "loyalty",
         },
         {
           icon: Percent,
           label: "Coupons & Offers",
-          sub: "4 active",
+          sub: "Your offers",
           route: "coupons",
         },
         {
           icon: Gift,
           label: "Refer & Earn",
-          sub: "Get ₹100",
+          sub: "Invite friends",
           route: "referral",
         },
       ],
@@ -339,18 +348,18 @@ export function ProfileView({ onBack, onNavigate }) {
           icon: User,
           label: "Edit Profile",
           sub: "Name, email, phone",
-          route: "edit-profile",
+          route: "settings",
         },
         {
           icon: MapPinned,
           label: "Saved Addresses",
-          sub: "2 saved",
+          sub: "Delivery addresses",
           route: "addresses",
         },
         {
           icon: Users,
           label: "Family Members",
-          sub: "3 profiles",
+          sub: "Profiles",
           route: "family",
         },
         {
@@ -362,13 +371,13 @@ export function ProfileView({ onBack, onNavigate }) {
         {
           icon: Bell,
           label: "Notifications",
-          sub: "2 new",
+          sub: "Updates",
           route: "notifications",
         },
         {
           icon: Pill,
           label: "Medicine Reminders",
-          sub: "3 active",
+          sub: "Your reminders",
           route: "reminders",
         },
         {
@@ -391,7 +400,7 @@ export function ProfileView({ onBack, onNavigate }) {
         {
           icon: Info,
           label: "Contact Support",
-          sub: "24/7 available",
+          sub: "Get in touch",
           route: "contact",
         },
         { icon: Shield, label: "Privacy Policy", route: "privacy-policy" },
@@ -433,19 +442,21 @@ export function ProfileView({ onBack, onNavigate }) {
         <Card className="p-5 gradient-hero text-white">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-2xl font-bold">
-              A
+              {(profile?.firstName || profile?.emailAddress || "?").charAt(0).toUpperCase()}
             </div>
             <div className="flex-1">
               <div className="text-xl font-bold">{profileName}</div>
               <div className="text-sm opacity-90">{profileEmail}</div>
               <button
-                onClick={() => onNavigate("profile-sub", "edit-profile")}
+                onClick={() => onNavigate("settings")}
                 className="text-xs mt-1 underline opacity-90"
               >
                 Edit profile
               </button>
             </div>
           </div>
+          {/* Invented totals stay hidden until the backend has them (plan module 7.1). */}
+          {previewScreensOn() && (
           <div className="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-white/20">
             <button
               onClick={() => onNavigate("orders")}
@@ -466,6 +477,7 @@ export function ProfileView({ onBack, onNavigate }) {
               <div className="text-[11px] opacity-90">Lylac Points</div>
             </button>
           </div>
+          )}
         </Card>
 
         {/* Quick action tiles */}
@@ -495,7 +507,7 @@ export function ProfileView({ onBack, onNavigate }) {
               r: "reminders",
               c: "bg-amber-100 dark:bg-amber-950 text-amber-600",
             },
-          ].map((q) => {
+          ].filter((q) => isScreenAvailable(q.r)).map((q) => {
             const I = q.i;
             return (
               <button
@@ -520,7 +532,10 @@ export function ProfileView({ onBack, onNavigate }) {
           })}
         </div>
 
-        {groups.map((g, gi) => (
+        {groups
+          .map((g) => ({ ...g, items: g.items.filter((it) => it.route === "logout" || isScreenAvailable(it.route)) }))
+          .filter((g) => g.items.length > 0)
+          .map((g, gi) => (
           <div key={gi} className="mt-6">
             {g.t && (
               <h3 className="text-xs font-bold text-muted-foreground uppercase mb-2 px-1">

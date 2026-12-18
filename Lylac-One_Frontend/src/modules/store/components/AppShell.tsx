@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
+import { isScreenAvailable } from "@/lib/previewScreens";
 
 // ─────────────────────────────────────────────
 // Types
@@ -259,6 +260,7 @@ export function Navbar({
 
             {/* Notifications */}
 
+            {isScreenAvailable("notifications") && (
             <button
               onClick={() => onNavigate("profile-sub", "notifications")}
               className="p-2 rounded-full hover:bg-muted"
@@ -266,6 +268,7 @@ export function Navbar({
             >
               <Bell className="w-5 h-5" />
             </button>
+            )}
 
             {/* Cart */}
 
