@@ -97,7 +97,7 @@ The product brief makes the pharmacy brand primary.
 - **Order detail** (5.4): `/?view=tracking&id=<order>&store=<code>` loads `GET /api/v1/auth/orders/{id}` at that store (`modules/order/lib/orderDetail.ts`). There is no delivery tracking yet, so no map or timeline is shown; [ADR 0020](../decisions/0020-pharmacy-delivers-with-order-status-tracking.md) (Proposed) recommends a status timeline.
 
 ## Frontend security (current state)
-- JWT in `localStorage` (readable by any script on the page). Token storage is a candidate decision.
+- JWT in `localStorage` (readable by any script on the page), accepted for v1 in [ADR 0010](../decisions/0010-storefront-token-storage-v1.md). [ADR 0024](../decisions/0024-httponly-cookie-session-and-store-claim.md) (Proposed) moves it to an httpOnly cookie after v1.
 - Framing is limited to the storefront itself and a nonce-based Content Security Policy is sent on every page (module 1.4); the smoke journey checks both.
 - Never put secrets in `NEXT_PUBLIC_*` variables; they are shipped to the browser.
 - The backend must authorize every call. UI checks are cosmetic. See [tenant-isolation.md](../security/tenant-isolation.md).
