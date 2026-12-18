@@ -31,8 +31,15 @@ Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.jav
 - Customer and admin tokens are signed with different secrets and carry a different audience (`lylac-customer`, `lylac-admin`); each side checks both, so a customer token is refused on `/private` and an admin token on `/auth`.
 - `JwtSecrets` reads `lylac.jwt.customer-secret` and `lylac.jwt.admin-secret` (env `LYLAC_JWT_CUSTOMER_SECRET`, `LYLAC_JWT_ADMIN_SECRET`). Outside the `dev` profile startup fails if either is missing, under 64 bytes, equal to the old committed default (`aSecret`) or equal to the other. Under `dev` an unusable value is replaced by a random secret for that run, with a warning, so local tokens end on restart.
 - The old `jwt.secret` property is gone; tokens signed with it are refused.
-- **No store or tenant claim.**
+- Admin tokens carry the claim `store`, the admin's store code at sign-in (ADR [0024](../decisions/0024-httponly-cookie-session-and-store-claim.md), plan module 8.15). `JWTAdminAuthenticationManager` refuses an admin token without it, or one whose store is not the user's store in the database, so an admin moved to another store signs in again. The store in a request's path is then checked against the same database store, as before. Customer tokens have no store claim: one account works at every store (ADR 0004).
 - Expiry comes from `jwt.expiration=604800` (7 days) in `sm-core/src/main/resources/authentication.properties`.
+
+## Customer session cookie
+ADR [0024](../decisions/0024-httponly-cookie-session-and-store-claim.md), plan module 8.15. `sm-shop/.../store/security/CustomerSessionCookie.java`:
+- A client that sends `X-Session: cookie` to `POST /customer/login`, `POST /customer/register` or `GET /auth/customer/refresh` gets the token in the cookie `lylac_session` (`HttpOnly`, `SameSite=Lax`, `Path=/api`, `Secure`, lasting as long as the token) and not in the body. The body has `csrfToken` and `expires` (epoch milliseconds) instead. Without the header the answer is as before.
+- On `/api/v1/auth/**`, `AuthenticationTokenFilter` reads the bearer header first and the cookie second. A call with the cookie that is not `GET`, `HEAD` or `OPTIONS` must send `X-CSRF-Token`, or it is answered **403** before it runs. The CSRF token is the SHA-256 of the session token, so it changes with each token and nothing is stored on the server.
+- `POST /api/v1/customer/logout` removes the cookie (204). The cookie never authenticates `/private` routes.
+- Settings: `lylac.session.cookie.domain` (env `LYLAC_SESSION_COOKIE_DOMAIN`): the parent domain shared by the storefront and the API, blank for the API's own host. `lylac.session.cookie.secure` (env `LYLAC_SESSION_COOKIE_SECURE`, default `true`). CORS allows the `X-Session` and `X-CSRF-Token` headers.
 
 ## Customer authentication
 - **Register:** `POST /api/v1/customer/register` → `AuthenticateCustomerApi.register()`:
