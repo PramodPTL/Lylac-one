@@ -1,3 +1,6 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { AdminTestingModule } from '../../../../testing/admin-testing.module';
+import { KeywordsearchPipe } from '../pipes/keywordsearch.pipe';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { FilterlistboxComponent } from './filterlistbox.component';
@@ -8,7 +11,9 @@ describe('FilterlistboxComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [ FilterlistboxComponent ],
+      imports: [AdminTestingModule],
+      declarations: [ FilterlistboxComponent, KeywordsearchPipe ],
+      schemas: [NO_ERRORS_SCHEMA],
     })
     .compileComponents();
   }));
