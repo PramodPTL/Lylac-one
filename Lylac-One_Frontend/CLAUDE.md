@@ -9,7 +9,6 @@ Root rules in `../AGENTS.md` apply. This file adds storefront-only guidance. Cus
 | Dev | `npm run dev` (Turbopack, port 3000); `npm run dev:webpack` for the webpack dev server |
 | Build (also type-checks) | `npm run build` (needs `.env.local` or the two variables set) |
 | Start built app | `npm run start` |
-| Type-check the API layer (strict) | `npm run typecheck:services` |
 | Lint | `npm run lint` (ESLint; existing findings are warnings, do not add errors) |
 | Type-check the whole app | `npm run typecheck` |
 | Unit tests | `npm test` (Vitest; tests sit next to the code as `*.test.ts(x)`) |
@@ -17,7 +16,7 @@ Root rules in `../AGENTS.md` apply. This file adds storefront-only guidance. Cus
 
 Dev file-watch polling (only if changes are not picked up, e.g. in Docker or on a network drive): `next dev` uses Turbopack, which polls when `watchOptions.pollIntervalMs` is set in `next.config.ts` (not set today). `WATCHPACK_POLLING=true` works only with the webpack dev server (`npm run dev:webpack`).
 
-Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict: false`; keep below 6.1), Tailwind 4 (CSS-first, `@config` still loads `tailwind.config.ts`), shadcn/ui, React Query, axios, npm. Environment variables: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_STORE_CODE`. Copy `.env.example` to `.env.local` before `npm run dev` or `npm run build`; a production build stops when either is missing (`src/config/requiredEnv.ts`). Never commit `.env.local`, and never put secrets in `NEXT_PUBLIC_*`.
+Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict: true` for the whole app since module 7.6; keep below 6.1), Tailwind 4 (CSS-first, `@config` still loads `tailwind.config.ts`), shadcn/ui, React Query, axios, npm. Environment variables: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_STORE_CODE`. Copy `.env.example` to `.env.local` before `npm run dev` or `npm run build`; a production build stops when either is missing (`src/config/requiredEnv.ts`). Never commit `.env.local`, and never put secrets in `NEXT_PUBLIC_*`.
 
 ## Structure (existing)
 - `src/app/page.tsx`: `/`, a client-side app that switches screens through a `view` state (`?view=&id=`).
@@ -29,7 +28,7 @@ Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict:
 
 ## Conventions
 - **Data access:** only through the axios instance in `src/lib/api.ts`. It adds the Bearer token and `?store=`, and normalises errors. Add endpoints to the feature's `services/*.service.ts`, and expose reads as React Query hooks.
-  - Type every new call with the backend DTO from `src/types/api.ts` (add the interface there, checked against the Java class), and keep `npm run typecheck:services` passing: no `any` in services.
+  - Type every new call with the backend DTO from `src/types/api.ts` (add the interface there, checked against the Java class), and keep `npm run typecheck` passing: no `any` anywhere (`no-explicit-any` is an error).
   - Never call `fetch` or axios directly from components.
   - Never read a database from Next.js: the storefront reaches data only through backend APIs.
 - **Security headers:** `src/proxy.ts` sets a Content Security Policy with a fresh nonce on every page (`src/config/securityHeaders.ts`), so the root layout renders per request. Scripts load only from this site; a new third-party script, font, image or API host needs a change there. Only this site may frame the storefront.

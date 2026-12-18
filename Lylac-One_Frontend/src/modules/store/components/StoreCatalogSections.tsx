@@ -14,6 +14,43 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MedicineCard } from "./Cards";
 import { StoreState } from "./StoreState";
+import type { NormalizedCategory, NormalizedProduct } from "@/modules/medicine/services/medicine.service";
+import type { ProductId } from "@/modules/saved/lib/savedItems";
+import { parseSectionSettings } from "../lib/storeExperience";
+import type { ConfigRecord, StoreBrand, StoreDetails, StoreInfo, StoreTheme } from "../lib/storeExperience";
+
+// What every product row needs to draw cards and act on them.
+interface ProductHandlers {
+  theme: StoreTheme;
+  cartQty: (id: ProductId) => number;
+  onOpenMedicine: (medicine: NormalizedProduct) => void;
+  onAddToCart: (medicine: NormalizedProduct, delta: number) => void;
+  wishlist: ProductId[];
+  onToggleWishlist: (id: ProductId) => void;
+}
+
+// An offer the store set up in its configuration (see buildStoreExperience).
+interface StoreOffer {
+  title?: string;
+  subtitle?: string;
+  code?: string;
+  color?: string;
+}
+
+type CategoryWithIcon = NormalizedCategory & { icon?: string | null };
+
+interface StoreCatalogSectionsProps extends ProductHandlers {
+  store: StoreInfo;
+  brand: StoreBrand;
+  details: StoreDetails;
+  products: NormalizedProduct[];
+  categories?: CategoryWithIcon[];
+  offers?: StoreOffer[];
+  onScroll: (id: string) => void;
+  onOpenCategory?: (category: NormalizedCategory) => void;
+  productsState?: "ready" | "loading" | "error";
+  onRetryProducts?: () => void;
+}
 
 export function StoreCatalogSections({
   store,
@@ -29,23 +66,23 @@ export function StoreCatalogSections({
   wishlist,
   onToggleWishlist,
   onScroll,
-  onOpenCategory = undefined,
+  onOpenCategory,
   productsState = "ready",
-  onRetryProducts = undefined,
-}) {
+  onRetryProducts,
+}: StoreCatalogSectionsProps) {
   // Real data only (plan module 4.6): sections show what the store's catalogue holds and
   // nothing else, so there are no sample categories, offers or made-up product groups.
   const featured = products.slice(0, 10);
   const rxMeds = products.filter((medicine) => medicine.rx).slice(0, 5);
   const otcMeds = products.filter((medicine) => !medicine.rx).slice(0, 5);
   const visibleCategories = categories;
-  const homepageSections = store.content?.homepageSections || [];
+  const homepageSections: ConfigRecord[] = store.content?.homepageSections || [];
   const heroSection = homepageSections.find(
     (section) => section.sectionType?.toUpperCase() === "HERO",
   );
-  const heroConfiguration = parseConfiguration(heroSection?.configuration);
+  const heroConfiguration = parseSectionSettings(heroSection?.configuration);
   const bannerSections = homepageSections.filter((section) =>
-    ["BANNER", "IMAGE"].includes(section.sectionType?.toUpperCase()),
+    ["BANNER", "IMAGE"].includes(section.sectionType?.toUpperCase() ?? ""),
   );
   const visibleOffers = offers;
 
@@ -185,13 +222,13 @@ export function StoreCatalogSections({
               {section.content && (
                 <p className="mt-3 text-sm leading-relaxed">{section.content}</p>
               )}
-              {parseConfiguration(section.configuration).ctaText && (
+              {parseSectionSettings(section.configuration).ctaText && (
                 <Button
                   className="mt-5 rounded-full text-white"
                   style={{ background: theme.primary, color: theme.onPrimary }}
                   onClick={() => onScroll("contact")}
                 >
-                  {parseConfiguration(section.configuration).ctaText}
+                  {parseSectionSettings(section.configuration).ctaText}
                 </Button>
               )}
             </div>
@@ -342,16 +379,15 @@ export function StoreCatalogSections({
   );
 }
 
-function parseConfiguration(value) {
-  if (typeof value !== "string") return value || {};
-  try {
-    return JSON.parse(value);
-  } catch {
-    return {};
-  }
+
+interface ProductSectionProps extends ProductHandlers {
+  id?: string;
+  title: string;
+  subtitle?: string;
+  items: NormalizedProduct[];
 }
 
-function ProductSection({ id = undefined, title, subtitle, items, ...props }) {
+function ProductSection({ id, title, subtitle, items, ...props }: ProductSectionProps) {
   if (!items.length) return null;
   return (
     <section id={id} className="container mt-12">
@@ -371,13 +407,13 @@ function ProductSection({ id = undefined, title, subtitle, items, ...props }) {
   );
 }
 function productProps(
-  theme,
-  cartQty,
-  onOpenMedicine,
-  onAddToCart,
-  wishlist,
-  onToggleWishlist,
-) {
+  theme: ProductHandlers["theme"],
+  cartQty: ProductHandlers["cartQty"],
+  onOpenMedicine: ProductHandlers["onOpenMedicine"],
+  onAddToCart: ProductHandlers["onAddToCart"],
+  wishlist: ProductHandlers["wishlist"],
+  onToggleWishlist: ProductHandlers["onToggleWishlist"],
+): ProductHandlers {
   return {
     theme,
     cartQty,
@@ -394,7 +430,7 @@ function ProductRow({
   onAddToCart,
   wishlist,
   onToggleWishlist,
-}) {
+}: ProductHandlers & { items: NormalizedProduct[] }) {
   return (
     <>
       <div className="hidden md:grid md:grid-cols-4 lg:grid-cols-5 gap-3">
@@ -430,7 +466,17 @@ function ProductRow({
     </>
   );
 }
-function SectionTitle({ title, subtitle, theme, small = false }) {
+function SectionTitle({
+  title,
+  subtitle,
+  theme,
+  small = false,
+}: {
+  title: string;
+  subtitle?: string;
+  theme: StoreTheme;
+  small?: boolean;
+}) {
   return (
     <div className="container mb-4">
       <h2

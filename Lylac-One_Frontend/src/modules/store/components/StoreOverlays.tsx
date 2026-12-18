@@ -4,10 +4,33 @@ import { Search, ShoppingCart, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MedicineCard } from './Cards';
 import { StoreState } from './StoreState';
+import type { NormalizedProduct } from '@/modules/medicine/services/medicine.service';
+import type { ProductId } from '@/modules/saved/lib/savedItems';
+import type { StoreBrand, StoreInfo, StoreTheme } from '../lib/storeExperience';
+
+interface StoreSearchResultsProps {
+  query: string;
+  results: NormalizedProduct[];
+  total?: number;
+  loading?: boolean;
+  failed?: boolean;
+  onRetry?: () => void;
+  store: StoreInfo;
+  theme: StoreTheme;
+  cartQty: (id: ProductId) => number;
+  onAddToCart: (medicine: NormalizedProduct, delta: number) => void;
+  onOpenMedicine: (medicine: NormalizedProduct) => void;
+  wishlist: ProductId[];
+  onToggleWishlist: (id: ProductId) => void;
+  onClear: () => void;
+  onSeeAll?: () => void;
+  onSearchAll: () => void;
+  onNotify: () => void;
+}
 
 // Results of the store's server search (plan module 4.5). The header search shows the first
 // matches here; "See all" opens the store's search page with every page of results.
-export function StoreSearchResults({ query, results, total = results.length, loading = false, failed = false, onRetry = undefined, store, theme, cartQty, onAddToCart, onOpenMedicine, wishlist, onToggleWishlist, onClear, onSeeAll = undefined, onSearchAll, onNotify }) {
+export function StoreSearchResults({ query, results, total = results.length, loading = false, failed = false, onRetry, store, theme, cartQty, onAddToCart, onOpenMedicine, wishlist, onToggleWishlist, onClear, onSeeAll, onSearchAll, onNotify }: StoreSearchResultsProps) {
   if (!query) return null;
   return (
     <div className="container mt-4">
@@ -60,6 +83,14 @@ export function StoreSearchResults({ query, results, total = results.length, loa
   );
 }
 
-export function StoreFloatingActions({ store, brand, theme, cartCount, onOpenCart }) {
+interface StoreFloatingActionsProps {
+  store: StoreInfo;
+  brand: StoreBrand;
+  theme: StoreTheme;
+  cartCount: number;
+  onOpenCart: () => void;
+}
+
+export function StoreFloatingActions({ store, brand, theme, cartCount, onOpenCart }: StoreFloatingActionsProps) {
   return <>{cartCount > 0 && <div className="fixed bottom-4 inset-x-4 md:hidden z-30"><button onClick={onOpenCart} className="w-full text-white rounded-full h-12 shadow-glow flex items-center justify-between px-5 font-semibold" style={{ background: theme.primary, color: theme.onPrimary }}><span className="flex items-center gap-2"><ShoppingCart className="w-4 h-4" />{cartCount} items · From {store.name.split(' ')[0]}</span><span>View Cart →</span></button></div>}{brand.whatsapp && <a href={`https://wa.me/${brand.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" aria-label="Contact store on WhatsApp" className="fixed bottom-20 md:bottom-6 right-4 w-12 h-12 rounded-full flex items-center justify-center shadow-glow z-30" style={{ background: '#25D366' }}><span className="text-white font-bold text-xs">WA</span></a>}</>;
 }

@@ -6,6 +6,8 @@ import type { ReadableProduct } from "@/types/api";
 describe("normalizeProduct", () => {
   it("returns null for no product", () => {
     expect(normalizeProduct(null)).toBeNull();
+    // A product without an id cannot be opened or bought, so it is left out of lists.
+    expect(normalizeProduct({ price: 10 } as unknown as ReadableProduct)).toBeNull();
   });
 
   it("reads prices from the formatted strings and works out the discount", () => {
@@ -65,6 +67,18 @@ describe('list calls (plan module 2.9)', () => {
     const categories = await listCategories('DEFAULT');
     expect(categories.map((c) => c.code)).toEqual(['c0', 'c1', 'c2']);
     expect(get).toHaveBeenCalledTimes(3);
+    get.mockRestore();
+  });
+
+  it('leaves out a category that has no id', async () => {
+    const { vi } = await import('vitest');
+    const { default: api } = await import('@/lib/api');
+    const { listCategories } = await import('./medicine.service');
+    const get = vi.spyOn(api, 'get').mockResolvedValue({
+      data: { categories: [{ id: 4, code: 'kept' }, { code: 'no-id' }], totalPages: 1 },
+    });
+    const categories = await listCategories('DEFAULT');
+    expect(categories.map((c) => c.code)).toEqual(['kept']);
     expect(get.mock.calls[0][1]?.params).toMatchObject({ page: 0, count: 100, store: 'DEFAULT' });
     get.mockRestore();
   });

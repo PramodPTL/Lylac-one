@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { buildStoreExperience, DEFAULT_STORE_THEME } from "./storeExperience";
 import { pageFromParam } from "../components/storePaging";
+import type { StoreWithConfiguration } from "../services/store.service";
+
+// The details API can leave any part of the configuration out, so the fixtures are partial.
+type Config = StoreWithConfiguration["configuration"];
 
 const bareStore = {
   id: 4,
@@ -9,7 +13,7 @@ const bareStore = {
   name: "City Care",
   image: null,
   configuration: {},
-};
+} as unknown as StoreWithConfiguration;
 
 describe("buildStoreExperience", () => {
   it("shows only what the store set: no sample pictures, offers, reviews or numbers", () => {
@@ -31,7 +35,7 @@ describe("buildStoreExperience", () => {
     const themed = buildStoreExperience({
       ...bareStore,
       coverImageUrl: "https://cdn.example/cover.jpg",
-      configuration: { theme: { primaryColor: "#112233" } },
+      configuration: { theme: { primaryColor: "#112233" } } as Config,
     });
     expect(themed.brand.theme.primary).toBe("#112233");
     expect(themed.brand.banner).toBe("https://cdn.example/cover.jpg");
@@ -43,7 +47,7 @@ describe("buildStoreExperience", () => {
     expect(platform.onHero).toBe("#FFFFFF");
     const pale = buildStoreExperience({
       ...bareStore,
-      configuration: { theme: { primaryColor: "#FDE047" } },
+      configuration: { theme: { primaryColor: "#FDE047" } } as Config,
     }).brand.theme;
     expect(pale.onPrimary).toBe("#111827");
     expect(pale.onHero).toBe("#111827");

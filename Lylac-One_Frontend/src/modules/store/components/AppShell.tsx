@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { isScreenAvailable } from "@/lib/previewScreens";
+import type { ColourTheme } from "@/shared/hooks/usePersistedState";
 
 // ─────────────────────────────────────────────
 // Types
@@ -40,7 +41,7 @@ interface NavbarProps {
   cartCount: number;
   onNavigate: (view: View, subView?: string) => void;
   currentView: string;
-  theme: "light" | "dark";
+  theme: ColourTheme;
   onToggleTheme: () => void;
   onLoginClick: () => void;
   isAuthed: boolean;
@@ -67,7 +68,7 @@ function ThemeIcon({
   theme,
   mounted,
 }: {
-  theme: "light" | "dark";
+  theme: ColourTheme;
   mounted: boolean;
 }) {
   if (!mounted) {

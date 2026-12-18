@@ -67,8 +67,8 @@ export function StoreProductPage({ segment }: { segment: string }) {
       </main>
     );
 
-  const quantity = cart.cartQty(medicine.id as any);
-  const wished = wishlist.includes(medicine.id as any);
+  const quantity = cart.cartQty(medicine.id);
+  const wished = wishlist.includes(medicine.id);
   const details = [
     ["Composition", medicine.composition],
     ["Uses", medicine.uses],
@@ -160,7 +160,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
               variant="outline"
               className="rounded-full"
               aria-pressed={wished}
-              onClick={() => toggleWishlist(medicine.id as any)}
+              onClick={() => toggleWishlist(medicine.id)}
             >
               <Heart className={`w-4 h-4 mr-2 ${wished ? "fill-current" : ""}`} />
               {wished ? "In wishlist" : "Wishlist"}

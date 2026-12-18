@@ -27,3 +27,6 @@ export function viewFromParams(params: { get(name: string): string | null }): {
     from: params.get("from"),
   };
 }
+
+/** Opens a marketplace screen, e.g. `navigate("medicine", 42)`; "store" opens a pharmacy's page. */
+export type Navigate = (view: string, param?: string | number | null, extras?: AppNavExtras) => void;

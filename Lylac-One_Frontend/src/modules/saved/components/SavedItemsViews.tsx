@@ -5,10 +5,36 @@ import { Button } from "@/components/ui/button";
 import { Trash2, Heart } from "lucide-react";
 import { MedicineCard } from "@/modules/store/components/Cards";
 import { StoreState } from "@/modules/store/components/StoreState";
-import { useSavedProducts } from "@/modules/saved/hooks/useSavedProducts";
+import { useSavedProducts, type SavedProduct } from "@/modules/saved/hooks/useSavedProducts";
+import type { ReactNode } from "react";
+import type { AddToCart } from "@/modules/marketplace/screenProps";
+import type { CartViewItem } from "@/modules/cart/lib/cartEngine";
+import type { ProductId, SavedRef } from "@/modules/saved/lib/savedItems";
+
+interface SavedListProps {
+  onBack: () => void;
+  addToCart: AddToCart;
+  cart: CartViewItem[];
+}
 
 // Saved products loaded from the backend (plan module 7.2).
-function SavedProductsState({ loading, failed, retry, count, emptyTitle, emptyDetail, icon }) {
+function SavedProductsState({
+  loading,
+  failed,
+  retry,
+  count,
+  emptyTitle,
+  emptyDetail,
+  icon,
+}: {
+  loading: boolean;
+  failed: boolean;
+  retry: () => void;
+  count: number;
+  emptyTitle: string;
+  emptyDetail?: string;
+  icon: ReactNode;
+}) {
   if (loading && count === 0) return <StoreState kind="loading" title="Loading your saved items" />;
   if (failed && count === 0) return <StoreState kind="error" title="Your saved items could not be loaded" onRetry={retry} />;
   return (
@@ -27,6 +53,10 @@ export function WishlistView({
   cart,
   removeFromWishlist,
   onOpenMedicine,
+}: SavedListProps & {
+  wishlist: SavedRef[];
+  removeFromWishlist: (id: ProductId) => void;
+  onOpenMedicine: (id: ProductId) => void;
 }) {
   const { products: items, missing, loading, failed, retry } = useSavedProducts(wishlist);
   return (
@@ -90,7 +120,7 @@ export function CompareView({
   removeCompare,
   addToCart,
   cart,
-}) {
+}: SavedListProps & { compareRefs: SavedRef[]; removeCompare: (id: ProductId) => void }) {
   const { products: items, loading, failed, retry } = useSavedProducts(compareRefs);
   return (
     <div className="pb-24 md:pb-8">
@@ -195,7 +225,7 @@ export function CompareView({
                           <span className="text-sm">{m.manufacturer}</span>
                         ),
                       ],
-                    ] as [string, (medicine: any) => React.ReactNode][]
+                    ] as [string, (medicine: SavedProduct) => React.ReactNode][]
                   ).map(([label, render]) => (
                     <tr key={label} className="border-b border-border">
                       <td className="p-3 text-sm font-semibold sticky left-0 bg-background z-10">
@@ -238,7 +268,7 @@ export function RecentlyViewedView({
   addToCart,
   cart,
   onOpenMedicine,
-}) {
+}: SavedListProps & { recentRefs: SavedRef[]; onOpenMedicine: (id: ProductId) => void }) {
   const { products: items, loading, failed, retry } = useSavedProducts(recentRefs);
   return (
     <div className="pb-24 md:pb-8">
@@ -251,7 +281,6 @@ export function RecentlyViewedView({
             retry={retry}
             count={items.length}
             emptyTitle="Nothing viewed yet"
-            emptyDetail={null}
             icon={<span className="text-3xl">👁️</span>}
           />
         ) : (

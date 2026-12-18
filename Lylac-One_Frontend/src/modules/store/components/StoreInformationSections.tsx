@@ -20,27 +20,50 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { previewScreensOn } from "@/lib/previewScreens";
+import type { LucideIcon } from "lucide-react";
+import { parseSectionSettings } from "../lib/storeExperience";
+import type {
+  ConfigRecord,
+  StoreBrand,
+  StoreContent,
+  StoreDetails,
+  StoreFeature,
+  StoreInfo,
+  StoreTheme,
+} from "../lib/storeExperience";
+
+interface StoreInformationSectionsProps {
+  store: StoreInfo;
+  brand: StoreBrand;
+  details: StoreDetails;
+  theme: StoreTheme;
+  content?: StoreContent;
+  onScroll: (id: string) => void;
+  onMarketplace: () => void;
+  onSearchAll: () => void;
+  onNotify: () => void;
+}
 
 export function StoreInformationSections({
   store,
   brand,
   details,
   theme,
-  content = {} as any,
+  content = store.content,
   onScroll,
   onMarketplace,
   onSearchAll,
   onNotify,
-}) {
+}: StoreInformationSectionsProps) {
   const homepageSections = content.homepageSections || [];
   const featureSection = homepageSections.find(
     (section) => section.sectionType?.toUpperCase() === "FEATURES",
   );
-  const configuredFeatures = parseConfiguration(
+  const configuredFeatures = parseSectionSettings(
     featureSection?.configuration,
   ).features;
-  const features = Array.isArray(configuredFeatures)
-    ? configuredFeatures.map((feature) =>
+  const features: StoreFeature[] = Array.isArray(configuredFeatures)
+    ? configuredFeatures.map((feature: string | StoreFeature) =>
         typeof feature === "string"
           ? { title: feature, desc: "", icon: "Sparkles" }
           : feature,
@@ -416,7 +439,7 @@ export function StoreInformationSections({
   );
 }
 
-export function SectionTitle({ title, subtitle, theme }) {
+export function SectionTitle({ title, subtitle, theme }: { title?: string; subtitle?: string; theme: StoreTheme }) {
   return (
     <div className="mb-4">
       <h2
@@ -431,15 +454,15 @@ export function SectionTitle({ title, subtitle, theme }) {
     </div>
   );
 }
-function parseConfiguration(value) {
-  if (typeof value !== "string") return value || {};
-  try {
-    return JSON.parse(value);
-  } catch {
-    return {};
-  }
-}
-function ConfiguredPageSections({ page, sections = [], theme }) {
+function ConfiguredPageSections({
+  page,
+  sections = [],
+  theme,
+}: {
+  page: ConfigRecord | undefined;
+  sections?: ConfigRecord[];
+  theme: StoreTheme;
+}) {
   if (!page) return null;
   const pageSections = sections
     .filter(
@@ -486,7 +509,7 @@ function ConfiguredPageSections({ page, sections = [], theme }) {
     </div>
   );
 }
-function InfoBadge({ text, theme }) {
+function InfoBadge({ text, theme }: { text: string; theme: StoreTheme }) {
   return (
     <span
       className="rounded-full px-3 py-1 text-xs font-semibold"
@@ -496,7 +519,19 @@ function InfoBadge({ text, theme }) {
     </span>
   );
 }
-function ContactRow({ icon: Icon, label, value, color, href = undefined }) {
+function ContactRow({
+  icon: Icon,
+  label,
+  value,
+  color,
+  href,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+  color: string;
+  href?: string;
+}) {
   const Wrapper = href ? "a" : "div";
   return (
     <Wrapper
@@ -520,7 +555,17 @@ function ContactRow({ icon: Icon, label, value, color, href = undefined }) {
     </Wrapper>
   );
 }
-function NotFoundBlock({ store, theme, onSearchAll, onNotify }) {
+function NotFoundBlock({
+  store,
+  theme,
+  onSearchAll,
+  onNotify,
+}: {
+  store: StoreInfo;
+  theme: StoreTheme;
+  onSearchAll: () => void;
+  onNotify: () => void;
+}) {
   return (
     <div
       className="rounded-2xl p-6 md:p-8 text-center"
@@ -564,20 +609,21 @@ function StoreFooter({
   theme,
   onMarketplace,
   onScroll,
+}: {
+  store: StoreInfo;
+  brand: StoreBrand;
+  details: StoreDetails;
+  content: StoreContent;
+  theme: StoreTheme;
+  onMarketplace: () => void;
+  onScroll: (id: string) => void;
 }) {
-  const policyLinks = content.policies?.length
-    ? content.policies
-    : content.hasBackendConfiguration
-      ? []
-      : [
-        { title: "Privacy Policy" },
-        { title: "Terms & Conditions" },
-        { title: "Return Policy" },
-      ];
+  // Only what the store has set up (plan module 4.6): no sample policy names.
+  const policyLinks = content.policies;
   const socialLinks =
     content.socialLinks?.filter((link) => link.active !== false && link.url) ||
     [];
-  const socialIcons = {
+  const socialIcons: Record<string, LucideIcon> = {
     facebook: Facebook,
     instagram: Instagram,
     twitter: Twitter,
@@ -595,23 +641,16 @@ function StoreFooter({
           <div className="mt-4 flex items-center gap-2">
             {socialLinks.length ? (
               socialLinks.map((link) => {
-                const Icon =
-                  socialIcons[link.platform?.toLowerCase()] || ExternalLink;
+                const platform = link.platform?.toLowerCase() ?? "";
                 return (
                   <SocialIcon
                     key={link.id || link.url}
-                    icon={Icon}
-                    href={link.url}
+                    icon={socialIcons[platform] || ExternalLink}
+                    href={link.url!}
+                    label={link.platform ? `${store.name} on ${link.platform}` : `${store.name} online`}
                   />
                 );
               })
-            ) : !content.hasBackendConfiguration ? (
-              <>
-                <SocialIcon icon={Facebook} />
-                <SocialIcon icon={Instagram} />
-                <SocialIcon icon={Twitter} />
-                <SocialIcon icon={Youtube} />
-              </>
             ) : null}
           </div>
         </div>
@@ -659,17 +698,16 @@ function StoreFooter({
     </footer>
   );
 }
-function SocialIcon({ icon: Icon, href = undefined }) {
-  const Wrapper = href ? "a" : "button";
+function SocialIcon({ icon: Icon, href, label }: { icon: LucideIcon; href: string; label: string }) {
   return (
-    <Wrapper
+    <a
       href={href}
-      target={href ? "_blank" : undefined}
-      rel={href ? "noreferrer" : undefined}
-      aria-label="Social media"
+      target="_blank"
+      rel="noreferrer"
+      aria-label={label}
       className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition"
     >
       <Icon className="w-4 h-4" />
-    </Wrapper>
+    </a>
   );
 }

@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
+import type { Navigate } from "@/lib/appNav";
 
 // =============== PROFILE ===============
 type ProfileItem = {
@@ -40,7 +41,7 @@ type ProfileItem = {
   danger?: boolean;
 };
 
-export function ProfileView({ onBack, onNavigate }) {
+export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavigate: Navigate }) {
   const { profile, isAuthed, logout } = useAuth();
   const profileName =
     [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") ||

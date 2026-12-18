@@ -23,7 +23,10 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { MedicineCard } from "../../store/components/Cards";
-import { useProducts } from "@/hooks/useCatalog";
+import { useProduct, useProducts } from "@/hooks/useCatalog";
+import type { ScreenProps, SavedProductInput } from "@/modules/marketplace/screenProps";
+import type { ProductId } from "@/modules/saved/lib/savedItems";
+import type { LucideIcon } from "lucide-react";
 
 export function MedicineDetailView({
   medicineId,
@@ -36,8 +39,13 @@ export function MedicineDetailView({
   toggleWishlist,
   addToCompare,
   compare,
-  storeCode = undefined,
-}: any) {
+  storeCode,
+}: ScreenProps & {
+  medicineId: string | null;
+  addToCompare: (product: SavedProductInput) => void;
+  compare: ProductId[];
+  storeCode?: string;
+}) {
   // Keep product identity aligned with the server cart. When opened from a
   // store page, load that store's catalog and tag the medicine with its store
   // so the cart is created in the right store.
@@ -47,15 +55,19 @@ export function MedicineDetailView({
   const liveList = (liveProductsQ.data?.products || []).map((m) =>
     storeCode ? { ...m, storeCode } : m,
   );
-  const medicine = liveList.find((m) => String(m.id) === String(medicineId));
-  const qty = medicine ? cart.find((c) => c.id === medicine.id)?.qty || 0 : 0;
+  // The product itself is read by its id, so one that is not among the first products of
+  // the list (for example a later search result) still opens.
+  const productQ = useProduct(medicineId, storeCode);
+  const loaded = productQ.data ? (storeCode ? { ...productQ.data, storeCode } : productQ.data) : null;
+  const medicine = loaded ?? liveList.find((m) => String(m.id) === String(medicineId));
+  const qty = medicine ? cart.find((c) => String(c.id) === String(medicine.id))?.qty || 0 : 0;
   const alternatives = liveList
     .filter((m) => m.id !== medicine?.id && m.category === medicine?.category)
     .slice(0, 4);
   const isWishlisted = medicine && wishlist?.includes(medicine.id);
   const inCompare = medicine && compare?.includes(medicine.id);
 
-  if (liveProductsQ.isLoading)
+  if (!medicine && (productQ.isLoading || liveProductsQ.isLoading))
     return (
       <div className="container py-16 text-center">Loading medicine...</div>
     );
@@ -144,14 +156,16 @@ export function MedicineDetailView({
             • {medicine.manufacturer}
           </p>
 
-          <div className="flex items-center gap-3 mt-3">
-            <div className="flex items-center gap-1 bg-success/10 px-2 py-0.5 rounded text-success text-sm font-semibold">
-              <Star className="w-3.5 h-3.5 fill-current" /> {medicine.rating}
+          {medicine.rating != null && (
+            <div className="flex items-center gap-3 mt-3">
+              <div className="flex items-center gap-1 bg-success/10 px-2 py-0.5 rounded text-success text-sm font-semibold">
+                <Star className="w-3.5 h-3.5 fill-current" aria-hidden /> {medicine.rating}
+              </div>
+              <span className="text-sm text-muted-foreground">
+                {medicine.reviews.toLocaleString()} reviews
+              </span>
             </div>
-            <span className="text-sm text-muted-foreground">
-              {medicine.reviews.toLocaleString()} reviews
-            </span>
-          </div>
+          )}
 
           <div className="mt-4 p-4 rounded-2xl border border-border bg-accent/30">
             <div className="flex items-baseline gap-3">
@@ -270,7 +284,7 @@ export function MedicineDetailView({
               medicine={m}
               onClick={() => onOpenMedicine(m.id)}
               onAdd={() => onAddToCart(m, 1)}
-              cartQty={cart.find((c) => c.id === m.id)?.qty || 0}
+              cartQty={cart.find((c) => String(c.id) === String(m.id))?.qty || 0}
               onInc={() => onAddToCart(m, 1)}
               onDec={() => onAddToCart(m, -1)}
             />
@@ -345,7 +359,7 @@ export function MedicineDetailView({
   );
 }
 
-function InfoBlock({ icon: Icon, title, text, tone = "default" }) {
+function InfoBlock({ icon: Icon, title, text, tone = "default" }: { icon: LucideIcon; title: string; text: string; tone?: string }) {
   return (
     <div
       className={`p-4 rounded-2xl border ${tone === "warning" ? "border-amber-200 bg-amber-50" : "border-border bg-muted/30"}`}
@@ -356,7 +370,9 @@ function InfoBlock({ icon: Icon, title, text, tone = "default" }) {
         />
         {title}
       </div>
-      <p className="text-sm text-muted-foreground leading-relaxed">{text}</p>
+      <p className="text-sm text-muted-foreground leading-relaxed">
+        {text || "The pharmacy has not added this yet. Ask the pharmacist before use."}
+      </p>
     </div>
   );
 }

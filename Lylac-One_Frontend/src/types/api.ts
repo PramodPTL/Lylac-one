@@ -6,8 +6,8 @@
  * or nullable because Jackson omits nothing but the backend leaves many values null.
  * Java BigDecimal, Long and int arrive as JSON numbers.
  *
- * When a backend DTO changes, update its type here; the services compile under strict
- * TypeScript (tsconfig.services.json), so a field read that no longer exists fails the check.
+ * When a backend DTO changes, update its type here; the whole app compiles under strict
+ * TypeScript (npm run typecheck), so a field read that no longer exists fails the check.
  */
 
 /** com.salesmanager.shop.model.entity.ReadableList */

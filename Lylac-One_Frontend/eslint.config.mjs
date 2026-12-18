@@ -11,14 +11,12 @@ const config = [
     ignores: [".next/**", "node_modules/**", "playwright-report/**", "test-results/**", "next-env.d.ts"],
   },
   {
-    // Broken by existing code on 2026-12-18 (counts in testing-strategy.md). Warnings until the
-    // plan module that cleans each area up switches it back to an error.
+    // Still broken by existing code (counts in testing-strategy.md). Warnings until the screens
+    // they sit in are cleaned up. no-explicit-any, immutability and purity are errors again
+    // since phase 7 (modules 7.3 and 7.6).
     rules: {
-      "@typescript-eslint/no-explicit-any": "warn", // 29: module 7.6 strict TypeScript
-      "react/no-unescaped-entities": "warn", // 14: module 7.3 view cleanup
-      "react-hooks/set-state-in-effect": "warn", // 4: modules 2.1 and 7.3
-      "react-hooks/immutability": "warn", // 1: module 7.3
-      "react-hooks/purity": "warn", // 1: module 7.3
+      "react/no-unescaped-entities": "warn", // 9
+      "react-hooks/set-state-in-effect": "warn", // 2
     },
   },
 ];

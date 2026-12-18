@@ -5,10 +5,16 @@ import { Star, Clock, MapPin, Zap, Plus, Minus, Truck, ShieldCheck, Heart, Pill 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { NamedIcon } from "@/shared/components/NamedIcon";
+import type { NormalizedStore } from "@/modules/store/services/store.service";
+import type { NormalizedProduct } from "@/modules/medicine/services/medicine.service";
+
+// A store as the marketplace lists it. Sample stores (behind the preview flag) carry only some
+// of the fields, so every one is optional here.
+export type StoreCardStore = Partial<NormalizedStore> & { name: string; logo?: string | null };
 
 // Shows only what the store data carries. Rating, delivery time, discount, minimum order
 // and open/closed appear when a value exists; the backend sends none of them today (ADR 0014).
-export function StoreCard({ store, onClick }) {
+export function StoreCard({ store, onClick }: { store: StoreCardStore; onClick?: () => void }) {
   const hasRating = typeof store.rating === 'number';
   const hasMeta = store.distance || store.deliveryTime;
   const hasFooter = typeof store.minOrder === 'number' || typeof store.isOpen === 'boolean' || store.acceptingOrders === false;
@@ -90,8 +96,14 @@ export function StoreCard({ store, onClick }) {
   );
 }
 
+// What a product card shows: a listed product, or a saved one with its store.
+export type CardProduct = Pick<
+  NormalizedProduct,
+  "id" | "name" | "brand" | "pack" | "image" | "price" | "mrp" | "discount" | "rating" | "reviews" | "rx" | "inStock"
+>;
+
 type MedicineCardProps = {
-  medicine: any;
+  medicine: CardProduct;
   onAdd?: () => void;
   onClick?: () => void;
   cartQty?: number;
@@ -169,9 +181,11 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
             <span className="font-bold text-sm">₹{medicine.price}</span>
             <span className="text-xs text-muted-foreground line-through">₹{medicine.mrp}</span>
           </div>
-          <div className="flex items-center gap-1 mt-1 text-[11px] text-success font-medium">
-            <Star className="w-3 h-3 fill-current" /> {medicine.rating} ({medicine.reviews})
-          </div>
+          {medicine.rating != null && (
+            <div className="flex items-center gap-1 mt-1 text-[11px] text-success font-medium">
+              <Star className="w-3 h-3 fill-current" aria-hidden /> {medicine.rating} ({medicine.reviews})
+            </div>
+          )}
         </div>
       </div>
       <div className="px-3 pb-3">
@@ -191,7 +205,13 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
   );
 }
 
-export function CategoryCard({ category, onClick }) {
+export interface CategoryTile {
+  name?: string | null;
+  icon?: string | null;
+  color?: string | null;
+}
+
+export function CategoryCard({ category, onClick }: { category: CategoryTile; onClick?: () => void }) {
   return (
     <motion.button whileHover={{ y: -2 }} onClick={onClick} className="flex flex-col items-center gap-2 group">
       <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl ${category.color} flex items-center justify-center transition group-hover:scale-105 shadow-soft`}>
@@ -202,7 +222,7 @@ export function CategoryCard({ category, onClick }) {
   );
 }
 
-export function HealthConcernCard({ concern, onClick }) {
+export function HealthConcernCard({ concern, onClick }: { concern: { name: string; emoji?: string }; onClick?: () => void }) {
   return (
     <motion.button whileHover={{ scale: 1.03 }} onClick={onClick} className="bg-linear-to-br from-accent to-white border border-border rounded-2xl p-3 sm:p-4 flex flex-col items-center gap-2 min-w-[110px] hover:shadow-card transition">
       <div className="text-3xl">{concern.emoji}</div>
@@ -211,7 +231,14 @@ export function HealthConcernCard({ concern, onClick }) {
   );
 }
 
-export function OfferCard({ offer }) {
+export interface OfferTile {
+  title?: string;
+  subtitle?: string;
+  code?: string;
+  bg?: string;
+}
+
+export function OfferCard({ offer }: { offer: OfferTile }) {
   return (
     <div style={{ background: offer.bg }} className="rounded-2xl p-5 text-white min-w-[260px] w-[260px] shadow-glow">
       <div className="text-xs font-semibold opacity-90 uppercase tracking-wider">Limited Time</div>

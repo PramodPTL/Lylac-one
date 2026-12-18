@@ -12,6 +12,7 @@ import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { listProducts } from "@/modules/medicine/services/medicine.service";
 import { useStoreCart } from "../hooks/useStoreCart";
 import { buildStoreExperience, type StoreExperience } from "../lib/storeExperience";
+import type { StoreWithConfiguration } from "../services/store.service";
 import { StoreHeader } from "./StoreHeader";
 import { StoreFloatingActions, StoreSearchResults } from "./StoreOverlays";
 import {
@@ -48,7 +49,7 @@ export function useStoreShell(): StoreShellValue {
 
 // Every page under /[storeSlug] sits inside this shell (plan module 4.2): the store's
 // theme, header, search, cart button and WhatsApp link stay the same on each page.
-export function StoreShell({ store: input, children }: { store: any; children: React.ReactNode }) {
+export function StoreShell({ store: input, children }: { store: StoreWithConfiguration; children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const experience = useMemo(() => buildStoreExperience(input), [input]);
@@ -63,11 +64,12 @@ export function StoreShell({ store: input, children }: { store: any; children: R
 
   const [darkTheme, setDarkTheme] = useDarkMode();
   // Saved items keep this store with each product (plan module 7.2).
-  const [savedWishlist, setWishlist] = usePersistedState(WISHLIST_KEY, []);
-  const [, setRecent] = usePersistedState(RECENT_KEY, []);
+  // Stored lists are read with readRefs, which accepts the older plain-id form too.
+  const [savedWishlist, setWishlist] = usePersistedState<unknown>(WISHLIST_KEY, []);
+  const [, setRecent] = usePersistedState<unknown>(RECENT_KEY, []);
   const wishlistRefs = readRefs(savedWishlist);
   const wishlist = savedIds(wishlistRefs);
-  const [savedStores, setSavedStores] = usePersistedState("lylac-saved-stores", []);
+  const [savedStores, setSavedStores] = usePersistedState<string[]>("lylac-saved-stores", []);
   const [query, setQuery] = useState("");
   const cart = useStoreCart(store);
   const saved = savedStores.includes(store.id);
@@ -84,7 +86,7 @@ export function StoreShell({ store: input, children }: { store: any; children: R
 
   const toggleWishlist = (id: ProductId) => {
     const exists = hasProduct(wishlistRefs, id);
-    setWishlist((current) => toggleProduct(readRefs(current), { id, storeCode: store.code }));
+    setWishlist((current: unknown) => toggleProduct(readRefs(current), { id, storeCode: store.code }));
     toast.success(exists ? "Removed from wishlist" : "Added to wishlist");
   };
   const toggleSave = () => {
@@ -100,7 +102,7 @@ export function StoreShell({ store: input, children }: { store: any; children: R
   };
   const openMedicine = (medicine: { id: string | number; slug?: string | null }) => {
     setQuery("");
-    setRecent((current) => addRecent(readRefs(current), { id: medicine.id, storeCode: store.code }));
+    setRecent((current: unknown) => addRecent(readRefs(current), { id: medicine.id, storeCode: store.code }));
     router.push(storePaths.product(store.slug, productSegment(medicine)));
   };
   const openCategory = (category: { id: string | number }) =>
@@ -136,7 +138,6 @@ export function StoreShell({ store: input, children }: { store: any; children: R
       <div
         style={{ ...themeStyle, backgroundColor: theme.background, color: theme.dark }}
         className="storefront-theme min-h-screen bg-background"
-        data-store-template={store.raw?.storeTemplate || undefined}
         data-header-style={theme.headerStyle || undefined}
         data-footer-style={theme.footerStyle || undefined}
         data-card-style={theme.cardStyle || undefined}

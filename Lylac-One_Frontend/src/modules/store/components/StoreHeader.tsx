@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import type { ConfigRecord, StoreBrand, StoreInfo, StoreTheme } from "../lib/storeExperience";
 
 export const STORE_NAV_ITEMS = [
   { id: "home", label: "Home" },
@@ -28,6 +29,24 @@ export const STORE_NAV_ITEMS = [
   { id: "about", label: "About Us" },
   { id: "contact", label: "Contact Us" },
 ];
+
+interface StoreHeaderProps {
+  store: StoreInfo;
+  brand: StoreBrand;
+  theme: StoreTheme;
+  query: string;
+  onQueryChange: (query: string) => void;
+  cartCount: number;
+  saved: boolean;
+  onToggleSave: () => void;
+  onToggleTheme: () => void;
+  darkTheme: string;
+  onOpenCart: () => void;
+  onMarketplace: () => void;
+  onScroll: (id: string) => void;
+  /** The store's own menu from its configuration; the default menu shows when it is empty. */
+  navigation?: ConfigRecord[];
+}
 
 export function StoreHeader({
   store,
@@ -44,7 +63,7 @@ export function StoreHeader({
   onMarketplace,
   onScroll,
   navigation = [],
-}) {
+}: StoreHeaderProps) {
   const [mobileMenu, setMobileMenu] = useState(false);
   const navItems = navigation.length
     ? navigation
@@ -53,17 +72,17 @@ export function StoreHeader({
           (left, right) => (left.displayOrder || 0) - (right.displayOrder || 0),
         )
         .map((item) => ({
-          id: (item.url || item.label)
+          id: String(item.url || item.label)
             .replace(/^#/, "")
             .replace(/^\//, "")
             .toLowerCase()
             .replace(/\s+/g, "-"),
-          label: item.label,
-          url: item.url,
+          label: String(item.label),
+          url: typeof item.url === "string" ? item.url : undefined,
         }))
     : STORE_NAV_ITEMS;
 
-  const navigateTo = (id) => {
+  const navigateTo = (id: string) => {
     onScroll(id);
     setMobileMenu(false);
   };

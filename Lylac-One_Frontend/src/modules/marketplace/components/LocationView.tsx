@@ -3,13 +3,21 @@ import { useState } from "react";
 import { ArrowLeft, MapPin, Check, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
-import { PRESET_LOCATIONS, currentPosition } from "@/modules/marketplace/location";
+import { PRESET_LOCATIONS, currentPosition, type PickedLocation } from "@/modules/marketplace/location";
 
 // =============== LOCATION ===============
 // Picks the location used for nearby pharmacies (plan module 2.8): the device position,
 // or one of the preset areas. currentLocation and the value passed to onSelect are
 // PickedLocation objects with latitude and longitude.
-export function LocationView({ onBack, currentLocation, onSelect }) {
+export function LocationView({
+  onBack,
+  currentLocation,
+  onSelect,
+}: {
+  onBack: () => void;
+  currentLocation: PickedLocation | null;
+  onSelect: (location: PickedLocation) => void;
+}) {
   const [locating, setLocating] = useState(false);
   const useDevicePosition = async () => {
     setLocating(true);

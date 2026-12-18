@@ -36,6 +36,8 @@ import {
 } from "../../store/components/Cards";
 import { useProducts, useLiveStore, useCategories } from "@/hooks/useCatalog";
 import { STORE_CODE } from "@/lib/api";
+import type { ScreenProps } from "@/modules/marketplace/screenProps";
+import type { ProductId } from "@/modules/saved/lib/savedItems";
 
 export function SearchView({
   onBack,
@@ -43,7 +45,7 @@ export function SearchView({
   cart,
   onOpenMedicine,
   onOpenStore,
-}) {
+}: Pick<ScreenProps, "onBack" | "onAddToCart" | "cart" | "onOpenMedicine" | "onOpenStore">) {
   const [query, setQuery] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({
@@ -52,9 +54,9 @@ export function SearchView({
     priceRange: [0, 500],
     discount: 0,
   });
-  const [savedSearches, setSavedSearches] = usePersistedState(RECENT_SEARCHES_KEY, []);
+  const [savedSearches, setSavedSearches] = usePersistedState<unknown>(RECENT_SEARCHES_KEY, []);
   const recentSearches = readRecentSearches(savedSearches);
-  const remember = () => setSavedSearches((list) => rememberSearch(list, query));
+  const remember = () => setSavedSearches((list: unknown) => rememberSearch(list, query));
   const categoriesQuery = useCategories(STORE_CODE);
   const popularCategories = (categoriesQuery.data ?? []).slice(0, 12);
   const clearQuery = useCallback(() => setQuery(""), []);
@@ -62,7 +64,7 @@ export function SearchView({
   const productsQuery = useProducts({ count: 100, name: query || undefined });
   const storeQuery = useLiveStore(STORE_CODE);
 
-  const getQty = (id) => cart.find((c) => c.id === id)?.qty || 0;
+  const getQty = (id: ProductId) => cart.find((c) => String(c.id) === String(id))?.qty || 0;
 
   const filteredMeds = (productsQuery.data?.products || []).filter((m) => {
     if (

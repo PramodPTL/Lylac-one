@@ -6,7 +6,13 @@ import { Badge } from "@/components/ui/badge";
 import { orderApi } from "@/services";
 import { formatMoney, orderDate, orderStatusLabel } from "@/modules/order/lib/orderDetail";
 
-export function OrdersView({ onBack, onOpenOrder }) {
+export function OrdersView({
+  onBack,
+  onOpenOrder,
+}: {
+  onBack: () => void;
+  onOpenOrder: (id: number | string, storeCode?: string | null) => void;
+}) {
   const ordersQuery = useQuery({
     queryKey: ["orders"],
     queryFn: () => orderApi.listOrders({ count: 25 }),
@@ -48,7 +54,7 @@ export function OrdersView({ onBack, onOpenOrder }) {
           <Card
             key={o.id}
             className="p-4 hover:shadow-card transition cursor-pointer"
-            onClick={() => onOpenOrder(o.id, o.storeCode)}
+            onClick={() => o.id != null && onOpenOrder(o.id, o.storeCode)}
           >
             <div className="flex items-center justify-between">
               <div>

@@ -39,6 +39,10 @@ import { toast } from "sonner";
 import { StoreState } from "../../store/components/StoreState";
 import { isScreenAvailable } from "@/lib/previewScreens";
 import { WishlistView } from "@/modules/saved/components/SavedItemsViews";
+import type { Navigate } from "@/lib/appNav";
+import type { AddToCart } from "@/modules/marketplace/screenProps";
+import type { CartViewItem } from "@/modules/cart/lib/cartEngine";
+import type { ProductId, SavedRef } from "@/modules/saved/lib/savedItems";
 
 // Shown in place of a screen that has no backend yet (plan module 7.1).
 export function UnavailableScreen({ onBack, onSettings }: { onBack: () => void; onSettings?: () => void }) {
@@ -57,6 +61,10 @@ export function UnavailableScreen({ onBack, onSettings }: { onBack: () => void; 
   );
 }
 
+interface BackProps {
+  onBack: () => void;
+}
+
 // ----- Sub view mapping helper -----
 export function ProfileSubView({
   view,
@@ -66,6 +74,13 @@ export function ProfileSubView({
   addToCart,
   cart,
   removeFromWishlist,
+}: BackProps & {
+  view: string | null;
+  onNavigate: Navigate;
+  wishlist: SavedRef[];
+  addToCart: AddToCart;
+  cart: CartViewItem[];
+  removeFromWishlist: (id: ProductId) => void;
 }) {
   // Screens with invented data stay hidden until their backend exists (plan module 7.1).
   if (!isScreenAvailable(view)) {
@@ -84,7 +99,7 @@ export function ProfileSubView({
           addToCart={addToCart}
           cart={cart}
           removeFromWishlist={removeFromWishlist}
-          onOpenMedicine={(id) => onNavigate("medicine", id)}
+          onOpenMedicine={(id: ProductId) => onNavigate("medicine", id)}
         />
       );
     case "prescription-history":
@@ -95,7 +110,7 @@ export function ProfileSubView({
       return (
         <SavedPharmaciesView
           onBack={onBack}
-          onOpenStore={(id) => onNavigate("store", id)}
+          onOpenStore={(id: string) => onNavigate("store", id)}
         />
       );
     case "notifications":
@@ -131,7 +146,7 @@ export function ProfileSubView({
   }
 }
 
-function EditProfileView({ onBack }) {
+function EditProfileView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="Edit Profile" onBack={onBack} />
@@ -170,7 +185,7 @@ function EditProfileView({ onBack }) {
   );
 }
 
-function AddressesView({ onBack }) {
+function AddressesView({ onBack }: BackProps) {
   const [addrs] = useState(ADDRESSES);
   return (
     <div className="pb-24 md:pb-8">
@@ -222,7 +237,7 @@ function AddressesView({ onBack }) {
   );
 }
 
-function PrescriptionHistoryView({ onBack }) {
+function PrescriptionHistoryView({ onBack }: BackProps) {
   const items = [
     {
       d: "4 Jun 2025",
@@ -281,7 +296,7 @@ function PrescriptionHistoryView({ onBack }) {
   );
 }
 
-function UploadedPrescriptionsView({ onBack }) {
+function UploadedPrescriptionsView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="Uploaded Prescriptions" onBack={onBack} />
@@ -311,7 +326,7 @@ function UploadedPrescriptionsView({ onBack }) {
   );
 }
 
-function SavedPharmaciesView({ onBack, onOpenStore }) {
+function SavedPharmaciesView({ onBack, onOpenStore }: BackProps & { onOpenStore: (id: string) => void }) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="Saved Pharmacies" onBack={onBack} />
@@ -345,7 +360,7 @@ function SavedPharmaciesView({ onBack, onOpenStore }) {
   );
 }
 
-function NotificationsView({ onBack }) {
+function NotificationsView({ onBack }: BackProps) {
   const notifs = [
     {
       t: "Order Out for Delivery",
@@ -422,7 +437,7 @@ function NotificationsView({ onBack }) {
   );
 }
 
-function PaymentMethodsView({ onBack }) {
+function PaymentMethodsView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="Payment Methods" onBack={onBack} />
@@ -482,7 +497,7 @@ function PaymentMethodsView({ onBack }) {
   );
 }
 
-function WalletView({ onBack }) {
+function WalletView({ onBack }: BackProps) {
   const txns = [
     { t: "Order ORD-2440", a: -1245, d: "28 May" },
     { t: "Cashback", a: +50, d: "28 May" },
@@ -537,7 +552,7 @@ function WalletView({ onBack }) {
   );
 }
 
-function LoyaltyView({ onBack }) {
+function LoyaltyView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="Loyalty Points" onBack={onBack} />
@@ -583,7 +598,7 @@ function LoyaltyView({ onBack }) {
   );
 }
 
-function FamilyView({ onBack }) {
+function FamilyView({ onBack }: BackProps) {
   const members = [
     { n: "Priya Sharma", r: "Spouse", a: 30, blood: "A+" },
     { n: "Aarav Sharma", r: "Son", a: 6, blood: "O+" },
@@ -620,7 +635,7 @@ function FamilyView({ onBack }) {
   );
 }
 
-function HealthRecordsView({ onBack }) {
+function HealthRecordsView({ onBack }: BackProps) {
   const cats = [
     {
       t: "Lab Reports",
@@ -687,7 +702,7 @@ function HealthRecordsView({ onBack }) {
   );
 }
 
-function RemindersView({ onBack }) {
+function RemindersView({ onBack }: BackProps) {
   const reminders = [
     {
       n: "Glycomet 500mg",
@@ -744,7 +759,7 @@ function RemindersView({ onBack }) {
   );
 }
 
-function CouponsView({ onBack }) {
+function CouponsView({ onBack }: BackProps) {
   const coupons = [
     {
       c: "HEALTH25",
@@ -818,7 +833,7 @@ function CouponsView({ onBack }) {
   );
 }
 
-function ReferralView({ onBack }) {
+function ReferralView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="Refer & Earn" onBack={onBack} />
@@ -874,7 +889,7 @@ function ReferralView({ onBack }) {
   );
 }
 
-function HelpView({ onBack, onNavigate }) {
+function HelpView({ onBack, onNavigate }: BackProps & { onNavigate: Navigate }) {
   const topics = [
     "Order & Delivery",
     "Payments & Refunds",
@@ -950,7 +965,7 @@ function HelpView({ onBack, onNavigate }) {
   );
 }
 
-function ContactView({ onBack }) {
+function ContactView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="Contact Support" onBack={onBack} />
@@ -1018,7 +1033,7 @@ function ContactView({ onBack }) {
   );
 }
 
-function PolicyView({ onBack, title }) {
+function PolicyView({ onBack, title }: BackProps & { title: string }) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title={title} onBack={onBack} />
@@ -1066,7 +1081,7 @@ function PolicyView({ onBack, title }) {
   );
 }
 
-function AboutView({ onBack }) {
+function AboutView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="About Lylac One" onBack={onBack} />
@@ -1122,7 +1137,7 @@ function AboutView({ onBack }) {
   );
 }
 
-function FieldRow({ label, defaultValue, type = "text" }) {
+function FieldRow({ label, defaultValue, type = "text" }: { label: string; defaultValue?: string; type?: string }) {
   return (
     <div>
       <Label className="text-xs font-semibold uppercase text-muted-foreground">

@@ -40,6 +40,10 @@ import { useCallback, useEffect, useMemo } from "react";
 import { NamedIcon } from "@/shared/components/NamedIcon";
 import { isScreenAvailable, previewScreensOn } from "@/lib/previewScreens";
 import { useOpenCategory } from "@/modules/marketplace/hooks/useOpenCategory";
+import type { LucideIcon } from "lucide-react";
+import type { PickedLocation } from "@/modules/marketplace/location";
+import type { ScreenProps } from "@/modules/marketplace/screenProps";
+import type { ProductId } from "@/modules/saved/lib/savedItems";
 
 export function HomeView({
   onNavigate,
@@ -50,12 +54,15 @@ export function HomeView({
   onOpenStore,
   wishlist,
   toggleWishlist,
-}) {
+}: Pick<
+  ScreenProps,
+  "onNavigate" | "onAddToCart" | "cart" | "onOpenMedicine" | "onOpenStore" | "wishlist" | "toggleWishlist"
+> & { location: PickedLocation | null }) {
   // Back on the marketplace: calls use the configured store again (plan module 2.4).
   useEffect(() => {
     viewingStore.set(null);
   }, []);
-  const getQty = (id) => cart.find((c) => c.id === id)?.qty || 0;
+  const getQty = (id: ProductId) => cart.find((c) => String(c.id) === String(id))?.qty || 0;
 
   // LIVE backend data: fetch the real store + its products
   const liveStoreQ = useLiveStore(STORE_CODE);
@@ -257,7 +264,7 @@ export function HomeView({
         title="Featured Medicines"
         subtitle={
           liveProducts.length
-            ? `${liveProductsQ.data.total} live products from ${liveStoreQ.data?.name || "nearby stores"}`
+            ? `${liveProductsQ.data?.total ?? liveProducts.length} live products from ${liveStoreQ.data?.name || "nearby stores"}`
             : "Bestsellers this week"
         }
         onSeeAll={() => onNavigate("search")}
@@ -449,7 +456,7 @@ export function SkeletonRow({ count = 4 }) {
   );
 }
 
-export function ErrorBlock({ message, onRetry }) {
+export function ErrorBlock({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-center">
       <AlertTriangle className="w-8 h-8 mx-auto text-destructive mb-2" />
@@ -470,7 +477,7 @@ export function ErrorBlock({ message, onRetry }) {
   );
 }
 
-export function EmptyBlock({ title, message, icon: Icon }) {
+export function EmptyBlock({ title, message, icon: Icon }: { title: string; message?: string; icon?: LucideIcon }) {
   return (
     <div className="rounded-2xl border border-border bg-muted/30 p-8 text-center">
       {Icon && <Icon className="w-8 h-8 mx-auto text-muted-foreground mb-2" />}

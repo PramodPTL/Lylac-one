@@ -10,11 +10,19 @@ import { orderDetailView } from "@/modules/order/lib/orderDetail";
 // =============== ORDER DETAIL ===============
 // The real order from GET /api/v1/auth/orders/{id} (plan module 5.4). The map, delivery
 // timeline and rider were made up, so they are gone until delivery tracking exists.
-export function OrderTrackingView({ orderId, storeCode, onBack }) {
+export function OrderTrackingView({
+  orderId,
+  storeCode,
+  onBack,
+}: {
+  orderId: string | null;
+  storeCode?: string | null;
+  onBack: () => void;
+}) {
   const { isAuthed } = useAuth();
   const orderQuery = useQuery({
     queryKey: ["order", orderId, storeCode || null],
-    queryFn: () => orderApi.getOrder(orderId, storeCode),
+    queryFn: () => orderApi.getOrder(orderId!, storeCode),
     enabled: Boolean(orderId) && isAuthed,
     retry: false,
   });
