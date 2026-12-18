@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { normalizeStore } from "./store.service";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import api from "@/lib/api";
+import { getStoreBySlug, normalizeStore } from "./store.service";
 import type { ReadableMerchantStore } from "@/types/api";
 
 describe("normalizeStore", () => {
@@ -62,5 +63,36 @@ describe("normalizeStore", () => {
     expect(normalized.discount).toBeNull();
     expect(normalized.hours).toBeNull();
     expect(normalized.categories).toEqual([]);
+  });
+});
+
+describe("getStoreBySlug", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("resolves the slug to the store code, then reads that store", async () => {
+    const get = vi.spyOn(api, "get").mockImplementation(async (url: string) => {
+      if (url === "/api/v1/store/slug/city-care") return { data: { code: "CITYCARE" } };
+      if (url === "/api/v1/merchant/store/CITYCARE/details")
+        return { data: { id: 4, code: "CITYCARE", name: "City Care", profile: { slug: "city-care" } } };
+      throw new Error(`unexpected ${url}`);
+    });
+    const store = await getStoreBySlug("City-Care");
+    expect(store?.code).toBe("CITYCARE");
+    expect(store?.slug).toBe("city-care");
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it("makes no call for a reserved word or a bad shape", async () => {
+    const get = vi.spyOn(api, "get");
+    expect(await getStoreBySlug("cart")).toBeNull();
+    expect(await getStoreBySlug("favicon.ico")).toBeNull();
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("is null for a slug no store has, and rethrows other errors", async () => {
+    vi.spyOn(api, "get").mockRejectedValueOnce({ status: 404, message: "no", isNetwork: false });
+    expect(await getStoreBySlug("nowhere")).toBeNull();
+    vi.spyOn(api, "get").mockRejectedValueOnce({ message: "down", isNetwork: true });
+    await expect(getStoreBySlug("nowhere")).rejects.toMatchObject({ isNetwork: true });
   });
 });

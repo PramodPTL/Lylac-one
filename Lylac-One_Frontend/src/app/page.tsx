@@ -30,6 +30,7 @@ import { PHARMACIES } from "@/lib/constants/mockData";
 import { cartApi, orderApi } from "@/services";
 import { cartCodeStore } from "@/modules/cart/services/cart.service";
 import { LOCATION_STORAGE_KEY, isPickedLocation } from "@/modules/marketplace/location";
+import { storePaths } from "@/lib/storeSlug";
 
 function InnerApp() {
   const router = useRouter();
@@ -88,7 +89,8 @@ function InnerApp() {
           (p) => p.id === param || p.slug === param,
         );
         const slug = store?.slug || String(param || "").toLowerCase();
-        router.push(`/store/${slug}`);
+        // Stores open at /<web address name> (plan module 4.1).
+        router.push(storePaths.home(slug));
         return;
       }
       if (v === "profile-sub") {

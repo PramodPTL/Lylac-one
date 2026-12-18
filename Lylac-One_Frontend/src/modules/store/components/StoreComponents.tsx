@@ -365,7 +365,7 @@ export function SimilarPharmacies({ excludeId }) {
       <h2 className="text-lg md:text-xl font-bold mb-3">Similar Pharmacies Nearby</h2>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {items.map((p) => (
-          <Link key={p.id} href={`/store/${p.slug}`} className="block group">
+          <Link key={p.id} href={`/${p.slug}`} className="block group">
             <Card className="overflow-hidden hover:shadow-card transition">
               <div className="h-24 overflow-hidden"><img src={p.image} className="w-full h-full object-cover group-hover:scale-105 transition-transform" alt={p.name} /></div>
               <div className="p-3">
