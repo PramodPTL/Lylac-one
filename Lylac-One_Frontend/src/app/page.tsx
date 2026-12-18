@@ -48,6 +48,8 @@ function InnerApp() {
   // medicine view loads that store's catalog instead of the env default.
   const [fromStoreCode, setFromStoreCode] = useState<string | undefined>();
   const [selectedOrder, setSelectedOrder] = useState(null);
+  // The store an order was placed at, so its detail loads from that store (plan module 5.4).
+  const [selectedOrderStore, setSelectedOrderStore] = useState<string | null>(null);
   const [profileSubRoute, setProfileSubRoute] = useState(null);
 
   // The one backend cart (plan module 5.1), shared with the store pages.
@@ -71,7 +73,10 @@ function InnerApp() {
     if (v) {
       if (id) {
         if (v === "medicine") setSelectedMedicine(id);
-        if (v === "tracking") setSelectedOrder(id);
+        if (v === "tracking") {
+          setSelectedOrder(id);
+          setSelectedOrderStore(searchParams.get("store"));
+        }
         if (v === "profile-sub") setProfileSubRoute(id);
       }
       setView(v);
@@ -127,7 +132,10 @@ function InnerApp() {
     navigate("medicine", id);
   };
   const openStore = (idOrSlug) => navigate("store", idOrSlug);
-  const openOrder = (id) => navigate("tracking", id);
+  const openOrder = (id, storeCode?: string | null) => {
+    setSelectedOrderStore(storeCode || null);
+    navigate("tracking", String(id));
+  };
 
   // Marketplace products come from the store the tab last viewed, else the configured
   // store (lib/storeContext.ts), so they go into that store's cart.
@@ -229,7 +237,13 @@ function InnerApp() {
       case "orders":
         return <OrdersView onBack={back} onOpenOrder={openOrder} />;
       case "tracking":
-        return <OrderTrackingView orderId={selectedOrder} onBack={back} />;
+        return (
+          <OrderTrackingView
+            orderId={selectedOrder}
+            storeCode={selectedOrderStore}
+            onBack={back}
+          />
+        );
       case "profile":
         return <ProfileView onBack={back} onNavigate={navigate} />;
       case "categories":

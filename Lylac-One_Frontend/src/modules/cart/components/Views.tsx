@@ -59,7 +59,6 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import {
-  ORDERS,
   PHARMACIES,
   MEDICINES,
   CATEGORIES,
@@ -69,6 +68,7 @@ import { MedicineCard, CategoryCard } from "../../store/components/Cards";
 import * as Icons from "lucide-react";
 import { orderApi } from "@/services";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
+import { formatMoney, orderDate, orderDetailView, orderStatusLabel } from "@/modules/order/lib/orderDetail";
 import { PRESET_LOCATIONS, currentPosition } from "@/modules/marketplace/location";
 
 export function OrdersView({ onBack, onOpenOrder }) {
@@ -113,29 +113,29 @@ export function OrdersView({ onBack, onOpenOrder }) {
           <Card
             key={o.id}
             className="p-4 hover:shadow-card transition cursor-pointer"
-            onClick={() => onOpenOrder(o.id)}
+            onClick={() => onOpenOrder(o.id, o.storeCode)}
           >
             <div className="flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-sm">{o.id}</span>
+                  <span className="font-bold text-sm">#{o.id}</span>
                   <Badge
                     className={
-                      o.status === "Delivered"
+                      String(o.status).toUpperCase() === "DELIVERED"
                         ? "bg-success text-white"
                         : "bg-secondary text-white"
                     }
                   >
-                    {o.status}
+                    {orderStatusLabel(o.status)}
                   </Badge>
                 </div>
                 <div className="text-sm text-muted-foreground mt-0.5">
                   {o.pharmacy ? `${o.pharmacy} • ` : ""}{o.items} items
                 </div>
-                <div className="text-xs text-muted-foreground">{o.date}</div>
+                <div className="text-xs text-muted-foreground">{orderDate(o.date)}</div>
               </div>
               <div className="text-right">
-                <div className="font-bold">₹{o.total}</div>
+                <div className="font-bold">{formatMoney(o.total, o.raw?.currency || "INR")}</div>
                 <ChevronRight className="w-4 h-4 text-muted-foreground ml-auto mt-1" />
               </div>
             </div>
@@ -146,9 +146,26 @@ export function OrdersView({ onBack, onOpenOrder }) {
   );
 }
 
-// =============== TRACKING ===============
-export function OrderTrackingView({ orderId, onBack }) {
-  const order = ORDERS.find((o) => o.id === orderId) || ORDERS[0];
+// =============== ORDER DETAIL ===============
+// The real order from GET /api/v1/auth/orders/{id} (plan module 5.4). The map, delivery
+// timeline and rider were made up, so they are gone until delivery tracking exists.
+export function OrderTrackingView({ orderId, storeCode, onBack }) {
+  const { isAuthed } = useAuth();
+  const orderQuery = useQuery({
+    queryKey: ["order", orderId, storeCode || null],
+    queryFn: () => orderApi.getOrder(orderId, storeCode),
+    enabled: Boolean(orderId) && isAuthed,
+    retry: false,
+  });
+  const order = orderQuery.data?.raw ? orderDetailView(orderQuery.data.raw) : null;
+  const status = (orderQuery.error as { response?: { status?: number } } | null)?.response?.status;
+  let message = "";
+  if (!orderId) message = "No order was chosen.";
+  else if (!isAuthed) message = "Sign in to view this order.";
+  else if (orderQuery.isLoading) message = "Loading your order...";
+  else if (status === 404 || (orderQuery.isSuccess && !order)) message = "We couldn't find this order.";
+  else if (status === 401) message = "Sign in to view this order.";
+  else if (orderQuery.isError) message = "We couldn't load this order. Please try again.";
   return (
     <div className="pb-24 md:pb-8">
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
@@ -156,99 +173,88 @@ export function OrderTrackingView({ orderId, onBack }) {
           <button
             onClick={onBack}
             className="p-2 -ml-2 rounded-full hover:bg-muted"
+            aria-label="Back"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-lg font-bold">Track Order</h1>
+          <h1 className="text-lg font-bold">Order details</h1>
         </div>
       </div>
-      <div className="container py-4 grid lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-4">
-          <Card className="p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs text-muted-foreground">Order ID</div>
-                <div className="font-bold">{order.id}</div>
-              </div>
-              <Badge className="bg-secondary text-white">{order.status}</Badge>
-            </div>
-          </Card>
-          <Card className="overflow-hidden">
-            <div className="h-56 bg-linear-to-br from-teal-100 via-emerald-50 to-cyan-100 dark:from-teal-950 dark:via-emerald-950 dark:to-cyan-950 relative">
-              <div className="absolute top-6 left-8 flex flex-col items-center">
-                <div className="w-4 h-4 rounded-full bg-primary" />
-                <div className="text-[10px] font-bold text-primary mt-1">
-                  Store
-                </div>
-              </div>
-              <div className="absolute bottom-6 right-8 flex flex-col items-center">
-                <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center pulse-ring">
-                  <Truck className="w-4 h-4 text-white" />
-                </div>
-                <div className="text-[10px] font-bold text-secondary mt-1">
-                  Your address
-                </div>
-              </div>
-              <svg className="absolute inset-0 w-full h-full pointer-events-none">
-                <path
-                  d="M 60 40 Q 300 100 500 200"
-                  stroke="hsl(var(--primary))"
-                  strokeWidth="2.5"
-                  strokeDasharray="6 4"
-                  fill="none"
-                />
-              </svg>
-            </div>
-          </Card>
-          <Card className="p-5">
-            <h3 className="font-bold mb-4">Delivery Timeline</h3>
-            <div className="relative pl-6">
-              <div className="absolute left-[7px] top-0 bottom-0 w-0.5 bg-border" />
-              {order.timeline.map((t, i) => (
-                <div key={i} className="relative pb-4 last:pb-0">
-                  <div
-                    className={`absolute -left-6 top-0.5 w-4 h-4 rounded-full border-2 ${t.done ? "bg-primary border-primary" : "bg-background border-border"}`}
-                  >
-                    {t.done && (
-                      <Check className="w-2.5 h-2.5 text-white absolute top-0.5 left-0.5" />
-                    )}
-                  </div>
-                  <div
-                    className={
-                      t.done ? "font-semibold" : "text-muted-foreground"
-                    }
-                  >
-                    {t.step}
-                  </div>
-                  <div className="text-xs text-muted-foreground">{t.time}</div>
-                </div>
-              ))}
-            </div>
-          </Card>
+      {message || !order ? (
+        <div className="container py-12 text-center text-muted-foreground">
+          {message || "We couldn't find this order."}
         </div>
-        <div>
-          {order.partner && (
+      ) : (
+        <div className="container py-4 grid lg:grid-cols-3 gap-6 max-w-5xl">
+          <div className="lg:col-span-2 space-y-4">
             <Card className="p-5">
-              <h3 className="font-bold mb-3">Delivery Partner</h3>
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold">
-                  {order.partner.name.charAt(0)}
-                </div>
-                <div className="flex-1">
-                  <div className="font-semibold">{order.partner.name}</div>
-                  <div className="text-xs text-muted-foreground flex items-center gap-1">
-                    <Star className="w-3 h-3 text-amber-500 fill-current" />{" "}
-                    {order.partner.rating} • {order.partner.vehicle}
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs text-muted-foreground">Order</div>
+                  <div className="font-bold">#{order.id}</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">
+                    {[order.storeName, order.date].filter(Boolean).join(" • ")}
                   </div>
                 </div>
+                <Badge className="bg-secondary text-white">{order.status}</Badge>
               </div>
-              <Button variant="outline" className="w-full mt-4 rounded-full">
-                Call Rider
-              </Button>
             </Card>
-          )}
+            <Card className="p-5">
+              <h3 className="font-bold mb-3">Items</h3>
+              <ul className="divide-y divide-border">
+                {order.items.map((item) => (
+                  <li key={item.key} className="flex items-center justify-between py-2 text-sm">
+                    <div>
+                      <div className="font-medium">{item.name}</div>
+                      {item.sku && item.sku !== item.name && (
+                        <div className="text-xs text-muted-foreground">{item.sku}</div>
+                      )}
+                    </div>
+                    <div className="text-muted-foreground">Qty {item.quantity}</div>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+            {order.comments && (
+              <Card className="p-5">
+                <h3 className="font-bold mb-2">Your note</h3>
+                <p className="text-sm text-muted-foreground">{order.comments}</p>
+              </Card>
+            )}
+          </div>
+          <div className="space-y-4">
+            <Card className="p-5">
+              <h3 className="font-bold mb-3">Bill</h3>
+              <div className="space-y-1.5 text-sm">
+                {order.totals.map((line) => (
+                  <div
+                    key={line.code}
+                    className={`flex justify-between ${line.grand ? "font-bold pt-2 border-t border-border" : ""}`}
+                  >
+                    <span>{line.label}</span>
+                    <span>{line.amount}</span>
+                  </div>
+                ))}
+              </div>
+              {order.payment && (
+                <div className="text-xs text-muted-foreground mt-3">
+                  Payment: {order.payment}
+                </div>
+              )}
+            </Card>
+            {order.delivery.length > 0 && (
+              <Card className="p-5">
+                <h3 className="font-bold mb-2">Delivery address</h3>
+                <div className="text-sm text-muted-foreground space-y-0.5">
+                  {order.delivery.map((line, i) => (
+                    <div key={i}>{line}</div>
+                  ))}
+                </div>
+              </Card>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -427,6 +427,8 @@ export interface ReadableOrderProduct {
   sku?: string | null;
   image?: string | null;
   orderedQuantity?: number;
+  /** v1 orders carry the product itself; its name is in description.name. */
+  product?: { sku?: string | null; description?: { name?: string | null } | null } | null;
 }
 
 /** com.salesmanager.shop.model.order.total.ReadableTotal */
@@ -454,6 +456,8 @@ export interface ReadableOrder {
   datePurchased?: string | number | null;
   currency?: string | null;
   paymentModule?: string | null;
+  paymentType?: string | null;
+  comments?: string | null;
   total?: ReadableOrderTotal | null;
   tax?: ReadableOrderTotal | null;
   shipping?: ReadableOrderTotal | null;
