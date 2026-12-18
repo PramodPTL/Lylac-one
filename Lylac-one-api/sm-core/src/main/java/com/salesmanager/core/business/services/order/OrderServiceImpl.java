@@ -14,7 +14,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -32,6 +31,7 @@ import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.modules.order.InvoiceModule;
 import com.salesmanager.core.business.repositories.order.OrderRepository;
 import com.salesmanager.core.business.services.catalog.product.ProductService;
+import com.salesmanager.core.business.services.catalog.product.stock.ProductStock;
 import com.salesmanager.core.business.services.common.generic.SalesManagerEntityServiceImpl;
 import com.salesmanager.core.business.services.customer.CustomerService;
 import com.salesmanager.core.business.services.order.ordertotal.OrderTotalService;
@@ -42,7 +42,6 @@ import com.salesmanager.core.business.services.shoppingcart.ShoppingCartService;
 import com.salesmanager.core.business.services.tax.TaxService;
 import com.salesmanager.core.model.catalog.product.Product;
 import com.salesmanager.core.model.catalog.product.availability.ProductAvailability;
-import com.salesmanager.core.constants.SchemaConstant;
 import com.salesmanager.core.model.catalog.product.price.FinalPrice;
 import com.salesmanager.core.model.common.UserContext;
 import com.salesmanager.core.model.customer.Customer;
@@ -291,23 +290,9 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
         return lines;
     }
 
-    /**
-     * The one stock row an order uses: the store's own row for all regions, else the store's
-     * first row. Reducing every row, as before, counted the same sale once per region.
-     */
+    /** The one stock row an order uses; see ProductStock#row. */
     static ProductAvailability stockRow(Product product, MerchantStore store) {
-        if (product.getAvailabilities() == null) {
-            return null;
-        }
-        List<ProductAvailability> rows = product.getAvailabilities().stream()
-                .filter(a -> a.getMerchantStore() == null || store == null
-                        || Objects.equals(a.getMerchantStore().getId(), store.getId()))
-                .collect(Collectors.toList());
-        return rows.stream()
-                .filter(a -> StringUtils.isBlank(a.getRegion()) || SchemaConstant.ALL_REGIONS.equals(a.getRegion()))
-                .filter(a -> StringUtils.isBlank(a.getRegionVariant()))
-                .findFirst()
-                .orElse(rows.isEmpty() ? null : rows.get(0));
+        return ProductStock.row(product, store);
     }
 
     private static int quantityOf(ProductAvailability row) {

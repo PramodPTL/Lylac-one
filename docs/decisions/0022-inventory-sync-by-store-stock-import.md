@@ -31,3 +31,15 @@ What the code has today:
 - Stock is as current as the store's last import. A store that imports hourly can still sell an item that ran out in between; the pharmacy then edits or cancels that order line.
 - New work when accepted: the import endpoint and key, the admin CSV screen, the low-stock setting, and the storefront availability label. Fixing the storefront's "last availability row" gap belongs with this work.
 - Follow-up decisions: whether to offer ready-made connectors for the most common pharmacy software later.
+
+## Implementation notes (plan modules 8.13 and 8.14)
+- `StockImportService` (sm-core) takes a store, the time of the count and SKU and quantity lines. For each line it finds the store's product by product or variant SKU, takes its stock row the way an order does (`ProductStock.row`), and sets the count less what orders placed after the count took, never below zero. Cancelled and refunded orders do not count. The time an order was placed is its first status history entry, because the order's own purchase date has no time.
+- A line is reported, never applied, when its SKU is blank or repeated, its quantity is missing or negative, the store does not sell the SKU (`notFound`), the product has no stock row (`noStockRow`), or the store already has a later count for that SKU (`olderThanLastCount`). Products are never created. One import takes at most 5,000 lines; `countedAt` is an ISO date-time with an offset, blank means now, and a time more than five minutes ahead is refused.
+- Admin calls: `PUT /api/v1/private/store/{code}/stock` (JSON) and `POST /api/v1/private/store/{code}/stock/csv` (text, a `sku,quantity` header optional, `countedAt` as a query parameter). Superadmin, admin, catalogue and retail admins can import.
+- The store's own software calls `PUT /api/v1/stock/{code}` with the header `X-Stock-Key`. Only superadmins, admins and retail admins can make (`POST .../stock/key`) or remove (`DELETE`) the key. It is shown once; the database keeps its SHA-256 hash. A wrong key, a missing key and an unknown store all answer the same 401.
+- The low-stock level is set with `PUT /api/v1/private/store/{code}/stock/settings` and read back in the store details. The storefront shows "Only a few left" at or below it and "Out of stock" when the product cannot be bought; it never shows the count.
+- Fixed with this work: looking up a product by SKU matched any store's product with that SKU, because of an `or` without brackets in `ProductRepository`; it now stays in the store. The storefront said a product with no stock was in stock when it was listed; it now goes by `canBePurchased`.
+- Not built: the admin CSV screen. The import works through the API until that screen is added.
+
+- 2026-12-18: Pramod asked for this piece of phase 8 ("All four in order"). The status stays Proposed until he marks it accepted.
+

@@ -22,6 +22,16 @@ public class ReadableMerchantStoreDetails extends ReadableMerchantStore {
     private List<SocialLinkDetails> socialLinks;
     private ThemeConfigDetails themeConfig;
     private List<String> supportedLanguageCodes;
+    /** Below this quantity the storefront says "low stock" (ADR 0022); null when the store set none. */
+    private Integer lowStockThreshold;
+
+    public Integer getLowStockThreshold() {
+        return lowStockThreshold;
+    }
+
+    public void setLowStockThreshold(Integer lowStockThreshold) {
+        this.lowStockThreshold = lowStockThreshold;
+    }
 
     public SeoConfigDetails getSeoConfig() {
         return seoConfig;
