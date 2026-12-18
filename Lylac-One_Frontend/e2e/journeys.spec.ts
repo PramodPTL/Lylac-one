@@ -107,6 +107,8 @@ test("a customer signs in after a wrong password", async ({ page }) => {
 
 test("a customer follows an order that is out for delivery", async ({ page }) => {
   const errors = failOnPageErrors(page);
+  // The screen fades in; with reduced motion it shows at once, so axe reads the final colours.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/?view=auth");
   await page.getByPlaceholder("you@email.com").fill(CUSTOMER.email);
   await page.getByPlaceholder("Enter password").fill(CUSTOMER.password);
@@ -121,6 +123,7 @@ test("a customer follows an order that is out for delivery", async ({ page }) =>
   await expect(progress.getByRole("listitem").last()).toContainText("Delivered");
 
   // The order page passes the same WCAG 2.1 AA checks as the pages in axe.spec.ts.
+  await page.waitForLoadState("networkidle");
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`)).toEqual([]);
   expect(errors).toEqual([]);

@@ -16,6 +16,8 @@ const pages: { name: string; path: string; ready: RegExp | string }[] = [
 
 for (const { name, path, ready } of pages) {
   test(`the ${name} passes the WCAG 2.1 AA checks`, async ({ page }) => {
+    // Screens fade in; with reduced motion they show at once, so axe reads the final colours.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     await expect(page.getByText(ready).first()).toBeVisible();
