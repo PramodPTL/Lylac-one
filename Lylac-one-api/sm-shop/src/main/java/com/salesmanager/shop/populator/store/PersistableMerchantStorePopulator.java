@@ -27,8 +27,6 @@ import com.salesmanager.core.model.reference.currency.Currency;
 import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.core.model.reference.zone.Zone;
 import com.salesmanager.core.model.storefront.StoreBusinessHours;
-import com.salesmanager.core.model.storefront.StoreDeliveryConfig;
-import com.salesmanager.core.model.storefront.StoreDeliveryZone;
 import com.salesmanager.core.model.storefront.StoreHomepageSection;
 import com.salesmanager.core.model.storefront.StoreNavigation;
 import com.salesmanager.core.model.storefront.StorePage;
@@ -42,7 +40,6 @@ import com.salesmanager.shop.model.references.PersistableAddress;
 import com.salesmanager.shop.model.store.PersistableMerchantStore;
 import com.salesmanager.shop.model.store.PersistableStoreProfile;
 import com.salesmanager.shop.model.storefront.delivery.PersistableStoreDeliveryConfig;
-import com.salesmanager.shop.model.storefront.delivery.PersistableStoreDeliveryZone;
 import com.salesmanager.shop.model.storefront.homepage.PersistableStoreHomepageSection;
 import com.salesmanager.shop.model.storefront.hours.PersistableStoreBusinessHours;
 import com.salesmanager.shop.model.storefront.navigation.PersistableStoreNavigation;
@@ -246,18 +243,7 @@ public class PersistableMerchantStorePopulator extends AbstractDataPopulator<Per
 
 		PersistableStoreDeliveryConfig deliverySource = source.getDeliveryConfig();
 		if (deliverySource != null) {
-			StoreDeliveryConfig deliveryConfig = new StoreDeliveryConfig();
-			deliveryConfig.setDeliveryEnabled(deliverySource.isDeliveryEnabled());
-			deliveryConfig.setDeliveryRadiusKm(deliverySource.getDeliveryRadiusKm());
-			deliveryConfig.setMinimumOrderAmount(deliverySource.getMinimumOrderAmount());
-			deliveryConfig.setDeliveryCharge(deliverySource.getDeliveryCharge());
-			deliveryConfig.setFreeDeliveryAbove(deliverySource.getFreeDeliveryAbove());
-			deliveryConfig.setEstimatedDeliveryMin(deliverySource.getEstimatedDeliveryMin());
-			deliveryConfig.setEstimatedDeliveryMax(deliverySource.getEstimatedDeliveryMax());
-			deliveryConfig.setSameDayDelivery(deliverySource.isSameDayDelivery());
-			deliveryConfig.setExpressDelivery(deliverySource.isExpressDelivery());
-			deliveryConfig.setPickupEnabled(deliverySource.isPickupEnabled());
-			target.setDeliveryConfig(deliveryConfig);
+			StoreDeliveryMapping.applyConfig(target, deliverySource);
 		}
 
 		PersistableStorePaymentConfig paymentSource = source.getPaymentConfig();
@@ -307,21 +293,7 @@ public class PersistableMerchantStorePopulator extends AbstractDataPopulator<Per
 		}
 
 		if (source.getDeliveryZones() != null) {
-			Set<StoreDeliveryZone> deliveryZones = new HashSet<>();
-			for (PersistableStoreDeliveryZone zoneSource : source.getDeliveryZones()) {
-				StoreDeliveryZone zone = new StoreDeliveryZone();
-				zone.setZoneName(zoneSource.getZoneName());
-				zone.setPostalCode(zoneSource.getPostalCode());
-				zone.setDeliveryCharge(zoneSource.getDeliveryCharge());
-				zone.setMinimumOrderAmount(zoneSource.getMinimumOrderAmount());
-				zone.setFreeDeliveryAbove(zoneSource.getFreeDeliveryAbove());
-				zone.setEstimatedDeliveryMin(zoneSource.getEstimatedDeliveryMin());
-				zone.setEstimatedDeliveryMax(zoneSource.getEstimatedDeliveryMax());
-				zone.setActive(zoneSource.isActive());
-				zone.setMerchantStore(target);
-				deliveryZones.add(zone);
-			}
-			target.setDeliveryZones(deliveryZones);
+			StoreDeliveryMapping.applyZones(target, source.getDeliveryZones());
 		}
 
 		if (source.getHomepageSections() != null) {
