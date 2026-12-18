@@ -31,7 +31,7 @@ Paths are relative to `Lylac-one-admin-web/src/app/`. **Verified** by reading at
 ## API integration
 - `pages/shared/services/crud.service.ts` wraps `HttpClient` (`get`, `post`, `put`, `patch`, `delete`, `postWithStoreParam`, `getWithEmpty`) against `environment.apiUrl`. It also has shipping-API variants for `environment.shippingApi`.
 - Feature services wrap `CrudService` with typed methods and paths. Examples:
-  - `store-management/services/store.service.ts`: `/v1/private/store`, `/v1/private/stores`.
+  - `store-management/services/store.service.ts`: `/v1/private/store`, `/v1/private/stores`, `/v1/private/store/{code}/delivery`.
   - `catalogue/products/services/product.service.ts`: passes `store: storageService.getMerchant()`.
 - **Rule:** components call feature services, never `HttpClient` or `CrudService` directly.
 
@@ -55,7 +55,7 @@ Both styles exist: reactive forms with `FormBuilder` (about 27 component files) 
 - Guidance carried over from the earlier `AGENTS.md`: treat this as an enterprise tool for pharmacy staff. Prefer information density and clarity over animation, handle loading, empty, error and permission states, and keep the current store visible where relevant.
 
 ## Store management (Lylac focus)
-`pages/store-management/` contains `store-creation`, `store-form`, `store-branding`, `store-landing-page`, `store-details`, `store-detail-info`, `retailer*` and `stores-list`. Recent commits added Lylac storefront fields there. **Open:** how completely these screens map to the storefront entities ([data-model.md](data-model.md#merchantstore)) has not been checked.
+`pages/store-management/` contains `store-creation`, `store-form`, `store-branding`, `store-landing-page`, `store-details`, `store-detail-info`, `retailer*` and `stores-list`. `store-delivery` (plan module 8.17, [ADR 0020](../decisions/0020-pharmacy-delivers-with-order-status-tracking.md)) edits the store's delivery rules and PIN code zones through `/v1/private/store/{code}/delivery`; the form-to-body mapping is in `store-delivery/delivery-settings.ts`. Recent commits added Lylac storefront fields there. **Open:** how completely these screens map to the storefront entities ([data-model.md](data-model.md#merchantstore)) has not been checked.
 
 ## Testing
 Karma + Jasmine (`karma.conf.js`), 36 `*.spec.ts` files, mostly generated stubs (*assumed; not reviewed*). See [testing-strategy.md](../development/testing-strategy.md).
