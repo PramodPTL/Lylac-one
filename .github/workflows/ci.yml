@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   storefront:
-    name: Storefront (lint, types, unit tests, build)
+    name: Storefront (lint, types, unit tests, build, journeys)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -38,6 +38,16 @@ jobs:
       - run: npm run typecheck:services
       - run: npm test
       - run: npm run build
+      # Journey tests run against the build above (module 0.5).
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Keep journey test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: storefront-journey-report
+          path: Lylac-One_Frontend/playwright-report/
+          retention-days: 7
 
   backend:
     name: Backend (Maven tests, JDK 25)
