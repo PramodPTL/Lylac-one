@@ -36,6 +36,7 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0019](0019-online-payment-per-pharmacy.md) | Online payment, when it comes, is paid to each pharmacy separately | Proposed | 2026-12-18 |
 | [0020](0020-pharmacy-delivers-with-order-status-tracking.md) | Pharmacies deliver their own orders; customers follow the order by status, not live location | Proposed | 2026-12-18 |
 | [0021](0021-pharmacy-product-extension-and-prescriptions.md) | Pharmacy product details live in a separate extension; prescriptions are checked by the store's pharmacist | Proposed | 2026-12-18 |
+| [0022](0022-inventory-sync-by-store-stock-import.md) | Pharmacies update stock by import, not by a live link to their systems | Proposed | 2026-12-18 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.

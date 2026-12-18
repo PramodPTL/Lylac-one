@@ -57,7 +57,7 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
 | `ProductType` | `merchantStore` **nullable** (types can be shared) | — |
 | `Catalog` (`catalog/catalog`) | `merchantStore` NOT NULL | `(MERCHANT_ID, CODE)` |
 
-- **Stock** is the single integer `ProductAvailability.productQuantity` (`QUANTITY`). There are no batches, expiry dates or movement records. Inventory integration is out of v1 scope ([product brief](../product/product-brief.md)).
+- **Stock** is the single integer `ProductAvailability.productQuantity` (`QUANTITY`). There are no batches, expiry dates or movement records. Inventory integration is out of v1 scope ([product brief](../product/product-brief.md)); [ADR 0022](../decisions/0022-inventory-sync-by-store-stock-import.md) (Proposed) recommends per-store stock imports by SKU.
 - `catalog/product/inventory/ProductInventory.java` exists but is not where stock is stored (*not inspected in depth*).
 - `ProductAvailability.MERCHANT_ID` allows availability rows per store for one product. This is Shopizer's marketplace/retailer idea and the closest existing hook for a catalog shared across stores (*query usage not traced*).
 - **Open:** pharmacy product attributes (prescription required, composition, schedule, HSN/GST) do not exist on `Product`. Modelling them as a separate pharmacy extension is proposed in [ADR 0021](../decisions/0021-pharmacy-product-extension-and-prescriptions.md), with prescription upload and pharmacist verification.
