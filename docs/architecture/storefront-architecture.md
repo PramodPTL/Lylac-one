@@ -94,7 +94,7 @@ The product brief makes the pharmacy brand primary.
   - Then one order per pharmacy, one after another: guest `POST /api/v1/cart/{code}/checkout`, signed in `POST /api/v1/auth/cart/{code}/checkout`. The payment amount is that cart's backend total.
   - This is **not atomic**: if one store fails, the orders already placed stay placed and the failed store's cart is kept. The result screen lists each store's order number or error; a signed-in customer gets a link to each order.
   - The backend refuses an order with more than the store's stock (400, plan module 6.3).
-- **Order detail** (5.4): `/?view=tracking&id=<order>&store=<code>` loads `GET /api/v1/auth/orders/{id}` at that store (`modules/order/lib/orderDetail.ts`). There is no delivery tracking yet, so no map or timeline is shown.
+- **Order detail** (5.4): `/?view=tracking&id=<order>&store=<code>` loads `GET /api/v1/auth/orders/{id}` at that store (`modules/order/lib/orderDetail.ts`). There is no delivery tracking yet, so no map or timeline is shown; [ADR 0020](../decisions/0020-pharmacy-delivers-with-order-status-tracking.md) (Proposed) recommends a status timeline.
 
 ## Frontend security (current state)
 - JWT in `localStorage` (readable by any script on the page). Token storage is a candidate decision.

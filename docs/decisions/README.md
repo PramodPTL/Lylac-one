@@ -34,6 +34,7 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0017](0017-customer-store-links.md) | One customer account, linked to each store the customer uses (design for 0004) | Proposed | 2026-12-18 |
 | [0018](0018-shared-cart-as-store-cart-group.md) | The shared cart is a group of store carts, checked out as one order per store (design for 0005) | Proposed | 2026-12-18 |
 | [0019](0019-online-payment-per-pharmacy.md) | Online payment, when it comes, is paid to each pharmacy separately | Proposed | 2026-12-18 |
+| [0020](0020-pharmacy-delivers-with-order-status-tracking.md) | Pharmacies deliver their own orders; customers follow the order by status, not live location | Proposed | 2026-12-18 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.
