@@ -71,17 +71,19 @@ Checkout: `sm-shop/.../store/api/v1/order/OrderApi.java`.
 - A checkout note (`comments`) is saved as an `ORDERED` status history entry dated at checkout.
 - Core: `OrderServiceImpl.processOrder()` → `process()`. Steps in order:
   1. validate;
-  2. `paymentService.processPayment()`;
-  3. create the customer if new;
-  4. `create(order)` and save the `Transaction`;
-  5. decrement inventory.
-- **Inventory bugs:**
-  - Fixed in plan module 5.3: the ordered product was looked up by the OrderProduct id instead of the product; it is now found by SKU in the order's store.
-  - It decrements **every** availability row and allows negative stock (the throw is commented out).
-  - No movement record is written.
+  2. check stock (`stockToTake`, plan module 6.3);
+  3. `paymentService.processPayment()`;
+  4. create the customer if new;
+  5. `create(order)` and save the `Transaction`;
+  6. decrement inventory.
+- **Inventory:**
+  - The ordered product is found by SKU in the order's store (fixed in plan module 5.3; it used the OrderProduct id).
+  - Stock comes off **one** availability row per product (plan module 6.3): the store's row for all regions (`*` or blank, no region variant), else the store's first row (`OrderServiceImpl.stockRow`). It used to come off every row.
+  - An order that would take a row below zero is refused before payment with `ServiceException.EXCEPTION_INVENTORY_MISMATCH`. Both checkout endpoints answer **400** "Not enough stock for an item in your cart" (`OrderApi.stockProblem`).
+  - Known gaps: the product read API (`ReadableProductMapper`, `ReadableProductPopulator`) shows the quantity of the **last** row it reads, which can differ from the row an order uses when a product has several rows. No movement record is written.
 - Order totals: `OrderTotalPostProcessorModule` beans (`ProcessorsConfiguration.orderTotalsPostProcessors()`) plus Drools rules.
 
-The decided target (a shared cart split into one order per store) is in [ADR 0005](../decisions/0005-shared-cart-split-into-store-orders.md). The touch points are `ShoppingCartFacadeImpl.createCartItem`, `OrderApi` checkout and `OrderServiceImpl.process`.
+The shared cart is built in the storefront as a group of ordinary single-store carts, one order per store ([ADR 0005](../decisions/0005-shared-cart-split-into-store-orders.md), design in [ADR 0018](../decisions/0018-shared-cart-as-store-cart-group.md), proposed). The backend cart and checkout are unchanged by it; a backend cart group resource is left for phase 8.
 
 ## Extension points (Verified)
 1. **Integration modules.** `sm-core-modules` interfaces are wired in `sm-core/src/main/resources/spring/shopizer-core-modules.xml` (maps `shippingModules` and `paymentModules`); `ModulesConfiguration` autowires `List<PaymentModule>`.
