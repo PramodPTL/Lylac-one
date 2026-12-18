@@ -6,18 +6,29 @@ import { CrudService } from '../../shared/services/crud.service';
 import { UserService } from '../../shared/services/user.service';
 import { Router } from '@angular/router';
 
+interface CheckIfStoreExistParams {
+  code: string;
+}
+
+interface ResetPasswordParams {
+  password: string;
+  repeatPassword: string;
+}
+
+interface RegisterParams {
+  [key: string]: unknown;
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
-
   constructor(
     private tokenService: TokenService,
     private crudService: CrudService,
     private userService: UserService,
     private router: Router,
-  ) {
-  }
+  ) {}
 
   login(username: string, password: string): Observable<any> {
     return this.crudService.post('/v1/private/login', { username, password });
@@ -47,25 +58,29 @@ export class AuthService {
   }
 
   forgot(username: string, returnUrl: string): Observable<any> {
-    return this.crudService.post('/v1/user/password/reset/request', { username, returnUrl });
+    return this.crudService.post('/v1/user/password/reset/request', {
+      username,
+      returnUrl,
+    });
   }
-  validateResetToken(token): Observable<any> {
+  validateResetToken(token: string): Observable<any> {
     return this.crudService.get('/v1/user/DEFAULT/reset/' + token);
   }
-  resetPassword(token, param): Observable<any> {
+  resetPassword(token: string, param: ResetPasswordParams): Observable<any> {
     return this.crudService.post('/v1/user/DEFAULT/password/' + token, param);
   }
-  checkIfStoreExist(code): Observable<any> {
-    const params = {
-      'code': code,
+  checkIfStoreExist(code: string): Observable<any> {
+    const params: CheckIfStoreExistParams = {
+      code,
     };
     return this.crudService.get(`/v1/store/unique`, params);
   }
   checkIfEmailExist(email: string): Observable<any> {
-    return this.crudService.get(`/v1/store/signup/email/unique`, { 'email': email });
+    return this.crudService.get(`/v1/store/signup/email/unique`, {
+      email,
+    });
   }
-  register(param): Observable<any> {
+  register(param: RegisterParams): Observable<any> {
     return this.crudService.post('/v1/store/signup', param);
   }
-
 }

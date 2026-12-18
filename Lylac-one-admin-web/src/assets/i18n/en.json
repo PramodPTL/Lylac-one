@@ -695,5 +695,8 @@
     "PRODUCT_PROPERTY_UPDATED": "Product property has been updated.",
     "PRODUCT_PROPERTY_CREATED": "Product property has been created.",
     "PRODUCT_PROPERTY_REMOVED": "Product property has been removed."
+  },
+  "REGISTER_FORM": {
+    "SUCCESS": "Your store is registered. You can now sign in with {{email}}."
   }
 }

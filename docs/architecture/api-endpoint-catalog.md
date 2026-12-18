@@ -88,8 +88,8 @@ Source: `v1/store/MerchantStoreApi`, `v1/marketplace/MarketPlaceApi`.
 | GET | `/api/v1/nearbyStore` | Public | Find nearby pharmacy stores. |
 | GET | `/api/v1/private/store/{code}` | Admin | Get a store. |
 | GET | `/api/v1/private/store/{code}/details` | Admin | Get store details. |
-| GET | `/api/v1/private/stores` | Admin | List stores (paged). |
-| GET | `/api/v1/private/stores/names` | Admin | List store names (lookup). |
+| GET | `/api/v1/private/stores` | Admin (SUPERADMIN, ADMIN, ADMIN_RETAIL, ADMIN_RETAILER) | List stores (paged); non-superadmin sees only own store. |
+| GET | `/api/v1/private/stores/names` | Admin (same groups) | List store names (lookup); non-superadmin sees only own store. |
 | GET | `/api/v1/private/merchant/{code}/stores` | Admin | Stores of a merchant. |
 | GET | `/api/v1/private/merchant/{code}/children` | Admin | Child stores of a store. |
 | POST | `/api/v1/private/store` | Admin | Create a store. |
@@ -101,7 +101,7 @@ Source: `v1/store/MerchantStoreApi`, `v1/marketplace/MarketPlaceApi`.
 | POST | `/api/v1/private/store/{code}/marketing/logo` | Admin | Upload the store logo. |
 | DELETE | `/api/v1/private/store/{code}/marketing/logo` | Admin | Remove the store logo. |
 | GET | `/api/v1/private/marketplace/{store}` | Admin | Marketplace configuration of a store. |
-| POST | `/api/v1/store/signup` | Public | Pharmacy self sign-up. |
+| POST | `/api/v1/store/signup` | Public, **off by default** (`lylac.signup.enabled`) | Pharmacy self sign-up: creates the store, its owner user, their link and a `DEFAULT` manufacturer (the product form requires one) in one transaction. See [signup](../security/authentication-authorization.md#public-store-signup). |
 | GET | `/api/v1/store/signup/email/unique?email=` | Public | Check whether a sign-up email is already used by an admin user (`{"exists": boolean}`; email trimmed and lower-cased; 400 if malformed). |
 | GET | `/api/v1/store/{store}/signup/{token}` | Public | Confirm a sign-up token. |
 

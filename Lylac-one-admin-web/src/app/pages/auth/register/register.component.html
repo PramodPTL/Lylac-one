@@ -113,7 +113,7 @@
             {{ 'Unique Store Code' }}
           </span>
           <div class="validate-input m-b-12">
-            <input type="text" class="inputLogin" [(ngModel)]="user.code" name="code" (focusout)="checkCode($event)" (ngModelChange)="onCodeChange()"
+            <input type="text" class="inputLogin" [(ngModel)]="user.code" name="code" pattern="[A-Za-z0-9_]{3,50}" (focusout)="checkCode($event)" (ngModelChange)="onCodeChange()"
               placeholder="{{ 'Unique Store Code' | translate }}" #code="ngModel" required>
 
 
@@ -132,6 +132,18 @@
               <span *ngIf="codeStatus === 'taken'" style="color:#ff3d71;">{{ 'COMMON.CODE_EXISTS' | translate }}</span>
               <span *ngIf="codeStatus === 'error'" style="color:#ff3d71;">{{ 'COMMON.CODE_CHECK_FAILED' | translate }}</span>
             </div>
+          </div>
+        </div>
+        <div style="width:100%;">
+          <span class="txt1 p-b-11">
+            {{ 'STORE_FORM.STORE_PHONE' | translate }}
+          </span>
+          <div class="validate-input m-b-12">
+            <input type="tel" class="inputLogin" [(ngModel)]="user.phone" name="phone" maxlength="50"
+              placeholder="{{ 'STORE_FORM.STORE_PHONE' | translate }}" #phone="ngModel" required>
+          </div>
+          <div *ngIf="phone.touched && phone.invalid" style="color:#ff3d71;font-size: 12px;">
+            {{ 'STORE_FORM.PHONE_REQUIRED' | translate }}
           </div>
         </div>
         <div style="width:100%;">

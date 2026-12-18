@@ -3,6 +3,7 @@ import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms
 import { ActivatedRoute } from '@angular/router';
 
 import { StoreService } from '../../../../store-management/services/store.service';
+import { StorageService } from '../../../../shared/services/storage.service';
 import { ConfigService } from '../../../../shared/services/config.service';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
@@ -22,6 +23,7 @@ export class InventoryFormComponent implements OnInit {
   @Input() _title;
   form: UntypedFormGroup;
   stores = [];
+  isSuperadmin = false;
   loader = false;
   languages = [];
   productId;
@@ -33,6 +35,7 @@ export class InventoryFormComponent implements OnInit {
     // private router: Router,
     private translate: TranslateService,
     private storeService: StoreService,
+    private storageService: StorageService,
     private configService: ConfigService,
     private activatedRoute: ActivatedRoute,
     private inventoryService: InventoryService,
@@ -41,13 +44,20 @@ export class InventoryFormComponent implements OnInit {
 
   ngOnInit() {
     this.productId = this.activatedRoute.snapshot.paramMap.get('productId');
+    this.isSuperadmin = !!this.storageService.getUserRoles()?.isSuperadmin;
     this.createForm();
-    this.storeService.getListOfStores({})
-      .subscribe(res => {
-        res.data.forEach((store) => {
-          this.stores.push({ value: store.code, label: store.code });
+    if (this.isSuperadmin) {
+      this.storeService.getListOfStores({})
+        .subscribe(res => {
+          res.data.forEach((store) => {
+            this.stores.push({ value: store.code, label: store.code });
+          });
         });
-      });
+    } else {
+      // a store owner works on their own store only; the all-stores list is a superadmin call
+      const own = this.storageService.getMerchant();
+      this.stores = [{ value: own, label: own }];
+    }
     this.loader = true;
     this.configService.getListOfSupportedLanguages(localStorage.getItem('merchant'))
       .subscribe(res => {
@@ -65,7 +75,7 @@ export class InventoryFormComponent implements OnInit {
       available: [false],
       sku: ['', [Validators.required, Validators.pattern(validators.alphanumeric)]],
       dateAvailable: [new Date()],
-      store: ['DEFAULT', [Validators.required]],
+      store: [this.isSuperadmin ? 'DEFAULT' : this.storageService.getMerchant(), [Validators.required]],
       variant: ['', [Validators.required]],
       productSpecifications: this.fb.group({
         weight: ['', [Validators.pattern(validators.number)]],

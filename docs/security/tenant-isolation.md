@@ -43,6 +43,18 @@ Paths are relative to `Lylac-one-api/`. **Verified** by reading at snapshot `e07
 
 Also fixed in the store isolation PR (cross-store reads or writes by id, now scoped to the request store): `GET /private/store/{code}`, `/private/store/{code}/details` and `/private/merchant/{code}/stores` (role-only before); admin customer read/update/delete/address and customer reviews (`CustomerFacadeImpl`); `GET /private/orders/customers/{id}`; manufacturer delete; product image delete by id; product review create/update/delete; adding or removing another store's product in a product group; cache clearing (moved from `/auth/cache/...` to `/private/cache/...` with a store check). Tests: `sm-shop/src/test/.../shop/isolation/`.
 
+## Holes that block public signup
+Verified by reading, not fixed. [Public store signup](authentication-authorization.md#public-store-signup) lets anyone obtain an admin account, so keep it disabled on any reachable server until these are fixed.
+
+| Hole | Effect |
+|---|---|
+| `UserFacadeImpl.authorizedStore` returns true for any existing store (`MerchantRepository.listByGroup` matches `STORE_CODE = ?1`) | Any admin can update or delete any store (`PUT`/`DELETE /private/store/{code}`), and non-superadmin checks that rely on it pass |
+| `PUT /private/user/{id}` has no role or store check | Any admin can set any user's password, including a superadmin's |
+| `DELETE /private/user/{id}` ignores the result of `authorizedStore` | Cross-store user deletion |
+| `JWTAdminServicesImpl` passes `enabled=true` | Disabled users can still sign in |
+
+`authorizeStore` (the `?store=` argument resolver) does refuse another store on `/private/` paths; `StoreSignupIntegrationTest.newOwnerCannotWriteIntoAnotherStore` covers category and order requests.
+
 ## Hardening backlog
 These are **Proposed**; each fix needs its own plan and owner approval. The earlier analysis recommended doing them before the customer and cart work.
 1. ~~Make `CategoryFacadeImpl.getOne` and `getById(..., language)` store-scoped.~~ Done.

@@ -19,6 +19,9 @@ public interface UserService extends SalesManagerEntityService<Long, User> {
   User getByUserName(String userName) throws ServiceException;
   User getByUserName(String userName, String storeCode) throws ServiceException;
 
+  /** True when any admin user, in any store, has this login name, ignoring case. */
+  boolean existByUserNameIgnoreCase(String userName);
+
   List<User> listUser() throws ServiceException;
   
   User getById(Long id, MerchantStore store);

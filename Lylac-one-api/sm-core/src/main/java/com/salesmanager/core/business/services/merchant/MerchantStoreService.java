@@ -35,6 +35,14 @@ public interface MerchantStoreService extends SalesManagerEntityService<Integer,
 	Page<MerchantStore> listChildren(String code, int page, int count) throws ServiceException;
 
 	boolean existByCode(String code);
+
+	boolean existByCodeIgnoreCase(String code);
+
+	/**
+	 * Locks the store row for the rest of the current transaction. The name must
+	 * not start with get/list/search, which the transaction advice marks read-only.
+	 */
+	MerchantStore lockByCode(String code);
 	
 	/**
 	 * Is parent or child and part of a specific group

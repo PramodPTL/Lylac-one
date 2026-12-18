@@ -159,7 +159,7 @@ export const MENU_ITEMS: MenuItem[] = [
     key: 'COMPONENTS.CATALOUGE_MANAGEMENT',
     icon: 'pricetags',
     hidden: false,
-    guards: [IsAdminRetail, IsAdmin],
+    guards: [IsAdminRetail, IsAdmin, IsAdminCatalogue],
     children: [
       {
         title: 'COMPONENTS.CATEGORIES',
@@ -201,14 +201,14 @@ export const MENU_ITEMS: MenuItem[] = [
             key: 'COMPONENTS.PRODUCTS_LIST',
             link: '/pages/catalogue/products/products-list',
             hidden: false,
-            guards: [IsAdminRetail],
+            guards: [IsAdminRetail, IsAdminCatalogue],
           },
           {
             title: 'COMPONENTS.PRODUCT_ORDERING',
             key: 'COMPONENTS.PRODUCT_ORDERING',
             link: '/pages/catalogue/products/product-ordering',
             hidden: false,
-            guards: [IsAdminRetail],
+            guards: [IsAdminRetail, IsAdminCatalogue],
           },
         ],
       },

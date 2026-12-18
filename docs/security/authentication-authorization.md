@@ -48,7 +48,21 @@ Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.jav
 - Admin login is `POST /api/v1/private/login`. It is global: `UserRepository.findByUserName(userName)` has no store filter, although `USERS` is unique per `(MERCHANT_ID, ADMIN_NAME)`.
 - Model: `User` → `Group` (`SM_GROUP`, type `ADMIN` or `CUSTOMER`) → `Permission` ([data-model.md](../architecture/data-model.md#users-and-groups-modeluser)).
 - Group names are in `sm-shop/.../shop/constants/Constants.java`: `SUPERADMIN`, `ADMIN`, `ADMIN_CATALOGUE`, `ADMIN_ORDER`, `ADMIN_RETAIL`, `CUSTOMER`, `SHIPPING`.
+- **Mismatch:** `InitializationDatabaseImpl` seeds `SUPERADMIN`, `ADMIN`, `ADMIN_RETAILER`, `ADMIN_STORE`, `ADMIN_CATALOGUE`, `ADMIN_ORDER`, `ADMIN_CONTENT`, `CUSTOMER`. There is no seeded `ADMIN_RETAIL` or `SHIPPING` group.
 - Admin frontend: `SecurityService` and the guards read `roles` from `localStorage`. These checks are only for the UI ([admin-architecture.md](../architecture/admin-architecture.md#authentication-store-context-and-roles)).
+
+## Public store signup
+`POST /api/v1/store/signup` → `MarketPlaceApi.signup` → `StoreSignupFacade` (`sm-shop/.../store/facade/signup/`). It reuses `StoreFacade.create` and `UserFacade.create` in one transaction.
+
+- **Off by default.** `lylac.signup.enabled=false` in every profile; enable with `LYLAC_SIGNUP_ENABLED=true`. It is deliberately not on in `dev`, because `postgres,dev` are the default profiles. Do not enable it on a publicly reachable server until the [authorization holes](tenant-isolation.md#holes-that-block-public-signup) are fixed.
+- **Request:** `firstName`, `lastName`, `email` (at most 60), `password`, `repeatPassword`, `name`, `code` (3 to 50 letters, digits or `_`), `phone`, `address`, `city`, `postalCode`, `stateProvince` (a zone code when the country has zones), `country`. `returnUrl` is optional and unused.
+- **Response:** `{storeCode, storeName, userId, email}`. No token; the owner signs in through the admin login.
+- **Errors** (`{errorCode, message}`): 400 invalid request or email or store code already in use; 403 signup off; 500 generic failure.
+- **Server decides:** the email is trimmed, lower-cased and used as username; the code is upper-cased (`DEFAULT` and `ADMIN` are reserved); currency `INR`, language `en`, `KG`, `CM`; not a retailer, no parent, unverified, active.
+- **Owner groups:** `ADMIN_RETAILER`, `ADMIN_STORE`, `ADMIN_CATALOGUE`, `ADMIN_ORDER`. Shipping configuration, customer management and user management stay refused: `SHIPPING` is not a seeded group, and the code checks `ADMIN_RETAIL` while the database seeds `ADMIN_RETAILER`. `ADMIN_RETAILER` can also create further stores. `GET /private/stores` and `/private/stores/names` explicitly accept `ADMIN_RETAILER` (`Constants.GROUP_ADMIN_RETAILER`), because the admin web calls them on every product, order and catalogue list; before this, the owner got 401 there and the admin web logged out. Store isolation holds: for a non-superadmin the store argument must be the user's own store and the result is filtered to it.
+- **Uniqueness:** `USERS` has no platform-wide unique username. Signup locks the `DEFAULT` store row (`SELECT ... FOR UPDATE`) before checking, so signups are serialized across instances. `POST /api/v1/private/user` does not take the lock and can still create a duplicate username. The behaviour is tested on H2, not on PostgreSQL.
+- **Validation** is explicit code: no Bean Validation provider is on the classpath, so `@Valid` does nothing.
+- Not implemented: email confirmation or any signup email, rate limiting, CAPTCHA, store verification, `storeSlug`.
 
 ## Authorization style
 - Checks are imperative, in controllers and facades:

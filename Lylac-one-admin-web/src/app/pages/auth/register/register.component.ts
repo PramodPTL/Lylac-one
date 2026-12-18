@@ -1,7 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { forkJoin, Subscription } from 'rxjs';
 
-import { Location } from '@angular/common';
 import { UntypedFormBuilder, FormGroup, Validators, ValidationErrors } from '@angular/forms';
 import { AuthService } from '../services/auth.service';
 import { Router } from '@angular/router';
@@ -25,8 +24,8 @@ export class RegisterComponent implements OnInit, OnDestroy {
   showPass = 0;
   codeStatus: AvailabilityStatus = 'idle';
   emailStatus: AvailabilityStatus = 'idle';
-  private codeSub: Subscription;
-  private emailSub: Subscription;
+  private codeSub?: Subscription;
+  private emailSub?: Subscription;
   errorMessage: string = '';
   successMessage: string = '';
   user = {
@@ -37,6 +36,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
     repeatPassword: '',
     name: '',
     code: '',
+    phone: '',
     address: '',
     city: '',
     postalCode: '',
@@ -54,7 +54,6 @@ export class RegisterComponent implements OnInit, OnDestroy {
     private toastr: ToastrService,
     private translate: TranslateService,
     private configService: ConfigService,
-    private location: Location,
   ) {
     this.configService.getListOfCountries()
       .subscribe(data => {
@@ -63,7 +62,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
 
       });
   }
-  countryIsSelected(code) {
+  countryIsSelected(code: any) {
     this.provinces = [];
     // this.stateProvince.disable();
     this.configService.getListOfZonesProvincesByCountry(code)
@@ -78,9 +77,9 @@ export class RegisterComponent implements OnInit, OnDestroy {
 
   }
   // Availability checks run on blur. 'error' (network/server failure) is never treated as available.
-  checkCode(event?) {
+  checkCode(event?: any) {
     this.codeSub?.unsubscribe();
-    const code = (this.user.code || '').trim();
+    const code = this.storeCode;
     if (!code) {
       this.codeStatus = 'idle';
       return;
@@ -94,7 +93,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
       });
   }
 
-  checkEmail(event?) {
+  checkEmail(event?: any) {
     this.emailSub?.unsubscribe();
     const email = (this.user.email || '').trim().toLowerCase();
     if (!email || !RegisterComponent.EMAIL_PATTERN.test(email)) {
@@ -118,6 +117,11 @@ export class RegisterComponent implements OnInit, OnDestroy {
   onEmailChange() {
     this.emailSub?.unsubscribe();
     this.emailStatus = 'idle';
+  }
+
+  // Store codes are saved in upper case; check and submit the same value.
+  private get storeCode(): string {
+    return (this.user.code || '').trim().toUpperCase();
   }
 
   get isCodeUnique(): boolean {
@@ -160,7 +164,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
     this.codeStatus = 'checking';
     this.emailStatus = 'checking';
     forkJoin({
-      code: this.authService.checkIfStoreExist((this.user.code || '').trim()),
+      code: this.authService.checkIfStoreExist(this.storeCode),
       email: this.authService.checkIfEmailExist((this.user.email || '').trim().toLowerCase()),
     }).subscribe(res => {
       this.codeStatus = res.code.exists ? 'taken' : 'available';
@@ -178,18 +182,17 @@ export class RegisterComponent implements OnInit, OnDestroy {
     let param = {
       'address': this.user.address,
       'city': this.user.city,
-      'code': this.user.code,
+      'code': this.storeCode,
       'country': this.user.country,
       'email': this.user.email.trim().toLowerCase(),
       'firstName': this.user.firstName,
       'lastName': this.user.lastName,
       'name': this.user.name,
       'password': this.user.password,
+      'phone': this.user.phone,
       'postalCode': this.user.postalCode,
       'repeatPassword': this.user.repeatPassword,
       'stateProvince': this.user.state,
-      'url': window.location.origin + this.location.prepareExternalUrl('/'),
-
     };
     this.authService.register(param)
       .subscribe(res => {
@@ -197,7 +200,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
         this.emailStatus = 'idle';
         this.errorMessage = '';
         // Go to the login page; a toast keeps the confirmation visible after the route change.
-        this.toastr.success('Your account is created successfully and email has been sent to ' + this.user.email + ' with details on completing the new store signup');
+        this.toastr.success(this.translate.instant('REGISTER_FORM.SUCCESS', { email: param.email }));
         this.onClickLogin();
       }, err => {
         console.log(err);
