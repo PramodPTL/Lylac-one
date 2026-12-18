@@ -34,6 +34,20 @@ import { STORE_CODE } from "@/lib/api";
 import { LOCATION_STORAGE_KEY, isPickedLocation } from "@/modules/marketplace/location";
 import { storePaths } from "@/lib/storeSlug";
 import { isScreenAvailable } from "@/lib/previewScreens";
+import {
+  addRecent,
+  addToCompareList,
+  COMPARE_KEY,
+  COMPARE_MAX,
+  hasProduct,
+  readRefs,
+  RECENT_KEY,
+  removeProduct,
+  savedIds,
+  toggleProduct,
+  toRef,
+  WISHLIST_KEY,
+} from "@/modules/saved/lib/savedItems";
 
 function InnerApp() {
   const router = useRouter();
@@ -57,12 +71,15 @@ function InnerApp() {
   // The one backend cart (plan module 5.1), shared with the store pages.
   const cartState = useCart();
   const cart = cartViewItems(cartState);
-  const [wishlist, setWishlist] = usePersistedState("lylac-wishlist", []);
-  const [compare, setCompare] = usePersistedState("lylac-compare", []);
-  const [recentlyViewed, setRecentlyViewed] = usePersistedState(
-    "lylac-recent",
-    [],
-  );
+  // Saved items are references to real products, with the store they came from (plan module 7.2).
+  const [savedWishlist, setWishlist] = usePersistedState(WISHLIST_KEY, []);
+  const [savedCompare, setCompare] = usePersistedState(COMPARE_KEY, []);
+  const [savedRecent, setRecentlyViewed] = usePersistedState(RECENT_KEY, []);
+  const wishlistRefs = readRefs(savedWishlist);
+  const compareRefs = readRefs(savedCompare);
+  const recentRefs = readRefs(savedRecent);
+  const wishlist = savedIds(wishlistRefs);
+  const compare = savedIds(compareRefs);
   const { isAuthed } = useAuth();
   const [theme, setTheme] = useDarkMode();
 
@@ -129,8 +146,12 @@ function InnerApp() {
       window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
+  // The store a product shown here belongs to: the pharmacy page the visitor came from, else
+  // the store the tab last viewed, else the configured store.
+  const currentStore = () => fromStoreCode || viewingStore.get() || STORE_CODE || null;
   const openMedicine = (id) => {
-    setRecentlyViewed((r) => [id, ...r.filter((x) => x !== id)].slice(0, 20));
+    const ref = toRef(id, currentStore());
+    if (ref) setRecentlyViewed((r) => addRecent(readRefs(r), ref));
     navigate("medicine", id);
   };
   const openStore = (idOrSlug) => navigate("store", idOrSlug);
@@ -157,32 +178,29 @@ function InnerApp() {
       })
       .catch((error) => toast.error(errorMessage(error, "Could not update your cart")));
   };
-  const toggleWishlist = (id) => {
-    setWishlist((w) => {
-      const has = w.includes(id);
-      toast.success(has ? "Removed from wishlist" : "Added to wishlist ❤️");
-      return has ? w.filter((x) => x !== id) : [...w, id];
-    });
+  const toggleWishlist = (product) => {
+    const ref = toRef(product, currentStore());
+    if (!ref) return;
+    const has = hasProduct(wishlistRefs, ref.id);
+    setWishlist((w) => toggleProduct(readRefs(w), ref));
+    toast.success(has ? "Removed from wishlist" : "Added to wishlist");
   };
   const removeFromWishlist = (id) => {
-    setWishlist((w) => w.filter((x) => x !== id));
+    setWishlist((w) => removeProduct(readRefs(w), id));
     toast.info("Removed");
   };
-  const addToCompare = (id) => {
-    setCompare((c) => {
-      if (c.includes(id)) {
-        toast.info("Already in compare");
-        return c;
-      }
-      if (c.length >= 4) {
-        toast.error("Max 4 items to compare");
-        return c;
-      }
+  const addToCompare = (product) => {
+    const ref = toRef(product, currentStore());
+    if (!ref) return;
+    const { outcome } = addToCompareList(compareRefs, ref);
+    if (outcome === "already") toast.info("Already in compare");
+    else if (outcome === "full") toast.error(`You can compare up to ${COMPARE_MAX} items`);
+    else {
+      setCompare((c) => addToCompareList(readRefs(c), ref).refs);
       toast.success("Added to compare");
-      return [...c, id];
-    });
+    }
   };
-  const removeCompare = (id) => setCompare((c) => c.filter((x) => x !== id));
+  const removeCompare = (id) => setCompare((c) => removeProduct(readRefs(c), id));
 
   const cartCount = cartItemCount(cartState);
 
@@ -259,7 +277,7 @@ function InnerApp() {
             view="wishlist"
             onBack={back}
             onNavigate={navigate}
-            wishlist={wishlist}
+            wishlist={wishlistRefs}
             addToCart={addToCart}
             cart={cart}
             removeFromWishlist={removeFromWishlist}
@@ -269,7 +287,7 @@ function InnerApp() {
         return (
           <CompareView
             onBack={back}
-            compareIds={compare}
+            compareRefs={compareRefs}
             removeCompare={removeCompare}
             addToCart={addToCart}
             cart={cart}
@@ -279,7 +297,7 @@ function InnerApp() {
         return (
           <RecentlyViewedView
             onBack={back}
-            recentIds={recentlyViewed}
+            recentRefs={recentRefs}
             addToCart={addToCart}
             cart={cart}
             onOpenMedicine={openMedicine}
@@ -291,7 +309,7 @@ function InnerApp() {
             view={profileSubRoute}
             onBack={back}
             onNavigate={navigate}
-            wishlist={wishlist}
+            wishlist={wishlistRefs}
             addToCart={addToCart}
             cart={cart}
             removeFromWishlist={removeFromWishlist}

@@ -41,7 +41,6 @@ import {
 } from "lucide-react";
 import {
   ADDRESSES,
-  MEDICINES,
   PHARMACIES,
   ORDERS,
 } from "@/lib/constants/mockData";
@@ -49,6 +48,7 @@ import { toast } from "sonner";
 import { MedicineCard } from "../../store/components/Cards";
 import { StoreState } from "../../store/components/StoreState";
 import { isScreenAvailable } from "@/lib/previewScreens";
+import { useSavedProducts } from "@/modules/saved/hooks/useSavedProducts";
 
 // Shown in place of a screen that has no backend yet (plan module 7.1).
 export function UnavailableScreen({ onBack, onSettings }: { onBack: () => void; onSettings?: () => void }) {
@@ -232,6 +232,19 @@ function AddressesView({ onBack }) {
   );
 }
 
+// Saved products loaded from the backend (plan module 7.2).
+function SavedProductsState({ loading, failed, retry, count, emptyTitle, emptyDetail, icon }) {
+  if (loading && count === 0) return <StoreState kind="loading" title="Loading your saved items" />;
+  if (failed && count === 0) return <StoreState kind="error" title="Your saved items could not be loaded" onRetry={retry} />;
+  return (
+    <div className="text-center py-16">
+      <div className="w-20 h-20 rounded-full bg-accent mx-auto flex items-center justify-center mb-3">{icon}</div>
+      <h3 className="font-bold text-lg">{emptyTitle}</h3>
+      {emptyDetail && <p className="text-sm text-muted-foreground mt-1">{emptyDetail}</p>}
+    </div>
+  );
+}
+
 function WishlistView({
   onBack,
   wishlist,
@@ -240,28 +253,40 @@ function WishlistView({
   removeFromWishlist,
   onOpenMedicine,
 }) {
-  const items = MEDICINES.filter((m) => wishlist.includes(m.id));
+  const { products: items, missing, loading, failed, retry } = useSavedProducts(wishlist);
   return (
     <div className="pb-24 md:pb-8">
       <Header title={`Wishlist (${items.length})`} onBack={onBack} />
       <div className="container py-4">
-        {items.length === 0 ? (
-          <div className="text-center py-16">
-            <div className="w-20 h-20 rounded-full bg-accent mx-auto flex items-center justify-center mb-3">
-              <Heart className="w-10 h-10 text-primary" />
-            </div>
-            <h3 className="font-bold text-lg">Your wishlist is empty</h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              Tap the heart on medicines to save them
-            </p>
+        {missing.length > 0 && (
+          <div className="mb-4 rounded-xl border border-border p-3 text-sm flex items-center justify-between gap-3">
+            <span>
+              {missing.length === 1
+                ? "One saved item is no longer sold by its pharmacy."
+                : `${missing.length} saved items are no longer sold by their pharmacies.`}
+            </span>
+            <Button size="sm" variant="outline" onClick={() => missing.forEach((ref) => removeFromWishlist(ref.id))}>
+              Remove
+            </Button>
           </div>
+        )}
+        {items.length === 0 ? (
+          <SavedProductsState
+            loading={loading}
+            failed={failed}
+            retry={retry}
+            count={items.length}
+            emptyTitle="Your wishlist is empty"
+            emptyDetail="Tap the heart on a product to save it"
+            icon={<Heart className="w-10 h-10 text-primary" />}
+          />
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
             {items.map((m) => (
               <div key={m.id} className="relative">
                 <MedicineCard
                   medicine={m}
-                  cartQty={cart.find((c) => c.id === m.id)?.qty || 0}
+                  cartQty={cart.find((c) => String(c.id) === String(m.id))?.qty || 0}
                   onAdd={() => addToCart(m, 1)}
                   onInc={() => addToCart(m, 1)}
                   onDec={() => addToCart(m, -1)}
@@ -269,6 +294,7 @@ function WishlistView({
                 />
                 <button
                   onClick={() => removeFromWishlist(m.id)}
+                  aria-label={`Remove ${m.name} from wishlist`}
                   className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white shadow-lg flex items-center justify-center hover:bg-destructive hover:text-white transition"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -1200,27 +1226,26 @@ function FieldRow({ label, defaultValue, type = "text" }) {
 // ===== Compare & Recently Viewed =====
 export function CompareView({
   onBack,
-  compareIds,
+  compareRefs,
   removeCompare,
   addToCart,
   cart,
 }) {
-  const items = MEDICINES.filter((m) => compareIds.includes(m.id));
+  const { products: items, loading, failed, retry } = useSavedProducts(compareRefs);
   return (
     <div className="pb-24 md:pb-8">
       <Header title={`Compare (${items.length})`} onBack={onBack} />
       <div className="container py-4">
         {items.length === 0 ? (
-          <div className="text-center py-16">
-            <div className="w-20 h-20 rounded-full bg-accent mx-auto flex items-center justify-center mb-3 text-3xl">
-              ⚖️
-            </div>
-            <h3 className="font-bold text-lg">Nothing to compare yet</h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              Add medicines to compare their price, dosage, and reviews
-              side-by-side.
-            </p>
-          </div>
+          <SavedProductsState
+            loading={loading}
+            failed={failed}
+            retry={retry}
+            count={items.length}
+            emptyTitle="Nothing to compare yet"
+            emptyDetail="Add products to compare their price and details side by side."
+            icon={<span className="text-3xl">⚖️</span>}
+          />
         ) : (
           <div className="overflow-x-auto no-scrollbar">
             <div className="min-w-full inline-block">
@@ -1238,6 +1263,7 @@ export function CompareView({
                         <div className="relative rounded-xl bg-muted p-3">
                           <button
                             onClick={() => removeCompare(m.id)}
+                            aria-label={`Remove ${m.name} from compare`}
                             className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-destructive text-white flex items-center justify-center text-xs"
                           >
                             ×
@@ -1282,11 +1308,14 @@ export function CompareView({
                       ],
                       [
                         "Rating",
-                        (m) => (
-                          <span>
-                            ⭐ {m.rating} ({m.reviews})
-                          </span>
-                        ),
+                        (m) =>
+                          m.reviews > 0 ? (
+                            <span>
+                              ⭐ {m.rating} ({m.reviews})
+                            </span>
+                          ) : (
+                            <span className="text-sm text-muted-foreground">No reviews yet</span>
+                          ),
                       ],
                       [
                         "Pack",
@@ -1303,15 +1332,6 @@ export function CompareView({
                             {m.uses}
                           </span>
                         ),
-                      ],
-                      [
-                        "Prescription",
-                        (m) =>
-                          m.rx ? (
-                            <Badge>Required</Badge>
-                          ) : (
-                            <span className="text-success">Not required</span>
-                          ),
                       ],
                       [
                         "Manufacturer",
@@ -1358,32 +1378,33 @@ export function CompareView({
 
 export function RecentlyViewedView({
   onBack,
-  recentIds,
+  recentRefs,
   addToCart,
   cart,
   onOpenMedicine,
 }) {
-  const items = recentIds
-    .map((id) => MEDICINES.find((m) => m.id === id))
-    .filter(Boolean);
+  const { products: items, loading, failed, retry } = useSavedProducts(recentRefs);
   return (
     <div className="pb-24 md:pb-8">
       <Header title={`Recently Viewed (${items.length})`} onBack={onBack} />
       <div className="container py-4">
         {items.length === 0 ? (
-          <div className="text-center py-16">
-            <div className="w-20 h-20 rounded-full bg-accent mx-auto flex items-center justify-center mb-3 text-3xl">
-              👁️
-            </div>
-            <h3 className="font-bold text-lg">Nothing viewed yet</h3>
-          </div>
+          <SavedProductsState
+            loading={loading}
+            failed={failed}
+            retry={retry}
+            count={items.length}
+            emptyTitle="Nothing viewed yet"
+            emptyDetail={null}
+            icon={<span className="text-3xl">👁️</span>}
+          />
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
             {items.map((m) => (
               <MedicineCard
                 key={m.id}
                 medicine={m}
-                cartQty={cart.find((c) => c.id === m.id)?.qty || 0}
+                cartQty={cart.find((c) => String(c.id) === String(m.id))?.qty || 0}
                 onAdd={() => addToCart(m, 1)}
                 onInc={() => addToCart(m, 1)}
                 onDec={() => addToCart(m, -1)}

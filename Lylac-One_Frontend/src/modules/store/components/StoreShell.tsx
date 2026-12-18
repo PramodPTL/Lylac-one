@@ -13,6 +13,16 @@ import { useStoreCart } from "../hooks/useStoreCart";
 import { buildStoreExperience, type StoreExperience } from "../lib/storeExperience";
 import { StoreHeader } from "./StoreHeader";
 import { StoreFloatingActions, StoreSearchResults } from "./StoreOverlays";
+import {
+  addRecent,
+  hasProduct,
+  type ProductId,
+  readRefs,
+  RECENT_KEY,
+  savedIds,
+  toggleProduct,
+  WISHLIST_KEY,
+} from "@/modules/saved/lib/savedItems";
 
 // How many matches the header search shows before "See all" (plan module 4.5).
 export const HEADER_SEARCH_COUNT = 15;
@@ -20,8 +30,8 @@ export const HEADER_SEARCH_COUNT = 15;
 type StoreShellValue = StoreExperience & {
   theme: StoreExperience["brand"]["theme"];
   cart: ReturnType<typeof useStoreCart>;
-  wishlist: string[];
-  toggleWishlist: (id: string) => void;
+  wishlist: ProductId[];
+  toggleWishlist: (id: ProductId) => void;
   openMedicine: (medicine: { id: string | number; slug?: string | null }) => void;
   openCategory: (category: { id: string | number }) => void;
   goToSection: (id: string) => void;
@@ -51,7 +61,11 @@ export function StoreShell({ store: input, children }: { store: any; children: R
   }, [store.code]);
 
   const [darkTheme, setDarkTheme] = useDarkMode();
-  const [wishlist, setWishlist] = usePersistedState("lylac-wishlist", []);
+  // Saved items keep this store with each product (plan module 7.2).
+  const [savedWishlist, setWishlist] = usePersistedState(WISHLIST_KEY, []);
+  const [, setRecent] = usePersistedState(RECENT_KEY, []);
+  const wishlistRefs = readRefs(savedWishlist);
+  const wishlist = savedIds(wishlistRefs);
   const [savedStores, setSavedStores] = usePersistedState("lylac-saved-stores", []);
   const [query, setQuery] = useState("");
   const cart = useStoreCart(store);
@@ -67,12 +81,10 @@ export function StoreShell({ store: input, children }: { store: any; children: R
     staleTime: 60_000,
   });
 
-  const toggleWishlist = (id: string) => {
-    setWishlist((current) => {
-      const exists = current.includes(id);
-      toast.success(exists ? "Removed from wishlist" : "Added to wishlist");
-      return exists ? current.filter((item) => item !== id) : [...current, id];
-    });
+  const toggleWishlist = (id: ProductId) => {
+    const exists = hasProduct(wishlistRefs, id);
+    setWishlist((current) => toggleProduct(readRefs(current), { id, storeCode: store.code }));
+    toast.success(exists ? "Removed from wishlist" : "Added to wishlist");
   };
   const toggleSave = () => {
     setSavedStores((current) =>
@@ -87,6 +99,7 @@ export function StoreShell({ store: input, children }: { store: any; children: R
   };
   const openMedicine = (medicine: { id: string | number; slug?: string | null }) => {
     setQuery("");
+    setRecent((current) => addRecent(readRefs(current), { id: medicine.id, storeCode: store.code }));
     router.push(storePaths.product(store.slug, productSegment(medicine)));
   };
   const openCategory = (category: { id: string | number }) =>
