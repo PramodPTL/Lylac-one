@@ -775,17 +775,15 @@ public class CustomerFacadeImpl implements CustomerFacade {
   }
 
   /**
-   * Loads a customer and checks it belongs to the request store. A customer of
-   * another store is reported as not found, so store admins cannot read or change
-   * other stores' customers by id.
-   * TODO ADR 0004: when customers become platform-wide, check the customer-store
-   * relationship here instead of CUSTOMER.MERCHANT_ID.
+   * Loads a customer and checks that the account is linked to the request store
+   * (registered, signed in or ordered there; ADR 0017, plan module 3.4). Any other
+   * customer is reported as not found, so a store admin cannot read or change
+   * customers who never used their store.
    */
   private Customer getCustomerInStore(Long customerId, MerchantStore store) {
     Validate.notNull(store, "MerchantStore must not be null");
     Customer customer = customerService.getById(customerId);
-    if (customer == null || customer.getMerchantStore() == null
-        || !customer.getMerchantStore().getId().equals(store.getId())) {
+    if (customer == null || !customerStoreService.isLinked(customer, store)) {
       throw new ResourceNotFoundException("Customer id " + customerId + " does not exists");
     }
     return customer;

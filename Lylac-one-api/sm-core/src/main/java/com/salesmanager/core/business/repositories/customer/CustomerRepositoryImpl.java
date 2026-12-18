@@ -34,7 +34,8 @@ public class CustomerRepositoryImpl implements CustomerRepositoryCustom {
 		
 		StringBuilder countBuilderWhere = new StringBuilder();
 		StringBuilder objectBuilderWhere = new StringBuilder();
-		String whereQuery = " where c.merchantStore.id=:mId";
+		// Customers linked to the store (registered, signed in or ordered there; ADR 0017).
+		String whereQuery = " where c.id in (select l.id.customerId from CustomerStore l where l.id.merchantId = :mId)";
 		countBuilderWhere.append(whereQuery);
 		objectBuilderWhere.append(whereQuery);
 

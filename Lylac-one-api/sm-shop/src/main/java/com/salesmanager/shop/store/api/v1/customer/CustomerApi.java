@@ -1,9 +1,8 @@
 package com.salesmanager.shop.store.api.v1.customer;
 
 import java.security.Principal;
+import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,6 +29,7 @@ import com.salesmanager.shop.constants.Constants;
 import com.salesmanager.shop.model.customer.PersistableCustomer;
 import com.salesmanager.shop.model.customer.ReadableCustomer;
 import com.salesmanager.shop.populator.customer.ReadableCustomerList;
+import com.salesmanager.shop.store.api.exception.ForbiddenException;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.store.api.exception.UnauthorizedException;
@@ -67,39 +67,50 @@ public class CustomerApi {
 	}
 
 	@PutMapping("/private/customer/{id}")
-	@Operation(summary = "Updates a customer", description = "Requires administration access")
+	@Operation(summary = "Updates a customer", description = "Requires a platform administrator (SUPERADMIN)")
 	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")) })
 	public PersistableCustomer update(@PathVariable Long id, @Parameter(hidden = true) MerchantStore merchantStore,
 			@Valid @RequestBody PersistableCustomer customer) {
 
+		requirePlatformAdmin();
 		customer.setId(id);
 		return customerFacade.update(customer, merchantStore);
 	}
 
 	@PatchMapping("/private/customer/{id}/address")
-	@Operation(summary = "Updates a customer", description = "Requires administration access")
+	@Operation(summary = "Updates a customer", description = "Requires a platform administrator (SUPERADMIN)")
 	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")) })
 	public void updateAddress(@PathVariable Long id, @Parameter(hidden = true) MerchantStore merchantStore,
 			@RequestBody PersistableCustomer customer) {
 
+		requirePlatformAdmin();
 		customer.setId(id);
 		customerFacade.updateAddress(customer, merchantStore);
 	}
 
 	@DeleteMapping("/private/customer/{id}")
-	@Operation(summary = "Deletes a customer", description = "Requires administration access")
+	@Operation(summary = "Deletes a customer", description = "Requires a platform administrator (SUPERADMIN)")
 	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")) })
 	public void delete(@PathVariable Long id, @Parameter(hidden = true) MerchantStore merchantStore) {
 		
+		requirePlatformAdmin();
+		customerFacade.deleteById(id, merchantStore);
+	}
+
+	/**
+	 * One account serves every store (ADR 0017), so changing or deleting it affects other
+	 * stores too. Only a platform administrator may do it; a store admin gets 403.
+	 */
+	private void requirePlatformAdmin() {
 		String authenticatedUser = userFacade.authenticatedUser();
 		if (authenticatedUser == null) {
 			throw new UnauthorizedException();
 		}
-
-		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()));
-    	
-		
-		customerFacade.deleteById(id, merchantStore);
+		try {
+			userFacade.authorizedGroup(authenticatedUser, List.of(Constants.GROUP_SUPERADMIN));
+		} catch (UnauthorizedException notSuperadmin) {
+			throw new ForbiddenException("Only a platform administrator can change or delete a customer account");
+		}
 	}
 
 	/**

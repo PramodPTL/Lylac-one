@@ -46,6 +46,8 @@ Paths are relative to `Lylac-one-api/`. **Verified** by reading at snapshot `e07
 
 Also fixed in the store isolation PR (cross-store reads or writes by id, now scoped to the request store): `GET /private/store/{code}`, `/private/store/{code}/details` and `/private/merchant/{code}/stores` (role-only before); admin customer read/update/delete/address and customer reviews (`CustomerFacadeImpl`); `GET /private/orders/customers/{id}`; manufacturer delete; product image delete by id; product review create/update/delete; adding or removing another store's product in a product group; cache clearing (moved from `/auth/cache/...` to `/private/cache/...` with a store check). Tests: `sm-shop/src/test/.../shop/isolation/`.
 
+Customers since plan module 3.4 (ADR [0017](../decisions/0017-customer-store-links.md)): a store admin lists and reads by id only the customers linked to their store in `CUSTOMER_STORE` (registered, signed in or ordered there), through `CustomerRepositoryImpl.listByStore`, `CustomerFacadeImpl.getCustomerInStore` and `GET /private/orders/customers/{id}`; anyone else is not found. Orders listed for a customer are still only the request store's. Changing or deleting an account (`PUT`, `DELETE /private/customer/{id}` and `PATCH .../address`) needs `SUPERADMIN`, because the account serves every store; a store admin gets 403. A store admin may still create a customer (409 when the email is taken). Tests: `CustomerStoreAdminViewIntegrationTest`, `CustomerStoreIsolationTest`.
+
 ## Hardening backlog
 These are **Proposed**; each fix needs its own plan and owner approval. The earlier analysis recommended doing them before the customer and cart work.
 1. ~~Make `CategoryFacadeImpl.getOne` and `getById(..., language)` store-scoped.~~ Done.

@@ -22,6 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.salesmanager.core.business.services.customer.CustomerService;
+import com.salesmanager.core.business.services.customer.CustomerStoreService;
 import com.salesmanager.core.model.customer.Customer;
 import com.salesmanager.shop.model.customer.PersistableCustomer;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
@@ -30,8 +31,9 @@ import com.salesmanager.shop.store.controller.customer.facade.CustomerFacadeImpl
 import com.salesmanager.shop.store.controller.order.facade.OrderFacade;
 
 /**
- * Customers are linked to one store today (CUSTOMER.MERCHANT_ID). A store admin
- * must not read, change or delete another store's customer by id.
+ * A store admin reaches by id only customers linked to their store (CUSTOMER_STORE: registered,
+ * signed in or ordered there; ADR 0017, plan module 3.4). Any other customer is not found.
+ * Here the mocked link service answers "not linked" unless a test says otherwise.
  */
 public class CustomerStoreIsolationTest {
 
@@ -48,6 +50,8 @@ public class CustomerStoreIsolationTest {
 
 		@Mock
 		private CustomerService customerService;
+		@Mock
+		private CustomerStoreService customerStoreService;
 		@InjectMocks
 		private CustomerFacadeImpl facade;
 
@@ -104,6 +108,7 @@ public class CustomerStoreIsolationTest {
 		public void deletingOwnCustomerWorks() throws Exception {
 			Customer own = customerOfStoreB();
 			when(customerService.getById(300L)).thenReturn(own);
+			when(customerStoreService.isLinked(eq(own), any())).thenReturn(true);
 			facade.deleteById(300L, storeB());
 			verify(customerService).delete(own);
 		}
@@ -115,6 +120,8 @@ public class CustomerStoreIsolationTest {
 
 		@Mock
 		private CustomerService customerService;
+		@Mock
+		private CustomerStoreService customerStoreService;
 		@Mock
 		private OrderFacade orderFacade;
 		@Mock
