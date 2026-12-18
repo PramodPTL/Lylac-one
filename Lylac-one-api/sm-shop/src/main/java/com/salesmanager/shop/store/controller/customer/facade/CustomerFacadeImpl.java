@@ -1047,6 +1047,14 @@ public class CustomerFacadeImpl implements CustomerFacade {
   public void updateAddress(PersistableCustomer customer, MerchantStore store) {
 
     getCustomerInStore(customer.getId(), store);
+    saveAddresses(customer, store);
+  }
+
+  /**
+   * Saves the billing and delivery addresses of a customer already found. A delivery address
+   * that leaves out a field takes it from the billing address.
+   */
+  private void saveAddresses(PersistableCustomer customer, MerchantStore store) {
 
     if(customer.getBilling() != null) {
         Validate.notNull(customer.getBilling(), "Billing address can not be null");
@@ -1059,17 +1067,23 @@ public class CustomerFacadeImpl implements CustomerFacade {
       customer.setDelivery(customer.getBilling());
     } else {
 
-      if(StringUtils.isBlank(customer.getDelivery().getAddress())) {
-    	  customer.getDelivery().setAddress(customer.getBilling().getAddress());
-      }
-      if(StringUtils.isBlank(customer.getDelivery().getCity())) {
-    	  customer.getDelivery().setAddress(customer.getBilling().getCity());
-      }
-      if(StringUtils.isBlank(customer.getDelivery().getPostalCode())) {
-    	  customer.getDelivery().setAddress(customer.getBilling().getPostalCode());
-      }
-      if(StringUtils.isBlank(customer.getDelivery().getCountryCode())) {
-    	  customer.getDelivery().setAddress(customer.getDelivery().getCountryCode());
+      // Each blank field takes the billing address's value. These lines wrote the city, postal
+      // code or country code into the street address (plan module 5.3).
+      Address billing = customer.getBilling();
+      Address delivery = customer.getDelivery();
+      if(billing != null) {
+        if(StringUtils.isBlank(delivery.getAddress())) {
+          delivery.setAddress(billing.getAddress());
+        }
+        if(StringUtils.isBlank(delivery.getCity())) {
+          delivery.setCity(billing.getCity());
+        }
+        if(StringUtils.isBlank(delivery.getPostalCode())) {
+          delivery.setPostalCode(billing.getPostalCode());
+        }
+        if(StringUtils.isBlank(delivery.getCountry())) {
+          delivery.setCountry(billing.getCountry());
+        }
       }
     }
     
@@ -1098,10 +1112,12 @@ public class CustomerFacadeImpl implements CustomerFacade {
   @Override
   public void updateAddress(String userName, PersistableCustomer customer, MerchantStore store) {
     
-    ReadableCustomer customerModel = getByUserName(userName, store, store.getDefaultLanguage());
-    customer.setId(customerModel.getId());
+    // The signed-in customer's own account, which works at every store (ADR 0017): saving the
+    // delivery address at a store the account has not ordered from yet is allowed.
+    Customer own = getCustomerByNickAndStoreId(userName, store);
+    customer.setId(own.getId());
     customer.setUserName(userName);
-    updateAddress(customer, store);
+    saveAddresses(customer, store);
     
   }
 
