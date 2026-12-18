@@ -175,7 +175,12 @@ export interface PersistableCustomer {
 /** com.salesmanager.shop.store.security.AuthenticationResponse (login, register, refresh) */
 export interface AuthenticationResponse {
   id?: number | null;
+  /** Null in a cookie session (ADR 0024): the token is in the httpOnly cookie. */
   token?: string | null;
+  /** Cookie session only: sent as X-CSRF-Token on calls that change data. */
+  csrfToken?: string | null;
+  /** Cookie session only: when the session ends, in epoch milliseconds. */
+  expires?: number | null;
 }
 
 /** com.salesmanager.shop.model.store.ReadableMerchantStore (and MerchantStoreEntity) */

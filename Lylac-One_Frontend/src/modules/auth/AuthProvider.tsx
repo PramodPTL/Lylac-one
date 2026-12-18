@@ -7,13 +7,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { authApi } from '@/services';
-import { STORE_CODE, tokenStore, type ApiError } from '@/lib/api';
+import { STORE_CODE, sessionStore, type ApiError } from '@/lib/api';
 import type { AuthenticationResponse, PersistableCustomer, ReadableCustomer } from '@/types/api';
 import type { LoginRequest } from './services/auth.service';
-import { clearSessionData, refreshDelay, signInErrorMessage } from './session';
+import { clearSessionData, refreshDelayAt, signInErrorMessage } from './session';
 import { cart } from '@/modules/cart/hooks/useCart';
 
 export interface AuthState {
+  /** Changes with each session: the token, or a cookie session's CSRF token (ADR 0024). Null when signed out. */
   token: string | null;
   isAuthed: boolean;
   profile: ReadableCustomer | undefined;
@@ -28,14 +29,17 @@ export interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null);
 
-/** The stored token, or null (and cleared) when it has already expired. */
+/**
+ * The stored session (the token, or the cookie session's CSRF token, ADR 0024), or null (and
+ * cleared) when it has already ended.
+ */
 function liveToken(): string | null {
-  const token = tokenStore.get();
-  if (token && refreshDelay(token, Date.now()) === null) {
-    tokenStore.clear();
+  const session = sessionStore.current();
+  if (session && refreshDelayAt(sessionStore.expires(), Date.now()) === null) {
+    sessionStore.clear();
     return null;
   }
-  return token;
+  return session;
 }
 
 /** No subscription: the value below only changes once, from the server's answer to the browser's. */
@@ -63,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Another tab signed in or out.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === null || e.key === 'lylac-token') setToken(liveToken());
+      if (e.key === null || e.key === sessionStore.storageKey()) setToken(liveToken());
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -85,13 +89,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Silent refresh: once less than a day is left, swap the token for a new one.
   useEffect(() => {
     if (!token) return;
-    // liveToken() already dropped an expired token, so null here only means "not a JWT".
-    const delay = refreshDelay(token, Date.now());
+    // liveToken() already dropped an ended session, so null here only means "no end time".
+    const delay = refreshDelayAt(sessionStore.expires(), Date.now());
     if (delay === null) return;
     const timer = window.setTimeout(() => {
       authApi
         .refreshToken()
-        .then(() => setToken(tokenStore.get()))
+        .then(() => setToken(sessionStore.current()))
         .catch(() => undefined); // a 401 here ends the session through lylac:unauthorized
     }, delay);
     return () => window.clearTimeout(timer);
@@ -108,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mutationFn: authApi.login,
     onSuccess: () => {
       // One account works at every store (ADR 0017); /auth calls follow the store being viewed.
-      setToken(tokenStore.get());
+      setToken(sessionStore.current());
       qc.invalidateQueries({ queryKey: ['profile'] });
       toast.success('Welcome back!');
     },
@@ -118,17 +122,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const registerMut = useMutation<AuthenticationResponse, ApiError, PersistableCustomer>({
     mutationFn: authApi.register,
     onSuccess: () => {
-      setToken(tokenStore.get());
+      setToken(sessionStore.current());
       qc.invalidateQueries({ queryKey: ['profile'] });
       toast.success('Welcome to Lylac One!');
     },
   });
 
   const logout = useCallback(() => {
-    authApi.logout();
-    setToken(null);
-    qc.clear();
-    endSession();
+    // Wait for the API to remove a session cookie before the page reloads.
+    void authApi.logout().finally(() => {
+      setToken(null);
+      qc.clear();
+      endSession();
+    });
   }, [qc]);
 
   const value = useMemo<AuthState>(

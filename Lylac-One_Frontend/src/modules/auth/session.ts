@@ -27,9 +27,35 @@ export function tokenExpiry(token: string | null | undefined): number | null {
  * or null when the token is missing, unreadable or already expired (sign out instead).
  */
 export function refreshDelay(token: string | null | undefined, now: number, windowMs = REFRESH_WINDOW_MS): number | null {
-  const exp = tokenExpiry(token);
-  if (exp === null || exp <= now) return null;
-  return Math.max(0, exp - windowMs - now);
+  return refreshDelayAt(tokenExpiry(token), now, windowMs);
+}
+
+/** Like refreshDelay, from the session's end time in epoch milliseconds. */
+export function refreshDelayAt(expires: number | null | undefined, now: number, windowMs = REFRESH_WINDOW_MS): number | null {
+  if (expires == null || !Number.isFinite(expires) || expires <= now) return null;
+  return Math.max(0, expires - windowMs - now);
+}
+
+/**
+ * A cookie session as the page keeps it (ADR 0024): the token is in an httpOnly cookie the page
+ * cannot read, so the page keeps only the CSRF token and when the session ends.
+ */
+export interface CookieSession {
+  csrf: string;
+  expires: number;
+}
+
+/** Reads a stored cookie session, or null when there is none or it is unreadable. */
+export function parseCookieSession(raw: string | null | undefined): CookieSession | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<CookieSession>;
+    return typeof value.csrf === "string" && value.csrf && typeof value.expires === "number"
+      ? { csrf: value.csrf, expires: value.expires }
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Calls that send credentials: a 401 there means wrong credentials, not an expired session. */
