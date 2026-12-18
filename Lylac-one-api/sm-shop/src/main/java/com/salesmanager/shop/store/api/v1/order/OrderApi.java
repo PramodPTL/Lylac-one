@@ -1,5 +1,7 @@
 package com.salesmanager.shop.store.api.v1.order;
 
+import com.salesmanager.core.business.services.customer.CustomerStoreService;
+import com.salesmanager.core.model.customer.CustomerStore.LinkSource;
 import java.security.Principal;
 import java.util.List;
 import java.util.Locale;
@@ -78,6 +80,9 @@ public class OrderApi {
 
 	@Inject
 	private CustomerService customerService;
+
+	@Inject
+	private CustomerStoreService customerStoreService;
 
 	@Inject
 	private OrderFacade orderFacade;
@@ -382,6 +387,8 @@ public class OrderApi {
 			Order modelOrder = orderFacade.processOrder(order, customer, merchantStore, language, locale);
 			Long orderId = modelOrder.getId();
 			modelOrder.setId(orderId);
+			// Ordering at a store links the account to it (ADR 0017).
+			customerStoreService.link(customer, merchantStore, LinkSource.ORDER);
 
 
 			return orderFacadeV1.orderConfirmation(modelOrder, customer, merchantStore, language);
@@ -453,6 +460,7 @@ public class OrderApi {
 			Order modelOrder = orderFacade.processOrder(order, customer, merchantStore, language,
 					LocaleUtils.getLocale(language));
 			Long orderId = modelOrder.getId();
+			customerStoreService.link(customer, merchantStore, LinkSource.ORDER);
 			//populate order confirmation
 			order.setId(orderId);
 			// set customer id

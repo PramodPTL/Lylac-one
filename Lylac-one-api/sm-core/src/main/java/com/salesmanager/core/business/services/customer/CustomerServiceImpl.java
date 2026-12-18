@@ -123,6 +123,11 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 	}
 
 	@Override
+	public Customer getByPasswordResetToken(String token) {
+		return customerRepository.findByResetPasswordToken(token);
+	}
+
+	@Override
 	public Customer getByPasswordResetToken(String storeCode, String token) {
 		return customerRepository.findByResetPasswordToken(token, storeCode);
 	}

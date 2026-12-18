@@ -13,7 +13,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { authApi } from '@/services';
 import { STORE_CODE, isApiError } from '@/lib/api';
-import { accountStore } from '@/lib/storeContext';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { PASSWORD_RULE, passwordProblem, phoneProblem, splitName } from '@/modules/auth/validation';
 import type { ReadableCustomer } from '@/types/api';
@@ -77,7 +76,8 @@ function PersonalInfoFields({ profile }: { profile: ReadableCustomer }) {
         emailAddress: profile.emailAddress ?? undefined,
         gender: gender || undefined,
         language: profile.language ?? undefined,
-        storeCode: profile.storeCode ?? accountStore.get() ?? STORE_CODE,
+        // The home store stays as it is; the backend keeps it on update (ADR 0017).
+        storeCode: profile.storeCode ?? STORE_CODE,
         billing: { ...(profile.billing ?? {}), firstName, lastName, phone: phone.trim() || null },
       });
       await qc.invalidateQueries({ queryKey: ['profile'] });

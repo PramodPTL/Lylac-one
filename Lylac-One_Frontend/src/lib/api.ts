@@ -1,6 +1,6 @@
 import axios, { AxiosError } from "axios";
 import { isCredentialsCall } from "@/modules/auth/session";
-import { accountStore, storeForRequest, viewingStore } from "@/lib/storeContext";
+import { storeForRequest, viewingStore } from "@/lib/storeContext";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
@@ -33,7 +33,6 @@ api.interceptors.request.use((config) => {
   const token = tokenStore.get();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   const store = storeForRequest(config.url, config.params?.store, {
-    account: accountStore.get(),
     viewing: viewingStore.get(),
     configured: STORE_CODE,
   });

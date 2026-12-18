@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { accountStore, storeForRequest, viewingStore } from './storeContext';
+import { storeForNewSession, storeForRequest, viewingStore } from './storeContext';
 
-const ctx = { account: 'STOREB', viewing: 'STOREC', configured: 'DEFAULT' };
+const ctx = { viewing: 'STOREC', configured: 'DEFAULT' };
 
-describe('store for each API call (plan module 2.4)', () => {
+describe('store for each API call (plan modules 2.4 and 3.3)', () => {
   afterEach(() => {
     window.sessionStorage.clear();
     window.localStorage.clear();
@@ -13,9 +13,9 @@ describe('store for each API call (plan module 2.4)', () => {
     expect(storeForRequest('/api/v1/products', 'STOREX', ctx)).toBeUndefined();
   });
 
-  it('sends signed-in customer calls to the account store', () => {
-    expect(storeForRequest('/api/v1/auth/customer/profile', undefined, ctx)).toBe('STOREB');
-    expect(storeForRequest('/api/v1/auth/orders', undefined, ctx)).toBe('STOREB');
+  it('sends signed-in customer calls to the store being viewed, since one account works everywhere', () => {
+    expect(storeForRequest('/api/v1/auth/customer/profile', undefined, ctx)).toBe('STOREC');
+    expect(storeForRequest('/api/v1/auth/orders', undefined, ctx)).toBe('STOREC');
   });
 
   it('sends everything else to the store being viewed', () => {
@@ -25,9 +25,9 @@ describe('store for each API call (plan module 2.4)', () => {
   });
 
   it('falls back to the configured store, then to none', () => {
-    expect(storeForRequest('/api/v1/products', undefined, { account: null, viewing: null, configured: 'DEFAULT' })).toBe('DEFAULT');
-    expect(storeForRequest('/api/v1/auth/customer/profile', undefined, { account: null, viewing: null, configured: 'DEFAULT' })).toBe('DEFAULT');
-    expect(storeForRequest('/api/v1/products', undefined, { account: null, viewing: null, configured: undefined })).toBeUndefined();
+    expect(storeForRequest('/api/v1/products', undefined, { viewing: null, configured: 'DEFAULT' })).toBe('DEFAULT');
+    expect(storeForRequest('/api/v1/auth/customer/profile', undefined, { viewing: null, configured: 'DEFAULT' })).toBe('DEFAULT');
+    expect(storeForRequest('/api/v1/products', undefined, { viewing: null, configured: undefined })).toBeUndefined();
   });
 
   it('leaves non-API URLs alone', () => {
@@ -35,11 +35,15 @@ describe('store for each API call (plan module 2.4)', () => {
     expect(storeForRequest(undefined, undefined, ctx)).toBeUndefined();
   });
 
+  it('registers a new account at the store being viewed, else the configured one', () => {
+    expect(storeForNewSession('DEFAULT')).toBe('DEFAULT');
+    viewingStore.set('storeb');
+    expect(storeForNewSession('DEFAULT')).toBe('STOREB');
+  });
+
   it('remembers codes in upper case', () => {
     viewingStore.set('storeb');
-    accountStore.set('storec');
     expect(viewingStore.get()).toBe('STOREB');
-    expect(accountStore.get()).toBe('STOREC');
     viewingStore.set(null);
     expect(viewingStore.get()).toBeNull();
   });

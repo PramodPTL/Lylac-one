@@ -23,8 +23,9 @@ import com.salesmanager.shop.store.security.AuthenticationResponse;
 import com.salesmanager.test.shop.common.ServicesTestSupport;
 
 /**
- * Customer routes (/auth/**) serve a signed-in customer only for the store the account belongs
- * to, and customer token refresh works with the usual "Bearer" header (plan module 1.5).
+ * Customer token refresh works with the usual "Bearer" header (plan module 1.5). Customer
+ * routes (/auth/**) were limited to the account's own store in module 1.5; since module 3.3 one
+ * account works at every store (ADR 0017), so the same token reads the profile at either store.
  */
 @SpringBootTest(classes = ShopApplication.class, webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
@@ -50,9 +51,10 @@ public class CustomerStoreScopeIntegrationTest extends ServicesTestSupport {
   }
 
   @Test
-  void customerIsRefusedAnotherStore() {
+  void customerUsesTheSameAccountAtAnotherStore() {
     ResponseEntity<String> response = get(PROFILE + STORE_A, customerHeader());
-    assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+    assertEquals(HttpStatus.OK, response.getStatusCode(), response.getBody());
+    assertEquals(true, response.getBody().contains(CUSTOMER), response.getBody());
   }
 
   @Test

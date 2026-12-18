@@ -293,7 +293,8 @@ public class CustomerFacadeImpl implements CustomerFacade {
   public Customer getCustomerByUserName(String userName, MerchantStore store){
 	 
 	  try {
-		 return customerService.getByNick(userName, store.getId());
+		 // Sign-in names are unique across the platform (ADR 0017); the store does not narrow it.
+		 return customerService.getByNick(userName);
 	 } catch(Exception e) {
 		 throw new ServiceRuntimeException(e);
 	 }
@@ -310,7 +311,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
   }
 
   private Customer getCustomerByNickAndStoreId(String userName, MerchantStore merchantStore) {
-    return Optional.ofNullable(customerService.getByNick(userName, merchantStore.getId()))
+    return Optional.ofNullable(customerService.getByNick(userName))
         .orElseThrow(() -> new ResourceNotFoundException("No Customer found for ID : " + userName));
   }
 

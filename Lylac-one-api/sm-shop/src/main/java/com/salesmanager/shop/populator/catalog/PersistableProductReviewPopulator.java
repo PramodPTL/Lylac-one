@@ -1,5 +1,6 @@
 package com.salesmanager.shop.populator.catalog;
 
+import com.salesmanager.core.business.services.customer.CustomerStoreService;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
@@ -27,6 +28,12 @@ public class PersistableProductReviewPopulator extends
 	
 	
 	
+
+	private CustomerStoreService customerStoreService;
+
+	public void setCustomerStoreService(CustomerStoreService customerStoreService) {
+		this.customerStoreService = customerStoreService;
+	}
 
 	private CustomerService customerService;
 	
@@ -65,8 +72,10 @@ public class PersistableProductReviewPopulator extends
 			
 			Customer customer = customerService.getById(source.getCustomerId());
 			
-			//check if customer belongs to store
-			if(customer ==null || customer.getMerchantStore().getId().intValue()!=store.getId().intValue()) {
+			// The reviewer must have used this store: signed in, registered or ordered there
+			// (ADR 0017). Accounts are shared, so the home store alone no longer decides.
+			Validate.notNull(customerStoreService,"customerStoreService cannot be null");
+			if(customer ==null || !customerStoreService.isLinked(customer, store)) {
 				throw new ConversionException("Invalid customer id for the given store");
 			}
 			
