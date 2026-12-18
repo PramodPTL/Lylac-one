@@ -1,5 +1,5 @@
 "use client";
-import { useState, useCallback, useEffect, Suspense } from "react";
+import { useState, useCallback, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -7,23 +7,17 @@ import { Navbar, BottomNav, Footer } from "@/modules/store/components/AppShell";
 import { HomeView } from "@/modules/marketplace/components/HomeView";
 import { SearchView } from "@/modules/search/components/SearchView";
 import { MedicineDetailView } from "@/modules/medicine/components/MedicineDetailView";
-import {
-  OrdersView,
-  OrderTrackingView,
-  ProfileView,
-  CategoriesView,
-  LocationView,
-  AllPharmaciesView,
-} from "@/modules/cart/components/Views";
+import { OrdersView } from "@/modules/order/components/OrdersView";
+import { OrderTrackingView } from "@/modules/order/components/OrderTrackingView";
+import { ProfileView } from "@/modules/customer/components/ProfileView";
+import { CategoriesView } from "@/modules/marketplace/components/CategoriesView";
+import { LocationView } from "@/modules/marketplace/components/LocationView";
+import { AllPharmaciesView } from "@/modules/marketplace/components/AllPharmaciesView";
 import { AuthView } from "@/modules/auth/components/AuthView";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { SettingsView } from "@/modules/customer/components/SettingsView";
-import {
-  ProfileSubView,
-  UnavailableScreen,
-  CompareView,
-  RecentlyViewedView,
-} from "@/modules/customer/components/ProfileSubViews";
+import { ProfileSubView, UnavailableScreen } from "@/modules/customer/components/ProfileSubViews";
+import { CompareView, RecentlyViewedView } from "@/modules/saved/components/SavedItemsViews";
 import { usePersistedState, useDarkMode } from "@/hooks/usePersistedState";
 import { PHARMACIES } from "@/lib/constants/mockData";
 import { CartRedirect } from "@/modules/cart/components/CartRedirect";
@@ -34,6 +28,7 @@ import { STORE_CODE } from "@/lib/api";
 import { LOCATION_STORAGE_KEY, isPickedLocation } from "@/modules/marketplace/location";
 import { storePaths } from "@/lib/storeSlug";
 import { isScreenAvailable } from "@/lib/previewScreens";
+import { appViewUrl, viewFromParams } from "@/lib/appNav";
 import {
   addRecent,
   addToCompareList,
@@ -54,7 +49,8 @@ function InnerApp() {
   const searchParams = useSearchParams();
 
   const [view, setView] = useState("home");
-  const [prev, setPrev] = useState([]);
+  // How many screens this tab has opened inside the app, so Back never leaves the site.
+  const inAppSteps = useRef(0);
   // The area or device position used for nearby pharmacies (plan module 2.8). Nothing is
   // assumed until the customer picks one; an old saved text value is ignored.
   const [storedLocation, setLocation] = usePersistedState(LOCATION_STORAGE_KEY, null);
@@ -83,27 +79,23 @@ function InnerApp() {
   const { isAuthed } = useAuth();
   const [theme, setTheme] = useDarkMode();
 
-  // Read initial view from URL search params (e.g. /?view=cart&id=X)
+  // The address decides the screen (plan module 7.3): /?view=<screen>&id=<item>, and / is home.
   useEffect(() => {
-    const v = searchParams.get("view");
-    const id = searchParams.get("id");
-    const from = searchParams.get("from");
+    const { view: v, id, store, from } = viewFromParams(searchParams);
     setFromStoreCode(from ? from.toUpperCase() : undefined);
-    if (v) {
-      if (id) {
-        if (v === "medicine") setSelectedMedicine(id);
-        if (v === "tracking") {
-          setSelectedOrder(id);
-          setSelectedOrderStore(searchParams.get("store"));
-        }
-        if (v === "profile-sub") setProfileSubRoute(id);
+    if (id) {
+      if (v === "medicine") setSelectedMedicine(id);
+      if (v === "tracking") {
+        setSelectedOrder(id);
+        setSelectedOrderStore(store);
       }
-      setView(v);
+      if (v === "profile-sub") setProfileSubRoute(id);
     }
+    setView(v);
   }, [searchParams]);
 
   const navigate = useCallback(
-    (v: string, param?: string) => {
+    (v: string, param?: string, extras?: { store?: string | null }) => {
       // Pharmacies -> real Next.js route
       if (v === "store") {
         // Support: mock id, mock slug, live store slug (e.g. 'default')
@@ -115,36 +107,25 @@ function InnerApp() {
         router.push(storePaths.home(slug));
         return;
       }
-      if (v === "profile-sub") {
-        setProfileSubRoute(param);
-      }
-      if (v === "medicine") {
-        setSelectedMedicine(param);
-        // In-app navigation comes from marketplace views, not a store page.
-        setFromStoreCode(undefined);
-      }
-      if (v === "tracking") setSelectedOrder(param);
-      setPrev((p) => [...p, view]);
-      setView(v);
+      inAppSteps.current += 1;
+      router.push(appViewUrl(v, param, extras));
       if (typeof window !== "undefined")
         window.scrollTo({ top: 0, behavior: "smooth" });
     },
-    [view, router],
+    [router],
   );
 
   const back = useCallback(() => {
-    setPrev((p) => {
-      if (p.length === 0) {
-        setView("home");
-        return [];
-      }
-      const last = p[p.length - 1];
-      setView(last);
-      return p.slice(0, -1);
-    });
+    if (inAppSteps.current > 0) {
+      inAppSteps.current -= 1;
+      router.back();
+    } else {
+      // Opened straight from a link: go to the marketplace home, not off the site.
+      router.replace("/");
+    }
     if (typeof window !== "undefined")
       window.scrollTo({ top: 0, behavior: "smooth" });
-  }, []);
+  }, [router]);
 
   // The store a product shown here belongs to: the pharmacy page the visitor came from, else
   // the store the tab last viewed, else the configured store.
@@ -155,10 +136,8 @@ function InnerApp() {
     navigate("medicine", id);
   };
   const openStore = (idOrSlug) => navigate("store", idOrSlug);
-  const openOrder = (id, storeCode?: string | null) => {
-    setSelectedOrderStore(storeCode || null);
-    navigate("tracking", String(id));
-  };
+  const openOrder = (id, storeCode?: string | null) =>
+    navigate("tracking", String(id), { store: storeCode || null });
 
   // Marketplace products come from the store the tab last viewed, else the configured
   // store (lib/storeContext.ts), so they go into that store's cart.
