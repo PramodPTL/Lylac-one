@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressLines, orderDate, orderDetailView, orderStatusLabel } from "./orderDetail";
+import { addressLines, orderDate, orderDetailView, orderStatusLabel, orderTimeline, stepTime } from "./orderDetail";
 import type { ReadableOrder } from "@/types/api";
 
 // The shape GET /api/v1/auth/orders/{id} returned for a cash on delivery order on a local backend.
@@ -50,6 +50,77 @@ describe("orderDetailView", () => {
     expect(view.delivery).toEqual(["Ravi", "Mumbai"]);
     expect(view.items[0]).toMatchObject({ name: "X1", quantity: 1 });
     expect(view.payment).toBe("");
+  });
+});
+
+const IST = "Asia/Kolkata";
+const states = (steps: { status: string; state: string }[]) => steps.map((step) => `${step.status}:${step.state}`);
+
+describe("orderTimeline", () => {
+  it("follows the delivery path with the time of each step reached", () => {
+    const steps = orderTimeline(
+      "OUT_FOR_DELIVERY",
+      [
+        { status: "ORDERED", date: "2026-12-18T04:30:00Z" },
+        { status: "PROCESSED", date: "2026-12-18T05:00:00Z" },
+        { status: "OUT_FOR_DELIVERY", date: "2026-12-18T09:15:00Z" },
+      ],
+      IST,
+    );
+    expect(states(steps)).toEqual(["ORDERED:done", "PROCESSED:done", "OUT_FOR_DELIVERY:current", "DELIVERED:upcoming"]);
+    expect(steps.map((step) => step.label)).toEqual(["Order placed", "Being prepared", "Out for delivery", "Delivered"]);
+    expect(steps[0].time).toBe("18 Dec, 10:00 am");
+    expect(steps[2].time).toBe("18 Dec, 2:45 pm");
+    expect(steps[3].time).toBe("");
+  });
+
+  it("switches to the pickup path once the order is ready for pickup", () => {
+    const steps = orderTimeline("DELIVERED", [
+      { status: "ORDERED", date: "2026-12-18T04:30:00Z" },
+      { status: "PROCESSED", date: "2026-12-18T05:00:00Z" },
+      { status: "READY_FOR_PICKUP", date: "2026-12-18T06:00:00Z" },
+      { status: "DELIVERED", date: "2026-12-18T08:00:00Z" },
+    ], IST);
+    expect(states(steps)).toEqual(["ORDERED:done", "PROCESSED:done", "READY_FOR_PICKUP:done", "DELIVERED:current"]);
+    expect(steps[3].label).toBe("Collected");
+  });
+
+  it("goes back to being prepared after a failed delivery", () => {
+    const steps = orderTimeline("PROCESSED", [
+      { status: "ORDERED", date: "2026-12-18T04:30:00Z" },
+      { status: "PROCESSED", date: "2026-12-18T05:00:00Z" },
+      { status: "OUT_FOR_DELIVERY", date: "2026-12-18T06:00:00Z" },
+      { status: "PROCESSED", date: "2026-12-18T07:30:00Z" },
+    ], IST);
+    expect(states(steps)).toEqual(["ORDERED:done", "PROCESSED:current", "OUT_FOR_DELIVERY:upcoming", "DELIVERED:upcoming"]);
+    expect(steps[1].time).toBe("18 Dec, 1:00 pm");
+  });
+
+  it("ends a cancelled order at the cancel, with only the steps it reached", () => {
+    const steps = orderTimeline("CANCELED", [
+      { status: "ORDERED", date: "2026-12-18T04:30:00Z" },
+      { status: "PROCESSED", date: "2026-12-18T05:00:00Z" },
+      { status: "CANCELED", date: "2026-12-18T05:10:00Z" },
+    ], IST);
+    expect(states(steps)).toEqual(["ORDERED:done", "PROCESSED:done", "CANCELED:current"]);
+    expect(steps[2].label).toBe("Cancelled");
+  });
+
+  it("works from the status alone when the backend sends no history", () => {
+    const steps = orderTimeline("processed", undefined);
+    expect(states(steps)).toEqual(["ORDERED:done", "PROCESSED:current", "OUT_FOR_DELIVERY:upcoming", "DELIVERED:upcoming"]);
+    expect(steps.every((step) => step.time === "")).toBe(true);
+  });
+
+  it("is part of the order detail view", () => {
+    const view = orderDetailView({ ...ORDER, statusHistory: [{ status: "ORDERED", date: "2026-12-18T04:30:00Z" }] }, IST);
+    expect(states(view.timeline)[0]).toBe("ORDERED:current");
+    expect(view.timeline[0].time).toBe("18 Dec, 10:00 am");
+  });
+
+  it("leaves a missing or broken time empty", () => {
+    expect(stepTime(null)).toBe("");
+    expect(stepTime("not a date")).toBe("");
   });
 });
 
