@@ -2,6 +2,7 @@ import api from '@/lib/api';
 import { cartStoreParams } from '@/modules/cart/services/cart.service';
 import type { PaymentMethod } from '../lib/checkout';
 import type {
+  ReadableDeliveryOptions,
   ReadableOrder,
   ReadableOrderConfirmation,
   ReadableOrderList,
@@ -24,6 +25,23 @@ export async function checkoutCart({ code, authed = false, payload = {}, store }
   const { data } = await api.post<ReadableOrderConfirmation>(url, payload, { params: cartStoreParams(store) });
   if (!data?.id) throw new Error("The order could not be placed. Please try again.");
   return data;
+}
+
+// GET /api/v1/cart/{code}/delivery: delivery and pickup for one store's cart, priced from the
+// store's delivery settings for the PIN code (ADR 0020).
+export async function getDeliveryOptions({
+  code,
+  store,
+  postalCode,
+}: {
+  code: string;
+  store?: string | null;
+  postalCode?: string | null;
+}): Promise<ReadableDeliveryOptions> {
+  const { data } = await api.get<ReadableDeliveryOptions>(`/api/v1/cart/${encodeURIComponent(code)}/delivery`, {
+    params: { ...cartStoreParams(store), ...(postalCode?.trim() ? { postalCode: postalCode.trim() } : {}) },
+  });
+  return { configured: !!data?.configured, subTotal: data?.subTotal ?? null, options: data?.options || [] };
 }
 
 // GET /api/v1/payment/methods: the payment modules the store has turned on (plan module 5.3).

@@ -113,8 +113,10 @@ export function checkoutAddress(form: CheckoutForm, country: string): Address {
 export interface CheckoutPayloadInput {
   form: CheckoutForm;
   method: PaymentMethod;
-  /** The cart total the backend worked out. */
+  /** The cart total the backend worked out, plus the delivery charge when the store prices delivery. */
   total: number;
+  /** DELIVERY or PICKUP for a store with delivery settings (ADR 0020); left out otherwise. */
+  deliveryMethod?: string | null;
   currency: string;
   country: string;
   guest: boolean;
@@ -124,12 +126,13 @@ export interface CheckoutPayloadInput {
  * The body for POST /api/v1/cart/{code}/checkout (a guest, PersistableAnonymousOrder) or
  * /api/v1/auth/cart/{code}/checkout (signed in, PersistableOrder; the address is saved first).
  */
-export function checkoutPayload({ form, method, total, currency, country, guest }: CheckoutPayloadInput) {
+export function checkoutPayload({ form, method, total, currency, country, guest, deliveryMethod }: CheckoutPayloadInput) {
   const address = checkoutAddress(form, country);
   const notes = form.notes.trim();
   return {
     currency,
     comments: notes || undefined,
+    ...(deliveryMethod ? { deliveryMethod } : {}),
     payment: {
       paymentModule: method.code,
       paymentType: method.paymentType,

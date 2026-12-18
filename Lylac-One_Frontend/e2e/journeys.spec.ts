@@ -78,9 +78,16 @@ test("a guest buys from two pharmacies and gets one order from each", async ({ p
   await page.getByLabel("Delivery address", { exact: true }).fill("12 Lake View Road");
   await page.getByLabel("City", { exact: true }).fill("Pune");
   await page.getByLabel("PIN code", { exact: true }).fill("411001");
+  // City Care prices its own delivery (ADR 0020); Green Leaf has no delivery settings.
+  const getIt = page.getByRole("group", { name: "Get it from City Care Pharmacy" });
+  await expect(getIt.getByRole("radio", { name: /Delivery/ })).toBeChecked();
+  await expect(getIt.getByText("₹20.00, 30 to 60 min, free from ₹500.00")).toBeVisible();
+  await expect(page.getByRole("group", { name: /Get it from Green Leaf/ })).toHaveCount(0);
+  await expect(page.getByText("Total for 2 orders")).toBeVisible();
+  await expect(page.getByText("₹95.00")).toBeVisible();
   await page.getByRole("button", { name: "Place 2 orders" }).click();
 
-  await expect(page.getByText(/Order #\d+ for ₹30\.00\. You pay by cash on delivery\./)).toBeVisible();
+  await expect(page.getByText(/Order #\d+ for ₹50\.00\. You pay by cash on delivery\./)).toBeVisible();
   await expect(page.getByText(/Order #\d+ for ₹45\.00\. You pay at the pharmacy\./)).toBeVisible();
   await expect(page.getByText(`Each pharmacy sends its confirmation to ${CUSTOMER.email}.`)).toBeVisible();
 
