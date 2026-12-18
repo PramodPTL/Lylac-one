@@ -1,4 +1,6 @@
 import type { NextConfig } from 'next';
+import { PHASE_PRODUCTION_BUILD } from 'next/constants';
+import { checkRequiredEnv } from './src/config/requiredEnv';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -28,4 +30,10 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Lylac-One: a production build must not fall back to localhost (see src/config/requiredEnv.ts).
+export default function config(phase: string): NextConfig {
+  if (phase === PHASE_PRODUCTION_BUILD) {
+    checkRequiredEnv();
+  }
+  return nextConfig;
+}
