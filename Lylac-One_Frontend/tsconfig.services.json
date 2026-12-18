@@ -1,0 +1,16 @@
+{
+  // Lylac-One: strict TypeScript for the API layer only (plan module 0.4).
+  // Run with: npm run typecheck:services. The rest of the app still builds with strict: false.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true,
+    "incremental": false
+  },
+  "include": [
+    "src/types/api.ts",
+    "src/lib/api.ts",
+    "src/services/**/*.ts",
+    "src/modules/*/services/**/*.ts"
+  ]
+}

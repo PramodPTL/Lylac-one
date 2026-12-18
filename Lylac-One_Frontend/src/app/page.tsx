@@ -203,12 +203,12 @@ function InnerApp() {
       authed: !!tokenStore.get(),
       payload,
     });
-    const order = confirmation?.order || confirmation;
+    const order = confirmation;
     setCart([]);
     setCurrentStoreId(null);
     cartCodeStore.clear();
     setView("tracking");
-    setSelectedOrder(order?.id || order?.orderId);
+    setSelectedOrder(order?.id);
     return order;
   };
 
