@@ -52,6 +52,21 @@ export class ProductService {
     return this.crudService.get(`/v1/product/${id}`, params);
   }
 
+  /** The product's pharmacy details (ADR 0021); saved is false when it has none yet. */
+  getPharmacyDetails(id: any): Observable<any> {
+    return this.crudService.get(`/v1/private/product/${id}/pharmacy`, this.storeParams());
+  }
+
+  /** Replaces the product's pharmacy details; a field left out is cleared. */
+  savePharmacyDetails(id: any, body: any): Observable<any> {
+    return this.crudService.put(`/v1/private/product/${id}/pharmacy`, body, { params: this.storeParams() });
+  }
+
+  /** The drug schedule codes a product may carry (provisional list, ADR 0021). */
+  getDrugSchedules(): Observable<string[]> {
+    return this.crudService.get(`/v1/private/pharmacy/schedules`, this.storeParams());
+  }
+
   getProductDefinitionById(id: any): Observable<any> {
     const params = this.storeParams({ lang: '_all' });
     return this.crudService.get(`/v2/private/product/${id}`, params);

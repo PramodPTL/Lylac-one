@@ -29,6 +29,7 @@ import { ProductPropertyForm } from './property/form/product-property-form.compo
 import { NbDialogModule } from '@nebular/theme';
 import { ProductDiscountComponent } from './product-discount/product-discount.component';
 import { ProductOrderingComponent } from './product-ordering/product-ordering.component';
+import { ProductPharmacyComponent } from './product-pharmacy/product-pharmacy.component';
 
 
 import { DragDropModule } from '@angular/cdk/drag-drop';
@@ -55,6 +56,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
         ProductPropertyForm,
         ProductDiscountComponent,
         ProductOrderingComponent,
+        ProductPharmacyComponent,
     ],
     imports: [
         ProductsRoutingModule,

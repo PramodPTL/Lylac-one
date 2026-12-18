@@ -32,7 +32,7 @@ Paths are relative to `Lylac-one-admin-web/src/app/`. **Verified** by reading at
 - `pages/shared/services/crud.service.ts` wraps `HttpClient` (`get`, `post`, `put`, `patch`, `delete`, `postWithStoreParam`, `getWithEmpty`) against `environment.apiUrl`. It also has shipping-API variants for `environment.shippingApi`.
 - Feature services wrap `CrudService` with typed methods and paths. Examples:
   - `store-management/services/store.service.ts`: `/v1/private/store`, `/v1/private/stores`, `/v1/private/store/{code}/delivery`.
-  - `catalogue/products/services/product.service.ts`: passes `store: storageService.getMerchant()`.
+  - `catalogue/products/services/product.service.ts`: passes `store: storageService.getMerchant()`. It also reads and saves a product's pharmacy details (`/v1/private/product/{id}/pharmacy`, `/v1/private/pharmacy/schedules`) for the **Pharmacy details** card on the product form (`catalogue/products/product-pharmacy`, [ADR 0021](../decisions/0021-pharmacy-product-extension-and-prescriptions.md)); its form mapping is in `product-pharmacy/pharmacy-details.ts`.
 - **Rule:** components call feature services, never `HttpClient` or `CrudService` directly.
 
 ## Authentication, store context and roles
