@@ -31,6 +31,7 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0014](0014-marketplace-home-shows-real-data-only.md) | Keep the marketplace home, with real store data only | Accepted | 2026-12-18 |
 | [0015](0015-separate-customer-and-admin-token-secrets.md) | Customer and admin tokens use separate signing secrets, read from the environment | Accepted | 2026-12-18 |
 | [0016](0016-pull-request-per-phase.md) | One pull request per plan phase, one commit per module | Accepted | 2026-12-18 |
+| [0017](0017-customer-store-links.md) | One customer account, linked to each store the customer uses (design for 0004) | Proposed | 2026-12-18 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.
