@@ -1,0 +1,413 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useQueries } from "@tanstack/react-query";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/modules/auth/hooks/useAuth";
+import { updateAddress } from "@/modules/auth/services/auth.service";
+import {
+  EMPTY_FORM,
+  checkoutAddress,
+  checkoutPayload,
+  formFromProfile,
+  offeredMethods,
+  paymentLabel,
+  validateCheckout,
+  type CheckoutForm,
+  type PaymentMethod,
+} from "@/modules/order/lib/checkout";
+import { checkoutSummary, placeStoreOrders, type StoreOrderResult } from "@/modules/order/lib/splitCheckout";
+import { checkoutCart, listPaymentMethods } from "@/modules/order/services/order.service";
+import { getStore } from "@/modules/store/services/store.service";
+import { StoreState } from "@/modules/store/components/StoreState";
+import { cart as cartEngine, useCart } from "../hooks/useCart";
+import { errorMessage, filledCarts, formatMoney, groupTotal, storeCartLines, totalLines } from "../lib/cartEngine";
+import { DEFAULT_THEME, type CartTheme } from "./SharedCartPage";
+
+const FIELDS: { name: keyof CheckoutForm; label: string; type?: string; autoComplete: string; wide?: boolean }[] = [
+  { name: "firstName", label: "First name", autoComplete: "given-name" },
+  { name: "lastName", label: "Last name", autoComplete: "family-name" },
+  { name: "phone", label: "Phone", type: "tel", autoComplete: "tel" },
+  { name: "address", label: "Delivery address", autoComplete: "street-address", wide: true },
+  { name: "city", label: "City", autoComplete: "address-level2" },
+  { name: "stateProvince", label: "State", autoComplete: "address-level1" },
+  { name: "postalCode", label: "PIN code", autoComplete: "postal-code" },
+];
+
+// Checkout for the shared cart (plan modules 5.3 and 6.3, ADR 0018): one delivery form, one
+// payment choice per pharmacy from that store's own methods, and one order per pharmacy,
+// each for the total the backend works out for that store's cart.
+export function SharedCheckoutPage({
+  theme = DEFAULT_THEME,
+  cartHref,
+  continueHref,
+}: {
+  theme?: CartTheme;
+  cartHref: string;
+  continueHref: string;
+}) {
+  const router = useRouter();
+  const state = useCart();
+  const { isAuthed, profile } = useAuth();
+  const [edits, setEdits] = useState<Partial<CheckoutForm>>({});
+  const form: CheckoutForm = { ...(profile ? formFromProfile(profile) : EMPTY_FORM), ...edits };
+  const [errors, setErrors] = useState<Partial<Record<keyof CheckoutForm, string>>>({});
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [placing, setPlacing] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [results, setResults] = useState<StoreOrderResult[] | null>(null);
+  const [email, setEmail] = useState("");
+
+  const carts = filledCarts(state);
+  const codes = carts.map((cart) => cart.store.code);
+  const stores = useQueries({
+    queries: codes.map((code) => ({ queryKey: ["store", code], queryFn: () => getStore(code), staleTime: 5 * 60_000 })),
+  });
+  const methods = useQueries({
+    queries: codes.map((code) => ({
+      queryKey: ["payment-methods", code],
+      queryFn: () => listPaymentMethods(code),
+      staleTime: 60_000,
+    })),
+  });
+
+  if (results) {
+    const authed = isAuthed;
+    return (
+      <main className="container py-12 max-w-xl">
+        <div className="text-center">
+          <CheckCircle2 className="w-14 h-14 mx-auto mb-4" style={{ color: theme.primary }} />
+          <h1 className="text-2xl md:text-3xl font-extrabold">{checkoutSummary(results)}</h1>
+          {!authed && email && results.some((result) => result.ok) && (
+            <p className="mt-1 text-sm text-muted-foreground">Each pharmacy sends its confirmation to {email}.</p>
+          )}
+        </div>
+        <ul className="mt-6 space-y-3">
+          {results.map((result) => (
+            <li key={result.store.code} className="rounded-2xl border bg-card p-4">
+              <p className="font-semibold">{result.store.name || result.store.code}</p>
+              {result.ok ? (
+                <p className="text-sm text-muted-foreground">
+                  Order #{result.orderId}
+                  {result.total ? ` for ${result.total}` : ""}. You pay by {result.method?.toLowerCase()}.{" "}
+                  {authed && (
+                    <Link
+                      className="font-semibold"
+                      style={{ color: theme.primary }}
+                      href={`/?view=tracking&id=${result.orderId}&store=${encodeURIComponent(result.store.code)}`}
+                    >
+                      View order
+                    </Link>
+                  )}
+                </p>
+              ) : (
+                <p className="text-sm text-destructive">
+                  Not placed: {result.error} These items are still in your cart.
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-6 flex justify-center gap-3">
+          {results.some((result) => !result.ok) && (
+            <Button asChild className="text-white" style={{ background: theme.primary }}>
+              <Link href={cartHref}>Back to cart</Link>
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => router.push(continueHref)}>
+            Continue shopping
+          </Button>
+        </div>
+      </main>
+    );
+  }
+
+  if (!state.ready) {
+    return (
+      <main className="container py-8">
+        <StoreState kind="loading" theme={theme} title="Loading your cart" />
+      </main>
+    );
+  }
+
+  if (carts.length === 0) {
+    return (
+      <main className="container py-8 max-w-2xl">
+        <h1 className="text-2xl md:text-3xl font-extrabold mb-4">Checkout</h1>
+        <StoreState
+          kind="empty"
+          theme={theme}
+          title="Your cart is empty."
+          action={{ label: "Continue shopping", onClick: () => router.push(continueHref) }}
+        />
+      </main>
+    );
+  }
+
+  const groups = carts.map((cart, index) => {
+    const store = stores[index]?.data || null;
+    const offered = offeredMethods(methods[index]?.data);
+    const method: PaymentMethod | null =
+      offered.find((item) => item.code === chosen[cart.store.code]) || offered[0] || null;
+    return {
+      cart,
+      store,
+      offered,
+      method,
+      loading: !!(stores[index]?.isLoading || methods[index]?.isLoading),
+      failed: !!(stores[index]?.isError || methods[index]?.isError),
+      closed: store?.acceptingOrders === false,
+    };
+  });
+  const blocked = groups.filter((group) => group.closed || (!group.loading && !group.failed && !group.method));
+  const loading = groups.some((group) => group.loading);
+  const failed = groups.some((group) => group.failed);
+
+  const set = (name: keyof CheckoutForm) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const value = event.target.value;
+    setEdits((current) => ({ ...current, [name]: value }));
+    if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }));
+  };
+
+  const placeOrders = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setFailure(null);
+    const found = validateCheckout(form, !isAuthed);
+    setErrors(found);
+    if (Object.keys(found).length > 0 || blocked.length > 0 || loading || failed) return;
+    setPlacing(true);
+    try {
+      // Each amount must be the backend's current total, so read every cart again first.
+      await cartEngine.load();
+      const current = filledCarts(cartEngine.getState());
+      if (current.length === 0) throw new Error("Your cart is empty.");
+      const byCode = new Map(groups.map((group) => [group.cart.store.code, group]));
+      const countryOf = (code: string) => byCode.get(code)?.store?.raw?.address?.country || "IN";
+      const placed = await placeStoreOrders({
+        carts: current,
+        before: isAuthed
+          ? async () => {
+              const address = checkoutAddress(form, countryOf(current[0].store.code));
+              await updateAddress({ billing: address, delivery: address });
+            }
+          : undefined,
+        place: async (cart) => {
+          const group = byCode.get(cart.store.code);
+          if (!group?.method) throw new Error("Choose how to pay this pharmacy.");
+          const confirmation = await checkoutCart({
+            code: cart.code,
+            authed: isAuthed,
+            store: cart.store.code,
+            payload: checkoutPayload({
+              form,
+              method: group.method,
+              total: cart.total,
+              currency: group.store?.currency || cart.store.currency || "INR",
+              country: countryOf(cart.store.code),
+              guest: !isAuthed,
+            }),
+          });
+          cartEngine.forget(cart.store.code);
+          return {
+            orderId: Number(confirmation.id),
+            total: confirmation.total?.grandTotal || cart.displayTotal,
+            method: paymentLabel(group.method).label,
+          };
+        },
+        describeError: (error) => errorMessage(error, "The order could not be placed."),
+      });
+      setEmail(form.email.trim());
+      setResults(placed);
+    } catch (error) {
+      setFailure(errorMessage(error, "Your orders could not be placed. Please try again."));
+    } finally {
+      setPlacing(false);
+    }
+  };
+
+  const currency = carts[0].store.currency || groups[0]?.store?.currency || null;
+  return (
+    <main className="container py-8">
+      <h1 className="text-2xl md:text-3xl font-extrabold mb-1">Checkout</h1>
+      {carts.length > 1 && (
+        <p className="text-sm text-muted-foreground mb-6">
+          Your cart has items from {carts.length} pharmacies, so you place {carts.length} orders, one with each.
+        </p>
+      )}
+      <form className="grid gap-6 lg:grid-cols-[1fr_380px] mt-4" onSubmit={placeOrders} noValidate>
+        <div className="space-y-6">
+          <section className="rounded-2xl border bg-card p-5" aria-labelledby="checkout-contact">
+            <h2 id="checkout-contact" className="font-bold mb-4">
+              Delivery details
+            </h2>
+            {!isAuthed && (
+              <p className="text-sm text-muted-foreground mb-4">
+                Checking out as a guest.{" "}
+                <Link href="/?view=auth" className="font-semibold" style={{ color: theme.primary }}>
+                  Sign in
+                </Link>{" "}
+                to use your saved address and see your orders later.
+              </p>
+            )}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {!isAuthed && (
+                <Field name="email" label="Email" type="email" autoComplete="email" wide value={form.email} error={errors.email} onChange={set("email")} />
+              )}
+              {FIELDS.map((field) => (
+                <Field key={field.name} {...field} value={form[field.name]} error={errors[field.name]} onChange={set(field.name)} />
+              ))}
+              <div className="sm:col-span-2">
+                <label htmlFor="checkout-notes" className="text-sm font-medium">
+                  Note for the {carts.length > 1 ? "pharmacies" : "pharmacy"} (optional)
+                </label>
+                <Textarea id="checkout-notes" value={form.notes} onChange={set("notes")} maxLength={500} className="mt-1" />
+              </div>
+            </div>
+          </section>
+
+          {groups.map((group) => {
+            const name = group.cart.store.name || group.store?.name || group.cart.store.code;
+            return (
+              <fieldset key={group.cart.store.code} className="rounded-2xl border bg-card p-5">
+                <legend className="font-bold px-1">Pay {name}</legend>
+                {group.loading ? (
+                  <p className="text-sm text-muted-foreground">Loading payment methods…</p>
+                ) : group.failed ? (
+                  <StoreState kind="error" theme={theme} title={`${name}'s payment methods could not be loaded.`} />
+                ) : group.closed ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {name} is not taking orders right now. Remove its items from your cart to check out the rest.
+                  </p>
+                ) : group.offered.length === 0 ? (
+                  <p className="text-sm" role="alert">
+                    {name} has not set up a payment method for online orders yet. Remove its items from your cart to check out the rest.
+                  </p>
+                ) : (
+                  <div className="space-y-3 mt-2">
+                    {group.offered.map((item) => {
+                      const { label, detail } = paymentLabel(item);
+                      return (
+                        <label key={item.code} className="flex gap-3 rounded-xl border p-3 cursor-pointer">
+                          <input
+                            type="radio"
+                            name={`payment-${group.cart.store.code}`}
+                            value={item.code}
+                            checked={group.method?.code === item.code}
+                            onChange={() => setChosen((current) => ({ ...current, [group.cart.store.code]: item.code }))}
+                          />
+                          <span>
+                            <span className="font-semibold block">{label}</span>
+                            {detail && <span className="text-sm text-muted-foreground">{detail}</span>}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+              </fieldset>
+            );
+          })}
+        </div>
+
+        <aside className="rounded-2xl border bg-card p-5 h-fit space-y-4">
+          <h2 className="font-bold">Order summary</h2>
+          {carts.map((cart) => (
+            <div key={cart.store.code} className="space-y-2">
+              {carts.length > 1 && <p className="text-sm font-semibold">{cart.store.name || cart.store.code}</p>}
+              <ul className="space-y-1 text-sm">
+                {storeCartLines(state, cart).map((line) => (
+                  <li key={line.id} className="flex justify-between gap-3">
+                    <span className="truncate">
+                      {line.name} × {line.quantity}
+                    </span>
+                    <span className="whitespace-nowrap">{line.displaySubTotal || formatMoney(line.subTotal, cart.store.currency)}</span>
+                  </li>
+                ))}
+              </ul>
+              <dl className="space-y-1 text-sm border-t pt-2">
+                {totalLines(cart, cart.store.currency).map((line) => (
+                  <div key={line.code} className={`flex justify-between ${line.grand ? "font-semibold" : ""}`}>
+                    <dt>{line.label}</dt>
+                    <dd>{line.amount}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ))}
+          {carts.length > 1 && (
+            <div className="flex justify-between border-t pt-3 text-base font-bold">
+              <span>Total for {carts.length} orders</span>
+              <span>{formatMoney(groupTotal(state), currency)}</span>
+            </div>
+          )}
+          {failure && (
+            <p className="text-sm text-destructive flex gap-2" role="alert">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" /> {failure}
+            </p>
+          )}
+          <Button
+            type="submit"
+            className="w-full text-white"
+            style={{ background: theme.primary }}
+            disabled={placing || loading || failed || blocked.length > 0}
+          >
+            {placing ? "Placing your orders…" : carts.length > 1 ? `Place ${carts.length} orders` : "Place order"}
+          </Button>
+          <Link href={cartHref} className="block text-center text-sm text-muted-foreground">
+            Back to cart
+          </Link>
+        </aside>
+      </form>
+    </main>
+  );
+}
+
+function Field({
+  name,
+  label,
+  type = "text",
+  autoComplete,
+  wide,
+  value,
+  error,
+  onChange,
+}: {
+  name: string;
+  label: string;
+  type?: string;
+  autoComplete: string;
+  wide?: boolean;
+  value: string;
+  error?: string;
+  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+}) {
+  const id = `checkout-${name}`;
+  return (
+    <div className={wide ? "sm:col-span-2" : undefined}>
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
+      <Input
+        id={id}
+        name={name}
+        type={type}
+        autoComplete={autoComplete}
+        value={value}
+        onChange={onChange}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className="mt-1"
+      />
+      {error && (
+        <p id={`${id}-error`} className="text-xs text-destructive mt-1">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
