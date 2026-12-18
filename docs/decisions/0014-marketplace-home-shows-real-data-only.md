@@ -1,8 +1,8 @@
 # 0014. Keep the marketplace home, with real store data only
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
-- **Decided by:** (blank while Proposed)
+- **Decided by:** Pramod (owner), 2026-12-18, accepting the recommendation as written
 - **Related:** [product brief](../product/product-brief.md) (open question: can customers discover other stores?), [storefront-architecture.md](../architecture/storefront-architecture.md#known-gaps-and-open-questions)
 
 ## Context and problem

@@ -1,8 +1,8 @@
 # 0010. v1 keeps the customer token in localStorage, protected by a Content Security Policy
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
-- **Decided by:** (blank while Proposed)
+- **Decided by:** Pramod (owner), 2026-12-18, accepting the recommendation as written
 - **Related:** [authentication-authorization.md](../security/authentication-authorization.md#open-questions-and-candidate-decisions), [storefront-architecture.md](../architecture/storefront-architecture.md#frontend-security-current-state)
 
 ## Context and problem

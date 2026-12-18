@@ -1,8 +1,8 @@
 # 0013. Implementation work lands as one short-lived branch and pull request per plan module
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
-- **Decided by:** (blank while Proposed). The owner asked on 2026-12-18 to start phases 0 and 1 of the storefront implementation plan with one pull request per module.
+- **Decided by:** Pramod (owner), 2026-12-18. He asked that day to start phases 0 and 1 of the storefront implementation plan with one pull request per module, and accepted this record as written.
 - **Related:** [git-workflow.md](../development/git-workflow.md)
 
 ## Context and problem

@@ -1,8 +1,8 @@
 # 0012. Storefront uses ESLint, Vitest and Playwright, run in CI on every pull request
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
-- **Decided by:** (blank while Proposed)
+- **Decided by:** Pramod (owner), 2026-12-18, accepting the recommendation as written
 - **Related:** [testing-strategy.md](../development/testing-strategy.md), [coding-standards.md](../development/coding-standards.md)
 
 ## Context and problem

@@ -1,8 +1,8 @@
 # 0011. Add a Flyway baseline of the current schema; every later schema change is a migration
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
-- **Decided by:** (blank while Proposed)
+- **Decided by:** Pramod (owner), 2026-12-18, accepting the recommendation as written
 - **Related:** [data-model.md](../architecture/data-model.md#schema-and-migrations-current-state), candidate decision "Flyway baseline" in the [index](README.md), [0004](0004-platform-wide-customer-accounts.md), [0006](0006-public-store-urls-use-store-slug.md)
 
 ## Context and problem

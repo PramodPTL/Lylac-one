@@ -1,8 +1,8 @@
 # 0015. Customer and admin tokens use separate signing secrets, read from the environment
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
-- **Decided by:** (blank while Proposed)
+- **Decided by:** Pramod (owner), 2026-12-18, accepting the recommendation as written
 - **Related:** [authentication-authorization.md](../security/authentication-authorization.md#tokens), [tenant-isolation.md](../security/tenant-isolation.md)
 
 ## Context and problem
