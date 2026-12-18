@@ -52,7 +52,7 @@ public class CategoryManagementAPIIntegrationTest extends ServicesTestSupport {
     public void getCategory() throws Exception {
         final HttpEntity<String> httpEntity = new HttpEntity<>(getHeader());
 
-        final ResponseEntity<ReadableCategoryList> response = testRestTemplate.exchange(String.format("/api/v1/category/"), HttpMethod.GET,
+        final ResponseEntity<ReadableCategoryList> response = testRestTemplate.exchange("/api/v1/category?store=" + Constants.DEFAULT_STORE, HttpMethod.GET,
                 httpEntity, ReadableCategoryList.class);
         if (response.getStatusCode() != HttpStatus.OK) {
             throw new Exception(response.toString());
@@ -414,7 +414,7 @@ public class CategoryManagementAPIIntegrationTest extends ServicesTestSupport {
             
       //get manufacturers in category
       @SuppressWarnings("rawtypes")
-      ResponseEntity<List> manufacturers = testRestTemplate.exchange(String.format("/api/v1/category/" + id + "/manufacturer"), HttpMethod.GET, entity, List.class);  
+      ResponseEntity<List> manufacturers = testRestTemplate.exchange("/api/v1/category/" + id + "/manufacturer?store=" + Constants.DEFAULT_STORE, HttpMethod.GET, entity, List.class);  
       assertThat(manufacturers.getStatusCode(), is(OK));
       
       @SuppressWarnings("unchecked")
