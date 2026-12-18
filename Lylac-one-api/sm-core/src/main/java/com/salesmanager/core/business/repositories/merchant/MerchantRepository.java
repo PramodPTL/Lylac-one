@@ -46,5 +46,7 @@ public interface MerchantRepository extends JpaRepository<MerchantStore, Integer
 	List<MerchantStore> listByGroup(String storeCode, Integer id);
 
 	@Query(value = "SELECT * FROM {h-schema}MERCHANT_STORE m WHERE m.LATITUDE IS NOT NULL AND m.LONGITUDE IS NOT NULL AND (6371 * ACOS(LEAST(1.0, GREATEST(-1.0, COS(RADIANS(?1)) * COS(RADIANS(m.LATITUDE)) * COS(RADIANS(m.LONGITUDE) - RADIANS(?2)) + SIN(RADIANS(?1)) * SIN(RADIANS(m.LATITUDE)))))) <= ?3 ORDER BY (6371 * ACOS(LEAST(1.0, GREATEST(-1.0, COS(RADIANS(?1)) * COS(RADIANS(m.LATITUDE)) * COS(RADIANS(m.LONGITUDE) - RADIANS(?2)) + SIN(RADIANS(?1)) * SIN(RADIANS(m.LATITUDE)))))) ASC", nativeQuery = true)
-	List<MerchantStore> findNearbyStores(Double longitude, Double latitude, Double radiusInKm);
+	// ?1 is the latitude and ?2 the longitude, as the formula uses them. The parameters were
+	// declared the other way round, so callers had to swap them to get a right answer.
+	List<MerchantStore> findNearbyStores(Double latitude, Double longitude, Double radiusInKm);
 }

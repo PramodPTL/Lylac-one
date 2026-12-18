@@ -101,7 +101,7 @@ The decided target (a shared cart split into one order per store) is in [ADR 000
 - `StorefrontStoreParamInterceptor`.
 - Store-scoped customer login.
 - `MerchantStoreApi` `/details` endpoints (the earlier `StoreFrontApi` is retired).
-- `GET /api/v1/nearbyStore`.
+- `GET /api/v1/nearbyStore?latitude=&longitude=`: stores within 10 km whose profile has coordinates, nearest first. Both parameters are required and range-checked (400 otherwise). Before plan module 2.8 the repository query read its parameters in the other order, and the storefront swapped them too, so the two mistakes cancelled out.
 - `EntitySearchSpecifications` plus `TenantScopedSearchQueryTest`.
 
 ## Open questions
