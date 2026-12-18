@@ -53,6 +53,22 @@
 	},
 	{
 		"module": "PAYMENT",
+		"code": "cod",
+		"type":"cod",
+		"version":"",
+		"regions": ["*"],
+		"image":""
+	},
+	{
+		"module": "PAYMENT",
+		"code": "payatpharmacy",
+		"type":"cod",
+		"version":"",
+		"regions": ["*"],
+		"image":""
+	},
+	{
+		"module": "PAYMENT",
 		"code": "beanstream",
 		"type":"creditcard",
 		"version":"",

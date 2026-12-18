@@ -91,6 +91,13 @@ public class InitializationLoader {
 				  merchantConfigurationService.saveMerchantConfig(config, store);
 
 
+			} else {
+				// An existing database gets the modules added since it was created, such as the
+				// offline payment modules of ADR 0008.
+				java.util.List<String> added = initializationDatabase.addMissingModules();
+				if (!added.isEmpty()) {
+					LOGGER.info("Added integration modules {}", added);
+				}
 			}
 			
 		} catch (Exception e) {

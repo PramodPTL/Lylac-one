@@ -6,6 +6,8 @@
   "priceByDistance": "Shipping price by distance",
   "storePickUp": "Store Pick UP",
   "moneyorder": "Money Order",
+  "cod": "Cash on delivery",
+  "payatpharmacy": "Pay at the pharmacy",
   "beanstream": "Beanstream",
   "stripe": "Stripe",
   "paytm": "Paytm",

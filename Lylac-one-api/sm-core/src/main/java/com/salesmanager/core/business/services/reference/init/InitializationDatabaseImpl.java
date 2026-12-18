@@ -84,6 +84,9 @@ public class InitializationDatabaseImpl implements InitializationDatabase {
 	
 	@Inject
 	private ModuleConfigurationService moduleConfigurationService;
+
+	@Inject
+	private com.salesmanager.core.business.utils.CacheUtils cache;
 	
 	@Inject
 	private OptinService optinService;
@@ -455,6 +458,30 @@ public class InitializationDatabaseImpl implements InitializationDatabase {
 		
 	}
 	
+	@Override
+	@Transactional
+	public List<String> addMissingModules() throws ServiceException {
+		List<String> added = new java.util.ArrayList<>();
+		java.util.Set<String> moduleTypes = new java.util.HashSet<>();
+		try {
+			List<IntegrationModule> modules = modulesLoader.loadIntegrationModules("reference/integrationmodules.json");
+			for (IntegrationModule entry : modules) {
+				if (moduleConfigurationService.getByCode(entry.getCode()) == null) {
+					moduleConfigurationService.create(entry);
+					added.add(entry.getCode());
+					moduleTypes.add(entry.getModule());
+				}
+			}
+			// Module lists are cached per type; drop the cached ones so the new modules show.
+			for (String moduleType : moduleTypes) {
+				cache.removeFromCache("INTEGRATION_M" + moduleType);
+			}
+		} catch (Exception e) {
+			throw new ServiceException(e);
+		}
+		return added;
+	}
+
 	private void createSubReferences() throws ServiceException {
 		
 		LOGGER.info(String.format("%s : Loading catalog sub references ", name));

@@ -1,0 +1,156 @@
+package com.salesmanager.test.shop.integration.payment;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+
+import com.salesmanager.core.business.services.reference.init.InitializationDatabase;
+import com.salesmanager.core.business.services.system.ModuleConfigurationService;
+import com.salesmanager.core.model.order.orderstatus.OrderStatus;
+import com.salesmanager.core.model.payments.PaymentType;
+import com.salesmanager.core.model.system.IntegrationModule;
+import com.salesmanager.shop.application.ShopApplication;
+import com.salesmanager.shop.model.catalog.product.ReadableProduct;
+import com.salesmanager.test.shop.common.ServicesTestSupport;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * Offline payment (ADR 0008, plan module 5.3): a store enables cash on delivery in the admin,
+ * GET /api/v1/payment/methods lists it without settings, and a guest checkout with it creates an
+ * unpaid COD order, whatever payment type the request claims.
+ */
+@SpringBootTest(classes = ShopApplication.class, webEnvironment = WebEnvironment.RANDOM_PORT)
+@AutoConfigureTestRestTemplate
+public class OfflinePaymentCheckoutIntegrationTest extends ServicesTestSupport {
+
+  private static final ObjectMapper JSON = new ObjectMapper();
+
+  @Autowired
+  private ModuleConfigurationService moduleConfigurationService;
+  @Autowired
+  private InitializationDatabase initializationDatabase;
+
+  @Test
+  void cashOnDeliveryIsListedAndCreatesAnUnpaidCodOrder() throws Exception {
+    configure("cod", true, true);
+    configure("payatpharmacy", false, false);
+
+    ResponseEntity<String> methodsResponse = testRestTemplate.getForEntity("/api/v1/payment/methods?store=" + STORE_A,
+        String.class);
+    assertEquals(HttpStatus.OK, methodsResponse.getStatusCode(), methodsResponse.getBody());
+    JsonNode methods = JSON.readTree(methodsResponse.getBody());
+    JsonNode cod = byCode(methods, "cod");
+    assertNotNull(cod, methods.toString());
+    assertEquals("COD", cod.get("paymentType").asText());
+    assertTrue(cod.get("defaultSelected").asBoolean());
+    assertNull(byCode(methods, "payatpharmacy"), "a disabled module is not offered");
+    assertFalse(methodsResponse.getBody().contains("integrationKeys"));
+
+    ReadableProduct product = sampleProduct("codcheckout");
+    String cartCode = createCart(product.getSku(), 2);
+    String amount = cartTotal(cartCode);
+
+    // The request claims a card payment; the module decides the type.
+    String order = "{\"customer\":{\"emailAddress\":\"cod.buyer@orders.test\",\"firstName\":\"Cod\",\"lastName\":\"Buyer\","
+        + "\"billing\":{\"firstName\":\"Cod\",\"lastName\":\"Buyer\",\"address\":\"1 Main road\",\"city\":\"Pune\","
+        + "\"postalCode\":\"411001\",\"country\":\"CA\",\"stateProvince\":\"QC\",\"phone\":\"9000000001\"}},"
+        + "\"currency\":\"CAD\",\"payment\":{\"paymentModule\":\"cod\",\"paymentType\":\"CREDITCARD\",\"transactionType\":\"AUTHORIZECAPTURE\","
+        + "\"amount\":\"" + amount + "\"}}";
+    ResponseEntity<String> confirmation = post("/api/v1/cart/" + cartCode + "/checkout?store=" + STORE_A, order);
+    assertEquals(HttpStatus.OK, confirmation.getStatusCode(), confirmation.getBody());
+    long orderId = JSON.readTree(confirmation.getBody()).get("id").asLong();
+
+    // The order as the store's admin sees it.
+    ResponseEntity<String> adminView = testRestTemplate.exchange("/api/v1/private/orders/" + orderId + "?store=" + STORE_A,
+        HttpMethod.GET, new HttpEntity<>(getHeader()), String.class);
+    assertEquals(HttpStatus.OK, adminView.getStatusCode(), adminView.getBody());
+    JsonNode saved = JSON.readTree(adminView.getBody());
+    assertEquals(PaymentType.COD.name(), saved.get("paymentType").asText(), saved.toString());
+    assertEquals("cod", saved.get("paymentModule").asText());
+    assertEquals(OrderStatus.ORDERED.name(), saved.get("orderStatus").asText());
+  }
+
+  @Test
+  void aModuleTheStoreHasNotEnabledIsRefused() throws Exception {
+    configure("payatpharmacy", false, false);
+    ReadableProduct product = sampleProduct("codrefused");
+    String cartCode = createCart(product.getSku(), 1);
+    String order = "{\"customer\":{\"emailAddress\":\"refused@orders.test\",\"firstName\":\"No\",\"lastName\":\"Pay\","
+        + "\"billing\":{\"firstName\":\"No\",\"lastName\":\"Pay\",\"address\":\"1 Main road\",\"city\":\"Pune\","
+        + "\"postalCode\":\"411001\",\"country\":\"CA\",\"stateProvince\":\"QC\"}},"
+        + "\"currency\":\"CAD\",\"payment\":{\"paymentModule\":\"payatpharmacy\",\"paymentType\":\"COD\",\"transactionType\":\"AUTHORIZECAPTURE\","
+        + "\"amount\":\"" + cartTotal(cartCode) + "\"}}";
+    ResponseEntity<String> response = post("/api/v1/cart/" + cartCode + "/checkout?store=" + STORE_A, order);
+    assertNotEquals(HttpStatus.OK, response.getStatusCode(), response.getBody());
+  }
+
+  @Test
+  void anExistingDatabaseGetsModulesAddedLater() throws Exception {
+    IntegrationModule module = moduleConfigurationService.getByCode("payatpharmacy");
+    assertNotNull(module, "a new database gets every module");
+    moduleConfigurationService.delete(module);
+
+    List<String> added = initializationDatabase.addMissingModules();
+
+    assertEquals(List.of("payatpharmacy"), added);
+    assertNotNull(moduleConfigurationService.getByCode("payatpharmacy"));
+    assertTrue(initializationDatabase.addMissingModules().isEmpty());
+  }
+
+  private void configure(String code, boolean active, boolean defaultSelected) {
+    String body = "{\"code\":\"" + code + "\",\"active\":" + active + ",\"defaultSelected\":" + defaultSelected
+        + ",\"integrationKeys\":{}}";
+    HttpEntity<String> entity = new HttpEntity<>(body, getHeader());
+    ResponseEntity<String> response = testRestTemplate.exchange("/api/v1/private/modules/payment?store=" + STORE_A,
+        HttpMethod.POST, entity, String.class);
+    assertEquals(HttpStatus.OK, response.getStatusCode(), response.getBody());
+  }
+
+  private String createCart(String sku, int quantity) throws Exception {
+    ResponseEntity<String> response = post("/api/v1/cart?store=" + STORE_A,
+        "{\"product\":\"" + sku + "\",\"quantity\":" + quantity + "}");
+    assertTrue(response.getStatusCode().is2xxSuccessful(), response.getBody());
+    return JSON.readTree(response.getBody()).get("code").asText();
+  }
+
+  private String cartTotal(String cartCode) throws Exception {
+    ResponseEntity<String> response = testRestTemplate.getForEntity("/api/v1/cart/" + cartCode + "?store=" + STORE_A,
+        String.class);
+    assertEquals(HttpStatus.OK, response.getStatusCode(), response.getBody());
+    return JSON.readTree(response.getBody()).get("total").asText();
+  }
+
+  private ResponseEntity<String> post(String url, String body) {
+    HttpHeaders headers = new HttpHeaders();
+    headers.setContentType(MediaType.APPLICATION_JSON);
+    return testRestTemplate.exchange(url, HttpMethod.POST, new HttpEntity<>(body, headers), String.class);
+  }
+
+  private static JsonNode byCode(JsonNode methods, String code) {
+    for (JsonNode method : methods) {
+      if (code.equals(method.get("code").asText())) {
+        return method;
+      }
+    }
+    return null;
+  }
+}

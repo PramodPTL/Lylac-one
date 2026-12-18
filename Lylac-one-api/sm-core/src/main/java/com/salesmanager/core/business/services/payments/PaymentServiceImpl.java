@@ -364,6 +364,13 @@ public class PaymentServiceImpl implements PaymentService {
 		}
 		
 		IntegrationModule integrationModule = getPaymentMethodByCode(store,payment.getModuleName());
+		// The payment type comes from the module, not from the request: a cash on delivery order
+		// sent as a card payment must not be recorded as paid (plan module 5.3).
+		PaymentType moduleType = integrationModule == null ? null : PaymentType.fromString(integrationModule.getType());
+		if(moduleType != null) {
+			payment.setPaymentType(moduleType);
+			order.setPaymentType(moduleType);
+		}
 		TransactionType transactionType = TransactionType.valueOf(sTransactionType);
 		if(transactionType==null) {
 			transactionType = payment.getTransactionType();
@@ -388,7 +395,8 @@ public class PaymentServiceImpl implements PaymentService {
 		
 		if(transactionType == TransactionType.AUTHORIZECAPTURE)  {
 			order.setStatus(OrderStatus.ORDERED);
-			if(!payment.getPaymentType().name().equals(PaymentType.MONEYORDER.name())) {
+			// Offline payments (money order, cash on delivery, pay at the pharmacy) are not paid yet.
+			if(payment.getPaymentType() != PaymentType.MONEYORDER && payment.getPaymentType() != PaymentType.COD) {
 				order.setStatus(OrderStatus.PROCESSED);
 			}
 		}
