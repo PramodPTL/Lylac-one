@@ -77,9 +77,11 @@ export function StoreHeader({
                 <Phone className="w-3 h-3" /> {brand.contact}
               </span>
             )}
-            <span className="hidden sm:flex items-center gap-1">
-              <Clock className="w-3 h-3" /> {store.hours}
-            </span>
+            {store.hours && (
+              <span className="hidden sm:flex items-center gap-1">
+                <Clock className="w-3 h-3" /> {store.hours}
+              </span>
+            )}
             <span
               className="hidden sm:inline-flex items-center rounded-full px-2 py-0.5"
               style={{

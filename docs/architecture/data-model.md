@@ -38,6 +38,7 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
 - `latitude` / `longitude`, `googlePlaceId`, `whatsappNumber`;
 - `pharmacyLicenseNumber`, `gstNumber`, `drugLicenseNumber`, `licenseExpiryDate`;
 - `version`, `createdBy`, `modifiedBy`, `deletedAt`.
+- The API exposes the profile fields as `profile` on store reads and accepts the editable ones on store updates ([backend-architecture.md](backend-architecture.md#lylac-storefront-slice)).
 
 **Lylac storefront relations** (schema `lylac_storefront`, entities in `model/storefront/*`):
 - one-to-one or one-to-many to `StoreThemeConfig`, `StoreSeoConfig`, `StorePaymentConfig`, `StoreDeliveryConfig`, `StoreBusinessHours`, `StoreDeliveryZone`, `StoreHomepageSection`, `StoreNavigation`, `StorePage`, `StorePolicy` and `StoreSocialLink`.

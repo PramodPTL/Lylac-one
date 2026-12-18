@@ -107,7 +107,11 @@ export function StoreInformationSections({
         <section className="container mt-14">
           <SectionTitle
             title="What our customers say"
-            subtitle={`${store.reviews.toLocaleString()}+ happy customers`}
+            subtitle={
+              typeof store.reviews === "number"
+                ? `${store.reviews.toLocaleString()}+ happy customers`
+                : undefined
+            }
             theme={theme}
           />
           <div className="grid md:grid-cols-3 gap-4">
@@ -262,12 +266,14 @@ export function StoreInformationSections({
               }
               color={theme.primary}
             />
-            <ContactRow
-              icon={Clock}
-              label="Store Hours"
-              value={store.hours}
-              color={theme.primary}
-            />
+            {store.hours && (
+              <ContactRow
+                icon={Clock}
+                label="Store Hours"
+                value={store.hours}
+                color={theme.primary}
+              />
+            )}
             {brand.contact && (
               <ContactRow
                 icon={PhoneCall}
@@ -693,10 +699,12 @@ function StoreFooter({
         <div>
           <h3 className="font-bold text-sm uppercase mb-3">Store</h3>
           <ul className="space-y-2 text-sm opacity-80">
-            <li>
-              <Clock className="inline w-3.5 h-3.5 mr-2" />
-              {store.hours}
-            </li>
+            {store.hours && (
+              <li>
+                <Clock className="inline w-3.5 h-3.5 mr-2" />
+                {store.hours}
+              </li>
+            )}
             <li>
               <MapPin className="inline w-3.5 h-3.5 mr-2" />
               {store.address}

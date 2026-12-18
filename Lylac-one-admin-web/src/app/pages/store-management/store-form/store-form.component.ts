@@ -222,6 +222,21 @@ export class StoreFormComponent implements OnInit {
       useCache: [false],
       retailer: [false],
       retailerStore: '',
+      // the pharmacy's public profile; verified and featured are set by the platform, not here
+      profile: this.fb.group({
+        shortDescription: ['', [Validators.maxLength(500)]],
+        description: [''],
+        coverImageUrl: ['', [Validators.maxLength(500)]],
+        supportEmail: ['', [Validators.pattern(validators.emailPattern)]],
+        whatsappNumber: ['', [Validators.maxLength(30)]],
+        pharmacyLicenseNumber: ['', [Validators.maxLength(100)]],
+        drugLicenseNumber: ['', [Validators.maxLength(100)]],
+        gstNumber: ['', [Validators.maxLength(30)]],
+        licenseExpiryDate: [''],
+        latitude: [null, [Validators.min(-90), Validators.max(90)]],
+        longitude: [null, [Validators.min(-180), Validators.max(180)]],
+        acceptingOrders: [true],
+      }),
     });
     if (this.store && (!this.store.id && this.roles.isAdminRetail)) {
       this.form.patchValue({ retailer: false });
@@ -299,6 +314,21 @@ export class StoreFormComponent implements OnInit {
       useCache: this.store.useCache,
       retailer: this.isRetailer,
       retailerStore: this.parentRetailer != null ? this.parentRetailer.code : '',
+    });
+    const profile = this.store.profile || {};
+    this.form.controls['profile'].patchValue({
+      shortDescription: profile.shortDescription || '',
+      description: profile.description || '',
+      coverImageUrl: profile.coverImageUrl || '',
+      supportEmail: profile.supportEmail || '',
+      whatsappNumber: profile.whatsappNumber || '',
+      pharmacyLicenseNumber: profile.pharmacyLicenseNumber || '',
+      drugLicenseNumber: profile.drugLicenseNumber || '',
+      gstNumber: profile.gstNumber || '',
+      licenseExpiryDate: profile.licenseExpiryDate || '',
+      latitude: profile.latitude ?? null,
+      longitude: profile.longitude ?? null,
+      acceptingOrders: profile.acceptingOrders !== false,
     });
     this.form.controls['address'].patchValue({ searchControl: '' });
     this.form.controls['address'].patchValue({ stateProvince: this.store.address.stateProvince }, { disabled: false });
@@ -382,6 +412,15 @@ export class StoreFormComponent implements OnInit {
 
 
     storeObj.supportedLanguages = this.supportedLanguagesSelected;
+
+    // An empty coordinate is sent as null (left as it is), not as an empty string.
+    if (storeObj.profile) {
+      ['latitude', 'longitude'].forEach(key => {
+        if (storeObj.profile[key] === '' || storeObj.profile[key] === undefined) {
+          storeObj.profile[key] = null;
+        }
+      });
+    }
 
     if (this.store && this.store.id) {
       this.storeService.updateStore(storeObj)
