@@ -592,7 +592,7 @@ export function OrdersView({ onBack, onOpenOrder }) {
                   </Badge>
                 </div>
                 <div className="text-sm text-muted-foreground mt-0.5">
-                  {o.pharmacy} • {o.items} items
+                  {o.pharmacy ? `${o.pharmacy} • ` : ""}{o.items} items
                 </div>
                 <div className="text-xs text-muted-foreground">{o.date}</div>
               </div>

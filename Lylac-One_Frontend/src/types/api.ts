@@ -446,7 +446,7 @@ export interface ReadableOrderConfirmation {
   products?: ReadableOrderProduct[] | null;
 }
 
-/** com.salesmanager.shop.model.order.v0.ReadableOrder (GET /api/v1/auth/orders[/{id}]) */
+/** com.salesmanager.shop.model.order.v0.ReadableOrder (GET /api/v1/auth/orders[/{id}], /api/v1/auth/customer/orders) */
 export interface ReadableOrder {
   id?: number | null;
   orderStatus?: string | null;

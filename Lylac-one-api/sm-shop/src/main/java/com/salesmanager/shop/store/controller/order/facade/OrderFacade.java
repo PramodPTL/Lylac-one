@@ -125,6 +125,13 @@ public interface OrderFacade {
 	com.salesmanager.shop.model.order.v0.ReadableOrderList getReadableOrderList(MerchantStore store, Customer customer, int start,
 			int maxCount, Language language) throws Exception;
 
+	/**
+	 * A customer's orders from every store, newest first, each with the store it was placed at
+	 * (plan module 3.5, ADR 0017). {@code page} counts from 0.
+	 */
+	com.salesmanager.shop.model.order.v0.ReadableOrderList getReadableOrderListOfCustomer(Customer customer, int page,
+			int count, Language language) throws Exception;
+
 
 	/**
 	 * <p>Method used to fetch all orders associated with customer customer.

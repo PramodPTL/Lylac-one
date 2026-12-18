@@ -22,6 +22,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -50,6 +51,7 @@ import com.salesmanager.shop.model.order.v1.ReadableOrderConfirmation;
 import com.salesmanager.shop.populator.customer.ReadableCustomerPopulator;
 import com.salesmanager.shop.store.api.exception.GenericRuntimeException;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
+import com.salesmanager.shop.store.api.exception.UnauthorizedException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.store.controller.customer.facade.CustomerFacade;
 import com.salesmanager.shop.store.controller.order.facade.OrderFacade;
@@ -58,6 +60,7 @@ import com.salesmanager.shop.store.security.services.CredentialsService;
 import com.salesmanager.shop.utils.AuthorizationUtils;
 import com.salesmanager.shop.utils.LocaleUtils;
 
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -300,6 +303,25 @@ public class OrderApi {
 	 * @return
 	 * @throws Exception
 	 */
+	/**
+	 * The signed-in customer's orders from every store, newest first. Each order carries the store
+	 * it was placed at ({@code store.code}, {@code store.name}). {@code /auth/orders} still lists
+	 * the request store's orders only (plan module 3.5, ADR 0017).
+	 */
+	@GetMapping("/auth/customer/orders")
+	@ResponseStatus(HttpStatus.OK)
+	@Operation(summary = "Lists the signed-in customer's orders from every store")
+	@Parameters({ @Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
+	public ReadableOrderList listAllStores(@RequestParam(value = "page", required = false, defaultValue = "0") int page,
+			@RequestParam(value = "count", required = false, defaultValue = "20") int count,
+			@Parameter(hidden = true) Language language, Principal principal) throws Exception {
+		Customer customer = principal == null ? null : customerService.getByNick(principal.getName());
+		if (customer == null) {
+			throw new UnauthorizedException("Customer not authorized");
+		}
+		return orderFacade.getReadableOrderListOfCustomer(customer, page, count, language);
+	}
+
 	@RequestMapping(value = { "/auth/orders/{id}" }, method = RequestMethod.GET)
 	@ResponseStatus(HttpStatus.OK)
 	@ResponseBody
