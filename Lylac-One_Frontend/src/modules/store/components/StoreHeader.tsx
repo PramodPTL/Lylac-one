@@ -169,6 +169,7 @@ export function StoreHeader({
                 value={query}
                 onChange={(event) => onQueryChange(event.target.value)}
                 placeholder={`Search medicines at ${store.name.split(" ")[0]}...`}
+                aria-label={`Search medicines at ${store.name}`}
                 className="pl-10 h-10 rounded-full bg-muted/60 border-none focus-visible:ring-2"
                 style={
                   { "--tw-ring-color": theme.primary } as React.CSSProperties
@@ -271,6 +272,7 @@ export function StoreHeader({
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
               placeholder="Search medicines..."
+              aria-label={`Search medicines at ${store.name}`}
               className="pl-10 h-10 rounded-full bg-muted/60 border-none"
             />
           </div>

@@ -36,7 +36,7 @@ export function StoreSearchResults({ query, results, total = results.length, loa
     <div className="container mt-4">
       <div className="flex items-center justify-between mb-3">
         <h2 className="font-bold">
-          {loading ? 'Searching' : `${total} results`} for "<span style={{ color: theme.primary }}>{query}</span>"
+          {loading ? 'Searching' : `${total} ${total === 1 ? 'result' : 'results'}`} for "<span style={{ color: theme.primary }}>{query}</span>"
         </h2>
         <div className="flex items-center gap-3">
           {onSeeAll && total > results.length && (

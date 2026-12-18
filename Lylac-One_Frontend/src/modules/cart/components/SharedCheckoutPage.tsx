@@ -94,7 +94,7 @@ export function SharedCheckoutPage({
               {result.ok ? (
                 <p className="text-sm text-muted-foreground">
                   Order #{result.orderId}
-                  {result.total ? ` for ${result.total}` : ""}. You pay by {result.method?.toLowerCase()}.{" "}
+                  {result.total ? ` for ${result.total}` : ""}. You pay {result.method}.{" "}
                   {authed && (
                     <Link
                       className="font-semibold"
@@ -216,7 +216,7 @@ export function SharedCheckoutPage({
           return {
             orderId: Number(confirmation.id),
             total: confirmation.total?.grandTotal || cart.displayTotal,
-            method: paymentLabel(group.method).label,
+            method: paymentLabel(group.method).pay,
           };
         },
         describeError: (error) => orderErrorMessage(error),
