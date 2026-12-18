@@ -1,0 +1,58 @@
+.delivery-form {
+  margin-top: 1rem;
+}
+
+.hint {
+  display: block;
+  color: #6b7280;
+  font-size: 0.875rem;
+  margin-bottom: 0.75rem;
+}
+
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+}
+
+.zone {
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+
+  legend {
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 0 0.5rem;
+    width: auto;
+  }
+}
+
+.zone-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.empty {
+  font-style: italic;
+}
+
+.load-failed {
+  padding: 2rem;
+  text-align: center;
+}
