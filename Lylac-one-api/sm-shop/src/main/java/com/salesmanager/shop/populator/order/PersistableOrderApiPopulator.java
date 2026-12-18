@@ -147,8 +147,11 @@ public class PersistableOrderApiPopulator extends AbstractDataPopulator<Persista
 
 			
 			if(!StringUtils.isBlank(source.getComments())) {
+				// The customer's note at checkout. DATE_ADDED is required, so an order with a note
+				// failed to save (plan module 5.3).
 				OrderStatusHistory statusHistory = new OrderStatusHistory();
-				statusHistory.setStatus(null);
+				statusHistory.setStatus(OrderStatus.ORDERED);
+				statusHistory.setDateAdded(new Date());
 				statusHistory.setOrder(target);
 				statusHistory.setComments(source.getComments());
 				target.getOrderHistory().add(statusHistory);

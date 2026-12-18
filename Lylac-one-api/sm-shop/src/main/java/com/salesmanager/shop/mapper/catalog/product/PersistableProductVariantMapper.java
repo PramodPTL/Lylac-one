@@ -1,5 +1,6 @@
 package com.salesmanager.shop.mapper.catalog.product;
 
+import java.util.Objects;
 import java.util.Date;
 import java.util.Optional;
 
@@ -133,7 +134,7 @@ public class PersistableProductVariantMapper implements Mapper<PersistableProduc
 				throw new ResourceNotFoundException("Product [" + source.getId() + "] + not found for store [" + store.getCode() + "]");
 			}
 
-			if(product.getMerchantStore().getId() != store.getId()) {
+			if(!Objects.equals(product.getMerchantStore().getId(), store.getId())) {
 				throw new ResourceNotFoundException("Product [" + source.getId() + "] + not found for store [" + store.getCode() + "]");
 			}
 			

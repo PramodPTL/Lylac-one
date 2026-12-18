@@ -19,6 +19,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
+import { isScreenAvailable } from "@/lib/previewScreens";
+import type { ColourTheme } from "@/shared/hooks/usePersistedState";
 
 // ─────────────────────────────────────────────
 // Types
@@ -39,7 +41,7 @@ interface NavbarProps {
   cartCount: number;
   onNavigate: (view: View, subView?: string) => void;
   currentView: string;
-  theme: "light" | "dark";
+  theme: ColourTheme;
   onToggleTheme: () => void;
   onLoginClick: () => void;
   isAuthed: boolean;
@@ -66,7 +68,7 @@ function ThemeIcon({
   theme,
   mounted,
 }: {
-  theme: "light" | "dark";
+  theme: ColourTheme;
   mounted: boolean;
 }) {
   if (!mounted) {
@@ -189,6 +191,7 @@ export function Navbar({
             <button
               onClick={() => onNavigate("cart")}
               className="relative p-2 rounded-full hover:bg-muted transition"
+              aria-label={cartCount > 0 ? `Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}` : "Cart"}
             >
               <ShoppingCart className="w-5 h-5" />
 
@@ -202,7 +205,7 @@ export function Navbar({
             {/* Profile / Login */}
 
             {isAuthed ? (
-              <button
+              <button aria-label="Account"
                 onClick={() => onNavigate("profile")}
                 className="p-2 rounded-full hover:bg-muted transition"
               >
@@ -259,6 +262,7 @@ export function Navbar({
 
             {/* Notifications */}
 
+            {isScreenAvailable("notifications") && (
             <button
               onClick={() => onNavigate("profile-sub", "notifications")}
               className="p-2 rounded-full hover:bg-muted"
@@ -266,6 +270,7 @@ export function Navbar({
             >
               <Bell className="w-5 h-5" />
             </button>
+            )}
 
             {/* Cart */}
 

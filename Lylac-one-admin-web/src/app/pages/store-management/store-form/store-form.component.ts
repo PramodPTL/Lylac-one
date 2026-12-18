@@ -202,6 +202,8 @@ export class StoreFormComponent implements OnInit {
     this.form = this.fb.group({
       name: ['', [Validators.required]],
       code: [{ value: '', disabled: false }, [Validators.required, Validators.pattern(validators.alphanumeric)]],
+      // the store's web address name, /<slug> on the storefront (ADR 0006). Empty on create: made from the code.
+      slug: ['', [Validators.minLength(2), Validators.maxLength(60), Validators.pattern(/^[a-z0-9]+(-[a-z0-9]+)*$/)]],
       phone: ['', [Validators.required]],
       email: ['', [Validators.required, Validators.pattern(validators.emailPattern)]],
       address: this.fb.group({
@@ -222,6 +224,21 @@ export class StoreFormComponent implements OnInit {
       useCache: [false],
       retailer: [false],
       retailerStore: '',
+      // the pharmacy's public profile; verified and featured are set by the platform, not here
+      profile: this.fb.group({
+        shortDescription: ['', [Validators.maxLength(500)]],
+        description: [''],
+        coverImageUrl: ['', [Validators.maxLength(500)]],
+        supportEmail: ['', [Validators.pattern(validators.emailPattern)]],
+        whatsappNumber: ['', [Validators.maxLength(30)]],
+        pharmacyLicenseNumber: ['', [Validators.maxLength(100)]],
+        drugLicenseNumber: ['', [Validators.maxLength(100)]],
+        gstNumber: ['', [Validators.maxLength(30)]],
+        licenseExpiryDate: [''],
+        latitude: [null, [Validators.min(-90), Validators.max(90)]],
+        longitude: [null, [Validators.min(-180), Validators.max(180)]],
+        acceptingOrders: [true],
+      }),
     });
     if (this.store && (!this.store.id && this.roles.isAdminRetail)) {
       this.form.patchValue({ retailer: false });
@@ -300,6 +317,26 @@ export class StoreFormComponent implements OnInit {
       retailer: this.isRetailer,
       retailerStore: this.parentRetailer != null ? this.parentRetailer.code : '',
     });
+    const profile = this.store.profile || {};
+    this.form.controls['slug'].setValue(profile.slug || '');
+    // changing a slug breaks links to the store page, so only a platform admin may (the API checks too)
+    if (!this.roles.isSuperadmin) {
+      this.form.controls['slug'].disable();
+    }
+    this.form.controls['profile'].patchValue({
+      shortDescription: profile.shortDescription || '',
+      description: profile.description || '',
+      coverImageUrl: profile.coverImageUrl || '',
+      supportEmail: profile.supportEmail || '',
+      whatsappNumber: profile.whatsappNumber || '',
+      pharmacyLicenseNumber: profile.pharmacyLicenseNumber || '',
+      drugLicenseNumber: profile.drugLicenseNumber || '',
+      gstNumber: profile.gstNumber || '',
+      licenseExpiryDate: profile.licenseExpiryDate || '',
+      latitude: profile.latitude ?? null,
+      longitude: profile.longitude ?? null,
+      acceptingOrders: profile.acceptingOrders !== false,
+    });
     this.form.controls['address'].patchValue({ searchControl: '' });
     this.form.controls['address'].patchValue({ stateProvince: this.store.address.stateProvince }, { disabled: false });
     this.form.controls['address'].patchValue({ country: this.store.address.country });
@@ -320,6 +357,10 @@ export class StoreFormComponent implements OnInit {
 
   get code() {
     return this.form.get('code');
+  }
+
+  get slug() {
+    return this.form.get('slug');
   }
 
   get phone() {
@@ -382,6 +423,20 @@ export class StoreFormComponent implements OnInit {
 
 
     storeObj.supportedLanguages = this.supportedLanguagesSelected;
+
+    // an empty slug is left out: on create the server makes one from the code, on update it keeps the current one
+    if (!storeObj.slug) {
+      delete storeObj.slug;
+    }
+
+    // An empty coordinate is sent as null (left as it is), not as an empty string.
+    if (storeObj.profile) {
+      ['latitude', 'longitude'].forEach(key => {
+        if (storeObj.profile[key] === '' || storeObj.profile[key] === undefined) {
+          storeObj.profile[key] = null;
+        }
+      });
+    }
 
     if (this.store && this.store.id) {
       this.storeService.updateStore(storeObj)

@@ -1,0 +1,115 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import api from "@/lib/api";
+import { getProduct, normalizeProduct } from "./medicine.service";
+import type { ReadableProduct } from "@/types/api";
+
+describe("normalizeProduct", () => {
+  it("returns null for no product", () => {
+    expect(normalizeProduct(null)).toBeNull();
+    // A product without an id cannot be opened or bought, so it is left out of lists.
+    expect(normalizeProduct({ price: 10 } as unknown as ReadableProduct)).toBeNull();
+  });
+
+  it("reads prices from the formatted strings and works out the discount", () => {
+    const product = {
+      id: 7,
+      sku: "PARA-500",
+      price: 40,
+      finalPrice: "₹36.00",
+      originalPrice: "₹40.00",
+      description: { name: "Paracetamol 500 mg", friendlyUrl: "paracetamol-500" },
+    } as unknown as ReadableProduct;
+    const normalized = normalizeProduct(product)!;
+    expect(normalized.price).toBe(36);
+    expect(normalized.slug).toBe("paracetamol-500");
+    expect(normalized.name).toBe("Paracetamol 500 mg");
+  });
+
+  it("falls back to a slug from the id when the product has no friendly URL", () => {
+    const normalized = normalizeProduct({ id: 9, price: 10 } as unknown as ReadableProduct)!;
+    expect(normalized.slug).toBe("product-9");
+    expect(normalized.price).toBe(10);
+  });
+});
+
+describe('productPath (plan module 2.6)', () => {
+  it('opens a number by id and anything else by friendly URL', async () => {
+    const { productPath } = await import('./medicine.service');
+    expect(productPath(42)).toBe('/api/v1/product/42');
+    expect(productPath('42')).toBe('/api/v1/product/42');
+    expect(productPath('paracetamol-500')).toBe('/api/v1/product/friendly/paracetamol-500');
+    expect(productPath('a b')).toBe('/api/v1/product/friendly/a%20b');
+  });
+});
+
+describe('list calls (plan module 2.9)', () => {
+  it('returns the requested page, not the row count', async () => {
+    const { vi } = await import('vitest');
+    const { default: api } = await import('@/lib/api');
+    const { listProducts } = await import('./medicine.service');
+    const get = vi.spyOn(api, 'get').mockResolvedValue({
+      data: { products: [], recordsTotal: 60, totalPages: 3, number: 24 },
+    });
+    const page = await listProducts({ page: 2 });
+    expect(page.page).toBe(2);
+    expect(page.totalPages).toBe(3);
+    get.mockRestore();
+  });
+
+  it('reads every page of categories', async () => {
+    const { vi } = await import('vitest');
+    const { default: api } = await import('@/lib/api');
+    const { listCategories } = await import('./medicine.service');
+    const get = vi.spyOn(api, 'get').mockImplementation(async (_url, config) => {
+      const page = (config?.params as { page: number }).page;
+      return { data: { categories: [{ id: page, code: `c${page}` }], totalPages: 3 } };
+    });
+    const categories = await listCategories('DEFAULT');
+    expect(categories.map((c) => c.code)).toEqual(['c0', 'c1', 'c2']);
+    expect(get).toHaveBeenCalledTimes(3);
+    get.mockRestore();
+  });
+
+  it('leaves out a category that has no id', async () => {
+    const { vi } = await import('vitest');
+    const { default: api } = await import('@/lib/api');
+    const { listCategories } = await import('./medicine.service');
+    const get = vi.spyOn(api, 'get').mockResolvedValue({
+      data: { categories: [{ id: 4, code: 'kept' }, { code: 'no-id' }], totalPages: 1 },
+    });
+    const categories = await listCategories('DEFAULT');
+    expect(categories.map((c) => c.code)).toEqual(['kept']);
+    expect(get.mock.calls[0][1]?.params).toMatchObject({ page: 0, count: 100, store: 'DEFAULT' });
+    get.mockRestore();
+  });
+
+  it('reads every page of manufacturers and gives an empty list on error', async () => {
+    const { vi } = await import('vitest');
+    const { default: api } = await import('@/lib/api');
+    const { listManufacturers } = await import('./medicine.service');
+    const get = vi.spyOn(api, 'get').mockImplementation(async (_url, config) => {
+      const page = (config?.params as { page: number }).page;
+      return { data: { manufacturers: [{ id: page, code: `m${page}` }], totalPages: 2 } };
+    });
+    expect((await listManufacturers()).map((m) => m.code)).toEqual(['m0', 'm1']);
+    get.mockRejectedValue(new Error('down'));
+    expect(await listManufacturers()).toEqual([]);
+    get.mockRestore();
+  });
+});
+
+describe("getProduct", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("asks for the product in the store a store page names", async () => {
+    const get = vi.spyOn(api, "get").mockResolvedValue({ data: { id: 3, price: 5 } });
+    await getProduct("paracetamol-500", "CITYCARE");
+    expect(get).toHaveBeenCalledWith("/api/v1/product/friendly/paracetamol-500", { params: { store: "CITYCARE" } });
+  });
+
+  it("leaves the store to the request defaults when none is given", async () => {
+    const get = vi.spyOn(api, "get").mockResolvedValue({ data: { id: 3, price: 5 } });
+    await getProduct(3);
+    expect(get).toHaveBeenCalledWith("/api/v1/product/3", undefined);
+  });
+});

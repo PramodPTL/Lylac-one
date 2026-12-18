@@ -1,5 +1,5 @@
 "use client";
-import { useState, useCallback, useEffect, Suspense } from "react";
+import { useState, useCallback, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -7,241 +7,186 @@ import { Navbar, BottomNav, Footer } from "@/modules/store/components/AppShell";
 import { HomeView } from "@/modules/marketplace/components/HomeView";
 import { SearchView } from "@/modules/search/components/SearchView";
 import { MedicineDetailView } from "@/modules/medicine/components/MedicineDetailView";
-import {
-  CartView,
-  CheckoutView,
-  OrdersView,
-  OrderTrackingView,
-  ProfileView,
-  CategoriesView,
-  LocationView,
-  AllPharmaciesView,
-} from "@/modules/cart/components/Views";
+import { OrdersView } from "@/modules/order/components/OrdersView";
+import { OrderTrackingView } from "@/modules/order/components/OrderTrackingView";
+import { ProfileView } from "@/modules/customer/components/ProfileView";
+import { CategoriesView } from "@/modules/marketplace/components/CategoriesView";
+import { LocationView } from "@/modules/marketplace/components/LocationView";
+import { AllPharmaciesView } from "@/modules/marketplace/components/AllPharmaciesView";
 import { AuthView } from "@/modules/auth/components/AuthView";
+import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { SettingsView } from "@/modules/customer/components/SettingsView";
-import {
-  ProfileSubView,
-  CompareView,
-  RecentlyViewedView,
-} from "@/modules/customer/components/ProfileSubViews";
+import { ProfileSubView, UnavailableScreen } from "@/modules/customer/components/ProfileSubViews";
+import { CompareView, RecentlyViewedView } from "@/modules/saved/components/SavedItemsViews";
 import { usePersistedState, useDarkMode } from "@/hooks/usePersistedState";
 import { PHARMACIES } from "@/lib/constants/mockData";
-import { cartApi, orderApi } from "@/services";
-import { cartCodeStore } from "@/modules/cart/services/cart.service";
-import { tokenStore } from "@/lib/api";
+import { CartRedirect } from "@/modules/cart/components/CartRedirect";
+import { cart as cartEngine, useCart } from "@/modules/cart/hooks/useCart";
+import { cartCount as cartItemCount, cartViewItems, errorMessage } from "@/modules/cart/lib/cartEngine";
+import { viewingStore } from "@/lib/storeContext";
+import { STORE_CODE } from "@/lib/api";
+import { LOCATION_STORAGE_KEY, isPickedLocation } from "@/modules/marketplace/location";
+import { storePaths } from "@/lib/storeSlug";
+import { isScreenAvailable } from "@/lib/previewScreens";
+import { appViewUrl, viewFromParams, type Navigate } from "@/lib/appNav";
+import type { AddToCart, SavedProductInput, ScreenProps } from "@/modules/marketplace/screenProps";
+import { scrollBehavior } from "@/lib/motion";
+import {
+  addRecent,
+  addToCompareList,
+  COMPARE_KEY,
+  COMPARE_MAX,
+  hasProduct,
+  readRefs,
+  RECENT_KEY,
+  removeProduct,
+  type ProductId,
+  savedIds,
+  toggleProduct,
+  toRef,
+  WISHLIST_KEY,
+} from "@/modules/saved/lib/savedItems";
 
 function InnerApp() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const [view, setView] = useState("home");
-  const [prev, setPrev] = useState([]);
-  const [location, setLocation] = useState("Koramangala, Bengaluru");
-  const [selectedMedicine, setSelectedMedicine] = useState(null);
+  // How many screens this tab has opened inside the app, so Back never leaves the site.
+  const inAppSteps = useRef(0);
+  // The area or device position used for nearby pharmacies (plan module 2.8). Nothing is
+  // assumed until the customer picks one; an old saved text value is ignored.
+  const [storedLocation, setLocation] = usePersistedState<unknown>(LOCATION_STORAGE_KEY, null);
+  const location = isPickedLocation(storedLocation) ? storedLocation : null;
+  const [selectedMedicine, setSelectedMedicine] = useState<string | null>(null);
   // Store code of the pharmacy page the user came from (?from=<slug>), so the
   // medicine view loads that store's catalog instead of the env default.
   const [fromStoreCode, setFromStoreCode] = useState<string | undefined>();
-  const [selectedOrder, setSelectedOrder] = useState(null);
-  const [profileSubRoute, setProfileSubRoute] = useState(null);
+  const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
+  // The store an order was placed at, so its detail loads from that store (plan module 5.4).
+  const [selectedOrderStore, setSelectedOrderStore] = useState<string | null>(null);
+  const [profileSubRoute, setProfileSubRoute] = useState<string | null>(null);
 
-  // Persistence (shared with /store/[slug] via localStorage)
-  const [cart, setCart] = usePersistedState("lylac-cart", []);
-  const [currentStoreId, setCurrentStoreId] = usePersistedState(
-    "lylac-current-store",
-    null,
-  );
-  const [wishlist, setWishlist] = usePersistedState("lylac-wishlist", []);
-  const [compare, setCompare] = usePersistedState("lylac-compare", []);
-  const [recentlyViewed, setRecentlyViewed] = usePersistedState(
-    "lylac-recent",
-    [],
-  );
-  const [isAuthed, setIsAuthed] = usePersistedState("lylac-authed", false);
+  // The one backend cart (plan module 5.1), shared with the store pages.
+  const cartState = useCart();
+  const cart = cartViewItems(cartState);
+  // Saved items are references to real products, with the store they came from (plan module 7.2).
+  const [savedWishlist, setWishlist] = usePersistedState<unknown>(WISHLIST_KEY, []);
+  const [savedCompare, setCompare] = usePersistedState<unknown>(COMPARE_KEY, []);
+  const [savedRecent, setRecentlyViewed] = usePersistedState<unknown>(RECENT_KEY, []);
+  const wishlistRefs = readRefs(savedWishlist);
+  const compareRefs = readRefs(savedCompare);
+  const recentRefs = readRefs(savedRecent);
+  const wishlist = savedIds(wishlistRefs);
+  const compare = savedIds(compareRefs);
+  const { isAuthed } = useAuth();
   const [theme, setTheme] = useDarkMode();
 
-  // Read initial view from URL search params (e.g. /?view=cart&id=X)
+  // The address decides the screen (plan module 7.3): /?view=<screen>&id=<item>, and / is home.
   useEffect(() => {
-    const v = searchParams.get("view");
-    const id = searchParams.get("id");
-    const from = searchParams.get("from");
+    const { view: v, id, store, from } = viewFromParams(searchParams);
     setFromStoreCode(from ? from.toUpperCase() : undefined);
-    if (v) {
-      if (id) {
-        if (v === "medicine") setSelectedMedicine(id);
-        if (v === "tracking") setSelectedOrder(id);
-        if (v === "profile-sub") setProfileSubRoute(id);
+    if (id) {
+      if (v === "medicine") setSelectedMedicine(id);
+      if (v === "tracking") {
+        setSelectedOrder(id);
+        setSelectedOrderStore(store);
       }
-      setView(v);
+      if (v === "profile-sub") setProfileSubRoute(id);
     }
+    setView(v);
   }, [searchParams]);
 
-  const navigate = useCallback(
-    (v: string, param?: string) => {
+  const navigate = useCallback<Navigate>(
+    (v, param, extras) => {
       // Pharmacies -> real Next.js route
       if (v === "store") {
         // Support: mock id, mock slug, live store slug (e.g. 'default')
         const store = PHARMACIES.find(
-          (p) => p.id === param || p.slug === param,
+          (p) => p.id === String(param) || p.slug === String(param),
         );
         const slug = store?.slug || String(param || "").toLowerCase();
-        router.push(`/store/${slug}`);
+        // Stores open at /<web address name> (plan module 4.1).
+        router.push(storePaths.home(slug));
         return;
       }
-      if (v === "profile-sub") {
-        setProfileSubRoute(param);
-      }
-      if (v === "medicine") {
-        setSelectedMedicine(param);
-        // In-app navigation comes from marketplace views, not a store page.
-        setFromStoreCode(undefined);
-      }
-      if (v === "tracking") setSelectedOrder(param);
-      setPrev((p) => [...p, view]);
-      setView(v);
+      inAppSteps.current += 1;
+      router.push(appViewUrl(v, param, extras));
       if (typeof window !== "undefined")
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: scrollBehavior() });
     },
-    [view, router],
+    [router],
   );
 
   const back = useCallback(() => {
-    setPrev((p) => {
-      if (p.length === 0) {
-        setView("home");
-        return [];
-      }
-      const last = p[p.length - 1];
-      setView(last);
-      return p.slice(0, -1);
-    });
+    if (inAppSteps.current > 0) {
+      inAppSteps.current -= 1;
+      router.back();
+    } else {
+      // Opened straight from a link: go to the marketplace home, not off the site.
+      router.replace("/");
+    }
     if (typeof window !== "undefined")
-      window.scrollTo({ top: 0, behavior: "smooth" });
-  }, []);
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
+  }, [router]);
 
-  const openMedicine = (id) => {
-    setRecentlyViewed((r) => [id, ...r.filter((x) => x !== id)].slice(0, 20));
+  // The store a product shown here belongs to: the pharmacy page the visitor came from, else
+  // the store the tab last viewed, else the configured store.
+  const currentStore = () => fromStoreCode || viewingStore.get() || STORE_CODE || null;
+  const openMedicine = (id: ProductId) => {
+    const ref = toRef(id, currentStore());
+    if (ref) setRecentlyViewed((r: unknown) => addRecent(readRefs(r), ref));
     navigate("medicine", id);
   };
-  const openStore = (idOrSlug) => navigate("store", idOrSlug);
-  const openOrder = (id) => navigate("tracking", id);
+  const openStore = (idOrSlug: string) => navigate("store", idOrSlug);
+  const openOrder = (id: number | string, storeCode?: string | null) =>
+    navigate("tracking", String(id), { store: storeCode || null });
 
-  const addToCart = async (medicine, delta) => {
-    let nextQty = 0;
-    setCart((c) => {
-      const idx = c.findIndex((i) => i.id === medicine.id);
-      if (idx === -1 && delta > 0) {
-        toast.success(`${medicine.name} added to cart`);
-        return [...c, { ...medicine, qty: delta }];
-      }
-      if (idx === -1) return c;
-      const newQty = c[idx].qty + delta;
-      nextQty = Math.max(0, newQty);
-      if (newQty <= 0) {
-        const next = c.filter((_, i) => i !== idx);
-        if (next.length === 0) setCurrentStoreId(null);
-        return next;
-      }
-      const next = [...c];
-      next[idx] = { ...next[idx], qty: newQty };
-      return next;
-    });
-    if (!medicine?.isLive) return;
-    try {
-      const code = cartCodeStore.get();
-      const store = medicine.storeCode;
-      if (delta < 0 && nextQty <= 0 && code)
-        await cartApi.removeCartItem({
-          code,
-          sku: medicine.sku,
-          store,
-        });
-      else if (code)
-        await cartApi.updateCartItem({
-          code,
-          productSku: medicine.sku,
-          quantity: nextQty || delta,
-          store,
-        });
-      else if (delta > 0)
-        await cartApi.createCart({
-          productSku: medicine.sku,
-          quantity: delta,
-          store,
-        });
-    } catch (error) {
-      toast.error(error?.message || "Could not update the pharmacy cart");
+  // Marketplace products come from the store the tab last viewed, else the configured
+  // store (lib/storeContext.ts), so they go into that store's cart.
+  const addToCart: AddToCart = (medicine, delta) => {
+    if (!medicine?.isLive || !medicine?.sku) {
+      toast.error("This item cannot be ordered online yet.");
+      return;
     }
+    const code = medicine.storeCode || fromStoreCode || viewingStore.get() || STORE_CODE;
+    const store = cartEngine.cartFor(code)?.store || { code, name: medicine.storeName || null, slug: null, currency: null };
+    const before = cartEngine.quantityOf(medicine.id, code);
+    // Each pharmacy keeps its own cart, side by side (plan module 6.2), so nothing is replaced.
+    cartEngine
+      .add(medicine, store, delta)
+      .then(() => {
+        if (delta > 0 && before === 0) toast.success(`${medicine.name} added to cart`);
+      })
+      .catch((error) => toast.error(errorMessage(error, "Could not update your cart")));
   };
-  const removeFromCart = async (id) => {
-    const item = cart.find((entry) => entry.id === id);
-    setCart((c) => {
-      const next = c.filter((i) => i.id !== id);
-      if (next.length === 0) setCurrentStoreId(null);
-      return next;
-    });
-    if (item?.isLive && cartCodeStore.get()) {
-      try {
-        await cartApi.removeCartItem({
-          code: cartCodeStore.get(),
-          sku: item.sku,
-          store: item.storeCode,
-        });
-      } catch (error) {
-        toast.error(
-          error?.message || "Could not remove item from pharmacy cart",
-        );
-      }
-    }
-    toast.info("Removed from cart");
+  const toggleWishlist = (product: SavedProductInput) => {
+    const ref = toRef(product, currentStore());
+    if (!ref) return;
+    const has = hasProduct(wishlistRefs, ref.id);
+    setWishlist((w: unknown) => toggleProduct(readRefs(w), ref));
+    toast.success(has ? "Removed from wishlist" : "Added to wishlist");
   };
-  const placeOrder = async (payload = {}) => {
-    const code = cartCodeStore.get();
-    if (!code)
-      throw { message: "Your cart is not connected to the pharmacy API." };
-    const confirmation = await orderApi.checkoutCart({
-      code,
-      authed: !!tokenStore.get(),
-      payload,
-    });
-    const order = confirmation?.order || confirmation;
-    setCart([]);
-    setCurrentStoreId(null);
-    cartCodeStore.clear();
-    setView("tracking");
-    setSelectedOrder(order?.id || order?.orderId);
-    return order;
-  };
-
-  const toggleWishlist = (id) => {
-    setWishlist((w) => {
-      const has = w.includes(id);
-      toast.success(has ? "Removed from wishlist" : "Added to wishlist ❤️");
-      return has ? w.filter((x) => x !== id) : [...w, id];
-    });
-  };
-  const removeFromWishlist = (id) => {
-    setWishlist((w) => w.filter((x) => x !== id));
+  const removeFromWishlist = (id: ProductId) => {
+    setWishlist((w: unknown) => removeProduct(readRefs(w), id));
     toast.info("Removed");
   };
-  const addToCompare = (id) => {
-    setCompare((c) => {
-      if (c.includes(id)) {
-        toast.info("Already in compare");
-        return c;
-      }
-      if (c.length >= 4) {
-        toast.error("Max 4 items to compare");
-        return c;
-      }
+  const addToCompare = (product: SavedProductInput) => {
+    const ref = toRef(product, currentStore());
+    if (!ref) return;
+    const { outcome } = addToCompareList(compareRefs, ref);
+    if (outcome === "already") toast.info("Already in compare");
+    else if (outcome === "full") toast.error(`You can compare up to ${COMPARE_MAX} items`);
+    else {
+      setCompare((c: unknown) => addToCompareList(readRefs(c), ref).refs);
       toast.success("Added to compare");
-      return [...c, id];
-    });
+    }
   };
-  const removeCompare = (id) => setCompare((c) => c.filter((x) => x !== id));
+  const removeCompare = (id: ProductId) => setCompare((c: unknown) => removeProduct(readRefs(c), id));
 
-  const cartCount = cart.reduce((s, i) => s + i.qty, 0);
+  const cartCount = cartItemCount(cartState);
 
-  const commonProps = {
+  const commonProps: ScreenProps = {
     cart,
     onAddToCart: addToCart,
     onNavigate: navigate,
@@ -269,30 +214,28 @@ function InnerApp() {
           />
         );
       case "all-pharmacies":
-        return <AllPharmaciesView onBack={back} onOpenStore={openStore} />;
+        return (
+          <AllPharmaciesView
+            location={location}
+            onBack={back}
+            onOpenStore={openStore}
+            onPickLocation={() => navigate("location")}
+          />
+        );
       case "cart":
-        return (
-          <CartView
-            cart={cart}
-            onAddToCart={addToCart}
-            onRemove={removeFromCart}
-            onNavigate={navigate}
-            onBack={back}
-          />
-        );
+        return <CartRedirect to="cart" />;
       case "checkout":
-        return (
-          <CheckoutView
-            cart={cart}
-            onBack={back}
-            onNavigate={navigate}
-            onPlaceOrder={placeOrder}
-          />
-        );
+        return <CartRedirect to="checkout" />;
       case "orders":
         return <OrdersView onBack={back} onOpenOrder={openOrder} />;
       case "tracking":
-        return <OrderTrackingView orderId={selectedOrder} onBack={back} />;
+        return (
+          <OrderTrackingView
+            orderId={selectedOrder}
+            storeCode={selectedOrderStore}
+            onBack={back}
+          />
+        );
       case "profile":
         return <ProfileView onBack={back} onNavigate={navigate} />;
       case "categories":
@@ -323,7 +266,7 @@ function InnerApp() {
             view="wishlist"
             onBack={back}
             onNavigate={navigate}
-            wishlist={wishlist}
+            wishlist={wishlistRefs}
             addToCart={addToCart}
             cart={cart}
             removeFromWishlist={removeFromWishlist}
@@ -333,7 +276,7 @@ function InnerApp() {
         return (
           <CompareView
             onBack={back}
-            compareIds={compare}
+            compareRefs={compareRefs}
             removeCompare={removeCompare}
             addToCart={addToCart}
             cart={cart}
@@ -343,7 +286,7 @@ function InnerApp() {
         return (
           <RecentlyViewedView
             onBack={back}
-            recentIds={recentlyViewed}
+            recentRefs={recentRefs}
             addToCart={addToCart}
             cart={cart}
             onOpenMedicine={openMedicine}
@@ -355,7 +298,7 @@ function InnerApp() {
             view={profileSubRoute}
             onBack={back}
             onNavigate={navigate}
-            wishlist={wishlist}
+            wishlist={wishlistRefs}
             addToCart={addToCart}
             cart={cart}
             removeFromWishlist={removeFromWishlist}
@@ -365,13 +308,14 @@ function InnerApp() {
         return (
           <AuthView
             onBack={back}
-            onSuccess={() => {
-              setIsAuthed(true);
-              back();
-            }}
+            onSuccess={back}
           />
         );
       case "upload":
+        // Prescription upload has no backend yet (plan module 7.1).
+        if (!isScreenAvailable("upload")) {
+          return <UnavailableScreen onBack={back} onSettings={() => navigate("settings")} />;
+        }
         return (
           <div className="container py-12 text-center max-w-lg mx-auto">
             <div className="w-20 h-20 mx-auto rounded-full bg-accent flex items-center justify-center mb-4 text-3xl">
@@ -407,7 +351,7 @@ function InnerApp() {
     <div className="min-h-screen flex flex-col bg-background">
       {!hideNav && (
         <Navbar
-          location={location}
+          location={location?.label ?? "Choose location"}
           cartCount={cartCount}
           onNavigate={navigate}
           currentView={view}

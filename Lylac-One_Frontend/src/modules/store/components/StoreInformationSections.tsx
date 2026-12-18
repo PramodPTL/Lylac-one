@@ -12,35 +12,58 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
-  Star,
   Twitter,
   Youtube,
 } from "lucide-react";
-import * as Icons from "lucide-react";
+import { NamedIcon } from "@/shared/components/NamedIcon";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { previewScreensOn } from "@/lib/previewScreens";
+import type { LucideIcon } from "lucide-react";
+import { parseSectionSettings } from "../lib/storeExperience";
+import type {
+  ConfigRecord,
+  StoreBrand,
+  StoreContent,
+  StoreDetails,
+  StoreFeature,
+  StoreInfo,
+  StoreTheme,
+} from "../lib/storeExperience";
+
+interface StoreInformationSectionsProps {
+  store: StoreInfo;
+  brand: StoreBrand;
+  details: StoreDetails;
+  theme: StoreTheme;
+  content?: StoreContent;
+  onScroll: (id: string) => void;
+  onMarketplace: () => void;
+  onSearchAll: () => void;
+  onNotify: () => void;
+}
 
 export function StoreInformationSections({
   store,
   brand,
   details,
   theme,
-  content = {} as any,
+  content = store.content,
   onScroll,
   onMarketplace,
   onSearchAll,
   onNotify,
-}) {
+}: StoreInformationSectionsProps) {
   const homepageSections = content.homepageSections || [];
   const featureSection = homepageSections.find(
     (section) => section.sectionType?.toUpperCase() === "FEATURES",
   );
-  const configuredFeatures = parseConfiguration(
+  const configuredFeatures = parseSectionSettings(
     featureSection?.configuration,
   ).features;
-  const features = Array.isArray(configuredFeatures)
-    ? configuredFeatures.map((feature) =>
+  const features: StoreFeature[] = Array.isArray(configuredFeatures)
+    ? configuredFeatures.map((feature: string | StoreFeature) =>
         typeof feature === "string"
           ? { title: feature, desc: "", icon: "Sparkles" }
           : feature,
@@ -80,7 +103,6 @@ export function StoreInformationSections({
           />
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {features.map((item, index) => {
-            const Icon = Icons[item.icon] || Icons.Sparkles;
             return (
               <Card
                 key={`${item.title}-${index}`}
@@ -90,7 +112,7 @@ export function StoreInformationSections({
                   className="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center mb-3"
                   style={{ background: theme.accent, color: theme.primary }}
                 >
-                  <Icon className="w-6 h-6" />
+                  <NamedIcon name={item.icon} fallback={Sparkles} className="w-6 h-6" />
                 </div>
                 <div className="font-bold">{item.title}</div>
                 <div className="text-xs text-muted-foreground mt-1">
@@ -99,42 +121,6 @@ export function StoreInformationSections({
               </Card>
             );
           })}
-          </div>
-        </section>
-      )}
-
-      {brand.testimonials?.length > 0 && !details.configuredStore && (
-        <section className="container mt-14">
-          <SectionTitle
-            title="What our customers say"
-            subtitle={`${store.reviews.toLocaleString()}+ happy customers`}
-            theme={theme}
-          />
-          <div className="grid md:grid-cols-3 gap-4">
-            {brand.testimonials.map((testimonial, index) => (
-            <Card key={`${testimonial.n}-${index}`} className="p-5">
-              <div className="flex text-amber-500 mb-2">
-                {[...Array(testimonial.r)].map((_, starIndex) => (
-                  <Star key={starIndex} className="w-4 h-4 fill-current" />
-                ))}
-              </div>
-              <p className="text-sm leading-relaxed">"{testimonial.t}"</p>
-              <div className="mt-4 flex items-center gap-3 pt-3 border-t border-border">
-                <div
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold"
-                  style={{ background: theme.primary }}
-                >
-                  {testimonial.n.charAt(0)}
-                </div>
-                <div>
-                  <div className="font-semibold text-sm">{testimonial.n}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {testimonial.role}
-                  </div>
-                </div>
-              </div>
-            </Card>
-          ))}
           </div>
         </section>
       )}
@@ -157,49 +143,13 @@ export function StoreInformationSections({
             <p className="text-sm md:text-base text-muted-foreground mt-3 leading-relaxed">
               {aboutPage?.description || details.description}
             </p>
-            {!details.configuredStore && (
-              <>
-                <div className="grid grid-cols-3 gap-3 mt-6">
-                  <MiniStat
-                    n={`${brand.yearsInBusiness}+`}
-                    label="Years"
-                    color={theme.primary}
-                  />
-                  <MiniStat
-                    n={details.ordersCompleted}
-                    label="Orders"
-                    color={theme.primary}
-                  />
-                  <MiniStat
-                    n={`${details.products.toLocaleString()}+`}
-                    label="Products"
-                    color={theme.primary}
-                  />
-                </div>
-                <div
-                  className="mt-5 flex items-center gap-3 p-3 rounded-xl border"
-                  style={{ borderColor: theme.primary, background: theme.accent }}
-                >
-                  <img
-                    src={brand.ownerImage}
-                    className="w-14 h-14 rounded-full object-cover shrink-0"
-                    alt={brand.ownerName}
-                  />
-                  <div>
-                    <div className="font-bold">{brand.ownerName}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {brand.ownerTitle} · License No: {brand.licenseNo}
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
             <ConfiguredPageSections
               page={aboutPage}
               sections={content.pageSections}
               theme={theme}
             />
           </div>
+          {brand.banner && (
           <div className="relative">
             <img
               src={brand.banner}
@@ -241,6 +191,7 @@ export function StoreInformationSections({
               </div>
             )}
           </div>
+          )}
         </div>
       </section>
 
@@ -262,12 +213,14 @@ export function StoreInformationSections({
               }
               color={theme.primary}
             />
-            <ContactRow
-              icon={Clock}
-              label="Store Hours"
-              value={store.hours}
-              color={theme.primary}
-            />
+            {store.hours && (
+              <ContactRow
+                icon={Clock}
+                label="Store Hours"
+                value={store.hours}
+                color={theme.primary}
+              />
+            )}
             {brand.contact && (
               <ContactRow
                 icon={PhoneCall}
@@ -356,20 +309,24 @@ export function StoreInformationSections({
                 </div>
               </div>
             )}
-            <div className="pt-3 border-t border-border">
-              <div className="text-xs text-muted-foreground mb-2 font-semibold uppercase">
-                Send us a message
+            {/* The message box sends nothing yet, so it shows only with preview screens on (plan module 7.4). */}
+            {previewScreensOn() && (
+              <div className="pt-3 border-t border-border">
+                <div className="text-xs text-muted-foreground mb-2 font-semibold uppercase">
+                  Send us a message
+                </div>
+                <div className="flex gap-2">
+                  <Input placeholder="Your message..." aria-label="Your message" className="h-10" />
+                  <Button
+                    aria-label="Send message"
+                    className="rounded-full text-white h-10 px-4"
+                    style={{ background: theme.primary, color: theme.onPrimary }}
+                  >
+                    <Send className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
-              <div className="flex gap-2">
-                <Input placeholder="Your message..." className="h-10" />
-                <Button
-                  className="rounded-full text-white h-10 px-4"
-                  style={{ background: theme.primary }}
-                >
-                  <Send className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
+            )}
           </Card>
           <Card className="overflow-hidden">
             <div
@@ -482,7 +439,7 @@ export function StoreInformationSections({
   );
 }
 
-export function SectionTitle({ title, subtitle, theme }) {
+export function SectionTitle({ title, subtitle, theme }: { title?: string; subtitle?: string; theme: StoreTheme }) {
   return (
     <div className="mb-4">
       <h2
@@ -497,15 +454,15 @@ export function SectionTitle({ title, subtitle, theme }) {
     </div>
   );
 }
-function parseConfiguration(value) {
-  if (typeof value !== "string") return value || {};
-  try {
-    return JSON.parse(value);
-  } catch {
-    return {};
-  }
-}
-function ConfiguredPageSections({ page, sections = [], theme }) {
+function ConfiguredPageSections({
+  page,
+  sections = [],
+  theme,
+}: {
+  page: ConfigRecord | undefined;
+  sections?: ConfigRecord[];
+  theme: StoreTheme;
+}) {
   if (!page) return null;
   const pageSections = sections
     .filter(
@@ -524,6 +481,7 @@ function ConfiguredPageSections({ page, sections = [], theme }) {
           {section.imageUrl && (
             <img
               src={section.imageUrl}
+              loading="lazy"
               alt={section.title || page.title}
               className="w-full max-h-64 object-cover"
               onError={(event) => {
@@ -551,7 +509,7 @@ function ConfiguredPageSections({ page, sections = [], theme }) {
     </div>
   );
 }
-function InfoBadge({ text, theme }) {
+function InfoBadge({ text, theme }: { text: string; theme: StoreTheme }) {
   return (
     <span
       className="rounded-full px-3 py-1 text-xs font-semibold"
@@ -561,17 +519,19 @@ function InfoBadge({ text, theme }) {
     </span>
   );
 }
-function MiniStat({ n, label, color }) {
-  return (
-    <div className="text-center p-3 rounded-xl bg-muted/40">
-      <div className="text-2xl font-extrabold" style={{ color }}>
-        {n}
-      </div>
-      <div className="text-xs text-muted-foreground">{label}</div>
-    </div>
-  );
-}
-function ContactRow({ icon: Icon, label, value, color, href = undefined }) {
+function ContactRow({
+  icon: Icon,
+  label,
+  value,
+  color,
+  href,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+  color: string;
+  href?: string;
+}) {
   const Wrapper = href ? "a" : "div";
   return (
     <Wrapper
@@ -595,7 +555,17 @@ function ContactRow({ icon: Icon, label, value, color, href = undefined }) {
     </Wrapper>
   );
 }
-function NotFoundBlock({ store, theme, onSearchAll, onNotify }) {
+function NotFoundBlock({
+  store,
+  theme,
+  onSearchAll,
+  onNotify,
+}: {
+  store: StoreInfo;
+  theme: StoreTheme;
+  onSearchAll: () => void;
+  onNotify: () => void;
+}) {
   return (
     <div
       className="rounded-2xl p-6 md:p-8 text-center"
@@ -614,7 +584,7 @@ function NotFoundBlock({ store, theme, onSearchAll, onNotify }) {
           size="lg"
           onClick={onNotify}
           className="rounded-full text-white font-semibold"
-          style={{ background: theme.primary }}
+          style={{ background: theme.primary, color: theme.onPrimary }}
         >
           <Sparkles className="w-4 h-4 mr-2" /> Notify me when available
         </Button>
@@ -639,27 +609,28 @@ function StoreFooter({
   theme,
   onMarketplace,
   onScroll,
+}: {
+  store: StoreInfo;
+  brand: StoreBrand;
+  details: StoreDetails;
+  content: StoreContent;
+  theme: StoreTheme;
+  onMarketplace: () => void;
+  onScroll: (id: string) => void;
 }) {
-  const policyLinks = content.policies?.length
-    ? content.policies
-    : content.hasBackendConfiguration
-      ? []
-      : [
-        { title: "Privacy Policy" },
-        { title: "Terms & Conditions" },
-        { title: "Return Policy" },
-      ];
+  // Only what the store has set up (plan module 4.6): no sample policy names.
+  const policyLinks = content.policies;
   const socialLinks =
     content.socialLinks?.filter((link) => link.active !== false && link.url) ||
     [];
-  const socialIcons = {
+  const socialIcons: Record<string, LucideIcon> = {
     facebook: Facebook,
     instagram: Instagram,
     twitter: Twitter,
     youtube: Youtube,
   };
   return (
-    <footer className="mt-14 text-white" style={{ background: theme.dark }}>
+    <footer className="mt-14 text-white" style={{ background: theme.dark, color: theme.onDark }}>
       <div className="container py-10 grid md:grid-cols-4 gap-8">
         <div className="md:col-span-2">
           <div className="font-bold text-lg">{store.name}</div>
@@ -670,33 +641,28 @@ function StoreFooter({
           <div className="mt-4 flex items-center gap-2">
             {socialLinks.length ? (
               socialLinks.map((link) => {
-                const Icon =
-                  socialIcons[link.platform?.toLowerCase()] || ExternalLink;
+                const platform = link.platform?.toLowerCase() ?? "";
                 return (
                   <SocialIcon
                     key={link.id || link.url}
-                    icon={Icon}
-                    href={link.url}
+                    icon={socialIcons[platform] || ExternalLink}
+                    href={link.url!}
+                    label={link.platform ? `${store.name} on ${link.platform}` : `${store.name} online`}
                   />
                 );
               })
-            ) : !content.hasBackendConfiguration ? (
-              <>
-                <SocialIcon icon={Facebook} />
-                <SocialIcon icon={Instagram} />
-                <SocialIcon icon={Twitter} />
-                <SocialIcon icon={Youtube} />
-              </>
             ) : null}
           </div>
         </div>
         <div>
           <h3 className="font-bold text-sm uppercase mb-3">Store</h3>
           <ul className="space-y-2 text-sm opacity-80">
-            <li>
-              <Clock className="inline w-3.5 h-3.5 mr-2" />
-              {store.hours}
-            </li>
+            {store.hours && (
+              <li>
+                <Clock className="inline w-3.5 h-3.5 mr-2" />
+                {store.hours}
+              </li>
+            )}
             <li>
               <MapPin className="inline w-3.5 h-3.5 mr-2" />
               {store.address}
@@ -732,17 +698,16 @@ function StoreFooter({
     </footer>
   );
 }
-function SocialIcon({ icon: Icon, href = undefined }) {
-  const Wrapper = href ? "a" : "button";
+function SocialIcon({ icon: Icon, href, label }: { icon: LucideIcon; href: string; label: string }) {
   return (
-    <Wrapper
+    <a
       href={href}
-      target={href ? "_blank" : undefined}
-      rel={href ? "noreferrer" : undefined}
-      aria-label="Social media"
+      target="_blank"
+      rel="noreferrer"
+      aria-label={label}
       className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition"
     >
       <Icon className="w-4 h-4" />
-    </Wrapper>
+    </a>
   );
 }

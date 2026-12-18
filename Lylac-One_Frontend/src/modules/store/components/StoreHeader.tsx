@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { storePaths } from "@/lib/storeSlug";
 import {
   ChevronLeft,
   Heart,
@@ -16,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import type { ConfigRecord, StoreBrand, StoreInfo, StoreTheme } from "../lib/storeExperience";
 
 export const STORE_NAV_ITEMS = [
   { id: "home", label: "Home" },
@@ -27,6 +29,24 @@ export const STORE_NAV_ITEMS = [
   { id: "about", label: "About Us" },
   { id: "contact", label: "Contact Us" },
 ];
+
+interface StoreHeaderProps {
+  store: StoreInfo;
+  brand: StoreBrand;
+  theme: StoreTheme;
+  query: string;
+  onQueryChange: (query: string) => void;
+  cartCount: number;
+  saved: boolean;
+  onToggleSave: () => void;
+  onToggleTheme: () => void;
+  darkTheme: string;
+  onOpenCart: () => void;
+  onMarketplace: () => void;
+  onScroll: (id: string) => void;
+  /** The store's own menu from its configuration; the default menu shows when it is empty. */
+  navigation?: ConfigRecord[];
+}
 
 export function StoreHeader({
   store,
@@ -43,7 +63,7 @@ export function StoreHeader({
   onMarketplace,
   onScroll,
   navigation = [],
-}) {
+}: StoreHeaderProps) {
   const [mobileMenu, setMobileMenu] = useState(false);
   const navItems = navigation.length
     ? navigation
@@ -52,24 +72,24 @@ export function StoreHeader({
           (left, right) => (left.displayOrder || 0) - (right.displayOrder || 0),
         )
         .map((item) => ({
-          id: (item.url || item.label)
+          id: String(item.url || item.label)
             .replace(/^#/, "")
             .replace(/^\//, "")
             .toLowerCase()
             .replace(/\s+/g, "-"),
-          label: item.label,
-          url: item.url,
+          label: String(item.label),
+          url: typeof item.url === "string" ? item.url : undefined,
         }))
     : STORE_NAV_ITEMS;
 
-  const navigateTo = (id) => {
+  const navigateTo = (id: string) => {
     onScroll(id);
     setMobileMenu(false);
   };
 
   return (
     <>
-      <div className="text-white text-xs" style={{ background: theme.dark }}>
+      <div className="text-white text-xs" style={{ background: theme.dark, color: theme.onDark }}>
         <div className="container flex items-center justify-between h-8">
           <div className="flex items-center gap-3">
             {brand.contact && (
@@ -77,9 +97,11 @@ export function StoreHeader({
                 <Phone className="w-3 h-3" /> {brand.contact}
               </span>
             )}
-            <span className="hidden sm:flex items-center gap-1">
-              <Clock className="w-3 h-3" /> {store.hours}
-            </span>
+            {store.hours && (
+              <span className="hidden sm:flex items-center gap-1">
+                <Clock className="w-3 h-3" /> {store.hours}
+              </span>
+            )}
             <span
               className="hidden sm:inline-flex items-center rounded-full px-2 py-0.5"
               style={{
@@ -107,7 +129,7 @@ export function StoreHeader({
       <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b border-border shadow-xs">
         <div className="container flex items-center gap-3 h-16">
           <Link
-            href={`/store/${store.slug}`}
+            href={storePaths.home(store.slug)}
             className="flex items-center gap-2.5 shrink-0"
           >
             {store.logoUrl ? (
@@ -122,7 +144,7 @@ export function StoreHeader({
             ) : (
               <div
                 className="w-11 h-11 rounded-2xl flex items-center justify-center text-white text-xl font-bold shadow-lg"
-                style={{ background: theme.hero }}
+                style={{ background: theme.hero, color: theme.onHero }}
               >
                 {store.logo}
               </div>
@@ -147,6 +169,7 @@ export function StoreHeader({
                 value={query}
                 onChange={(event) => onQueryChange(event.target.value)}
                 placeholder={`Search medicines at ${store.name.split(" ")[0]}...`}
+                aria-label={`Search medicines at ${store.name}`}
                 className="pl-10 h-10 rounded-full bg-muted/60 border-none focus-visible:ring-2"
                 style={
                   { "--tw-ring-color": theme.primary } as React.CSSProperties
@@ -185,7 +208,7 @@ export function StoreHeader({
               {cartCount > 0 && (
                 <Badge
                   className="absolute -top-0.5 -right-0.5 h-5 w-5 flex items-center justify-center p-0 text-[10px] text-white border-0"
-                  style={{ background: theme.secondary }}
+                  style={{ background: theme.secondary, color: theme.onSecondary }}
                 >
                   {cartCount}
                 </Badge>
@@ -249,6 +272,7 @@ export function StoreHeader({
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
               placeholder="Search medicines..."
+              aria-label={`Search medicines at ${store.name}`}
               className="pl-10 h-10 rounded-full bg-muted/60 border-none"
             />
           </div>

@@ -31,7 +31,7 @@ A pharmacy store is a Shopizer `MerchantStore`, identified by its `code`, and is
 |---|---|---|
 | Customer accounts | `Customer` belongs to one store; Lylac added a store-scoped login check | Platform-wide accounts with a customer–store relation ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md)) |
 | Cart and orders | One cart per store; adding another store's product is rejected; storefront asks the user to switch store | One shared cart, split into one order per store at checkout ([ADR 0005](../decisions/0005-shared-cart-split-into-store-orders.md)) |
-| Store URL | Storefront route `/store/[slug]` uses the store **code** (upper-cased); `storeSlug` field exists but nothing resolves it | Store pages resolved by unique `storeSlug`; code stays the API identifier ([ADR 0006](../decisions/0006-public-store-urls-use-store-slug.md)) |
+| Store URL | Store pages at `/<storeSlug>` (plan phase 4): unique, validated slug, resolved by `GET /api/v1/store/slug/{slug}`; old `/store/<code>` links redirect | Store pages resolved by unique `storeSlug`; code stays the API identifier ([ADR 0006](../decisions/0006-public-store-urls-use-store-slug.md)) |
 | Schema | Hibernate `ddl-auto: update` in dev; one Flyway migration that only creates schemas | Migration-driven schema (rule); baseline migration is **Proposed** |
 
 ## Rules for extending Shopizer
@@ -49,7 +49,7 @@ Renaming a Shopizer module (`sm-*`) requires updating Maven parent and module re
 ## Reuse map (Verified)
 | Capability | Reuse as-is | Needs work |
 |---|---|---|
-| Store entity, admin CRUD, logo, hierarchy | `MerchantStore`, `MerchantStoreServiceImpl`, `MerchantStoreApi` | Slug lookup; DTO for `POST /api/v1/private/storefront` |
+| Store entity, admin CRUD, logo, hierarchy | `MerchantStore`, `MerchantStoreServiceImpl`, `MerchantStoreApi` | Slug lookup |
 | Per-store catalog | `Product`, `Category`, `Manufacturer`, `ProductType`, images, prices, variants and their APIs | Category store-scope bugs ([tenant-isolation.md](../security/tenant-isolation.md)) |
 | Admin auth and groups | `JWTAdminServicesImpl`, `Group`, `Permission` | `authorizeStore` coverage |
 | Payment, shipping, order totals, CMS storage | Extension points in [backend-architecture.md](backend-architecture.md#extension-points-verified) | India payment and delivery modules (out of v1 scope) |

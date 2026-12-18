@@ -74,4 +74,15 @@ public class ReadableMerchantStore extends MerchantStoreEntity implements Readab
 	}
 
 
+
+	private ReadableStoreProfile profile;
+
+	public ReadableStoreProfile getProfile() {
+		return profile;
+	}
+
+	public void setProfile(ReadableStoreProfile profile) {
+		this.profile = profile;
+	}
+
 }

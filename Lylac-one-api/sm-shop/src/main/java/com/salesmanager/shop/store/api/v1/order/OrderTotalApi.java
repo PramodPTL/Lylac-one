@@ -28,6 +28,9 @@ import com.salesmanager.core.model.shipping.ShippingSummary;
 import com.salesmanager.core.model.shoppingcart.ShoppingCart;
 import com.salesmanager.core.model.shoppingcart.ShoppingCartItem;
 import com.salesmanager.shop.model.order.ReadableOrderTotalSummary;
+import com.salesmanager.shop.model.order.delivery.ReadableDeliveryOptions;
+import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
+import com.salesmanager.shop.store.controller.order.facade.StoreDeliveryFacade;
 import com.salesmanager.shop.populator.order.ReadableOrderSummaryPopulator;
 import com.salesmanager.shop.store.controller.shoppingCart.facade.ShoppingCartFacade;
 import com.salesmanager.shop.utils.LabelUtils;
@@ -54,6 +57,8 @@ public class OrderTotalApi {
   @Inject private ShippingQuoteService shippingQuoteService;
 
   @Inject private OrderService orderService;
+
+  @Inject private StoreDeliveryFacade storeDeliveryFacade;
 
   private static final Logger LOGGER = LoggerFactory.getLogger(OrderTotalApi.class);
 
@@ -212,5 +217,26 @@ public class OrderTotalApi {
       }
       return null;
     }
+  }
+
+  /**
+   * Delivery and pickup for a cart, priced from the store's delivery settings (ADR 0020). Public,
+   * like the cart. With {@code configured} false the store has no delivery settings and checkout
+   * takes the cart total as before.
+   */
+  @RequestMapping(value = {"/cart/{code}/delivery"}, method = RequestMethod.GET)
+  @ResponseBody
+  @Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
+			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
+  public ReadableDeliveryOptions deliveryOptions(
+      @PathVariable final String code,
+      @RequestParam(value = "postalCode", required = false) String postalCode,
+      @Parameter(hidden = true) MerchantStore merchantStore,
+      @Parameter(hidden = true) Language language) throws Exception {
+    ShoppingCart cart = shoppingCartFacade.getShoppingCartModel(code, merchantStore);
+    if (cart == null) {
+      throw new ResourceNotFoundException("Cart code " + code + " does not exist");
+    }
+    return storeDeliveryFacade.options(merchantStore, cart, postalCode, language);
   }
 }

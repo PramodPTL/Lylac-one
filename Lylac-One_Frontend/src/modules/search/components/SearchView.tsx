@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Search,
@@ -24,18 +24,20 @@ import {
 } from "@/components/ui/sheet";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
-import {
-  TRENDING_SEARCHES,
-  RECENT_SEARCHES,
-  CATEGORIES,
-} from "@/lib/constants/mockData";
+import { TRENDING_SEARCHES } from "@/lib/constants/mockData";
+import { previewScreensOn } from "@/lib/previewScreens";
+import { usePersistedState } from "@/hooks/usePersistedState";
+import { readRecentSearches, rememberSearch, RECENT_SEARCHES_KEY } from "@/modules/search/lib/recentSearches";
+import { useOpenCategory } from "@/modules/marketplace/hooks/useOpenCategory";
 import {
   MedicineCard,
   StoreCard,
   CategoryCard,
 } from "../../store/components/Cards";
-import { useProducts, useLiveStore } from "@/hooks/useCatalog";
+import { useProducts, useLiveStore, useCategories } from "@/hooks/useCatalog";
 import { STORE_CODE } from "@/lib/api";
+import type { ScreenProps } from "@/modules/marketplace/screenProps";
+import type { ProductId } from "@/modules/saved/lib/savedItems";
 
 export function SearchView({
   onBack,
@@ -43,7 +45,7 @@ export function SearchView({
   cart,
   onOpenMedicine,
   onOpenStore,
-}) {
+}: Pick<ScreenProps, "onBack" | "onAddToCart" | "cart" | "onOpenMedicine" | "onOpenStore">) {
   const [query, setQuery] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({
@@ -52,10 +54,17 @@ export function SearchView({
     priceRange: [0, 500],
     discount: 0,
   });
+  const [savedSearches, setSavedSearches] = usePersistedState<unknown>(RECENT_SEARCHES_KEY, []);
+  const recentSearches = readRecentSearches(savedSearches);
+  const remember = () => setSavedSearches((list: unknown) => rememberSearch(list, query));
+  const categoriesQuery = useCategories(STORE_CODE);
+  const popularCategories = (categoriesQuery.data ?? []).slice(0, 12);
+  const clearQuery = useCallback(() => setQuery(""), []);
+  const openCategory = useOpenCategory(clearQuery);
   const productsQuery = useProducts({ count: 100, name: query || undefined });
   const storeQuery = useLiveStore(STORE_CODE);
 
-  const getQty = (id) => cart.find((c) => c.id === id)?.qty || 0;
+  const getQty = (id: ProductId) => cart.find((c) => String(c.id) === String(id))?.qty || 0;
 
   const filteredMeds = (productsQuery.data?.products || []).filter((m) => {
     if (
@@ -81,9 +90,9 @@ export function SearchView({
 
   return (
     <div className="pb-24 md:pb-8 min-h-screen bg-background">
-      <div className="sticky top-0 z-30 bg-white border-b border-border">
+      <div className="sticky top-0 z-30 bg-background border-b border-border">
         <div className="container flex items-center gap-2 py-3">
-          <button
+          <button aria-label="Back"
             onClick={onBack}
             className="p-2 -ml-2 rounded-full hover:bg-muted"
           >
@@ -95,11 +104,15 @@ export function SearchView({
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") remember();
+              }}
+              aria-label="Search medicines, brands and stores"
               placeholder="Search medicines, brands, stores…"
               className="pl-10 pr-9 h-11 rounded-full bg-muted/50 border-none focus-visible:ring-primary"
             />
             {query && (
-              <button
+              <button aria-label="Clear search"
                 onClick={() => setQuery("")}
                 className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-muted"
               >
@@ -109,7 +122,7 @@ export function SearchView({
           </div>
           <Sheet open={showFilters} onOpenChange={setShowFilters}>
             <SheetTrigger asChild>
-              <Button
+              <Button aria-label="Filters"
                 variant="outline"
                 size="icon"
                 className="rounded-full shrink-0"
@@ -190,56 +203,63 @@ export function SearchView({
 
       {!query ? (
         <div className="container py-6 space-y-6">
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <Clock className="w-4 h-4 text-muted-foreground" />
-              <h3 className="font-semibold text-sm text-muted-foreground uppercase">
-                Recent
-              </h3>
+          {recentSearches.length > 0 && (
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                <Clock className="w-4 h-4 text-muted-foreground" />
+                <h3 className="font-semibold text-sm text-muted-foreground uppercase">
+                  Recent
+                </h3>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {recentSearches.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setQuery(s)}
+                    className="px-3 py-1.5 rounded-full bg-muted text-sm hover:bg-accent hover:text-primary"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {RECENT_SEARCHES.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setQuery(s)}
-                  className="px-3 py-1.5 rounded-full bg-muted text-sm hover:bg-accent hover:text-primary"
-                >
-                  {s}
-                </button>
-              ))}
+          )}
+          {/* Trending searches are sample data until the backend counts searches (plan module 7.1). */}
+          {previewScreensOn() && (
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                <TrendingUp className="w-4 h-4 text-secondary" />
+                <h3 className="font-semibold text-sm text-muted-foreground uppercase">
+                  Trending
+                </h3>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {TRENDING_SEARCHES.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setQuery(s)}
+                    className="px-3 py-1.5 rounded-full bg-accent text-primary text-sm font-medium hover:bg-primary hover:text-primary-foreground"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <TrendingUp className="w-4 h-4 text-secondary" />
-              <h3 className="font-semibold text-sm text-muted-foreground uppercase">
-                Trending
-              </h3>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {TRENDING_SEARCHES.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setQuery(s)}
-                  className="px-3 py-1.5 rounded-full bg-accent text-primary text-sm font-medium hover:bg-primary hover:text-primary-foreground"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
+          {popularCategories.length > 0 && (
           <div>
             <h3 className="font-semibold mb-3">Popular Categories</h3>
             <div className="grid grid-cols-4 sm:grid-cols-6 gap-4">
-              {CATEGORIES.slice(0, 12).map((c) => (
+              {popularCategories.map((c) => (
                 <CategoryCard
-                  key={c.id}
-                  category={c}
-                  onClick={() => setQuery(c.name)}
+                  key={c.id ?? c.code}
+                  category={{ ...c, icon: "Pill", color: "bg-accent text-primary" }}
+                  onClick={() => openCategory(c.id)}
                 />
               ))}
             </div>
           </div>
+          )}
         </div>
       ) : (
         <div className="container py-4">
@@ -275,7 +295,10 @@ export function SearchView({
                   onAdd={() => onAddToCart(m, 1)}
                   onInc={() => onAddToCart(m, 1)}
                   onDec={() => onAddToCart(m, -1)}
-                  onClick={() => onOpenMedicine(m.id)}
+                  onClick={() => {
+                    remember();
+                    onOpenMedicine(m.id);
+                  }}
                 />
               ))}
             </div>

@@ -9,7 +9,6 @@ import java.util.stream.Collectors;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 
-import com.salesmanager.core.model.storefront.StoreFrontResponse;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.Validate;
 import org.apache.commons.lang3.StringUtils;
@@ -49,6 +48,9 @@ import com.salesmanager.shop.populator.store.ReadableMerchantStoreDetailsPopulat
 import com.salesmanager.shop.store.api.exception.ConversionRuntimeException;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
+import com.salesmanager.shop.store.api.exception.ConflictException;
+import com.salesmanager.shop.store.api.exception.RestApiException;
+import com.salesmanager.core.business.utils.StoreSlugs;
 import com.salesmanager.shop.utils.ImageFilePath;
 import com.salesmanager.shop.utils.LanguageUtils;
 
@@ -110,6 +112,16 @@ public class StoreFacadeImpl implements StoreFacade {
 	public ReadableMerchantStore getByCode(String code, String lang) {
 		Language language = getLanguage(lang);
 		return getByCode(code, language);
+	}
+
+	@Override
+	public ReadableMerchantStore getBySlug(String slug, String lang) {
+		String normalized = StoreSlugs.normalize(slug);
+		MerchantStore store = normalized == null ? null : merchantStoreService.getByStoreSlug(normalized);
+		if (store == null) {
+			throw new ResourceNotFoundException("No store has the web address name [" + slug + "]");
+		}
+		return convertMerchantStoreToReadableMerchantStore(getLanguage(lang), store);
 	}
 
 	@Override
@@ -219,14 +231,32 @@ public class StoreFacadeImpl implements StoreFacade {
 			throw new ServiceRuntimeException("MerhantStore " + store.getCode() + " already exists");
 		}
 
+		String slug = store.getSlug() == null ? StoreSlugs.fromCode(store.getCode()) : checkedSlug(store.getSlug(), null);
+		if (store.getSlug() == null && merchantStoreService.isStoreSlugTaken(slug, null)) {
+			throw new ConflictException("The web address name '" + slug + "' made from the store code is already used; give the store a slug");
+		}
+
 		MerchantStore mStore = convertPersistableMerchantStoreToMerchantStore(store, languageService.defaultLanguage());
+		mStore.setStoreSlug(slug);
 		createMerchantStore(mStore);
 
 	}
 
-	@Override
-	public void addNewStore(StoreFrontResponse store) {
-		merchantStoreService.addNewStore(store);
+
+	/**
+	 * Normalizes a requested slug and checks it: 400 when it breaks the rules, 409 when
+	 * another store than {@code storeId} already has it.
+	 */
+	private String checkedSlug(String requested, Integer storeId) {
+		String slug = StoreSlugs.normalize(requested);
+		String problem = StoreSlugs.problem(slug);
+		if (problem != null) {
+			throw new RestApiException(problem);
+		}
+		if (merchantStoreService.isStoreSlugTaken(slug, storeId)) {
+			throw new ConflictException("The web address name '" + slug + "' is already used by another store");
+		}
+		return slug;
 	}
 
 	private void createMerchantStore(MerchantStore mStore) {
@@ -260,6 +290,9 @@ public class StoreFacadeImpl implements StoreFacade {
 
 		MerchantStore mStore = mergePersistableMerchantStoreToMerchantStore(store, store.getCode(),
 				languageService.defaultLanguage());
+		if (store.getSlug() != null) {
+			mStore.setStoreSlug(checkedSlug(store.getSlug(), mStore.getId()));
+		}
 
 		updateMerchantStore(mStore);
 
@@ -282,7 +315,9 @@ public class StoreFacadeImpl implements StoreFacade {
 		store.setId(mStore.getId());
 
 		try {
-			mStore = persistableMerchantStorePopulator.populate(store, mStore, language);
+			// Populate the stored store itself. The three-argument populate() builds a fresh
+			// MerchantStore, which wiped every field the request did not carry on each save.
+			mStore = persistableMerchantStorePopulator.populate(store, mStore, mStore, language);
 		} catch (ConversionException e) {
 			throw new ConversionRuntimeException(e);
 		}

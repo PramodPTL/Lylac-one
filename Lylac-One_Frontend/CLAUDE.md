@@ -7,17 +7,20 @@ Root rules in `../AGENTS.md` apply. This file adds storefront-only guidance. Cus
 |---|---|
 | Install | `npm ci` (npm only; `package-lock.json` is the lockfile) |
 | Dev | `npm run dev` (Turbopack, port 3000); `npm run dev:webpack` for the webpack dev server |
-| Build (also type-checks) | `npm run build` |
+| Build (also type-checks) | `npm run build` (needs `.env.local` or the two variables set) |
 | Start built app | `npm run start` |
-| Test / lint | none configured; verify with `npm run build`. Adding a tool needs owner approval. |
+| Lint | `npm run lint` (ESLint; existing findings are warnings, do not add errors) |
+| Type-check the whole app | `npm run typecheck` |
+| Unit tests | `npm test` (Vitest; tests sit next to the code as `*.test.ts(x)`) |
+| Journey tests | `npm run test:e2e` (Playwright, needs a running storefront) |
 
 Dev file-watch polling (only if changes are not picked up, e.g. in Docker or on a network drive): `next dev` uses Turbopack, which polls when `watchOptions.pollIntervalMs` is set in `next.config.ts` (not set today). `WATCHPACK_POLLING=true` works only with the webpack dev server (`npm run dev:webpack`).
 
-Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict: false`; keep below 6.1), Tailwind 4 (CSS-first, `@config` still loads `tailwind.config.ts`), shadcn/ui, React Query, axios, npm. Environment variables: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_STORE_CODE` in `.env.local` (never commit values, never put secrets in `NEXT_PUBLIC_*`).
+Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict: true` for the whole app since module 7.6; keep below 6.1), Tailwind 4 (CSS-first, `@config` still loads `tailwind.config.ts`), shadcn/ui, React Query, axios, npm. Environment variables: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_STORE_CODE`. Copy `.env.example` to `.env.local` before `npm run dev` or `npm run build`; a production build stops when either is missing (`src/config/requiredEnv.ts`). Never commit `.env.local`, and never put secrets in `NEXT_PUBLIC_*`.
 
 ## Structure (existing)
 - `src/app/page.tsx`: `/`, a client-side app that switches screens through a `view` state (`?view=&id=`).
-- `src/app/store/[slug]/page.tsx`: `/store/<slug>`, a server component (`generateMetadata`, `notFound`) that renders the client component `StoreStorefront`. The slug is the store **code**, lower-cased.
+- `src/app/[storeSlug]/`: a store's pages at `/<store slug>` (ADR 0009, plan phase 4). `layout.tsx` is a server component that resolves the slug (`GET /api/v1/store/slug/{slug}`), sets metadata, calls `notFound()` for an unknown slug and wraps every page in the client `StoreShell` (theme, header, search, cart button). Pages: home (`page.tsx`), `product/[productSlug]`, `category/[categoryId]`, `search`, `cart`, `checkout`. `src/app/store/[slug]/page.tsx` only moves old `/store/<code>` links to the new address.
 - `src/modules/<feature>/{components,services,hooks}`: auth, cart, customer, marketplace, medicine, order, search, store.
 - `src/services/index.ts`: barrel (`authApi`, `storeApi`, `medicineApi`, `cartApi`, `orderApi`, `contentApi`).
 - `src/shared/components/ui/`: shadcn primitives. `src/shared/hooks/`: `useCatalog` (React Query), `usePersistedState`.
@@ -25,16 +28,20 @@ Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict:
 
 ## Conventions
 - **Data access:** only through the axios instance in `src/lib/api.ts`. It adds the Bearer token and `?store=`, and normalises errors. Add endpoints to the feature's `services/*.service.ts`, and expose reads as React Query hooks.
+  - Type every new call with the backend DTO from `src/types/api.ts` (add the interface there, checked against the Java class), and keep `npm run typecheck` passing: no `any` anywhere (`no-explicit-any` is an error).
   - Never call `fetch` or axios directly from components.
   - Never read a database from Next.js: the storefront reaches data only through backend APIs.
-- **Server/client boundary:** server components are only route files that fetch for SEO (`store/[slug]/page.tsx`). Interactive UI is `"use client"`. Keep `localStorage`/`window` access inside client code, guarded by `typeof window`.
+- **Security headers:** `src/proxy.ts` sets a Content Security Policy with a fresh nonce on every page (`src/config/securityHeaders.ts`), so the root layout renders per request. Scripts load only from this site; a new third-party script, font, image or API host needs a change there. Only this site may frame the storefront.
+- **Server/client boundary:** server components are only route files that fetch for SEO (`[storeSlug]/layout.tsx` and its pages). Interactive UI is `"use client"`. Keep `localStorage`/`window` access inside client code, guarded by `typeof window`.
 - **Branding:**
-  - Store visuals come from the store theme config, mapped to the CSS variables `--pf-primary`, `--pf-secondary`, `--pf-accent`, `--pf-dark`, `--pf-hero`, `--pf-surface`, `--pf-radius` in `modules/store/components/StoreStorefront.tsx`, and the `.storefront-theme` variants in `src/styles/globals.css`.
+  - Store visuals come from the store theme config, mapped to the CSS variables `--pf-primary`, `--pf-secondary`, `--pf-accent`, `--pf-dark`, `--pf-hero`, `--pf-surface`, `--pf-radius` in `modules/store/components/StoreShell.tsx` (built by `modules/store/lib/storeExperience.ts`), and the `.storefront-theme` variants in `src/styles/globals.css`.
   - Use these variables or the `theme` object; do not hard-code Lylac colours on store pages.
 - **Products and cart:**
   - Cart items are identified by **SKU**, not by id.
-  - The cart code lives in `localStorage` (`lylac-cart-code`), and the local cart in `lylac-cart` / `lylac-current-store`.
-  - The current single-store cart prompt (`useStoreCart.ts`) reflects today's backend; the decided target is the shared cart (ADR 0005).
+  - The cart is the backend's, one cart per pharmacy: `modules/cart/lib/cartEngine.ts` (singleton in `modules/cart/hooks/useCart.ts`). Do not add a local cart. The list of cart codes lives in `localStorage` (`lylac-carts`).
+  - `PUT /api/v1/cart/{code}` sets an absolute quantity; send the engine's quantity, not a change.
+  - Items from several pharmacies sit side by side, grouped by pharmacy on `/cart`; checkout places one order per pharmacy (`modules/order/lib/splitCheckout.ts`, ADR 0005 and proposed ADR 0018).
+  - Checkout offers the store's offline payment methods from `GET /api/v1/payment/methods` (ADR 0008) and sends the backend's total as the amount.
 - **Customer auth:** `modules/auth/services/auth.service.ts` and `hooks/useAuth.ts`. The token is in `localStorage` (`lylac-token`); a 401 dispatches `lylac:unauthorized`. UI checks never replace backend authorization.
 - **Mock data:** `src/shared/utils/constants/mockData.ts` still backs some views. Do not extend mock fallbacks for features that have a backend endpoint.
 - **Backend APIs only:** do not add Next.js API routes (`src/app/api/`) or database clients.

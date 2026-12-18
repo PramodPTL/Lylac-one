@@ -3,6 +3,7 @@
  */
 package com.salesmanager.shop.store.controller.shoppingCart.facade;
 
+import java.util.Objects;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -356,7 +357,7 @@ public class ShoppingCartFacadeImpl implements ShoppingCartFacade {
 			throw new ResourceNotFoundException("Item with skus " + productSkus + " does not exist");
 		}
 
-		List<Product> wrongStoreProducts = products.stream().filter(p -> p.getMerchantStore().getId() != store.getId())
+		List<Product> wrongStoreProducts = products.stream().filter(p -> !Objects.equals(p.getMerchantStore().getId(), store.getId()))
 				.collect(Collectors.toList());
 		if (wrongStoreProducts.size() > 0) {
 			throw new ResourceNotFoundException("One or more of the items with id's "

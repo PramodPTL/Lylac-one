@@ -1,5 +1,6 @@
 package com.salesmanager.shop.store.facade.product;
 
+import java.util.Objects;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -101,7 +102,7 @@ public class ProductFacadeV2Impl implements ProductFacade {
 			throw new ResourceNotFoundException("Product [" + sku + "] not found for merchant [" + store.getCode() + "]");
 		}
 		
-		if (product.getMerchantStore().getId() != store.getId()) {
+		if (!Objects.equals(product.getMerchantStore().getId(), store.getId())) {
 			throw new ResourceNotFoundException("Product [" + sku + "] not found for merchant [" + store.getCode() + "]");
 		}
 		

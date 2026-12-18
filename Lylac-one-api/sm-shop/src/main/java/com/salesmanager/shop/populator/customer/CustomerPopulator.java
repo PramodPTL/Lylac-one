@@ -101,7 +101,11 @@ public class CustomerPopulator extends
 			Map<String,Country> countries = countryService.getCountriesMap(language);
 			Map<String,Zone> zones = zoneService.getZones(language);
 			
-			target.setMerchantStore( store );
+			// The home store is where the account was created and does not move when the
+			// customer later updates the profile at another store (ADR 0017).
+			if (target.getMerchantStore() == null) {
+				target.setMerchantStore( store );
+			}
 
 			Address sourceBilling = source.getBilling();
 			if(sourceBilling!=null) {

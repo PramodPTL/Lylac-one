@@ -1,4 +1,5 @@
 "use client";
+import { SmartImage } from "@/shared/components/SmartImage";
 import { useState } from "react";
 import { Header } from "./SettingsView";
 import { Card } from "@/components/ui/card";
@@ -7,9 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  MapPin,
   Plus,
   Home,
   Briefcase,
@@ -20,18 +19,14 @@ import {
   Star,
   Users,
   FileText,
-  Bell,
   HelpCircle,
   Phone,
   Mail,
   MessageCircle,
-  FileCheck,
-  Gift,
   Percent,
   Share2,
   Copy,
   Upload,
-  Calendar,
   Clock,
   Pill,
   Heart,
@@ -39,14 +34,36 @@ import {
   Award,
   Camera,
 } from "lucide-react";
-import {
-  ADDRESSES,
-  MEDICINES,
-  PHARMACIES,
-  ORDERS,
-} from "@/lib/constants/mockData";
+import { ADDRESSES, PHARMACIES } from "@/lib/constants/mockData";
 import { toast } from "sonner";
-import { MedicineCard } from "../../store/components/Cards";
+import { StoreState } from "../../store/components/StoreState";
+import { isScreenAvailable } from "@/lib/previewScreens";
+import { WishlistView } from "@/modules/saved/components/SavedItemsViews";
+import type { Navigate } from "@/lib/appNav";
+import type { AddToCart } from "@/modules/marketplace/screenProps";
+import type { CartViewItem } from "@/modules/cart/lib/cartEngine";
+import type { ProductId, SavedRef } from "@/modules/saved/lib/savedItems";
+
+// Shown in place of a screen that has no backend yet (plan module 7.1).
+export function UnavailableScreen({ onBack, onSettings }: { onBack: () => void; onSettings?: () => void }) {
+  return (
+    <div className="pb-24 md:pb-8">
+      <Header title="Not available yet" onBack={onBack} />
+      <div className="container py-8 max-w-2xl">
+        <StoreState
+          kind="empty"
+          title="This is not available yet."
+          detail="Your orders, wishlist and account settings are ready to use."
+          action={onSettings ? { label: "Go to settings", onClick: onSettings } : undefined}
+        />
+      </div>
+    </div>
+  );
+}
+
+interface BackProps {
+  onBack: () => void;
+}
 
 // ----- Sub view mapping helper -----
 export function ProfileSubView({
@@ -57,7 +74,18 @@ export function ProfileSubView({
   addToCart,
   cart,
   removeFromWishlist,
+}: BackProps & {
+  view: string | null;
+  onNavigate: Navigate;
+  wishlist: SavedRef[];
+  addToCart: AddToCart;
+  cart: CartViewItem[];
+  removeFromWishlist: (id: ProductId) => void;
 }) {
+  // Screens with invented data stay hidden until their backend exists (plan module 7.1).
+  if (!isScreenAvailable(view)) {
+    return <UnavailableScreen onBack={onBack} onSettings={() => onNavigate("settings")} />;
+  }
   switch (view) {
     case "edit-profile":
       return <EditProfileView onBack={onBack} />;
@@ -71,7 +99,7 @@ export function ProfileSubView({
           addToCart={addToCart}
           cart={cart}
           removeFromWishlist={removeFromWishlist}
-          onOpenMedicine={(id) => onNavigate("medicine", id)}
+          onOpenMedicine={(id: ProductId) => onNavigate("medicine", id)}
         />
       );
     case "prescription-history":
@@ -82,7 +110,7 @@ export function ProfileSubView({
       return (
         <SavedPharmaciesView
           onBack={onBack}
-          onOpenStore={(id) => onNavigate("store", id)}
+          onOpenStore={(id: string) => onNavigate("store", id)}
         />
       );
     case "notifications":
@@ -118,7 +146,7 @@ export function ProfileSubView({
   }
 }
 
-function EditProfileView({ onBack }) {
+function EditProfileView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="Edit Profile" onBack={onBack} />
@@ -128,7 +156,7 @@ function EditProfileView({ onBack }) {
             <div className="w-24 h-24 rounded-full bg-linear-to-br from-primary to-secondary flex items-center justify-center text-white text-3xl font-bold shadow-glow">
               A
             </div>
-            <button className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-white shadow-lg flex items-center justify-center border border-border">
+            <button aria-label="Change photo" className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-card shadow-lg flex items-center justify-center border border-border">
               <Camera className="w-4 h-4 text-primary" />
             </button>
           </div>
@@ -157,7 +185,7 @@ function EditProfileView({ onBack }) {
   );
 }
 
-function AddressesView({ onBack }) {
+function AddressesView({ onBack }: BackProps) {
   const [addrs] = useState(ADDRESSES);
   return (
     <div className="pb-24 md:pb-8">
@@ -188,10 +216,10 @@ function AddressesView({ onBack }) {
                 <div className="text-xs text-muted-foreground">{a.phone}</div>
               </div>
               <div className="flex flex-col gap-1">
-                <button className="p-2 hover:bg-muted rounded">
+                <button aria-label="Edit address" className="p-2 hover:bg-muted rounded">
                   <Edit className="w-4 h-4 text-muted-foreground" />
                 </button>
-                <button className="p-2 hover:bg-muted rounded">
+                <button aria-label="Delete address" className="p-2 hover:bg-muted rounded">
                   <Trash2 className="w-4 h-4 text-destructive" />
                 </button>
               </div>
@@ -209,57 +237,7 @@ function AddressesView({ onBack }) {
   );
 }
 
-function WishlistView({
-  onBack,
-  wishlist,
-  addToCart,
-  cart,
-  removeFromWishlist,
-  onOpenMedicine,
-}) {
-  const items = MEDICINES.filter((m) => wishlist.includes(m.id));
-  return (
-    <div className="pb-24 md:pb-8">
-      <Header title={`Wishlist (${items.length})`} onBack={onBack} />
-      <div className="container py-4">
-        {items.length === 0 ? (
-          <div className="text-center py-16">
-            <div className="w-20 h-20 rounded-full bg-accent mx-auto flex items-center justify-center mb-3">
-              <Heart className="w-10 h-10 text-primary" />
-            </div>
-            <h3 className="font-bold text-lg">Your wishlist is empty</h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              Tap the heart on medicines to save them
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {items.map((m) => (
-              <div key={m.id} className="relative">
-                <MedicineCard
-                  medicine={m}
-                  cartQty={cart.find((c) => c.id === m.id)?.qty || 0}
-                  onAdd={() => addToCart(m, 1)}
-                  onInc={() => addToCart(m, 1)}
-                  onDec={() => addToCart(m, -1)}
-                  onClick={() => onOpenMedicine(m.id)}
-                />
-                <button
-                  onClick={() => removeFromWishlist(m.id)}
-                  className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white shadow-lg flex items-center justify-center hover:bg-destructive hover:text-white transition"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function PrescriptionHistoryView({ onBack }) {
+function PrescriptionHistoryView({ onBack }: BackProps) {
   const items = [
     {
       d: "4 Jun 2025",
@@ -318,7 +296,7 @@ function PrescriptionHistoryView({ onBack }) {
   );
 }
 
-function UploadedPrescriptionsView({ onBack }) {
+function UploadedPrescriptionsView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="Uploaded Prescriptions" onBack={onBack} />
@@ -348,7 +326,7 @@ function UploadedPrescriptionsView({ onBack }) {
   );
 }
 
-function SavedPharmaciesView({ onBack, onOpenStore }) {
+function SavedPharmaciesView({ onBack, onOpenStore }: BackProps & { onOpenStore: (id: string) => void }) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="Saved Pharmacies" onBack={onBack} />
@@ -360,11 +338,7 @@ function SavedPharmaciesView({ onBack, onOpenStore }) {
             onClick={() => onOpenStore(p.id)}
           >
             <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0">
-              <img
-                src={p.image}
-                className="w-full h-full object-cover"
-                alt=""
-              />
+              <SmartImage src={p.image} className="w-full h-full object-cover" alt="" sizes="56px" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="font-semibold truncate">{p.name}</div>
@@ -386,7 +360,7 @@ function SavedPharmaciesView({ onBack, onOpenStore }) {
   );
 }
 
-function NotificationsView({ onBack }) {
+function NotificationsView({ onBack }: BackProps) {
   const notifs = [
     {
       t: "Order Out for Delivery",
@@ -463,7 +437,7 @@ function NotificationsView({ onBack }) {
   );
 }
 
-function PaymentMethodsView({ onBack }) {
+function PaymentMethodsView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="Payment Methods" onBack={onBack} />
@@ -523,7 +497,7 @@ function PaymentMethodsView({ onBack }) {
   );
 }
 
-function WalletView({ onBack }) {
+function WalletView({ onBack }: BackProps) {
   const txns = [
     { t: "Order ORD-2440", a: -1245, d: "28 May" },
     { t: "Cashback", a: +50, d: "28 May" },
@@ -578,7 +552,7 @@ function WalletView({ onBack }) {
   );
 }
 
-function LoyaltyView({ onBack }) {
+function LoyaltyView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="Loyalty Points" onBack={onBack} />
@@ -624,7 +598,7 @@ function LoyaltyView({ onBack }) {
   );
 }
 
-function FamilyView({ onBack }) {
+function FamilyView({ onBack }: BackProps) {
   const members = [
     { n: "Priya Sharma", r: "Spouse", a: 30, blood: "A+" },
     { n: "Aarav Sharma", r: "Son", a: 6, blood: "O+" },
@@ -645,7 +619,7 @@ function FamilyView({ onBack }) {
                 {m.r} • {m.a} yrs • {m.blood}
               </div>
             </div>
-            <button className="p-2 hover:bg-muted rounded">
+            <button aria-label="Edit family member" className="p-2 hover:bg-muted rounded">
               <Edit className="w-4 h-4" />
             </button>
           </Card>
@@ -661,7 +635,7 @@ function FamilyView({ onBack }) {
   );
 }
 
-function HealthRecordsView({ onBack }) {
+function HealthRecordsView({ onBack }: BackProps) {
   const cats = [
     {
       t: "Lab Reports",
@@ -728,7 +702,7 @@ function HealthRecordsView({ onBack }) {
   );
 }
 
-function RemindersView({ onBack }) {
+function RemindersView({ onBack }: BackProps) {
   const reminders = [
     {
       n: "Glycomet 500mg",
@@ -785,7 +759,7 @@ function RemindersView({ onBack }) {
   );
 }
 
-function CouponsView({ onBack }) {
+function CouponsView({ onBack }: BackProps) {
   const coupons = [
     {
       c: "HEALTH25",
@@ -859,7 +833,7 @@ function CouponsView({ onBack }) {
   );
 }
 
-function ReferralView({ onBack }) {
+function ReferralView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="Refer & Earn" onBack={onBack} />
@@ -915,7 +889,7 @@ function ReferralView({ onBack }) {
   );
 }
 
-function HelpView({ onBack, onNavigate }) {
+function HelpView({ onBack, onNavigate }: BackProps & { onNavigate: Navigate }) {
   const topics = [
     "Order & Delivery",
     "Payments & Refunds",
@@ -991,7 +965,7 @@ function HelpView({ onBack, onNavigate }) {
   );
 }
 
-function ContactView({ onBack }) {
+function ContactView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="Contact Support" onBack={onBack} />
@@ -1059,7 +1033,7 @@ function ContactView({ onBack }) {
   );
 }
 
-function PolicyView({ onBack, title }) {
+function PolicyView({ onBack, title }: BackProps & { title: string }) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title={title} onBack={onBack} />
@@ -1107,7 +1081,7 @@ function PolicyView({ onBack, title }) {
   );
 }
 
-function AboutView({ onBack }) {
+function AboutView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
       <Header title="About Lylac One" onBack={onBack} />
@@ -1163,213 +1137,13 @@ function AboutView({ onBack }) {
   );
 }
 
-function FieldRow({ label, defaultValue, type = "text" }) {
+function FieldRow({ label, defaultValue, type = "text" }: { label: string; defaultValue?: string; type?: string }) {
   return (
     <div>
       <Label className="text-xs font-semibold uppercase text-muted-foreground">
         {label}
       </Label>
       <Input type={type} defaultValue={defaultValue} className="mt-1.5 h-11" />
-    </div>
-  );
-}
-
-// ===== Compare & Recently Viewed =====
-export function CompareView({
-  onBack,
-  compareIds,
-  removeCompare,
-  addToCart,
-  cart,
-}) {
-  const items = MEDICINES.filter((m) => compareIds.includes(m.id));
-  return (
-    <div className="pb-24 md:pb-8">
-      <Header title={`Compare (${items.length})`} onBack={onBack} />
-      <div className="container py-4">
-        {items.length === 0 ? (
-          <div className="text-center py-16">
-            <div className="w-20 h-20 rounded-full bg-accent mx-auto flex items-center justify-center mb-3 text-3xl">
-              ⚖️
-            </div>
-            <h3 className="font-bold text-lg">Nothing to compare yet</h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              Add medicines to compare their price, dosage, and reviews
-              side-by-side.
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto no-scrollbar">
-            <div className="min-w-full inline-block">
-              <table className="w-full border-separate border-spacing-0">
-                <thead>
-                  <tr>
-                    <th className="text-left p-3 text-xs font-bold text-muted-foreground uppercase sticky left-0 bg-background z-10 border-b border-border">
-                      Attribute
-                    </th>
-                    {items.map((m) => (
-                      <th
-                        key={m.id}
-                        className="p-3 min-w-[220px] border-b border-border"
-                      >
-                        <div className="relative rounded-xl bg-muted p-3">
-                          <button
-                            onClick={() => removeCompare(m.id)}
-                            className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-destructive text-white flex items-center justify-center text-xs"
-                          >
-                            ×
-                          </button>
-                          <div className="aspect-square w-24 mx-auto rounded-lg overflow-hidden mb-2">
-                            <img
-                              src={m.image}
-                              alt=""
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                          <div className="font-semibold text-sm">{m.name}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {m.brand}
-                          </div>
-                        </div>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {(
-                    [
-                      [
-                        "Price",
-                        (m) => (
-                          <span className="font-bold text-lg">
-                            ₹{m.price}{" "}
-                            <span className="text-xs font-normal text-muted-foreground line-through">
-                              ₹{m.mrp}
-                            </span>
-                          </span>
-                        ),
-                      ],
-                      [
-                        "Discount",
-                        (m) => (
-                          <span className="text-success font-semibold">
-                            {m.discount}% OFF
-                          </span>
-                        ),
-                      ],
-                      [
-                        "Rating",
-                        (m) => (
-                          <span>
-                            ⭐ {m.rating} ({m.reviews})
-                          </span>
-                        ),
-                      ],
-                      [
-                        "Pack",
-                        (m) => <span className="text-sm">{m.pack}</span>,
-                      ],
-                      [
-                        "Composition",
-                        (m) => <span className="text-sm">{m.composition}</span>,
-                      ],
-                      [
-                        "Uses",
-                        (m) => (
-                          <span className="text-sm text-muted-foreground">
-                            {m.uses}
-                          </span>
-                        ),
-                      ],
-                      [
-                        "Prescription",
-                        (m) =>
-                          m.rx ? (
-                            <Badge>Required</Badge>
-                          ) : (
-                            <span className="text-success">Not required</span>
-                          ),
-                      ],
-                      [
-                        "Manufacturer",
-                        (m) => (
-                          <span className="text-sm">{m.manufacturer}</span>
-                        ),
-                      ],
-                    ] as [string, (medicine: any) => React.ReactNode][]
-                  ).map(([label, render]) => (
-                    <tr key={label} className="border-b border-border">
-                      <td className="p-3 text-sm font-semibold sticky left-0 bg-background z-10">
-                        {label}
-                      </td>
-                      {items.map((m) => (
-                        <td key={m.id} className="p-3 align-top">
-                          {render(m)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                  <tr>
-                    <td className="p-3 sticky left-0 bg-background z-10"></td>
-                    {items.map((m) => (
-                      <td key={m.id} className="p-3">
-                        <Button
-                          size="sm"
-                          className="rounded-full w-full"
-                          onClick={() => addToCart(m, 1)}
-                        >
-                          Add to Cart
-                        </Button>
-                      </td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-export function RecentlyViewedView({
-  onBack,
-  recentIds,
-  addToCart,
-  cart,
-  onOpenMedicine,
-}) {
-  const items = recentIds
-    .map((id) => MEDICINES.find((m) => m.id === id))
-    .filter(Boolean);
-  return (
-    <div className="pb-24 md:pb-8">
-      <Header title={`Recently Viewed (${items.length})`} onBack={onBack} />
-      <div className="container py-4">
-        {items.length === 0 ? (
-          <div className="text-center py-16">
-            <div className="w-20 h-20 rounded-full bg-accent mx-auto flex items-center justify-center mb-3 text-3xl">
-              👁️
-            </div>
-            <h3 className="font-bold text-lg">Nothing viewed yet</h3>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {items.map((m) => (
-              <MedicineCard
-                key={m.id}
-                medicine={m}
-                cartQty={cart.find((c) => c.id === m.id)?.qty || 0}
-                onAdd={() => addToCart(m, 1)}
-                onInc={() => addToCart(m, 1)}
-                onDec={() => addToCart(m, -1)}
-                onClick={() => onOpenMedicine(m.id)}
-              />
-            ))}
-          </div>
-        )}
-      </div>
     </div>
   );
 }

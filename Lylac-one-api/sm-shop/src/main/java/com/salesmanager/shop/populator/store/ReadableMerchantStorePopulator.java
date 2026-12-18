@@ -30,6 +30,7 @@ import com.salesmanager.shop.model.references.ReadableAddress;
 import com.salesmanager.shop.model.references.ReadableLanguage;
 import com.salesmanager.shop.model.references.WeightUnit;
 import com.salesmanager.shop.model.store.ReadableMerchantStore;
+import com.salesmanager.shop.model.store.ReadableStoreProfile;
 import com.salesmanager.shop.utils.DateUtil;
 import com.salesmanager.shop.utils.ImageFilePath;
 
@@ -174,7 +175,34 @@ public class ReadableMerchantStorePopulator extends
 			target.setReadableAudit(audit);
 		}
 
+		target.setProfile(profileOf(source));
+
 		return target;
+	}
+
+	private static ReadableStoreProfile profileOf(MerchantStore source) {
+		ReadableStoreProfile profile = new ReadableStoreProfile();
+		profile.setSlug(source.getStoreSlug());
+		profile.setDescription(source.getStoreDescription());
+		profile.setShortDescription(source.getStoreShortDescription());
+		profile.setCoverImageUrl(source.getCoverImageUrl());
+		profile.setFaviconUrl(source.getFaviconUrl());
+		profile.setAcceptingOrders(source.getAcceptingOrders());
+		profile.setLatitude(source.getLatitude());
+		profile.setLongitude(source.getLongitude());
+		profile.setGooglePlaceId(source.getGooglePlaceId());
+		profile.setSupportEmail(source.getSupportEmail());
+		profile.setWhatsappNumber(source.getWhatsappNumber());
+		profile.setPharmacyLicenseNumber(source.getPharmacyLicenseNumber());
+		profile.setGstNumber(source.getGstNumber());
+		profile.setDrugLicenseNumber(source.getDrugLicenseNumber());
+		if (source.getLicenseExpiryDate() != null) {
+			profile.setLicenseExpiryDate(new java.text.SimpleDateFormat("yyyy-MM-dd").format(source.getLicenseExpiryDate()));
+		}
+		profile.setVerified(source.getVerified());
+		profile.setFeatured(source.getFeatured());
+		profile.setStatus(source.getStatus());
+		return profile;
 	}
 
 	@Override

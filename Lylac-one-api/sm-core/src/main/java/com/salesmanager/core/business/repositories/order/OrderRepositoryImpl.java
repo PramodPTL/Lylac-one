@@ -1,5 +1,7 @@
 package com.salesmanager.core.business.repositories.order;
 
+import java.util.List;
+
 import org.hibernate.jpa.HibernateHints;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -11,6 +13,7 @@ import com.salesmanager.core.business.utils.RepositoryHelper;
 import com.salesmanager.core.model.common.CriteriaOrderBy;
 import com.salesmanager.core.model.common.GenericEntityList;
 import com.salesmanager.core.model.merchant.MerchantStore;
+import com.salesmanager.core.model.order.Order;
 import com.salesmanager.core.model.order.OrderCriteria;
 import com.salesmanager.core.model.order.OrderList;
 import com.salesmanager.core.model.order.orderstatus.OrderStatus;
@@ -267,4 +270,33 @@ public class OrderRepositoryImpl implements OrderRepositoryCustom {
 	}
 
 
+
+	@SuppressWarnings("unchecked")
+	@Override
+	public OrderList listByCustomer(Long customerId, int startIndex, int maxCount) {
+		OrderList orderList = new OrderList();
+		Number count = (Number) em.createQuery("select count(o) from Order as o where o.customerId = :cid")
+				.setParameter("cid", customerId).getSingleResult();
+		orderList.setTotalCount(count.intValue());
+		if (count.intValue() == 0) {
+			orderList.setOrders(new java.util.ArrayList<Order>());
+			return orderList;
+		}
+		// Page over ids first, so the fetch joins below do not break paging.
+		List<Long> ids = em.createQuery("select o.id from Order as o where o.customerId = :cid order by o.datePurchased desc, o.id desc")
+				.setParameter("cid", customerId)
+				.setFirstResult(Math.max(startIndex, 0))
+				.setMaxResults(maxCount > 0 ? maxCount : count.intValue())
+				.getResultList();
+		if (ids.isEmpty()) {
+			orderList.setOrders(new java.util.ArrayList<Order>());
+			return orderList;
+		}
+		List<Order> orders = em.createQuery("select distinct o from Order as o join fetch o.merchant left join fetch o.orderTotal"
+				+ " left join fetch o.orderProducts op left join fetch op.prices where o.id in (:ids)"
+				+ " order by o.datePurchased desc, o.id desc")
+				.setParameter("ids", ids).getResultList();
+		orderList.setOrders(orders);
+		return orderList;
+	}
 }

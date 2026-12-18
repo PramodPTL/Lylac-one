@@ -14,7 +14,6 @@ import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-import com.salesmanager.core.model.storefront.StoreFrontResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -48,6 +47,7 @@ import com.salesmanager.shop.model.store.ReadableMerchantStoreDetails;
 import com.salesmanager.shop.model.store.ReadableMerchantStoreList;
 import com.salesmanager.shop.store.api.exception.RestApiException;
 import com.salesmanager.shop.store.api.exception.UnauthorizedException;
+import com.salesmanager.shop.store.api.exception.ForbiddenException;
 import com.salesmanager.shop.store.controller.store.facade.StoreFacade;
 import com.salesmanager.shop.store.controller.user.facade.UserFacade;
 import com.salesmanager.shop.utils.ServiceRequestCriteriaBuilderUtils;
@@ -69,9 +69,6 @@ public class MerchantStoreApi {
 	private static final Map<String, String> MAPPING_FIELDS = ImmutableMap.<String, String>builder()
 			.put("name", "name").put("readableAudit.user", "auditSection.modifiedBy").build();
 
-	/** Groups allowed to create a new store with its storefront configuration. */
-	static final List<String> STORE_CREATION_GROUPS = Arrays.asList(Constants.GROUP_SUPERADMIN);
-
 	@Inject
 	private StoreFacade storeFacade;
 
@@ -85,6 +82,14 @@ public class MerchantStoreApi {
 		//return storeFacade.getByCode(code, lang);
 		ReadableMerchantStore readable =  storeFacade.getByCode(code, lang);
 		return readable;
+	}
+
+	@GetMapping(value = { "/store/slug/{slug}" }, produces = MediaType.APPLICATION_JSON_VALUE)
+	@Operation(summary = "Get a merchant store by its web address name",
+			description = "Public. Resolves the slug in /<store-slug> to the store's public data, including the store code used by every other API (ADR 0006).")
+	public ReadableMerchantStore storeBySlug(@PathVariable String slug,
+			@RequestParam(value = "lang", required = false) String lang) {
+		return storeFacade.getBySlug(slug, lang);
 	}
 
 	@GetMapping(value = { "/merchant/store/{code}/details" }, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -253,27 +258,6 @@ public class MerchantStoreApi {
 	}
 
 	@ResponseStatus(HttpStatus.OK)
-	@PostMapping(value = { "/private/storefront" }, produces = MediaType.APPLICATION_JSON_VALUE)
-	@Operation(summary = "Creates a new store with its storefront configuration",
-			description = "Requires SUPERADMIN (Lylac One platform admin).")
-	public void addNewStore(@Valid @RequestBody StoreFrontResponse store) {
-
-		// Lives under /private so the JWT filter in MultipleEntryPointsSecurityConfig
-		// (UserApiConfigurationAdapter) authenticates the caller. Outside /private there is
-		// no authentication, so this check would always fail or, if removed, let anyone in.
-		String authenticatedUser = userFacade.authenticatedUser();
-		if (authenticatedUser == null) {
-			throw new UnauthorizedException();
-		}
-
-		// Only the platform admin creates stores. Store owners (ADMIN_RETAILER) configure
-		// the store they belong to through the store-scoped /private/store/{code} endpoints.
-		userFacade.authorizedGroup(authenticatedUser, STORE_CREATION_GROUPS);
-
-		storeFacade.addNewStore(store);
-	}
-
-	@ResponseStatus(HttpStatus.OK)
 	@PutMapping(value = { "/private/store/{code}" }, produces = MediaType.APPLICATION_JSON_VALUE)
 	@Operation(summary = "Updates a store")
 	public void update(@PathVariable String code, @Valid @RequestBody PersistableMerchantStore store,
@@ -282,6 +266,15 @@ public class MerchantStoreApi {
 		String userName = getUserFromRequest(request);
 		validateUserPermission(userName, code);
 		store.setCode(code);
+		if (store.getSlug() != null && !store.getSlug().trim().equalsIgnoreCase(
+				java.util.Objects.toString(storeFacade.get(code).getStoreSlug(), ""))) {
+			// Changing a slug breaks every link to the store page, so only a platform admin may.
+			try {
+				userFacade.authorizedGroup(userName, Stream.of("SUPERADMIN").collect(Collectors.toList()));
+			} catch (UnauthorizedException e) {
+				throw new ForbiddenException("Only a platform admin can change a store's web address name");
+			}
+		}
 		storeFacade.update(store);
 	}
 
@@ -429,7 +422,7 @@ public class MerchantStoreApi {
 
     @ResponseStatus(HttpStatus.OK)
 	@GetMapping(value = { "/nearbyStore"}, produces = MediaType.APPLICATION_JSON_VALUE)
-	@Operation(summary = "Get list of all nearby store for location/user.")
+	@Operation(summary = "Stores within 10 km of the given latitude and longitude, nearest first")
 	@Parameters({ @Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
 	public ReadableMerchantStoreList getNearByStore(@Parameter(hidden = true) MerchantStore merchantStore,
 										 @Parameter(hidden = true) Language language,
@@ -439,6 +432,10 @@ public class MerchantStoreApi {
 										 @RequestParam(value = "latitude", required = false) Double latitude,
 										 HttpServletRequest request){
 
+		if (latitude == null || longitude == null || latitude < -90 || latitude > 90
+				|| longitude < -180 || longitude > 180) {
+			throw new RestApiException("400", "latitude (-90 to 90) and longitude (-180 to 180) are required");
+		}
 		ReadableMerchantStoreList readable = storeFacade.findNearByStore(longitude, latitude, language);
 		return readable;
 	}

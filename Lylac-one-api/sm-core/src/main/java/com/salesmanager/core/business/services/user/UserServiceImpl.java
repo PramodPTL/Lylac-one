@@ -82,14 +82,15 @@ public class UserServiceImpl extends SalesManagerEntityServiceImpl<Long, User> i
 	public User findByStore(Long userId, String storeCode) throws ServiceException {
 
 		User user = userRepository.findOne(userId);
+		if (user == null || user.getMerchantStore() == null || storeCode == null) {
+			return null;
+		}
 
-		// store must be in lineage
-		boolean isFound = merchantStoreService.isStoreInGroup(storeCode);
-
-		if (isFound)
-			return user;
-
-		return null;
+		// The user must belong to the store asked for. Upstream returned the user whenever the
+		// store existed (isStoreInGroup always lists the store itself), so any store admin
+		// passed for any store (plan module 1.6). A parent store's admin is handled by the
+		// caller, UserFacadeImpl.authorizedStore.
+		return storeCode.equalsIgnoreCase(user.getMerchantStore().getCode()) ? user : null;
 
 	}
 

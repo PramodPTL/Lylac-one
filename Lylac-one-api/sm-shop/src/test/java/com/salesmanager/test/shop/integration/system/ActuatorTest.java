@@ -34,7 +34,9 @@ public class ActuatorTest {
 		  HttpEntity<Object> entity = new HttpEntity<Object>(headers);
 
 	      final ResponseEntity<Void> response = testRestTemplate.
-	    		  exchange("/actuator/health/ping/", HttpMethod.GET, entity, Void.class);
+	    		  exchange("/actuator/health", HttpMethod.GET, entity, Void.class);
+	      // The ping component's own path (/actuator/health/ping) is hidden because
+	      // management.endpoint.health.show-components=never, so check the overall health.
 	      if (response.getStatusCode() != HttpStatus.OK) {
 	          throw new Exception(response.toString());
 	      }

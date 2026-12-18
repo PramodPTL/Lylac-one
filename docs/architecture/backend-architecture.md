@@ -23,7 +23,7 @@ Controller (`*Api`) → Facade (`*FacadeImpl`) → core Service (`*ServiceImpl`)
 
 Facades live in **two parallel package trees**: `store/facade/**` (newer) and `store/controller/**/facade` (older). Some names exist in both:
 - `ShoppingCartFacadeImpl`: `@Service("shoppingCartFacadev1")` in `store/facade/shoppingCart` and `@Service("shoppingCartFacade")` in `store/controller/shoppingCart/facade`.
-- The same applies to `CustomerFacadeImpl`, `OrderFacadeImpl` and `StorefrontFacade`.
+- The same applies to `CustomerFacadeImpl` and `OrderFacadeImpl`.
 
 Before editing a facade, confirm which bean the controller actually injects.
 
@@ -42,11 +42,13 @@ Generic service base: `SalesManagerEntityServiceImpl<K,E>` (`sm-core/.../service
 
 ## Lylac storefront slice
 - Entities: `sm-core-model/.../core/model/storefront/*`, in database schema `lylac_storefront`.
-- Repositories and services: `sm-core/.../business/{repositories,services}/storefront`.
-- Facade and API: `StorefrontFacade` and `StoreFrontApi` (`GET /api/store/{storeCode}`, unversioned).
+- Read through the store details DTO (`ReadableMerchantStoreDetails`, `GET /api/v1/merchant/store/{code}/details`). The old `StoreFrontApi` (`GET /api/store/{storeCode}`) and its facade, service and repository were removed in plan module 1.3.
 - DTOs: `Persistable*` in `sm-shop-model/.../shop/model/storefront/*`.
 - Git history shows that a set of per-entity storefront services was added and later removed. The current shape is persisted through `MerchantStore` cascades and `PersistableMerchantStorePopulator`.
-- `StoreFrontApi` returns `StoreFrontResponse`, a class from `sm-core-model`. This is a known API-boundary violation ([api-conventions.md](api-conventions.md#known-violations)).
+- `POST /api/v1/private/storefront` is retired (plan module 1.6); stores are created and updated through `/api/v1/private/store`.
+- Store profile (plan module 2.7): the pharmacy's own fields on `MerchantStore` (description, short description, cover image, favicon, accepting orders, latitude and longitude, Google place id, support email, WhatsApp number, pharmacy and drug licence numbers, GST number, licence expiry) travel as `profile`. `ReadableStoreProfile` is on every `ReadableMerchantStore`, so `GET /api/v1/merchant/store/{code}/details` returns it; it also carries the slug, `verified`, `featured` and `status`. `PersistableStoreProfile` on `PersistableMerchantStore` (`PUT /api/v1/private/store/{code}`) holds only the editable fields: a null profile or null field leaves the stored value as it is, and `verified`, `featured`, `status` and the slug cannot be set through it. `licenseExpiryDate` is `yyyy-MM-dd`; another format is a 400.
+- Store web address names (plan module 4.1): `StoreSlugs` (sm-core) holds the rules and the reserved words from ADR 0009. `POST /api/v1/private/store` takes an optional `slug`; without one the slug is made from the code (`RAJA_RAM` → `raja-ram`, a reserved word gets `-store`). A slug that breaks the rules is a 400 and one another store has is a 409. On `PUT /api/v1/private/store/{code}` a null `slug` keeps the current one, and only a SUPERADMIN may change it (403 otherwise), because changing it breaks links to the store page. The public `GET /api/v1/store/slug/{slug}` returns the store's `ReadableMerchantStore`, code included; the slug is matched case-insensitively. PostgreSQL migration V4 gives every existing store a slug by the same rules (a slug another store with a lower id has gets `-<id>`) and adds the unique constraint. Stores created another way than the API (for example directly through `MerchantStoreService`) get no slug and cannot be found by one.
+- A store update populates the stored `MerchantStore` (`StoreFacadeImpl.mergePersistableMerchantStoreToMerchantStore` calls the four-argument `populate`). Before plan module 2.7 it used the three-argument overload, which builds a fresh entity, so every save wiped the fields the request did not carry, the profile and the storefront relations included.
 
 ## Cart and checkout flow
 Cart API: `sm-shop/.../store/api/v1/shoppingCart/ShoppingCartApi.java`. Endpoints:
@@ -64,19 +66,26 @@ These delegate to `store/controller/shoppingCart/facade/ShoppingCartFacadeImpl`:
 Checkout: `sm-shop/.../store/api/v1/order/OrderApi.java`.
 - `POST /auth/cart/{code}/checkout` (logged-in customer): load the customer by nick → `shoppingCartService.getByCode(code, store)` → `OrderFacadeImpl.processOrder(...)` (around line 1196).
 - `POST /cart/{code}/checkout`: anonymous checkout, with optional account creation.
+- `PUT /cart/{code}` sets the line's **absolute** quantity; quantity 0 removes the line.
+- Payment (plan module 5.3, [ADR 0008](../decisions/0008-v1-payment-collected-offline.md)): the offline modules `cod` (cash on delivery) and `payatpharmacy` (`modules/integration/payment/impl/OfflinePayment`) take no money online; the order's payment type comes from the module, and the transaction is left unprocessed. `GET /api/v1/payment/methods?store=` (public) lists a store's active methods. Admins enable a module with `POST /api/v1/private/modules/payment`. At startup, `InitializationDatabase.addMissingModules` adds modules from `reference/integrationmodules.json` that an existing database lacks (only when `db.init.data` is true).
+- A checkout note (`comments`) is saved as an `ORDERED` status history entry dated at checkout.
+- Order steps (plan module 8.9, [ADR 0020](../decisions/0020-pharmacy-delivers-with-order-status-tracking.md)): `OrderService.changeStatus` checks the move against `OrderStatusFlow`, adds a history entry and returns stock on a cancel before delivery. `PUT /private/orders/{id}/status` (body: the status name, bare or quoted, any case) and the admin's `POST /private/orders/{id}/history` use it; a move that is not allowed answers 409, an unknown name 400. `GET /auth/orders/{id}` returns `statusHistory` (status and ISO time per step, no staff notes) and `nextStatuses`, built by `OrderTimeline`.
+- Delivery charge (plan module 8.11, ADR 0020): for a store with `StoreDeliveryConfig`, `OrderFacadeImpl.processOrder` (v1) asks `StoreDeliveryFacade.choose` for the order's `deliveryMethod` and postal code and adds the charge as the shipping line, so the payment amount must include it; a method the store cannot do raises `DeliveryUnavailableException`, which `OrderApi` answers with 400 and the customer message. `GET /api/v1/cart/{code}/delivery?postalCode=` lists the options. Pricing rules: `StoreDeliveryPricing` (sm-core).
 - Core: `OrderServiceImpl.processOrder()` → `process()`. Steps in order:
   1. validate;
-  2. `paymentService.processPayment()`;
-  3. create the customer if new;
-  4. `create(order)` and save the `Transaction`;
-  5. decrement inventory.
-- **Inventory bugs:**
-  - `productService.getById(orderProduct.getId())` uses the OrderProduct id, not the product id.
-  - It decrements **every** availability row and allows negative stock (the throw is commented out).
-  - No movement record is written.
+  2. check stock (`stockToTake`, plan module 6.3);
+  3. `paymentService.processPayment()`;
+  4. create the customer if new;
+  5. `create(order)` and save the `Transaction`;
+  6. decrement inventory.
+- **Inventory:**
+  - The ordered product is found by SKU in the order's store (fixed in plan module 5.3; it used the OrderProduct id).
+  - Stock comes off **one** availability row per product (plan module 6.3): the store's row for all regions (`*` or blank, no region variant), else the store's first row (`OrderServiceImpl.stockRow`). It used to come off every row.
+  - An order that would take a row below zero is refused before payment with `ServiceException.EXCEPTION_INVENTORY_MISMATCH`. Both checkout endpoints answer **400** "Not enough stock for an item in your cart" (`OrderApi.stockProblem`).
+  - Known gaps: the product read API (`ReadableProductMapper`, `ReadableProductPopulator`) shows the quantity of the **last** row it reads, which can differ from the row an order uses when a product has several rows. No movement record is written.
 - Order totals: `OrderTotalPostProcessorModule` beans (`ProcessorsConfiguration.orderTotalsPostProcessors()`) plus Drools rules.
 
-The decided target (a shared cart split into one order per store) is in [ADR 0005](../decisions/0005-shared-cart-split-into-store-orders.md). The touch points are `ShoppingCartFacadeImpl.createCartItem`, `OrderApi` checkout and `OrderServiceImpl.process`.
+The shared cart is built in the storefront as a group of ordinary single-store carts, one order per store ([ADR 0005](../decisions/0005-shared-cart-split-into-store-orders.md), design in [ADR 0018](../decisions/0018-shared-cart-as-store-cart-group.md), proposed). The backend cart and checkout are unchanged by it; a backend cart group resource is left for phase 8.
 
 ## Extension points (Verified)
 1. **Integration modules.** `sm-core-modules` interfaces are wired in `sm-core/src/main/resources/spring/shopizer-core-modules.xml` (maps `shippingModules` and `paymentModules`); `ModulesConfiguration` autowires `List<PaymentModule>`.
@@ -99,8 +108,8 @@ The decided target (a shared cart split into one order per store) is in [ADR 000
 - Extended `MerchantStore`.
 - `StorefrontStoreParamInterceptor`.
 - Store-scoped customer login.
-- `StoreFrontApi`, and `MerchantStoreApi` `/details` endpoints.
-- `GET /api/v1/nearbyStore`.
+- `MerchantStoreApi` `/details` endpoints (the earlier `StoreFrontApi` is retired).
+- `GET /api/v1/nearbyStore?latitude=&longitude=`: stores within 10 km whose profile has coordinates, nearest first. Both parameters are required and range-checked (400 otherwise). Before plan module 2.8 the repository query read its parameters in the other order, and the storefront swapped them too, so the two mistakes cancelled out.
 - `EntitySearchSpecifications` plus `TenantScopedSearchQueryTest`.
 
 ## Open questions

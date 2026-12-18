@@ -73,6 +73,9 @@ import com.salesmanager.shop.populator.customer.CustomerBillingAddressPopulator;
 import com.salesmanager.shop.populator.customer.CustomerDeliveryAddressPopulator;
 import com.salesmanager.shop.populator.customer.CustomerEntityPopulator;
 import com.salesmanager.shop.populator.customer.CustomerPopulator;
+import com.salesmanager.shop.store.api.exception.ConflictException;
+import com.salesmanager.core.business.services.customer.CustomerStoreService;
+import com.salesmanager.core.model.customer.CustomerStore.LinkSource;
 import com.salesmanager.shop.populator.customer.PersistableCustomerBillingAddressPopulator;
 import com.salesmanager.shop.populator.customer.PersistableCustomerReviewPopulator;
 import com.salesmanager.shop.populator.customer.PersistableCustomerShippingAddressPopulator;
@@ -160,6 +163,9 @@ public class CustomerFacadeImpl implements CustomerFacade {
   
   @Autowired
   private CustomerPopulator customerPopulator;
+
+  @Inject
+  private CustomerStoreService customerStoreService;
 
   @Inject
   private EmailUtils emailUtils;
@@ -287,7 +293,8 @@ public class CustomerFacadeImpl implements CustomerFacade {
   public Customer getCustomerByUserName(String userName, MerchantStore store){
 	 
 	  try {
-		 return customerService.getByNick(userName, store.getId());
+		 // Sign-in names are unique across the platform (ADR 0017); the store does not narrow it.
+		 return customerService.getByNick(userName);
 	 } catch(Exception e) {
 		 throw new ServiceRuntimeException(e);
 	 }
@@ -304,16 +311,15 @@ public class CustomerFacadeImpl implements CustomerFacade {
   }
 
   private Customer getCustomerByNickAndStoreId(String userName, MerchantStore merchantStore) {
-    return Optional.ofNullable(customerService.getByNick(userName, merchantStore.getId()))
+    return Optional.ofNullable(customerService.getByNick(userName))
         .orElseThrow(() -> new ResourceNotFoundException("No Customer found for ID : " + userName));
   }
 
 
   /**
    * <p>
-   * Method to check if given user exists for given username under given store. System treat
-   * username as unique for a given store, customer is not allowed to use same username twice for a
-   * given store, however it can be used for different stores.
+   * Whether the sign-in name is taken. Sign-in names are unique across the platform: one
+   * account works at every store (ADR 0017), so the store no longer matters here.
    * </p>
    * 
    * @param userName Customer slected userName
@@ -326,15 +332,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
   public boolean checkIfUserExists(final String userName, final MerchantStore store)
       throws Exception {
     if (StringUtils.isNotBlank(userName) && store != null) {
-      Customer customer = customerService.getByNick(userName, store.getId());
-      if (customer != null) {
-        LOG.info("Customer with userName {} already exists for store {} ", userName,
-            store.getStorename());
-        return true;
-      }
-
-      LOG.info("No customer found with userName {} for store {} ", userName, store.getStorename());
-      return false;
+      return userExist(userName);
 
     }
     LOG.info("Either userName is empty or we have not found any value for store");
@@ -360,6 +358,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
     LOG.info("About to persist customer to database.");
     customerService.saveOrUpdate(customerModel);
+    customerStoreService.link(customerModel, merchantStore, LinkSource.REGISTERED);
 
     LOG.info("Returning customer data to controller..");
     // return customerEntityPoulator(customerModel,merchantStore);
@@ -586,7 +585,8 @@ public class CustomerFacadeImpl implements CustomerFacade {
 	//set customer user name
 	customer.setUserName(customer.getEmailAddress());
     if (userExist(customer.getUserName())) {
-      throw new ServiceRuntimeException("User already exist");
+      // Accounts are shared by every store (ADR 0017): the person already has one.
+      throw new ConflictException("A customer account with this email address already exists");
     }
     //end user exists
 
@@ -598,6 +598,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
 	}
     saveCustomer(customerToPopulate);
     customer.setId(customerToPopulate.getId());
+    customerStoreService.link(customerToPopulate, store, LinkSource.REGISTERED);
 
     notifyNewCustomer(customer, store, customerToPopulate.getDefaultLanguage());
     //convert to readable
@@ -774,17 +775,15 @@ public class CustomerFacadeImpl implements CustomerFacade {
   }
 
   /**
-   * Loads a customer and checks it belongs to the request store. A customer of
-   * another store is reported as not found, so store admins cannot read or change
-   * other stores' customers by id.
-   * TODO ADR 0004: when customers become platform-wide, check the customer-store
-   * relationship here instead of CUSTOMER.MERCHANT_ID.
+   * Loads a customer and checks that the account is linked to the request store
+   * (registered, signed in or ordered there; ADR 0017, plan module 3.4). Any other
+   * customer is reported as not found, so a store admin cannot read or change
+   * customers who never used their store.
    */
   private Customer getCustomerInStore(Long customerId, MerchantStore store) {
     Validate.notNull(store, "MerchantStore must not be null");
     Customer customer = customerService.getById(customerId);
-    if (customer == null || customer.getMerchantStore() == null
-        || !customer.getMerchantStore().getId().equals(store.getId())) {
+    if (customer == null || !customerStoreService.isLinked(customer, store)) {
       throw new ResourceNotFoundException("Customer id " + customerId + " does not exists");
     }
     return customer;
@@ -1048,6 +1047,14 @@ public class CustomerFacadeImpl implements CustomerFacade {
   public void updateAddress(PersistableCustomer customer, MerchantStore store) {
 
     getCustomerInStore(customer.getId(), store);
+    saveAddresses(customer, store);
+  }
+
+  /**
+   * Saves the billing and delivery addresses of a customer already found. A delivery address
+   * that leaves out a field takes it from the billing address.
+   */
+  private void saveAddresses(PersistableCustomer customer, MerchantStore store) {
 
     if(customer.getBilling() != null) {
         Validate.notNull(customer.getBilling(), "Billing address can not be null");
@@ -1060,17 +1067,23 @@ public class CustomerFacadeImpl implements CustomerFacade {
       customer.setDelivery(customer.getBilling());
     } else {
 
-      if(StringUtils.isBlank(customer.getDelivery().getAddress())) {
-    	  customer.getDelivery().setAddress(customer.getBilling().getAddress());
-      }
-      if(StringUtils.isBlank(customer.getDelivery().getCity())) {
-    	  customer.getDelivery().setAddress(customer.getBilling().getCity());
-      }
-      if(StringUtils.isBlank(customer.getDelivery().getPostalCode())) {
-    	  customer.getDelivery().setAddress(customer.getBilling().getPostalCode());
-      }
-      if(StringUtils.isBlank(customer.getDelivery().getCountryCode())) {
-    	  customer.getDelivery().setAddress(customer.getDelivery().getCountryCode());
+      // Each blank field takes the billing address's value. These lines wrote the city, postal
+      // code or country code into the street address (plan module 5.3).
+      Address billing = customer.getBilling();
+      Address delivery = customer.getDelivery();
+      if(billing != null) {
+        if(StringUtils.isBlank(delivery.getAddress())) {
+          delivery.setAddress(billing.getAddress());
+        }
+        if(StringUtils.isBlank(delivery.getCity())) {
+          delivery.setCity(billing.getCity());
+        }
+        if(StringUtils.isBlank(delivery.getPostalCode())) {
+          delivery.setPostalCode(billing.getPostalCode());
+        }
+        if(StringUtils.isBlank(delivery.getCountry())) {
+          delivery.setCountry(billing.getCountry());
+        }
       }
     }
     
@@ -1099,10 +1112,12 @@ public class CustomerFacadeImpl implements CustomerFacade {
   @Override
   public void updateAddress(String userName, PersistableCustomer customer, MerchantStore store) {
     
-    ReadableCustomer customerModel = getByUserName(userName, store, store.getDefaultLanguage());
-    customer.setId(customerModel.getId());
+    // The signed-in customer's own account, which works at every store (ADR 0017): saving the
+    // delivery address at a store the account has not ordered from yet is allowed.
+    Customer own = getCustomerByNickAndStoreId(userName, store);
+    customer.setId(own.getId());
     customer.setUserName(userName);
-    updateAddress(customer, store);
+    saveAddresses(customer, store);
     
   }
 

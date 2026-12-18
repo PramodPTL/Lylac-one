@@ -61,6 +61,18 @@
         </div>
 
         <div class="form-group">
+          <label for="slug" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.STORE_SLUG' | translate }}</label>
+          <div class="col-sm-12">
+            <input type="text" class="form-control inputText" id="slug" formControlName='slug'
+              placeholder="{{ 'STORE_FORM.STORE_SLUG_PLACEHOLDER' | translate }}">
+            <small class="form-text text-muted">{{ 'STORE_FORM.STORE_SLUG_HINT' | translate }}</small>
+            <div *ngIf="(slug.dirty || slug.touched) && slug.invalid" class="err-message">
+              {{ 'STORE_FORM.STORE_SLUG_RULE' | translate }}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
           <label for="phone" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.'+ establishmentType+'_PHONE'
             | translate }}
             *</label>
@@ -246,6 +258,83 @@
               placeholder="{{ 'STORE_FORM.OPERATING_SINCE' | translate }}" [readOnly]="true"
               formControlName='inBusinessSince' [nbDatepicker]="datepicker">
             <nb-datepicker #datepicker></nb-datepicker>
+          </div>
+        </div>
+
+        <div formGroupName="profile">
+          <h6 class="col-sm-12">{{ 'STORE_FORM.PROFILE_TITLE' | translate }}</h6>
+          <div class="form-group">
+            <label for="profile-shortDescription" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.SHORT_DESCRIPTION' | translate }}</label>
+            <div class="col-sm-12">
+              <input id="profile-shortDescription" type="text" class="form-control inputText" formControlName="shortDescription">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="profile-description" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.DESCRIPTION' | translate }}</label>
+            <div class="col-sm-12">
+              <textarea id="profile-description" class="form-control inputText" rows="4" formControlName="description"></textarea>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="profile-coverImageUrl" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.COVER_IMAGE_URL' | translate }}</label>
+            <div class="col-sm-12">
+              <input id="profile-coverImageUrl" type="url" class="form-control inputText" formControlName="coverImageUrl">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="profile-supportEmail" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.SUPPORT_EMAIL' | translate }}</label>
+            <div class="col-sm-12">
+              <input id="profile-supportEmail" type="email" class="form-control inputText" formControlName="supportEmail">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="profile-whatsappNumber" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.WHATSAPP_NUMBER' | translate }}</label>
+            <div class="col-sm-12">
+              <input id="profile-whatsappNumber" type="tel" class="form-control inputText" formControlName="whatsappNumber">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="profile-pharmacyLicenseNumber" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.PHARMACY_LICENSE' | translate }}</label>
+            <div class="col-sm-12">
+              <input id="profile-pharmacyLicenseNumber" type="text" class="form-control inputText" formControlName="pharmacyLicenseNumber">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="profile-drugLicenseNumber" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.DRUG_LICENSE' | translate }}</label>
+            <div class="col-sm-12">
+              <input id="profile-drugLicenseNumber" type="text" class="form-control inputText" formControlName="drugLicenseNumber">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="profile-gstNumber" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.GST_NUMBER' | translate }}</label>
+            <div class="col-sm-12">
+              <input id="profile-gstNumber" type="text" class="form-control inputText" formControlName="gstNumber">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="profile-licenseExpiryDate" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.LICENSE_EXPIRY' | translate }}</label>
+            <div class="col-sm-12">
+              <input id="profile-licenseExpiryDate" type="date" class="form-control inputText" formControlName="licenseExpiryDate">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="profile-latitude" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.LATITUDE' | translate }}</label>
+            <div class="col-sm-12">
+              <input id="profile-latitude" type="number" step="0.0000001" class="form-control inputText" formControlName="latitude">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="profile-longitude" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.LONGITUDE' | translate }}</label>
+            <div class="col-sm-12">
+              <input id="profile-longitude" type="number" step="0.0000001" class="form-control inputText" formControlName="longitude">
+            </div>
+          </div>
+          <div class="form-group">
+            <div class="col-sm-12 group-block">
+              <nb-checkbox formControlName="acceptingOrders">
+                {{ 'STORE_FORM.ACCEPTING_ORDERS' | translate }}
+              </nb-checkbox>
+            </div>
           </div>
         </div>
 

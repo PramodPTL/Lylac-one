@@ -4,7 +4,6 @@ import java.util.List;
 
 import java.util.Optional;
 
-import com.salesmanager.core.model.storefront.StoreFrontResponse;
 import org.springframework.data.domain.Page;
 
 import com.salesmanager.core.business.exception.ServiceException;
@@ -43,6 +42,12 @@ public interface MerchantStoreService extends SalesManagerEntityService<Integer,
 	 * not start with get/list/search, which the transaction advice marks read-only.
 	 */
 	MerchantStore lockByCode(String code);
+
+	/** The store whose web address name is {@code storeSlug}, or null. */
+	MerchantStore getByStoreSlug(String storeSlug);
+
+	/** True when a store other than {@code exceptStoreId} uses the slug; null checks every store. */
+	boolean isStoreSlugTaken(String storeSlug, Integer exceptStoreId);
 	
 	/**
 	 * Is parent or child and part of a specific group
@@ -57,5 +62,4 @@ public interface MerchantStoreService extends SalesManagerEntityService<Integer,
 
 	List<MerchantStore> findNearByStore(Double longitude, Double latitude);
 
-    void addNewStore(StoreFrontResponse store);
 }

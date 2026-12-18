@@ -19,9 +19,12 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
 ## Schema and migrations (current state)
 - Database: PostgreSQL 16 at runtime (`docker-compose.yml`); H2 in tests (test scope in `sm-shop/pom.xml`).
 - Flyway is configured in `application-postgres.yml` for schemas `salesmanager` and `lylac_storefront`.
-- The **only** migration is `V1__create_application_schemas.sql`, which only creates the two schemas.
-- Profile `dev` uses `ddl-auto: update`, so every table, including the Lylac storefront tables and the new `MERCHANT_STORE` columns, is created by Hibernate.
-- Profile `postgres` uses `validate`. **No migration path exists today for a fresh production database.** A baseline migration is a candidate decision ([decisions/README.md](../decisions/README.md#candidate-decisions-not-yet-adrs)).
+- Migrations: `db/migration/V1__create_application_schemas.sql` (both databases) creates the two schemas. PostgreSQL-only migrations live in `db/migration-postgresql` and Flyway reads them through `locations: classpath:db/migration,classpath:db/migration-{vendor}`; the H2 test database gets V1 only and Hibernate builds its tables.
+  - `V2__baseline_schema.sql`: the schema as Hibernate built it at the end of plan phase 2 ([ADR 0011](../decisions/0011-flyway-baseline-migration.md)). It does nothing on a database that already has `salesmanager.customer`.
+  - `V3__customer_accounts.sql`: one customer account per sign-in name and the `CUSTOMER_STORE` links ([ADR 0017](../decisions/0017-customer-store-links.md), Proposed). Stops without changing anything while duplicate sign-in names exist; [docs/operations/customer-duplicates.sql](../operations/customer-duplicates.sql) lists them.
+  - `V4__store_slugs.sql`: one valid, unique `store_slug` per store (plan module 4.1).
+  - `V5__order_delivery_steps.sql`: adds `OUT_FOR_DELIVERY` and `READY_FOR_PICKUP` to the CHECK constraints on `orders.order_status` and `order_status_history.status` ([ADR 0020](../decisions/0020-pharmacy-delivers-with-order-status-tracking.md), plan module 8.9).
+- Profile `dev` uses `ddl-auto: update`; profile `postgres` uses `validate`. Every new schema change ships as the next numbered migration in `db/migration-postgresql`, in the same pull request as the entity change.
 
 ## MerchantStore
 `merchant/MerchantStore.java`, table `MERCHANT_STORE`. It represents the pharmacy store and is the tenant ([ADR 0003](../decisions/0003-merchantstore-is-the-tenant-boundary.md)).
@@ -33,11 +36,12 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
 - `defaultLanguage`, `languages`, `currency`, `country`, `zone`, `domainName`, `storeLogo`, `storeTemplate`.
 
 **Lylac-added fields:**
-- `storeSlug` (**not unique, no index**; [ADR 0006](../decisions/0006-public-store-urls-use-store-slug.md) decides it becomes unique);
+- `storeSlug`, the web address name in `/<store-slug>`: unique (constraint `UK_MERCHANT_STORE_SLUG`, PostgreSQL migration V4), lower case, 2 to 60 letters, digits and single hyphens, and not a reserved storefront word (plan module 4.1, [ADR 0006](../decisions/0006-public-store-urls-use-store-slug.md), [ADR 0009](../decisions/0009-store-urls-at-site-root.md));
 - `storeDescription`, `coverImageUrl`, `faviconUrl`, `status`, `verified`, `featured`, `acceptingOrders`;
 - `latitude` / `longitude`, `googlePlaceId`, `whatsappNumber`;
 - `pharmacyLicenseNumber`, `gstNumber`, `drugLicenseNumber`, `licenseExpiryDate`;
 - `version`, `createdBy`, `modifiedBy`, `deletedAt`.
+- The API exposes the profile fields as `profile` on store reads and accepts the editable ones on store updates ([backend-architecture.md](backend-architecture.md#lylac-storefront-slice)).
 
 **Lylac storefront relations** (schema `lylac_storefront`, entities in `model/storefront/*`):
 - one-to-one or one-to-many to `StoreThemeConfig`, `StoreSeoConfig`, `StorePaymentConfig`, `StoreDeliveryConfig`, `StoreBusinessHours`, `StoreDeliveryZone`, `StoreHomepageSection`, `StoreNavigation`, `StorePage`, `StorePolicy` and `StoreSocialLink`.
@@ -55,20 +59,21 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
 | `ProductType` | `merchantStore` **nullable** (types can be shared) | — |
 | `Catalog` (`catalog/catalog`) | `merchantStore` NOT NULL | `(MERCHANT_ID, CODE)` |
 
-- **Stock** is the single integer `ProductAvailability.productQuantity` (`QUANTITY`). There are no batches, expiry dates or movement records. Inventory integration is out of v1 scope ([product brief](../product/product-brief.md)).
+- **Stock** is the single integer `ProductAvailability.productQuantity` (`QUANTITY`). There are no batches, expiry dates or movement records. Inventory integration is out of v1 scope ([product brief](../product/product-brief.md)); [ADR 0022](../decisions/0022-inventory-sync-by-store-stock-import.md) (Proposed) recommends per-store stock imports by SKU.
 - `catalog/product/inventory/ProductInventory.java` exists but is not where stock is stored (*not inspected in depth*).
 - `ProductAvailability.MERCHANT_ID` allows availability rows per store for one product. This is Shopizer's marketplace/retailer idea and the closest existing hook for a catalog shared across stores (*query usage not traced*).
-- **Open:** pharmacy product attributes (prescription required, composition, schedule, HSN/GST) do not exist on `Product`. Modelling them as a separate pharmacy extension is a candidate decision.
+- **Open:** pharmacy product attributes (prescription required, composition, schedule, HSN/GST) do not exist on `Product`. Modelling them as a separate pharmacy extension is proposed in [ADR 0021](../decisions/0021-pharmacy-product-extension-and-prescriptions.md), with prescription upload and pharmacist verification.
 
 ## Customer (`customer/Customer.java`, table `CUSTOMER`)
-- `merchantStore` NOT NULL. **Unique `(MERCHANT_ID, CUSTOMER_NICK)`**, so today a customer belongs to one store.
+- **Unique `CUSTOMER_NICK`** across the platform (the sign-in name; the storefront sends the email). One account works at every store ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md), design in [ADR 0017](../decisions/0017-customer-store-links.md), Proposed).
+- `merchantStore` (`MERCHANT_ID`, NOT NULL) is the **home store**, where the account was created. It is set once; a profile update at another store does not move it.
 - Other fields: `emailAddress`, `password` (BCrypt), `groups` (through `CUSTOMER_GROUP`), billing and delivery addresses, `anonymous`.
-- **Decision:** customers become platform-wide ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md)). This needs a constraint change and a migration for existing rows.
-- **Open:** `findByNick(String)` returns a single `Customer`, so duplicate nicks across stores would throw `IncorrectResultSize` (depends on the data).
+- `CustomerStore` (`CUSTOMER_STORE`, key `(CUSTOMER_ID, MERCHANT_ID)`, plus `LINK_SOURCE` `REGISTERED` / `SIGN_IN` / `ORDER` and `DATE_CREATED`): the stores the customer has used. Created once by `CustomerStoreService.link` on registration (or an admin creating the customer), sign-in and order at a store; deleted with the customer.
 
 ## Cart and order
 - `ShoppingCart` (`SHOPPING_CART`): `merchantStore` NOT NULL, `shoppingCartCode`, `customerId`, `lineItems`. `ShoppingCartItem` → `product` plus attributes. **One store per cart.**
 - `Order` (`ORDERS`): `merchant` (`MERCHANTID`), `customerId`, `status`, `orderProducts`, `orderTotal`, `orderHistory`. **One store per order.**
+- `Order.status` moves only along the steps in `OrderStatusFlow` (ADR 0020): `ORDERED`, `PROCESSED`, then `OUT_FOR_DELIVERY` or `READY_FOR_PICKUP`, then `DELIVERED` (and `REFUNDED`); `CANCELED` is possible until delivery and returns the stock. Each move adds an `OrderStatusHistory` row.
 - **Decision:** one shared cart that splits into one `Order` per store ([ADR 0005](../decisions/0005-shared-cart-split-into-store-orders.md)).
 
 ## Users and groups (`model/user`)

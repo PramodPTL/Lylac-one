@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.shop.store.api.exception.RestApiException;
-import com.salesmanager.shop.store.security.PasswordRequest;
+import com.salesmanager.shop.store.security.NewPasswordRequest;
 import com.salesmanager.shop.store.security.ResetPasswordRequest;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -103,7 +103,7 @@ public class ResetCustomerPasswordApi {
 			"application/json" })
 	@Operation(summary = "Change customer password")
 	public void changePassword(
-			@RequestBody @Valid PasswordRequest passwordRequest, 
+			@RequestBody @Valid NewPasswordRequest passwordRequest, 
 			@PathVariable String store,
 			@PathVariable String token, @Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language,
 			HttpServletRequest request) {

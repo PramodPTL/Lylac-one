@@ -121,7 +121,7 @@ public class StoreSignupIntegrationTest extends ServicesTestSupport {
 		assertTrue(response.getBody().contains(expectedInMessage), response.getBody());
 	}
 
-	private boolean storeExists(String code) {
+	private boolean storeExistsInDb(String code) {
 		return merchantStoreService.existByCodeIgnoreCase(code);
 	}
 
@@ -244,7 +244,7 @@ public class StoreSignupIntegrationTest extends ServicesTestSupport {
 		weak.put("repeatPassword", "secret");
 		assertRejected(weak, "password: must be 6 to 12");
 
-		assertFalse(storeExists("signup_invalid"));
+		assertFalse(storeExistsInDb("signup_invalid"));
 		assertFalse(userExists("signup_invalid@example.com"));
 	}
 
@@ -255,18 +255,24 @@ public class StoreSignupIntegrationTest extends ServicesTestSupport {
 		Map<String, Object> sameEmail = request("signup_dup_email");
 		sameEmail.put("email", "SIGNUP_DUP@example.com");
 		assertRejected(sameEmail, "email: is already registered");
-		assertFalse(storeExists("signup_dup_email"));
+		assertFalse(storeExistsInDb("signup_dup_email"));
 
 		// an admin user of another store, created at startup
 		Map<String, Object> adminEmail = request("signup_dup_admin");
 		adminEmail.put("email", "Admin@Shopizer.com");
 		assertRejected(adminEmail, "email: is already registered");
-		assertFalse(storeExists("signup_dup_admin"));
+		assertFalse(storeExistsInDb("signup_dup_admin"));
 
 		Map<String, Object> sameCode = request("signup_dup_code");
 		sameCode.put("code", "Signup_Dup");
 		assertRejected(sameCode, "code: is already in use");
 		assertFalse(userExists("signup_dup_code@example.com"));
+
+		// a different code that gives the same web address name
+		Map<String, Object> sameSlug = request("signup_dup_slug");
+		sameSlug.put("code", "SIGNUP__DUP");
+		assertRejected(sameSlug, "code: is already in use");
+		assertFalse(userExists("signup_dup_slug@example.com"));
 
 		Map<String, Object> reserved = request("signup_reserved");
 		reserved.put("code", "default");
@@ -284,7 +290,7 @@ public class StoreSignupIntegrationTest extends ServicesTestSupport {
 		UserFacade failing = mock(UserFacade.class);
 		when(failing.create(any(), any())).thenAnswer(invocation -> {
 			// same transaction, so the uncommitted store is visible here
-			storeWasCreated.set(storeExists("signup_rollback"));
+			storeWasCreated.set(storeExistsInDb("signup_rollback"));
 			throw new IllegalStateException("forced failure");
 		});
 
@@ -298,7 +304,7 @@ public class StoreSignupIntegrationTest extends ServicesTestSupport {
 		}
 
 		assertTrue(storeWasCreated.get(), "the store must have been created before the failure");
-		assertFalse(storeExists("signup_rollback"));
+		assertFalse(storeExistsInDb("signup_rollback"));
 		assertFalse(userExists("signup_rollback@example.com"));
 	}
 
@@ -408,7 +414,7 @@ public class StoreSignupIntegrationTest extends ServicesTestSupport {
 		ResponseEntity<String> response = signup(request("signup_closed"));
 
 		assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode(), response.getBody());
-		assertFalse(storeExists("signup_closed"));
+		assertFalse(storeExistsInDb("signup_closed"));
 		assertFalse(userExists("signup_closed@example.com"));
 	}
 }

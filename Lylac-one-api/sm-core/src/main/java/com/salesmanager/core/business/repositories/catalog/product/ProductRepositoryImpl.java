@@ -242,6 +242,8 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 
 		qs.append("where pa.region in (:lid) ");
 		qs.append("and pd.seUrl=:seUrl ");
+		// Only this store's product (plan module 2.6); the store argument used to be ignored.
+		qs.append("and pm.id=:mid ");
 		qs.append("and p.available=true and p.dateAvailable<=:dt ");
 		qs.append("order by pattr.productOptionSortOrder ");
 
@@ -251,6 +253,7 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 		q.setParameter("lid", regionList);
 		q.setParameter("dt", new Date());
 		q.setParameter("seUrl", seUrl);
+		q.setParameter("mid", store.getId());
 
 		Product p = null;
 
@@ -259,8 +262,8 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 			if (products.size() > 1) {
 				LOGGER.error("Found multiple products for list of criterias with main criteria [" + seUrl + "]");
 			}
-			// p = (Product)q.getSingleResult();
-			p = products.get(0);
+			// No match is not found, not an IndexOutOfBoundsException (plan module 2.6).
+			p = products.isEmpty() ? null : products.get(0);
 		} catch (jakarta.persistence.NoResultException ignore) {
 
 		}

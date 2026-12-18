@@ -149,4 +149,30 @@ public class PersistableMerchantStore extends MerchantStoreEntity {
 		this.seoConfig = seoConfig;
 	}
 
+
+	private PersistableStoreProfile profile;
+
+	/**
+	 * The store's web address name, as in /&lt;slug&gt; (ADR 0006). Optional on create, where a
+	 * missing slug is made from the code. On update, null keeps the current slug, and only a
+	 * platform admin may change it.
+	 */
+	private String slug;
+
+	public String getSlug() {
+		return slug;
+	}
+
+	public void setSlug(String slug) {
+		this.slug = slug;
+	}
+
+	public PersistableStoreProfile getProfile() {
+		return profile;
+	}
+
+	public void setProfile(PersistableStoreProfile profile) {
+		this.profile = profile;
+	}
+
 }

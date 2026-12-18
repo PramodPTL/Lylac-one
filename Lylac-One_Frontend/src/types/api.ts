@@ -1,0 +1,566 @@
+/**
+ * Lylac-One: response and request shapes of the backend endpoints the storefront calls.
+ *
+ * Each type mirrors an sm-shop-model class (named in its comment), checked against the Java
+ * source. Only the fields the storefront reads or sends are listed. Every field is optional
+ * or nullable because Jackson omits nothing but the backend leaves many values null.
+ * Java BigDecimal, Long and int arrive as JSON numbers.
+ *
+ * When a backend DTO changes, update its type here; the whole app compiles under strict
+ * TypeScript (npm run typecheck), so a field read that no longer exists fails the check.
+ */
+
+/** com.salesmanager.shop.model.entity.ReadableList */
+export interface ReadableList {
+  totalPages?: number;
+  number?: number;
+  recordsTotal?: number;
+  recordsFiltered?: number;
+}
+
+/** com.salesmanager.shop.model.entity.ReadableEntityList<T> */
+export interface ReadableEntityList<T> extends ReadableList {
+  items?: T[] | null;
+}
+
+/** com.salesmanager.shop.model.catalog.NamedEntity (product, category, manufacturer descriptions) */
+export interface NamedEntityDescription {
+  id?: number | null;
+  language?: string | null;
+  name?: string | null;
+  description?: string | null;
+  friendlyUrl?: string | null;
+  keyWords?: string | null;
+  highlights?: string | null;
+  metaDescription?: string | null;
+  title?: string | null;
+}
+
+/** com.salesmanager.shop.model.catalog.product.ReadableImage */
+export interface ReadableImage {
+  id?: number | null;
+  imageName?: string | null;
+  imageUrl?: string | null;
+  externalUrl?: string | null;
+  defaultImage?: boolean;
+  order?: number;
+}
+
+/** com.salesmanager.shop.model.catalog.manufacturer.ReadableManufacturer */
+export interface ReadableManufacturer {
+  id?: number | null;
+  code?: string | null;
+  order?: number;
+  description?: NamedEntityDescription | null;
+}
+
+/** com.salesmanager.shop.model.catalog.manufacturer.ReadableManufacturerList */
+export interface ReadableManufacturerList extends ReadableList {
+  manufacturers?: ReadableManufacturer[] | null;
+}
+
+/** com.salesmanager.shop.model.catalog.category.ReadableCategory */
+export interface ReadableCategory {
+  id?: number | null;
+  code?: string | null;
+  description?: NamedEntityDescription | null;
+  productCount?: number;
+  store?: string | null;
+  visible?: boolean;
+  featured?: boolean;
+  children?: ReadableCategory[] | null;
+}
+
+/** com.salesmanager.shop.model.catalog.category.ReadableCategoryList */
+export interface ReadableCategoryList extends ReadableList {
+  categories?: ReadableCategory[] | null;
+}
+
+/** com.salesmanager.shop.model.catalog.product.ReadableProduct (and its ProductEntity / Product parents) */
+export interface ReadableProduct {
+  id?: number | null;
+  sku?: string | null;
+  description?: NamedEntityDescription | null;
+  /** Display string with currency, for example "₹120.00". */
+  finalPrice?: string | null;
+  /** Display string with currency; set only when the product is discounted. */
+  originalPrice?: string | null;
+  discounted?: boolean;
+  price?: number | null;
+  quantity?: number;
+  available?: boolean;
+  visible?: boolean;
+  canBePurchased?: boolean;
+  rating?: number | null;
+  ratingCount?: number;
+  image?: ReadableImage | null;
+  images?: ReadableImage[] | null;
+  manufacturer?: ReadableManufacturer | null;
+  categories?: ReadableCategory[] | null;
+}
+
+/** com.salesmanager.shop.model.catalog.product.ReadableProductList */
+export interface ReadableProductList extends ReadableList {
+  products?: ReadableProduct[] | null;
+}
+
+/** com.salesmanager.shop.model.catalog.ReadableSearchProductList (POST /api/v1/search) */
+export interface ReadableSearchProductList {
+  products?: ReadableProduct[] | null;
+  count?: number;
+}
+
+/** com.salesmanager.shop.model.entity.ValueList (POST /api/v1/search/autocomplete) */
+export interface ValueList {
+  values?: string[] | null;
+}
+
+/** com.salesmanager.shop.model.catalog.product.ReadableProductReview */
+export interface ReadableProductReview {
+  id?: number | null;
+  description?: string | null;
+  productId?: number | null;
+  date?: string | null;
+  rating?: number | null;
+  customer?: ReadableCustomer | null;
+}
+
+/** com.salesmanager.shop.model.customer.address.Address (also ReadableAddress) */
+export interface Address {
+  firstName?: string | null;
+  lastName?: string | null;
+  company?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  city?: string | null;
+  stateProvince?: string | null;
+  zone?: string | null;
+  country?: string | null;
+  postalCode?: string | null;
+  countryCode?: string | null;
+  latitude?: string | null;
+  longitude?: string | null;
+  billingAddress?: boolean;
+}
+
+/** com.salesmanager.shop.model.customer.ReadableCustomer (GET /api/v1/auth/customer/profile) */
+export interface ReadableCustomer {
+  id?: number | null;
+  userName?: string | null;
+  emailAddress?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  gender?: string | null;
+  language?: string | null;
+  storeCode?: string | null;
+  billing?: Address | null;
+  delivery?: Address | null;
+}
+
+/** com.salesmanager.shop.model.customer.PersistableCustomer (POST /api/v1/customer/register body) */
+export interface PersistableCustomer {
+  userName?: string;
+  emailAddress?: string;
+  firstName?: string;
+  lastName?: string;
+  password?: string;
+  repeatPassword?: string;
+  gender?: string;
+  language?: string;
+  storeCode?: string;
+  billing?: Address;
+  delivery?: Address;
+}
+
+/** com.salesmanager.shop.store.security.AuthenticationResponse (login, register, refresh) */
+export interface AuthenticationResponse {
+  id?: number | null;
+  token?: string | null;
+}
+
+/** com.salesmanager.shop.model.store.ReadableMerchantStore (and MerchantStoreEntity) */
+export interface ReadableMerchantStore {
+  id?: number;
+  code?: string | null;
+  name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  currency?: string | null;
+  inBusinessSince?: string | null;
+  defaultLanguage?: string | null;
+  retailer?: boolean;
+  address?: Address | null;
+  logo?: ReadableImage | null;
+  profile?: ReadableStoreProfile | null;
+}
+
+/**
+ * com.salesmanager.shop.model.store.ReadableStoreProfile: the pharmacy's own public profile.
+ * verified, featured and status are set by the platform. licenseExpiryDate is yyyy-MM-dd.
+ */
+export interface ReadableStoreProfile {
+  slug?: string | null;
+  description?: string | null;
+  shortDescription?: string | null;
+  coverImageUrl?: string | null;
+  faviconUrl?: string | null;
+  acceptingOrders?: boolean | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  googlePlaceId?: string | null;
+  supportEmail?: string | null;
+  whatsappNumber?: string | null;
+  pharmacyLicenseNumber?: string | null;
+  gstNumber?: string | null;
+  drugLicenseNumber?: string | null;
+  licenseExpiryDate?: string | null;
+  verified?: boolean | null;
+  featured?: boolean | null;
+  status?: string | null;
+}
+
+/** com.salesmanager.shop.model.store.ReadableMerchantStoreList (GET /api/v1/nearbyStore, /api/v1/private/stores) */
+export interface ReadableMerchantStoreList extends ReadableList {
+  data?: ReadableMerchantStore[] | null;
+}
+
+/** java.time.LocalTime: Jackson writes [hour, minute(, second)] or "HH:mm:ss" depending on configuration. */
+export type LocalTimeJson = string | number[] | null;
+
+/** ReadableMerchantStoreDetails.SeoConfigDetails */
+export interface SeoConfigDetails {
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  metaKeywords?: string | null;
+  ogTitle?: string | null;
+  ogDescription?: string | null;
+  ogImage?: string | null;
+  canonicalUrl?: string | null;
+  robotsIndex?: boolean;
+  robotsFollow?: boolean;
+  structuredData?: string | null;
+}
+
+/** ReadableMerchantStoreDetails.BusinessHoursDetails */
+export interface BusinessHoursDetails {
+  dayOfWeek?: number | null;
+  openingTime?: LocalTimeJson;
+  closingTime?: LocalTimeJson;
+  closed?: boolean;
+  twentyFourHours?: boolean;
+}
+
+/** ReadableMerchantStoreDetails.DeliveryConfigDetails */
+export interface DeliveryConfigDetails {
+  deliveryEnabled?: boolean;
+  deliveryRadiusKm?: number | null;
+  minimumOrderAmount?: number | null;
+  deliveryCharge?: number | null;
+  freeDeliveryAbove?: number | null;
+  estimatedDeliveryMin?: number | null;
+  estimatedDeliveryMax?: number | null;
+  sameDayDelivery?: boolean;
+  expressDelivery?: boolean;
+  pickupEnabled?: boolean;
+}
+
+/** ReadableMerchantStoreDetails.DeliveryZoneDetails */
+export interface DeliveryZoneDetails {
+  zoneName?: string | null;
+  postalCode?: string | null;
+  deliveryCharge?: number | null;
+  minimumOrderAmount?: number | null;
+  freeDeliveryAbove?: number | null;
+  estimatedDeliveryMin?: number | null;
+  estimatedDeliveryMax?: number | null;
+  active?: boolean;
+}
+
+/** ReadableMerchantStoreDetails.HomepageSectionDetails and PageSectionDetails */
+export interface SectionDetails {
+  sectionType?: string | null;
+  title?: string | null;
+  subtitle?: string | null;
+  imageUrl?: string | null;
+  content?: string | null;
+  configuration?: string | null;
+  displayOrder?: number | null;
+  active?: boolean;
+}
+
+/** ReadableMerchantStoreDetails.NavigationDetails */
+export interface NavigationDetails {
+  label?: string | null;
+  url?: string | null;
+  icon?: string | null;
+  displayOrder?: number | null;
+  openNewTab?: boolean;
+  active?: boolean;
+  children?: NavigationDetails[] | null;
+}
+
+/** ReadableMerchantStoreDetails.PageDetails */
+export interface PageDetails {
+  pageType?: string | null;
+  slug?: string | null;
+  title?: string | null;
+  description?: string | null;
+  published?: boolean;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  version?: number | null;
+  sections?: SectionDetails[] | null;
+}
+
+/** ReadableMerchantStoreDetails.PaymentConfigDetails: flags only, never settings or keys */
+export interface PaymentConfigDetails {
+  codEnabled?: boolean;
+  onlinePaymentEnabled?: boolean;
+  upiEnabled?: boolean;
+  paymentProvider?: string | null;
+  active?: boolean;
+}
+
+/** ReadableMerchantStoreDetails.PolicyDetails */
+export interface PolicyDetails {
+  policyType?: string | null;
+  title?: string | null;
+  content?: string | null;
+  active?: boolean;
+}
+
+/** ReadableMerchantStoreDetails.SocialLinkDetails */
+export interface SocialLinkDetails {
+  platform?: string | null;
+  url?: string | null;
+  displayOrder?: number | null;
+  active?: boolean;
+}
+
+/** ReadableMerchantStoreDetails.ThemeConfigDetails */
+export interface ThemeConfigDetails {
+  themeName?: string | null;
+  primaryColor?: string | null;
+  secondaryColor?: string | null;
+  accentColor?: string | null;
+  backgroundColor?: string | null;
+  textColor?: string | null;
+  fontFamily?: string | null;
+  borderRadius?: string | null;
+  buttonStyle?: string | null;
+  cardStyle?: string | null;
+  headerStyle?: string | null;
+  footerStyle?: string | null;
+  customCss?: string | null;
+}
+
+/** com.salesmanager.shop.model.store.ReadableMerchantStoreDetails (GET /api/v1/merchant/store/{code}/details) */
+export interface ReadableMerchantStoreDetails extends ReadableMerchantStore {
+  seoConfig?: SeoConfigDetails | null;
+  businessHours?: BusinessHoursDetails[] | null;
+  deliveryConfig?: DeliveryConfigDetails | null;
+  deliveryZones?: DeliveryZoneDetails[] | null;
+  homepageSections?: SectionDetails[] | null;
+  navigations?: NavigationDetails[] | null;
+  pages?: PageDetails[] | null;
+  paymentConfig?: PaymentConfigDetails | null;
+  policies?: PolicyDetails[] | null;
+  socialLinks?: SocialLinkDetails[] | null;
+  themeConfig?: ThemeConfigDetails | null;
+  supportedLanguageCodes?: string[] | null;
+}
+
+/** com.salesmanager.shop.model.order.total.ReadableOrderTotal (and OrderTotal) */
+export interface ReadableOrderTotal {
+  code?: string | null;
+  title?: string | null;
+  text?: string | null;
+  module?: string | null;
+  value?: number | null;
+  total?: string | null;
+}
+
+/** com.salesmanager.shop.model.shoppingcart.ReadableShoppingCartItem */
+export interface ReadableShoppingCartItem extends ReadableProduct {
+  subTotal?: number | null;
+  displaySubTotal?: string | null;
+}
+
+/** com.salesmanager.shop.model.shoppingcart.ReadableShoppingCart */
+export interface ReadableShoppingCart {
+  id?: number | null;
+  code?: string | null;
+  subtotal?: number | null;
+  displaySubTotal?: string | null;
+  total?: number | null;
+  displayTotal?: string | null;
+  quantity?: number;
+  order?: number | null;
+  promoCode?: string | null;
+  customer?: number | null;
+  products?: ReadableShoppingCartItem[] | null;
+  totals?: ReadableOrderTotal[] | null;
+}
+
+/** Cart item body (com.salesmanager.shop.model.shoppingcart.PersistableShoppingCartItem) */
+export interface PersistableShoppingCartItem {
+  /** Product SKU, never the database id. */
+  product: string;
+  quantity: number;
+  attributes?: { id: number }[];
+}
+
+/** com.salesmanager.shop.model.order.ReadableOrderTotalSummary (GET /api/v1/cart/{code}/total) */
+export interface ReadableOrderTotalSummary {
+  subTotal?: string | null;
+  total?: string | null;
+  taxTotal?: string | null;
+  totals?: ReadableOrderTotal[] | null;
+}
+
+/** com.salesmanager.shop.model.order.ReadableOrderProduct */
+export interface ReadableOrderProduct {
+  id?: number | null;
+  productName?: string | null;
+  price?: string | null;
+  subTotal?: string | null;
+  sku?: string | null;
+  image?: string | null;
+  orderedQuantity?: number;
+  /** v1 orders carry the product itself; its name is in description.name. */
+  product?: { sku?: string | null; description?: { name?: string | null } | null } | null;
+}
+
+/** com.salesmanager.shop.model.order.total.ReadableTotal */
+export interface ReadableTotal {
+  totals?: ReadableOrderTotal[] | null;
+  grandTotal?: string | null;
+}
+
+/** com.salesmanager.shop.model.order.v1.ReadableOrderConfirmation (POST .../cart/{code}/checkout) */
+export interface ReadableOrderConfirmation {
+  id?: number | null;
+  billing?: Address | null;
+  delivery?: Address | null;
+  shipping?: string | null;
+  payment?: string | null;
+  total?: ReadableTotal | null;
+  products?: ReadableOrderProduct[] | null;
+}
+
+/** com.salesmanager.shop.model.order.v0.ReadableOrder (GET /api/v1/auth/orders[/{id}], /api/v1/auth/customer/orders) */
+export interface ReadableOrder {
+  id?: number | null;
+  orderStatus?: string | null;
+  /** java.util.Date: an epoch-millisecond number or an ISO string, depending on Jackson settings. */
+  datePurchased?: string | number | null;
+  currency?: string | null;
+  paymentModule?: string | null;
+  paymentType?: string | null;
+  comments?: string | null;
+  total?: ReadableOrderTotal | null;
+  tax?: ReadableOrderTotal | null;
+  shipping?: ReadableOrderTotal | null;
+  totals?: ReadableOrderTotal[] | null;
+  products?: ReadableOrderProduct[] | null;
+  billing?: Address | null;
+  delivery?: Address | null;
+  store?: ReadableMerchantStore | null;
+  customer?: ReadableCustomer | null;
+  /** The steps the order reached, oldest first (ADR 0020). Staff notes are not included. */
+  statusHistory?: ReadableOrderStep[] | null;
+  /** The statuses the pharmacy may move the order to next; empty once it is finished. */
+  nextStatuses?: string[] | null;
+}
+
+/** com.salesmanager.shop.model.order.history.ReadableOrderStep */
+/** GET /api/v1/cart/{code}/delivery: one way to get the order, priced for the cart (ADR 0020). */
+export interface ReadableDeliveryOption {
+  method: "DELIVERY" | "PICKUP" | string;
+  available: boolean;
+  /** Why it cannot be used, in words for the customer. */
+  message?: string | null;
+  charge: number;
+  displayCharge?: string | null;
+  free: boolean;
+  minimumOrder?: number | null;
+  freeDeliveryAbove?: number | null;
+  displayFreeDeliveryAbove?: string | null;
+  estimatedMinutesMin?: number | null;
+  estimatedMinutesMax?: number | null;
+  zoneName?: string | null;
+}
+
+/** With configured false the store has no delivery settings and checkout takes the cart total. */
+export interface ReadableDeliveryOptions {
+  configured: boolean;
+  subTotal?: number | null;
+  options: ReadableDeliveryOption[];
+}
+
+export interface ReadableOrderStep {
+  status?: string | null;
+  /** ISO-8601 instant in UTC, e.g. 2026-12-18T10:15:30Z; null when the time is unknown. */
+  date?: string | null;
+}
+
+/** com.salesmanager.shop.model.order.v0.ReadableOrderList */
+export interface ReadableOrderList extends ReadableList {
+  orders?: ReadableOrder[] | null;
+}
+
+/** com.salesmanager.shop.model.order.transaction.ReadableTransaction (POST .../payment/init) */
+export interface ReadableTransaction {
+  id?: number | null;
+  orderId?: number | null;
+  details?: string | null;
+  transactionDate?: string | null;
+  amount?: string | null;
+  paymentType?: string | null;
+  transactionType?: string | null;
+}
+
+/** com.salesmanager.shop.model.order.shipping.ReadableShippingSummary (GET .../cart/{code}/shipping) */
+export interface ReadableShippingSummary {
+  shipping?: number | null;
+  handling?: number | null;
+  shippingModule?: string | null;
+  shippingOption?: string | null;
+  freeShipping?: boolean;
+  taxOnShipping?: boolean;
+  shippingQuote?: boolean;
+  shippingText?: string | null;
+  handlingText?: string | null;
+}
+
+/** com.salesmanager.shop.model.content.ContentDescription (name, title, description and friendly URL) */
+export type ContentDescription = NamedEntityDescription;
+
+/** com.salesmanager.shop.model.content.box.ReadableContentBox */
+export interface ReadableContentBox {
+  name?: string | null;
+  contentType?: string | null;
+  description?: ContentDescription | null;
+}
+
+/** com.salesmanager.shop.model.content.page.ReadableContentPage */
+export interface ReadableContentPage extends ReadableContentBox {
+  path?: string | null;
+  linkToMenu?: boolean;
+}
+
+/** com.salesmanager.shop.model.system.Configs (GET /api/v1/config) */
+export interface Configs {
+  facebook?: string | null;
+  pinterest?: string | null;
+  ga?: string | null;
+  instagram?: string | null;
+  allowOnlinePurchase?: boolean;
+  displaySearchBox?: boolean;
+  displayContactUs?: boolean;
+  displayShipping?: boolean;
+  displayCustomerSection?: boolean;
+  displayAddToCartOnFeaturedItems?: boolean;
+  displayCustomerAgreement?: boolean;
+  displayPagesMenu?: boolean;
+}

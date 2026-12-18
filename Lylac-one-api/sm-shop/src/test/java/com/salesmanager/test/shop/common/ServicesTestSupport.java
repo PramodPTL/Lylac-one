@@ -1,6 +1,7 @@
 package com.salesmanager.test.shop.common;
 
 import static org.hamcrest.core.Is.is;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.springframework.http.HttpStatus.CREATED;
@@ -9,6 +10,7 @@ import static org.springframework.http.HttpStatus.OK;
 import java.math.BigDecimal;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,11 +22,13 @@ import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import com.salesmanager.core.business.constants.Constants;
+import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.shop.application.ShopApplication;
 import com.salesmanager.shop.model.catalog.category.Category;
 import com.salesmanager.shop.model.catalog.category.CategoryDescription;
@@ -44,6 +48,12 @@ import com.salesmanager.shop.model.store.ReadableMerchantStore;
 import com.salesmanager.shop.populator.customer.ReadableCustomerList;
 import com.salesmanager.shop.store.security.AuthenticationRequest;
 import com.salesmanager.shop.store.security.AuthenticationResponse;
+import com.salesmanager.shop.model.entity.EntityExists;
+import com.salesmanager.shop.model.entity.UniqueEntity;
+import com.salesmanager.shop.model.references.PersistableAddress;
+import com.salesmanager.shop.model.security.PersistableGroup;
+import com.salesmanager.shop.model.store.PersistableMerchantStore;
+import com.salesmanager.shop.model.user.PersistableUser;
 
 @SpringBootTest(classes = ShopApplication.class, webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
@@ -255,4 +265,94 @@ public class ServicesTestSupport {
 		return response.getBody();
 	}
 
+	// ---- Two-store helpers (plan module 0.5) ----
+	// Besides the seeded DEFAULT store and its superadmin, tests can use a second store, STORE_B,
+	// with its own store admin (group ADMIN). Both are created once per test context through the
+	// admin API and reused after that. A cross-store test logs in with storeBAdminHeader(), calls
+	// a STORE_A endpoint and expects a client error, with the same call on STORE_B as the
+	// positive control (testing strategy, tenant-isolation.md). The helpers live here, not in a
+	// subclass: an extra class level changes Spring's context key and starts a second context
+	// on the same in-memory database, whose id allocation then clashes with the first.
+
+  protected static final String STORE_A = MerchantStore.DEFAULT_STORE;
+  protected static final String STORE_B = "storeb";
+  protected static final String STORE_B_ADMIN = "admin@storeb.test";
+  /** The admin password policy wants 6 to 12 characters with a digit, a lower and an upper case letter. */
+  protected static final String STORE_B_ADMIN_PASSWORD = "StoreB1pass";
+
+  /** Creates store B and its admin if this test context does not have them yet. */
+  protected void ensureStoreB() {
+    if (!storeExists(STORE_B)) {
+      createStore(STORE_B);
+    }
+    if (!userExists(STORE_B, STORE_B_ADMIN)) {
+      createStoreAdmin(STORE_B, STORE_B_ADMIN, STORE_B_ADMIN_PASSWORD);
+    }
+  }
+
+  /** Authorization header of store B's admin; creates store B first when needed. */
+  protected HttpHeaders storeBAdminHeader() {
+    ensureStoreB();
+    return getHeader(STORE_B_ADMIN, STORE_B_ADMIN_PASSWORD);
+  }
+
+  protected boolean storeExists(String code) {
+    ResponseEntity<EntityExists> response = testRestTemplate.getForEntity(
+        "/api/v1/store/unique?code=" + code, EntityExists.class);
+    return response.getBody() != null && response.getBody().isExists();
+  }
+
+  protected void createStore(String code) {
+    PersistableAddress address = new PersistableAddress();
+    address.setAddress("1 Test Road");
+    address.setPostalCode("560001");
+    address.setCountry("IN");
+    address.setCity("Bengaluru");
+    address.setStateProvince("KA");
+
+    PersistableMerchantStore store = new PersistableMerchantStore();
+    store.setCode(code);
+    store.setName("Test pharmacy " + code);
+    store.setCurrency("INR");
+    store.setDefaultLanguage("en");
+    store.setSupportedLanguages(Arrays.asList("en"));
+    store.setEmail(code + "@pharmacy.test");
+    store.setPhone("9000000000");
+    store.setAddress(address);
+
+    ResponseEntity<String> response = testRestTemplate.exchange("/api/v1/private/store/",
+        HttpMethod.POST, new HttpEntity<>(store, getHeader()), String.class);
+    assertEquals(HttpStatus.OK, response.getStatusCode(), "creating store " + code + ": " + response.getBody());
+  }
+
+  protected boolean userExists(String storeCode, String userName) {
+    UniqueEntity query = new UniqueEntity();
+    query.setUnique(userName);
+    query.setMerchant(storeCode);
+    ResponseEntity<EntityExists> response = testRestTemplate.exchange(
+        "/api/v1/private/user/unique", HttpMethod.POST,
+        new HttpEntity<>(query, getHeader()), EntityExists.class);
+    return response.getStatusCode().is2xxSuccessful() && response.getBody() != null
+        && response.getBody().isExists();
+  }
+
+  protected void createStoreAdmin(String storeCode, String userName, String password) {
+    PersistableUser user = new PersistableUser();
+    user.setUserName(userName);
+    user.setEmailAddress(userName);
+    user.setFirstName("Store");
+    user.setLastName("Admin");
+    user.setDefaultLanguage("en");
+    user.setPassword(password);
+    user.setRepeatPassword(password);
+    user.setStore(storeCode);
+    user.setActive(true);
+    PersistableGroup group = new PersistableGroup();
+    group.setName("ADMIN");
+    user.getGroups().add(group);
+
+    ResponseEntity<String> response = testRestTemplate.exchange("/api/v1/private/user/?store=" + storeCode,
+        HttpMethod.POST, new HttpEntity<>(user, getHeader()), String.class);
+    assertEquals(HttpStatus.OK, response.getStatusCode(), "creating admin of " + storeCode + ": " + response.getBody());
+  }
 }

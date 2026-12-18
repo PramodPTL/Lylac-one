@@ -1,4 +1,9 @@
 import api from "@/lib/api";
+import type {
+  PersistableShoppingCartItem,
+  ReadableOrderTotalSummary,
+  ReadableShoppingCart,
+} from "@/types/api";
 
 const LS_CODE = "lylac-cart-code";
 // A Shopizer cart belongs to one store. Remember which one, so every later
@@ -8,7 +13,7 @@ const LS_STORE = "lylac-cart-store";
 export const cartStoreCode = {
   get: () =>
     typeof window !== "undefined" ? window.localStorage.getItem(LS_STORE) : null,
-  set: (store) => {
+  set: (store: string | null | undefined) => {
     if (typeof window !== "undefined" && store) {
       window.localStorage.setItem(LS_STORE, String(store));
     }
@@ -26,7 +31,7 @@ export const cartCodeStore = {
   get: () =>
     typeof window !== "undefined" ? window.localStorage.getItem(LS_CODE) : null,
 
-  set: (code) => {
+  set: (code: string | null | undefined) => {
     if (typeof window !== "undefined" && code) {
       window.localStorage.setItem(LS_CODE, code);
     }
@@ -42,11 +47,18 @@ export const cartCodeStore = {
 
 // Validate SKU and create the common cart item payload.
 // IMPORTANT: product must be a SKU, not the database product ID.
+interface CartItemArgs {
+  productSku: string;
+  quantity?: number;
+  attributes?: { id: number }[];
+  store?: string;
+}
+
 const getCartItemPayload = ({
   productSku,
   quantity = 1,
   attributes = [{ id: 0 }],
-}) => {
+}: CartItemArgs): PersistableShoppingCartItem => {
   if (typeof productSku !== "string" || !productSku.trim()) {
     throw new Error(
       `Invalid product SKU: ${productSku}. Pass the product SKU (e.g. "SAMPLE8"), not the product ID.`,
@@ -66,15 +78,15 @@ export async function createCart({
   productSku,
   quantity = 1,
   attributes = [{ id: 0 }],
-  store = undefined as string | undefined,
-}) {
+  store = undefined,
+}: CartItemArgs): Promise<ReadableShoppingCart> {
   const body = getCartItemPayload({
     productSku,
     quantity,
     attributes,
   });
 
-  const { data } = await api.post("/api/v1/cart", body, {
+  const { data } = await api.post<ReadableShoppingCart>("/api/v1/cart", body, {
     params: store ? { store } : undefined,
   });
 
@@ -93,8 +105,8 @@ export async function updateCartItem({
   productSku,
   quantity,
   attributes = [{ id: 0 }],
-  store = undefined as string | undefined,
-}) {
+  store = undefined,
+}: CartItemArgs & { code?: string | null }): Promise<ReadableShoppingCart> {
   const body = getCartItemPayload({
     productSku,
     quantity,
@@ -113,7 +125,7 @@ export async function updateCartItem({
     });
   }
 
-  const { data } = await api.put(
+  const { data } = await api.put<ReadableShoppingCart>(
     `/api/v1/cart/${encodeURIComponent(cartCode)}`,
     body,
     { params: cartStoreParams(store) },
@@ -123,12 +135,12 @@ export async function updateCartItem({
 }
 
 // GET /api/v1/cart/{code}
-export async function getCart(code, store?: string) {
+export async function getCart(code?: string | null, store?: string): Promise<ReadableShoppingCart | null> {
   const cartCode = code || cartCodeStore.get();
 
   if (!cartCode) return null;
 
-  const { data } = await api.get(
+  const { data } = await api.get<ReadableShoppingCart>(
     `/api/v1/cart/${encodeURIComponent(cartCode)}`,
     { params: cartStoreParams(store) },
   );
@@ -140,8 +152,8 @@ export async function getCart(code, store?: string) {
 export async function removeCartItem({
   code,
   sku,
-  store = undefined as string | undefined,
-}) {
+  store = undefined,
+}: { code?: string | null; sku: string; store?: string }): Promise<ReadableShoppingCart | null> {
   const cartCode = code || cartCodeStore.get();
 
   if (!cartCode) return null;
@@ -150,7 +162,7 @@ export async function removeCartItem({
     throw new Error("Product SKU is required to remove a cart item.");
   }
 
-  const { data } = await api.delete(
+  const { data } = await api.delete<ReadableShoppingCart>(
     `/api/v1/cart/${encodeURIComponent(cartCode)}/product/${encodeURIComponent(sku)}`,
     { params: cartStoreParams(store) },
   );
@@ -159,7 +171,7 @@ export async function removeCartItem({
 }
 
 // POST /api/v1/cart/{code}/promo/{promo}
-export async function applyPromo({ code, promo }) {
+export async function applyPromo({ code, promo, store }: { code?: string | null; promo: string; store?: string }): Promise<ReadableShoppingCart> {
   const cartCode = code || cartCodeStore.get();
 
   if (!cartCode) {
@@ -170,22 +182,22 @@ export async function applyPromo({ code, promo }) {
     throw new Error("Promo code is required.");
   }
 
-  const { data } = await api.post(
+  const { data } = await api.post<ReadableShoppingCart>(
     `/api/v1/cart/${encodeURIComponent(cartCode)}/promo/${encodeURIComponent(promo)}`,
     undefined,
-    { params: cartStoreParams() },
+    { params: cartStoreParams(store) },
   );
 
   return data;
 }
 
 // GET /api/v1/cart/{code}/total
-export async function getCartTotal(code) {
+export async function getCartTotal(code?: string | null): Promise<ReadableOrderTotalSummary | null> {
   const cartCode = code || cartCodeStore.get();
 
   if (!cartCode) return null;
 
-  const { data } = await api.get(
+  const { data } = await api.get<ReadableOrderTotalSummary>(
     `/api/v1/cart/${encodeURIComponent(cartCode)}/total`,
     { params: cartStoreParams() },
   );
@@ -195,8 +207,8 @@ export async function getCartTotal(code) {
 
 // GET /api/v1/auth/customer/cart
 // Get cart for authenticated customer.
-export async function getAuthCart() {
-  const { data } = await api.get("/api/v1/auth/customer/cart");
+export async function getAuthCart(): Promise<ReadableShoppingCart> {
+  const { data } = await api.get<ReadableShoppingCart>("/api/v1/auth/customer/cart");
 
   return data;
 }

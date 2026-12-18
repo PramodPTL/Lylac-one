@@ -25,6 +25,7 @@ import com.salesmanager.core.business.services.reference.country.CountryService;
 import com.salesmanager.core.business.services.reference.language.LanguageService;
 import com.salesmanager.core.business.services.reference.zone.ZoneService;
 import com.salesmanager.core.business.services.user.UserService;
+import com.salesmanager.core.business.utils.StoreSlugs;
 import com.salesmanager.core.model.catalog.product.manufacturer.Manufacturer;
 import com.salesmanager.core.model.catalog.product.manufacturer.ManufacturerDescription;
 import com.salesmanager.core.model.merchant.MerchantStore;
@@ -143,6 +144,10 @@ public class StoreSignupFacadeImpl implements StoreSignupFacade {
 			throw rejected("email: is already registered");
 		}
 		if (RESERVED_CODES.contains(signup.code) || merchantStoreService.existByCodeIgnoreCase(signup.code)) {
+			throw rejected("code: is already in use");
+		}
+		// the web address name is made from the code (ADR 0009) and must be free too
+		if (merchantStoreService.isStoreSlugTaken(StoreSlugs.fromCode(signup.code), null)) {
 			throw rejected("code: is already in use");
 		}
 

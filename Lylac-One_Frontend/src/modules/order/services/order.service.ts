@@ -1,52 +1,130 @@
 import api from '@/lib/api';
 import { cartStoreParams } from '@/modules/cart/services/cart.service';
+import type { PaymentMethod } from '../lib/checkout';
+import type {
+  ReadableDeliveryOptions,
+  ReadableOrder,
+  ReadableOrderConfirmation,
+  ReadableOrderList,
+  ReadableOrderProduct,
+  ReadableShippingSummary,
+  ReadableTransaction,
+} from '@/types/api';
+
+export interface CartCallArgs<P = Record<string, unknown>> {
+  code: string;
+  authed?: boolean;
+  payload?: P;
+  /** The cart's store; defaults to the store the cart was created in. */
+  store?: string | null;
+}
 
 // POST /api/v1/cart/{code}/checkout (guest) or /api/v1/auth/cart/{code}/checkout (authed)
-export async function checkoutCart({ code, authed = false, payload = {} }) {
-  const url = authed ? `/api/v1/auth/cart/${code}/checkout` : `/api/v1/cart/${code}/checkout`;
-  const { data } = await api.post(url, payload, { params: cartStoreParams() });
+export async function checkoutCart({ code, authed = false, payload = {}, store }: CartCallArgs): Promise<ReadableOrderConfirmation> {
+  const url = authed ? `/api/v1/auth/cart/${encodeURIComponent(code)}/checkout` : `/api/v1/cart/${encodeURIComponent(code)}/checkout`;
+  const { data } = await api.post<ReadableOrderConfirmation>(url, payload, { params: cartStoreParams(store) });
+  if (!data?.id) throw new Error("The order could not be placed. Please try again.");
   return data;
+}
+
+// GET /api/v1/cart/{code}/delivery: delivery and pickup for one store's cart, priced from the
+// store's delivery settings for the PIN code (ADR 0020).
+export async function getDeliveryOptions({
+  code,
+  store,
+  postalCode,
+}: {
+  code: string;
+  store?: string | null;
+  postalCode?: string | null;
+}): Promise<ReadableDeliveryOptions> {
+  const { data } = await api.get<ReadableDeliveryOptions>(`/api/v1/cart/${encodeURIComponent(code)}/delivery`, {
+    params: { ...cartStoreParams(store), ...(postalCode?.trim() ? { postalCode: postalCode.trim() } : {}) },
+  });
+  return { configured: !!data?.configured, subTotal: data?.subTotal ?? null, options: data?.options || [] };
+}
+
+// GET /api/v1/payment/methods: the payment modules the store has turned on (plan module 5.3).
+export async function listPaymentMethods(store: string): Promise<PaymentMethod[]> {
+  const { data } = await api.get<PaymentMethod[]>('/api/v1/payment/methods', { params: { store } });
+  return Array.isArray(data) ? data : [];
 }
 
 // POST /api/v1/cart/{code}/payment/init
-export async function initPayment({ code, authed = false, payload = {} }) {
+export async function initPayment({ code, authed = false, payload = {} }: CartCallArgs): Promise<ReadableTransaction> {
   const url = authed ? `/api/v1/auth/cart/${code}/payment/init` : `/api/v1/cart/${code}/payment/init`;
-  const { data } = await api.post(url, payload, { params: cartStoreParams() });
+  const { data } = await api.post<ReadableTransaction>(url, payload, { params: cartStoreParams() });
   return data;
 }
 
-// GET /api/v1/auth/orders
-export async function listOrders({ page = 0, count = 20 } = {}) {
-  const { data } = await api.get('/api/v1/auth/orders', { params: { page, count } });
+export interface OrderPage {
+  total: number;
+  orders: NormalizedOrder[];
+}
+
+// GET /api/v1/auth/customer/orders: the signed-in customer's orders from every store, newest
+// first, each with its store (plan module 3.5). It used /auth/orders, which lists one store's.
+export async function listOrders({ page = 0, count = 20 }: { page?: number; count?: number } = {}): Promise<OrderPage> {
+  const { data } = await api.get<ReadableOrderList>('/api/v1/auth/customer/orders', { params: { page, count } });
   return {
     total: data?.recordsTotal || 0,
-    orders: (data?.orders || []).map(normalizeOrder),
+    orders: (data?.orders || []).map(normalizeOrder).filter((o): o is NormalizedOrder => o !== null),
   };
 }
 
-// GET /api/v1/auth/orders/{id}
-export async function getOrder(id) {
-  const { data } = await api.get(`/api/v1/auth/orders/${id}`);
+// GET /api/v1/auth/orders/{id}. Pass the order's store (NormalizedOrder.storeCode) for an order
+// placed at another store than the one being viewed.
+export async function getOrder(id: number | string, storeCode?: string | null): Promise<NormalizedOrder | null> {
+  const { data } = await api.get<ReadableOrder>(`/api/v1/auth/orders/${id}`, {
+    params: storeCode ? { store: storeCode } : undefined,
+  });
   return normalizeOrder(data);
 }
 
-// GET /api/v1/cart/{code}/shipping (or authed)
-export async function getShippingQuote({ code, authed = false, payload = {} }) {
-  const url = authed ? `/api/v1/auth/cart/${code}/shipping` : `/api/v1/cart/${code}/shipping`;
-  const { data } = await api.get(url, { params: { ...payload, ...cartStoreParams() } });
+// Signed in: GET /api/v1/auth/cart/{code}/shipping (the customer's saved address).
+// Guest: POST /api/v1/cart/{code}/shipping with the delivery address (AddressLocation) as the
+// body. The guest call used GET, which the backend does not serve (plan module 2.9).
+export async function getShippingQuote({ code, authed = false, payload = {} }: CartCallArgs): Promise<ReadableShippingSummary> {
+  if (authed) {
+    const { data } = await api.get<ReadableShippingSummary>(`/api/v1/auth/cart/${code}/shipping`, {
+      params: cartStoreParams(),
+    });
+    return data;
+  }
+  const { data } = await api.post<ReadableShippingSummary>(`/api/v1/cart/${code}/shipping`, payload, {
+    params: cartStoreParams(),
+  });
   return data;
 }
 
-export function normalizeOrder(o) {
+export interface NormalizedOrder {
+  id: number | null | undefined;
+  invoice: number | null | undefined;
+  status: string | null | undefined;
+  total: number;
+  date: string | number | null | undefined;
+  items: number;
+  /** The store the order was placed at. */
+  pharmacy: string;
+  storeCode: string | null;
+  products: ReadableOrderProduct[];
+  raw: ReadableOrder;
+}
+
+// ReadableOrder (v0) has no orderId, status or orderDate fields: invoice falls back to id,
+// status to orderStatus and date to datePurchased, as they did before.
+export function normalizeOrder(o: ReadableOrder | null | undefined): NormalizedOrder | null {
   if (!o) return null;
   return {
     id: o.id,
-    invoice: o.orderId || o.id,
-    status: o.status || o.orderStatus,
-    total: o.total?.value || o.total || 0,
-    date: o.datePurchased || o.orderDate,
+    invoice: o.id,
+    status: o.orderStatus,
+    total: o.total?.value || 0,
+    date: o.datePurchased,
     items: (o.products || []).length,
-    pharmacy: o.store?.name || 'Rajaram Medical store',
+    // A made-up store name was shown when the order had none (plan module 3.5).
+    pharmacy: o.store?.name || o.store?.code || '',
+    storeCode: o.store?.code ?? null,
     products: o.products || [],
     raw: o,
   };

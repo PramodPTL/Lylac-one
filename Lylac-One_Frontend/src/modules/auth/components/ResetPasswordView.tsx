@@ -1,0 +1,101 @@
+"use client";
+// Sets a new password from the emailed reset link (plan module 2.5).
+
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { Loader2, Lock } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { authApi } from "@/services";
+import { PASSWORD_RULE, passwordProblem } from "@/modules/auth/validation";
+
+type LinkState = "checking" | "valid" | "invalid" | "done";
+
+export function ResetPasswordView({ store, token }: { store: string; token: string }) {
+  const [state, setState] = useState<LinkState>("checking");
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    authApi
+      .verifyResetToken(store, token)
+      .then(() => live && setState("valid"))
+      .catch(() => live && setState("invalid"));
+    return () => {
+      live = false;
+    };
+  }, [store, token]);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const problem = passwordProblem(password);
+    if (problem) return toast.error(problem);
+    if (password !== repeat) return toast.error("The passwords do not match.");
+    setBusy(true);
+    try {
+      await authApi.setNewPassword(store, token, password);
+      setState("done");
+    } catch {
+      setState("invalid");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <main className="min-h-screen flex items-center justify-center px-4 py-10">
+      <Card className="w-full max-w-md p-6 space-y-4">
+        <h1 className="text-xl font-bold">Set a new password</h1>
+        {state === "checking" && (
+          <p className="text-sm text-muted-foreground flex items-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin" /> Checking your link…
+          </p>
+        )}
+        {state === "invalid" && (
+          <p className="text-sm text-muted-foreground">
+            This link has expired or was already used. Ask for a new one from the sign-in screen.
+          </p>
+        )}
+        {state === "done" && (
+          <p className="text-sm text-muted-foreground">Your password is changed. You can sign in with it now.</p>
+        )}
+        {state === "valid" && (
+          <form onSubmit={submit} className="space-y-3">
+            {[
+              { id: "reset-new", label: "New Password", value: password, set: setPassword },
+              { id: "reset-repeat", label: "Confirm New Password", value: repeat, set: setRepeat },
+            ].map((f) => (
+              <div key={f.id}>
+                <Label htmlFor={f.id} className="text-xs font-semibold uppercase text-muted-foreground">{f.label}</Label>
+                <div className="relative mt-1.5">
+                  <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id={f.id}
+                    type="password"
+                    autoComplete="new-password"
+                    value={f.value}
+                    onChange={(e) => f.set(e.target.value)}
+                    className="pl-10 h-11"
+                  />
+                </div>
+              </div>
+            ))}
+            <p className="text-xs text-muted-foreground">{PASSWORD_RULE}</p>
+            <Button type="submit" className="w-full rounded-full" disabled={busy}>
+              {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Save New Password
+            </Button>
+          </form>
+        )}
+        <Link href="/?view=auth" className="text-sm text-primary font-semibold">
+          Go to sign in
+        </Link>
+      </Card>
+    </main>
+  );
+}

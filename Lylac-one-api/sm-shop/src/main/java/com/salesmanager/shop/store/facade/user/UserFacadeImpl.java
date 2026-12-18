@@ -74,6 +74,7 @@ public class UserFacadeImpl implements UserFacade {
 
 	private static final String PRIVATE_PATH = "/private/";
 
+
 	private static final String resetUserLink = "user/%s/reset/%s"; // front
 
 	private static final String ACCOUNT_PASSWORD_RESET_TPL = "email_template_password_reset_request_user.ftl";
@@ -84,6 +85,7 @@ public class UserFacadeImpl implements UserFacade {
 
 	@Inject
 	private MerchantStoreService merchantStoreService;
+
 
 	@Inject
 	private UserService userService;
@@ -375,11 +377,12 @@ public class UserFacadeImpl implements UserFacade {
 		try {
 			User user = userService.findByStore(id, merchant);
 			if (user == null) {
-				throw new ServiceRuntimeException("Cannot find user [" + id + "]");
+				// Not in this store, or no such user: same answer, so ids of other stores' users stay private.
+				throw new ResourceNotFoundException("User [" + id + "] not found for store [" + merchant + "]");
 			}
 
-			// cannot delete superadmin
-			if (user.getGroups().contains(Constants.GROUP_SUPERADMIN)) {
+			// cannot delete superadmin (upstream compared Group objects with a String, so this never matched)
+			if (user.getGroups().stream().anyMatch(g -> Constants.GROUP_SUPERADMIN.equals(g.getGroupName()))) {
 				throw new ServiceRuntimeException("Cannot delete superadmin user [" + id + "]");
 			}
 
@@ -703,6 +706,10 @@ public class UserFacadeImpl implements UserFacade {
 			}
 
 		}
+
+		// Customer routes (/auth/**) used to be refused at a store other than the account's
+		// (plan module 1.5). One account now works at every store (ADR 0017); the routes act on
+		// the signed-in customer's own account, so the store needs no check here.
 
 		return true;
 	}

@@ -11,4 +11,7 @@ public interface OrderRepositoryCustom {
 
 	OrderList listByStore(MerchantStore store, OrderCriteria criteria);
 	OrderList listOrders(MerchantStore store, OrderCriteria criteria);
+
+	/** A customer's orders from every store, newest first (plan module 3.5, ADR 0017). */
+	OrderList listByCustomer(Long customerId, int startIndex, int maxCount);
 }

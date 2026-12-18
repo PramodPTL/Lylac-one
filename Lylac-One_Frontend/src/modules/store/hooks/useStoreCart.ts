@@ -1,67 +1,41 @@
 'use client';
 
-import { useState } from 'react';
 import { toast } from 'sonner';
-import { usePersistedState } from '@/shared/hooks/usePersistedState';
+import { cart as cartEngine, useCart } from '@/modules/cart/hooks/useCart';
+import { cartCount, errorMessage, type CartProductRef } from '@/modules/cart/lib/cartEngine';
 
-export function useStoreCart(store: any) {
-  const [cart, setCart] = usePersistedState('lylac-cart', []);
-  const [currentStoreId, setCurrentStoreId] = usePersistedState('lylac-current-store', null);
-  const [pendingItem, setPendingItem] = useState<{ medicine: any; delta: number } | null>(null);
+type StoreRef = {
+  code: string;
+  slug?: string | null;
+  name?: string | null;
+  currency?: string | null;
+  acceptingOrders?: boolean;
+};
 
-  const addToCart = (medicine: any, delta: number) => {
+// A store page's view of the shared cart (plan modules 5.1 and 6.4): it adds this store's
+// products to this store's cart. Items from other pharmacies stay in the cart beside them.
+export function useStoreCart(store: StoreRef) {
+  const state = useCart();
+  const storeRef = { code: store.code, slug: store.slug ?? null, name: store.name ?? null, currency: store.currency ?? null };
+
+  const addToCart = (medicine: CartProductRef, delta: number) => {
     if (delta > 0 && store.acceptingOrders === false) {
       toast.error(`${store.name} is not currently accepting orders`);
       return;
     }
-
-    if (delta > 0 && currentStoreId && currentStoreId !== store.id && cart.length > 0) {
-      setPendingItem({ medicine, delta });
-      return;
-    }
-
-    setCart((currentCart) => {
-      const index = currentCart.findIndex((item) => item.id === medicine.id);
-      if (index === -1 && delta > 0) {
-        if (!currentStoreId) setCurrentStoreId(store.id);
-        toast.success(`${medicine.name} added to cart`);
-        return [...currentCart, { ...medicine, qty: delta, storeId: store.id, storeCode: store.code, storeName: store.name }];
-      }
-      if (index === -1) return currentCart;
-
-      const nextQuantity = currentCart[index].qty + delta;
-      if (nextQuantity <= 0) {
-        const nextCart = currentCart.filter((_, itemIndex) => itemIndex !== index);
-        if (nextCart.length === 0) setCurrentStoreId(null);
-        return nextCart;
-      }
-
-      const nextCart = [...currentCart];
-      nextCart[index] = { ...nextCart[index], qty: nextQuantity };
-      return nextCart;
-    });
-  };
-
-  const confirmSwitch = () => {
-    if (!pendingItem) return;
-    if (store.acceptingOrders === false) {
-      toast.error(`${store.name} is not currently accepting orders`);
-      setPendingItem(null);
-      return;
-    }
-    setCart([{ ...pendingItem.medicine, qty: pendingItem.delta, storeId: store.id, storeCode: store.code, storeName: store.name }]);
-    setCurrentStoreId(store.id);
-    toast.success(`Switched to ${store.name}.`);
-    setPendingItem(null);
+    const before = cartEngine.quantityOf(medicine.id, store.code);
+    cartEngine
+      .add(medicine, storeRef, delta)
+      .then(() => {
+        if (delta > 0 && before === 0) toast.success(`${medicine.name || 'Item'} added to cart`);
+      })
+      .catch((error) => toast.error(errorMessage(error, 'Could not update your cart')));
   };
 
   return {
-    cart,
-    cartCount: cart.reduce((sum, item) => sum + item.qty, 0),
-    pendingItem,
-    setPendingItem,
+    state,
+    cartCount: cartCount(state),
     addToCart,
-    confirmSwitch,
-    cartQty: (id: string) => cart.find((item) => item.id === id)?.qty || 0,
+    cartQty: (id: string | number) => cartEngine.quantityOf(id, store.code),
   };
 }

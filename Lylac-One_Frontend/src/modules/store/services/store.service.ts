@@ -1,20 +1,63 @@
-import api, { fixImageUrl } from "@/lib/api";
+import api, { fixImageUrl, isApiError } from "@/lib/api";
+import { isStoreSlug, normalizeStoreSlug } from "@/lib/storeSlug";
+import type {
+  BusinessHoursDetails,
+  DeliveryConfigDetails,
+  DeliveryZoneDetails,
+  LocalTimeJson,
+  NavigationDetails,
+  PageDetails,
+  PaymentConfigDetails,
+  PolicyDetails,
+  ReadableMerchantStore,
+  ReadableMerchantStoreDetails,
+  ReadableMerchantStoreList,
+  SectionDetails,
+  SeoConfigDetails,
+  SocialLinkDetails,
+  ThemeConfigDetails,
+} from "@/types/api";
+
+export interface StoreConfiguration {
+  merchant: ReadableMerchantStoreDetails;
+  theme: ThemeConfigDetails | null;
+  seo: SeoConfigDetails | null | undefined;
+  delivery: DeliveryConfigDetails | null;
+  deliveryZonesRecords: DeliveryZoneDetails[];
+  payment: PaymentConfigDetails | null;
+  navigationRecords: NavigationDetails[];
+  homepageSections: SectionDetails[];
+  pageRecords: PageDetails[];
+  pageSections: SectionDetails[];
+  social: SocialLinkDetails[];
+  policyRecords: PolicyDetails[];
+  hours: (Omit<BusinessHoursDetails, "openingTime" | "closingTime"> & {
+    openingTime: string | null;
+    closingTime: string | null;
+  })[];
+  sectionRecords: never[];
+}
+
+export type StoreWithConfiguration = NormalizedStore & {
+  merchantId: number | undefined;
+  configuration: StoreConfiguration;
+};
 
 // GET /api/v1/merchant/store/{code}/details
 // Public store profile plus its storefront configuration (theme, SEO, hours,
 // delivery, pages, ...) in one call. Returns null when the backend answers 404
 // (unknown store code), so callers can show a not-found page. Any other error
 // (backend down, 5xx) is rethrown: it must not be reported as "store not found".
-export async function getStore(code: string) {
+export async function getStore(code: string): Promise<StoreWithConfiguration | null> {
   if (!code) return null;
-  let payload;
+  let payload: ReadableMerchantStoreDetails;
   try {
-    const { data } = await api.get(
+    const { data } = await api.get<ReadableMerchantStoreDetails>(
       `/api/v1/merchant/store/${encodeURIComponent(code)}/details`,
     );
     payload = data;
   } catch (error) {
-    if (error?.status === 404) return null;
+    if (isApiError(error) && error.status === 404) return null;
     throw error;
   }
   const store = normalizeStore(payload);
@@ -26,9 +69,27 @@ export async function getStore(code: string) {
   };
 }
 
+// GET /api/v1/store/slug/{slug}, then the store's details.
+// The slug in /<store-slug> (ADR 0006, ADR 0009) names the store; the code it resolves to is
+// what every other API call takes. Returns null for a slug no store has, without a call
+// when it cannot be one (a reserved word or a bad shape). Other errors are rethrown.
+export async function getStoreBySlug(segment: string): Promise<StoreWithConfiguration | null> {
+  const slug = normalizeStoreSlug(segment);
+  if (!isStoreSlug(slug)) return null;
+  let code: string | null | undefined;
+  try {
+    const { data } = await api.get<ReadableMerchantStore>(`/api/v1/store/slug/${encodeURIComponent(slug)}`);
+    code = data?.code;
+  } catch (error) {
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
+  }
+  return code ? getStore(code) : null;
+}
+
 // Map ReadableMerchantStoreDetails onto the configuration shape that
-// StoreStorefront.buildStoreExperience reads.
-function normalizeStoreDetailsConfiguration(payload) {
+// buildStoreExperience (modules/store/lib/storeExperience.ts) reads.
+function normalizeStoreDetailsConfiguration(payload: ReadableMerchantStoreDetails): StoreConfiguration {
   const pages = asArray(payload.pages);
   return {
     merchant: payload,
@@ -56,10 +117,12 @@ function normalizeStoreDetailsConfiguration(payload) {
   };
 }
 
-const asArray = (value) => (Array.isArray(value) ? value : []);
+function asArray<T>(value: T[] | null | undefined): T[] {
+  return Array.isArray(value) ? value : [];
+}
 
 // Jackson may serialise java.time.LocalTime as [hour, minute] or "HH:mm:ss".
-function formatLocalTime(value) {
+function formatLocalTime(value: LocalTimeJson | undefined): string | null {
   if (Array.isArray(value)) {
     const [hour = 0, minute = 0] = value;
     return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
@@ -67,12 +130,23 @@ function formatLocalTime(value) {
   return value || null;
 }
 
-function normalizeImageFields(record, fields) {
+function normalizeImageFields<T extends object, K extends keyof T>(
+  record: T,
+  fields: K[],
+): T;
+function normalizeImageFields<T extends object, K extends keyof T>(
+  record: T | null | undefined,
+  fields: K[],
+): T | null | undefined;
+function normalizeImageFields<T extends object, K extends keyof T>(
+  record: T | null | undefined,
+  fields: K[],
+): T | null | undefined {
   if (!record) return record;
-  return fields.reduce(
+  return fields.reduce<T>(
     (normalized, field) => ({
       ...normalized,
-      [field]: fixImageUrl(normalized[field]),
+      [field]: fixImageUrl(normalized[field] as string | null | undefined),
     }),
     record,
   );
@@ -83,24 +157,18 @@ export async function getNearbyStores(
   longitude: number,
   count = 10,
   page = 0,
-) {
-  const { data } = await api.get("/api/v1/nearbyStore", {
+): Promise<NormalizedStore[]> {
+  // Response: ReadableMerchantStoreList { data: ReadableMerchantStore[] }
+  const { data } = await api.get<ReadableMerchantStoreList>("/api/v1/nearbyStore", {
     params: { count, latitude, longitude, page },
   });
+  return normalizeStores(data?.data);
+}
 
-  const stores = Array.isArray(data)
-    ? data
-    : Array.isArray(data?.content)
-      ? data.content
-      : Array.isArray(data?.stores)
-        ? data.stores
-        : Array.isArray(data?.items)
-          ? data.items
-          : Array.isArray(data?.data)
-            ? data.data
-            : [];
-
-  return stores.map(normalizeStore).filter(Boolean);
+function normalizeStores(list: ReadableMerchantStore[] | null | undefined): NormalizedStore[] {
+  return asArray(list)
+    .map(normalizeStore)
+    .filter((store): store is NormalizedStore => store !== null);
 }
 
 //http://localhost:8080/api/v1/private/stores?count=10&page=0
@@ -108,78 +176,125 @@ export async function getNearbyStores(
 // GET /api/v1/private/stores  -- requires admin auth, may fail for customers
 // Alternative: we know DEFAULT is the only public store.
 // TODO: Backend has no public 'nearby pharmacies' endpoint — we fall back to mock list merged with live store.
-export async function listStores() {
+export async function listStores(): Promise<NormalizedStore[]> {
   try {
-    const { data } = await api.get("/api/v1/private/stores");
-    const arr = Array.isArray(data) ? data : data?.data || data?.stores || [];
-    return arr.map(normalizeStore);
+    const { data } = await api.get<ReadableMerchantStoreList>("/api/v1/private/stores");
+    return normalizeStores(data?.data);
   } catch {
     return [];
   }
 }
 
-export function normalizeStore(s) {
+export interface NormalizedStore {
+  id: string;
+  slug: string;
+  code: string;
+  name: string;
+  logo: string;
+  logoUrl: string | null;
+  coverImageUrl: string | null;
+  /** Cover image, else logo, else null: no stock photo stands in for a pharmacy. */
+  image: string | null;
+  email: string | null | undefined;
+  phone: string | null | undefined;
+  currency: string | null | undefined;
+  inBusinessSince: string | null | undefined;
+  address: string;
+  description: string | undefined;
+  shortDescription: string | undefined;
+  acceptingOrders: boolean;
+  isVerified: boolean;
+  isFeatured: boolean;
+  latitude: number | undefined;
+  longitude: number | undefined;
+  googlePlaceId: string | undefined;
+  supportEmail: string | undefined;
+  whatsappNumber: string | undefined;
+  pharmacyLicenseNumber: string | undefined;
+  gstNumber: string | undefined;
+  drugLicenseNumber: string | undefined;
+  licenseExpiryDate: string | undefined;
+  isLive: boolean;
+  // The backend has no ratings, reviews, delivery estimate, discount or category list per
+  // store, and opening hours come from the store configuration. These stay null until a
+  // real source exists (ADR 0014); screens show nothing for a null value.
+  rating: number | null;
+  reviews: number | null;
+  distance: string | null;
+  deliveryTime: string | null;
+  isOpen: boolean | null;
+  freeDelivery: boolean | null;
+  minOrder: number | null;
+  discount: string | null;
+  categories: string[];
+  hours: string | null;
+  raw: ReadableMerchantStore;
+}
+
+const text = (value: string | null | undefined): string | undefined =>
+  value && value.trim() ? value : undefined;
+
+const coordinate = (value: number | string | null | undefined): number | undefined => {
+  if (value === null || value === undefined || value === "") return undefined;
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+};
+
+// Maps ReadableMerchantStore, including its profile (description, cover image, contact
+// channels, location, licences), to what the screens use. Nothing is invented: a field
+// the store has not filled in stays empty.
+export function normalizeStore(s: ReadableMerchantStore | null | undefined): NormalizedStore | null {
   if (!s) return null;
-  const merchant = s.merchantStore || s;
-  const addr = merchant.address || {};
-  const storeCode = merchant.code || merchant.storeCode || s.code || s.storeCode;
+  const addr = s.address || {};
+  const storeCode = s.code;
   // A store without a code cannot be addressed; never invent a DEFAULT one.
   if (!storeCode) return null;
-  const storeName = merchant.name || merchant.storeName || s.name || s.storeName;
-  const logoUrl = fixImageUrl(
-    merchant?.logo?.path || merchant.storeLogo || s?.logo?.path || s.storeLogo,
-  );
-  const coverImageUrl = fixImageUrl(merchant.coverImageUrl || s.coverImageUrl);
+  const profile = s.profile || {};
+  const storeName = s.name;
+  const logoUrl = fixImageUrl(s.logo?.imageUrl);
+  const coverImageUrl = profile.coverImageUrl ? fixImageUrl(profile.coverImageUrl) : null;
   return {
     id: `live-${storeCode}`,
-    slug: storeCode.toLowerCase(),
+    // The store's web address name (ADR 0006); a store without one falls back to its code.
+    slug: text(profile.slug)?.toLowerCase() || storeCode.toLowerCase(),
     code: storeCode,
     name: storeName || "Store",
     logo: (storeName || "S").charAt(0).toUpperCase(),
     logoUrl,
     coverImageUrl,
-    image:
-      coverImageUrl ||
-      logoUrl ||
-      "https://images.pexels.com/photos/32116001/pexels-photo-32116001.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-    email: merchant.email || merchant.storeEmail,
-    phone: merchant.phone || merchant.storePhone,
-    currency: merchant.currency,
-    inBusinessSince: merchant.inBusinessSince,
-    address: [
-      addr.address || merchant.storeAddress,
-      addr.city || merchant.storeCity,
-      addr.stateProvince || merchant.storeStateProv,
-      addr.postalCode || merchant.storePostalCode,
-    ]
+    image: coverImageUrl || logoUrl || null,
+    email: s.email,
+    phone: s.phone,
+    currency: s.currency,
+    inBusinessSince: s.inBusinessSince,
+    address: [addr.address, addr.city, addr.stateProvince, addr.postalCode]
       .filter(Boolean)
       .join(", "),
-    description: merchant.description || merchant.storeDescription,
-    shortDescription: merchant.shortDescription || merchant.storeShortDescription,
-    acceptingOrders: merchant.acceptingOrders !== false,
-    isVerified: merchant.isVerified,
-    isFeatured: merchant.isFeatured,
-    latitude: merchant.latitude,
-    longitude: merchant.longitude,
-    googlePlaceId: merchant.googlePlaceId,
-    supportEmail: merchant.supportEmail,
-    whatsappNumber: merchant.whatsappNumber,
-    pharmacyLicenseNumber: merchant.pharmacyLicenseNumber,
-    gstNumber: merchant.gstNumber,
-    drugLicenseNumber: merchant.drugLicenseNumber,
-    licenseExpiryDate: merchant.licenseExpiryDate,
+    description: text(profile.description),
+    shortDescription: text(profile.shortDescription),
+    acceptingOrders: profile.acceptingOrders !== false,
+    isVerified: profile.verified === true,
+    isFeatured: profile.featured === true,
+    latitude: coordinate(profile.latitude),
+    longitude: coordinate(profile.longitude),
+    googlePlaceId: text(profile.googlePlaceId),
+    supportEmail: text(profile.supportEmail),
+    whatsappNumber: text(profile.whatsappNumber),
+    pharmacyLicenseNumber: text(profile.pharmacyLicenseNumber),
+    gstNumber: text(profile.gstNumber),
+    drugLicenseNumber: text(profile.drugLicenseNumber),
+    licenseExpiryDate: text(profile.licenseExpiryDate),
     isLive: true,
-    // Fields we don't get from backend — sensible defaults so cards render:
-    rating: 4.7,
-    reviews: 320,
-    distance: "— km",
-    deliveryTime: "30 min",
-    isOpen: true,
-    freeDelivery: true,
-    minOrder: 99,
-    discount: "15% OFF",
-    categories: ["Medicines", "OTC", "Wellness"],
-    hours: "9 AM - 10 PM",
-    raw: merchant,
+    rating: null,
+    reviews: null,
+    distance: null,
+    deliveryTime: null,
+    isOpen: null,
+    freeDelivery: null,
+    minOrder: null,
+    discount: null,
+    categories: [],
+    hours: null,
+    raw: s,
   };
 }

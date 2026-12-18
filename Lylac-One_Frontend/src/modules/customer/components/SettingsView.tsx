@@ -1,5 +1,7 @@
 'use client';
 import { useState } from 'react';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { AccountSummary, ChangePasswordForm, DeleteAccountCard, PersonalInfoForm } from './AccountForms';
 import { ArrowLeft, Bell, Lock, Globe, Sun, Moon, Monitor, MapPin, ShieldCheck, Smartphone, Trash2, LogOut, User, Mail, Phone, Key, ChevronRight, Eye, Fingerprint } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,12 +10,34 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
+import type { Navigate } from '@/lib/appNav';
+import type { LucideIcon } from 'lucide-react';
+import { asColourTheme, type ColourTheme } from '@/shared/hooks/usePersistedState';
 
-export function SettingsView({ onBack, theme, setTheme, onNavigate }) {
-  const [section, setSection] = useState(null);
-  const sections = [
+type SettingsSectionId =
+  | 'account'
+  | 'personal'
+  | 'password'
+  | 'language'
+  | 'theme'
+  | 'notifications'
+  | 'location'
+  | 'privacy'
+  | 'security'
+  | 'devices'
+  | 'delete'
+  | 'logout';
+
+interface ThemeProps {
+  theme: ColourTheme;
+  setTheme: (theme: ColourTheme) => void;
+}
+
+export function SettingsView({ onBack, theme, setTheme }: ThemeProps & { onBack: () => void; onNavigate?: Navigate }) {
+  const [section, setSection] = useState<Exclude<SettingsSectionId, 'logout'> | null>(null);
+  const { logout } = useAuth();
+  const sections: { id: SettingsSectionId; label: string; icon: LucideIcon; sub: string; danger?: boolean }[] = [
     { id: 'account', label: 'Account Settings', icon: User, sub: 'Manage your Lylac account' },
     { id: 'personal', label: 'Personal Information', icon: User, sub: 'Name, email, DOB, gender' },
     { id: 'password', label: 'Change Password', icon: Key, sub: 'Update your password' },
@@ -38,7 +62,7 @@ export function SettingsView({ onBack, theme, setTheme, onNavigate }) {
           {sections.map((s) => {
             const I = s.icon;
             return (
-              <button key={s.id} onClick={() => s.id === 'logout' ? (toast.success('Logged out'), onNavigate('home')) : setSection(s.id)} className={`w-full flex items-center gap-3 p-4 hover:bg-muted/50 text-left ${s.danger ? 'text-destructive' : ''}`}>
+              <button key={s.id} onClick={() => s.id === 'logout' ? logout() : setSection(s.id)} className={`w-full flex items-center gap-3 p-4 hover:bg-muted/50 text-left ${s.danger ? 'text-destructive' : ''}`}>
                 <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${s.danger ? 'bg-destructive/10 text-destructive' : 'bg-accent text-primary'}`}>
                   <I className="w-4 h-4" />
                 </div>
@@ -56,15 +80,15 @@ export function SettingsView({ onBack, theme, setTheme, onNavigate }) {
   );
 }
 
-function SettingsSection({ id, onBack, theme, setTheme }) {
-  const titles = { account: 'Account Settings', personal: 'Personal Information', password: 'Change Password', language: 'Language', theme: 'Theme', notifications: 'Notification Preferences', location: 'Location Preferences', privacy: 'Privacy Settings', security: 'Security Settings', devices: 'Connected Devices', delete: 'Delete Account' };
+function SettingsSection({ id, onBack, theme, setTheme }: ThemeProps & { id: Exclude<SettingsSectionId, 'logout'>; onBack: () => void }) {
+  const titles: Record<Exclude<SettingsSectionId, 'logout'>, string> = { account: 'Account Settings', personal: 'Personal Information', password: 'Change Password', language: 'Language', theme: 'Theme', notifications: 'Notification Preferences', location: 'Location Preferences', privacy: 'Privacy Settings', security: 'Security Settings', devices: 'Connected Devices', delete: 'Delete Account' };
   return (
     <div className="pb-24 md:pb-8">
       <Header title={titles[id]} onBack={onBack} />
       <div className="container py-4 max-w-2xl">
         {id === 'theme' && (
           <Card className="p-5">
-            <RadioGroup value={theme} onValueChange={setTheme} className="space-y-2">
+            <RadioGroup value={theme} onValueChange={(value) => setTheme(asColourTheme(value))} className="space-y-2">
               {[
                 { v: 'light', l: 'Light', icon: Sun, s: 'Bright interface' },
                 { v: 'dark', l: 'Dark', icon: Moon, s: 'Easier on the eyes' },
@@ -82,30 +106,8 @@ function SettingsSection({ id, onBack, theme, setTheme }) {
             </RadioGroup>
           </Card>
         )}
-        {id === 'personal' && (
-          <Card className="p-5 space-y-3">
-            <FormRow label="Full Name" defaultValue="Arjun Sharma" />
-            <FormRow label="Email" defaultValue="arjun@email.com" />
-            <FormRow label="Phone" defaultValue="+91 98765 43210" />
-            <FormRow label="Date of Birth" defaultValue="1995-08-15" type="date" />
-            <div>
-              <Label className="text-xs font-semibold uppercase">Gender</Label>
-              <Select defaultValue="male">
-                <SelectTrigger className="mt-1.5 h-11"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="male">Male</SelectItem><SelectItem value="female">Female</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent>
-              </Select>
-            </div>
-            <Button className="rounded-full" onClick={() => toast.success('Profile updated')}>Save Changes</Button>
-          </Card>
-        )}
-        {id === 'password' && (
-          <Card className="p-5 space-y-3">
-            <FormRow label="Current Password" type="password" />
-            <FormRow label="New Password" type="password" />
-            <FormRow label="Confirm New Password" type="password" />
-            <Button className="rounded-full" onClick={() => toast.success('Password changed')}>Update Password</Button>
-          </Card>
-        )}
+        {id === 'personal' && <PersonalInfoForm />}
+        {id === 'password' && <ChangePasswordForm />}
         {id === 'language' && (
           <Card className="p-5">
             <RadioGroup defaultValue="en-in" className="space-y-2">
@@ -176,39 +178,9 @@ function SettingsSection({ id, onBack, theme, setTheme }) {
             ))}
           </Card>
         )}
-        {id === 'account' && (
-          <Card className="p-5 space-y-3">
-            <FormRow label="Username" defaultValue="arjun.sharma" />
-            <FormRow label="Referral Code" defaultValue="ARJUN25" />
-            <div className="text-xs text-muted-foreground pt-2 border-t">Member since June 2024 • Lylac Gold</div>
-          </Card>
-        )}
-        {id === 'delete' && (
-          <Card className="p-5 border-destructive/30 bg-destructive/5">
-            <h3 className="font-bold text-destructive">Delete your Lylac One account</h3>
-            <p className="text-sm text-muted-foreground mt-2">Once deleted, your data, orders, prescriptions and wallet balance will be permanently removed. This action cannot be undone.</p>
-            <AlertDialog>
-              <AlertDialogTrigger asChild><Button variant="destructive" className="mt-4 rounded-full">Delete My Account</Button></AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader><AlertDialogTitle>Are you sure?</AlertDialogTitle><AlertDialogDescription>This permanently deletes your account and all associated data.</AlertDialogDescription></AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => toast.success('Deletion scheduled in 30 days')}>Confirm Delete</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </Card>
-        )}
+        {id === 'account' && <AccountSummary />}
+        {id === 'delete' && <DeleteAccountCard />}
       </div>
-    </div>
-  );
-}
-
-function FormRow({ label, type = 'text', defaultValue = '' }: { label: string; type?: string; defaultValue?: string }) {
-  return (
-    <div>
-      <Label className="text-xs font-semibold uppercase text-muted-foreground">{label}</Label>
-      <Input type={type} defaultValue={defaultValue} className="mt-1.5 h-11" />
     </div>
   );
 }
@@ -231,7 +203,7 @@ export function Header({ title, onBack, right }: { title: string; onBack: () => 
   return (
     <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
       <div className="container flex items-center gap-2 py-3">
-        <button onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-muted"><ArrowLeft className="w-5 h-5" /></button>
+        <button aria-label="Back" onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-muted"><ArrowLeft className="w-5 h-5" /></button>
         <h1 className="text-lg font-bold flex-1">{title}</h1>
         {right}
       </div>

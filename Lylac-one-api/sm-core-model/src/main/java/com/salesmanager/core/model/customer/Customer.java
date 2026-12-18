@@ -52,7 +52,7 @@ import com.salesmanager.core.utils.CloneUtils;
 @Entity
 @Table(name = "CUSTOMER", 
 	 uniqueConstraints=
-			@UniqueConstraint(columnNames = {"MERCHANT_ID", "CUSTOMER_NICK"}))
+			@UniqueConstraint(columnNames = {"CUSTOMER_NICK"}))
 public class Customer extends SalesManagerEntity<Long, Customer> implements Auditable {
 	private static final long serialVersionUID = 1L;
 	
@@ -85,7 +85,7 @@ public class Customer extends SalesManagerEntity<Long, Customer> implements Audi
 	private String emailAddress;
 	
 	@Column(name="CUSTOMER_NICK", length=96)
-	private String nick;// unique username per store
+	private String nick;// sign-in name, unique across the platform (ADR 0017)
 
 	@Column(name="CUSTOMER_COMPANY", length=100)
 	private String company;
@@ -118,7 +118,7 @@ public class Customer extends SalesManagerEntity<Long, Customer> implements Audi
 	@JsonIgnore
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name="MERCHANT_ID", nullable=false)
-	private MerchantStore merchantStore;
+	private MerchantStore merchantStore; // home store: where the account was created (ADR 0017)
 	
 
 	@Embedded

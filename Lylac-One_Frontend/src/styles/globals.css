@@ -59,7 +59,8 @@ layer(base);
     --popover-foreground: 173 60% 10%;
     --primary: 175 84% 26%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 173 80% 40%;
+    /* 28% lightness keeps white text on it and it on white above 4.5:1 (WCAG AA, found by the axe scan). */
+    --secondary: 173 80% 28%;
     --secondary-foreground: 0 0% 100%;
     --muted: 180 20% 96%;
     --muted-foreground: 175 15% 40%;
@@ -148,4 +149,17 @@ layer(base);
 }
 .storefront-theme[data-header-style="classic"] header {
   border-bottom: 2px solid var(--pf-primary);
+}
+
+/* Visitors who ask their device for less motion get no animations or smooth scrolling (plan module 7.4).
+   Framer Motion animations follow the same setting through MotionConfig in providers/Providers.tsx. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

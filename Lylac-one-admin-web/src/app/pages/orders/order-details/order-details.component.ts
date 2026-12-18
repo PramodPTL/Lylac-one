@@ -27,7 +27,8 @@ export class OrderDetailsComponent implements OnInit {
   orderDetailsData: any;
   historyListData: Array<any> = [];
   transactionListData: Array<any> = [];
-  statusList: Array<any> = [{ 'name': 'ORDERED', 'id': 'ORDERED' }, { 'name': 'PROCESSED', 'id': 'PROCESSED' }, { 'name': 'DELIVERED', 'id': 'DELIVERED' }, { 'name': 'REFUNDED', 'id': 'REFUNDED' }, { 'name': 'CANCELED', 'id': 'CANCELED' }];
+  // The order steps (ADR 0020). The server only allows the next step; a refusal names the allowed ones.
+  statusList: Array<any> = [{ 'name': 'ORDERED', 'id': 'ORDERED' }, { 'name': 'PROCESSED', 'id': 'PROCESSED' }, { 'name': 'OUT_FOR_DELIVERY', 'id': 'OUT_FOR_DELIVERY' }, { 'name': 'READY_FOR_PICKUP', 'id': 'READY_FOR_PICKUP' }, { 'name': 'DELIVERED', 'id': 'DELIVERED' }, { 'name': 'REFUNDED', 'id': 'REFUNDED' }, { 'name': 'CANCELED', 'id': 'CANCELED' }];
   public scrollbarOptions = { axis: 'y', theme: 'minimal-dark' };
   info = {
     userName: '',
@@ -212,7 +213,8 @@ export class OrderDetailsComponent implements OnInit {
 
       }, error => {
         this.loadingList = false;
-        this.toastr.success('History Status has been submitted fail');
+        const reason = error && error.error && error.error.message ? error.error.message : '';
+        this.toastr.error(reason || 'The status could not be saved');
 
       });
   }

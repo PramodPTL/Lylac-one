@@ -23,28 +23,37 @@ Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.jav
 | 6 | `/api/v*/auth/**` | customer JWT, `ROLE_AUTH_CUSTOMER`; `/auth/login`, `/register` and `/refresh` are open |
 | — | everything else (`/api/v1/products`, `/cart`, `/store`, `/customer/register`, ...) | **no chain matches, so the endpoint is unauthenticated** |
 
-`sm-shop/.../store/security/AuthenticationTokenFilter.java` picks the customer manager for `/api/v1/auth` and the admin manager for `/api/v1|v2/private`. It also **echoes any `Origin` with `Access-Control-Allow-Credentials: true`** (permissive CORS).
+`sm-shop/.../store/security/AuthenticationTokenFilter.java` picks the customer manager for `/api/v1/auth` and the admin manager for `/api/v1|v2/private`. It also adds CORS headers through `sm-shop/.../filter/CorsOriginPolicy.java`, as does the `CorsFilter` interceptor on `/api/**` and `/services/**`: only origins listed in `lylac.cors.allowed-origins` (env `LYLAC_CORS_ALLOWED_ORIGINS`, comma separated, no trailing slash; default `http://localhost:3000,http://localhost:4200` for local work) get `Access-Control-Allow-Origin` with credentials, and every response carries `Vary: Origin`. Any other origin gets no CORS headers. Set the variable in each environment to the storefront and admin URLs. Until module 1.2 of the storefront plan, the filter echoed any `Origin` with credentials.
 
 ## Tokens
-`sm-shop/.../store/security/JWTTokenUtil.java`:
+`sm-shop/.../store/security/JWTTokenUtil.java`, with `CustomerTokenUtil` and `AdminTokenUtil` (ADR [0015](../decisions/0015-separate-customer-and-admin-token-secrets.md), plan module 1.1):
 - HS512 signature; claims `sub` (username), `aud`, `iat`, `exp`.
+- Customer and admin tokens are signed with different secrets and carry a different audience (`lylac-customer`, `lylac-admin`); each side checks both, so a customer token is refused on `/private` and an admin token on `/auth`.
+- `JwtSecrets` reads `lylac.jwt.customer-secret` and `lylac.jwt.admin-secret` (env `LYLAC_JWT_CUSTOMER_SECRET`, `LYLAC_JWT_ADMIN_SECRET`). Outside the `dev` profile startup fails if either is missing, under 64 bytes, equal to the old committed default (`aSecret`) or equal to the other. Under `dev` an unusable value is replaced by a random secret for that run, with a warning, so local tokens end on restart.
+- The old `jwt.secret` property is gone; tokens signed with it are refused.
 - **No store or tenant claim.**
 - Expiry comes from `jwt.expiration=604800` (7 days) in `sm-core/src/main/resources/authentication.properties`.
 
 ## Customer authentication
 - **Register:** `POST /api/v1/customer/register` → `AuthenticateCustomerApi.register()`:
   1. `customerFacade.checkIfUserExists(userName, store)`;
-  2. `CustomerFacadeImpl.registerCustomer()`, which calls `userExist(userName)` → `customerService.getByNick(nick)` (a **global** check with no store), populates the customer, BCrypt-encodes the password, assigns `GroupType.CUSTOMER` groups and saves;
+  2. `CustomerFacadeImpl.registerCustomer()`, which calls `userExist(userName)` → `customerService.getByNick(nick)` (a **global** check with no store; an email already used at any store answers 409, plan module 3.2), populates the customer, BCrypt-encodes the password, assigns `GroupType.CUSTOMER` groups and saves;
   3. authenticates through `jwtCustomerAuthenticationManager`;
   4. issues a JWT.
 - **Login:** `POST /api/v1/customer/login` → `AuthenticateCustomerApi.authenticate()`.
-  - A Lylac-added block (around lines 166–183) **rejects login when the customer is not registered in the requested `?store=`** (store-scoped login).
-  - It then authenticates via `JWTCustomerServicesImpl` / `AbstractCustomerServices.loadUserByUsername()` → `customerService.getByNick(userName)` (global lookup), granting `ROLE_AUTH_CUSTOMER` plus group permissions.
-- **Refresh:** `GET /api/v1/auth/customer/refresh`.
-- **Conflict:** the store-scoped login and the per-store `Customer` row contradict the decision for platform-wide accounts ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md)). Both must change under that ADR's plan.
+  - One account signs in at every store ([ADR 0017](../decisions/0017-customer-store-links.md), plan module 3.3). The store-scoped login block added earlier was removed. A successful sign-in links the account to the `?store=` store (`CUSTOMER_STORE`, link source `SIGN_IN`); a failed one links nothing.
+  - It authenticates via `JWTCustomerServicesImpl` / `AbstractCustomerServices.loadUserByUsername()` → `customerService.getByNick(userName)` (global lookup), granting `ROLE_AUTH_CUSTOMER` plus group permissions.
+- **Refresh:** `GET /api/v1/auth/customer/refresh` with `Authorization: Bearer <token>` (a bare token is still accepted). Returns a new token, or 401 when the header is missing, the token is invalid, expired or from the admin realm, or the account is gone. Before plan module 1.5 the customer endpoint passed the whole header, `Bearer ` included, to the parser and always failed.
+- **Password change:** `POST /api/v1/auth/customer/password` with `{username, current, password, repeatPassword}`. `username` must be the signed-in customer, or the call returns 403; a wrong current password returns 400. Before plan module 2.2 the endpoint changed the password of whichever account the body named, as long as the caller knew that account's current password. Tests: `CustomerAccountActionsIntegrationTest`.
+- **Profile and account:** `PATCH /api/v1/auth/customer/` saves the signed-in customer's details; `DELETE /api/v1/auth/customer/` deletes the signed-in customer's account. The storefront settings screens use both (plan module 2.2).
+- **Order history:** `GET /api/v1/auth/customer/orders?page=0&count=20` lists the signed-in customer's orders from every store, newest first, each with `store.code` and `store.name` (at most 100 a page; plan module 3.5). `GET /api/v1/auth/orders` still lists the request store's orders only. Tests: `CustomerOrdersAllStoresIntegrationTest`.
+- **Password reset:** `POST /api/v1/customer/password/reset/request?store=CODE` with `{username, returnUrl}` always answers 200 for an unknown email, so the form cannot reveal which emails are registered (a mail failure for a real account still answers 400). The email links to `https://<store domainName>/<returnUrl>customer/<CODE>/reset/<token>`; the storefront sends `returnUrl: "/"` and serves that path, so each store's `domainName` must be the storefront host. `GET /api/v1/customer/{store}/reset/{token}` checks the link and `POST /api/v1/customer/{store}/password/{token}` with `{password, repeatPassword}` sets the new password. Links last until the end of the second day and now work once; an expired or used link answers 400 (it was 500). Before plan module 2.5 the set-password call required a username and current password, which a reset page cannot have. Tests: `CustomerPasswordResetIntegrationTest`.
+- **Store scope:** a signed-in customer may use `/auth/**` routes at any store (plan module 3.3, ADR 0017). Module 1.5 had limited them to the store where the account was created; that check is removed from `UserFacadeImpl.authorizeStore`. Every `/auth/**` route still acts only on the signed-in customer's own records, and orders and carts stay per store. Placing an order at a store links the account to it (`ORDER`). The account keeps its home store (`CUSTOMER.MERCHANT_ID`), which a profile update does not change. Tests: `CustomerAnyStoreIntegrationTest`, `CustomerStoreScopeIntegrationTest`.
+- **Sign-in names** are matched exactly, as before; email case is not folded.
 - Storefront side: [storefront-architecture.md](../architecture/storefront-architecture.md#customer-authentication).
 
 ## Admin authentication and roles
+- Admin token refresh is `GET /api/v1/auth/refresh` with the admin token as `Bearer`. It returns 401 for a missing, invalid or customer token. Before plan module 1.5, `canTokenBeRefreshedWithGrace` printed to standard output and always returned `true`; it now applies the real check (not issued before the last password reset; expired at most 200 seconds ago).
 - Admin login is `POST /api/v1/private/login`. It is global: `UserRepository.findByUserName(userName)` has no store filter, although `USERS` is unique per `(MERCHANT_ID, ADMIN_NAME)`.
 - Model: `User` → `Group` (`SM_GROUP`, type `ADMIN` or `CUSTOMER`) → `Permission` ([data-model.md](../architecture/data-model.md#users-and-groups-modeluser)).
 - Group names are in `sm-shop/.../shop/constants/Constants.java`: `SUPERADMIN`, `ADMIN`, `ADMIN_CATALOGUE`, `ADMIN_ORDER`, `ADMIN_RETAIL`, `CUSTOMER`, `SHIPPING`.
@@ -62,7 +71,7 @@ Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.jav
 - **Owner groups:** `ADMIN_RETAILER`, `ADMIN_STORE`, `ADMIN_CATALOGUE`, `ADMIN_ORDER`. Shipping configuration, customer management and user management stay refused: `SHIPPING` is not a seeded group, and the code checks `ADMIN_RETAIL` while the database seeds `ADMIN_RETAILER`. `ADMIN_RETAILER` can also create further stores. `GET /private/stores` and `/private/stores/names` explicitly accept `ADMIN_RETAILER` (`Constants.GROUP_ADMIN_RETAILER`), because the admin web calls them on every product, order and catalogue list; before this, the owner got 401 there and the admin web logged out. Store isolation holds: for a non-superadmin the store argument must be the user's own store and the result is filtered to it.
 - **Uniqueness:** `USERS` has no platform-wide unique username. Signup locks the `DEFAULT` store row (`SELECT ... FOR UPDATE`) before checking, so signups are serialized across instances. `POST /api/v1/private/user` does not take the lock and can still create a duplicate username. The behaviour is tested on H2, not on PostgreSQL.
 - **Validation** is explicit code: no Bean Validation provider is on the classpath, so `@Valid` does nothing.
-- Not implemented: email confirmation or any signup email, rate limiting, CAPTCHA, store verification, `storeSlug`.
+- Not implemented: email confirmation or any signup email, rate limiting, CAPTCHA, store verification, choosing the store web address name (it is made from the store code).
 
 ## Authorization style
 - Checks are imperative, in controllers and facades:
@@ -75,7 +84,7 @@ Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.jav
 - **For new endpoints:** follow the existing imperative pattern (`authorizedGroup` plus `authorizedStore`) unless an ADR introduces another mechanism.
 
 ## Open questions and candidate decisions
-- Add a store or tenant claim to the JWT?
-- Where should the storefront keep the token (`localStorage` today)?
-- Tighten CORS (in the backend filter and in `next.config.ts`).
+- Phone one-time-code and Google sign-in on the same customer account: proposed in [ADR 0023](../decisions/0023-phone-otp-then-social-sign-in.md).
+- Add a store or tenant claim to the JWT? [ADR 0024](../decisions/0024-httponly-cookie-session-and-store-claim.md) (Proposed): admin tokens only, as an extra check against the database.
+- Where should the storefront keep the token? ADR 0010 keeps `localStorage`, guarded by the storefront's Content Security Policy (`src/config/securityHeaders.ts`, set per request by `src/proxy.ts`, module 1.4).
 - Fix `authorizeStore` coverage ([tenant-isolation.md](tenant-isolation.md#hardening-backlog)).

@@ -1,5 +1,9 @@
 package com.salesmanager.shop.store.api.v1.order;
 
+import java.util.Arrays;
+
+import com.salesmanager.core.business.services.customer.CustomerStoreService;
+import com.salesmanager.core.model.customer.CustomerStore.LinkSource;
 import java.security.Principal;
 import java.util.List;
 import java.util.Locale;
@@ -20,6 +24,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -48,6 +53,9 @@ import com.salesmanager.shop.model.order.v1.ReadableOrderConfirmation;
 import com.salesmanager.shop.populator.customer.ReadableCustomerPopulator;
 import com.salesmanager.shop.store.api.exception.GenericRuntimeException;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
+import com.salesmanager.shop.store.api.exception.UnauthorizedException;
+import com.salesmanager.core.business.exception.ServiceException;
+import com.salesmanager.core.business.services.shipping.delivery.DeliveryUnavailableException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.store.controller.customer.facade.CustomerFacade;
 import com.salesmanager.shop.store.controller.order.facade.OrderFacade;
@@ -56,6 +64,7 @@ import com.salesmanager.shop.store.security.services.CredentialsService;
 import com.salesmanager.shop.utils.AuthorizationUtils;
 import com.salesmanager.shop.utils.LocaleUtils;
 
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -78,6 +87,9 @@ public class OrderApi {
 
 	@Inject
 	private CustomerService customerService;
+
+	@Inject
+	private CustomerStoreService customerStoreService;
 
 	@Inject
 	private OrderFacade orderFacade;
@@ -126,9 +138,8 @@ public class OrderApi {
 
 		Customer customer = customerService.getById(id);
 
-		// a customer of another store is reported as not found
-		if (customer == null || customer.getMerchantStore() == null
-				|| !customer.getMerchantStore().getId().equals(merchantStore.getId())) {
+		// a customer who never used this store is reported as not found (ADR 0017)
+		if (customer == null || !customerStoreService.isLinked(customer, merchantStore)) {
 			LOGGER.error("Customer is null for id " + id);
 			response.sendError(404, "Customer is null for id " + id);
 			return null;
@@ -296,6 +307,25 @@ public class OrderApi {
 	 * @return
 	 * @throws Exception
 	 */
+	/**
+	 * The signed-in customer's orders from every store, newest first. Each order carries the store
+	 * it was placed at ({@code store.code}, {@code store.name}). {@code /auth/orders} still lists
+	 * the request store's orders only (plan module 3.5, ADR 0017).
+	 */
+	@GetMapping("/auth/customer/orders")
+	@ResponseStatus(HttpStatus.OK)
+	@Operation(summary = "Lists the signed-in customer's orders from every store")
+	@Parameters({ @Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
+	public ReadableOrderList listAllStores(@RequestParam(value = "page", required = false, defaultValue = "0") int page,
+			@RequestParam(value = "count", required = false, defaultValue = "20") int count,
+			@Parameter(hidden = true) Language language, Principal principal) throws Exception {
+		Customer customer = principal == null ? null : customerService.getByNick(principal.getName());
+		if (customer == null) {
+			throw new UnauthorizedException("Customer not authorized");
+		}
+		return orderFacade.getReadableOrderListOfCustomer(customer, page, count, language);
+	}
+
 	@RequestMapping(value = { "/auth/orders/{id}" }, method = RequestMethod.GET)
 	@ResponseStatus(HttpStatus.OK)
 	@ResponseBody
@@ -382,6 +412,8 @@ public class OrderApi {
 			Order modelOrder = orderFacade.processOrder(order, customer, merchantStore, language, locale);
 			Long orderId = modelOrder.getId();
 			modelOrder.setId(orderId);
+			// Ordering at a store links the account to it (ADR 0017).
+			customerStoreService.link(customer, merchantStore, LinkSource.ORDER);
 
 
 			return orderFacadeV1.orderConfirmation(modelOrder, customer, merchantStore, language);
@@ -390,7 +422,16 @@ public class OrderApi {
 
 		} catch (Exception e) {
 			LOGGER.error("Error while processing checkout", e);
+			String delivery = deliveryProblem(e);
+			if (delivery != null) {
+				throw new ServiceRuntimeException("400", delivery);
+			}
 			try {
+				String stock = stockProblem(e);
+				if (stock != null) {
+					response.sendError(400, stock);
+					return null;
+				}
 				response.sendError(503, "Error while processing checkout " + e.getMessage());
 			} catch (Exception ignore) {
 			}
@@ -453,6 +494,7 @@ public class OrderApi {
 			Order modelOrder = orderFacade.processOrder(order, customer, merchantStore, language,
 					LocaleUtils.getLocale(language));
 			Long orderId = modelOrder.getId();
+			customerStoreService.link(customer, merchantStore, LinkSource.ORDER);
 			//populate order confirmation
 			order.setId(orderId);
 			// set customer id
@@ -464,6 +506,14 @@ public class OrderApi {
 		} catch (Exception e) {
 			if(e instanceof CredentialsException) {
 				throw new GenericRuntimeException("412","Credentials creation Failed [" + e.getMessage() + "]");
+			}
+			String delivery = deliveryProblem(e);
+			if (delivery != null) {
+				throw new ServiceRuntimeException("400", delivery);
+			}
+			String stock = stockProblem(e);
+			if (stock != null) {
+				throw new ServiceRuntimeException(stock, e);
 			}
 			String message = e.getMessage();
 			if(StringUtils.isBlank(message)) {//exception type
@@ -535,9 +585,56 @@ public class OrderApi {
 			throw new GenericRuntimeException("412", "Order not found [" + id + "]");
 		}
 
-		OrderStatus statusEnum = OrderStatus.valueOf(status);
+		OrderStatus statusEnum = parseStatus(status);
 
 		orderFacade.updateOrderStatus(order, statusEnum, merchantStore);
 		return;
+	}
+
+	/**
+	 * The status in the request body: the bare name (PROCESSED) or a JSON string ("PROCESSED"),
+	 * in any case. An unknown name is answered with 400 and the names that exist.
+	 */
+	static OrderStatus parseStatus(String body) {
+		String name = body == null ? "" : body.trim();
+		if (name.length() >= 2 && name.startsWith("\"") && name.endsWith("\"")) {
+			name = name.substring(1, name.length() - 1).trim();
+		}
+		try {
+			return OrderStatus.valueOf(name.toUpperCase(Locale.ROOT));
+		} catch (IllegalArgumentException e) {
+			throw new ServiceRuntimeException("400", "Unknown order status [" + name + "]. Known statuses: "
+					+ Arrays.toString(OrderStatus.values()));
+		}
+	}
+
+	/**
+	 * The shopper-facing message when a checkout failed for lack of stock (plan module 6.3),
+	 * else null. The order service throws EXCEPTION_INVENTORY_MISMATCH; the facade wraps it.
+	 */
+	/** The customer's words for a delivery or pickup the store cannot do (ADR 0020), else null. */
+	static String deliveryProblem(Throwable e) {
+		for (Throwable t = e; t != null; t = t.getCause()) {
+			if (t instanceof DeliveryUnavailableException) {
+				return t.getMessage();
+			}
+			if (t.getCause() == t) {
+				break;
+			}
+		}
+		return null;
+	}
+
+	static String stockProblem(Throwable e) {
+		for (Throwable t = e; t != null; t = t.getCause()) {
+			if (t instanceof ServiceException se
+					&& se.getExceptionType() == ServiceException.EXCEPTION_INVENTORY_MISMATCH) {
+				return "Not enough stock for an item in your cart. Please lower the quantity and try again.";
+			}
+			if (t.getCause() == t) {
+				break;
+			}
+		}
+		return null;
 	}
 }

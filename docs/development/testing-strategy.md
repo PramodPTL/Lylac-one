@@ -17,8 +17,11 @@
 - **API integration tests:** `sm-shop/src/test/java/com/salesmanager/test/shop/integration/<area>/` (cart, category, customer, order, product, search, store, system, tax, user).
   - They use `@SpringBootTest(classes = ShopApplication.class, webEnvironment = RANDOM_PORT)` and extend `com.salesmanager.test.shop.common.ServicesTestSupport`.
   - Configuration: `sm-shop/src/test/resources/application-test.properties`.
-  - Several tests are `@Disabled` (six in `ProductManagementAPIIntegrationTest`). Four tests fail on the old code too and still fail (`CategoryManagementAPIIntegrationTest.getCategory`, `.manufacturerForItemsInCategory`, `MerchantStoreApiIntegrationTest.testGetDefaultStore`, `ActuatorTest.testPing`); everything else passes.
-  - They exercise admin happy paths on the `DEFAULT` store. None covers cross-store access or a denied request; the inventory and gaps are in [tenant-isolation.md](../security/tenant-isolation.md#regression-test-coverage-source-checked).
+  - Several tests are `@Disabled` (six in `ProductManagementAPIIntegrationTest`). Four tests used to fail because they called stale paths (a trailing slash Spring no longer matches, `/api/v1/store/{code}` instead of `/api/v1/merchant/store/{code}`, catalog calls without `?store=`); plan module 0.3 fixed the paths, so the suite passes.
+  - Most exercise admin happy paths on the `DEFAULT` store; the inventory and gaps are in [tenant-isolation.md](../security/tenant-isolation.md#regression-test-coverage-source-checked).
+  - **Two-store tests:** `ServicesTestSupport` also provides a second store (`STORE_B`, `storeb`) and its store admin, created through the admin API once per test context; `storeBAdminHeader()` logs in as that admin. Call a store-A endpoint as store B's admin and expect a client error, with the same call on store B as the positive control. The sample is `integration/tenancy/CrossStoreAccessIntegrationTest`.
+  - Keep the same two annotations as the other API tests and extend `ServicesTestSupport` directly. A deeper class hierarchy changes Spring's context key, starts a second context on the same in-memory database, and the two then hand out the same ids.
+  - Writing that sample found that the admin store check lets a store admin into every store (`UserServiceImpl.findByStore` never compares the user's store). Module 1.6 fixes it and adds the refusal case; until then only the positive control runs.
 - **Populator and mapper unit tests:** `sm-shop/src/test/.../populator/store/`.
 - Database: H2 2.x (test scope).
 
@@ -27,6 +30,17 @@
 - 37 `*.spec.ts` files next to their components and services (quality *not reviewed*). At A-final (Angular 21.2) 42 specs run and 29 fail; they are scaffold specs without test providers that have failed since A1 (30 then; see [upgrade-progress/admin.md](upgrade-progress/admin.md)).
 - Lint: `npm run lint` (`ng lint`, ESLint 8 with angular-eslint 21) and `npm run lint:styles` (stylelint). There is no end-to-end target (Protractor was removed).
 
-## Storefront (Lylac-One_Frontend) — existing setup (Verified)
-- **No test runner and no lint script** in `package.json`. Verify a change with `npm run build`, which also type-checks (`strict: false`).
-- **Open:** choosing a test framework (for example Vitest or Playwright) would add a dependency, so it needs the owner's approval.
+## Storefront (Lylac-One_Frontend) — setup (ADR [0012](../decisions/0012-storefront-lint-and-test-tools.md))
+- **Lint:** `npm run lint` (ESLint 10 flat config, `eslint.config.mjs`, `eslint-config-next` core-web-vitals and TypeScript rules).
+  - Rules the code broke when lint was added are warnings for now (see the comment in `eslint.config.mjs`). After phase 7 (2026-12-18): `react/no-unescaped-entities` 9 and `react-hooks/set-state-in-effect` 2. Warnings also include 28 unused variables and 7 `<img>` elements. `no-explicit-any`, `react-hooks/immutability` and `react-hooks/purity` are errors again.
+  - Do not add new errors; fix warnings in files you touch.
+- **Types:** `npm run typecheck` checks the whole app with `strict: true` (module 7.6). The separate `typecheck:services` step is gone.
+- **Unit tests:** `npm test` runs Vitest (`vitest.config.mts`, jsdom, Testing Library, `@/` aliases as in `tsconfig.json`). Put tests next to the code as `*.test.ts(x)`. Cover services, hooks and mappers.
+- **Journey tests:** `npm run test:e2e` runs Playwright (`playwright.config.ts`, `e2e/`). It serves the production build with `next start` on port 3100 (`E2E_PORT`), so run `npm run build` first; install the browser once with `npx playwright install chromium`. `e2e/smoke.spec.ts` loads the home page, fails on a page error, and checks the security headers and that the page raises no Content Security Policy violation (module 1.4). `e2e/accessibility.spec.ts` checks button names and reduced motion (module 7.4), and `e2e/axe.spec.ts` scans the main pages with axe (`@axe-core/playwright`) against the WCAG 2.1 A and AA rules; any violation fails the run and is listed with the elements it found. `e2e/journeys.spec.ts` (module 7.7) covers browsing, search, a cart across two pharmacies, a guest checkout that places one order with each, and sign-in. CI has no backend, so Playwright first starts `e2e/stub-api/server.mjs`, a stand-in with two stores (City Care Pharmacy at `/city-care`, Green Leaf Chemists at `/green-leaf`) that answers in the backend's DTO shapes, on port 8080 where the build sends its calls. Stop a local backend on 8080 before `npm run test:e2e`. The stand-in does not check stock, tax or shipping, so those stay covered by the backend's own tests (for example `OfflinePaymentCheckoutIntegrationTest`).
+- **Build:** `npm run build` (needs `.env.local` or the two variables).
+
+## Continuous integration
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`:
+- **Storefront:** `npm ci`, lint, the type check, unit tests, production build (with placeholder `NEXT_PUBLIC_*` values; no secrets), then the Playwright tests (smoke, accessibility and axe scan, journeys) on Chromium. The report is uploaded when it fails.
+- **Backend:** `./mvnw -B -ntp test` on Temurin JDK 25. Surefire reports are uploaded when it fails.
+- Journeys that need the backend join CI once it can be started there with seed data (module 7.7).

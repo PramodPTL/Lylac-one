@@ -45,7 +45,9 @@ public class RestErrorHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public @ResponseBody ErrorEntity handleServiceException(ServiceRuntimeException exception) {
         log.error(exception.getErrorMessage(), exception);
-        Throwable rootCause = exception.getCause();
+        // A ServiceRuntimeException without a cause used to fail here with a NullPointerException,
+        // which turned the intended 400 into a 500.
+        Throwable rootCause = exception.getCause() != null ? exception.getCause() : exception;
         while (rootCause.getCause() != null && rootCause.getCause() != rootCause) {
             rootCause = rootCause.getCause();
         }
@@ -95,6 +97,22 @@ public class RestErrorHandler {
         ErrorEntity errorEntity = createErrorEntity(exception.getErrorCode(), exception.getErrorMessage(),
                 exception.getLocalizedMessage());
         return errorEntity;
+    }
+
+    @RequestMapping(produces = "application/json")
+    @ExceptionHandler(ConflictException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public @ResponseBody ErrorEntity handleConflict(ConflictException exception) {
+        log.warn(exception.getErrorMessage());
+        return createErrorEntity(exception.getErrorCode(), exception.getErrorMessage(), null);
+    }
+
+    @RequestMapping(produces = "application/json")
+    @ExceptionHandler(ForbiddenException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public @ResponseBody ErrorEntity handleForbidden(ForbiddenException exception) {
+        log.warn(exception.getErrorMessage());
+        return createErrorEntity(exception.getErrorCode(), exception.getErrorMessage(), null);
     }
 
     private ErrorEntity createErrorEntity(String errorCode, String message, String detailMessage) {

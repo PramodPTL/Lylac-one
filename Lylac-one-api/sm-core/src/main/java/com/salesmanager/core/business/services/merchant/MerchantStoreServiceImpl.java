@@ -5,7 +5,6 @@ import java.util.Optional;
 
 import jakarta.inject.Inject;
 
-import com.salesmanager.core.model.storefront.StoreFrontResponse;
 import com.salesmanager.core.business.utils.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -46,10 +45,6 @@ public class MerchantStoreServiceImpl extends SalesManagerEntityServiceImpl<Inte
 		super.save(store);
 	}
 
-	@Override
-	public void addNewStore(StoreFrontResponse store) {
-
-	}
 
 	@Override
 	/**
@@ -73,6 +68,19 @@ public class MerchantStoreServiceImpl extends SalesManagerEntityServiceImpl<Inte
 	@Override
 	public MerchantStore lockByCode(String code) {
 		return merchantRepository.lockByCode(code);
+	}
+
+	@Override
+	public MerchantStore getByStoreSlug(String storeSlug) {
+		if (storeSlug == null) {
+			return null;
+		}
+		return merchantRepository.findByStoreSlug(storeSlug);
+	}
+
+	@Override
+	public boolean isStoreSlugTaken(String storeSlug, Integer exceptStoreId) {
+		return merchantRepository.existsByStoreSlug(storeSlug, exceptStoreId == null ? -1 : exceptStoreId);
 	}
 
 	@Override
@@ -185,9 +193,12 @@ public class MerchantStoreServiceImpl extends SalesManagerEntityServiceImpl<Inte
 		return stores.size() > 0;
 	}
 
+	/** Stores within this distance of the customer's location are listed, nearest first. */
+	static final double NEARBY_RADIUS_KM = 10.0;
+
 	@Override
 	public List<MerchantStore> findNearByStore(Double longitude, Double latitude) {
-		return merchantRepository.findNearbyStores(longitude, latitude, 10.0);
+		return merchantRepository.findNearbyStores(latitude, longitude, NEARBY_RADIUS_KM);
 	}
 
 

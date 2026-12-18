@@ -3,13 +3,11 @@ package com.salesmanager.shop.store.controller.store.facade;
 import java.util.List;
 
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
 
 import com.salesmanager.core.model.content.InputContentFile;
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.merchant.MerchantStoreCriteria;
 import com.salesmanager.core.model.reference.language.Language;
-import com.salesmanager.core.model.storefront.StoreFrontResponse;
 import com.salesmanager.shop.model.store.PersistableBrand;
 import com.salesmanager.shop.model.store.PersistableMerchantStore;
 import com.salesmanager.shop.model.store.ReadableBrand;
@@ -41,6 +39,9 @@ public interface StoreFacade {
 	List<Language> supportedLanguages(MerchantStore store);
 
 	ReadableMerchantStore getByCode(String code, String lang);
+
+	/** The public store data for a web address name (ADR 0006); 404 when no store has it. */
+	ReadableMerchantStore getBySlug(String slug, String lang);
 
 	ReadableMerchantStore getFullByCode(String code, String lang);
 
@@ -84,8 +85,6 @@ public interface StoreFacade {
 	 */
 	//ReadableMerchantStore create(PersistableMerchantStore store);
 	void create(PersistableMerchantStore store);
-
-	void addNewStore(@Valid StoreFrontResponse store);
 
 	/**
 	 * Updates an existing store

@@ -1,4 +1,5 @@
 "use client";
+import { viewingStore } from "@/lib/storeContext";
 import { motion } from "framer-motion";
 import {
   Upload,
@@ -11,8 +12,7 @@ import {
   ChevronRight,
   Star,
   Loader2,
-  AlertTriangle,
-} from "lucide-react";
+  AlertTriangle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -36,8 +36,14 @@ import {
 } from "@/hooks/useCatalog";
 import { STORE_CODE } from "@/lib/api";
 import { storeApi } from "@/services";
-import { useMemo } from "react";
-import * as Icons from "lucide-react";
+import { useCallback, useEffect, useMemo } from "react";
+import { NamedIcon } from "@/shared/components/NamedIcon";
+import { isScreenAvailable, previewScreensOn } from "@/lib/previewScreens";
+import { useOpenCategory } from "@/modules/marketplace/hooks/useOpenCategory";
+import type { LucideIcon } from "lucide-react";
+import type { PickedLocation } from "@/modules/marketplace/location";
+import type { ScreenProps } from "@/modules/marketplace/screenProps";
+import type { ProductId } from "@/modules/saved/lib/savedItems";
 
 export function HomeView({
   onNavigate,
@@ -48,26 +54,26 @@ export function HomeView({
   onOpenStore,
   wishlist,
   toggleWishlist,
-}) {
-  const getQty = (id) => cart.find((c) => c.id === id)?.qty || 0;
+}: Pick<
+  ScreenProps,
+  "onNavigate" | "onAddToCart" | "cart" | "onOpenMedicine" | "onOpenStore" | "wishlist" | "toggleWishlist"
+> & { location: PickedLocation | null }) {
+  // Back on the marketplace: calls use the configured store again (plan module 2.4).
+  useEffect(() => {
+    viewingStore.set(null);
+  }, []);
+  const getQty = (id: ProductId) => cart.find((c) => String(c.id) === String(id))?.qty || 0;
 
   // LIVE backend data: fetch the real store + its products
   const liveStoreQ = useLiveStore(STORE_CODE);
+  const showSearch = useCallback(() => onNavigate("search"), [onNavigate]);
+  const openCategory = useOpenCategory(showSearch);
   const liveProductsQ = useProducts({ count: 12 });
   const categoriesQ = useCategories(STORE_CODE);
-  const nearbyStoresQ = useNearbyStores(72.51, 23.03);
-
-  const pharmacies = useMemo(() => {
-    const list = [...(nearbyStoresQ.data ?? []), ...(liveStoreQ.data ? [liveStoreQ.data] : [])];
-
-    const seen = new Set();
-    return list.filter((store) => {
-      const key = store?.id || store?.slug || store?.code || store?.name;
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  }, [liveStoreQ.data, nearbyStoresQ.data]);
+  // Nearby pharmacies for the picked location only (plan module 2.8, ADR 0014). The query
+  // waits until a location is picked; the configured store is not added to the list.
+  const nearbyStoresQ = useNearbyStores(location);
+  const pharmacies = nearbyStoresQ.data ?? [];
 
   const liveProducts = liveProductsQ.data?.products || [];
   const featuredMeds = liveProducts;
@@ -105,6 +111,7 @@ export function HomeView({
                     >
                       <Search className="w-4 h-4 mr-2" /> Search Medicines
                     </Button>
+                    {isScreenAvailable("upload") && (
                     <Button
                       onClick={() => onNavigate("upload")}
                       variant="outline"
@@ -112,6 +119,7 @@ export function HomeView({
                     >
                       <Upload className="w-4 h-4 mr-2" /> Upload Prescription
                     </Button>
+                    )}
                   </div>
                 </motion.div>
               </div>
@@ -127,7 +135,7 @@ export function HomeView({
                     alt="Medicines"
                     className="relative rounded-2xl shadow-2xl w-full h-52 object-cover"
                   />
-                  <div className="absolute -bottom-3 -left-3 bg-white text-foreground rounded-xl p-2.5 shadow-2xl flex items-center gap-2">
+                  <div className="absolute -bottom-3 -left-3 bg-card text-card-foreground rounded-xl p-2.5 shadow-2xl flex items-center gap-2">
                     <div className="w-9 h-9 rounded-full bg-success/20 flex items-center justify-center">
                       <Truck className="w-4 h-4 text-success" />
                     </div>
@@ -149,17 +157,32 @@ export function HomeView({
       {/* Nearby Pharmacies — MOVED TO TOP (primary action for hyperlocal marketplace) */}
 
       <SectionHeader
-        title={`Choose a pharmacy near ${location.split(",")[0]}`}
+        title={
+          location
+            ? `Choose a pharmacy near ${location.label.split(",")[0]}`
+            : "Find a pharmacy near you"
+        }
         subtitle={
-          nearbyStoresQ.isSuccess
-            ? `${pharmacies.length} pharmacies nearby`
-            : "Verified, rated & delivering to your address"
+          !location
+            ? "Pick your area to see pharmacies within 10 km"
+            : nearbyStoresQ.isSuccess
+              ? `${pharmacies.length} ${pharmacies.length === 1 ? "pharmacy" : "pharmacies"} within 10 km`
+              : "Pharmacies within 10 km"
         }
         onSeeAll={() => onNavigate("all-pharmacies")}
         pillLabel="Hyperlocal"
       />
       <section className="container">
-        {nearbyStoresQ.isLoading ? (
+        {!location ? (
+          <div className="py-10 text-center">
+            <p className="text-sm text-muted-foreground">
+              Choose your area, or share your location, to see pharmacies near you.
+            </p>
+            <Button className="mt-3 rounded-full" onClick={() => onNavigate("location")}>
+              <MapPin className="w-4 h-4 mr-2" /> Choose location
+            </Button>
+          </div>
+        ) : nearbyStoresQ.isLoading ? (
           <SkeletonRow count={4} />
         ) : nearbyStoresQ.isError ? (
           <ErrorBlock
@@ -168,7 +191,7 @@ export function HomeView({
           />
         ) : pharmacies.length === 0 ? (
           <div className="py-12 text-center text-sm text-muted-foreground">
-            No pharmacy store is available for this location.
+            No pharmacy within 10 km of {location.label} has joined yet.
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -209,34 +232,39 @@ export function HomeView({
                   icon: "Pill",
                   color: "bg-blue-100 text-blue-600",
                 }}
-                onClick={() => onNavigate("search")}
+                onClick={() => openCategory(c.id)}
               />
             ))}
           </div>
         )}
       </section>
-      {/* Health Concerns */}
-      <SectionHeader
-        title="Shop by Health Concern"
-        subtitle="Solutions curated by doctors"
-      />
-      <section className="container">
-        <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
-          {HEALTH_CONCERNS.map((h) => (
-            <HealthConcernCard
-              key={h.id}
-              concern={h}
-              onClick={() => onNavigate("search")}
-            />
-          ))}
-        </div>
-      </section>
+      {/* Health concerns are sample data and do not filter yet, so they show only with preview screens on (plan module 7.1). */}
+      {previewScreensOn() && (
+        <>
+          {/* Health Concerns */}
+        <SectionHeader
+          title="Shop by Health Concern"
+          subtitle="Solutions curated by doctors"
+        />
+        <section className="container">
+          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+            {HEALTH_CONCERNS.map((h) => (
+              <HealthConcernCard
+                key={h.id}
+                concern={h}
+                onClick={() => onNavigate("search")}
+              />
+            ))}
+          </div>
+        </section>
+        </>
+      )}
       {/* Featured Medicines */}
       <SectionHeader
         title="Featured Medicines"
         subtitle={
           liveProducts.length
-            ? `${liveProductsQ.data.total} live products from ${liveStoreQ.data?.name || "nearby stores"}`
+            ? `${liveProductsQ.data?.total ?? liveProducts.length} live products from ${liveStoreQ.data?.name || "nearby stores"}`
             : "Bestsellers this week"
         }
         onSeeAll={() => onNavigate("search")}
@@ -289,73 +317,78 @@ export function HomeView({
           </>
         )}
       </section>
-      {/* Healthcare Services */}
-      <SectionHeader title="Healthcare Services" subtitle="Beyond medicines" />
-      <section className="container">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          {SERVICES.map((s) => {
-            const Icon = Icons[s.icon] || Icons.Sparkles;
-            return (
-              <Card
-                key={s.id}
-                className="p-4 hover:shadow-card transition cursor-pointer border-border"
-              >
-                <div
-                  className={`w-11 h-11 rounded-xl ${s.color} flex items-center justify-center mb-3`}
+      {/* Services, offers and articles are sample data, so they show only with preview screens on (plan module 7.1). */}
+      {previewScreensOn() && (
+        <>
+          {/* Healthcare Services */}
+        <SectionHeader title="Healthcare Services" subtitle="Beyond medicines" />
+        <section className="container">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            {SERVICES.map((s) => {
+              return (
+                <Card
+                  key={s.id}
+                  className="p-4 hover:shadow-card transition cursor-pointer border-border"
                 >
-                  <Icon className="w-5 h-5" />
+                  <div
+                    className={`w-11 h-11 rounded-xl ${s.color} flex items-center justify-center mb-3`}
+                  >
+                    <NamedIcon name={s.icon} fallback={Sparkles} className="w-5 h-5" />
+                  </div>
+                  <div className="font-semibold text-sm">{s.name}</div>
+                  <div className="text-xs text-muted-foreground mt-1">
+                    {s.desc}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+        {/* Offers */}
+        <SectionHeader title="Offers & Coupons" subtitle="Deals you'll love" />
+        <section className="container">
+          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+            {OFFERS.map((o) => (
+              <OfferCard key={o.id} offer={o} />
+            ))}
+          </div>
+        </section>
+        {/* Health Articles */}
+        <SectionHeader title="Health Articles" subtitle="From verified experts" />
+        <section className="container pb-8">
+          <div className="grid md:grid-cols-3 gap-4">
+            {ARTICLES.map((a) => (
+              <Card
+                key={a.id}
+                className="overflow-hidden hover:shadow-card transition cursor-pointer group"
+              >
+                <div className="h-40 overflow-hidden">
+                  <img
+                    src={a.image}
+                    loading="lazy"
+                    alt={a.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
                 </div>
-                <div className="font-semibold text-sm">{s.name}</div>
-                <div className="text-xs text-muted-foreground mt-1">
-                  {s.desc}
+                <div className="p-4">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1.5">
+                    <span className="px-2 py-0.5 rounded-full bg-accent text-primary font-semibold">
+                      {a.category}
+                    </span>
+                    <span>{a.readTime} read</span>
+                  </div>
+                  <h4 className="font-semibold line-clamp-2">{a.title}</h4>
+                  <button className="mt-2 text-sm text-primary font-semibold inline-flex items-center gap-1 group-hover:gap-2 transition-all">
+                    Read More
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </Card>
-            );
-          })}
-        </div>
-      </section>
-      {/* Offers */}
-      <SectionHeader title="Offers & Coupons" subtitle="Deals you'll love" />
-      <section className="container">
-        <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
-          {OFFERS.map((o) => (
-            <OfferCard key={o.id} offer={o} />
-          ))}
-        </div>
-      </section>
-      {/* Health Articles */}
-      <SectionHeader title="Health Articles" subtitle="From verified experts" />
-      <section className="container pb-8">
-        <div className="grid md:grid-cols-3 gap-4">
-          {ARTICLES.map((a) => (
-            <Card
-              key={a.id}
-              className="overflow-hidden hover:shadow-card transition cursor-pointer group"
-            >
-              <div className="h-40 overflow-hidden">
-                <img
-                  src={a.image}
-                  alt={a.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-              <div className="p-4">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1.5">
-                  <span className="px-2 py-0.5 rounded-full bg-accent text-primary font-semibold">
-                    {a.category}
-                  </span>
-                  <span>{a.readTime} read</span>
-                </div>
-                <h4 className="font-semibold line-clamp-2">{a.title}</h4>
-                <button className="mt-2 text-sm text-primary font-semibold inline-flex items-center gap-1 group-hover:gap-2 transition-all">
-                  Read More
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </Card>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+        </>
+      )}
     </div>
   );
 }
@@ -379,7 +412,7 @@ function SectionHeader({
             {title}
           </h2>
           {pillLabel && (
-            <span className="text-[10px] font-bold uppercase tracking-wider text-secondary bg-secondary/10 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-primary bg-accent px-2 py-0.5 rounded-full inline-flex items-center gap-1">
               {pillLabel === "Live" && (
                 <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
               )}
@@ -423,7 +456,7 @@ export function SkeletonRow({ count = 4 }) {
   );
 }
 
-export function ErrorBlock({ message, onRetry }) {
+export function ErrorBlock({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-center">
       <AlertTriangle className="w-8 h-8 mx-auto text-destructive mb-2" />
@@ -444,7 +477,7 @@ export function ErrorBlock({ message, onRetry }) {
   );
 }
 
-export function EmptyBlock({ title, message, icon: Icon }) {
+export function EmptyBlock({ title, message, icon: Icon }: { title: string; message?: string; icon?: LucideIcon }) {
   return (
     <div className="rounded-2xl border border-border bg-muted/30 p-8 text-center">
       {Icon && <Icon className="w-8 h-8 mx-auto text-muted-foreground mb-2" />}

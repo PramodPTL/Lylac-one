@@ -1,5 +1,7 @@
 package com.salesmanager.shop.store.api.v1.customer;
 
+import com.salesmanager.core.model.customer.CustomerStore.LinkSource;
+import com.salesmanager.core.business.services.customer.CustomerStoreService;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -7,7 +9,6 @@ import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-import org.apache.commons.lang3.Validate;
 import org.apache.http.auth.AuthenticationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,7 +34,7 @@ import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.shop.constants.Constants;
 import com.salesmanager.shop.model.customer.PersistableCustomer;
-import com.salesmanager.shop.store.api.exception.GenericRuntimeException;
+import com.salesmanager.shop.store.api.exception.ErrorEntity;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
 import com.salesmanager.shop.store.api.exception.UnauthorizedException;
 import com.salesmanager.shop.store.controller.customer.facade.CustomerFacade;
@@ -41,9 +42,12 @@ import com.salesmanager.shop.store.controller.store.facade.StoreFacade;
 import com.salesmanager.shop.store.controller.user.facade.UserFacade;
 import com.salesmanager.shop.store.security.AuthenticationRequest;
 import com.salesmanager.shop.store.security.AuthenticationResponse;
-import com.salesmanager.shop.store.security.JWTTokenUtil;
+import com.salesmanager.shop.store.security.CustomerTokenUtil;
 import com.salesmanager.shop.store.security.PasswordRequest;
 import com.salesmanager.shop.store.security.user.JWTUser;
+import io.jsonwebtoken.JwtException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import com.salesmanager.shop.store.security.JWTTokenUtil;
 import com.salesmanager.shop.utils.AuthorizationUtils;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -67,7 +71,7 @@ public class AuthenticateCustomerApi {
     private AuthenticationManager jwtCustomerAuthenticationManager;
 
     @Inject
-    private JWTTokenUtil jwtTokenUtil;
+    private CustomerTokenUtil jwtTokenUtil;
 
     @Inject
     private UserDetailsService jwtCustomerDetailsService;
@@ -77,6 +81,9 @@ public class AuthenticateCustomerApi {
     
     @Inject
     private StoreFacade storeFacade;
+
+    @Inject
+    private CustomerStoreService customerStoreService;
 
     @Autowired
     AuthorizationUtils authorizationUtils;
@@ -100,15 +107,18 @@ public class AuthenticateCustomerApi {
 
 
             customer.setUserName(customer.getEmailAddress());
-            
+
+            // Answer each mistake with a status the storefront can explain (plan module 2.3).
+            // These used to reach the generic handler and come back as 500.
+            if (customer.getUserName() == null) {
+                return registrationError(HttpStatus.BAD_REQUEST, "Email address is required");
+            }
+            if (customer.getBilling() == null || customer.getBilling().getCountry() == null) {
+                return registrationError(HttpStatus.BAD_REQUEST, "Requires customer Country code");
+            }
 			if(customerFacade.checkIfUserExists(customer.getUserName(),  merchantStore)) {
-				//409 Conflict
-				throw new GenericRuntimeException("409", "Customer with email [" + customer.getEmailAddress() + "] is already registered");
+				return registrationError(HttpStatus.CONFLICT, "This email address is already registered");
 			}
-            
-            Validate.notNull(customer.getUserName(),"Username cannot be null");
-            Validate.notNull(customer.getBilling(),"Requires customer Country code");
-            Validate.notNull(customer.getBilling().getCountry(),"Requires customer Country code");
             
             customerFacade.registerCustomer(customer, merchantStore, language);
             
@@ -143,10 +153,17 @@ public class AuthenticateCustomerApi {
         
     }
 
+    private static ResponseEntity<ErrorEntity> registrationError(HttpStatus status, String message) {
+        ErrorEntity error = new ErrorEntity();
+        error.setErrorCode(String.valueOf(status.value()));
+        error.setMessage(message);
+        return ResponseEntity.status(status).body(error);
+    }
+
     /**
-     * Authenticate a customer using username & password, scoped to a specific pharmacy store.
-     * The ?store= parameter is required; defaults to DEFAULT if omitted.
-     * Verifies the customer belongs to the requested store before issuing a JWT.
+     * Authenticate a customer using username & password. One account works at every store
+     * (ADR 0017): signing in at a store links the account to it, so that store's admins see the
+     * customer. The ?store= parameter names that store; defaults to DEFAULT if omitted.
      * @param authenticationRequest
      * @param merchantStore — resolved from ?store= query param (see MerchantStoreArgumentResolver)
      * @throws AuthenticationException
@@ -159,25 +176,6 @@ public class AuthenticateCustomerApi {
     public ResponseEntity<?> authenticate(@RequestBody @Valid AuthenticationRequest authenticationRequest,
             @Parameter(hidden = true) MerchantStore merchantStore,
             @Parameter(hidden = true) Language language) throws AuthenticationException {
-
-        // --- Lylac One: Store-scoped login ---
-        // Verify this customer is registered at the requested pharmacy store.
-        // Prevents a customer from one pharmacy using their credentials at another.
-        try {
-            Customer storeCustomer = customerFacade.getCustomerByUserName(
-                    authenticationRequest.getUsername(), merchantStore);
-            if (storeCustomer == null) {
-                LOGGER.warn("Login attempt for user [{}] not found in store [{}]",
-                        authenticationRequest.getUsername(), merchantStore.getCode());
-                return new ResponseEntity<>(
-                        "{\"message\":\"Customer not found for this pharmacy store\"}",
-                        HttpStatus.UNAUTHORIZED);
-            }
-        } catch (Exception e) {
-            LOGGER.error("Error verifying customer store membership during login", e);
-            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-        // --- End Lylac One store-scoped login ---
 
         // Perform the security
         Authentication authentication = null;
@@ -209,31 +207,45 @@ public class AuthenticateCustomerApi {
         
         final String token = jwtTokenUtil.generateToken(userDetails);
 
+        customerStoreService.link(customerFacade.getCustomerByUserName(authenticationRequest.getUsername(), merchantStore),
+                merchantStore, LinkSource.SIGN_IN);
+
         // Return the token
         return ResponseEntity.ok(new AuthenticationResponse(userDetails.getId(),token));
     }
 
     @RequestMapping(value = "/auth/customer/refresh", method = RequestMethod.GET, produces ={ "application/json" })
     public ResponseEntity<?> refreshToken(HttpServletRequest request) {
-        String token = request.getHeader(tokenHeader);
-
-        String username = jwtTokenUtil.getUsernameFromToken(token);
-        JWTUser user = (JWTUser) jwtCustomerDetailsService.loadUserByUsername(username);
-
-        if (jwtTokenUtil.canTokenBeRefreshed(token, user.getLastPasswordResetDate())) {
+        String token = JWTTokenUtil.bearerToken(request.getHeader(tokenHeader));
+        if (token == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        try {
+            String username = jwtTokenUtil.getUsernameFromToken(token);
+            JWTUser user = (JWTUser) jwtCustomerDetailsService.loadUserByUsername(username);
+            if (!jwtTokenUtil.canTokenBeRefreshed(token, user.getLastPasswordResetDate())) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
             String refreshedToken = jwtTokenUtil.refreshToken(token);
-            return ResponseEntity.ok(new AuthenticationResponse(user.getId(),refreshedToken));
-        } else {
-            return ResponseEntity.badRequest().body(null);
+            return ResponseEntity.ok(new AuthenticationResponse(user.getId(), refreshedToken));
+        } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
+            // A token from the other realm, a tampered or expired token, or a removed account.
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
     }
     
     
 
     @RequestMapping(value = "/auth/customer/password", method = RequestMethod.POST, produces ={ "application/json" })
-    @Operation(summary = "Sends a request to reset password", description = "Password reset request is {\"username\":\"test@email.com\"}")
+    @Operation(summary = "Changes the signed-in customer's password", description = "Body {\"username\", \"current\", \"password\", \"repeatPassword\"}; username must be the signed-in customer. Requires authentication")
     public ResponseEntity<?> changePassword(@RequestBody @Valid PasswordRequest passwordRequest, HttpServletRequest request) {
 
+
+        // Only the signed-in customer's own password can be changed (plan module 2.2).
+        java.security.Principal principal = request.getUserPrincipal();
+        if (principal == null || !principal.getName().equals(passwordRequest.getUsername())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
 
         try {
             
