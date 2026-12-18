@@ -68,7 +68,7 @@ public class ShippingConfigurationApi {
 
 		String user = authorizationUtils.authenticatedUser();
 		authorizationUtils.authorizeUser(user, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()), merchantStore);
+				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()), merchantStore);
 
 		return shippingFacade.getShippingOrigin(merchantStore);
 
@@ -81,7 +81,7 @@ public class ShippingConfigurationApi {
 
 		String user = authorizationUtils.authenticatedUser();
 		authorizationUtils.authorizeUser(user, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()), merchantStore);
+				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()), merchantStore);
 
 		shippingFacade.saveShippingOrigin(address, merchantStore);
 
@@ -95,7 +95,7 @@ public class ShippingConfigurationApi {
 
 		String user = authorizationUtils.authenticatedUser();
 		authorizationUtils.authorizeUser(user, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()), merchantStore);
+				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()), merchantStore);
 
 		return shippingFacade.listPackages(merchantStore);
 
@@ -110,7 +110,7 @@ public class ShippingConfigurationApi {
 
 		String user = authorizationUtils.authenticatedUser();
 		authorizationUtils.authorizeUser(user, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()), merchantStore);
+				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()), merchantStore);
 
 		return shippingFacade.getPackage(code, merchantStore);
 
@@ -125,7 +125,7 @@ public class ShippingConfigurationApi {
 
 		String user = authorizationUtils.authenticatedUser();
 		authorizationUtils.authorizeUser(user, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()), merchantStore);
+				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()), merchantStore);
 
 		shippingFacade.createPackage(details, merchantStore);
 
@@ -140,7 +140,7 @@ public class ShippingConfigurationApi {
 
 		String user = authorizationUtils.authenticatedUser();
 		authorizationUtils.authorizeUser(user, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()), merchantStore);
+				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()), merchantStore);
 
 		shippingFacade.updatePackage(code, details, merchantStore);
 
@@ -155,7 +155,7 @@ public class ShippingConfigurationApi {
 
 		String user = authorizationUtils.authenticatedUser();
 		authorizationUtils.authorizeUser(user, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()), merchantStore);
+				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()), merchantStore);
 
 		shippingFacade.deletePackage(code, merchantStore);
 

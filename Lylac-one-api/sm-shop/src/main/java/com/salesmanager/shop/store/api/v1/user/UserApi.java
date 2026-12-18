@@ -90,7 +90,7 @@ public class UserApi {
 			throw new UnauthorizedException();
 		}
 		// only admin and superadmin allowed
-		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()));
+		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()));
 
 		return userFacade.findById(id, merchantStore, language);
 	}
@@ -117,7 +117,7 @@ public class UserApi {
 			throw new UnauthorizedException();
 		}
 		// only admin and superadmin allowed
-		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()));
+		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()));
 
 		/** if user is admin, user must be in that store */
 		if (!userFacade.userInRoles(authenticatedUser, Arrays.asList(Constants.GROUP_SUPERADMIN))) {
@@ -126,6 +126,9 @@ public class UserApi {
 						+ "] and store [" + merchantStore.getCode() + "]");
 			}
 		}
+
+		// a store admin may not hand out the SUPERADMIN group
+		userFacade.authorizedGroups(authenticatedUser, user);
 
 		return userFacade.create(user, merchantStore);
 	}
@@ -193,7 +196,7 @@ public class UserApi {
 			}
 		}
 
-		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()));
+		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()));
 		return userFacade.listByCriteria(criteria, page, count, language);
 	}
 	
@@ -211,7 +214,7 @@ public class UserApi {
 			throw new UnauthorizedException();
 		}
 
-		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()));
+		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()));
 
 		user.setId(id);
 		userFacade.updateEnabled(merchantStore, user);
@@ -235,7 +238,7 @@ public class UserApi {
 			userFacade.authorizedStore(authenticatedUser, merchantStore.getCode());
 		}
 
-		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()));
+		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()));
 
 		userFacade.delete(id, merchantStore.getCode());
 	}

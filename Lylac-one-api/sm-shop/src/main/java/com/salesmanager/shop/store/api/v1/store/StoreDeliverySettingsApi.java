@@ -39,7 +39,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class StoreDeliverySettingsApi {
 
 	private static final List<String> GROUPS = Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-			Constants.GROUP_ADMIN_RETAIL, Constants.ADMIN_STORE).collect(Collectors.toList());
+			Constants.GROUP_ADMIN_RETAILER, Constants.ADMIN_STORE).collect(Collectors.toList());
 
 	private final StoreDeliverySettingsFacade deliverySettingsFacade;
 	private final MerchantStoreService merchantStoreService;

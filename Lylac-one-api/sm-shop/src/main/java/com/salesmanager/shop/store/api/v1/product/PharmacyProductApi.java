@@ -36,7 +36,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class PharmacyProductApi {
 
 	private static final List<String> GROUPS = Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-			Constants.GROUP_ADMIN_CATALOGUE, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList());
+			Constants.GROUP_ADMIN_CATALOGUE, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList());
 
 	private final PharmacyProductFacade pharmacyProductFacade;
 	private final AuthorizationUtils authorizationUtils;

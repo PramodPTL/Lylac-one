@@ -52,7 +52,7 @@ public class ShippingExpeditionApi {
 
 		String user = authorizationUtils.authenticatedUser();
 		authorizationUtils.authorizeUser(user, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()), merchantStore);
+				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()), merchantStore);
 
 		return shippingFacade.getExpeditionConfiguration(merchantStore, language);
 
@@ -78,7 +78,7 @@ public class ShippingExpeditionApi {
 
 		String user = authorizationUtils.authenticatedUser();
 		authorizationUtils.authorizeUser(user, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()), merchantStore);
+				Constants.GROUP_SHIPPING, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()), merchantStore);
 
 		shippingFacade.saveExpeditionConfiguration(expedition, merchantStore);
 
