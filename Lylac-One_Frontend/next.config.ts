@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 import { checkRequiredEnv } from './src/config/requiredEnv';
+import { STATIC_SECURITY_HEADERS } from './src/config/securityHeaders';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -14,19 +15,10 @@ const nextConfig: NextConfig = {
     maxInactiveAge: 10000,
     pagesBufferLength: 2,
   },
+  // Lylac-One: the Content Security Policy is set per request in src/proxy.ts (plan module 1.4).
+  // The API's own CORS settings decide which sites may call it; the storefront sends no CORS headers.
   async headers() {
-    return [
-      {
-        source: "/(.*)",
-        headers: [
-          { key: "X-Frame-Options", value: "ALLOWALL" },
-          { key: "Content-Security-Policy", value: "frame-ancestors *;" },
-          { key: "Access-Control-Allow-Origin", value: process.env.CORS_ORIGINS || "*" },
-          { key: "Access-Control-Allow-Methods", value: "GET, POST, PUT, DELETE, OPTIONS" },
-          { key: "Access-Control-Allow-Headers", value: "*" },
-        ],
-      },
-    ];
+    return [{ source: "/(.*)", headers: [...STATIC_SECURITY_HEADERS] }];
   },
 };
 

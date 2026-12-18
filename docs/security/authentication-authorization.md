@@ -65,6 +65,5 @@ Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.jav
 
 ## Open questions and candidate decisions
 - Add a store or tenant claim to the JWT?
-- Where should the storefront keep the token (`localStorage` today)?
-- Tighten CORS in `next.config.ts` (the backend side is done: allow-list in `CorsOriginPolicy`).
+- Where should the storefront keep the token? ADR 0010 keeps `localStorage`, guarded by the storefront's Content Security Policy (`src/config/securityHeaders.ts`, set per request by `src/proxy.ts`, module 1.4).
 - Fix `authorizeStore` coverage ([tenant-isolation.md](tenant-isolation.md#hardening-backlog)).
