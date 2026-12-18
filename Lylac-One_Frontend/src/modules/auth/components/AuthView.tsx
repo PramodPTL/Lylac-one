@@ -19,14 +19,34 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@/components/ui/input-otp";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { authApi } from "@/services";
-import { STORE_CODE } from "@/lib/api";
+import { STORE_CODE, isApiError } from "@/lib/api";
+import {
+  PASSWORD_RULE,
+  emailProblem,
+  passwordProblem,
+  phoneProblem,
+  splitName,
+} from "@/modules/auth/validation";
+
+// Countries a shopper can register from. The backend needs a billing country code.
+const COUNTRIES = [
+  { code: "IN", name: "India" },
+  { code: "NP", name: "Nepal" },
+  { code: "BD", name: "Bangladesh" },
+  { code: "LK", name: "Sri Lanka" },
+  { code: "AE", name: "United Arab Emirates" },
+  { code: "GB", name: "United Kingdom" },
+  { code: "US", name: "United States" },
+];
 
 type AuthViewProps = {
   mode?: string;
@@ -41,15 +61,14 @@ export function AuthView({
   onSuccess,
   onSwitchMode,
 }: AuthViewProps) {
-  const [step, setStep] = useState(mode === "otp" ? "otp" : mode);
+  // There is no phone verification step: the old OTP screen accepted any 4 digits (plan module 2.3).
+  const [step, setStep] = useState(mode === "otp" ? "signup" : mode);
   const [showPass, setShowPass] = useState(false);
-  const [otp, setOtp] = useState("");
   const [form, setForm] = useState({
     name: "",
-    firstName: "",
-    lastName: "",
     email: "",
     phone: "",
+    country: "IN",
     password: "",
   });
   const [busy, setBusy] = useState(false);
@@ -71,36 +90,45 @@ export function AuthView({
   };
   const submitSignup = async (e) => {
     e?.preventDefault?.();
-    if (!form.email || !form.password || !form.name)
-      return toast.error("Please fill all fields");
-    const [firstName, ...rest] = form.name.split(" ");
-    const lastName = rest.join(" ") || firstName;
+    const { firstName, lastName } = splitName(form.name);
+    const problem =
+      (!firstName && "Enter your name.") ||
+      emailProblem(form.email) ||
+      phoneProblem(form.phone, true) ||
+      passwordProblem(form.password);
+    if (problem) return toast.error(problem);
     setBusy(true);
     try {
+      const email = form.email.trim();
       await register({
-        userName: form.email,
-        emailAddress: form.email,
+        userName: email,
+        emailAddress: email,
         firstName,
         lastName,
         password: form.password,
         repeatPassword: form.password,
         storeCode: STORE_CODE,
         language: "en",
+        billing: {
+          firstName,
+          lastName,
+          phone: form.phone.trim(),
+          country: form.country,
+        },
       });
-      setStep("otp");
-      toast.info("Account created! (OTP verification is a placeholder)");
+      onSuccess?.();
     } catch (err) {
-      toast.error(err?.message || "Registration failed");
+      if (isApiError(err) && err.status === 409) {
+        toast.error("This email is already registered. Sign in instead.");
+        setStep("login");
+      } else if (isApiError(err) && err.isNetwork) {
+        toast.error("Can't reach the server. Check your connection and try again.");
+      } else {
+        toast.error(isApiError(err) ? err.message : "Registration failed. Please try again.");
+      }
     } finally {
       setBusy(false);
     }
-  };
-  const verifyOtp = () => {
-    // TODO: Missing backend endpoint for OTP verification. Simulated for now.
-    if (otp.length === 4) {
-      toast.success("Account verified!");
-      onSuccess?.();
-    } else toast.error("Enter 4-digit OTP");
   };
   const submitForgot = async () => {
     if (!form.email) return toast.error("Enter your email");
@@ -144,15 +172,12 @@ export function AuthView({
             <h1 className="text-2xl font-bold">
               {step === "login" && "Welcome back"}
               {step === "signup" && "Create your account"}
-              {step === "otp" && "Verify OTP"}
               {step === "forgot" && "Reset password"}
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
               {step === "login" && "Sign in to continue ordering medicines"}
               {step === "signup" &&
                 "Get 15-min delivery from nearby pharmacies"}
-              {step === "otp" &&
-                `We've sent a 4-digit code to ${form.phone || "+91 98765 43210"}`}
               {step === "forgot" &&
                 "Enter your email and we'll send a reset link"}
             </p>
@@ -228,10 +253,31 @@ export function AuthView({
                 <Field
                   icon={Phone}
                   label="Phone"
+                  type="tel"
                   value={form.phone}
                   onChange={(v) => setForm({ ...form, phone: v })}
                   placeholder="+91 98765 43210"
                 />
+                <div>
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase">
+                    Country
+                  </Label>
+                  <Select
+                    value={form.country}
+                    onValueChange={(v) => setForm({ ...form, country: v })}
+                  >
+                    <SelectTrigger className="mt-1.5 h-11">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {COUNTRIES.map((c) => (
+                        <SelectItem key={c.code} value={c.code}>
+                          {c.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 <Field
                   icon={Mail}
                   label="Email"
@@ -246,8 +292,9 @@ export function AuthView({
                   type="password"
                   value={form.password}
                   onChange={(v) => setForm({ ...form, password: v })}
-                  placeholder="Min 8 characters"
+                  placeholder="Create a password"
                 />
+                <p className="text-xs text-muted-foreground">{PASSWORD_RULE}</p>
                 <Button
                   type="submit"
                   size="lg"
@@ -258,34 +305,6 @@ export function AuthView({
                   Create Account
                 </Button>
               </form>
-            )}
-
-            {step === "otp" && (
-              <div className="space-y-6">
-                <div className="flex justify-center">
-                  <InputOTP maxLength={4} value={otp} onChange={setOtp}>
-                    <InputOTPGroup>
-                      <InputOTPSlot index={0} className="w-14 h-14 text-2xl" />
-                      <InputOTPSlot index={1} className="w-14 h-14 text-2xl" />
-                      <InputOTPSlot index={2} className="w-14 h-14 text-2xl" />
-                      <InputOTPSlot index={3} className="w-14 h-14 text-2xl" />
-                    </InputOTPGroup>
-                  </InputOTP>
-                </div>
-                <div className="text-center text-sm text-muted-foreground">
-                  Didn't receive?{" "}
-                  <button className="text-primary font-semibold">
-                    Resend in 30s
-                  </button>
-                </div>
-                <Button
-                  onClick={verifyOtp}
-                  size="lg"
-                  className="w-full rounded-full bg-secondary hover:bg-secondary/90 font-semibold"
-                >
-                  Verify & Continue
-                </Button>
-              </div>
             )}
 
             {step === "forgot" && (
@@ -310,40 +329,6 @@ export function AuthView({
               </div>
             )}
 
-            <div className="my-5 flex items-center gap-3">
-              <div className="flex-1 h-px bg-border" />
-              <span className="text-xs text-muted-foreground">OR</span>
-              <div className="flex-1 h-px bg-border" />
-            </div>
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => {
-                toast.info("Google login (placeholder)");
-                onSuccess?.();
-              }}
-              className="w-full rounded-full font-semibold gap-2"
-            >
-              <svg width="18" height="18" viewBox="0 0 48 48">
-                <path
-                  fill="#FFC107"
-                  d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"
-                />
-                <path
-                  fill="#FF3D00"
-                  d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"
-                />
-                <path
-                  fill="#4CAF50"
-                  d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0124 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"
-                />
-                <path
-                  fill="#1976D2"
-                  d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 01-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"
-                />
-              </svg>
-              Continue with Google
-            </Button>
           </Card>
 
           <div className="text-center mt-5 text-sm">
@@ -369,7 +354,7 @@ export function AuthView({
                 </button>
               </>
             )}
-            {(step === "otp" || step === "forgot") && (
+            {step === "forgot" && (
               <button
                 onClick={() => setStep("login")}
                 className="text-primary font-bold"

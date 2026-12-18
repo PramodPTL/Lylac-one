@@ -55,12 +55,12 @@ Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/comp
 - Sign-out (`logout()`) clears the token, every `lylac-*` item except the theme, and the React Query cache, then reloads `/`, so no screen keeps the old customer's cart, wishlist or profile.
 - A wrong password shows "Invalid email or password."; an unreachable server says so. "Your session has ended" appears only when a signed-in call is refused.
 - Silent refresh: when less than 24 hours of the token are left, the provider swaps it for a new one; an expired token is dropped on load. Other tabs follow sign-in and sign-out through the `storage` event.
-- Login: `POST /api/v1/customer/login`. Register: `POST /api/v1/customer/register`, with `storeCode: NEXT_PUBLIC_STORE_CODE` taken from `AuthView`.
+- Login: `POST /api/v1/customer/login`. Register: `POST /api/v1/customer/register`, with `storeCode: NEXT_PUBLIC_STORE_CODE`, and a billing address holding the name, phone and chosen country (the backend needs the country). `AuthView` checks name, email, phone and the password rule first. The backend answers 409 for an email that is already registered and 400 for a missing country (plan module 2.3).
 - The token is stored in `localStorage` (`lylac-token`).
 - Profile: `GET /api/v1/auth/customer/profile`. Refresh: `GET /api/v1/auth/customer/refresh`. Also update profile, address and password.
 - Settings screens (`modules/customer/components/AccountForms.tsx`): personal details save with `PATCH /auth/customer/`, password change with `POST /auth/customer/password`, and Delete Account with `DELETE /auth/customer/` followed by sign-out. Field checks (password policy, email, phone) are in `modules/auth/validation.ts`. The other settings sections (notifications, privacy, devices, language) are still local only.
 - Only `AuthProvider` listens for `lylac:unauthorized`.
-- Not implemented: OTP and social login (TODOs in the file).
+- Not offered: phone OTP and Google sign-in. The screens for both were placeholders (any 4 digits passed; the Google button signed nobody in) and were removed in plan module 2.3.
 - Target model: platform-wide accounts ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md)). Backend details: [authentication-authorization.md](../security/authentication-authorization.md).
 
 ## Store branding and theming
