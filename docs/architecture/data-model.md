@@ -22,6 +22,8 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
 - Migrations: `db/migration/V1__create_application_schemas.sql` (both databases) creates the two schemas. PostgreSQL-only migrations live in `db/migration-postgresql` and Flyway reads them through `locations: classpath:db/migration,classpath:db/migration-{vendor}`; the H2 test database gets V1 only and Hibernate builds its tables.
   - `V2__baseline_schema.sql`: the schema as Hibernate built it at the end of plan phase 2 ([ADR 0011](../decisions/0011-flyway-baseline-migration.md)). It does nothing on a database that already has `salesmanager.customer`.
   - `V3__customer_accounts.sql`: one customer account per sign-in name and the `CUSTOMER_STORE` links ([ADR 0017](../decisions/0017-customer-store-links.md), Proposed). Stops without changing anything while duplicate sign-in names exist; [docs/operations/customer-duplicates.sql](../operations/customer-duplicates.sql) lists them.
+  - `V4__store_slugs.sql`: one valid, unique `store_slug` per store (plan module 4.1).
+  - `V5__order_delivery_steps.sql`: adds `OUT_FOR_DELIVERY` and `READY_FOR_PICKUP` to the CHECK constraints on `orders.order_status` and `order_status_history.status` ([ADR 0020](../decisions/0020-pharmacy-delivers-with-order-status-tracking.md), plan module 8.9).
 - Profile `dev` uses `ddl-auto: update`; profile `postgres` uses `validate`. Every new schema change ships as the next numbered migration in `db/migration-postgresql`, in the same pull request as the entity change.
 
 ## MerchantStore
@@ -71,6 +73,7 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
 ## Cart and order
 - `ShoppingCart` (`SHOPPING_CART`): `merchantStore` NOT NULL, `shoppingCartCode`, `customerId`, `lineItems`. `ShoppingCartItem` → `product` plus attributes. **One store per cart.**
 - `Order` (`ORDERS`): `merchant` (`MERCHANTID`), `customerId`, `status`, `orderProducts`, `orderTotal`, `orderHistory`. **One store per order.**
+- `Order.status` moves only along the steps in `OrderStatusFlow` (ADR 0020): `ORDERED`, `PROCESSED`, then `OUT_FOR_DELIVERY` or `READY_FOR_PICKUP`, then `DELIVERED` (and `REFUNDED`); `CANCELED` is possible until delivery and returns the stock. Each move adds an `OrderStatusHistory` row.
 - **Decision:** one shared cart that splits into one `Order` per store ([ADR 0005](../decisions/0005-shared-cart-split-into-store-orders.md)).
 
 ## Users and groups (`model/user`)

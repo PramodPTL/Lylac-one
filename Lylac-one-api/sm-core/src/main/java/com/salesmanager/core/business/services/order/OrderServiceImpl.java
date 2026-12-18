@@ -117,6 +117,51 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
     }
 
     @Override
+    public void changeStatus(Order order, OrderStatus newStatus, String comments, MerchantStore store) throws ServiceException {
+        Validate.notNull(order, "Order cannot be null");
+        Validate.notNull(newStatus, "The new status cannot be null");
+        Validate.notNull(store, "MerchantStore cannot be null");
+        OrderStatus current = order.getStatus();
+        if (!OrderStatusFlow.allowed(current, newStatus)) {
+            throw new ServiceException(ServiceException.EXCEPTION_VALIDATION,
+                    "Order " + order.getId() + " is " + (current == null ? "without a status" : current.name())
+                    + " and cannot move to " + newStatus.name() + ". Allowed next steps: "
+                    + OrderStatusFlow.next(current));
+        }
+        if (OrderStatusFlow.returnsStock(current, newStatus)) {
+            returnStock(order, store);
+        }
+        order.setStatus(newStatus);
+        OrderStatusHistory history = new OrderStatusHistory();
+        history.setStatus(newStatus);
+        history.setComments(StringUtils.isBlank(comments) ? null : comments.trim());
+        history.setCustomerNotified(0);
+        history.setDateAdded(new Date());
+        addOrderStatusHistory(order, history);
+    }
+
+    /**
+     * Gives a cancelled order's quantities back to the stock rows that checkout took them from
+     * (plan module 6.3). A product the store no longer sells is skipped.
+     */
+    private void returnStock(Order order, MerchantStore store) throws ServiceException {
+        if (order.getOrderProducts() == null) {
+            return;
+        }
+        for (OrderProduct orderProduct : order.getOrderProducts()) {
+            Product product = orderProduct.getSku() == null ? null : productService.getBySku(orderProduct.getSku(), store);
+            ProductAvailability row = product == null ? null : stockRow(product, store);
+            if (row == null) {
+                LOGGER.warn("Order {} cancelled: no stock row for {}, its quantity is not returned",
+                        order.getId(), orderProduct.getSku());
+                continue;
+            }
+            row.setProductQuantity(quantityOf(row) + orderProduct.getProductQuantity());
+            productService.update(product);
+        }
+    }
+
+    @Override
     public Order processOrder(Order order, Customer customer, List<ShoppingCartItem> items, OrderTotalSummary summary, Payment payment, MerchantStore store) throws ServiceException {
 
     	return process(order, customer, items, summary, payment, null, store);

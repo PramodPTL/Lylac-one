@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 // Journeys (plan module 7.7): browse, search, cart, checkout and sign-in on two pharmacies.
@@ -102,4 +103,28 @@ test("a customer signs in after a wrong password", async ({ page }) => {
 
   await page.goto("/?view=profile");
   await expect(page.getByText("Asha Rao")).toBeVisible();
+});
+
+test("a customer follows an order that is out for delivery", async ({ page }) => {
+  const errors = failOnPageErrors(page);
+  // The screen fades in; with reduced motion it shows at once, so axe reads the final colours.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?view=auth");
+  await page.getByPlaceholder("you@email.com").fill(CUSTOMER.email);
+  await page.getByPlaceholder("Enter password").fill(CUSTOMER.password);
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await expect(page.getByText("Welcome back!")).toBeVisible();
+
+  await page.goto("/?view=tracking&id=4001&store=CITYCARE");
+  const progress = page.getByRole("list", { name: "Progress" });
+  await expect(progress).toBeVisible();
+  await expect(progress.getByRole("listitem")).toHaveCount(4);
+  await expect(progress.locator('[aria-current="step"]')).toContainText("Out for delivery");
+  await expect(progress.getByRole("listitem").last()).toContainText("Delivered");
+
+  // The order page passes the same WCAG 2.1 AA checks as the pages in axe.spec.ts.
+  await page.waitForLoadState("networkidle");
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`)).toEqual([]);
+  expect(errors).toEqual([]);
 });

@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { orderApi } from "@/services";
@@ -8,8 +8,9 @@ import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { orderDetailView } from "@/modules/order/lib/orderDetail";
 
 // =============== ORDER DETAIL ===============
-// The real order from GET /api/v1/auth/orders/{id} (plan module 5.4). The map, delivery
-// timeline and rider were made up, so they are gone until delivery tracking exists.
+// The real order from GET /api/v1/auth/orders/{id} (plan module 5.4), with its progress from
+// the order's status history (ADR 0020, plan module 8.10). There is no map or rider location:
+// the pharmacy delivers and moves the order through its steps in the admin.
 export function OrderTrackingView({
   orderId,
   storeCode,
@@ -67,6 +68,40 @@ export function OrderTrackingView({
                 </div>
                 <Badge className="bg-secondary text-white">{order.status}</Badge>
               </div>
+            </Card>
+            <Card className="p-5">
+              <h3 className="font-bold mb-3" id="order-progress">Progress</h3>
+              <ol aria-labelledby="order-progress" className="space-y-3">
+                {order.timeline.map((step) => (
+                  <li
+                    key={step.status}
+                    aria-current={step.state === "current" ? "step" : undefined}
+                    className="flex items-start gap-3"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
+                        step.state === "done"
+                          ? "bg-primary text-primary-foreground"
+                          : step.state === "current"
+                            ? "border-2 border-primary bg-background"
+                            : "border-2 border-border bg-background"
+                      }`}
+                    >
+                      {step.state === "done" && <Check className="w-3 h-3" />}
+                    </span>
+                    <div className="text-sm">
+                      <div className={step.state === "upcoming" ? "text-muted-foreground" : "font-medium"}>
+                        {step.label}
+                        <span className="sr-only">
+                          {step.state === "done" ? ", done" : step.state === "current" ? ", current step" : ", to come"}
+                        </span>
+                      </div>
+                      {step.time && <div className="text-xs text-muted-foreground">{step.time}</div>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </Card>
             <Card className="p-5">
               <h3 className="font-bold mb-3">Items</h3>

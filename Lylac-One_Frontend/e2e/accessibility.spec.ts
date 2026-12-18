@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 // Plan module 7.4: every button a visitor can reach has a name a screen reader can say, and
-// visitors who ask for reduced motion get no smooth scrolling. A full scan with an
-// accessibility checker needs a new test dependency, which waits for the owner's approval.
+// visitors who ask for reduced motion get no smooth scrolling. The full WCAG scan with axe is
+// in axe.spec.ts.
 
 const pages = ["/", "/?view=categories", "/?view=search", "/?view=auth"];
 

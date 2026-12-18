@@ -271,6 +271,34 @@ function route(method, url, body, authed) {
     if (!authed) return { status: 401, body: { message: "Unauthorized" } };
     if (method === "GET" && path === "/api/v1/auth/customer/profile") return { status: 200, body: profile };
     if (method === "GET" && path === "/api/v1/auth/customer/orders") return { status: 200, body: { orders: [], recordsTotal: 0 } };
+    // One placed order that is out for delivery (ADR 0020), for the order page journey.
+    if (method === "GET" && path === "/api/v1/auth/orders/4001") {
+      const store = stores.CITYCARE;
+      return {
+        status: 200,
+        body: {
+          id: 4001,
+          orderStatus: "OUT_FOR_DELIVERY",
+          datePurchased: "2026-12-18T04:30:00.000+00:00",
+          currency: "INR",
+          paymentModule: "cod",
+          paymentType: "COD",
+          totals: [
+            { code: "order.total.subtotal", value: 60 },
+            { code: "order.total.total", value: 60 },
+          ],
+          products: [{ id: 1, sku: "CC-PARA", productName: "Paracetamol 500 mg tablets", orderedQuantity: 2 }],
+          delivery: { firstName: "Asha", lastName: "Rao", address: "12 MG Road", city: "Pune", postalCode: "411001" },
+          store: { code: store.code, name: store.name },
+          statusHistory: [
+            { status: "ORDERED", date: "2026-12-18T04:30:00Z" },
+            { status: "PROCESSED", date: "2026-12-18T05:00:00Z" },
+            { status: "OUT_FOR_DELIVERY", date: "2026-12-18T09:15:00Z" },
+          ],
+          nextStatuses: ["PROCESSED", "DELIVERED", "CANCELED"],
+        },
+      };
+    }
     if (method === "PATCH" && path === "/api/v1/auth/customer/address") return { status: 200, body: {} };
   }
 

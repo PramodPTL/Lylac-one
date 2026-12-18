@@ -13,6 +13,9 @@ import com.salesmanager.shop.model.store.ReadableMerchantStore;
 import java.io.Serializable;
 import java.util.List;
 
+import com.salesmanager.shop.model.order.history.ReadableOrderStep;
+import java.util.ArrayList;
+
 @Deprecated
 public class ReadableOrder extends OrderEntity implements Serializable {
 
@@ -27,6 +30,23 @@ public class ReadableOrder extends OrderEntity implements Serializable {
 	private ReadableBilling billing;
 	private ReadableDelivery delivery;
 	private ReadableMerchantStore store;
+	/** The steps the order reached, oldest first (ADR 0020). */
+	private List<ReadableOrderStep> statusHistory = new ArrayList<>();
+	/** The steps the order may move to next; empty once it is finished. */
+	private List<String> nextStatuses = new ArrayList<>();
+
+	public List<ReadableOrderStep> getStatusHistory() {
+		return statusHistory;
+	}
+	public void setStatusHistory(List<ReadableOrderStep> statusHistory) {
+		this.statusHistory = statusHistory;
+	}
+	public List<String> getNextStatuses() {
+		return nextStatuses;
+	}
+	public void setNextStatuses(List<String> nextStatuses) {
+		this.nextStatuses = nextStatuses;
+	}
 	
 	
 	

@@ -1,10 +1,12 @@
-import type { Address, ReadableOrder, ReadableOrderTotal } from "@/types/api";
+import type { Address, ReadableOrder, ReadableOrderStep, ReadableOrderTotal } from "@/types/api";
 import { formatMoney, totalLines } from "@/modules/cart/lib/cartEngine";
 import { paymentLabel } from "./checkout";
 
 const STATUS_LABELS: Record<string, string> = {
   ORDERED: "Order placed",
   PROCESSED: "Being prepared",
+  OUT_FOR_DELIVERY: "Out for delivery",
+  READY_FOR_PICKUP: "Ready for pickup",
   DELIVERED: "Delivered",
   SHIPPED: "On the way",
   CANCELED: "Cancelled",
@@ -36,6 +38,75 @@ export function addressLines(address: Address | null | undefined): string[] {
   return [name, address.address, place, address.phone].filter((line): line is string => Boolean(line && line.trim()));
 }
 
+export type TimelineState = "done" | "current" | "upcoming";
+
+export interface TimelineStep {
+  status: string;
+  label: string;
+  /** When the order reached the step, e.g. "18 Dec, 3:45 pm"; empty when not reached or unknown. */
+  time: string;
+  state: TimelineState;
+}
+
+const DELIVERY_PATH = ["ORDERED", "PROCESSED", "OUT_FOR_DELIVERY", "DELIVERED"];
+const PICKUP_PATH = ["ORDERED", "PROCESSED", "READY_FOR_PICKUP", "DELIVERED"];
+const FINAL = new Set(["CANCELED", "REFUNDED"]);
+
+/** A step's time as a short day and clock time; empty when there is none. */
+export function stepTime(value: string | null | undefined, timeZone?: string): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone,
+  });
+}
+
+/**
+ * The order's progress (ADR 0020): the pickup path when the order was ever ready for pickup,
+ * otherwise the delivery path. Steps before the current one are done and the ones after it are
+ * still to come. A cancelled or refunded order shows the steps it reached, then that end.
+ */
+export function orderTimeline(
+  currentStatus: string | null | undefined,
+  history: ReadableOrderStep[] | null | undefined,
+  timeZone?: string,
+): TimelineStep[] {
+  const reached = (history || [])
+    .filter((step) => step && step.status)
+    .map((step) => ({ status: String(step.status).toUpperCase(), date: step.date ?? null }));
+  const current = (currentStatus ? String(currentStatus).toUpperCase() : reached.at(-1)?.status) || "ORDERED";
+  const pickup = current === "READY_FOR_PICKUP" || reached.some((step) => step.status === "READY_FOR_PICKUP");
+  const path = pickup ? PICKUP_PATH : DELIVERY_PATH;
+  // The latest time the order reached each status (a failed delivery can reach PROCESSED twice).
+  const timeOf = (status: string) => {
+    const hits = reached.filter((step) => step.status === status);
+    return stepTime(hits.at(-1)?.date, timeZone);
+  };
+  const label = (status: string) =>
+    pickup && status === "DELIVERED" ? "Collected" : orderStatusLabel(status);
+
+  if (FINAL.has(current)) {
+    const seen = path.filter((status) => reached.some((step) => step.status === status));
+    return [
+      ...seen.map((status) => ({ status, label: label(status), time: timeOf(status), state: "done" as const })),
+      { status: current, label: label(current), time: timeOf(current), state: "current" as const },
+    ];
+  }
+  const at = Math.max(0, path.indexOf(current));
+  return path.map((status, index) => ({
+    status,
+    label: label(status),
+    time: index <= at ? timeOf(status) : "",
+    state: index < at ? "done" : index === at ? "current" : "upcoming",
+  }));
+}
+
 export interface OrderDetailView {
   id: number | null | undefined;
   status: string;
@@ -47,10 +118,11 @@ export interface OrderDetailView {
   payment: string;
   delivery: string[];
   comments: string;
+  timeline: TimelineStep[];
 }
 
 /** What the order detail screen shows, from GET /api/v1/auth/orders/{id}. */
-export function orderDetailView(order: ReadableOrder): OrderDetailView {
+export function orderDetailView(order: ReadableOrder, timeZone?: string): OrderDetailView {
   const totals: ReadableOrderTotal[] = order.totals?.length
     ? order.totals
     : order.total
@@ -80,6 +152,7 @@ export function orderDetailView(order: ReadableOrder): OrderDetailView {
     payment: order.paymentModule ? paymentLabel({ code: order.paymentModule }).label : "",
     delivery: addressLines(order.delivery || order.billing),
     comments: order.comments || "",
+    timeline: orderTimeline(order.orderStatus, order.statusHistory, timeZone),
   };
 }
 

@@ -467,6 +467,17 @@ export interface ReadableOrder {
   delivery?: Address | null;
   store?: ReadableMerchantStore | null;
   customer?: ReadableCustomer | null;
+  /** The steps the order reached, oldest first (ADR 0020). Staff notes are not included. */
+  statusHistory?: ReadableOrderStep[] | null;
+  /** The statuses the pharmacy may move the order to next; empty once it is finished. */
+  nextStatuses?: string[] | null;
+}
+
+/** com.salesmanager.shop.model.order.history.ReadableOrderStep */
+export interface ReadableOrderStep {
+  status?: string | null;
+  /** ISO-8601 instant in UTC, e.g. 2026-12-18T10:15:30Z; null when the time is unknown. */
+  date?: string | null;
 }
 
 /** com.salesmanager.shop.model.order.v0.ReadableOrderList */

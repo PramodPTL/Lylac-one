@@ -3,7 +3,7 @@
 // sign-in, sign-up, sign-out, silent refresh and the reaction to an expired session.
 // Components read it with useAuth(); nothing else listens for lylac:unauthorized.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { authApi } from '@/services';
@@ -38,6 +38,9 @@ function liveToken(): string | null {
   return token;
 }
 
+/** No subscription: the value below only changes once, from the server's answer to the browser's. */
+const noChange = () => () => {};
+
 /** Leaves no customer data behind and reloads, so every screen starts signed out. */
 function endSession() {
   if (typeof window === 'undefined') return;
@@ -50,7 +53,12 @@ function endSession() {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
-  const [token, setToken] = useState<string | null>(liveToken);
+  const [storedToken, setToken] = useState<string | null>(liveToken);
+  // The server has no token, so the browser's first render must not show one either, or a
+  // signed-in page fails to hydrate (React error 418: the Login button against the Account
+  // button in the header). React renders again with the stored token straight after.
+  const hydrated = useSyncExternalStore(noChange, () => true, () => false);
+  const token = hydrated ? storedToken : null;
 
   // Another tab signed in or out.
   useEffect(() => {

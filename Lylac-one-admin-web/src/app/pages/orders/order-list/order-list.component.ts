@@ -215,6 +215,8 @@ export class OrderListComponent implements OnInit {
               list: [
                 { value: 'ORDERED', title: this.translate.instant('ORDER.ORDERED') },
                 { value: 'PROCESSED', title: this.translate.instant('ORDER.PROCESSED') },
+                { value: 'OUT_FOR_DELIVERY', title: this.translate.instant('ORDER.OUT_FOR_DELIVERY') },
+                { value: 'READY_FOR_PICKUP', title: this.translate.instant('ORDER.READY_FOR_PICKUP') },
                 { value: 'DELIVERED', title: this.translate.instant('ORDER.DELIVERED') },
                 { value: 'REFUNDED', title: this.translate.instant('ORDER.REFUNDED') },
                 { value: 'CANCELED', title: this.translate.instant('ORDER.CANCELED') },
