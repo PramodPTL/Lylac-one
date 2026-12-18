@@ -170,9 +170,12 @@ public class MerchantStoreServiceImpl extends SalesManagerEntityServiceImpl<Inte
 		return stores.size() > 0;
 	}
 
+	/** Stores within this distance of the customer's location are listed, nearest first. */
+	static final double NEARBY_RADIUS_KM = 10.0;
+
 	@Override
 	public List<MerchantStore> findNearByStore(Double longitude, Double latitude) {
-		return merchantRepository.findNearbyStores(longitude, latitude, 10.0);
+		return merchantRepository.findNearbyStores(latitude, longitude, NEARBY_RADIUS_KM);
 	}
 
 

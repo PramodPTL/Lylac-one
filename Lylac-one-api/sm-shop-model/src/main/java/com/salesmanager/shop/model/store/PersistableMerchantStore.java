@@ -149,4 +149,15 @@ public class PersistableMerchantStore extends MerchantStoreEntity {
 		this.seoConfig = seoConfig;
 	}
 
+
+	private PersistableStoreProfile profile;
+
+	public PersistableStoreProfile getProfile() {
+		return profile;
+	}
+
+	public void setProfile(PersistableStoreProfile profile) {
+		this.profile = profile;
+	}
+
 }

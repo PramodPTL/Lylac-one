@@ -404,7 +404,7 @@ public class MerchantStoreApi {
 
     @ResponseStatus(HttpStatus.OK)
 	@GetMapping(value = { "/nearbyStore"}, produces = MediaType.APPLICATION_JSON_VALUE)
-	@Operation(summary = "Get list of all nearby store for location/user.")
+	@Operation(summary = "Stores within 10 km of the given latitude and longitude, nearest first")
 	@Parameters({ @Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
 	public ReadableMerchantStoreList getNearByStore(@Parameter(hidden = true) MerchantStore merchantStore,
 										 @Parameter(hidden = true) Language language,
@@ -414,6 +414,10 @@ public class MerchantStoreApi {
 										 @RequestParam(value = "latitude", required = false) Double latitude,
 										 HttpServletRequest request){
 
+		if (latitude == null || longitude == null || latitude < -90 || latitude > 90
+				|| longitude < -180 || longitude > 180) {
+			throw new RestApiException("400", "latitude (-90 to 90) and longitude (-180 to 180) are required");
+		}
 		ReadableMerchantStoreList readable = storeFacade.findNearByStore(longitude, latitude, language);
 		return readable;
 	}

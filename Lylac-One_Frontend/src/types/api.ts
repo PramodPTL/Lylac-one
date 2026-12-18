@@ -191,6 +191,32 @@ export interface ReadableMerchantStore {
   retailer?: boolean;
   address?: Address | null;
   logo?: ReadableImage | null;
+  profile?: ReadableStoreProfile | null;
+}
+
+/**
+ * com.salesmanager.shop.model.store.ReadableStoreProfile: the pharmacy's own public profile.
+ * verified, featured and status are set by the platform. licenseExpiryDate is yyyy-MM-dd.
+ */
+export interface ReadableStoreProfile {
+  slug?: string | null;
+  description?: string | null;
+  shortDescription?: string | null;
+  coverImageUrl?: string | null;
+  faviconUrl?: string | null;
+  acceptingOrders?: boolean | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  googlePlaceId?: string | null;
+  supportEmail?: string | null;
+  whatsappNumber?: string | null;
+  pharmacyLicenseNumber?: string | null;
+  gstNumber?: string | null;
+  drugLicenseNumber?: string | null;
+  licenseExpiryDate?: string | null;
+  verified?: boolean | null;
+  featured?: boolean | null;
+  status?: string | null;
 }
 
 /** com.salesmanager.shop.model.store.ReadableMerchantStoreList (GET /api/v1/nearbyStore, /api/v1/private/stores) */

@@ -7,7 +7,6 @@ import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-import org.apache.commons.lang3.Validate;
 import org.apache.http.auth.AuthenticationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,7 +32,7 @@ import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.shop.constants.Constants;
 import com.salesmanager.shop.model.customer.PersistableCustomer;
-import com.salesmanager.shop.store.api.exception.GenericRuntimeException;
+import com.salesmanager.shop.store.api.exception.ErrorEntity;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
 import com.salesmanager.shop.store.api.exception.UnauthorizedException;
 import com.salesmanager.shop.store.controller.customer.facade.CustomerFacade;
@@ -103,15 +102,18 @@ public class AuthenticateCustomerApi {
 
 
             customer.setUserName(customer.getEmailAddress());
-            
+
+            // Answer each mistake with a status the storefront can explain (plan module 2.3).
+            // These used to reach the generic handler and come back as 500.
+            if (customer.getUserName() == null) {
+                return registrationError(HttpStatus.BAD_REQUEST, "Email address is required");
+            }
+            if (customer.getBilling() == null || customer.getBilling().getCountry() == null) {
+                return registrationError(HttpStatus.BAD_REQUEST, "Requires customer Country code");
+            }
 			if(customerFacade.checkIfUserExists(customer.getUserName(),  merchantStore)) {
-				//409 Conflict
-				throw new GenericRuntimeException("409", "Customer with email [" + customer.getEmailAddress() + "] is already registered");
+				return registrationError(HttpStatus.CONFLICT, "This email address is already registered");
 			}
-            
-            Validate.notNull(customer.getUserName(),"Username cannot be null");
-            Validate.notNull(customer.getBilling(),"Requires customer Country code");
-            Validate.notNull(customer.getBilling().getCountry(),"Requires customer Country code");
             
             customerFacade.registerCustomer(customer, merchantStore, language);
             
@@ -144,6 +146,13 @@ public class AuthenticateCustomerApi {
             return ResponseEntity.ok(new AuthenticationResponse(customer.getId(),token));
 
         
+    }
+
+    private static ResponseEntity<ErrorEntity> registrationError(HttpStatus status, String message) {
+        ErrorEntity error = new ErrorEntity();
+        error.setErrorCode(String.valueOf(status.value()));
+        error.setMessage(message);
+        return ResponseEntity.status(status).body(error);
     }
 
     /**
@@ -239,9 +248,15 @@ public class AuthenticateCustomerApi {
     
 
     @RequestMapping(value = "/auth/customer/password", method = RequestMethod.POST, produces ={ "application/json" })
-    @Operation(summary = "Sends a request to reset password", description = "Password reset request is {\"username\":\"test@email.com\"}")
+    @Operation(summary = "Changes the signed-in customer's password", description = "Body {\"username\", \"current\", \"password\", \"repeatPassword\"}; username must be the signed-in customer. Requires authentication")
     public ResponseEntity<?> changePassword(@RequestBody @Valid PasswordRequest passwordRequest, HttpServletRequest request) {
 
+
+        // Only the signed-in customer's own password can be changed (plan module 2.2).
+        java.security.Principal principal = request.getUserPrincipal();
+        if (principal == null || !principal.getName().equals(passwordRequest.getUsername())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
 
         try {
             

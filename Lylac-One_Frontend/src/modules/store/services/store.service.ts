@@ -174,7 +174,8 @@ export interface NormalizedStore {
   logo: string;
   logoUrl: string | null;
   coverImageUrl: string | null;
-  image: string;
+  /** Cover image, else logo, else null: no stock photo stands in for a pharmacy. */
+  image: string | null;
   email: string | null | undefined;
   phone: string | null | undefined;
   currency: string | null | undefined;
@@ -183,8 +184,8 @@ export interface NormalizedStore {
   description: string | undefined;
   shortDescription: string | undefined;
   acceptingOrders: boolean;
-  isVerified: boolean | undefined;
-  isFeatured: boolean | undefined;
+  isVerified: boolean;
+  isFeatured: boolean;
   latitude: number | undefined;
   longitude: number | undefined;
   googlePlaceId: string | undefined;
@@ -195,33 +196,44 @@ export interface NormalizedStore {
   drugLicenseNumber: string | undefined;
   licenseExpiryDate: string | undefined;
   isLive: boolean;
-  rating: number;
-  reviews: number;
-  distance: string;
-  deliveryTime: string;
-  isOpen: boolean;
-  freeDelivery: boolean;
-  minOrder: number;
-  discount: string;
+  // The backend has no ratings, reviews, delivery estimate, discount or category list per
+  // store, and opening hours come from the store configuration. These stay null until a
+  // real source exists (ADR 0014); screens show nothing for a null value.
+  rating: number | null;
+  reviews: number | null;
+  distance: string | null;
+  deliveryTime: string | null;
+  isOpen: boolean | null;
+  freeDelivery: boolean | null;
+  minOrder: number | null;
+  discount: string | null;
   categories: string[];
-  hours: string;
+  hours: string | null;
   raw: ReadableMerchantStore;
 }
 
-// ReadableMerchantStore carries code, name, contact, currency, address and logo only.
-// The pharmacy profile fields (cover image, description, verification, licences, GST,
-// coordinates, accepting orders) exist on the MerchantStore entity but are not in the
-// public DTO yet, so they stay undefined here, as they always were; the older
-// merchantStore/storeName/storeLogo/store* fallbacks matched no backend response.
+const text = (value: string | null | undefined): string | undefined =>
+  value && value.trim() ? value : undefined;
+
+const coordinate = (value: number | string | null | undefined): number | undefined => {
+  if (value === null || value === undefined || value === "") return undefined;
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+};
+
+// Maps ReadableMerchantStore, including its profile (description, cover image, contact
+// channels, location, licences), to what the screens use. Nothing is invented: a field
+// the store has not filled in stays empty.
 export function normalizeStore(s: ReadableMerchantStore | null | undefined): NormalizedStore | null {
   if (!s) return null;
   const addr = s.address || {};
   const storeCode = s.code;
   // A store without a code cannot be addressed; never invent a DEFAULT one.
   if (!storeCode) return null;
+  const profile = s.profile || {};
   const storeName = s.name;
   const logoUrl = fixImageUrl(s.logo?.imageUrl);
-  const coverImageUrl: string | null = null;
+  const coverImageUrl = profile.coverImageUrl ? fixImageUrl(profile.coverImageUrl) : null;
   return {
     id: `live-${storeCode}`,
     slug: storeCode.toLowerCase(),
@@ -230,10 +242,7 @@ export function normalizeStore(s: ReadableMerchantStore | null | undefined): Nor
     logo: (storeName || "S").charAt(0).toUpperCase(),
     logoUrl,
     coverImageUrl,
-    image:
-      coverImageUrl ||
-      logoUrl ||
-      "https://images.pexels.com/photos/32116001/pexels-photo-32116001.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+    image: coverImageUrl || logoUrl || null,
     email: s.email,
     phone: s.phone,
     currency: s.currency,
@@ -241,32 +250,31 @@ export function normalizeStore(s: ReadableMerchantStore | null | undefined): Nor
     address: [addr.address, addr.city, addr.stateProvince, addr.postalCode]
       .filter(Boolean)
       .join(", "),
-    description: undefined,
-    shortDescription: undefined,
-    acceptingOrders: true,
-    isVerified: undefined,
-    isFeatured: undefined,
-    latitude: undefined,
-    longitude: undefined,
-    googlePlaceId: undefined,
-    supportEmail: undefined,
-    whatsappNumber: undefined,
-    pharmacyLicenseNumber: undefined,
-    gstNumber: undefined,
-    drugLicenseNumber: undefined,
-    licenseExpiryDate: undefined,
+    description: text(profile.description),
+    shortDescription: text(profile.shortDescription),
+    acceptingOrders: profile.acceptingOrders !== false,
+    isVerified: profile.verified === true,
+    isFeatured: profile.featured === true,
+    latitude: coordinate(profile.latitude),
+    longitude: coordinate(profile.longitude),
+    googlePlaceId: text(profile.googlePlaceId),
+    supportEmail: text(profile.supportEmail),
+    whatsappNumber: text(profile.whatsappNumber),
+    pharmacyLicenseNumber: text(profile.pharmacyLicenseNumber),
+    gstNumber: text(profile.gstNumber),
+    drugLicenseNumber: text(profile.drugLicenseNumber),
+    licenseExpiryDate: text(profile.licenseExpiryDate),
     isLive: true,
-    // Fields we don't get from backend — sensible defaults so cards render:
-    rating: 4.7,
-    reviews: 320,
-    distance: "— km",
-    deliveryTime: "30 min",
-    isOpen: true,
-    freeDelivery: true,
-    minOrder: 99,
-    discount: "15% OFF",
-    categories: ["Medicines", "OTC", "Wellness"],
-    hours: "9 AM - 10 PM",
+    rating: null,
+    reviews: null,
+    distance: null,
+    deliveryTime: null,
+    isOpen: null,
+    freeDelivery: null,
+    minOrder: null,
+    discount: null,
+    categories: [],
+    hours: null,
     raw: s,
   };
 }

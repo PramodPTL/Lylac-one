@@ -5,51 +5,85 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import * as Icons from 'lucide-react';
 
+// Shows only what the store data carries. Rating, delivery time, discount, minimum order
+// and open/closed appear when a value exists; the backend sends none of them today (ADR 0014).
 export function StoreCard({ store, onClick }) {
+  const hasRating = typeof store.rating === 'number';
+  const hasMeta = store.distance || store.deliveryTime;
+  const hasFooter = typeof store.minOrder === 'number' || typeof store.isOpen === 'boolean' || store.acceptingOrders === false;
   return (
     <motion.button
       whileHover={{ y: -3 }}
       onClick={onClick}
       className="text-left w-full bg-card border border-border rounded-2xl overflow-hidden shadow-soft hover:shadow-card transition group"
     >
-      <div className="relative h-32 sm:h-36 overflow-hidden">
-        <img src={store.image} alt={store.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+      <div className="relative h-32 sm:h-36 overflow-hidden bg-muted">
+        {store.image ? (
+          <img src={store.image} alt={store.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-4xl font-bold text-muted-foreground" aria-hidden>
+            {store.logo || (store.name || 'S').charAt(0)}
+          </div>
+        )}
         <div className="absolute inset-0 bg-linear-to-t from-black/40 to-transparent" />
         <div className="absolute top-2 left-2 flex gap-1.5">
-          {store.freeDelivery && (
+          {store.freeDelivery === true && (
             <Badge className="bg-success text-white border-0 gap-1 shadow-xs">
               <Truck className="w-3 h-3" /> FREE
             </Badge>
           )}
-          {!store.isOpen && <Badge variant="destructive" className="shadow-xs">Closed</Badge>}
+          {store.isOpen === false && <Badge variant="destructive" className="shadow-xs">Closed</Badge>}
+          {store.isVerified === true && (
+            <Badge className="bg-white/95 text-primary border-0 gap-1 shadow-xs">
+              <ShieldCheck className="w-3 h-3" /> Verified
+            </Badge>
+          )}
         </div>
-        <div className="absolute bottom-2 right-2 bg-white/95 backdrop-blur-sm px-2 py-0.5 rounded-full text-xs font-bold text-primary shadow-xs">
-          {store.discount}
-        </div>
+        {store.discount && (
+          <div className="absolute bottom-2 right-2 bg-white/95 backdrop-blur-sm px-2 py-0.5 rounded-full text-xs font-bold text-primary shadow-xs">
+            {store.discount}
+          </div>
+        )}
       </div>
       <div className="p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="font-semibold text-sm truncate">{store.name}</h3>
-            <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
-              <span className="flex items-center gap-0.5 text-success font-medium">
-                <Star className="w-3 h-3 fill-current" /> {store.rating}
-              </span>
-              <span>•</span>
-              <span>{store.reviews}+ reviews</span>
-            </div>
+            {hasRating ? (
+              <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
+                <span className="flex items-center gap-0.5 text-success font-medium">
+                  <Star className="w-3 h-3 fill-current" /> {store.rating}
+                </span>
+                {typeof store.reviews === 'number' && (
+                  <>
+                    <span>•</span>
+                    <span>{store.reviews}+ reviews</span>
+                  </>
+                )}
+              </div>
+            ) : (
+              store.address && <div className="mt-1 text-xs text-muted-foreground truncate">{store.address}</div>
+            )}
           </div>
         </div>
-        <div className="mt-2 flex items-center justify-between text-xs">
-          <span className="flex items-center gap-1 text-muted-foreground"><MapPin className="w-3 h-3" />{store.distance}</span>
-          <span className="flex items-center gap-1 font-semibold text-primary"><Clock className="w-3 h-3" />{store.deliveryTime}</span>
-        </div>
-        <div className="mt-2 pt-2 border-t border-border text-[11px] text-muted-foreground flex items-center justify-between">
-          <span>Min order ₹{store.minOrder}</span>
-          <span className={store.isOpen ? 'text-success font-medium' : 'text-destructive font-medium'}>
-            {store.isOpen ? '● Open Now' : '● Closed'}
-          </span>
-        </div>
+        {hasMeta && (
+          <div className="mt-2 flex items-center justify-between text-xs">
+            {store.distance && <span className="flex items-center gap-1 text-muted-foreground"><MapPin className="w-3 h-3" />{store.distance}</span>}
+            {store.deliveryTime && <span className="flex items-center gap-1 font-semibold text-primary"><Clock className="w-3 h-3" />{store.deliveryTime}</span>}
+          </div>
+        )}
+        {hasFooter && (
+          <div className="mt-2 pt-2 border-t border-border text-[11px] text-muted-foreground flex items-center justify-between">
+            {typeof store.minOrder === 'number' ? <span>Min order ₹{store.minOrder}</span> : <span />}
+            {store.acceptingOrders === false ? (
+              <span className="text-destructive font-medium">● Not accepting orders</span>
+            ) : typeof store.isOpen === 'boolean' ? (
+              <span className={store.isOpen ? 'text-success font-medium' : 'text-destructive font-medium'}>
+                {store.isOpen ? '● Open Now' : '● Closed'}
+              </span>
+            ) : null}
+          </div>
+        )}
       </div>
     </motion.button>
   );

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { viewingStore } from "@/lib/storeContext";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -38,7 +39,7 @@ function recordsFromConfiguration(value: unknown) {
   return [];
 }
 
-function formatBusinessHours(hours: any[], fallback: string) {
+function formatBusinessHours(hours: any[], fallback: string | null): string | null {
   const openHours = (Array.isArray(hours) ? hours : []).filter(
     (entry) => !entry.closed,
   );
@@ -73,7 +74,7 @@ function buildStoreExperience(store: any) {
     established: merchant.inBusinessSince
       ? new Date(merchant.inBusinessSince).getFullYear()
       : null,
-    licenseNo: merchant.pharmacyLicenseNumber || "",
+    licenseNo: store.pharmacyLicenseNumber || "",
     ownerName: store.name,
     ownerTitle: "Pharmacy Team",
     ownerImage: store.image,
@@ -93,8 +94,8 @@ function buildStoreExperience(store: any) {
         avgDelivery: "at checkout",
         deliveryRadius: "Not specified",
         paymentOptions: "Contact store",
-        license: merchant.pharmacyLicenseNumber || "",
-        verified: merchant.isVerified === true,
+        license: store.pharmacyLicenseNumber || "",
+        verified: store.isVerified === true,
       }
     : STORE_DETAILS[store.id] || STORE_DETAILS["ph-1"];
   const gatewayTheme = configuration.theme || {};
@@ -136,7 +137,7 @@ function buildStoreExperience(store: any) {
   const logoUrl = gatewayTheme.logoUrl || store.logoUrl;
   const hours = formatBusinessHours(
     configuration.hours || [],
-    fallbackBrand.theme ? store.hours : "9 AM - 10 PM",
+    store.hours ?? null,
   );
   const yearsInBusiness = merchant.inBusinessSince
     ? Math.max(
@@ -157,21 +158,19 @@ function buildStoreExperience(store: any) {
     ...fallbackBrand,
     slogan:
       heroSection?.title ||
-      merchant.storeShortDescription ||
       store.shortDescription ||
       fallbackBrand.slogan,
     tagline:
       heroSection?.subtitle ||
-      merchant.storeDescription ||
       store.description ||
       fallbackBrand.tagline,
     yearsInBusiness,
     established: merchant.inBusinessSince
       ? new Date(merchant.inBusinessSince).getFullYear()
       : fallbackBrand.established,
-    licenseNo: merchant.pharmacyLicenseNumber || fallbackBrand.licenseNo,
-    contact: merchant.storePhone || store.phone || fallbackBrand.contact,
-    whatsapp: merchant.whatsappNumber || fallbackBrand.whatsapp,
+    licenseNo: store.pharmacyLicenseNumber || fallbackBrand.licenseNo,
+    contact: store.phone || fallbackBrand.contact,
+    whatsapp: store.whatsappNumber || fallbackBrand.whatsapp,
     banner: store.coverImageUrl || store.image || fallbackBrand.banner,
     heroImage:
       heroSection?.imageUrl ||
@@ -208,7 +207,6 @@ function buildStoreExperience(store: any) {
   const details = {
     ...fallbackDetails,
     description:
-      merchant.storeDescription ||
       store.description ||
       fallbackDetails.description,
     avgDelivery: deliveryTime,
@@ -227,11 +225,11 @@ function buildStoreExperience(store: any) {
     pickupEnabled: delivery.pickupEnabled,
     deliveryEnabled: delivery.deliveryEnabled,
     paymentOptions: paymentOptions || fallbackDetails.paymentOptions,
-    license: merchant.pharmacyLicenseNumber || fallbackDetails.license,
-    drugLicenseNumber: merchant.drugLicenseNumber,
-    gstNumber: merchant.gstNumber,
-    licenseExpiryDate: merchant.licenseExpiryDate,
-    verified: merchant.isVerified ?? fallbackDetails.verified,
+    license: store.pharmacyLicenseNumber || fallbackDetails.license,
+    drugLicenseNumber: store.drugLicenseNumber,
+    gstNumber: store.gstNumber,
+    licenseExpiryDate: store.licenseExpiryDate,
+    verified: hasStoreConfiguration ? store.isVerified === true : fallbackDetails.verified,
     configuredStore: hasStoreConfiguration,
   };
   const navigationRecords = recordsFromConfiguration(
@@ -264,7 +262,7 @@ function buildStoreExperience(store: any) {
   return {
     store: {
       ...store,
-      name: merchant.storeName || store.name,
+      name: merchant.name || store.name,
       hours,
       logoUrl,
       content: {
@@ -285,7 +283,7 @@ function buildStoreExperience(store: any) {
           configuration.theme || configuration.merchant,
         ),
       },
-      minOrder: details.minimumOrder ?? store.minOrder,
+      minOrder: details.minimumOrder ?? null,
       deliveryFee: details.deliveryCharge,
       freeDeliveryAbove: details.freeDeliveryAbove,
     },
@@ -306,6 +304,10 @@ export function StoreStorefront({
   store = experience.store;
   const { details, brand } = experience;
   const theme = brand.theme;
+  // Calls made from here on (sign-in, search, cart) go to this store (plan module 2.4).
+  useEffect(() => {
+    viewingStore.set(store.code);
+  }, [store.code]);
   const [darkTheme, setDarkTheme] = useDarkMode();
   const [wishlist, setWishlist] = usePersistedState("lylac-wishlist", []);
   const [savedStores, setSavedStores] = usePersistedState(

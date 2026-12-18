@@ -18,6 +18,7 @@ import {
   AllPharmaciesView,
 } from "@/modules/cart/components/Views";
 import { AuthView } from "@/modules/auth/components/AuthView";
+import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { SettingsView } from "@/modules/customer/components/SettingsView";
 import {
   ProfileSubView,
@@ -28,7 +29,7 @@ import { usePersistedState, useDarkMode } from "@/hooks/usePersistedState";
 import { PHARMACIES } from "@/lib/constants/mockData";
 import { cartApi, orderApi } from "@/services";
 import { cartCodeStore } from "@/modules/cart/services/cart.service";
-import { tokenStore } from "@/lib/api";
+import { LOCATION_STORAGE_KEY, isPickedLocation } from "@/modules/marketplace/location";
 
 function InnerApp() {
   const router = useRouter();
@@ -36,7 +37,10 @@ function InnerApp() {
 
   const [view, setView] = useState("home");
   const [prev, setPrev] = useState([]);
-  const [location, setLocation] = useState("Koramangala, Bengaluru");
+  // The area or device position used for nearby pharmacies (plan module 2.8). Nothing is
+  // assumed until the customer picks one; an old saved text value is ignored.
+  const [storedLocation, setLocation] = usePersistedState(LOCATION_STORAGE_KEY, null);
+  const location = isPickedLocation(storedLocation) ? storedLocation : null;
   const [selectedMedicine, setSelectedMedicine] = useState(null);
   // Store code of the pharmacy page the user came from (?from=<slug>), so the
   // medicine view loads that store's catalog instead of the env default.
@@ -56,7 +60,7 @@ function InnerApp() {
     "lylac-recent",
     [],
   );
-  const [isAuthed, setIsAuthed] = usePersistedState("lylac-authed", false);
+  const { isAuthed } = useAuth();
   const [theme, setTheme] = useDarkMode();
 
   // Read initial view from URL search params (e.g. /?view=cart&id=X)
@@ -200,7 +204,7 @@ function InnerApp() {
       throw { message: "Your cart is not connected to the pharmacy API." };
     const confirmation = await orderApi.checkoutCart({
       code,
-      authed: !!tokenStore.get(),
+      authed: isAuthed,
       payload,
     });
     const order = confirmation;
@@ -365,10 +369,7 @@ function InnerApp() {
         return (
           <AuthView
             onBack={back}
-            onSuccess={() => {
-              setIsAuthed(true);
-              back();
-            }}
+            onSuccess={back}
           />
         );
       case "upload":
@@ -407,7 +408,7 @@ function InnerApp() {
     <div className="min-h-screen flex flex-col bg-background">
       {!hideNav && (
         <Navbar
-          location={location}
+          location={location?.label ?? "Choose location"}
           cartCount={cartCount}
           onNavigate={navigate}
           currentView={view}

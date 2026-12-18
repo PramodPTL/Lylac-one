@@ -40,6 +40,7 @@ import com.salesmanager.core.model.storefront.StoreSocialLink;
 import com.salesmanager.core.model.storefront.StoreThemeConfig;
 import com.salesmanager.shop.model.references.PersistableAddress;
 import com.salesmanager.shop.model.store.PersistableMerchantStore;
+import com.salesmanager.shop.model.store.PersistableStoreProfile;
 import com.salesmanager.shop.model.storefront.delivery.PersistableStoreDeliveryConfig;
 import com.salesmanager.shop.model.storefront.delivery.PersistableStoreDeliveryZone;
 import com.salesmanager.shop.model.storefront.homepage.PersistableStoreHomepageSection;
@@ -143,6 +144,8 @@ public class PersistableMerchantStorePopulator extends AbstractDataPopulator<Per
 			
 			List<String> languages = source.getSupportedLanguages();
 			if(!CollectionUtils.isEmpty(languages)) {
+				// an update populates the stored store, so replace its list instead of adding to it
+				target.getLanguages().clear();
 				for(String lang : languages) {
 					Language ll = languageService.getByCode(lang);
 					target.getLanguages().add(ll);
@@ -181,8 +184,43 @@ public class PersistableMerchantStorePopulator extends AbstractDataPopulator<Per
 			target.setStoreTemplate(source.getTemplate());
 
 		populateStorefront(source, target);
+		applyProfile(source.getProfile(), target);
 		
 		return target;
+	}
+
+	/**
+	 * Copies the editable profile fields. A null profile or a null field leaves the
+	 * stored value as it is. verified, featured, status and the slug are never set here.
+	 */
+	private void applyProfile(PersistableStoreProfile profile, MerchantStore target) throws ConversionException {
+		if (profile == null) {
+			return;
+		}
+		if (profile.getDescription() != null) target.setStoreDescription(profile.getDescription());
+		if (profile.getShortDescription() != null) target.setStoreShortDescription(profile.getShortDescription());
+		if (profile.getCoverImageUrl() != null) target.setCoverImageUrl(profile.getCoverImageUrl());
+		if (profile.getFaviconUrl() != null) target.setFaviconUrl(profile.getFaviconUrl());
+		if (profile.getAcceptingOrders() != null) target.setAcceptingOrders(profile.getAcceptingOrders());
+		if (profile.getLatitude() != null) target.setLatitude(profile.getLatitude());
+		if (profile.getLongitude() != null) target.setLongitude(profile.getLongitude());
+		if (profile.getGooglePlaceId() != null) target.setGooglePlaceId(profile.getGooglePlaceId());
+		if (profile.getSupportEmail() != null) target.setSupportEmail(profile.getSupportEmail());
+		if (profile.getWhatsappNumber() != null) target.setWhatsappNumber(profile.getWhatsappNumber());
+		if (profile.getPharmacyLicenseNumber() != null) target.setPharmacyLicenseNumber(profile.getPharmacyLicenseNumber());
+		if (profile.getGstNumber() != null) target.setGstNumber(profile.getGstNumber());
+		if (profile.getDrugLicenseNumber() != null) target.setDrugLicenseNumber(profile.getDrugLicenseNumber());
+		if (profile.getLicenseExpiryDate() != null) {
+			if (profile.getLicenseExpiryDate().isBlank()) {
+				target.setLicenseExpiryDate(null);
+			} else {
+				try {
+					target.setLicenseExpiryDate(java.sql.Date.valueOf(java.time.LocalDate.parse(profile.getLicenseExpiryDate())));
+				} catch (java.time.format.DateTimeParseException e) {
+					throw new ConversionException("Licence expiry date must be yyyy-MM-dd", e);
+				}
+			}
+		}
 	}
 
 	private void populateStorefront(PersistableMerchantStore source, MerchantStore target) {

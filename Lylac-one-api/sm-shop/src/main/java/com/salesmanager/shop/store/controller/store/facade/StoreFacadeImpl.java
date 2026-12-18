@@ -277,7 +277,9 @@ public class StoreFacadeImpl implements StoreFacade {
 		store.setId(mStore.getId());
 
 		try {
-			mStore = persistableMerchantStorePopulator.populate(store, mStore, language);
+			// Populate the stored store itself. The three-argument populate() builds a fresh
+			// MerchantStore, which wiped every field the request did not carry on each save.
+			mStore = persistableMerchantStorePopulator.populate(store, mStore, mStore, language);
 		} catch (ConversionException e) {
 			throw new ConversionRuntimeException(e);
 		}

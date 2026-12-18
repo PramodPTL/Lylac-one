@@ -28,3 +28,57 @@ describe("normalizeProduct", () => {
     expect(normalized.price).toBe(10);
   });
 });
+
+describe('productPath (plan module 2.6)', () => {
+  it('opens a number by id and anything else by friendly URL', async () => {
+    const { productPath } = await import('./medicine.service');
+    expect(productPath(42)).toBe('/api/v1/product/42');
+    expect(productPath('42')).toBe('/api/v1/product/42');
+    expect(productPath('paracetamol-500')).toBe('/api/v1/product/friendly/paracetamol-500');
+    expect(productPath('a b')).toBe('/api/v1/product/friendly/a%20b');
+  });
+});
+
+describe('list calls (plan module 2.9)', () => {
+  it('returns the requested page, not the row count', async () => {
+    const { vi } = await import('vitest');
+    const { default: api } = await import('@/lib/api');
+    const { listProducts } = await import('./medicine.service');
+    const get = vi.spyOn(api, 'get').mockResolvedValue({
+      data: { products: [], recordsTotal: 60, totalPages: 3, number: 24 },
+    });
+    const page = await listProducts({ page: 2 });
+    expect(page.page).toBe(2);
+    expect(page.totalPages).toBe(3);
+    get.mockRestore();
+  });
+
+  it('reads every page of categories', async () => {
+    const { vi } = await import('vitest');
+    const { default: api } = await import('@/lib/api');
+    const { listCategories } = await import('./medicine.service');
+    const get = vi.spyOn(api, 'get').mockImplementation(async (_url, config) => {
+      const page = (config?.params as { page: number }).page;
+      return { data: { categories: [{ id: page, code: `c${page}` }], totalPages: 3 } };
+    });
+    const categories = await listCategories('DEFAULT');
+    expect(categories.map((c) => c.code)).toEqual(['c0', 'c1', 'c2']);
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(get.mock.calls[0][1]?.params).toMatchObject({ page: 0, count: 100, store: 'DEFAULT' });
+    get.mockRestore();
+  });
+
+  it('reads every page of manufacturers and gives an empty list on error', async () => {
+    const { vi } = await import('vitest');
+    const { default: api } = await import('@/lib/api');
+    const { listManufacturers } = await import('./medicine.service');
+    const get = vi.spyOn(api, 'get').mockImplementation(async (_url, config) => {
+      const page = (config?.params as { page: number }).page;
+      return { data: { manufacturers: [{ id: page, code: `m${page}` }], totalPages: 2 } };
+    });
+    expect((await listManufacturers()).map((m) => m.code)).toEqual(['m0', 'm1']);
+    get.mockRejectedValue(new Error('down'));
+    expect(await listManufacturers()).toEqual([]);
+    get.mockRestore();
+  });
+});

@@ -70,6 +70,7 @@ import { MedicineCard, CategoryCard } from "../../store/components/Cards";
 import * as Icons from "lucide-react";
 import { orderApi } from "@/services";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
+import { PRESET_LOCATIONS, currentPosition } from "@/modules/marketplace/location";
 
 // =============== CART VIEW ===============
 export function CartView({ cart, onAddToCart, onRemove, onNavigate, onBack }) {
@@ -1069,15 +1070,22 @@ export function CategoriesView({ onBack, onNavigate }) {
 }
 
 // =============== LOCATION ===============
+// Picks the location used for nearby pharmacies (plan module 2.8): the device position,
+// or one of the preset areas. currentLocation and the value passed to onSelect are
+// PickedLocation objects with latitude and longitude.
 export function LocationView({ onBack, currentLocation, onSelect }) {
-  const locations = [
-    "Koramangala, Bengaluru",
-    "Indiranagar, Bengaluru",
-    "HSR Layout, Bengaluru",
-    "Whitefield, Bengaluru",
-    "MG Road, Bengaluru",
-    "Bellandur, Bengaluru",
-  ];
+  const [locating, setLocating] = useState(false);
+  const useDevicePosition = async () => {
+    setLocating(true);
+    try {
+      onSelect(await currentPosition());
+      toast.success("Showing pharmacies near you");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Your location could not be found.");
+    } finally {
+      setLocating(false);
+    }
+  };
   return (
     <div className="pb-24 md:pb-8">
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
@@ -1094,42 +1102,36 @@ export function LocationView({ onBack, currentLocation, onSelect }) {
       <div className="container py-4 max-w-2xl">
         <Card className="p-4 border-primary/30 bg-accent/30">
           <button
-            onClick={() => {
-              onSelect("Koramangala, Bengaluru");
-              toast.success("Location detected");
-            }}
-            className="w-full flex items-center gap-3 text-left"
+            onClick={useDevicePosition}
+            disabled={locating}
+            className="w-full flex items-center gap-3 text-left disabled:opacity-60"
           >
             <div className="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center">
               <MapPin className="w-5 h-5" />
             </div>
             <div className="flex-1">
               <div className="font-semibold">Use current location</div>
-              <div className="text-xs text-muted-foreground">Using GPS</div>
+              <div className="text-xs text-muted-foreground">
+                {locating ? "Finding your location…" : "Your browser asks before sharing it"}
+              </div>
             </div>
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </button>
         </Card>
         <div className="mt-6">
-          <Input
-            placeholder="Search for area, street, city…"
-            className="h-11 rounded-full"
-          />
-        </div>
-        <div className="mt-6">
           <h3 className="text-xs font-bold text-muted-foreground uppercase mb-2">
             Popular Locations
           </h3>
           <Card className="divide-y divide-border overflow-hidden">
-            {locations.map((l) => (
+            {PRESET_LOCATIONS.map((l) => (
               <button
-                key={l}
+                key={l.label}
                 onClick={() => onSelect(l)}
                 className="w-full flex items-center gap-3 p-4 hover:bg-muted/50 text-left"
               >
                 <MapPin className="w-4 h-4 text-muted-foreground" />
-                <span className="flex-1 text-sm">{l}</span>
-                {l === currentLocation && (
+                <span className="flex-1 text-sm">{l.label}</span>
+                {l.label === currentLocation?.label && (
                   <Check className="w-4 h-4 text-success" />
                 )}
               </button>

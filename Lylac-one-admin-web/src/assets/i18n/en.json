@@ -231,7 +231,20 @@
     "RETAILER_EMAIL": "Retailer email address",
     "RETAILER_UPDATED": "Retailer updated.",
     "RETAILER_CREATED": "Retailer created.",
-    "RETAILER_REMOVED": "Retailer removed."
+    "RETAILER_REMOVED": "Retailer removed.",
+    "PROFILE_TITLE": "Public profile",
+    "SHORT_DESCRIPTION": "Short description",
+    "DESCRIPTION": "About the pharmacy",
+    "COVER_IMAGE_URL": "Cover image link",
+    "SUPPORT_EMAIL": "Support email",
+    "WHATSAPP_NUMBER": "WhatsApp number",
+    "PHARMACY_LICENSE": "Pharmacy licence number",
+    "DRUG_LICENSE": "Drug licence number",
+    "GST_NUMBER": "GST number",
+    "LICENSE_EXPIRY": "Licence expiry date",
+    "LATITUDE": "Latitude",
+    "LONGITUDE": "Longitude",
+    "ACCEPTING_ORDERS": "Accepting orders"
   },
   "BRAND": {
     "BRAND_NAME": "Brand name",

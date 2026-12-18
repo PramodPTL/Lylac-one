@@ -1,6 +1,7 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import { medicineApi, storeApi, contentApi } from '@/services';
+import { withDistances, type PickedLocation } from '@/modules/marketplace/location';
 
 export function useProducts(params = {}) {
   return useQuery({
@@ -36,10 +37,13 @@ export function useContentBoxes() {
   return useQuery({ queryKey: ['content-boxes'], queryFn: contentApi.listContentBoxes });
 }
 
-export function useNearbyStores(latitude: number, longitude: number) {
+// Stores within 10 km of the picked location, nearest first, with a distance label.
+// Does not run until a location is picked.
+export function useNearbyStores(location: PickedLocation | null) {
   return useQuery({
-    queryKey: ["nearby-stores", latitude, longitude],
-    queryFn: () => storeApi.getNearbyStores(latitude, longitude),
-    enabled: Number.isFinite(latitude) && Number.isFinite(longitude),
+    queryKey: ["nearby-stores", location?.latitude, location?.longitude],
+    queryFn: async () =>
+      withDistances(await storeApi.getNearbyStores(location!.latitude, location!.longitude), location),
+    enabled: location !== null,
   });
 }

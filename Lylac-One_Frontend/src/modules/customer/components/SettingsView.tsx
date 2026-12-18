@@ -1,5 +1,7 @@
 'use client';
 import { useState } from 'react';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
+import { AccountSummary, ChangePasswordForm, DeleteAccountCard, PersonalInfoForm } from './AccountForms';
 import { ArrowLeft, Bell, Lock, Globe, Sun, Moon, Monitor, MapPin, ShieldCheck, Smartphone, Trash2, LogOut, User, Mail, Phone, Key, ChevronRight, Eye, Fingerprint } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,11 +10,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 
 export function SettingsView({ onBack, theme, setTheme, onNavigate }) {
   const [section, setSection] = useState(null);
+  const { logout } = useAuth();
   const sections = [
     { id: 'account', label: 'Account Settings', icon: User, sub: 'Manage your Lylac account' },
     { id: 'personal', label: 'Personal Information', icon: User, sub: 'Name, email, DOB, gender' },
@@ -38,7 +40,7 @@ export function SettingsView({ onBack, theme, setTheme, onNavigate }) {
           {sections.map((s) => {
             const I = s.icon;
             return (
-              <button key={s.id} onClick={() => s.id === 'logout' ? (toast.success('Logged out'), onNavigate('home')) : setSection(s.id)} className={`w-full flex items-center gap-3 p-4 hover:bg-muted/50 text-left ${s.danger ? 'text-destructive' : ''}`}>
+              <button key={s.id} onClick={() => s.id === 'logout' ? logout() : setSection(s.id)} className={`w-full flex items-center gap-3 p-4 hover:bg-muted/50 text-left ${s.danger ? 'text-destructive' : ''}`}>
                 <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${s.danger ? 'bg-destructive/10 text-destructive' : 'bg-accent text-primary'}`}>
                   <I className="w-4 h-4" />
                 </div>
@@ -82,30 +84,8 @@ function SettingsSection({ id, onBack, theme, setTheme }) {
             </RadioGroup>
           </Card>
         )}
-        {id === 'personal' && (
-          <Card className="p-5 space-y-3">
-            <FormRow label="Full Name" defaultValue="Arjun Sharma" />
-            <FormRow label="Email" defaultValue="arjun@email.com" />
-            <FormRow label="Phone" defaultValue="+91 98765 43210" />
-            <FormRow label="Date of Birth" defaultValue="1995-08-15" type="date" />
-            <div>
-              <Label className="text-xs font-semibold uppercase">Gender</Label>
-              <Select defaultValue="male">
-                <SelectTrigger className="mt-1.5 h-11"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="male">Male</SelectItem><SelectItem value="female">Female</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent>
-              </Select>
-            </div>
-            <Button className="rounded-full" onClick={() => toast.success('Profile updated')}>Save Changes</Button>
-          </Card>
-        )}
-        {id === 'password' && (
-          <Card className="p-5 space-y-3">
-            <FormRow label="Current Password" type="password" />
-            <FormRow label="New Password" type="password" />
-            <FormRow label="Confirm New Password" type="password" />
-            <Button className="rounded-full" onClick={() => toast.success('Password changed')}>Update Password</Button>
-          </Card>
-        )}
+        {id === 'personal' && <PersonalInfoForm />}
+        {id === 'password' && <ChangePasswordForm />}
         {id === 'language' && (
           <Card className="p-5">
             <RadioGroup defaultValue="en-in" className="space-y-2">
@@ -176,39 +156,9 @@ function SettingsSection({ id, onBack, theme, setTheme }) {
             ))}
           </Card>
         )}
-        {id === 'account' && (
-          <Card className="p-5 space-y-3">
-            <FormRow label="Username" defaultValue="arjun.sharma" />
-            <FormRow label="Referral Code" defaultValue="ARJUN25" />
-            <div className="text-xs text-muted-foreground pt-2 border-t">Member since June 2024 • Lylac Gold</div>
-          </Card>
-        )}
-        {id === 'delete' && (
-          <Card className="p-5 border-destructive/30 bg-destructive/5">
-            <h3 className="font-bold text-destructive">Delete your Lylac One account</h3>
-            <p className="text-sm text-muted-foreground mt-2">Once deleted, your data, orders, prescriptions and wallet balance will be permanently removed. This action cannot be undone.</p>
-            <AlertDialog>
-              <AlertDialogTrigger asChild><Button variant="destructive" className="mt-4 rounded-full">Delete My Account</Button></AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader><AlertDialogTitle>Are you sure?</AlertDialogTitle><AlertDialogDescription>This permanently deletes your account and all associated data.</AlertDialogDescription></AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => toast.success('Deletion scheduled in 30 days')}>Confirm Delete</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </Card>
-        )}
+        {id === 'account' && <AccountSummary />}
+        {id === 'delete' && <DeleteAccountCard />}
       </div>
-    </div>
-  );
-}
-
-function FormRow({ label, type = 'text', defaultValue = '' }: { label: string; type?: string; defaultValue?: string }) {
-  return (
-    <div>
-      <Label className="text-xs font-semibold uppercase text-muted-foreground">{label}</Label>
-      <Input type={type} defaultValue={defaultValue} className="mt-1.5 h-11" />
     </div>
   );
 }

@@ -380,8 +380,9 @@ public class ProductApi {
 	 *                   <p>
 	 *                   /api/product/123
 	 */
-	@RequestMapping(value = { "/product/{friendlyUrl}",
-			"/product/friendly/{friendlyUrl}" }, method = RequestMethod.GET)
+	// Only /product/friendly/{friendlyUrl}: "/product/{friendlyUrl}" was the same pattern as
+	// get(id) above, so every GET /product/{x} was ambiguous and answered 500 (plan module 2.6).
+	@RequestMapping(value = { "/product/friendly/{friendlyUrl}" }, method = RequestMethod.GET)
 	@Operation(summary = "Get a product by friendlyUrl (slug)", description = "For administration and shop purpose. Specifying ?merchant is "
 			+ "required otherwise it falls back to DEFAULT")
 	@ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Single product found", content = @Content(schema = @Schema(implementation = ReadableProduct.class))) })

@@ -1,4 +1,5 @@
 "use client";
+import { viewingStore } from "@/lib/storeContext";
 import { motion } from "framer-motion";
 import {
   Upload,
@@ -36,7 +37,7 @@ import {
 } from "@/hooks/useCatalog";
 import { STORE_CODE } from "@/lib/api";
 import { storeApi } from "@/services";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as Icons from "lucide-react";
 
 export function HomeView({
@@ -49,25 +50,20 @@ export function HomeView({
   wishlist,
   toggleWishlist,
 }) {
+  // Back on the marketplace: calls use the configured store again (plan module 2.4).
+  useEffect(() => {
+    viewingStore.set(null);
+  }, []);
   const getQty = (id) => cart.find((c) => c.id === id)?.qty || 0;
 
   // LIVE backend data: fetch the real store + its products
   const liveStoreQ = useLiveStore(STORE_CODE);
   const liveProductsQ = useProducts({ count: 12 });
   const categoriesQ = useCategories(STORE_CODE);
-  const nearbyStoresQ = useNearbyStores(72.51, 23.03);
-
-  const pharmacies = useMemo(() => {
-    const list = [...(nearbyStoresQ.data ?? []), ...(liveStoreQ.data ? [liveStoreQ.data] : [])];
-
-    const seen = new Set();
-    return list.filter((store) => {
-      const key = store?.id || store?.slug || store?.code || store?.name;
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  }, [liveStoreQ.data, nearbyStoresQ.data]);
+  // Nearby pharmacies for the picked location only (plan module 2.8, ADR 0014). The query
+  // waits until a location is picked; the configured store is not added to the list.
+  const nearbyStoresQ = useNearbyStores(location);
+  const pharmacies = nearbyStoresQ.data ?? [];
 
   const liveProducts = liveProductsQ.data?.products || [];
   const featuredMeds = liveProducts;
@@ -149,17 +145,32 @@ export function HomeView({
       {/* Nearby Pharmacies — MOVED TO TOP (primary action for hyperlocal marketplace) */}
 
       <SectionHeader
-        title={`Choose a pharmacy near ${location.split(",")[0]}`}
+        title={
+          location
+            ? `Choose a pharmacy near ${location.label.split(",")[0]}`
+            : "Find a pharmacy near you"
+        }
         subtitle={
-          nearbyStoresQ.isSuccess
-            ? `${pharmacies.length} pharmacies nearby`
-            : "Verified, rated & delivering to your address"
+          !location
+            ? "Pick your area to see pharmacies within 10 km"
+            : nearbyStoresQ.isSuccess
+              ? `${pharmacies.length} ${pharmacies.length === 1 ? "pharmacy" : "pharmacies"} within 10 km`
+              : "Pharmacies within 10 km"
         }
         onSeeAll={() => onNavigate("all-pharmacies")}
         pillLabel="Hyperlocal"
       />
       <section className="container">
-        {nearbyStoresQ.isLoading ? (
+        {!location ? (
+          <div className="py-10 text-center">
+            <p className="text-sm text-muted-foreground">
+              Choose your area, or share your location, to see pharmacies near you.
+            </p>
+            <Button className="mt-3 rounded-full" onClick={() => onNavigate("location")}>
+              <MapPin className="w-4 h-4 mr-2" /> Choose location
+            </Button>
+          </div>
+        ) : nearbyStoresQ.isLoading ? (
           <SkeletonRow count={4} />
         ) : nearbyStoresQ.isError ? (
           <ErrorBlock
@@ -168,7 +179,7 @@ export function HomeView({
           />
         ) : pharmacies.length === 0 ? (
           <div className="py-12 text-center text-sm text-muted-foreground">
-            No pharmacy store is available for this location.
+            No pharmacy within 10 km of {location.label} has joined yet.
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
