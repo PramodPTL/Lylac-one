@@ -51,6 +51,20 @@ describe("stock (ADR 0022)", () => {
     expect(product({}).stock).toBeNull();
   });
 
+  it("marks a prescription medicine from the store's pharmacy details only", () => {
+    expect(product({ pharmacy: { prescriptionRequired: true } }).rx).toBe(true);
+    expect(product({ pharmacy: { prescriptionRequired: false } }).rx).toBe(false);
+    expect(product({}).rx).toBe(false);
+  });
+
+  it("prefers the pharmacy composition over the description", () => {
+    const description = { description: "Pain relief tablets" };
+    expect(product({ description, pharmacy: { composition: "Paracetamol 500 mg" } }).composition).toBe(
+      "Paracetamol 500 mg",
+    );
+    expect(product({ description, pharmacy: { composition: null } }).composition).toBe("Pain relief tablets");
+  });
+
   it("calls stock low only at or below the store's level", () => {
     expect(isLowStock(3, 5)).toBe(true);
     expect(isLowStock(5, 5)).toBe(true);
