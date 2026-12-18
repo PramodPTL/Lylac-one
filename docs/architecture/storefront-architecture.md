@@ -80,11 +80,16 @@ The product brief makes the pharmacy brand primary.
 `StoreHome` loads `useProducts({ store: store.code, count: 24 })` and `useCategories(store.code)`; search runs on the server (plan module 4.5). Loading, empty and error states use `StoreState`. Catalog sections are in `StoreCatalogSections.tsx`; cards are in `Cards.tsx`. The medicine detail view is `modules/medicine/components/MedicineDetailView.tsx`. Several views fall back to `mockData` (`MEDICINES`, `PHARMACIES`, `CATEGORIES`, ...) when live data is missing.
 
 ## Cart and checkout
-- Local cart: `localStorage` `lylac-cart` plus `lylac-current-store` (`usePersistedState`), shared between `/` and `/[storeSlug]`.
-- `modules/store/hooks/useStoreCart.ts` **asks the user to switch store** when they add a product from a different store. This matches the current single-store backend cart.
-- Backend cart: `cart.service.ts` keeps one cart code in `localStorage` `lylac-cart-code`. It uses `POST /api/v1/cart`, `PUT /api/v1/cart/{code}` and `DELETE /api/v1/cart/{code}/product/{sku}`, and items are identified by **SKU**, not database id.
-- Checkout: `orderApi.checkoutCart` → `/api/v1/auth/cart/{code}/checkout` when logged in, otherwise `/api/v1/cart/{code}/checkout`. The cart code is then cleared.
-- Target: one shared cart split into per-store orders ([ADR 0005](../decisions/0005-shared-cart-split-into-store-orders.md)). The store-switch prompt will need to change when the backend supports it.
+- **One backend cart** (plan module 5.1). `modules/cart/lib/cartEngine.ts` keeps the only cart, shared by `/` and `/[storeSlug]`; `modules/cart/hooks/useCart.ts` exports the engine (`cart`) and `useCart()`. `localStorage` holds only `lylac-cart-code`, `lylac-cart-store` and `lylac-cart-store-info`; the old local cart keys (`lylac-cart`, `lylac-current-store`) are dropped on load.
+  - Calls run one at a time in a queue, and the screen shows the new quantity at once. `PUT /api/v1/cart/{code}` sets an **absolute** quantity (0 removes the line), so the engine sends the backend quantity plus the change. Items are identified by **SKU**.
+  - A cart that the backend no longer knows (404) or that already became an order is forgotten. Signing out resets the cart.
+  - Adding from another store while the cart has items asks to start a new cart (`useStoreCart.ts` on store pages, a toast on `/`). The shared cart is the decided target ([ADR 0005](../decisions/0005-shared-cart-split-into-store-orders.md), plan phase 6).
+- **Cart page** `/<slug>/cart` (5.2): the backend's lines and total lines (`totalLines`: Subtotal, Delivery, Handling, Tax, Discount, Total) and promo codes. `/?view=cart` and `/?view=checkout` redirect to the cart's store.
+- **Checkout** `/<slug>/checkout` (5.3, `modules/order/lib/checkout.ts`): payment methods come from the public `GET /api/v1/payment/methods?store=`; only offline methods are offered (cash on delivery `cod` and pay at the pharmacy `payatpharmacy`, [ADR 0008](../decisions/0008-v1-payment-collected-offline.md)). The cart is reloaded first and the payment amount is the backend's total.
+  - Guest: `POST /api/v1/cart/{code}/checkout` with the customer's email, name, billing and delivery address.
+  - Signed in: `PATCH /api/v1/auth/customer/address`, then `POST /api/v1/auth/cart/{code}/checkout`.
+  - Then the cart is reset and the confirmation shows the order number; a signed-in customer gets a link to the order.
+- **Order detail** (5.4): `/?view=tracking&id=<order>&store=<code>` loads `GET /api/v1/auth/orders/{id}` at that store (`modules/order/lib/orderDetail.ts`). There is no delivery tracking yet, so no map or timeline is shown.
 
 ## Frontend security (current state)
 - JWT in `localStorage` (readable by any script on the page). Token storage is a candidate decision.

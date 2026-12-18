@@ -33,6 +33,8 @@ export const storePaths = {
   product: (slug: string, product: string | number) => `/${seg(slug)}/product/${seg(product)}`,
   category: (slug: string, categoryId: string | number, page = 1) =>
     `/${seg(slug)}/category/${seg(categoryId)}${page > 1 ? `?page=${page}` : ""}`,
+  cart: (slug: string) => `/${seg(slug)}/cart`,
+  checkout: (slug: string) => `/${seg(slug)}/checkout`,
   search: (slug: string, query = "") =>
     `/${seg(slug)}/search${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`,
 };

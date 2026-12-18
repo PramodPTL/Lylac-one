@@ -59,8 +59,6 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import {
-  ADDRESSES,
-  ORDERS,
   PHARMACIES,
   MEDICINES,
   CATEGORIES,
@@ -70,469 +68,9 @@ import { MedicineCard, CategoryCard } from "../../store/components/Cards";
 import * as Icons from "lucide-react";
 import { orderApi } from "@/services";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
+import { formatMoney, orderDate, orderDetailView, orderStatusLabel } from "@/modules/order/lib/orderDetail";
 import { PRESET_LOCATIONS, currentPosition } from "@/modules/marketplace/location";
 
-// =============== CART VIEW ===============
-export function CartView({ cart, onAddToCart, onRemove, onNavigate, onBack }) {
-  const [coupon, setCoupon] = useState("");
-  const [applied, setApplied] = useState(null);
-
-  const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  const mrpTotal = cart.reduce((s, i) => s + i.mrp * i.qty, 0);
-  const productDiscount = mrpTotal - subtotal;
-  const couponDiscount = applied ? Math.round(subtotal * 0.1) : 0;
-  const delivery = subtotal > 299 ? 0 : 30;
-  const total = subtotal - couponDiscount + delivery;
-  const hasRx = cart.some((i) => i.rx);
-
-  const applyCoupon = () => {
-    if (
-      ["HEALTH25", "FIRST100", "FREEDEL", "B2G1"].includes(coupon.toUpperCase())
-    ) {
-      setApplied(coupon.toUpperCase());
-      toast.success(`Coupon ${coupon.toUpperCase()} applied!`);
-    } else toast.error("Invalid coupon code");
-  };
-
-  if (cart.length === 0) {
-    return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center p-8 text-center">
-        <div className="w-24 h-24 rounded-full bg-accent flex items-center justify-center mb-4">
-          <ShoppingCart className="w-12 h-12 text-primary" />
-        </div>
-        <h2 className="text-2xl font-bold">Your cart is empty</h2>
-        <p className="text-muted-foreground mt-2 max-w-sm">
-          Explore nearby pharmacies and add medicines to your cart.
-        </p>
-        <Button
-          onClick={() => onNavigate("home")}
-          size="lg"
-          className="mt-6 rounded-full"
-        >
-          Start Shopping
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="pb-32 md:pb-8">
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
-        <div className="container flex items-center gap-2 py-3">
-          <button
-            onClick={onBack}
-            className="p-2 -ml-2 rounded-full hover:bg-muted"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <h1 className="text-lg font-bold">Cart ({cart.length})</h1>
-        </div>
-      </div>
-
-      <div className="container py-4 grid lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-3">
-          {hasRx && (
-            <Card className="p-4 border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900 flex items-center justify-center shrink-0">
-                  <Upload className="w-5 h-5 text-amber-700 dark:text-amber-300" />
-                </div>
-                <div className="flex-1">
-                  <div className="font-semibold text-amber-900 dark:text-amber-200">
-                    Prescription required
-                  </div>
-                  <div className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
-                    Some items need a valid prescription. Upload during
-                    checkout.
-                  </div>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="border-amber-300 dark:border-amber-700"
-                >
-                  Upload
-                </Button>
-              </div>
-            </Card>
-          )}
-
-          <Card className="p-4">
-            <div className="flex items-center gap-2 mb-3 pb-3 border-b border-border">
-              <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">
-                A
-              </div>
-              <div className="flex-1">
-                <div className="font-semibold text-sm">
-                  {PHARMACIES[0].name}
-                </div>
-                <div className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Truck className="w-3 h-3" /> Delivery in{" "}
-                  {PHARMACIES[0].deliveryTime}
-                </div>
-              </div>
-              <Badge variant="outline" className="text-success border-success">
-                Open
-              </Badge>
-            </div>
-            <div className="space-y-3">
-              {cart.map((item) => (
-                <div key={item.id} className="flex gap-3">
-                  <div className="w-16 h-16 rounded-lg bg-muted overflow-hidden shrink-0">
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="font-semibold text-sm truncate">
-                          {item.name}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {item.pack}
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => onRemove(item.id)}
-                        className="text-muted-foreground hover:text-destructive p-1"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                    <div className="mt-2 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold">
-                          ₹{item.price * item.qty}
-                        </span>
-                        <span className="text-xs text-muted-foreground line-through">
-                          ₹{item.mrp * item.qty}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 bg-primary text-primary-foreground rounded-full">
-                        <button
-                          onClick={() => onAddToCart(item, -1)}
-                          className="p-1.5"
-                        >
-                          <Minus className="w-3 h-3" />
-                        </button>
-                        <span className="text-sm font-bold min-w-[16px] text-center">
-                          {item.qty}
-                        </span>
-                        <button
-                          onClick={() => onAddToCart(item, 1)}
-                          className="p-1.5"
-                        >
-                          <Plus className="w-3 h-3" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          <Card className="p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <Tag className="w-4 h-4 text-primary" />
-              <h3 className="font-semibold">Apply Coupon</h3>
-            </div>
-            <div className="flex gap-2">
-              <Input
-                value={coupon}
-                onChange={(e) => setCoupon(e.target.value)}
-                placeholder="Enter code (try HEALTH25)"
-                className="h-10"
-              />
-              <Button
-                onClick={applyCoupon}
-                variant="outline"
-                className="rounded-full border-primary text-primary"
-              >
-                Apply
-              </Button>
-            </div>
-            {applied && (
-              <div className="mt-2 text-xs text-success font-semibold flex items-center gap-1">
-                <Check className="w-3 h-3" /> {applied} applied — Extra 10% off
-              </div>
-            )}
-          </Card>
-        </div>
-
-        <div className="lg:sticky lg:top-20 h-fit">
-          <Card className="p-5">
-            <h3 className="font-bold text-lg mb-4">Bill Details</h3>
-            <div className="space-y-2 text-sm">
-              <Row label="Item total (MRP)" value={`₹${mrpTotal}`} />
-              <Row
-                label="Product discount"
-                value={`- ₹${productDiscount}`}
-                tone="success"
-              />
-              {applied && (
-                <Row
-                  label={`Coupon (${applied})`}
-                  value={`- ₹${couponDiscount}`}
-                  tone="success"
-                />
-              )}
-              <Row
-                label="Delivery"
-                value={delivery === 0 ? "FREE" : `₹${delivery}`}
-                tone={delivery === 0 ? "success" : "default"}
-              />
-              <Separator className="my-3" />
-              <div className="flex items-center justify-between font-bold text-base">
-                <span>To Pay</span>
-                <span>₹{total}</span>
-              </div>
-              <div className="text-xs text-success font-medium flex items-center gap-1 mt-1">
-                <Percent className="w-3 h-3" /> You saved ₹
-                {productDiscount + couponDiscount}!
-              </div>
-            </div>
-            <Button
-              onClick={() => onNavigate("checkout")}
-              size="lg"
-              className="w-full mt-4 rounded-full bg-secondary hover:bg-secondary/90 font-semibold h-12"
-            >
-              Proceed to Checkout <ChevronRight className="w-4 h-4 ml-1" />
-            </Button>
-          </Card>
-        </div>
-      </div>
-    </div>
-  );
-}
-function Row({ label, value, tone = "default" }) {
-  const color =
-    tone === "success" ? "text-success font-medium" : "text-foreground";
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-muted-foreground">{label}</span>
-      <span className={color}>{value}</span>
-    </div>
-  );
-}
-
-// =============== CHECKOUT ===============
-export function CheckoutView({ cart, onBack, onNavigate, onPlaceOrder }) {
-  const [busy, setBusy] = useState(false);
-  const [address, setAddress] = useState(ADDRESSES[0].id);
-  const [slot, setSlot] = useState("now");
-  const [payment, setPayment] = useState("upi");
-  const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  const delivery = subtotal > 299 ? 0 : 30;
-  const total = subtotal + delivery;
-  const place = async () => {
-    setBusy(true);
-    try {
-      await onPlaceOrder({});
-      toast.success("Order placed successfully!");
-    } catch (error) {
-      toast.error(error?.message || "Checkout failed");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="pb-24 md:pb-8">
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
-        <div className="container flex items-center gap-2 py-3">
-          <button
-            onClick={onBack}
-            className="p-2 -ml-2 rounded-full hover:bg-muted"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <h1 className="text-lg font-bold">Checkout</h1>
-        </div>
-      </div>
-      <div className="container py-4 grid lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-4">
-          <Card className="p-5">
-            <SectionTitle icon={MapPin} title="1. Delivery Address" />
-            <RadioGroup
-              value={address}
-              onValueChange={setAddress}
-              className="mt-3 space-y-2"
-            >
-              {ADDRESSES.map((a) => (
-                <label
-                  key={a.id}
-                  className={`flex items-start gap-3 p-3 rounded-xl border-2 cursor-pointer ${address === a.id ? "border-primary bg-accent" : "border-border"}`}
-                >
-                  <RadioGroupItem value={a.id} className="mt-0.5" />
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-semibold">{a.label}</span>
-                      {a.default && (
-                        <Badge variant="outline" className="text-[10px]">
-                          Default
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      {a.address}
-                    </div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      {a.phone}
-                    </div>
-                  </div>
-                </label>
-              ))}
-            </RadioGroup>
-            <Button
-              variant="outline"
-              className="mt-3 rounded-full w-full sm:w-auto"
-            >
-              + Add New Address
-            </Button>
-          </Card>
-          <Card className="p-5">
-            <SectionTitle icon={Clock} title="2. Delivery Slot" />
-            <RadioGroup
-              value={slot}
-              onValueChange={setSlot}
-              className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2"
-            >
-              {[
-                { v: "now", l: "Deliver Now", s: "15-25 min" },
-                { v: "evening", l: "Today Evening", s: "5 PM - 8 PM" },
-                { v: "tomorrow", l: "Tomorrow", s: "9 AM - 12 PM" },
-              ].map((s) => (
-                <label
-                  key={s.v}
-                  className={`p-3 rounded-xl border-2 cursor-pointer ${slot === s.v ? "border-primary bg-accent" : "border-border"}`}
-                >
-                  <RadioGroupItem value={s.v} className="sr-only" />
-                  <div className="font-semibold text-sm">{s.l}</div>
-                  <div className="text-xs text-muted-foreground">{s.s}</div>
-                </label>
-              ))}
-            </RadioGroup>
-          </Card>
-          <Card className="p-5">
-            <SectionTitle
-              icon={Upload}
-              title="3. Upload Prescription (optional)"
-            />
-            <div className="mt-3 border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-primary hover:bg-accent/30 cursor-pointer transition">
-              <Upload className="w-8 h-8 mx-auto text-primary mb-2" />
-              <div className="font-medium text-sm">
-                Click to upload or drag & drop
-              </div>
-              <div className="text-xs text-muted-foreground mt-0.5">
-                JPG, PNG or PDF (max 5MB)
-              </div>
-            </div>
-          </Card>
-          <Card className="p-5">
-            <SectionTitle icon={CreditCard} title="4. Payment Method" />
-            <RadioGroup
-              value={payment}
-              onValueChange={setPayment}
-              className="mt-3 space-y-2"
-            >
-              {[
-                {
-                  v: "upi",
-                  l: "UPI",
-                  s: "Pay via GPay, PhonePe, Paytm",
-                  icon: Wallet,
-                },
-                {
-                  v: "card",
-                  l: "Credit / Debit Card",
-                  s: "Visa, Mastercard, RuPay",
-                  icon: CreditCard,
-                },
-                {
-                  v: "cod",
-                  l: "Cash on Delivery",
-                  s: "Pay when delivered",
-                  icon: Package,
-                },
-              ].map((p) => {
-                const I = p.icon;
-                return (
-                  <label
-                    key={p.v}
-                    className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer ${payment === p.v ? "border-primary bg-accent" : "border-border"}`}
-                  >
-                    <RadioGroupItem value={p.v} />
-                    <I className="w-5 h-5 text-primary" />
-                    <div className="flex-1">
-                      <div className="font-semibold text-sm">{p.l}</div>
-                      <div className="text-xs text-muted-foreground">{p.s}</div>
-                    </div>
-                  </label>
-                );
-              })}
-            </RadioGroup>
-          </Card>
-        </div>
-
-        <div className="lg:sticky lg:top-20 h-fit">
-          <Card className="p-5">
-            <h3 className="font-bold text-lg mb-4">Order Summary</h3>
-            <div className="space-y-2 text-sm max-h-48 overflow-y-auto pr-1">
-              {cart.map((i) => (
-                <div
-                  key={i.id}
-                  className="flex items-center justify-between text-sm"
-                >
-                  <span className="truncate flex-1 pr-2">
-                    {i.name} × {i.qty}
-                  </span>
-                  <span className="font-medium">₹{i.price * i.qty}</span>
-                </div>
-              ))}
-            </div>
-            <Separator className="my-3" />
-            <Row label="Subtotal" value={`₹${subtotal}`} />
-            <Row
-              label="Delivery"
-              value={delivery === 0 ? "FREE" : `₹${delivery}`}
-              tone={delivery === 0 ? "success" : "default"}
-            />
-            <Separator className="my-3" />
-            <div className="flex items-center justify-between font-bold">
-              <span>Total</span>
-              <span className="text-lg">₹{total}</span>
-            </div>
-            <Button
-              onClick={place}
-              disabled={busy}
-              size="lg"
-              className="w-full mt-4 rounded-full bg-secondary hover:bg-secondary/90 h-12 font-semibold"
-            >
-              {busy ? "Processing..." : `Place Order • ₹${total}`}
-            </Button>
-            <div className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground justify-center">
-              <ShieldCheck className="w-3 h-3" /> 100% Safe & Secure Payments
-            </div>
-          </Card>
-        </div>
-      </div>
-    </div>
-  );
-}
-function SectionTitle({ icon: Icon, title }) {
-  return (
-    <div className="flex items-center gap-2 font-semibold">
-      <Icon className="w-4 h-4 text-primary" />
-      {title}
-    </div>
-  );
-}
-
-// =============== ORDERS ===============
 export function OrdersView({ onBack, onOpenOrder }) {
   const ordersQuery = useQuery({
     queryKey: ["orders"],
@@ -575,29 +113,29 @@ export function OrdersView({ onBack, onOpenOrder }) {
           <Card
             key={o.id}
             className="p-4 hover:shadow-card transition cursor-pointer"
-            onClick={() => onOpenOrder(o.id)}
+            onClick={() => onOpenOrder(o.id, o.storeCode)}
           >
             <div className="flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-sm">{o.id}</span>
+                  <span className="font-bold text-sm">#{o.id}</span>
                   <Badge
                     className={
-                      o.status === "Delivered"
+                      String(o.status).toUpperCase() === "DELIVERED"
                         ? "bg-success text-white"
                         : "bg-secondary text-white"
                     }
                   >
-                    {o.status}
+                    {orderStatusLabel(o.status)}
                   </Badge>
                 </div>
                 <div className="text-sm text-muted-foreground mt-0.5">
                   {o.pharmacy ? `${o.pharmacy} • ` : ""}{o.items} items
                 </div>
-                <div className="text-xs text-muted-foreground">{o.date}</div>
+                <div className="text-xs text-muted-foreground">{orderDate(o.date)}</div>
               </div>
               <div className="text-right">
-                <div className="font-bold">₹{o.total}</div>
+                <div className="font-bold">{formatMoney(o.total, o.raw?.currency || "INR")}</div>
                 <ChevronRight className="w-4 h-4 text-muted-foreground ml-auto mt-1" />
               </div>
             </div>
@@ -608,9 +146,26 @@ export function OrdersView({ onBack, onOpenOrder }) {
   );
 }
 
-// =============== TRACKING ===============
-export function OrderTrackingView({ orderId, onBack }) {
-  const order = ORDERS.find((o) => o.id === orderId) || ORDERS[0];
+// =============== ORDER DETAIL ===============
+// The real order from GET /api/v1/auth/orders/{id} (plan module 5.4). The map, delivery
+// timeline and rider were made up, so they are gone until delivery tracking exists.
+export function OrderTrackingView({ orderId, storeCode, onBack }) {
+  const { isAuthed } = useAuth();
+  const orderQuery = useQuery({
+    queryKey: ["order", orderId, storeCode || null],
+    queryFn: () => orderApi.getOrder(orderId, storeCode),
+    enabled: Boolean(orderId) && isAuthed,
+    retry: false,
+  });
+  const order = orderQuery.data?.raw ? orderDetailView(orderQuery.data.raw) : null;
+  const status = (orderQuery.error as { response?: { status?: number } } | null)?.response?.status;
+  let message = "";
+  if (!orderId) message = "No order was chosen.";
+  else if (!isAuthed) message = "Sign in to view this order.";
+  else if (orderQuery.isLoading) message = "Loading your order...";
+  else if (status === 404 || (orderQuery.isSuccess && !order)) message = "We couldn't find this order.";
+  else if (status === 401) message = "Sign in to view this order.";
+  else if (orderQuery.isError) message = "We couldn't load this order. Please try again.";
   return (
     <div className="pb-24 md:pb-8">
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
@@ -618,99 +173,88 @@ export function OrderTrackingView({ orderId, onBack }) {
           <button
             onClick={onBack}
             className="p-2 -ml-2 rounded-full hover:bg-muted"
+            aria-label="Back"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-lg font-bold">Track Order</h1>
+          <h1 className="text-lg font-bold">Order details</h1>
         </div>
       </div>
-      <div className="container py-4 grid lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-4">
-          <Card className="p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs text-muted-foreground">Order ID</div>
-                <div className="font-bold">{order.id}</div>
-              </div>
-              <Badge className="bg-secondary text-white">{order.status}</Badge>
-            </div>
-          </Card>
-          <Card className="overflow-hidden">
-            <div className="h-56 bg-linear-to-br from-teal-100 via-emerald-50 to-cyan-100 dark:from-teal-950 dark:via-emerald-950 dark:to-cyan-950 relative">
-              <div className="absolute top-6 left-8 flex flex-col items-center">
-                <div className="w-4 h-4 rounded-full bg-primary" />
-                <div className="text-[10px] font-bold text-primary mt-1">
-                  Store
-                </div>
-              </div>
-              <div className="absolute bottom-6 right-8 flex flex-col items-center">
-                <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center pulse-ring">
-                  <Truck className="w-4 h-4 text-white" />
-                </div>
-                <div className="text-[10px] font-bold text-secondary mt-1">
-                  Your address
-                </div>
-              </div>
-              <svg className="absolute inset-0 w-full h-full pointer-events-none">
-                <path
-                  d="M 60 40 Q 300 100 500 200"
-                  stroke="hsl(var(--primary))"
-                  strokeWidth="2.5"
-                  strokeDasharray="6 4"
-                  fill="none"
-                />
-              </svg>
-            </div>
-          </Card>
-          <Card className="p-5">
-            <h3 className="font-bold mb-4">Delivery Timeline</h3>
-            <div className="relative pl-6">
-              <div className="absolute left-[7px] top-0 bottom-0 w-0.5 bg-border" />
-              {order.timeline.map((t, i) => (
-                <div key={i} className="relative pb-4 last:pb-0">
-                  <div
-                    className={`absolute -left-6 top-0.5 w-4 h-4 rounded-full border-2 ${t.done ? "bg-primary border-primary" : "bg-background border-border"}`}
-                  >
-                    {t.done && (
-                      <Check className="w-2.5 h-2.5 text-white absolute top-0.5 left-0.5" />
-                    )}
-                  </div>
-                  <div
-                    className={
-                      t.done ? "font-semibold" : "text-muted-foreground"
-                    }
-                  >
-                    {t.step}
-                  </div>
-                  <div className="text-xs text-muted-foreground">{t.time}</div>
-                </div>
-              ))}
-            </div>
-          </Card>
+      {message || !order ? (
+        <div className="container py-12 text-center text-muted-foreground">
+          {message || "We couldn't find this order."}
         </div>
-        <div>
-          {order.partner && (
+      ) : (
+        <div className="container py-4 grid lg:grid-cols-3 gap-6 max-w-5xl">
+          <div className="lg:col-span-2 space-y-4">
             <Card className="p-5">
-              <h3 className="font-bold mb-3">Delivery Partner</h3>
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold">
-                  {order.partner.name.charAt(0)}
-                </div>
-                <div className="flex-1">
-                  <div className="font-semibold">{order.partner.name}</div>
-                  <div className="text-xs text-muted-foreground flex items-center gap-1">
-                    <Star className="w-3 h-3 text-amber-500 fill-current" />{" "}
-                    {order.partner.rating} • {order.partner.vehicle}
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs text-muted-foreground">Order</div>
+                  <div className="font-bold">#{order.id}</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">
+                    {[order.storeName, order.date].filter(Boolean).join(" • ")}
                   </div>
                 </div>
+                <Badge className="bg-secondary text-white">{order.status}</Badge>
               </div>
-              <Button variant="outline" className="w-full mt-4 rounded-full">
-                Call Rider
-              </Button>
             </Card>
-          )}
+            <Card className="p-5">
+              <h3 className="font-bold mb-3">Items</h3>
+              <ul className="divide-y divide-border">
+                {order.items.map((item) => (
+                  <li key={item.key} className="flex items-center justify-between py-2 text-sm">
+                    <div>
+                      <div className="font-medium">{item.name}</div>
+                      {item.sku && item.sku !== item.name && (
+                        <div className="text-xs text-muted-foreground">{item.sku}</div>
+                      )}
+                    </div>
+                    <div className="text-muted-foreground">Qty {item.quantity}</div>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+            {order.comments && (
+              <Card className="p-5">
+                <h3 className="font-bold mb-2">Your note</h3>
+                <p className="text-sm text-muted-foreground">{order.comments}</p>
+              </Card>
+            )}
+          </div>
+          <div className="space-y-4">
+            <Card className="p-5">
+              <h3 className="font-bold mb-3">Bill</h3>
+              <div className="space-y-1.5 text-sm">
+                {order.totals.map((line) => (
+                  <div
+                    key={line.code}
+                    className={`flex justify-between ${line.grand ? "font-bold pt-2 border-t border-border" : ""}`}
+                  >
+                    <span>{line.label}</span>
+                    <span>{line.amount}</span>
+                  </div>
+                ))}
+              </div>
+              {order.payment && (
+                <div className="text-xs text-muted-foreground mt-3">
+                  Payment: {order.payment}
+                </div>
+              )}
+            </Card>
+            {order.delivery.length > 0 && (
+              <Card className="p-5">
+                <h3 className="font-bold mb-2">Delivery address</h3>
+                <div className="text-sm text-muted-foreground space-y-0.5">
+                  {order.delivery.map((line, i) => (
+                    <div key={i}>{line}</div>
+                  ))}
+                </div>
+              </Card>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

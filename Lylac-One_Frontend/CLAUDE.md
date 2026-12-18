@@ -21,7 +21,7 @@ Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict:
 
 ## Structure (existing)
 - `src/app/page.tsx`: `/`, a client-side app that switches screens through a `view` state (`?view=&id=`).
-- `src/app/[storeSlug]/`: a store's pages at `/<store slug>` (ADR 0009, plan phase 4). `layout.tsx` is a server component that resolves the slug (`GET /api/v1/store/slug/{slug}`), sets metadata, calls `notFound()` for an unknown slug and wraps every page in the client `StoreShell` (theme, header, search, cart button). Pages: home (`page.tsx`), `product/[productSlug]`, `category/[categoryId]`, `search`. `src/app/store/[slug]/page.tsx` only moves old `/store/<code>` links to the new address.
+- `src/app/[storeSlug]/`: a store's pages at `/<store slug>` (ADR 0009, plan phase 4). `layout.tsx` is a server component that resolves the slug (`GET /api/v1/store/slug/{slug}`), sets metadata, calls `notFound()` for an unknown slug and wraps every page in the client `StoreShell` (theme, header, search, cart button). Pages: home (`page.tsx`), `product/[productSlug]`, `category/[categoryId]`, `search`, `cart`, `checkout`. `src/app/store/[slug]/page.tsx` only moves old `/store/<code>` links to the new address.
 - `src/modules/<feature>/{components,services,hooks}`: auth, cart, customer, marketplace, medicine, order, search, store.
 - `src/services/index.ts`: barrel (`authApi`, `storeApi`, `medicineApi`, `cartApi`, `orderApi`, `contentApi`).
 - `src/shared/components/ui/`: shadcn primitives. `src/shared/hooks/`: `useCatalog` (React Query), `usePersistedState`.
@@ -39,8 +39,10 @@ Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict:
   - Use these variables or the `theme` object; do not hard-code Lylac colours on store pages.
 - **Products and cart:**
   - Cart items are identified by **SKU**, not by id.
-  - The cart code lives in `localStorage` (`lylac-cart-code`), and the local cart in `lylac-cart` / `lylac-current-store`.
-  - The current single-store cart prompt (`useStoreCart.ts`) reflects today's backend; the decided target is the shared cart (ADR 0005).
+  - There is one cart, the backend's: `modules/cart/lib/cartEngine.ts` (singleton in `modules/cart/hooks/useCart.ts`). Do not add a local cart. The cart code lives in `localStorage` (`lylac-cart-code`).
+  - `PUT /api/v1/cart/{code}` sets an absolute quantity; send the engine's quantity, not a change.
+  - The cart holds one store's items (`useStoreCart.ts` asks before starting a new cart); the decided target is the shared cart (ADR 0005).
+  - Checkout offers the store's offline payment methods from `GET /api/v1/payment/methods` (ADR 0008) and sends the backend's total as the amount.
 - **Customer auth:** `modules/auth/services/auth.service.ts` and `hooks/useAuth.ts`. The token is in `localStorage` (`lylac-token`); a 401 dispatches `lylac:unauthorized`. UI checks never replace backend authorization.
 - **Mock data:** `src/shared/utils/constants/mockData.ts` still backs some views. Do not extend mock fallbacks for features that have a backend endpoint.
 - **Backend APIs only:** do not add Next.js API routes (`src/app/api/`) or database clients.

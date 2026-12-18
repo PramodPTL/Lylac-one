@@ -89,6 +89,36 @@ public class CustomerAnyStoreIntegrationTest extends ServicesTestSupport {
     assertEquals(STORE_A, customerService.getByNick("home@any.test").getMerchantStore().getCode());
   }
 
+  @Test
+  void theDeliveryAddressCanBeSavedAtAStoreNotOrderedFromYet() throws Exception {
+    ensureStoreB();
+    register("address@any.test", STORE_A);
+    HttpHeaders atA = bearer(login("address@any.test", PASSWORD, STORE_A).getBody().getToken());
+
+    // Checkout at store B saves the address first (plan module 5.3). The delivery address
+    // leaves out the city, postal code and country, which come from the billing address.
+    String body = "{\"billing\":{\"firstName\":\"Asha\",\"lastName\":\"Rao\",\"address\":\"12 MG Road\","
+        + "\"city\":\"Pune\",\"postalCode\":\"411001\",\"country\":\"IN\",\"stateProvince\":\"MH\","
+        + "\"phone\":\"9000000002\"},"
+        + "\"delivery\":{\"firstName\":\"Asha\",\"lastName\":\"Rao\",\"address\":\"Flat 4, 12 MG Road\","
+        + "\"stateProvince\":\"MH\"}}";
+    HttpHeaders json = new HttpHeaders(atA);
+    json.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
+    ResponseEntity<String> saved = testRestTemplate.exchange("/api/v1/auth/customer/address?store=" + STORE_B,
+        HttpMethod.PATCH, new HttpEntity<>(body, json), String.class);
+    assertEquals(HttpStatus.OK, saved.getStatusCode(), saved.getBody());
+
+    ResponseEntity<String> profile = testRestTemplate.exchange("/api/v1/auth/customer/profile?store=" + STORE_A,
+        HttpMethod.GET, new HttpEntity<>(atA), String.class);
+    tools.jackson.databind.JsonNode read = new tools.jackson.databind.ObjectMapper().readTree(profile.getBody());
+    assertEquals("Flat 4, 12 MG Road", read.get("delivery").get("address").asString(), profile.getBody());
+    assertEquals("Pune", read.get("delivery").get("city").asString(), profile.getBody());
+    // The state stays the state; it overwrote the delivery postal code.
+    assertEquals("411001", read.get("delivery").get("postalCode").asString(), profile.getBody());
+    assertEquals("MH", read.get("delivery").get("stateProvince").asString(), profile.getBody());
+    assertEquals("12 MG Road", read.get("billing").get("address").asString(), profile.getBody());
+  }
+
   private void register(String email, String store) {
     ResponseEntity<String> response = testRestTemplate.postForEntity("/api/v1/customer/register?store=" + store,
         new HttpEntity<>(customer(email, PASSWORD, store)), String.class);

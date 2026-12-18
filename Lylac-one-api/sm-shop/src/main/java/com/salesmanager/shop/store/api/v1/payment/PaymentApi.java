@@ -20,6 +20,7 @@ import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.core.model.system.IntegrationConfiguration;
 import com.salesmanager.core.model.system.IntegrationModule;
+import com.salesmanager.shop.model.order.transaction.ReadablePaymentMethod;
 import com.salesmanager.shop.model.system.IntegrationModuleConfiguration;
 import com.salesmanager.shop.model.system.IntegrationModuleSummaryEntity;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
@@ -58,6 +59,33 @@ public class PaymentApi {
 	 * @param language The request language
 	 * @return A list of payment module summaries
 	 */
+	/**
+	 * The payment methods the store accepts at checkout: its configured, active payment modules
+	 * (plan module 5.3, ADR 0008). Public, so a guest checkout can show them; it returns no
+	 * module settings or keys. The storefront sends the chosen code as payment.paymentModule.
+	 */
+	@GetMapping("/payment/methods")
+	@Operation(summary = "Payment methods the store accepts at checkout")
+	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")) })
+	public List<ReadablePaymentMethod> acceptedPaymentMethods(@Parameter(hidden = true) MerchantStore merchantStore) {
+		try {
+			return paymentService.getAcceptedPaymentMethods(merchantStore).stream()
+					.filter(m -> m.getPaymentType() != null)
+					.map(m -> {
+						ReadablePaymentMethod method = new ReadablePaymentMethod();
+						method.setCode(m.getPaymentMethodCode());
+						method.setPaymentType(m.getPaymentType().name());
+						method.setDefaultSelected(m.isDefaultSelected());
+						return method;
+					})
+					.sorted(java.util.Comparator.comparing(ReadablePaymentMethod::getCode))
+					.collect(Collectors.toList());
+		} catch (ServiceException e) {
+			LOGGER.error("Error getting accepted payment methods", e);
+			throw new ServiceRuntimeException("Error getting accepted payment methods", e);
+		}
+	}
+
 	@GetMapping("/private/modules/payment")
 	@Operation(summary = "List list of payment modules", description = "Requires administration access")
 	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")) })

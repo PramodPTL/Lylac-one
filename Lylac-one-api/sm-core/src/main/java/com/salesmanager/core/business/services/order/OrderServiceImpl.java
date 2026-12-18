@@ -193,8 +193,10 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
     	LOGGER.debug( "Update inventory" );
         Set<OrderProduct> products = order.getOrderProducts();
         for(OrderProduct orderProduct : products) {
-            orderProduct.getProductQuantity();
-            Product p = productService.getById(orderProduct.getId());
+            // The ordered product is found by its SKU in the order's store. This used the
+            // OrderProduct's own id as a product id, which failed the checkout (or reduced
+            // another product's stock) whenever the two ids differed.
+            Product p = orderProduct.getSku() == null ? null : productService.getBySku(orderProduct.getSku(), store);
             if(p == null)
                 throw new ServiceException(ServiceException.EXCEPTION_INVENTORY_MISMATCH);
             for(ProductAvailability availability : p.getAvailabilities()) {

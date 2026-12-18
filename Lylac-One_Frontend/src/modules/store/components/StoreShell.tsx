@@ -91,7 +91,7 @@ export function StoreShell({ store: input, children }: { store: any; children: R
   };
   const openCategory = (category: { id: string | number }) =>
     router.push(storePaths.category(store.slug, category.id));
-  const openCart = () => router.push("/?view=cart");
+  const openCart = () => router.push(storePaths.cart(store.slug));
 
   const value: StoreShellValue = {
     ...experience,
@@ -179,7 +179,7 @@ export function StoreShell({ store: input, children }: { store: any; children: R
         />
         <CartSwitchDialog
           pendingItem={cart.pendingItem}
-          cart={cart.cart}
+          cartStoreName={cart.cartStoreName}
           store={store}
           theme={theme}
           onClose={() => cart.setPendingItem(null)}

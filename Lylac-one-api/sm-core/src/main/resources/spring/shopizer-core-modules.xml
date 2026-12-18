@@ -46,6 +46,8 @@
 		value-type="com.salesmanager.core.business.modules.integration.payment.model.PaymentModule">
 		<beans:entry key="beanstream" value-ref="beanstream" />
 		<beans:entry key="moneyorder" value-ref="moneyorder" />
+		<beans:entry key="cod" value-ref="cod" />
+		<beans:entry key="payatpharmacy" value-ref="payatpharmacy" />
 		<beans:entry key="stripe" value-ref="stripe" />
 		<beans:entry key="stripe3" value-ref="stripe3" />
 	</util:map>
@@ -75,6 +77,11 @@
 		class="com.salesmanager.core.business.modules.integration.payment.impl.BeanStreamPayment" />
 	<beans:bean id="moneyorder"
 		class="com.salesmanager.core.business.modules.integration.payment.impl.MoneyOrderPayment" />
+	<!-- Offline payment to the pharmacy (ADR 0008): cash on delivery, pay at the pharmacy -->
+	<beans:bean id="cod"
+		class="com.salesmanager.core.business.modules.integration.payment.impl.OfflinePayment" />
+	<beans:bean id="payatpharmacy"
+		class="com.salesmanager.core.business.modules.integration.payment.impl.OfflinePayment" />
 	<beans:bean id="stripe"
 		class="com.salesmanager.core.business.modules.integration.payment.impl.StripePayment" />
 	<beans:bean id="stripe3"

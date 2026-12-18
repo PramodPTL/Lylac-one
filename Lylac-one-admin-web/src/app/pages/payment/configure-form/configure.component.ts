@@ -7,6 +7,9 @@ let moneyorder = require('../services/moneyorder.json');
 let beanStreamData = require('../services/beanstream.json');
 let stripeData = require('../services/stripe.json');
 let paytmData = require('../services/paytm.json');
+// Offline payment to the pharmacy (ADR 0008): only Enabled and Default.
+let codData = require('../services/cod.json');
+let payAtPharmacyData = require('../services/payatpharmacy.json');
 
 import { PaymentService } from '../services/payment.service';
 import { NbDateAdapterService } from '@nebular/theme';
@@ -57,6 +60,12 @@ export class ConfigureComponent implements OnInit {
     } else if (paymenttype == 'paytm') {
       this.formData = paytmData;
       this.paymentType = 'Paytm';
+    } else if (paymenttype == 'cod') {
+      this.formData = codData;
+      this.paymentType = 'Cash on delivery';
+    } else if (paymenttype == 'payatpharmacy') {
+      this.formData = payAtPharmacyData;
+      this.paymentType = 'Pay at the pharmacy';
     }
     this.getPaymentConfigureDetails(paymenttype);
   }
@@ -118,6 +127,8 @@ export class ConfigureComponent implements OnInit {
       body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'address': param.address }, 'integrationOptions': null };
     } else if (paymenttype == 'beanstream') {
       body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'merchantid': param.merchantid, 'username': param.username, 'password': param.password, 'transaction': param.transaction }, 'integrationOptions': null };
+    } else if (paymenttype == 'cod' || paymenttype == 'payatpharmacy') {
+      body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': {}, 'integrationOptions': null };
     }
     this.savePayment(body);
   }

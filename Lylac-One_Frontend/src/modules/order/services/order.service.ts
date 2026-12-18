@@ -1,5 +1,6 @@
 import api from '@/lib/api';
 import { cartStoreParams } from '@/modules/cart/services/cart.service';
+import type { PaymentMethod } from '../lib/checkout';
 import type {
   ReadableOrder,
   ReadableOrderConfirmation,
@@ -13,13 +14,22 @@ export interface CartCallArgs<P = Record<string, unknown>> {
   code: string;
   authed?: boolean;
   payload?: P;
+  /** The cart's store; defaults to the store the cart was created in. */
+  store?: string | null;
 }
 
 // POST /api/v1/cart/{code}/checkout (guest) or /api/v1/auth/cart/{code}/checkout (authed)
-export async function checkoutCart({ code, authed = false, payload = {} }: CartCallArgs): Promise<ReadableOrderConfirmation> {
-  const url = authed ? `/api/v1/auth/cart/${code}/checkout` : `/api/v1/cart/${code}/checkout`;
-  const { data } = await api.post<ReadableOrderConfirmation>(url, payload, { params: cartStoreParams() });
+export async function checkoutCart({ code, authed = false, payload = {}, store }: CartCallArgs): Promise<ReadableOrderConfirmation> {
+  const url = authed ? `/api/v1/auth/cart/${encodeURIComponent(code)}/checkout` : `/api/v1/cart/${encodeURIComponent(code)}/checkout`;
+  const { data } = await api.post<ReadableOrderConfirmation>(url, payload, { params: cartStoreParams(store) });
+  if (!data?.id) throw new Error("The order could not be placed. Please try again.");
   return data;
+}
+
+// GET /api/v1/payment/methods: the payment modules the store has turned on (plan module 5.3).
+export async function listPaymentMethods(store: string): Promise<PaymentMethod[]> {
+  const { data } = await api.get<PaymentMethod[]>('/api/v1/payment/methods', { params: { store } });
+  return Array.isArray(data) ? data : [];
 }
 
 // POST /api/v1/cart/{code}/payment/init
