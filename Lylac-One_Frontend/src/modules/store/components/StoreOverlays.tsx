@@ -2,7 +2,6 @@
 
 import { Search, ShoppingCart, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { MedicineCard } from './Cards';
 import { StoreState } from './StoreState';
 
@@ -63,8 +62,4 @@ export function StoreSearchResults({ query, results, total = results.length, loa
 
 export function StoreFloatingActions({ store, brand, theme, cartCount, onOpenCart }) {
   return <>{cartCount > 0 && <div className="fixed bottom-4 inset-x-4 md:hidden z-30"><button onClick={onOpenCart} className="w-full text-white rounded-full h-12 shadow-glow flex items-center justify-between px-5 font-semibold" style={{ background: theme.primary }}><span className="flex items-center gap-2"><ShoppingCart className="w-4 h-4" />{cartCount} items · From {store.name.split(' ')[0]}</span><span>View Cart →</span></button></div>}{brand.whatsapp && <a href={`https://wa.me/${brand.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" aria-label="Contact store on WhatsApp" className="fixed bottom-20 md:bottom-6 right-4 w-12 h-12 rounded-full flex items-center justify-center shadow-glow z-30" style={{ background: '#25D366' }}><span className="text-white font-bold text-xs">WA</span></a>}</>;
-}
-
-export function CartSwitchDialog({ pendingItem, cartStoreName, store, theme, onClose, onConfirm }) {
-  return <AlertDialog open={!!pendingItem} onOpenChange={(open) => !open && onClose()}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Replace items in cart?</AlertDialogTitle><AlertDialogDescription>Your cart contains items from <span className="font-semibold text-foreground">{cartStoreName}</span>. Add this item from <span className="font-semibold text-foreground">{store.name}</span> and clear the existing cart?</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep existing</AlertDialogCancel><AlertDialogAction onClick={onConfirm} style={{ background: theme.primary }}>Replace & Add</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>;
 }

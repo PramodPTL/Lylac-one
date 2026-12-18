@@ -12,7 +12,7 @@ import { listProducts } from "@/modules/medicine/services/medicine.service";
 import { useStoreCart } from "../hooks/useStoreCart";
 import { buildStoreExperience, type StoreExperience } from "../lib/storeExperience";
 import { StoreHeader } from "./StoreHeader";
-import { CartSwitchDialog, StoreFloatingActions, StoreSearchResults } from "./StoreOverlays";
+import { StoreFloatingActions, StoreSearchResults } from "./StoreOverlays";
 
 // How many matches the header search shows before "See all" (plan module 4.5).
 export const HEADER_SEARCH_COUNT = 15;
@@ -176,14 +176,6 @@ export function StoreShell({ store: input, children }: { store: any; children: R
           theme={theme}
           cartCount={cart.cartCount}
           onOpenCart={openCart}
-        />
-        <CartSwitchDialog
-          pendingItem={cart.pendingItem}
-          cartStoreName={cart.cartStoreName}
-          store={store}
-          theme={theme}
-          onClose={() => cart.setPendingItem(null)}
-          onConfirm={cart.confirmSwitch}
         />
       </div>
     </StoreShellContext.Provider>
