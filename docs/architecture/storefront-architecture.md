@@ -12,7 +12,9 @@ Paths are relative to `Lylac-One_Frontend/`. **Verified** by reading at snapshot
 - `next.config.ts`:
   - `output: 'standalone'`, `images.unoptimized`, `onDemandEntries`; no custom `webpack()` hook (dev file-watch polling: see the storefront `CLAUDE.md`);
   - permissive headers (`X-Frame-Options: ALLOWALL`, `frame-ancestors *`, CORS `*` by default).
-- Environment variables (`.env.local`; values must never be committed): `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_STORE_CODE`.
+- Environment variables: `NEXT_PUBLIC_API_URL` (no trailing slash) and `NEXT_PUBLIC_STORE_CODE`. For local work, copy `.env.example` to `.env.local`, which git ignores; never commit `.env` or `.env*.local`.
+  - `next.config.ts` calls `checkRequiredEnv()` (`src/config/requiredEnv.ts`) in the production build phase: `npm run build` stops with a message listing what is missing or malformed. `next dev` keeps the fallbacks in `src/lib/api.ts` (`http://localhost:8080`, `DEFAULT`).
+  - `next.config.ts` exports a function of the build phase for this; keep that shape when adding config.
 
 ## Structure
 ```text
