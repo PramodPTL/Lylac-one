@@ -119,6 +119,32 @@ public class CustomerAnyStoreIntegrationTest extends ServicesTestSupport {
     assertEquals("12 MG Road", read.get("billing").get("address").asString(), profile.getBody());
   }
 
+  @Test
+  void theDeliveryAddressAloneCanBeChanged() throws Exception {
+    register("onlydelivery@any.test", STORE_A);
+    HttpHeaders atA = bearer(login("onlydelivery@any.test", PASSWORD, STORE_A).getBody().getToken());
+
+    // The storefront's Saved address screen sends the delivery address only (plan module 10e).
+    String body = "{\"delivery\":{\"firstName\":\"Asha\",\"lastName\":\"Rao\",\"phone\":\"9000000003\","
+        + "\"address\":\"7 Lake View\",\"city\":\"Mysuru\",\"stateProvince\":\"KA\","
+        + "\"postalCode\":\"570001\",\"country\":\"IN\"}}";
+    HttpHeaders json = new HttpHeaders(atA);
+    json.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
+    ResponseEntity<String> saved = testRestTemplate.exchange("/api/v1/auth/customer/address?store=" + STORE_A,
+        HttpMethod.PATCH, new HttpEntity<>(body, json), String.class);
+    assertEquals(HttpStatus.OK, saved.getStatusCode(), saved.getBody());
+
+    ResponseEntity<String> profile = testRestTemplate.exchange("/api/v1/auth/customer/profile?store=" + STORE_A,
+        HttpMethod.GET, new HttpEntity<>(atA), String.class);
+    tools.jackson.databind.JsonNode read = new tools.jackson.databind.ObjectMapper().readTree(profile.getBody());
+    assertEquals("7 Lake View", read.get("delivery").get("address").asString(), profile.getBody());
+    assertEquals("Mysuru", read.get("delivery").get("city").asString(), profile.getBody());
+    assertEquals("570001", read.get("delivery").get("postalCode").asString(), profile.getBody());
+    assertEquals("9000000003", read.get("delivery").get("phone").asString(), profile.getBody());
+    // The billing address keeps the name the account was registered with.
+    assertEquals("Any", read.get("billing").get("firstName").asString(), profile.getBody());
+  }
+
   private void register(String email, String store) {
     ResponseEntity<String> response = testRestTemplate.postForEntity("/api/v1/customer/register?store=" + store,
         new HttpEntity<>(customer(email, PASSWORD, store)), String.class);
