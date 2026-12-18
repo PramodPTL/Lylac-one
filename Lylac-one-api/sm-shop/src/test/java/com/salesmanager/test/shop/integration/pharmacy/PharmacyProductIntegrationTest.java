@@ -40,6 +40,7 @@ public class PharmacyProductIntegrationTest extends ServicesTestSupport {
     JsonNode empty = JSON.readTree(get("/api/v1/private/product/" + id + "/pharmacy", getHeader()).getBody());
     assertFalse(empty.get("prescriptionRequired").asBoolean(), empty.toString());
     assertTrue(empty.get("drugSchedule").isNull(), empty.toString());
+    assertFalse(empty.get("saved").asBoolean(), "a product with no details reads as not saved");
     assertFalse(publicProduct(id).has("pharmacy"), "a product with no details shows none");
 
     ResponseEntity<String> saved = save(id, "{\"prescriptionRequired\":true,\"drugSchedule\":\" h1 \","
@@ -48,6 +49,9 @@ public class PharmacyProductIntegrationTest extends ServicesTestSupport {
     JsonNode details = JSON.readTree(saved.getBody());
     assertEquals("H1", details.get("drugSchedule").asText(), "the schedule is stored in its listed form");
     assertEquals(id.longValue(), details.get("productId").asLong());
+    assertTrue(details.get("saved").asBoolean(), details.toString());
+    assertTrue(JSON.readTree(get("/api/v1/private/product/" + id + "/pharmacy", getHeader()).getBody())
+        .get("saved").asBoolean(), "a saved product reads as saved");
 
     JsonNode read = publicProduct(id).get("pharmacy");
     assertTrue(read.get("prescriptionRequired").asBoolean(), read.toString());

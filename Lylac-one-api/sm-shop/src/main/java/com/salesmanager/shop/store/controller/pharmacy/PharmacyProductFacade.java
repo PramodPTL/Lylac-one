@@ -36,7 +36,7 @@ public class PharmacyProductFacade {
 		this.productService = productService;
 	}
 
-	/** The details of a product of the store, or empty details when it has none. */
+	/** The details of a product of the store, or empty details with {@code saved} false when it has none. */
 	public ReadablePharmacyProduct get(MerchantStore store, Long productId) {
 		Product product = storeProduct(store, productId);
 		ReadablePharmacyProduct readable = pharmacyProductService.get(product).map(PharmacyProductFacade::readable)
@@ -103,6 +103,7 @@ public class PharmacyProductFacade {
 	private static ReadablePharmacyProduct readable(PharmacyProduct details) {
 		ReadablePharmacyProduct readable = new ReadablePharmacyProduct();
 		readable.setProductId(details.getProduct().getId());
+		readable.setSaved(true);
 		readable.setPrescriptionRequired(details.isPrescriptionRequired());
 		readable.setDrugSchedule(details.getDrugSchedule());
 		readable.setComposition(details.getComposition());
