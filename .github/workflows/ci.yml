@@ -48,6 +48,26 @@ jobs:
           path: Lylac-One_Frontend/playwright-report/
           retention-days: 7
 
+  admin:
+    name: Admin (build, unit tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Lylac-one-admin-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Lylac-one-admin-web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      # Unit tests run even when the build fails, so one run shows both results.
+      - name: Unit tests
+        if: success() || failure()
+        run: npx ng test --watch=false --browsers=ChromeHeadless
+
   backend:
     name: Backend (Maven tests, JDK 25)
     runs-on: ubuntu-latest
