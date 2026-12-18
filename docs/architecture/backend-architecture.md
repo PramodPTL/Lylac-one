@@ -66,6 +66,9 @@ These delegate to `store/controller/shoppingCart/facade/ShoppingCartFacadeImpl`:
 Checkout: `sm-shop/.../store/api/v1/order/OrderApi.java`.
 - `POST /auth/cart/{code}/checkout` (logged-in customer): load the customer by nick → `shoppingCartService.getByCode(code, store)` → `OrderFacadeImpl.processOrder(...)` (around line 1196).
 - `POST /cart/{code}/checkout`: anonymous checkout, with optional account creation.
+- `PUT /cart/{code}` sets the line's **absolute** quantity; quantity 0 removes the line.
+- Payment (plan module 5.3, [ADR 0008](../decisions/0008-v1-payment-collected-offline.md)): the offline modules `cod` (cash on delivery) and `payatpharmacy` (`modules/integration/payment/impl/OfflinePayment`) take no money online; the order's payment type comes from the module, and the transaction is left unprocessed. `GET /api/v1/payment/methods?store=` (public) lists a store's active methods. Admins enable a module with `POST /api/v1/private/modules/payment`. At startup, `InitializationDatabase.addMissingModules` adds modules from `reference/integrationmodules.json` that an existing database lacks (only when `db.init.data` is true).
+- A checkout note (`comments`) is saved as an `ORDERED` status history entry dated at checkout.
 - Core: `OrderServiceImpl.processOrder()` → `process()`. Steps in order:
   1. validate;
   2. `paymentService.processPayment()`;
