@@ -14,7 +14,6 @@ import {
   CreditCard,
   Wallet,
   Star,
-  Users,
   FileText,
   HelpCircle,
   Phone,

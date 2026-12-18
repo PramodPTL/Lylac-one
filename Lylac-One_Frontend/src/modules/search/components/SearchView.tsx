@@ -1,6 +1,5 @@
 "use client";
 import { useCallback, useState } from "react";
-import { motion } from "framer-motion";
 import {
   Search,
   X,
@@ -8,13 +7,9 @@ import {
   Clock,
   ArrowLeft,
   SlidersHorizontal,
-  Star,
-  MapPin,
-  ChevronRight,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Sheet,
   SheetContent,
@@ -265,8 +260,8 @@ export function SearchView({
         <div className="container py-4">
           <div className="text-sm text-muted-foreground mb-3">
             Showing {filteredMeds.length} medicines & {filteredStores.length}{" "}
-            stores for "
-            <span className="font-semibold text-foreground">{query}</span>"
+            stores for &quot;
+            <span className="font-semibold text-foreground">{query}</span>&quot;
           </div>
           {filteredStores.length > 0 && (
             <div className="mb-6">

@@ -7,7 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { authApi } from '@/services';
-import { STORE_CODE, sessionStore, type ApiError } from '@/lib/api';
+import { sessionStore, type ApiError } from '@/lib/api';
 import type { AuthenticationResponse, PersistableCustomer, ReadableCustomer } from '@/types/api';
 import type { LoginRequest } from './services/auth.service';
 import { clearSessionData, refreshDelayAt, signInErrorMessage } from './session';

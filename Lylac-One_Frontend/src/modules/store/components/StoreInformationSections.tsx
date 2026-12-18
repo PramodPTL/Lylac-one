@@ -573,7 +573,7 @@ function NotFoundBlock({
     >
       <div className="text-5xl mb-3">🔍</div>
       <h2 className="text-xl md:text-2xl font-bold">
-        Can't find your medicine at {store.name}?
+        Can&apos;t find your medicine at {store.name}?
       </h2>
       <p className="text-sm text-muted-foreground mt-2 max-w-lg mx-auto">
         Our pharmacist can source it for you, or you can check other verified

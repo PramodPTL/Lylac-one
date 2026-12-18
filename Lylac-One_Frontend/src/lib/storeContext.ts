@@ -31,7 +31,6 @@ function write(storage: () => Storage | undefined, key: string, value: string | 
 }
 
 const session = () => (typeof window !== "undefined" ? window.sessionStorage : undefined);
-const local = () => (typeof window !== "undefined" ? window.localStorage : undefined);
 
 /** The store whose pages the shopper is on, for this tab. Set by the store page. */
 export const viewingStore = {

@@ -42,7 +42,7 @@ type ProfileItem = {
 };
 
 export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavigate: Navigate }) {
-  const { profile, isAuthed, logout } = useAuth();
+  const { profile, logout } = useAuth();
   const profileName =
     [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") ||
     "Your profile";

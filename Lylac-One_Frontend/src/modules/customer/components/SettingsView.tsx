@@ -2,15 +2,13 @@
 import { useState } from 'react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { AccountSummary, ChangePasswordForm, DeleteAccountCard, PersonalInfoForm } from './AccountForms';
-import { ArrowLeft, Bell, Lock, Globe, Sun, Moon, Monitor, MapPin, ShieldCheck, Smartphone, Trash2, LogOut, User, Mail, Phone, Key, ChevronRight, Eye, Fingerprint } from 'lucide-react';
+import { ArrowLeft, Bell, Lock, Globe, Sun, Moon, Monitor, MapPin, ShieldCheck, Smartphone, Trash2, LogOut, User, Key, ChevronRight, Eye, Fingerprint } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { toast } from 'sonner';
 import type { Navigate } from '@/lib/appNav';
 import type { LucideIcon } from 'lucide-react';
 import { asColourTheme, type ColourTheme } from '@/shared/hooks/usePersistedState';

@@ -119,7 +119,6 @@ export function CompareView({
   compareRefs,
   removeCompare,
   addToCart,
-  cart,
 }: SavedListProps & { compareRefs: SavedRef[]; removeCompare: (id: ProductId) => void }) {
   const { products: items, loading, failed, retry } = useSavedProducts(compareRefs);
   return (
