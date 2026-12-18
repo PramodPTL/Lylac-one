@@ -43,18 +43,22 @@ Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/comp
   - **Typed API layer:** backend response and request shapes live in `src/types/api.ts`, one interface per `sm-shop-model` class, checked against the Java source. Services pass them to `api.get<T>()` and friends and return typed results (`NormalizedProduct`, `NormalizedStore`, `NormalizedOrder`, ...). `src/lib/api.ts`, `src/services/` and `src/modules/*/services/` compile under strict TypeScript: `npm run typecheck:services` (`tsconfig.services.json`). The rest of the app still builds with `strict: false`. When a backend DTO changes, update its interface; a read of a field the DTO lacks then fails the check.
   - Rejected calls reject with `ApiError` (`{ status, message, data, isNetwork }`); use `isApiError()` to narrow a caught value.
   - Request interceptor: adds `Authorization: Bearer <lylac-token>` and, for paths matching `/api/vN/(products|product|category|manufacturers|manufacturer|search|store|cart|content|config)`, adds `?store=NEXT_PUBLIC_STORE_CODE` unless the caller passes `params.store`.
-  - Response interceptor: normalises errors to `{status, message, data, isNetwork}`. On 401 it clears the token and dispatches the `lylac:unauthorized` window event.
+  - Response interceptor: normalises errors to `{status, message, data, isNetwork}`. On a 401 to a call that carried the token (not sign-in or registration, where 401 means wrong credentials) it clears the token and dispatches the `lylac:unauthorized` window event. Tests: `src/lib/api.test.ts`.
   - `fixImageUrl` rewrites `http://localhost:8080` image URLs to the API host.
 - Feature services (`modules/*/services/*.service.ts`) wrap endpoints and normalise payloads. Example: `store.service.ts` `normalizeStore` adds **placeholder defaults** for fields the backend lacks (rating, distance, delivery time, discount).
 - React Query hooks are in `src/shared/hooks/useCatalog.ts`: `useProducts`, `useProduct`, `useCategories`, `useManufacturers`, `useReviews`, `useLiveStore`, `useContentBoxes`, `useNearbyStores`.
 - Endpoints used: `/api/v1/store/{code}`, `/api/v1/nearbyStore`, `/merchant-store/{id}/*` (store configuration fallbacks), `/api/v1/products`, `/api/v1/product/{id}/related|reviews`, `/api/v1/search[/autocomplete]`, `/api/v1/category`, `/api/v1/manufacturers`, `/api/v1/cart[/{code}]`, `/api/v1/auth/orders[/{id}]`, `/api/v1/content/boxes|pages`, `/api/v1/config`, customer auth endpoints (below).
 
 ## Customer authentication
-`src/modules/auth/services/auth.service.ts` and `hooks/useAuth.ts`:
+`src/modules/auth/services/auth.service.ts` (endpoints), `AuthProvider.tsx` (the session) and `session.ts` (pure helpers, tested in `session.test.ts`):
+- One session for the whole app: `AuthProvider` sits in `providers/Providers.tsx`, and every component reads it with `useAuth()`. There is no separate "signed in" flag; signed in means a live token.
+- Sign-out (`logout()`) clears the token, every `lylac-*` item except the theme, and the React Query cache, then reloads `/`, so no screen keeps the old customer's cart, wishlist or profile.
+- A wrong password shows "Invalid email or password."; an unreachable server says so. "Your session has ended" appears only when a signed-in call is refused.
+- Silent refresh: when less than 24 hours of the token are left, the provider swaps it for a new one; an expired token is dropped on load. Other tabs follow sign-in and sign-out through the `storage` event.
 - Login: `POST /api/v1/customer/login`. Register: `POST /api/v1/customer/register`, with `storeCode: NEXT_PUBLIC_STORE_CODE` taken from `AuthView`.
 - The token is stored in `localStorage` (`lylac-token`).
 - Profile: `GET /api/v1/auth/customer/profile`. Refresh: `GET /api/v1/auth/customer/refresh`. Also update profile, address and password.
-- `useAuth` listens for `lylac:unauthorized`.
+- Only `AuthProvider` listens for `lylac:unauthorized`.
 - Not implemented: OTP and social login (TODOs in the file).
 - Target model: platform-wide accounts ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md)). Backend details: [authentication-authorization.md](../security/authentication-authorization.md).
 

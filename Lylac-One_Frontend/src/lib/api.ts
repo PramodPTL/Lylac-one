@@ -1,4 +1,5 @@
 import axios, { AxiosError } from "axios";
+import { isCredentialsCall } from "@/modules/auth/session";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
@@ -68,9 +69,11 @@ api.interceptors.response.use(
       data: err?.response?.data,
       isNetwork: !err?.response,
     };
-    if (status === 401 && typeof window !== "undefined") {
+    // A 401 ends the session only when the call carried the token. A 401 from login or
+    // register means wrong credentials, and AuthProvider shows that instead (plan module 2.1).
+    const sentToken = Boolean(err?.config?.headers?.Authorization);
+    if (status === 401 && sentToken && !isCredentialsCall(err?.config?.url) && typeof window !== "undefined") {
       tokenStore.clear();
-      // Broadcast so UI can react (login screen etc.)
       window.dispatchEvent(new CustomEvent("lylac:unauthorized"));
     }
     return Promise.reject(normalized);

@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { ArrowLeft, Bell, Lock, Globe, Sun, Moon, Monitor, MapPin, ShieldCheck, Smartphone, Trash2, LogOut, User, Mail, Phone, Key, ChevronRight, Eye, Fingerprint } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import { toast } from 'sonner';
 
 export function SettingsView({ onBack, theme, setTheme, onNavigate }) {
   const [section, setSection] = useState(null);
+  const { logout } = useAuth();
   const sections = [
     { id: 'account', label: 'Account Settings', icon: User, sub: 'Manage your Lylac account' },
     { id: 'personal', label: 'Personal Information', icon: User, sub: 'Name, email, DOB, gender' },
@@ -38,7 +40,7 @@ export function SettingsView({ onBack, theme, setTheme, onNavigate }) {
           {sections.map((s) => {
             const I = s.icon;
             return (
-              <button key={s.id} onClick={() => s.id === 'logout' ? (toast.success('Logged out'), onNavigate('home')) : setSection(s.id)} className={`w-full flex items-center gap-3 p-4 hover:bg-muted/50 text-left ${s.danger ? 'text-destructive' : ''}`}>
+              <button key={s.id} onClick={() => s.id === 'logout' ? logout() : setSection(s.id)} className={`w-full flex items-center gap-3 p-4 hover:bg-muted/50 text-left ${s.danger ? 'text-destructive' : ''}`}>
                 <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${s.danger ? 'bg-destructive/10 text-destructive' : 'bg-accent text-primary'}`}>
                   <I className="w-4 h-4" />
                 </div>

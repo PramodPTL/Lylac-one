@@ -63,8 +63,8 @@ export function AuthView({
     try {
       await login({ username: form.email, password: form.password });
       onSuccess?.();
-    } catch (err) {
-      toast.error(err?.message || "Invalid credentials");
+    } catch {
+      // AuthProvider shows the reason (wrong password, server unreachable).
     } finally {
       setBusy(false);
     }

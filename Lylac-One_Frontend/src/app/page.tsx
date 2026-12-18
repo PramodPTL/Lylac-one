@@ -18,6 +18,7 @@ import {
   AllPharmaciesView,
 } from "@/modules/cart/components/Views";
 import { AuthView } from "@/modules/auth/components/AuthView";
+import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { SettingsView } from "@/modules/customer/components/SettingsView";
 import {
   ProfileSubView,
@@ -28,7 +29,6 @@ import { usePersistedState, useDarkMode } from "@/hooks/usePersistedState";
 import { PHARMACIES } from "@/lib/constants/mockData";
 import { cartApi, orderApi } from "@/services";
 import { cartCodeStore } from "@/modules/cart/services/cart.service";
-import { tokenStore } from "@/lib/api";
 
 function InnerApp() {
   const router = useRouter();
@@ -56,7 +56,7 @@ function InnerApp() {
     "lylac-recent",
     [],
   );
-  const [isAuthed, setIsAuthed] = usePersistedState("lylac-authed", false);
+  const { isAuthed } = useAuth();
   const [theme, setTheme] = useDarkMode();
 
   // Read initial view from URL search params (e.g. /?view=cart&id=X)
@@ -200,7 +200,7 @@ function InnerApp() {
       throw { message: "Your cart is not connected to the pharmacy API." };
     const confirmation = await orderApi.checkoutCart({
       code,
-      authed: !!tokenStore.get(),
+      authed: isAuthed,
       payload,
     });
     const order = confirmation;
@@ -365,10 +365,7 @@ function InnerApp() {
         return (
           <AuthView
             onBack={back}
-            onSuccess={() => {
-              setIsAuthed(true);
-              back();
-            }}
+            onSuccess={back}
           />
         );
       case "upload":
