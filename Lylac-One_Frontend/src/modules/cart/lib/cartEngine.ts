@@ -11,6 +11,7 @@
 // the cart with its first line. A cart that was checked out (it has an order) or that the
 // backend no longer knows (404) is forgotten and a new one starts on the next add.
 
+import { fixImageUrl } from "@/lib/api";
 import type { ReadableOrderTotal, ReadableShoppingCart } from "@/types/api";
 
 export interface CartStoreRef {
@@ -120,7 +121,7 @@ export function cartLines(cart: ReadableShoppingCart | null | undefined): CartLi
       id: String(item.id ?? item.sku),
       sku: String(item.sku),
       name: item.description?.name || String(item.sku),
-      image: item.image?.imageUrl || null,
+      image: fixImageUrl(item.image?.imageUrl) || null,
       price: num(item.price),
       displayPrice: item.finalPrice || null,
       quantity: num(item.quantity),
@@ -420,4 +421,55 @@ export function cartViewItems(state: CartState): CartViewItem[] {
     storeName: state.store?.name ?? null,
   }));
   return items.filter((item) => item.qty > 0);
+}
+
+/** An amount in the store's currency, e.g. ₹1,250.00; the plain number when the code is unknown. */
+export function formatMoney(value: number | null | undefined, currency?: string | null): string {
+  const amount = num(value);
+  if (currency) {
+    try {
+      return new Intl.NumberFormat("en-IN", { style: "currency", currency }).format(amount);
+    } catch {
+      // an unknown currency code falls through to the plain number
+    }
+  }
+  return amount.toFixed(2);
+}
+
+const TOTAL_LABELS: Record<string, string> = {
+  "order.total.subtotal": "Subtotal",
+  "order.total.shipping": "Delivery",
+  "order.total.handling": "Handling",
+  "order.total.tax": "Tax",
+  "order.total.discount": "Discount",
+  "order.total.total": "Total",
+};
+
+/** The backend's order total lines, labelled for the customer, the grand total last. */
+export function totalLines(
+  state: Pick<CartState, "totals" | "subtotal" | "total">,
+  currency?: string | null,
+): { code: string; label: string; amount: string; grand: boolean }[] {
+  const source = state.totals.length
+    ? state.totals
+    : [
+        { code: "order.total.subtotal", value: state.subtotal },
+        { code: "order.total.total", value: state.total },
+      ];
+  return source
+    .filter((line) => line && (line.code || line.title))
+    .map((line) => {
+      const code = String(line.code || line.title);
+      const label =
+        TOTAL_LABELS[code] ||
+        (line.title && !line.title.includes(".") ? line.title : null) ||
+        code.replace(/^order\.total\./, "").replace(/^\w/, (c) => c.toUpperCase());
+      return {
+        code,
+        label,
+        amount: line.text || formatMoney(line.value, currency),
+        grand: code === "order.total.total",
+      };
+    })
+    .sort((a, b) => Number(a.grand) - Number(b.grand));
 }

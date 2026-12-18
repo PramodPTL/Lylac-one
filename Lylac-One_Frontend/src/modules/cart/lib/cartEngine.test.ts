@@ -211,3 +211,34 @@ describe("cartViewItems", () => {
     await adding;
   });
 });
+
+describe("totalLines", () => {
+  it("labels the backend totals and puts the grand total last", async () => {
+    const { totalLines } = await import("./cartEngine");
+    const lines = totalLines(
+      {
+        totals: [
+          { code: "order.total.total", value: 130, text: "₹130.00" },
+          { code: "order.total.subtotal", value: 100, text: "₹100.00" },
+          { code: "order.total.shipping", value: 30 },
+        ],
+        subtotal: 100,
+        total: 130,
+      },
+      "INR",
+    );
+    expect(lines.map((line) => [line.label, line.amount, line.grand])).toEqual([
+      ["Subtotal", "₹100.00", false],
+      ["Delivery", "₹30.00", false],
+      ["Total", "₹130.00", true],
+    ]);
+  });
+
+  it("falls back to the cart's subtotal and total", async () => {
+    const { totalLines } = await import("./cartEngine");
+    expect(totalLines({ totals: [], subtotal: 10, total: 10 }, null).map((line) => line.amount)).toEqual([
+      "10.00",
+      "10.00",
+    ]);
+  });
+});

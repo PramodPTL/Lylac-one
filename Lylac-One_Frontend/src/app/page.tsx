@@ -8,7 +8,6 @@ import { HomeView } from "@/modules/marketplace/components/HomeView";
 import { SearchView } from "@/modules/search/components/SearchView";
 import { MedicineDetailView } from "@/modules/medicine/components/MedicineDetailView";
 import {
-  CartView,
   CheckoutView,
   OrdersView,
   OrderTrackingView,
@@ -28,6 +27,7 @@ import {
 import { usePersistedState, useDarkMode } from "@/hooks/usePersistedState";
 import { PHARMACIES } from "@/lib/constants/mockData";
 import { orderApi } from "@/services";
+import { CartRedirect } from "@/modules/cart/components/CartRedirect";
 import { cart as cartEngine, useCart } from "@/modules/cart/hooks/useCart";
 import { cartCount as cartItemCount, cartViewItems, errorMessage } from "@/modules/cart/lib/cartEngine";
 import { viewingStore } from "@/lib/storeContext";
@@ -166,12 +166,6 @@ function InnerApp() {
     }
     send();
   };
-  const removeFromCart = (id) => {
-    cartEngine
-      .remove({ id })
-      .then(() => toast.info("Removed from cart"))
-      .catch((error) => toast.error(errorMessage(error, "Could not remove the item")));
-  };
   const placeOrder = async (payload = {}) => {
     const code = cartEngine.getState().code;
     if (!code)
@@ -247,15 +241,7 @@ function InnerApp() {
       case "all-pharmacies":
         return <AllPharmaciesView onBack={back} onOpenStore={openStore} />;
       case "cart":
-        return (
-          <CartView
-            cart={cart}
-            onAddToCart={addToCart}
-            onRemove={removeFromCart}
-            onNavigate={navigate}
-            onBack={back}
-          />
-        );
+        return <CartRedirect to="cart" onBrowse={() => navigate("all-pharmacies")} />;
       case "checkout":
         return (
           <CheckoutView
