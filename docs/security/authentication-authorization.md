@@ -43,11 +43,13 @@ Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.jav
 - **Login:** `POST /api/v1/customer/login` → `AuthenticateCustomerApi.authenticate()`.
   - A Lylac-added block (around lines 166–183) **rejects login when the customer is not registered in the requested `?store=`** (store-scoped login).
   - It then authenticates via `JWTCustomerServicesImpl` / `AbstractCustomerServices.loadUserByUsername()` → `customerService.getByNick(userName)` (global lookup), granting `ROLE_AUTH_CUSTOMER` plus group permissions.
-- **Refresh:** `GET /api/v1/auth/customer/refresh`.
+- **Refresh:** `GET /api/v1/auth/customer/refresh` with `Authorization: Bearer <token>` (a bare token is still accepted). Returns a new token, or 401 when the header is missing, the token is invalid, expired or from the admin realm, or the account is gone. Before plan module 1.5 the customer endpoint passed the whole header, `Bearer ` included, to the parser and always failed.
+- **Store scope:** a signed-in customer is served on `/auth/**` routes only for a store where the account exists (`UserFacadeImpl.authorizeStore`, plan module 1.5; see [tenant-isolation.md](tenant-isolation.md#how-isolation-works-today)).
 - **Conflict:** the store-scoped login and the per-store `Customer` row contradict the decision for platform-wide accounts ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md)). Both must change under that ADR's plan.
 - Storefront side: [storefront-architecture.md](../architecture/storefront-architecture.md#customer-authentication).
 
 ## Admin authentication and roles
+- Admin token refresh is `GET /api/v1/auth/refresh` with the admin token as `Bearer`. It returns 401 for a missing, invalid or customer token. Before plan module 1.5, `canTokenBeRefreshedWithGrace` printed to standard output and always returned `true`; it now applies the real check (not issued before the last password reset; expired at most 200 seconds ago).
 - Admin login is `POST /api/v1/private/login`. It is global: `UserRepository.findByUserName(userName)` has no store filter, although `USERS` is unique per `(MERCHANT_ID, ADMIN_NAME)`.
 - Model: `User` → `Group` (`SM_GROUP`, type `ADMIN` or `CUSTOMER`) → `Permission` ([data-model.md](../architecture/data-model.md#users-and-groups-modeluser)).
 - Group names are in `sm-shop/.../shop/constants/Constants.java`: `SUPERADMIN`, `ADMIN`, `ADMIN_CATALOGUE`, `ADMIN_ORDER`, `ADMIN_RETAIL`, `CUSTOMER`, `SHIPPING`.

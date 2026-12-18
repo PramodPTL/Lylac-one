@@ -144,18 +144,30 @@ public abstract class JWTTokenUtil implements Serializable {
 	                .compact();
 	    }
 	    
-        public Boolean canTokenBeRefreshedWithGrace(String token, Date lastPasswordReset) {
-          final Date created = getIssuedAtDateFromToken(token);
-          boolean t = isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset);
-          boolean u = isTokenExpiredWithGrace(token);
-          boolean v =  ignoreTokenExpiration(token);
-          System.out.println(t + " " +  u + " " + v);
-          System.out.println(!isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset)
-                  && (!isTokenExpiredWithGrace(token) || ignoreTokenExpiration(token)));
-          //return !isCreatedBeforeLastPasswordResetWithGrace(created, lastPasswordReset)
-          //        && (!isTokenExpired(token) || ignoreTokenExpiration(token));
-          return true;
-        }	    
+	    /**
+	     * Like {@link #canTokenBeRefreshed(String, Date)}, but a token that expired less than
+	     * {@link #GRACE_PERIOD} seconds ago may still be refreshed.
+	     */
+	    public Boolean canTokenBeRefreshedWithGrace(String token, Date lastPasswordReset) {
+	        final Date created = getIssuedAtDateFromToken(token);
+	        return !isCreatedBeforeLastPasswordReset(created, lastPasswordReset)
+	                && (!isTokenExpiredWithGrace(token) || ignoreTokenExpiration(token));
+	    }
+
+	    /**
+	     * Takes the token out of an Authorization header value. Accepts "Bearer &lt;token&gt;"
+	     * and, for older clients, the bare token. Returns null when there is no token.
+	     */
+	    public static String bearerToken(String header) {
+	        if (header == null) {
+	            return null;
+	        }
+	        String value = header.trim();
+	        if (value.regionMatches(true, 0, "Bearer ", 0, "Bearer ".length())) {
+	            value = value.substring("Bearer ".length()).trim();
+	        }
+	        return value.isEmpty() ? null : value;
+	    }
 
 	    public Boolean canTokenBeRefreshed(String token, Date lastPasswordReset) {
 	        final Date created = getIssuedAtDateFromToken(token);

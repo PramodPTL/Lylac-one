@@ -30,6 +30,7 @@ import org.springframework.util.CollectionUtils;
 import com.salesmanager.core.business.exception.ConversionException;
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.modules.email.Email;
+import com.salesmanager.core.business.services.customer.CustomerService;
 import com.salesmanager.core.business.services.merchant.MerchantStoreService;
 import com.salesmanager.core.business.services.reference.language.LanguageService;
 import com.salesmanager.core.business.services.system.EmailService;
@@ -38,6 +39,7 @@ import com.salesmanager.core.business.services.user.UserService;
 import com.salesmanager.core.model.common.CredentialsReset;
 import com.salesmanager.core.model.common.Criteria;
 import com.salesmanager.core.model.common.GenericEntityList;
+import com.salesmanager.core.model.customer.Customer;
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.core.model.user.Group;
@@ -74,6 +76,8 @@ public class UserFacadeImpl implements UserFacade {
 
 	private static final String PRIVATE_PATH = "/private/";
 
+	private static final String CUSTOMER_PATH = "/auth/";
+
 	private static final String resetUserLink = "user/%s/reset/%s"; // front
 
 	private static final String ACCOUNT_PASSWORD_RESET_TPL = "email_template_password_reset_request_user.ftl";
@@ -84,6 +88,9 @@ public class UserFacadeImpl implements UserFacade {
 
 	@Inject
 	private MerchantStoreService merchantStoreService;
+
+	@Inject
+	private CustomerService customerService;
 
 	@Inject
 	private UserService userService;
@@ -704,7 +711,32 @@ public class UserFacadeImpl implements UserFacade {
 
 		}
 
+		if (!StringUtils.isBlank(path) && path.contains(CUSTOMER_PATH)) {
+			return customerBelongsToStore(authentication, store);
+		}
+
 		return true;
+	}
+
+	/**
+	 * Customer routes (/auth/**, plan module 1.5): a signed-in customer may use them only for
+	 * the store the account belongs to. Calls with no customer signed in are the open customer
+	 * endpoints (login, register, refresh); the security chain decides those, so they pass here.
+	 * Phase 3 revisits this when one customer account can shop at several stores.
+	 */
+	private boolean customerBelongsToStore(Authentication authentication, MerchantStore store) {
+		if (authentication == null || !authentication.isAuthenticated()
+				|| authentication instanceof AnonymousAuthenticationToken) {
+			return true;
+		}
+		boolean customer = authentication.getAuthorities().stream()
+				.anyMatch(a -> ("ROLE_" + Constants.PERMISSION_CUSTOMER_AUTHENTICATED).equals(a.getAuthority()));
+		if (!customer) {
+			return true;
+		}
+		// Store-scoped lookup: the same email can hold separate accounts in two stores.
+		Customer account = customerService.getByNick(authentication.getName(), store.getCode());
+		return account != null;
 	}
 
 	@Override
