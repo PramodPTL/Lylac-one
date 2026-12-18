@@ -29,6 +29,7 @@ import { LOCATION_STORAGE_KEY, isPickedLocation } from "@/modules/marketplace/lo
 import { storePaths } from "@/lib/storeSlug";
 import { isScreenAvailable } from "@/lib/previewScreens";
 import { appViewUrl, viewFromParams } from "@/lib/appNav";
+import { scrollBehavior } from "@/lib/motion";
 import {
   addRecent,
   addToCompareList,
@@ -110,7 +111,7 @@ function InnerApp() {
       inAppSteps.current += 1;
       router.push(appViewUrl(v, param, extras));
       if (typeof window !== "undefined")
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: scrollBehavior() });
     },
     [router],
   );
@@ -124,7 +125,7 @@ function InnerApp() {
       router.replace("/");
     }
     if (typeof window !== "undefined")
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
   }, [router]);
 
   // The store a product shown here belongs to: the pharmacy page the visitor came from, else

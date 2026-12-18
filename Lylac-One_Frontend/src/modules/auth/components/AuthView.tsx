@@ -153,7 +153,7 @@ export function AuthView({
   return (
     <div className="min-h-screen bg-linear-to-br from-teal-50 via-white to-emerald-50 dark:from-background dark:via-background dark:to-background flex flex-col">
       <div className="p-4">
-        <button
+        <button aria-label="Back"
           onClick={onBack}
           className="p-2 -ml-2 rounded-full hover:bg-muted"
         >
@@ -215,7 +215,7 @@ export function AuthView({
                       className="pl-10 pr-10 h-11"
                       placeholder="Enter password"
                     />
-                    <button
+                    <button aria-label={showPass ? "Hide password" : "Show password"}
                       type="button"
                       onClick={() => setShowPass(!showPass)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"

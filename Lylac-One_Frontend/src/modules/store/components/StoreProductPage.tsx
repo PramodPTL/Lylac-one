@@ -122,7 +122,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
           {!medicine.inStock && <p className="mt-3 text-sm font-semibold text-destructive">Out of stock</p>}
           <div className="mt-6 flex items-center gap-3">
             {quantity > 0 ? (
-              <div className="flex items-center gap-2 rounded-full text-white" style={{ background: theme.primary }}>
+              <div className="flex items-center gap-2 rounded-full text-white" style={{ background: theme.primary, color: theme.onPrimary }}>
                 <Button
                   size="icon"
                   variant="ghost"
@@ -147,7 +147,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
               <Button
                 size="lg"
                 className="rounded-full text-white font-semibold"
-                style={{ background: theme.primary }}
+                style={{ background: theme.primary, color: theme.onPrimary }}
                 disabled={!medicine.inStock}
                 onClick={() => cart.addToCart(medicine, 1)}
               >

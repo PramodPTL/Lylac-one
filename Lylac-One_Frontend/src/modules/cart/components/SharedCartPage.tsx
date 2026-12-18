@@ -22,7 +22,7 @@ import {
   type StoreCart,
 } from "../lib/cartEngine";
 
-export type CartTheme = { primary?: string; accent?: string };
+export type CartTheme = { primary?: string; accent?: string; onPrimary?: string };
 export const DEFAULT_THEME: CartTheme = { primary: "hsl(var(--primary))" };
 
 // The shared cart (plan module 6.4, ADR 0018): every pharmacy's items, grouped by pharmacy,
@@ -94,7 +94,7 @@ export function SharedCartPage({
             </div>
           </dl>
           {saving && <p className="text-xs text-muted-foreground">Updating totals…</p>}
-          <Button asChild className="w-full text-white" style={{ background: theme.primary }} aria-disabled={saving}>
+          <Button asChild className="w-full text-white" style={{ background: theme.primary, color: theme.onPrimary }} aria-disabled={saving}>
             <Link href={checkoutHref}>Go to checkout</Link>
           </Button>
         </aside>

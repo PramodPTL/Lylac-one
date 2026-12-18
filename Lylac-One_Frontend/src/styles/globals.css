@@ -149,3 +149,16 @@ layer(base);
 .storefront-theme[data-header-style="classic"] header {
   border-bottom: 2px solid var(--pf-primary);
 }
+
+/* Visitors who ask their device for less motion get no animations or smooth scrolling (plan module 7.4).
+   Framer Motion animations follow the same setting through MotionConfig in providers/Providers.tsx. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

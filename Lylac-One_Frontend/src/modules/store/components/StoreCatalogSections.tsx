@@ -54,7 +54,7 @@ export function StoreCatalogSections({
       <section
         id="home"
         className="relative overflow-hidden text-white"
-        style={{ background: theme.hero }}
+        style={{ background: theme.hero, color: theme.onHero }}
       >
         <div className="container py-10 md:py-16 grid md:grid-cols-2 gap-8 items-center relative z-10">
           <motion.div
@@ -188,7 +188,7 @@ export function StoreCatalogSections({
               {parseConfiguration(section.configuration).ctaText && (
                 <Button
                   className="mt-5 rounded-full text-white"
-                  style={{ background: theme.primary }}
+                  style={{ background: theme.primary, color: theme.onPrimary }}
                   onClick={() => onScroll("contact")}
                 >
                   {parseConfiguration(section.configuration).ctaText}
@@ -318,7 +318,7 @@ export function StoreCatalogSections({
             <Button
               size="lg"
               className="rounded-full mt-4 text-white font-semibold"
-              style={{ background: theme.primary }}
+              style={{ background: theme.primary, color: theme.onPrimary }}
             >
               <Upload className="w-4 h-4 mr-2" /> Upload Prescription
             </Button>

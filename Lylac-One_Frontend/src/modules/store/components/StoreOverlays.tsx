@@ -35,7 +35,7 @@ export function StoreSearchResults({ query, results, total = results.length, loa
           <Search className="w-8 h-8 mx-auto mb-2" style={{ color: theme.primary }} />
           <p className="font-semibold">No medicine found at {store.name}.</p>
           <div className="mt-4 flex justify-center gap-2">
-            <Button onClick={onNotify} style={{ background: theme.primary }} className="text-white">Notify me</Button>
+            <Button onClick={onNotify} style={{ background: theme.primary, color: theme.onPrimary }} className="text-white">Notify me</Button>
             <Button variant="outline" onClick={onSearchAll}>Search all pharmacies</Button>
           </div>
         </div>
@@ -61,5 +61,5 @@ export function StoreSearchResults({ query, results, total = results.length, loa
 }
 
 export function StoreFloatingActions({ store, brand, theme, cartCount, onOpenCart }) {
-  return <>{cartCount > 0 && <div className="fixed bottom-4 inset-x-4 md:hidden z-30"><button onClick={onOpenCart} className="w-full text-white rounded-full h-12 shadow-glow flex items-center justify-between px-5 font-semibold" style={{ background: theme.primary }}><span className="flex items-center gap-2"><ShoppingCart className="w-4 h-4" />{cartCount} items · From {store.name.split(' ')[0]}</span><span>View Cart →</span></button></div>}{brand.whatsapp && <a href={`https://wa.me/${brand.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" aria-label="Contact store on WhatsApp" className="fixed bottom-20 md:bottom-6 right-4 w-12 h-12 rounded-full flex items-center justify-center shadow-glow z-30" style={{ background: '#25D366' }}><span className="text-white font-bold text-xs">WA</span></a>}</>;
+  return <>{cartCount > 0 && <div className="fixed bottom-4 inset-x-4 md:hidden z-30"><button onClick={onOpenCart} className="w-full text-white rounded-full h-12 shadow-glow flex items-center justify-between px-5 font-semibold" style={{ background: theme.primary, color: theme.onPrimary }}><span className="flex items-center gap-2"><ShoppingCart className="w-4 h-4" />{cartCount} items · From {store.name.split(' ')[0]}</span><span>View Cart →</span></button></div>}{brand.whatsapp && <a href={`https://wa.me/${brand.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" aria-label="Contact store on WhatsApp" className="fixed bottom-20 md:bottom-6 right-4 w-12 h-12 rounded-full flex items-center justify-center shadow-glow z-30" style={{ background: '#25D366' }}><span className="text-white font-bold text-xs">WA</span></a>}</>;
 }

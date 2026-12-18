@@ -105,7 +105,7 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
   if (layout === 'row') {
     return (
       <div className="flex gap-3 bg-card border border-border rounded-xl p-3 hover:shadow-soft transition">
-        <button onClick={onClick} className="shrink-0">
+        <button aria-label={`Open ${medicine.name}`} onClick={onClick} className="shrink-0">
           <div className="w-20 h-20 rounded-lg bg-muted overflow-hidden">
             <img src={medicine.image} alt={medicine.name} className="w-full h-full object-cover" />
           </div>
@@ -127,9 +127,9 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
         <div className="flex items-center">
           {cartQty > 0 ? (
             <div className="flex items-center gap-1 bg-primary text-primary-foreground rounded-full">
-              <button onClick={onDec} className="p-1.5 hover:bg-primary/80 rounded-l-full"><Minus className="w-3 h-3" /></button>
+              <button aria-label="Decrease quantity" onClick={onDec} className="p-1.5 hover:bg-primary/80 rounded-l-full"><Minus className="w-3 h-3" /></button>
               <span className="text-sm font-bold min-w-[20px] text-center">{cartQty}</span>
-              <button onClick={onInc} className="p-1.5 hover:bg-primary/80 rounded-r-full"><Plus className="w-3 h-3" /></button>
+              <button aria-label="Increase quantity" onClick={onInc} className="p-1.5 hover:bg-primary/80 rounded-r-full"><Plus className="w-3 h-3" /></button>
             </div>
           ) : (
             <Button onClick={onAdd} variant="outline" size="sm" className="rounded-full border-primary text-primary hover:bg-primary hover:text-primary-foreground">
@@ -148,7 +148,7 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
           {medicine.discount > 0 && (
             <Badge className="absolute top-2 left-2 bg-secondary text-white border-0 shadow-xs">{medicine.discount}% OFF</Badge>
           )}
-          {medicine.rx && <Badge variant="outline" className="absolute top-2 right-2 bg-white/90 text-xs">Rx</Badge>}
+          {medicine.rx && <Badge variant="outline" className="absolute top-2 right-2 bg-card/90 text-xs">Rx</Badge>}
           {onToggleWish && (
             <button
               type="button"
@@ -176,9 +176,9 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
       <div className="px-3 pb-3">
         {cartQty > 0 ? (
           <div className="flex items-center justify-between bg-primary text-primary-foreground rounded-full w-full">
-            <button onClick={onDec} className="p-2 hover:bg-primary/80 rounded-l-full"><Minus className="w-3.5 h-3.5" /></button>
+            <button aria-label="Decrease quantity" onClick={onDec} className="p-2 hover:bg-primary/80 rounded-l-full"><Minus className="w-3.5 h-3.5" /></button>
             <span className="text-sm font-bold">{cartQty}</span>
-            <button onClick={onInc} className="p-2 hover:bg-primary/80 rounded-r-full"><Plus className="w-3.5 h-3.5" /></button>
+            <button aria-label="Increase quantity" onClick={onInc} className="p-2 hover:bg-primary/80 rounded-r-full"><Plus className="w-3.5 h-3.5" /></button>
           </div>
         ) : (
           <Button onClick={onAdd} variant="outline" size="sm" className="w-full rounded-full border-primary text-primary hover:bg-primary hover:text-primary-foreground font-semibold">

@@ -81,9 +81,9 @@ export function SearchView({
 
   return (
     <div className="pb-24 md:pb-8 min-h-screen bg-background">
-      <div className="sticky top-0 z-30 bg-white border-b border-border">
+      <div className="sticky top-0 z-30 bg-background border-b border-border">
         <div className="container flex items-center gap-2 py-3">
-          <button
+          <button aria-label="Back"
             onClick={onBack}
             className="p-2 -ml-2 rounded-full hover:bg-muted"
           >
@@ -99,7 +99,7 @@ export function SearchView({
               className="pl-10 pr-9 h-11 rounded-full bg-muted/50 border-none focus-visible:ring-primary"
             />
             {query && (
-              <button
+              <button aria-label="Clear search"
                 onClick={() => setQuery("")}
                 className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-muted"
               >
@@ -109,7 +109,7 @@ export function SearchView({
           </div>
           <Sheet open={showFilters} onOpenChange={setShowFilters}>
             <SheetTrigger asChild>
-              <Button
+              <Button aria-label="Filters"
                 variant="outline"
                 size="icon"
                 className="rounded-full shrink-0"

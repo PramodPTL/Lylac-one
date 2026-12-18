@@ -126,7 +126,7 @@ export function HomeView({
                     alt="Medicines"
                     className="relative rounded-2xl shadow-2xl w-full h-52 object-cover"
                   />
-                  <div className="absolute -bottom-3 -left-3 bg-white text-foreground rounded-xl p-2.5 shadow-2xl flex items-center gap-2">
+                  <div className="absolute -bottom-3 -left-3 bg-card text-card-foreground rounded-xl p-2.5 shadow-2xl flex items-center gap-2">
                     <div className="w-9 h-9 rounded-full bg-success/20 flex items-center justify-center">
                       <Truck className="w-4 h-4 text-success" />
                     </div>

@@ -203,7 +203,7 @@ export function Navbar({
             {/* Profile / Login */}
 
             {isAuthed ? (
-              <button
+              <button aria-label="Account"
                 onClick={() => onNavigate("profile")}
                 className="p-2 rounded-full hover:bg-muted transition"
               >

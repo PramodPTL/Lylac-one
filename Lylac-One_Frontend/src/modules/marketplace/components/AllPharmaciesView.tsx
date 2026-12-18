@@ -21,7 +21,7 @@ export function AllPharmaciesView({ onBack, onOpenStore }) {
     <div className="pb-24 md:pb-8">
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="container flex items-center gap-2 py-3">
-          <button
+          <button aria-label="Back"
             onClick={onBack}
             className="p-2 -ml-2 rounded-full hover:bg-muted"
           >

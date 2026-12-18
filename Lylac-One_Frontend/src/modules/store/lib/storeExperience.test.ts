@@ -36,6 +36,18 @@ describe("buildStoreExperience", () => {
     expect(themed.brand.theme.primary).toBe("#112233");
     expect(themed.brand.banner).toBe("https://cdn.example/cover.jpg");
   });
+
+  it("picks text colours that stay readable on the store's colours", () => {
+    const platform = buildStoreExperience(bareStore).brand.theme;
+    expect(platform.onPrimary).toBe("#FFFFFF");
+    expect(platform.onHero).toBe("#FFFFFF");
+    const pale = buildStoreExperience({
+      ...bareStore,
+      configuration: { theme: { primaryColor: "#FDE047" } },
+    }).brand.theme;
+    expect(pale.onPrimary).toBe("#111827");
+    expect(pale.onHero).toBe("#111827");
+  });
 });
 
 describe("pageFromParam", () => {

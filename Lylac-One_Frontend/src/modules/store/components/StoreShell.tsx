@@ -1,5 +1,6 @@
 "use client";
 
+import { scrollBehavior } from "@/lib/motion";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -94,7 +95,7 @@ export function StoreShell({ store: input, children }: { store: any; children: R
   };
   const goToSection = (id: string) => {
     const target = pathname === home ? document.getElementById(id) : null;
-    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (target) target.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     else router.push(storePaths.section(store.slug, id));
   };
   const openMedicine = (medicine: { id: string | number; slug?: string | null }) => {

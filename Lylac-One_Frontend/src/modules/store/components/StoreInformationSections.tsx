@@ -19,6 +19,7 @@ import * as Icons from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { previewScreensOn } from "@/lib/previewScreens";
 
 export function StoreInformationSections({
   store,
@@ -286,20 +287,24 @@ export function StoreInformationSections({
                 </div>
               </div>
             )}
-            <div className="pt-3 border-t border-border">
-              <div className="text-xs text-muted-foreground mb-2 font-semibold uppercase">
-                Send us a message
+            {/* The message box sends nothing yet, so it shows only with preview screens on (plan module 7.4). */}
+            {previewScreensOn() && (
+              <div className="pt-3 border-t border-border">
+                <div className="text-xs text-muted-foreground mb-2 font-semibold uppercase">
+                  Send us a message
+                </div>
+                <div className="flex gap-2">
+                  <Input placeholder="Your message..." aria-label="Your message" className="h-10" />
+                  <Button
+                    aria-label="Send message"
+                    className="rounded-full text-white h-10 px-4"
+                    style={{ background: theme.primary, color: theme.onPrimary }}
+                  >
+                    <Send className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
-              <div className="flex gap-2">
-                <Input placeholder="Your message..." className="h-10" />
-                <Button
-                  className="rounded-full text-white h-10 px-4"
-                  style={{ background: theme.primary }}
-                >
-                  <Send className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
+            )}
           </Card>
           <Card className="overflow-hidden">
             <div
@@ -534,7 +539,7 @@ function NotFoundBlock({ store, theme, onSearchAll, onNotify }) {
           size="lg"
           onClick={onNotify}
           className="rounded-full text-white font-semibold"
-          style={{ background: theme.primary }}
+          style={{ background: theme.primary, color: theme.onPrimary }}
         >
           <Sparkles className="w-4 h-4 mr-2" /> Notify me when available
         </Button>
@@ -579,7 +584,7 @@ function StoreFooter({
     youtube: Youtube,
   };
   return (
-    <footer className="mt-14 text-white" style={{ background: theme.dark }}>
+    <footer className="mt-14 text-white" style={{ background: theme.dark, color: theme.onDark }}>
       <div className="container py-10 grid md:grid-cols-4 gap-8">
         <div className="md:col-span-2">
           <div className="font-bold text-lg">{store.name}</div>

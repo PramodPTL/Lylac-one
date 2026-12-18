@@ -72,9 +72,9 @@ export function MedicineDetailView({
 
   return (
     <div className="pb-28 md:pb-8">
-      <div className="sticky top-0 z-30 bg-white border-b border-border">
+      <div className="sticky top-0 z-30 bg-background border-b border-border">
         <div className="container flex items-center justify-between py-3">
-          <button
+          <button aria-label="Back"
             onClick={onBack}
             className="p-2 -ml-2 rounded-full hover:bg-muted"
           >
@@ -108,7 +108,7 @@ export function MedicineDetailView({
                 <path d="M3 6h18M3 12h18M3 18h18" />
               </svg>
             </button>
-            <button className="p-2 rounded-full hover:bg-muted">
+            <button aria-label="Share" className="p-2 rounded-full hover:bg-muted">
               <Share2 className="w-5 h-5" />
             </button>
           </div>
@@ -320,7 +320,7 @@ export function MedicineDetailView({
       </div>
 
       {/* Sticky bottom bar */}
-      <div className="fixed bottom-16 md:bottom-0 inset-x-0 z-30 bg-white border-t border-border p-3 shadow-lg">
+      <div className="fixed bottom-16 md:bottom-0 inset-x-0 z-30 bg-background border-t border-border p-3 shadow-lg">
         <div className="container flex items-center gap-3">
           <div className="flex-1">
             <div className="text-xs text-muted-foreground">Total</div>

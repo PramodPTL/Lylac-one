@@ -69,7 +69,7 @@ export function WishlistView({
                 <button
                   onClick={() => removeFromWishlist(m.id)}
                   aria-label={`Remove ${m.name} from wishlist`}
-                  className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white shadow-lg flex items-center justify-center hover:bg-destructive hover:text-white transition"
+                  className="absolute top-2 right-2 w-8 h-8 rounded-full bg-card shadow-lg flex items-center justify-center hover:bg-destructive hover:text-white transition"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

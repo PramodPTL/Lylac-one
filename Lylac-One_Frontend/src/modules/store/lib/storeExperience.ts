@@ -2,6 +2,8 @@
 // store pages draw: brand, theme, details and content. Moved out of
 // StoreStorefront so every page under /[storeSlug] shares it (plan module 4.2).
 
+import { readableTextOn } from "@/lib/color";
+
 // The platform's own colours, used where a store has not set a theme.
 export const DEFAULT_STORE_THEME = {
   primary: "#0F766E",
@@ -180,6 +182,12 @@ export function buildStoreExperience(store: any) {
       headerStyle: gatewayTheme.headerStyle || themeConfiguration.headerStyle,
       footerStyle: gatewayTheme.footerStyle || themeConfiguration.footerStyle,
       hero: `linear-gradient(135deg, ${primary} 0%, ${secondary} 100%)`,
+      // Text colours that stay readable on the store's own colours (plan module 7.4). The hero
+      // starts at the primary colour behind large text, so it needs the large-text ratio there.
+      onPrimary: readableTextOn(primary),
+      onSecondary: readableTextOn(secondary),
+      onDark: readableTextOn(textColor),
+      onHero: readableTextOn(primary, 3),
     },
   };
   const deliveryTime =

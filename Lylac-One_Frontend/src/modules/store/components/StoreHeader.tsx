@@ -70,7 +70,7 @@ export function StoreHeader({
 
   return (
     <>
-      <div className="text-white text-xs" style={{ background: theme.dark }}>
+      <div className="text-white text-xs" style={{ background: theme.dark, color: theme.onDark }}>
         <div className="container flex items-center justify-between h-8">
           <div className="flex items-center gap-3">
             {brand.contact && (
@@ -125,7 +125,7 @@ export function StoreHeader({
             ) : (
               <div
                 className="w-11 h-11 rounded-2xl flex items-center justify-center text-white text-xl font-bold shadow-lg"
-                style={{ background: theme.hero }}
+                style={{ background: theme.hero, color: theme.onHero }}
               >
                 {store.logo}
               </div>
@@ -188,7 +188,7 @@ export function StoreHeader({
               {cartCount > 0 && (
                 <Badge
                   className="absolute -top-0.5 -right-0.5 h-5 w-5 flex items-center justify-center p-0 text-[10px] text-white border-0"
-                  style={{ background: theme.secondary }}
+                  style={{ background: theme.secondary, color: theme.onSecondary }}
                 >
                   {cartCount}
                 </Badge>

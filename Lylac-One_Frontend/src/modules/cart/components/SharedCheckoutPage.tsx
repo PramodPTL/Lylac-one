@@ -115,7 +115,7 @@ export function SharedCheckoutPage({
         </ul>
         <div className="mt-6 flex justify-center gap-3">
           {results.some((result) => !result.ok) && (
-            <Button asChild className="text-white" style={{ background: theme.primary }}>
+            <Button asChild className="text-white" style={{ background: theme.primary, color: theme.onPrimary }}>
               <Link href={cartHref}>Back to cart</Link>
             </Button>
           )}
@@ -353,7 +353,7 @@ export function SharedCheckoutPage({
           <Button
             type="submit"
             className="w-full text-white"
-            style={{ background: theme.primary }}
+            style={{ background: theme.primary, color: theme.onPrimary }}
             disabled={placing || loading || failed || blocked.length > 0}
           >
             {placing ? "Placing your orders…" : carts.length > 1 ? `Place ${carts.length} orders` : "Place order"}

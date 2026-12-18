@@ -140,7 +140,7 @@ function EditProfileView({ onBack }) {
             <div className="w-24 h-24 rounded-full bg-linear-to-br from-primary to-secondary flex items-center justify-center text-white text-3xl font-bold shadow-glow">
               A
             </div>
-            <button className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-white shadow-lg flex items-center justify-center border border-border">
+            <button aria-label="Change photo" className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-card shadow-lg flex items-center justify-center border border-border">
               <Camera className="w-4 h-4 text-primary" />
             </button>
           </div>
@@ -200,10 +200,10 @@ function AddressesView({ onBack }) {
                 <div className="text-xs text-muted-foreground">{a.phone}</div>
               </div>
               <div className="flex flex-col gap-1">
-                <button className="p-2 hover:bg-muted rounded">
+                <button aria-label="Edit address" className="p-2 hover:bg-muted rounded">
                   <Edit className="w-4 h-4 text-muted-foreground" />
                 </button>
-                <button className="p-2 hover:bg-muted rounded">
+                <button aria-label="Delete address" className="p-2 hover:bg-muted rounded">
                   <Trash2 className="w-4 h-4 text-destructive" />
                 </button>
               </div>
@@ -607,7 +607,7 @@ function FamilyView({ onBack }) {
                 {m.r} • {m.a} yrs • {m.blood}
               </div>
             </div>
-            <button className="p-2 hover:bg-muted rounded">
+            <button aria-label="Edit family member" className="p-2 hover:bg-muted rounded">
               <Edit className="w-4 h-4" />
             </button>
           </Card>
