@@ -51,7 +51,7 @@ These are **Proposed**; each fix needs its own plan and owner approval. The earl
 4. ~~Secure `POST /api/v1/store`~~ (done: now `POST /api/v1/private/storefront`, SUPERADMIN only). Still to do: replace its body type with a DTO.
 5. ~~Tighten CORS in `AuthenticationTokenFilter`.~~ Done.
 6. Fix the `Integer` comparison in the cart facade.
-7. `GET /api/store/{storeCode}` (`StoreFrontApi`) returns the core-model class `StoreFrontResponse` directly, which `AGENTS.md` forbids. It needs an `sm-shop-model` DTO (owner decision).
+7. ~~`GET /api/store/{storeCode}` (`StoreFrontApi`) returns the core-model class `StoreFrontResponse` directly.~~ Done: the endpoint is retired (plan module 1.3); `PublicStoreResponsesIntegrationTest` checks that no public store response carries payment settings.
 8. Consider a central tenant filter instead of per-facade checks (candidate ADR; see [decisions/README.md](../decisions/README.md#candidate-decisions-not-yet-adrs)).
 
 ## How to confirm the findings at runtime (only with approval)
