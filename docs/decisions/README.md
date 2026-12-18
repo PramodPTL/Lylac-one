@@ -22,6 +22,14 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0005](0005-shared-cart-split-into-store-orders.md) | One shared cart, split into one order per store at checkout | Accepted | 2026-12-12 |
 | [0006](0006-public-store-urls-use-store-slug.md) | Public store URLs use `storeSlug`; the store code stays the API identifier | Accepted | 2026-12-12 |
 | [0007](0007-modernize-stack-to-current-lts.md) | Modernize all three apps to current LTS versions (Java 25, Boot 4.2, Angular 21, Next 16); plan choices approved by the owner, ADR awaiting acceptance | Proposed | 2026-12-12 |
+| [0008](0008-v1-payment-collected-offline.md) | In v1, customers pay the pharmacy offline (cash on delivery or at the counter) | Accepted | 2026-12-18 |
+| [0009](0009-store-urls-at-site-root.md) | Store pages live at the site root: lylac-one/<store-slug> | Accepted | 2026-12-18 |
+| [0010](0010-storefront-token-storage-v1.md) | v1 keeps the customer token in localStorage, protected by a Content Security Policy | Accepted | 2026-12-18 |
+| [0011](0011-flyway-baseline-migration.md) | Add a Flyway baseline of the current schema; every later schema change is a migration | Accepted | 2026-12-18 |
+| [0012](0012-storefront-lint-and-test-tools.md) | Storefront uses ESLint, Vitest and Playwright, run in CI on every pull request | Accepted | 2026-12-18 |
+| [0013](0013-branch-and-pull-request-per-module.md) | One short-lived branch and pull request per plan module | Accepted | 2026-12-18 |
+| [0014](0014-marketplace-home-shows-real-data-only.md) | Keep the marketplace home, with real store data only | Accepted | 2026-12-18 |
+| [0015](0015-separate-customer-and-admin-token-secrets.md) | Customer and admin tokens use separate signing secrets, read from the environment | Accepted | 2026-12-18 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.
@@ -29,8 +37,8 @@ These came up during analysis. They are **not decided**. Do not implement any of
 | Topic | Question | Where it came from |
 |---|---|---|
 | Central tenant filter | Replace per-facade store checks with a central mechanism (Hibernate filter, argument-resolver enforcement, ...)? | [tenant-isolation.md](../security/tenant-isolation.md#hardening-backlog) |
-| Flyway baseline | Create a baseline migration of the current schema so that the `postgres` profile (`validate`) works on a fresh database? | [data-model.md](../architecture/data-model.md#schema-and-migrations-current-state) |
+| Flyway baseline | Accepted as [0011](0011-flyway-baseline-migration.md). | [data-model.md](../architecture/data-model.md#schema-and-migrations-current-state) |
 | Pharmacy product attributes | Model prescription-required, composition, schedule and HSN/GST as a separate pharmacy extension rather than as `Product` columns? | [data-model.md](../architecture/data-model.md#catalog-modelcatalog) |
 | Tenant claim in JWT | Add a store or tenant claim to tokens? | [authentication-authorization.md](../security/authentication-authorization.md#open-questions-and-candidate-decisions) |
-| Storefront token storage | Keep the JWT in `localStorage`, or move to httpOnly cookies? | [storefront-architecture.md](../architecture/storefront-architecture.md#frontend-security-current-state) |
+| Storefront token storage | Accepted for v1 as [0010](0010-storefront-token-storage-v1.md); httpOnly cookies after v1 need their own ADR. | [storefront-architecture.md](../architecture/storefront-architecture.md#frontend-security-current-state) |
 | ERP scope | The batch, expiry, purchase and accounting vision was put out of scope on 2026-12-12. Bringing it back needs a new ADR. | [archive](../archive/erp-vision-removed-2026-12-12.md) |
