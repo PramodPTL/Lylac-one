@@ -98,6 +98,7 @@ public class ProductGroupDeleteAuthorizationIntegrationTest extends ServicesTest
 		user.setFirstName("Group");
 		user.setLastName("Admin");
 		user.setPassword(PASSWORD);
+		user.setActive(true);
 		user.setRepeatPassword(PASSWORD);
 		PersistableGroup group = new PersistableGroup();
 		group.setName("ADMIN");
