@@ -91,7 +91,8 @@ public class CustomerPopulator extends
 				target.setEmailAddress(source.getEmailAddress());
 			}
 			
-			if(source.getGender()!=null && target.getGender()==null) {
+			// A gender sent with an update replaces the saved one; before, only the first was kept.
+			if(StringUtils.isNotBlank(source.getGender())) {
 				target.setGender( com.salesmanager.core.model.customer.CustomerGender.valueOf( source.getGender() ) );
 			}
 			if(target.getGender()==null) {

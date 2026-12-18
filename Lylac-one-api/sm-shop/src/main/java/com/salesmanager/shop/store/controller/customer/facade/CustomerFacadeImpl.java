@@ -83,6 +83,7 @@ import com.salesmanager.shop.populator.customer.ReadableCustomerList;
 import com.salesmanager.shop.populator.customer.ReadableCustomerPopulator;
 import com.salesmanager.shop.populator.customer.ReadableCustomerReviewPopulator;
 import com.salesmanager.shop.store.api.exception.ConversionRuntimeException;
+import com.salesmanager.shop.store.api.exception.OperationNotAllowedException;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.utils.EmailTemplatesUtils;
@@ -1125,6 +1126,16 @@ public class CustomerFacadeImpl implements CustomerFacade {
   @Override
   public PersistableCustomer update(String userName, PersistableCustomer customer,
       MerchantStore store) {
+    // A customer's own profile update changes their details only. The password changes through
+    // POST /auth/customer/password, which checks the current one, so a session alone cannot take
+    // the account. Ratings and the sign-in provider are not the customer's to set.
+    if (StringUtils.isNotBlank(customer.getPassword())) {
+      throw new OperationNotAllowedException(
+          "The password cannot be changed here. Use POST /api/v1/auth/customer/password.");
+    }
+    customer.setRating(0D);
+    customer.setRatingCount(0);
+    customer.setProvider(null);
     ReadableCustomer customerModel = getByUserName(userName, store, store.getDefaultLanguage());
     customer.setId(customerModel.getId());
     customer.setUserName(userName);

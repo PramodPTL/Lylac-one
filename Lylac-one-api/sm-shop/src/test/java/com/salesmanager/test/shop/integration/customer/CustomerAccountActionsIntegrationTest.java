@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -17,6 +18,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import com.salesmanager.core.business.constants.Constants;
+import com.salesmanager.core.business.services.customer.CustomerService;
+import com.salesmanager.core.model.customer.Customer;
 import com.salesmanager.core.model.customer.CustomerGender;
 import com.salesmanager.shop.application.ShopApplication;
 import com.salesmanager.shop.model.customer.PersistableCustomer;
@@ -34,6 +37,9 @@ import com.salesmanager.test.shop.common.ServicesTestSupport;
 public class CustomerAccountActionsIntegrationTest extends ServicesTestSupport {
 
   private static final String STORE = "?store=" + Constants.DEFAULT_STORE;
+
+  @Autowired
+  private CustomerService customerService;
 
   @Test
   void customerChangesOwnPassword() {
@@ -86,6 +92,51 @@ public class CustomerAccountActionsIntegrationTest extends ServicesTestSupport {
         HttpMethod.GET, new HttpEntity<>(customer), String.class);
     assertEquals(HttpStatus.OK, profile.getStatusCode());
     assertEquals(true, profile.getBody().contains("Renamed"), profile.getBody());
+  }
+
+  @Test
+  void aGenderChangeIsSaved() {
+    register("gender@default.test", "Gender1pass");
+    HttpHeaders customer = signIn("gender@default.test", "Gender1pass");
+
+    PersistableCustomer update = customer("gender@default.test", null);
+    update.setGender(CustomerGender.M.name());
+    ResponseEntity<String> response = testRestTemplate.exchange("/api/v1/auth/customer/" + STORE,
+        HttpMethod.PATCH, new HttpEntity<>(update, customer), String.class);
+    assertEquals(HttpStatus.OK, response.getStatusCode(), response.getBody());
+
+    assertEquals(CustomerGender.M, customerService.getByNick("gender@default.test").getGender());
+  }
+
+  @Test
+  void theProfileUpdateCannotChangeThePassword() {
+    register("patch-pw@default.test", "Patch1pass");
+    HttpHeaders customer = signIn("patch-pw@default.test", "Patch1pass");
+
+    // Without the current password, a stolen session must not be able to take the account.
+    PersistableCustomer update = customer("patch-pw@default.test", "Taken1pass");
+    ResponseEntity<String> response = testRestTemplate.exchange("/api/v1/auth/customer/" + STORE,
+        HttpMethod.PATCH, new HttpEntity<>(update, customer), String.class);
+
+    assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode(), response.getBody());
+    assertEquals(HttpStatus.OK, login("patch-pw@default.test", "Patch1pass"));
+    assertNotEquals(HttpStatus.OK, login("patch-pw@default.test", "Taken1pass"));
+  }
+
+  @Test
+  void aCustomerCannotRateThemselves() {
+    register("self-rated@default.test", "Rated1pass");
+    HttpHeaders customer = signIn("self-rated@default.test", "Rated1pass");
+
+    PersistableCustomer update = customer("self-rated@default.test", null);
+    update.setRating(5.0);
+    update.setRatingCount(500);
+    ResponseEntity<String> response = testRestTemplate.exchange("/api/v1/auth/customer/" + STORE,
+        HttpMethod.PATCH, new HttpEntity<>(update, customer), String.class);
+    assertEquals(HttpStatus.OK, response.getStatusCode(), response.getBody());
+
+    Customer saved = customerService.getByNick("self-rated@default.test");
+    assertNotEquals(500, saved.getCustomerReviewCount() == null ? 0 : saved.getCustomerReviewCount().intValue());
   }
 
   @Test
