@@ -65,7 +65,10 @@ public class OfflinePaymentCheckoutIntegrationTest extends ServicesTestSupport {
     assertNull(byCode(methods, "payatpharmacy"), "a disabled module is not offered");
     assertFalse(methodsResponse.getBody().contains("integrationKeys"));
 
+    // Another product first, so the order line's id differs from the ordered product's id.
+    sampleProduct("codother");
     ReadableProduct product = sampleProduct("codcheckout");
+    int stockBefore = stock(product.getId());
     String cartCode = createCart(product.getSku(), 2);
     String amount = cartTotal(cartCode);
 
@@ -88,6 +91,9 @@ public class OfflinePaymentCheckoutIntegrationTest extends ServicesTestSupport {
     assertEquals(PaymentType.COD.name(), saved.get("paymentType").asText(), saved.toString());
     assertEquals("cod", saved.get("paymentModule").asText());
     assertEquals(OrderStatus.ORDERED.name(), saved.get("orderStatus").asText());
+
+    // The ordered product's stock goes down by the quantity ordered.
+    assertEquals(stockBefore - 2, stock(product.getId()));
   }
 
   @Test
@@ -131,6 +137,13 @@ public class OfflinePaymentCheckoutIntegrationTest extends ServicesTestSupport {
         "{\"product\":\"" + sku + "\",\"quantity\":" + quantity + "}");
     assertTrue(response.getStatusCode().is2xxSuccessful(), response.getBody());
     return JSON.readTree(response.getBody()).get("code").asText();
+  }
+
+  private int stock(Long productId) throws Exception {
+    ResponseEntity<String> response = testRestTemplate.getForEntity("/api/v1/product/" + productId + "?store=" + STORE_A,
+        String.class);
+    assertEquals(HttpStatus.OK, response.getStatusCode(), response.getBody());
+    return JSON.readTree(response.getBody()).get("quantity").asInt();
   }
 
   private String cartTotal(String cartCode) throws Exception {

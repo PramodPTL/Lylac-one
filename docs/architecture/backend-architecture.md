@@ -76,7 +76,7 @@ Checkout: `sm-shop/.../store/api/v1/order/OrderApi.java`.
   4. `create(order)` and save the `Transaction`;
   5. decrement inventory.
 - **Inventory bugs:**
-  - `productService.getById(orderProduct.getId())` uses the OrderProduct id, not the product id.
+  - Fixed in plan module 5.3: the ordered product was looked up by the OrderProduct id instead of the product; it is now found by SKU in the order's store.
   - It decrements **every** availability row and allows negative stock (the throw is commented out).
   - No movement record is written.
 - Order totals: `OrderTotalPostProcessorModule` beans (`ProcessorsConfiguration.orderTotalsPostProcessors()`) plus Drools rules.
