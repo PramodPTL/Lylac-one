@@ -8,7 +8,6 @@ describe("isScreenAvailable", () => {
       "loyalty",
       "upload",
       "edit-profile",
-      "addresses",
       "notifications",
     ]) {
       expect(PREVIEW_SCREENS.has(name)).toBe(true);
@@ -26,6 +25,7 @@ describe("isScreenAvailable", () => {
       "recently-viewed",
       "settings",
       "cart",
+      "addresses",
     ]) {
       expect(isScreenAvailable(name, false)).toBe(true);
     }

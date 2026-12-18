@@ -3,7 +3,6 @@
 // only; never set it for a public deployment.
 export const PREVIEW_SCREENS: ReadonlySet<string> = new Set([
   "edit-profile",
-  "addresses",
   "prescription-history",
   "uploaded-prescriptions",
   "saved-pharmacies",

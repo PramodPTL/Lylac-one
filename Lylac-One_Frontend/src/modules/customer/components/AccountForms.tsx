@@ -1,6 +1,6 @@
 'use client';
-// Account screens that talk to the backend (plan module 2.2): personal details,
-// password change and account deletion. Each one needs a signed-in customer.
+// Account screens that talk to the backend (plan module 2.2): personal details, the saved
+// delivery address (10e), password change and account deletion. Each one needs a signed-in customer.
 
 import { useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -16,6 +16,15 @@ import { STORE_CODE, isApiError } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { PASSWORD_RULE, passwordProblem, phoneProblem, splitName } from '@/modules/auth/validation';
 import type { ReadableCustomer } from '@/types/api';
+import {
+  ADDRESS_FIELDS,
+  addressFormFromProfile,
+  hasSavedAddress,
+  savedAddressPayload,
+  validateAddress,
+  type AddressErrors,
+  type AddressForm,
+} from '@/modules/customer/lib/savedAddress';
 
 function Field({ label, id, ...input }: { label: string; id: string } & React.ComponentProps<typeof Input>) {
   return (
@@ -103,6 +112,74 @@ function PersonalInfoFields({ profile }: { profile: ReadableCustomer }) {
           </Select>
         </div>
         <Button type="submit" className="rounded-full" disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</Button>
+      </form>
+    </Card>
+  );
+}
+
+export function SavedAddressForm() {
+  const { isAuthed, profile, profileLoading } = useAuth();
+  if (!isAuthed) return <SignInFirst />;
+  if (profileLoading || !profile) return <Card className="p-5 text-sm text-muted-foreground">Loading your address…</Card>;
+  // Keyed so the form starts from the saved address each time the profile loads.
+  return <SavedAddressFields key={profile.id ?? profile.userName ?? 'me'} profile={profile} />;
+}
+
+function SavedAddressFields({ profile }: { profile: ReadableCustomer }) {
+  const qc = useQueryClient();
+  const [form, setForm] = useState<AddressForm>(() => addressFormFromProfile(profile));
+  const [errors, setErrors] = useState<AddressErrors>({});
+  const [saving, setSaving] = useState(false);
+
+  const set = (name: keyof AddressForm) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setForm((current) => ({ ...current, [name]: value }));
+    if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }));
+  };
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const found = validateAddress(form);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+    setSaving(true);
+    try {
+      await authApi.updateAddress(savedAddressPayload(form, profile));
+      await qc.invalidateQueries({ queryKey: ['profile'] });
+      toast.success('Your address is saved.');
+    } catch (err) {
+      toast.error(isApiError(err) ? err.message : 'Could not save your address.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card className="p-5">
+      <p className="text-sm text-muted-foreground mb-4">
+        {hasSavedAddress(profile)
+          ? 'Checkout fills in this address. Changes here apply to your next order.'
+          : 'You have no address saved yet. Add one here, or at checkout with your first order.'}
+      </p>
+      <form onSubmit={save} noValidate className="space-y-3">
+        {ADDRESS_FIELDS.map((field) => (
+          <div key={field.name}>
+            <Field
+              id={`addr-${field.name}`}
+              label={field.label}
+              type={field.type ?? 'text'}
+              value={form[field.name]}
+              onChange={set(field.name)}
+              autoComplete={field.autoComplete}
+              aria-invalid={!!errors[field.name]}
+              aria-describedby={errors[field.name] ? `addr-${field.name}-error` : undefined}
+            />
+            {errors[field.name] && (
+              <p id={`addr-${field.name}-error`} className="text-xs text-destructive mt-1">{errors[field.name]}</p>
+            )}
+          </div>
+        ))}
+        <Button type="submit" className="rounded-full" disabled={saving}>{saving ? 'Saving…' : 'Save Address'}</Button>
       </form>
     </Card>
   );
