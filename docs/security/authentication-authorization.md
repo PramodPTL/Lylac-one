@@ -26,8 +26,11 @@ Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.jav
 `sm-shop/.../store/security/AuthenticationTokenFilter.java` picks the customer manager for `/api/v1/auth` and the admin manager for `/api/v1|v2/private`. It also adds CORS headers through `sm-shop/.../filter/CorsOriginPolicy.java`, as does the `CorsFilter` interceptor on `/api/**` and `/services/**`: only origins listed in `lylac.cors.allowed-origins` (env `LYLAC_CORS_ALLOWED_ORIGINS`, comma separated, no trailing slash; default `http://localhost:3000,http://localhost:4200` for local work) get `Access-Control-Allow-Origin` with credentials, and every response carries `Vary: Origin`. Any other origin gets no CORS headers. Set the variable in each environment to the storefront and admin URLs. Until module 1.2 of the storefront plan, the filter echoed any `Origin` with credentials.
 
 ## Tokens
-`sm-shop/.../store/security/JWTTokenUtil.java`:
+`sm-shop/.../store/security/JWTTokenUtil.java`, with `CustomerTokenUtil` and `AdminTokenUtil` (ADR [0015](../decisions/0015-separate-customer-and-admin-token-secrets.md), plan module 1.1):
 - HS512 signature; claims `sub` (username), `aud`, `iat`, `exp`.
+- Customer and admin tokens are signed with different secrets and carry a different audience (`lylac-customer`, `lylac-admin`); each side checks both, so a customer token is refused on `/private` and an admin token on `/auth`.
+- `JwtSecrets` reads `lylac.jwt.customer-secret` and `lylac.jwt.admin-secret` (env `LYLAC_JWT_CUSTOMER_SECRET`, `LYLAC_JWT_ADMIN_SECRET`). Outside the `dev` profile startup fails if either is missing, under 64 bytes, equal to the old committed default (`aSecret`) or equal to the other. Under `dev` an unusable value is replaced by a random secret for that run, with a warning, so local tokens end on restart.
+- The old `jwt.secret` property is gone; tokens signed with it are refused.
 - **No store or tenant claim.**
 - Expiry comes from `jwt.expiration=604800` (7 days) in `sm-core/src/main/resources/authentication.properties`.
 

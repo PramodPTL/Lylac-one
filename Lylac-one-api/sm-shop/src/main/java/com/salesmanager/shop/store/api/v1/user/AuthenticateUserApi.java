@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 
 import com.salesmanager.shop.store.security.AuthenticationRequest;
 import com.salesmanager.shop.store.security.AuthenticationResponse;
-import com.salesmanager.shop.store.security.JWTTokenUtil;
+import com.salesmanager.shop.store.security.AdminTokenUtil;
 import com.salesmanager.shop.store.security.user.JWTUser;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -50,7 +50,7 @@ public class AuthenticateUserApi {
     private UserDetailsService jwtAdminDetailsService;
 
     @Inject
-    private JWTTokenUtil jwtTokenUtil;
+    private AdminTokenUtil jwtTokenUtil;
 
 	/**
 	 * Authenticate a user using username & password

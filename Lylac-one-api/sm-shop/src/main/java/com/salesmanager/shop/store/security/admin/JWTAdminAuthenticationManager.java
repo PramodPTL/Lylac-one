@@ -13,12 +13,13 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
-import com.salesmanager.shop.store.security.JWTTokenUtil;
+import com.salesmanager.shop.store.security.AdminTokenUtil;
 import com.salesmanager.shop.store.security.common.CustomAuthenticationException;
 import com.salesmanager.shop.store.security.common.CustomAuthenticationManager;
 import static java.util.Optional.ofNullable;
 import static org.apache.commons.lang3.StringUtils.removeStart;
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 
 @Component("jwtCustomAdminAuthenticationManager")
 public class JWTAdminAuthenticationManager extends CustomAuthenticationManager {
@@ -27,7 +28,7 @@ public class JWTAdminAuthenticationManager extends CustomAuthenticationManager {
   private static final String BEARER = "Bearer";
 
   @Inject
-  private JWTTokenUtil jwtTokenUtil;
+  private AdminTokenUtil jwtTokenUtil;
 
   @Inject
   private UserDetailsService jwtAdminDetailsService;
@@ -49,6 +50,9 @@ public class JWTAdminAuthenticationManager extends CustomAuthenticationManager {
       logger.error("an error occured during getting username from token", e);
     } catch (ExpiredJwtException e) {
       logger.warn("the token is expired and not valid anymore", e);
+    } catch (JwtException e) {
+                // wrong signature or audience: a token of the other role, or one signed with an old secret
+                logger.warn("the token was rejected: " + e.getMessage());
     }
 
 

@@ -41,7 +41,7 @@ import com.salesmanager.shop.store.controller.store.facade.StoreFacade;
 import com.salesmanager.shop.store.controller.user.facade.UserFacade;
 import com.salesmanager.shop.store.security.AuthenticationRequest;
 import com.salesmanager.shop.store.security.AuthenticationResponse;
-import com.salesmanager.shop.store.security.JWTTokenUtil;
+import com.salesmanager.shop.store.security.CustomerTokenUtil;
 import com.salesmanager.shop.store.security.PasswordRequest;
 import com.salesmanager.shop.store.security.user.JWTUser;
 import com.salesmanager.shop.utils.AuthorizationUtils;
@@ -67,7 +67,7 @@ public class AuthenticateCustomerApi {
     private AuthenticationManager jwtCustomerAuthenticationManager;
 
     @Inject
-    private JWTTokenUtil jwtTokenUtil;
+    private CustomerTokenUtil jwtTokenUtil;
 
     @Inject
     private UserDetailsService jwtCustomerDetailsService;
