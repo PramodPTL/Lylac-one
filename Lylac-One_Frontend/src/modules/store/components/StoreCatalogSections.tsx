@@ -13,7 +13,7 @@ import * as Icons from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MedicineCard } from "./Cards";
-import { CATEGORIES } from "@/lib/constants/mockData";
+import { StoreState } from "./StoreState";
 
 export function StoreCatalogSections({
   store,
@@ -29,15 +29,16 @@ export function StoreCatalogSections({
   wishlist,
   onToggleWishlist,
   onScroll,
+  onOpenCategory = undefined,
+  productsState = "ready",
+  onRetryProducts = undefined,
 }) {
-  const bestSellers = products.slice(0, 6);
+  // Real data only (plan module 4.6): sections show what the store's catalogue holds and
+  // nothing else, so there are no sample categories, offers or made-up product groups.
+  const featured = products.slice(0, 10);
   const rxMeds = products.filter((medicine) => medicine.rx).slice(0, 5);
   const otcMeds = products.filter((medicine) => !medicine.rx).slice(0, 5);
-  const personalCare = products.slice(0, 5);
-  const babyCare = products.slice(0, 4);
-  const devices = products.slice(0, 4);
-  const newArrivals = [...products].reverse().slice(0, 5);
-  const visibleCategories = categories.length ? categories : CATEGORIES;
+  const visibleCategories = categories;
   const homepageSections = store.content?.homepageSections || [];
   const heroSection = homepageSections.find(
     (section) => section.sectionType?.toUpperCase() === "HERO",
@@ -46,30 +47,7 @@ export function StoreCatalogSections({
   const bannerSections = homepageSections.filter((section) =>
     ["BANNER", "IMAGE"].includes(section.sectionType?.toUpperCase()),
   );
-  const visibleOffers = offers.length
-    ? offers
-    : store.content?.hasBackendConfiguration
-      ? []
-      : [
-        {
-          title: "Save 20% on Chronic Care",
-          subtitle: "Auto-refill your monthly meds",
-          code: "CHRONIC20",
-          color: theme.primary,
-        },
-        {
-          title: "Free Delivery Today",
-          subtitle: `Above ₹${store.minOrder} • Order now`,
-          code: "FREEDEL",
-          color: theme.secondary,
-        },
-        {
-          title: "Buy 2 Get 1 — Vitamins",
-          subtitle: "On all wellness range",
-          code: "VIT21",
-          color: theme.dark,
-        },
-      ];
+  const visibleOffers = offers;
 
   return (
     <>
@@ -128,7 +106,7 @@ export function StoreCatalogSections({
               <span className="flex items-center gap-1.5">
                 <Truck className="w-4 h-4" /> Delivery {details.avgDelivery}
               </span>
-              {!store.content?.hasBackendConfiguration && (
+              {typeof store.rating === "number" && typeof store.reviews === "number" && (
                 <span className="flex items-center gap-1.5">
                   <Star className="w-4 h-4" /> {store.rating} ★ (
                   {store.reviews.toLocaleString()} reviews)
@@ -136,6 +114,7 @@ export function StoreCatalogSections({
               )}
             </div>
           </motion.div>
+          {brand.heroImage && (
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -150,6 +129,7 @@ export function StoreCatalogSections({
               }}
             />
           </motion.div>
+          )}
         </div>
       </section>
 
@@ -229,6 +209,7 @@ export function StoreCatalogSections({
         </section>
       ))}
 
+      {visibleCategories.length > 0 && (
       <section id="categories" className="container mt-12">
         <SectionTitle
           theme={theme}
@@ -241,7 +222,9 @@ export function StoreCatalogSections({
             return (
               <button
                 key={category.id}
-                onClick={() => onScroll("medicines")}
+                onClick={() =>
+                  onOpenCategory ? onOpenCategory(category) : onScroll("medicines")
+                }
                 className="flex flex-col items-center gap-2 group"
               >
                 <div
@@ -258,19 +241,38 @@ export function StoreCatalogSections({
           })}
         </div>
       </section>
+      )}
 
-      <ProductSection
-        id="medicines"
-        title="Best-Selling Medicines"
-        subtitle="Our most-loved products"
-        items={bestSellers}
-        theme={theme}
-        cartQty={cartQty}
-        onOpenMedicine={onOpenMedicine}
-        onAddToCart={onAddToCart}
-        wishlist={wishlist}
-        onToggleWishlist={onToggleWishlist}
-      />
+      {productsState !== "ready" || featured.length === 0 ? (
+        <section id="medicines" className="container mt-12">
+          <SectionTitle theme={theme} title={`Shop at ${store.name}`} subtitle={undefined} />
+          <StoreState
+            kind={productsState === "ready" ? "empty" : productsState === "error" ? "error" : "loading"}
+            theme={theme}
+            title={
+              productsState === "error"
+                ? "We could not load this pharmacy's products."
+                : productsState === "loading"
+                  ? "Loading products"
+                  : `${store.name} has no products listed yet.`
+            }
+            onRetry={onRetryProducts}
+          />
+        </section>
+      ) : (
+        <ProductSection
+          id="medicines"
+          title={`Shop at ${store.name}`}
+          subtitle="Products from this pharmacy's catalogue"
+          items={featured}
+          theme={theme}
+          cartQty={cartQty}
+          onOpenMedicine={onOpenMedicine}
+          onAddToCart={onAddToCart}
+          wishlist={wishlist}
+          onToggleWishlist={onToggleWishlist}
+        />
+      )}
       <ProductSection
         title="Prescription Medicines"
         subtitle="Requires valid Rx • Verified by our pharmacists"
@@ -286,71 +288,6 @@ export function StoreCatalogSections({
         title="Over-the-Counter (OTC)"
         subtitle="Everyday health essentials"
         items={otcMeds}
-        theme={theme}
-        cartQty={cartQty}
-        onOpenMedicine={onOpenMedicine}
-        onAddToCart={onAddToCart}
-        wishlist={wishlist}
-        onToggleWishlist={onToggleWishlist}
-      />
-      <section
-        id="health-products"
-        className="container mt-12 grid md:grid-cols-2 gap-6"
-      >
-        <div>
-          <SectionTitle
-            theme={theme}
-            title="Personal Care"
-            subtitle="Grooming & wellness essentials"
-            small
-          />
-          <ProductRow
-            items={personalCare}
-            {...productProps(
-              theme,
-              cartQty,
-              onOpenMedicine,
-              onAddToCart,
-              wishlist,
-              onToggleWishlist,
-            )}
-          />
-        </div>
-        <div>
-          <SectionTitle
-            theme={theme}
-            title="Baby Care"
-            subtitle="Safe products for little ones"
-            small
-          />
-          <ProductRow
-            items={babyCare}
-            {...productProps(
-              theme,
-              cartQty,
-              onOpenMedicine,
-              onAddToCart,
-              wishlist,
-              onToggleWishlist,
-            )}
-          />
-        </div>
-      </section>
-      <ProductSection
-        title="Healthcare Devices"
-        subtitle="BP monitors, glucose meters & more"
-        items={devices}
-        theme={theme}
-        cartQty={cartQty}
-        onOpenMedicine={onOpenMedicine}
-        onAddToCart={onAddToCart}
-        wishlist={wishlist}
-        onToggleWishlist={onToggleWishlist}
-      />
-      <ProductSection
-        title="New Arrivals"
-        subtitle={`Just added at ${store.name}`}
-        items={newArrivals}
         theme={theme}
         cartQty={cartQty}
         onOpenMedicine={onOpenMedicine}
@@ -415,6 +352,7 @@ function parseConfiguration(value) {
 }
 
 function ProductSection({ id = undefined, title, subtitle, items, ...props }) {
+  if (!items.length) return null;
   return (
     <section id={id} className="container mt-12">
       <SectionTitle theme={props.theme} title={title} subtitle={subtitle} />
@@ -468,7 +406,7 @@ function ProductRow({
             onAdd={() => onAddToCart(medicine, 1)}
             onInc={() => onAddToCart(medicine, 1)}
             onDec={() => onAddToCart(medicine, -1)}
-            onClick={() => onOpenMedicine(medicine.id)}
+            onClick={() => onOpenMedicine(medicine)}
             wishlisted={wishlist.includes(medicine.id)}
             onToggleWish={() => onToggleWishlist(medicine.id)}
           />
@@ -483,7 +421,7 @@ function ProductRow({
             onAdd={() => onAddToCart(medicine, 1)}
             onInc={() => onAddToCart(medicine, 1)}
             onDec={() => onAddToCart(medicine, -1)}
-            onClick={() => onOpenMedicine(medicine.id)}
+            onClick={() => onOpenMedicine(medicine)}
             wishlisted={wishlist.includes(medicine.id)}
             onToggleWish={() => onToggleWishlist(medicine.id)}
           />

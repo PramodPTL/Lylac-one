@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { buildStoreExperience, DEFAULT_STORE_THEME } from "./storeExperience";
+import { pageFromParam } from "../components/storePaging";
+
+const bareStore = {
+  id: 4,
+  code: "CITYCARE",
+  slug: "city-care",
+  name: "City Care",
+  image: null,
+  configuration: {},
+};
+
+describe("buildStoreExperience", () => {
+  it("shows only what the store set: no sample pictures, offers, reviews or numbers", () => {
+    const { brand, details, store } = buildStoreExperience(bareStore);
+    expect(brand.banner).toBeNull();
+    expect(brand.heroImage).toBeNull();
+    expect(brand.whyChoose).toEqual([]);
+    expect(brand.whatsapp).toBe("");
+    expect(brand).not.toHaveProperty("testimonials");
+    expect(details).not.toHaveProperty("reviews");
+    expect(details).not.toHaveProperty("ordersCompleted");
+    expect(details.verified).toBe(false);
+    expect(store.content.offers).toEqual([]);
+    expect(JSON.stringify(brand)).not.toMatch(/pexels|Apollo|Reddy/i);
+  });
+
+  it("uses the platform colours without a theme, and the store's own when it has one", () => {
+    expect(buildStoreExperience(bareStore).brand.theme.primary).toBe(DEFAULT_STORE_THEME.primary);
+    const themed = buildStoreExperience({
+      ...bareStore,
+      coverImageUrl: "https://cdn.example/cover.jpg",
+      configuration: { theme: { primaryColor: "#112233" } },
+    });
+    expect(themed.brand.theme.primary).toBe("#112233");
+    expect(themed.brand.banner).toBe("https://cdn.example/cover.jpg");
+  });
+});
+
+describe("pageFromParam", () => {
+  it("reads a page from 1 and falls back to 1", () => {
+    expect(pageFromParam("3")).toBe(3);
+    expect(pageFromParam(["2", "5"])).toBe(2);
+    expect(pageFromParam("0")).toBe(1);
+    expect(pageFromParam("abc")).toBe(1);
+    expect(pageFromParam(undefined)).toBe(1);
+  });
+});
