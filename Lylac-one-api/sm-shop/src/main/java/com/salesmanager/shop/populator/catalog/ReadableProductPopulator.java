@@ -22,6 +22,7 @@ import com.salesmanager.core.model.catalog.product.attribute.ProductAttribute;
 import com.salesmanager.core.model.catalog.product.attribute.ProductOptionDescription;
 import com.salesmanager.core.model.catalog.product.attribute.ProductOptionValue;
 import com.salesmanager.core.model.catalog.product.attribute.ProductOptionValueDescription;
+import com.salesmanager.core.business.services.catalog.product.stock.ProductStock;
 import com.salesmanager.core.model.catalog.product.availability.ProductAvailability;
 import com.salesmanager.core.model.catalog.product.description.ProductDescription;
 import com.salesmanager.core.model.catalog.product.image.ProductImage;
@@ -490,19 +491,19 @@ public class ReadableProductPopulator extends
 
 			//target.setVisible(isVisible);
 
-			//availability
-			ProductAvailability availability = null;
-			for(ProductAvailability a : source.getAvailabilities()) {
-				//TODO validate region
-				//if(availability.getRegion().equals(Constants.ALL_REGIONS)) {//TODO REL 2.1 accept a region
-					availability = a;
+			//availability: the stock row checkout reduces and a stock import sets (ADR 0022)
+			ProductAvailability availability = ProductStock.row(source, store);
+			if (availability == null) {
+				// Read in another store's context: the product's own store row
+				availability = ProductStock.row(source, source.getMerchantStore());
+			}
+			if (availability != null) {
 					target.setQuantity(availability.getProductQuantity() == null ? 1:availability.getProductQuantity());
 					target.setQuantityOrderMaximum(availability.getProductQuantityOrderMax() == null ? 1:availability.getProductQuantityOrderMax());
 					target.setQuantityOrderMinimum(availability.getProductQuantityOrderMin()==null ? 1:availability.getProductQuantityOrderMin());
-					if(availability.getProductQuantity().intValue() > 0 && target.isAvailable()) {
+					if(availability.getProductQuantity() != null && availability.getProductQuantity().intValue() > 0 && target.isAvailable()) {
 							target.setCanBePurchased(true);
 					}
-				//}
 			}
 
 
