@@ -7,7 +7,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { authApi } from '@/services';
-import { tokenStore, type ApiError } from '@/lib/api';
+import { STORE_CODE, tokenStore, type ApiError } from '@/lib/api';
+import { accountStore, storeForNewSession } from '@/lib/storeContext';
 import type { AuthenticationResponse, PersistableCustomer, ReadableCustomer } from '@/types/api';
 import type { LoginRequest } from './services/auth.service';
 import { clearSessionData, refreshDelay, signInErrorMessage } from './session';
@@ -34,6 +35,8 @@ function liveToken(): string | null {
     tokenStore.clear();
     return null;
   }
+  // A session from before plan module 2.4 signed in without a store, so the backend used DEFAULT.
+  if (token && !accountStore.get()) accountStore.set('DEFAULT');
   return token;
 }
 
@@ -97,6 +100,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginMut = useMutation<AuthenticationResponse, ApiError, LoginRequest>({
     mutationFn: authApi.login,
     onSuccess: () => {
+      // The account belongs to the store it signed in to; later /auth calls go there.
+      accountStore.set(storeForNewSession(STORE_CODE));
       setToken(tokenStore.get());
       qc.invalidateQueries({ queryKey: ['profile'] });
       toast.success('Welcome back!');
@@ -106,7 +111,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const registerMut = useMutation<AuthenticationResponse, ApiError, PersistableCustomer>({
     mutationFn: authApi.register,
-    onSuccess: () => {
+    onSuccess: (_data, customer) => {
+      accountStore.set(customer.storeCode ?? storeForNewSession(STORE_CODE));
       setToken(tokenStore.get());
       qc.invalidateQueries({ queryKey: ['profile'] });
       toast.success('Welcome to Lylac One!');

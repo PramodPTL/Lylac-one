@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { viewingStore } from "@/lib/storeContext";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -306,6 +307,10 @@ export function StoreStorefront({
   store = experience.store;
   const { details, brand } = experience;
   const theme = brand.theme;
+  // Calls made from here on (sign-in, search, cart) go to this store (plan module 2.4).
+  useEffect(() => {
+    viewingStore.set(store.code);
+  }, [store.code]);
   const [darkTheme, setDarkTheme] = useDarkMode();
   const [wishlist, setWishlist] = usePersistedState("lylac-wishlist", []);
   const [savedStores, setSavedStores] = usePersistedState(

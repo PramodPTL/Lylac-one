@@ -1,5 +1,6 @@
 import axios, { AxiosError } from "axios";
 import { isCredentialsCall } from "@/modules/auth/session";
+import { accountStore, storeForRequest, viewingStore } from "@/lib/storeContext";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
@@ -27,20 +28,16 @@ export const tokenStore = {
   },
 };
 
-// Attach store code & JWT
+// Attach the JWT and the store the call is for (plan module 2.4, see lib/storeContext.ts).
 api.interceptors.request.use((config) => {
   const token = tokenStore.get();
   if (token) config.headers.Authorization = `Bearer ${token}`;
-  // Attach store param to storefront endpoints (Shopizer requires ?store=CODE)
-  const publicPath =
-    /^\/api\/v\d\/(products|product|category|manufacturers|manufacturer|search|store|cart|content|config)/;
-  if (
-    publicPath.test(config.url || "") &&
-    !(config.params && config.params.store) &&
-    !/\/customer\/(login|register|password)/.test(config.url || "")
-  ) {
-    config.params = { store: STORE_CODE, ...(config.params || {}) };
-  }
+  const store = storeForRequest(config.url, config.params?.store, {
+    account: accountStore.get(),
+    viewing: viewingStore.get(),
+    configured: STORE_CODE,
+  });
+  if (store) config.params = { ...(config.params || {}), store };
   return config;
 });
 

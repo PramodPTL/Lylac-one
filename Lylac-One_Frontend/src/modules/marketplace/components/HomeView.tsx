@@ -1,4 +1,5 @@
 "use client";
+import { viewingStore } from "@/lib/storeContext";
 import { motion } from "framer-motion";
 import {
   Upload,
@@ -36,7 +37,7 @@ import {
 } from "@/hooks/useCatalog";
 import { STORE_CODE } from "@/lib/api";
 import { storeApi } from "@/services";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as Icons from "lucide-react";
 
 export function HomeView({
@@ -49,6 +50,10 @@ export function HomeView({
   wishlist,
   toggleWishlist,
 }) {
+  // Back on the marketplace: calls use the configured store again (plan module 2.4).
+  useEffect(() => {
+    viewingStore.set(null);
+  }, []);
   const getQty = (id) => cart.find((c) => c.id === id)?.qty || 0;
 
   // LIVE backend data: fetch the real store + its products

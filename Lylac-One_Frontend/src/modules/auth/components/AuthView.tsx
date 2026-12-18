@@ -29,6 +29,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { authApi } from "@/services";
 import { STORE_CODE, isApiError } from "@/lib/api";
+import { storeForNewSession } from "@/lib/storeContext";
 import {
   PASSWORD_RULE,
   emailProblem,
@@ -107,7 +108,7 @@ export function AuthView({
         lastName,
         password: form.password,
         repeatPassword: form.password,
-        storeCode: STORE_CODE,
+        storeCode: storeForNewSession(STORE_CODE),
         language: "en",
         billing: {
           firstName,
