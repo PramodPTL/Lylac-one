@@ -30,6 +30,11 @@ export class StoreManagementComponent implements OnInit, DoCheck {
       title: 'Store details',
       key: 'COMPONENTS.STORE_DETAILS',
       link: 'store'
+    },
+    {
+      title: 'Delivery settings',
+      key: 'COMPONENTS.STORE_DELIVERY',
+      link: 'store-delivery'
     }
   ];
    **/

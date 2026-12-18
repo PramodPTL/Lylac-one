@@ -16,6 +16,7 @@ import { RetailerComponent } from './retailer/retailer.component';
 import { RetailerListComponent } from './retailer-list/retailer-list.component';
 import { RetailerStoresComponent } from './retailer-stores/retailer-stores.component';
 import { NbDialogModule } from '@nebular/theme';
+import { StoreDeliveryComponent } from './store-delivery/store-delivery.component';
 
 @NgModule({
   declarations: [
@@ -31,6 +32,7 @@ import { NbDialogModule } from '@nebular/theme';
     RetailerComponent,
     RetailerListComponent,
     RetailerStoresComponent,
+    StoreDeliveryComponent,
   ],
   imports: [
     StoreManagementRoutingModule,

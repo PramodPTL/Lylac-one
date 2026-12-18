@@ -1,0 +1,170 @@
+<nb-card class="page-card">
+  <div *ngIf="loading" class="loading-block" [nbSpinner]="loading" nbSpinnerSize="large" nbSpinnerStatus="primary">
+  </div>
+  <nb-card-body *ngIf="!loading">
+    <div class="inner_pages_legacy">
+      <nb-card-header class="main_header">
+        <h1 class="page_title">{{ 'STORE_DELIVERY.TITLE' | translate }}</h1>
+        <div class="content_spacing">
+          <nb-select [(selected)]="selectedItem" outline shape="rectangle">
+            <nb-option *ngFor="let item of sidemenuLinks" [value]="item.id" (click)="route(item.link)">{{ item.title }}
+            </nb-option>
+          </nb-select>
+        </div>
+        <div class="content_spacing" *ngIf="!loadFailed">
+          <button type="button" nbButton class="success_button" [nbSpinner]="saving" nbSpinnerSize="large"
+            nbSpinnerStatus="control" [disabled]="saving" (click)="save()">
+            {{ ( !saving ? 'COMMON.SAVE' : '' ) | translate }}
+          </button>
+        </div>
+      </nb-card-header>
+
+      <div *ngIf="loadFailed" class="load-failed" role="alert">
+        <p>{{ 'STORE_DELIVERY.LOAD_FAILED' | translate }}</p>
+        <button type="button" nbButton (click)="load()">{{ 'STORE_DELIVERY.TRY_AGAIN' | translate }}</button>
+      </div>
+
+      <form *ngIf="!loadFailed" [formGroup]="form" class="delivery-form" (ngSubmit)="save()">
+        <!-- Store-wide delivery rules -->
+        <nb-card class="inline-form-card" formGroupName="deliveryConfig">
+          <nb-card-header>{{ 'STORE_DELIVERY.STORE_RULES' | translate }}</nb-card-header>
+          <nb-card-body>
+            <p class="hint">{{ 'STORE_DELIVERY.STORE_RULES_HINT' | translate }}</p>
+            <div class="toggles">
+              <nb-checkbox formControlName="deliveryEnabled">{{ 'STORE_DELIVERY.DELIVERY_ENABLED' | translate }}</nb-checkbox>
+              <nb-checkbox formControlName="pickupEnabled">{{ 'STORE_DELIVERY.PICKUP_ENABLED' | translate }}</nb-checkbox>
+              <nb-checkbox formControlName="sameDayDelivery">{{ 'STORE_DELIVERY.SAME_DAY' | translate }}</nb-checkbox>
+              <nb-checkbox formControlName="expressDelivery">{{ 'STORE_DELIVERY.EXPRESS' | translate }}</nb-checkbox>
+            </div>
+
+            <div class="fields">
+              <div class="field">
+                <label for="cfgCharge" class="inputLabel">{{ 'STORE_DELIVERY.DELIVERY_CHARGE' | translate }}</label>
+                <input id="cfgCharge" type="number" min="0" step="0.01" class="form-control inputText"
+                  formControlName="deliveryCharge">
+                <span *ngIf="showError(config.get('deliveryCharge'))" class="err-message">
+                  {{ 'STORE_DELIVERY.AMOUNT_RULE' | translate }}</span>
+              </div>
+              <div class="field">
+                <label for="cfgMinimum" class="inputLabel">{{ 'STORE_DELIVERY.MINIMUM_ORDER' | translate }}</label>
+                <input id="cfgMinimum" type="number" min="0" step="0.01" class="form-control inputText"
+                  formControlName="minimumOrderAmount">
+                <span *ngIf="showError(config.get('minimumOrderAmount'))" class="err-message">
+                  {{ 'STORE_DELIVERY.AMOUNT_RULE' | translate }}</span>
+              </div>
+              <div class="field">
+                <label for="cfgFree" class="inputLabel">{{ 'STORE_DELIVERY.FREE_ABOVE' | translate }}</label>
+                <input id="cfgFree" type="number" min="0" step="0.01" class="form-control inputText"
+                  formControlName="freeDeliveryAbove">
+                <span *ngIf="showError(config.get('freeDeliveryAbove'))" class="err-message">
+                  {{ 'STORE_DELIVERY.AMOUNT_RULE' | translate }}</span>
+              </div>
+              <div class="field">
+                <label for="cfgEtaMin" class="inputLabel">{{ 'STORE_DELIVERY.ETA_MIN' | translate }}</label>
+                <input id="cfgEtaMin" type="number" min="0" step="1" class="form-control inputText"
+                  formControlName="estimatedDeliveryMin">
+                <span *ngIf="showError(config.get('estimatedDeliveryMin'))" class="err-message">
+                  {{ 'STORE_DELIVERY.MINUTES_RULE' | translate }}</span>
+              </div>
+              <div class="field">
+                <label for="cfgEtaMax" class="inputLabel">{{ 'STORE_DELIVERY.ETA_MAX' | translate }}</label>
+                <input id="cfgEtaMax" type="number" min="0" step="1" class="form-control inputText"
+                  formControlName="estimatedDeliveryMax">
+                <span *ngIf="showError(config.get('estimatedDeliveryMax'))" class="err-message">
+                  {{ 'STORE_DELIVERY.MINUTES_RULE' | translate }}</span>
+              </div>
+              <div class="field">
+                <label for="cfgRadius" class="inputLabel">{{ 'STORE_DELIVERY.RADIUS' | translate }}</label>
+                <input id="cfgRadius" type="number" min="0" step="0.01" class="form-control inputText"
+                  formControlName="deliveryRadiusKm" aria-describedby="cfgRadiusHint">
+                <small id="cfgRadiusHint" class="hint">{{ 'STORE_DELIVERY.RADIUS_HINT' | translate }}</small>
+              </div>
+            </div>
+            <span *ngIf="config.errors?.minAboveMax && (config.touched || config.dirty)" class="err-message">
+              {{ 'STORE_DELIVERY.ETA_ORDER' | translate }}</span>
+          </nb-card-body>
+        </nb-card>
+
+        <!-- PIN code zones -->
+        <nb-card class="inline-form-card">
+          <nb-card-header>{{ 'STORE_DELIVERY.ZONES' | translate }}</nb-card-header>
+          <nb-card-body>
+            <p class="hint">{{ 'STORE_DELIVERY.ZONES_HINT' | translate }}</p>
+
+            <p *ngIf="zones.length === 0" class="empty">{{ 'STORE_DELIVERY.NO_ZONES' | translate }}</p>
+
+            <p *ngIf="duplicateCodes.length > 0" class="err-message" role="alert">
+              {{ 'STORE_DELIVERY.DUPLICATE_PIN' | translate }} {{ duplicateCodes.join(', ') }}</p>
+
+            <div formArrayName="deliveryZones">
+              <fieldset *ngFor="let zone of zones.controls; let i = index" [formGroupName]="i" class="zone">
+                <legend>{{ zone.get('zoneName').value || ('STORE_DELIVERY.NEW_ZONE' | translate) }}</legend>
+                <div class="fields">
+                  <div class="field">
+                    <label [for]="'zName' + i" class="inputLabel">{{ 'STORE_DELIVERY.ZONE_NAME' | translate }} *</label>
+                    <input [id]="'zName' + i" type="text" maxlength="150" class="form-control inputText"
+                      formControlName="zoneName">
+                    <span *ngIf="showError(zone.get('zoneName'))" class="err-message">
+                      {{ 'STORE_DELIVERY.ZONE_NAME_REQUIRED' | translate }}</span>
+                  </div>
+                  <div class="field">
+                    <label [for]="'zPin' + i" class="inputLabel">{{ 'STORE_DELIVERY.PIN_CODE' | translate }} *</label>
+                    <input [id]="'zPin' + i" type="text" maxlength="15" class="form-control inputText"
+                      formControlName="postalCode">
+                    <span *ngIf="showError(zone.get('postalCode'))" class="err-message">
+                      {{ 'STORE_DELIVERY.PIN_CODE_REQUIRED' | translate }}</span>
+                  </div>
+                  <div class="field">
+                    <label [for]="'zCharge' + i" class="inputLabel">{{ 'STORE_DELIVERY.DELIVERY_CHARGE' | translate }}</label>
+                    <input [id]="'zCharge' + i" type="number" min="0" step="0.01" class="form-control inputText"
+                      formControlName="deliveryCharge">
+                    <span *ngIf="showError(zone.get('deliveryCharge'))" class="err-message">
+                      {{ 'STORE_DELIVERY.AMOUNT_RULE' | translate }}</span>
+                  </div>
+                  <div class="field">
+                    <label [for]="'zMinimum' + i" class="inputLabel">{{ 'STORE_DELIVERY.MINIMUM_ORDER' | translate }}</label>
+                    <input [id]="'zMinimum' + i" type="number" min="0" step="0.01" class="form-control inputText"
+                      formControlName="minimumOrderAmount">
+                    <span *ngIf="showError(zone.get('minimumOrderAmount'))" class="err-message">
+                      {{ 'STORE_DELIVERY.AMOUNT_RULE' | translate }}</span>
+                  </div>
+                  <div class="field">
+                    <label [for]="'zFree' + i" class="inputLabel">{{ 'STORE_DELIVERY.FREE_ABOVE' | translate }}</label>
+                    <input [id]="'zFree' + i" type="number" min="0" step="0.01" class="form-control inputText"
+                      formControlName="freeDeliveryAbove">
+                    <span *ngIf="showError(zone.get('freeDeliveryAbove'))" class="err-message">
+                      {{ 'STORE_DELIVERY.AMOUNT_RULE' | translate }}</span>
+                  </div>
+                  <div class="field">
+                    <label [for]="'zEtaMin' + i" class="inputLabel">{{ 'STORE_DELIVERY.ETA_MIN' | translate }}</label>
+                    <input [id]="'zEtaMin' + i" type="number" min="0" step="1" class="form-control inputText"
+                      formControlName="estimatedDeliveryMin">
+                    <span *ngIf="showError(zone.get('estimatedDeliveryMin'))" class="err-message">
+                      {{ 'STORE_DELIVERY.MINUTES_RULE' | translate }}</span>
+                  </div>
+                  <div class="field">
+                    <label [for]="'zEtaMax' + i" class="inputLabel">{{ 'STORE_DELIVERY.ETA_MAX' | translate }}</label>
+                    <input [id]="'zEtaMax' + i" type="number" min="0" step="1" class="form-control inputText"
+                      formControlName="estimatedDeliveryMax">
+                    <span *ngIf="showError(zone.get('estimatedDeliveryMax'))" class="err-message">
+                      {{ 'STORE_DELIVERY.MINUTES_RULE' | translate }}</span>
+                  </div>
+                </div>
+                <span *ngIf="zone.errors?.minAboveMax && (zone.touched || zone.dirty)" class="err-message">
+                  {{ 'STORE_DELIVERY.ETA_ORDER' | translate }}</span>
+                <div class="zone-actions">
+                  <nb-checkbox formControlName="active">{{ 'STORE_DELIVERY.ZONE_ACTIVE' | translate }}</nb-checkbox>
+                  <button type="button" nbButton status="danger" size="small" (click)="removeZone(i)">
+                    {{ 'STORE_DELIVERY.REMOVE_ZONE' | translate }}</button>
+                </div>
+              </fieldset>
+            </div>
+
+            <button type="button" nbButton (click)="addZone()" [disabled]="zones.length >= maxZones">
+              {{ 'STORE_DELIVERY.ADD_ZONE' | translate }}</button>
+          </nb-card-body>
+        </nb-card>
+      </form>
+    </div>
+  </nb-card-body>
+</nb-card>

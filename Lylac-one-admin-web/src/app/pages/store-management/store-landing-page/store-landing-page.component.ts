@@ -41,6 +41,12 @@ export class StoreLandingPageComponent implements OnInit {
       key: 'COMPONENTS.STORE_DETAILS',
       link: 'store',
     },
+    {
+      id: '3',
+      title: 'Delivery settings',
+      key: 'COMPONENTS.STORE_DELIVERY',
+      link: 'store-delivery',
+    },
   ];
   config = buildQuillModules();
   htmlValueGetter = quillHtmlValueGetter;

@@ -95,4 +95,16 @@ export class StoreService {
 
   // end BRANDING
 
+  // start DELIVERY SETTINGS
+
+  getDeliverySettings(code: string): Observable<any> {
+    return this.crudService.get(`/v1/private/store/${code}/delivery`);
+  }
+
+  updateDeliverySettings(code: string, body: any): Observable<any> {
+    return this.crudService.put(`/v1/private/store/${code}/delivery`, body);
+  }
+
+  // end DELIVERY SETTINGS
+
 }
