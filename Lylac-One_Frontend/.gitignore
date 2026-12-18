@@ -86,3 +86,9 @@ node_modules/@next/swc-linux-arm64-musl/next-swc.linux-arm64-musl.node
 .env
 .env*.local
 !.env.example
+
+# Playwright output
+/playwright-report
+/test-results
+/blob-report
+/playwright/.cache

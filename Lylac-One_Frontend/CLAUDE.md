@@ -10,7 +10,10 @@ Root rules in `../AGENTS.md` apply. This file adds storefront-only guidance. Cus
 | Build (also type-checks) | `npm run build` (needs `.env.local` or the two variables set) |
 | Start built app | `npm run start` |
 | Type-check the API layer (strict) | `npm run typecheck:services` |
-| Test / lint | none configured; verify with `npm run build`. Adding a tool needs owner approval. |
+| Lint | `npm run lint` (ESLint; existing findings are warnings, do not add errors) |
+| Type-check the whole app | `npm run typecheck` |
+| Unit tests | `npm test` (Vitest; tests sit next to the code as `*.test.ts(x)`) |
+| Journey tests | `npm run test:e2e` (Playwright, needs a running storefront) |
 
 Dev file-watch polling (only if changes are not picked up, e.g. in Docker or on a network drive): `next dev` uses Turbopack, which polls when `watchOptions.pollIntervalMs` is set in `next.config.ts` (not set today). `WATCHPACK_POLLING=true` works only with the webpack dev server (`npm run dev:webpack`).
 
