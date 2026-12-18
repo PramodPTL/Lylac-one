@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { isApiError } from "@/lib/api";
 import { productKey, storePaths } from "@/lib/storeSlug";
-import { getProduct, getRelated, listReviews } from "@/modules/medicine/services/medicine.service";
+import { getProduct, getRelated, isLowStock, listReviews } from "@/modules/medicine/services/medicine.service";
 import { useStoreShell } from "./StoreShell";
 import { StoreProductGrid } from "./StoreProductGrid";
 import { StoreState } from "./StoreState";
@@ -121,6 +121,9 @@ export function StoreProductPage({ segment }: { segment: string }) {
             </p>
           )}
           {!medicine.inStock && <p className="mt-3 text-sm font-semibold text-destructive">Out of stock</p>}
+          {medicine.inStock && isLowStock(medicine.stock, store.lowStockThreshold) && (
+            <p className="mt-3 text-sm font-semibold text-amber-800">Only a few left</p>
+          )}
           <div className="mt-6 flex items-center gap-3">
             {quantity > 0 ? (
               <div className="flex items-center gap-2 rounded-full text-white" style={{ background: theme.primary, color: theme.onPrimary }}>

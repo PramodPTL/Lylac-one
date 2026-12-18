@@ -326,6 +326,7 @@ export function buildStoreExperience(store: StoreWithConfiguration) {
       minOrder: details.minimumOrder ?? null,
       deliveryFee: details.deliveryCharge,
       freeDeliveryAbove: details.freeDeliveryAbove,
+      lowStockThreshold: (merchant.lowStockThreshold as number | null | undefined) ?? null,
     },
     brand,
     details,

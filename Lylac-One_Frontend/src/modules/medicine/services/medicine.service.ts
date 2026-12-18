@@ -217,6 +217,11 @@ export interface NormalizedProduct {
   category: string;
   concern: string | null;
   inStock: boolean;
+  /**
+   * The store's stock count, used only to choose a label such as "Only a few left" (ADR 0022);
+   * the storefront never shows the number. Null when the backend sent none.
+   */
+  stock: number | null;
   fastDelivery: boolean;
   isLive: boolean;
 }
@@ -230,6 +235,16 @@ function normalizeProducts(list: ReadableProduct[] | null | undefined): Normaliz
 /** Parse a display price such as "₹1,200.50" into 1200.5. */
 function parseDisplayPrice(value: string): number {
   return parseFloat(value.replace(/[^\d.]/g, ""));
+}
+
+/**
+ * True when a product that can still be bought is at or below the store's low-stock level
+ * (ADR 0022). The storefront shows a label, never the count. No level set, or no count sent,
+ * means no label.
+ */
+export function isLowStock(stock: number | null, lowStockThreshold: number | null | undefined): boolean {
+  if (stock == null || lowStockThreshold == null) return false;
+  return stock > 0 && stock <= lowStockThreshold;
 }
 
 // ReadableProduct has no inventory, product specification "dimensions" or image "path":
@@ -261,7 +276,10 @@ export function normalizeProduct(p: ReadableProduct | null | undefined): Normali
     rx: false, // TODO: Backend has no prescription flag; assume false
     category: "otc",
     concern: null,
-    inStock: (p.quantity ?? 0) > 0 || !!p.available,
+    // canBePurchased is the backend's "stock above zero and on sale". The product's "available"
+    // flag only says it is listed, so it no longer makes a product with no stock read as in stock.
+    inStock: p.canBePurchased ?? (p.quantity ?? 0) > 0,
+    stock: typeof p.quantity === "number" ? p.quantity : null,
     fastDelivery: true,
     isLive: true,
   };

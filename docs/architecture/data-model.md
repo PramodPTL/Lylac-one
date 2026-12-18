@@ -24,6 +24,7 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
   - `V3__customer_accounts.sql`: one customer account per sign-in name and the `CUSTOMER_STORE` links ([ADR 0017](../decisions/0017-customer-store-links.md), Proposed). Stops without changing anything while duplicate sign-in names exist; [docs/operations/customer-duplicates.sql](../operations/customer-duplicates.sql) lists them.
   - `V4__store_slugs.sql`: one valid, unique `store_slug` per store (plan module 4.1).
   - `V5__order_delivery_steps.sql`: adds `OUT_FOR_DELIVERY` and `READY_FOR_PICKUP` to the CHECK constraints on `orders.order_status` and `order_status_history.status` ([ADR 0020](../decisions/0020-pharmacy-delivers-with-order-status-tracking.md), plan module 8.9).
+  - `V6__store_stock_import.sql`: adds `lylac_storefront.store_stock_settings` (a store's low-stock level and the hash of its stock key) and `lylac_storefront.store_stock_count` (the time of the last count per store and SKU) ([ADR 0022](../decisions/0022-inventory-sync-by-store-stock-import.md), plan module 8.13).
 - Profile `dev` uses `ddl-auto: update`; profile `postgres` uses `validate`. Every new schema change ships as the next numbered migration in `db/migration-postgresql`, in the same pull request as the entity change.
 
 ## MerchantStore

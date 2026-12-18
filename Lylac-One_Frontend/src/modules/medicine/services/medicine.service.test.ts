@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import api from "@/lib/api";
-import { getProduct, normalizeProduct } from "./medicine.service";
+import { getProduct, isLowStock, normalizeProduct } from "./medicine.service";
 import type { ReadableProduct } from "@/types/api";
 
 describe("normalizeProduct", () => {
@@ -29,6 +29,35 @@ describe("normalizeProduct", () => {
     const normalized = normalizeProduct({ id: 9, price: 10 } as unknown as ReadableProduct)!;
     expect(normalized.slug).toBe("product-9");
     expect(normalized.price).toBe(10);
+  });
+});
+
+describe("stock (ADR 0022)", () => {
+  const product = (extra: Record<string, unknown>) =>
+    normalizeProduct({ id: 1, price: 10, ...extra } as unknown as ReadableProduct)!;
+
+  it("goes by canBePurchased, not the listed flag", () => {
+    expect(product({ available: true, quantity: 0, canBePurchased: false }).inStock).toBe(false);
+    expect(product({ available: true, quantity: 4, canBePurchased: true }).inStock).toBe(true);
+  });
+
+  it("falls back to the count when canBePurchased is missing", () => {
+    expect(product({ available: true, quantity: 0 }).inStock).toBe(false);
+    expect(product({ quantity: 3 }).inStock).toBe(true);
+  });
+
+  it("keeps the count, or null when none came", () => {
+    expect(product({ quantity: 3 }).stock).toBe(3);
+    expect(product({}).stock).toBeNull();
+  });
+
+  it("calls stock low only at or below the store's level", () => {
+    expect(isLowStock(3, 5)).toBe(true);
+    expect(isLowStock(5, 5)).toBe(true);
+    expect(isLowStock(6, 5)).toBe(false);
+    expect(isLowStock(0, 5)).toBe(false);
+    expect(isLowStock(3, null)).toBe(false);
+    expect(isLowStock(null, 5)).toBe(false);
   });
 });
 

@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.salesmanager.core.business.exception.ConversionException;
 import com.salesmanager.core.business.exception.ServiceException;
+import com.salesmanager.core.business.services.catalog.product.stock.StockImportService;
 import com.salesmanager.core.business.services.content.ContentService;
 import com.salesmanager.core.business.services.merchant.MerchantStoreService;
 import com.salesmanager.core.business.services.reference.language.LanguageService;
@@ -84,6 +85,9 @@ public class StoreFacadeImpl implements StoreFacade {
 
 	@Autowired
 	private ReadableMerchantStoreDetailsPopulator readableMerchantStoreDetailsPopulator;
+
+	@Autowired
+	private StockImportService stockImportService;
 
 	private static final Logger LOG = LoggerFactory.getLogger(StoreFacadeImpl.class);
 
@@ -170,6 +174,7 @@ public class StoreFacadeImpl implements StoreFacade {
 		try {
 			readableMerchantStorePopulator.populate(store, details, store, language);
 			readableMerchantStoreDetailsPopulator.populate(store, details, includeInactive);
+			details.setLowStockThreshold(stockImportService.lowStockThreshold(store));
 		} catch (ConversionException e) {
 			throw new ConversionRuntimeException("Error while populating MerchantStore details " + e.getMessage());
 		}
