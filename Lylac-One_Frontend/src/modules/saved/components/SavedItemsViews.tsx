@@ -1,4 +1,5 @@
 "use client";
+import { SmartImage } from "@/shared/components/SmartImage";
 import { Header } from "@/modules/customer/components/SettingsView";
 import { Button } from "@/components/ui/button";
 import { Trash2, Heart } from "lucide-react";
@@ -128,11 +129,7 @@ export function CompareView({
                             ×
                           </button>
                           <div className="aspect-square w-24 mx-auto rounded-lg overflow-hidden mb-2">
-                            <img
-                              src={m.image}
-                              alt=""
-                              className="w-full h-full object-cover"
-                            />
+                            <SmartImage src={m.image} alt="" className="w-full h-full object-cover" sizes="96px" />
                           </div>
                           <div className="font-semibold text-sm">{m.name}</div>
                           <div className="text-xs text-muted-foreground">

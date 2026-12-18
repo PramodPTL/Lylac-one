@@ -1,4 +1,5 @@
 "use client";
+import { SmartImage } from "@/shared/components/SmartImage";
 import { useState } from "react";
 import { Header } from "./SettingsView";
 import { Card } from "@/components/ui/card";
@@ -322,11 +323,7 @@ function SavedPharmaciesView({ onBack, onOpenStore }) {
             onClick={() => onOpenStore(p.id)}
           >
             <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0">
-              <img
-                src={p.image}
-                className="w-full h-full object-cover"
-                alt=""
-              />
+              <SmartImage src={p.image} className="w-full h-full object-cover" alt="" sizes="56px" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="font-semibold truncate">{p.name}</div>

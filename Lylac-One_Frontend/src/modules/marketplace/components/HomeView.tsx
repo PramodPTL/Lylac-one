@@ -12,8 +12,7 @@ import {
   ChevronRight,
   Star,
   Loader2,
-  AlertTriangle,
-} from "lucide-react";
+  AlertTriangle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -37,9 +36,10 @@ import {
 } from "@/hooks/useCatalog";
 import { STORE_CODE } from "@/lib/api";
 import { storeApi } from "@/services";
-import { useEffect, useMemo } from "react";
-import * as Icons from "lucide-react";
-import { isScreenAvailable } from "@/lib/previewScreens";
+import { useCallback, useEffect, useMemo } from "react";
+import { NamedIcon } from "@/shared/components/NamedIcon";
+import { isScreenAvailable, previewScreensOn } from "@/lib/previewScreens";
+import { useOpenCategory } from "@/modules/marketplace/hooks/useOpenCategory";
 
 export function HomeView({
   onNavigate,
@@ -59,6 +59,8 @@ export function HomeView({
 
   // LIVE backend data: fetch the real store + its products
   const liveStoreQ = useLiveStore(STORE_CODE);
+  const showSearch = useCallback(() => onNavigate("search"), [onNavigate]);
+  const openCategory = useOpenCategory(showSearch);
   const liveProductsQ = useProducts({ count: 12 });
   const categoriesQ = useCategories(STORE_CODE);
   // Nearby pharmacies for the picked location only (plan module 2.8, ADR 0014). The query
@@ -223,28 +225,33 @@ export function HomeView({
                   icon: "Pill",
                   color: "bg-blue-100 text-blue-600",
                 }}
-                onClick={() => onNavigate("search")}
+                onClick={() => openCategory(c.id)}
               />
             ))}
           </div>
         )}
       </section>
-      {/* Health Concerns */}
-      <SectionHeader
-        title="Shop by Health Concern"
-        subtitle="Solutions curated by doctors"
-      />
-      <section className="container">
-        <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
-          {HEALTH_CONCERNS.map((h) => (
-            <HealthConcernCard
-              key={h.id}
-              concern={h}
-              onClick={() => onNavigate("search")}
-            />
-          ))}
-        </div>
-      </section>
+      {/* Health concerns are sample data and do not filter yet, so they show only with preview screens on (plan module 7.1). */}
+      {previewScreensOn() && (
+        <>
+          {/* Health Concerns */}
+        <SectionHeader
+          title="Shop by Health Concern"
+          subtitle="Solutions curated by doctors"
+        />
+        <section className="container">
+          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+            {HEALTH_CONCERNS.map((h) => (
+              <HealthConcernCard
+                key={h.id}
+                concern={h}
+                onClick={() => onNavigate("search")}
+              />
+            ))}
+          </div>
+        </section>
+        </>
+      )}
       {/* Featured Medicines */}
       <SectionHeader
         title="Featured Medicines"
@@ -303,73 +310,78 @@ export function HomeView({
           </>
         )}
       </section>
-      {/* Healthcare Services */}
-      <SectionHeader title="Healthcare Services" subtitle="Beyond medicines" />
-      <section className="container">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          {SERVICES.map((s) => {
-            const Icon = Icons[s.icon] || Icons.Sparkles;
-            return (
-              <Card
-                key={s.id}
-                className="p-4 hover:shadow-card transition cursor-pointer border-border"
-              >
-                <div
-                  className={`w-11 h-11 rounded-xl ${s.color} flex items-center justify-center mb-3`}
+      {/* Services, offers and articles are sample data, so they show only with preview screens on (plan module 7.1). */}
+      {previewScreensOn() && (
+        <>
+          {/* Healthcare Services */}
+        <SectionHeader title="Healthcare Services" subtitle="Beyond medicines" />
+        <section className="container">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            {SERVICES.map((s) => {
+              return (
+                <Card
+                  key={s.id}
+                  className="p-4 hover:shadow-card transition cursor-pointer border-border"
                 >
-                  <Icon className="w-5 h-5" />
+                  <div
+                    className={`w-11 h-11 rounded-xl ${s.color} flex items-center justify-center mb-3`}
+                  >
+                    <NamedIcon name={s.icon} fallback={Sparkles} className="w-5 h-5" />
+                  </div>
+                  <div className="font-semibold text-sm">{s.name}</div>
+                  <div className="text-xs text-muted-foreground mt-1">
+                    {s.desc}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+        {/* Offers */}
+        <SectionHeader title="Offers & Coupons" subtitle="Deals you'll love" />
+        <section className="container">
+          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
+            {OFFERS.map((o) => (
+              <OfferCard key={o.id} offer={o} />
+            ))}
+          </div>
+        </section>
+        {/* Health Articles */}
+        <SectionHeader title="Health Articles" subtitle="From verified experts" />
+        <section className="container pb-8">
+          <div className="grid md:grid-cols-3 gap-4">
+            {ARTICLES.map((a) => (
+              <Card
+                key={a.id}
+                className="overflow-hidden hover:shadow-card transition cursor-pointer group"
+              >
+                <div className="h-40 overflow-hidden">
+                  <img
+                    src={a.image}
+                    loading="lazy"
+                    alt={a.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
                 </div>
-                <div className="font-semibold text-sm">{s.name}</div>
-                <div className="text-xs text-muted-foreground mt-1">
-                  {s.desc}
+                <div className="p-4">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1.5">
+                    <span className="px-2 py-0.5 rounded-full bg-accent text-primary font-semibold">
+                      {a.category}
+                    </span>
+                    <span>{a.readTime} read</span>
+                  </div>
+                  <h4 className="font-semibold line-clamp-2">{a.title}</h4>
+                  <button className="mt-2 text-sm text-primary font-semibold inline-flex items-center gap-1 group-hover:gap-2 transition-all">
+                    Read More
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </Card>
-            );
-          })}
-        </div>
-      </section>
-      {/* Offers */}
-      <SectionHeader title="Offers & Coupons" subtitle="Deals you'll love" />
-      <section className="container">
-        <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
-          {OFFERS.map((o) => (
-            <OfferCard key={o.id} offer={o} />
-          ))}
-        </div>
-      </section>
-      {/* Health Articles */}
-      <SectionHeader title="Health Articles" subtitle="From verified experts" />
-      <section className="container pb-8">
-        <div className="grid md:grid-cols-3 gap-4">
-          {ARTICLES.map((a) => (
-            <Card
-              key={a.id}
-              className="overflow-hidden hover:shadow-card transition cursor-pointer group"
-            >
-              <div className="h-40 overflow-hidden">
-                <img
-                  src={a.image}
-                  alt={a.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-              <div className="p-4">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1.5">
-                  <span className="px-2 py-0.5 rounded-full bg-accent text-primary font-semibold">
-                    {a.category}
-                  </span>
-                  <span>{a.readTime} read</span>
-                </div>
-                <h4 className="font-semibold line-clamp-2">{a.title}</h4>
-                <button className="mt-2 text-sm text-primary font-semibold inline-flex items-center gap-1 group-hover:gap-2 transition-all">
-                  Read More
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </Card>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+        </>
+      )}
     </div>
   );
 }

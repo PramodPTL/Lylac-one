@@ -1,4 +1,5 @@
 "use client";
+import { SmartImage } from "@/shared/components/SmartImage";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import {
@@ -21,7 +22,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
-import { PHARMACIES } from "@/lib/constants/mockData";
 import { MedicineCard } from "../../store/components/Cards";
 import { useProducts } from "@/hooks/useCatalog";
 
@@ -52,7 +52,6 @@ export function MedicineDetailView({
   const alternatives = liveList
     .filter((m) => m.id !== medicine?.id && m.category === medicine?.category)
     .slice(0, 4);
-  const [selectedStore, setSelectedStore] = useState(PHARMACIES[0].id);
   const isWishlisted = medicine && wishlist?.includes(medicine.id);
   const inCompare = medicine && compare?.includes(medicine.id);
 
@@ -118,21 +117,13 @@ export function MedicineDetailView({
       <div className="container py-6 grid md:grid-cols-2 gap-8">
         <div>
           <div className="aspect-square rounded-2xl bg-muted overflow-hidden shadow-soft">
-            <img
+            <SmartImage
               src={medicine.image}
               alt={medicine.name}
               className="w-full h-full object-cover"
+              sizes="(min-width: 768px) 50vw, 100vw"
+              priority
             />
-          </div>
-          <div className="mt-3 flex gap-2">
-            {[medicine.image, medicine.image, medicine.image].map((img, i) => (
-              <div
-                key={i}
-                className={`w-16 h-16 rounded-lg overflow-hidden border-2 ${i === 0 ? "border-primary" : "border-border"}`}
-              >
-                <img src={img} className="w-full h-full object-cover" alt="" />
-              </div>
-            ))}
           </div>
         </div>
 
@@ -192,38 +183,6 @@ export function MedicineDetailView({
             </div>
           </div>
 
-          <div className="mt-4">
-            <h4 className="font-semibold text-sm mb-2 flex items-center gap-2">
-              <StoreIcon className="w-4 h-4" /> Available at nearby stores
-            </h4>
-            <div className="space-y-2">
-              {PHARMACIES.slice(0, 3).map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => setSelectedStore(p.id)}
-                  className={`w-full flex items-center gap-3 p-3 rounded-xl border-2 transition text-left ${selectedStore === p.id ? "border-primary bg-accent" : "border-border hover:bg-muted/50"}`}
-                >
-                  <div
-                    className={`w-2 h-2 rounded-full ${selectedStore === p.id ? "bg-primary" : "bg-border"}`}
-                  />
-                  <div className="flex-1">
-                    <div className="font-semibold text-sm">{p.name}</div>
-                    <div className="text-xs text-muted-foreground flex items-center gap-2">
-                      <MapPin className="w-3 h-3" />
-                      {p.distance} • <Clock className="w-3 h-3" />
-                      {p.deliveryTime}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="font-bold text-sm">₹{medicine.price}</div>
-                    <div className="text-[10px] text-success font-medium">
-                      In stock
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
 

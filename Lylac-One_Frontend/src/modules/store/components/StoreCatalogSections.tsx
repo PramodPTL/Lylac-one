@@ -7,9 +7,9 @@ import {
   ShieldCheck,
   Star,
   Truck,
-  Upload,
+  Upload, Pill
 } from "lucide-react";
-import * as Icons from "lucide-react";
+import { NamedIcon } from "@/shared/components/NamedIcon";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MedicineCard } from "./Cards";
@@ -198,6 +198,7 @@ export function StoreCatalogSections({
             {section.imageUrl && (
               <img
                 src={section.imageUrl}
+                loading="lazy"
                 alt={section.title || store.name}
                 className="h-56 md:h-full min-h-56 w-full object-cover"
                 onError={(event) => {
@@ -218,7 +219,6 @@ export function StoreCatalogSections({
         />
         <div className="grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4">
           {visibleCategories.slice(0, 8).map((category) => {
-            const Icon = Icons[category.icon] || Icons.Pill;
             return (
               <button
                 key={category.id}
@@ -231,7 +231,7 @@ export function StoreCatalogSections({
                   className="w-16 h-16 md:w-20 md:h-20 rounded-2xl flex items-center justify-center shadow-soft group-hover:scale-105 transition"
                   style={{ background: theme.accent, color: theme.primary }}
                 >
-                  <Icon className="w-7 h-7 md:w-8 md:h-8" />
+                  <NamedIcon name={category.icon} fallback={Pill} className="w-7 h-7 md:w-8 md:h-8" />
                 </div>
                 <span className="text-xs md:text-sm font-medium text-center leading-tight">
                   {category.name}

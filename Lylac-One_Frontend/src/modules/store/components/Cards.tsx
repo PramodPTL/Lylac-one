@@ -1,9 +1,10 @@
 'use client';
+import { SmartImage } from "@/shared/components/SmartImage";
 import { motion } from 'framer-motion';
-import { Star, Clock, MapPin, Zap, Plus, Minus, Truck, ShieldCheck, Heart } from 'lucide-react';
+import { Star, Clock, MapPin, Zap, Plus, Minus, Truck, ShieldCheck, Heart, Pill } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import * as Icons from 'lucide-react';
+import { NamedIcon } from "@/shared/components/NamedIcon";
 
 // Shows only what the store data carries. Rating, delivery time, discount, minimum order
 // and open/closed appear when a value exists; the backend sends none of them today (ADR 0014).
@@ -19,7 +20,7 @@ export function StoreCard({ store, onClick }) {
     >
       <div className="relative h-32 sm:h-36 overflow-hidden bg-muted">
         {store.image ? (
-          <img src={store.image} alt={store.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+          <SmartImage src={store.image} alt={store.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-4xl font-bold text-muted-foreground" aria-hidden>
             {store.logo || (store.name || 'S').charAt(0)}
@@ -107,7 +108,7 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
       <div className="flex gap-3 bg-card border border-border rounded-xl p-3 hover:shadow-soft transition">
         <button aria-label={`Open ${medicine.name}`} onClick={onClick} className="shrink-0">
           <div className="w-20 h-20 rounded-lg bg-muted overflow-hidden">
-            <img src={medicine.image} alt={medicine.name} className="w-full h-full object-cover" />
+            <SmartImage src={medicine.image} alt={medicine.name} className="w-full h-full object-cover" sizes="80px" />
           </div>
         </button>
         <div className="flex-1 min-w-0" onClick={onClick} role="button">
@@ -144,7 +145,7 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
     <motion.div whileHover={{ y: -2 }} className="bg-card border border-border rounded-2xl overflow-hidden shadow-soft hover:shadow-card transition min-w-[170px] w-[170px] sm:w-auto">
       <div onClick={onClick} role="button" tabIndex={0} className="block w-full text-left cursor-pointer">
         <div className="relative aspect-square bg-muted overflow-hidden">
-          <img src={medicine.image} alt={medicine.name} className="w-full h-full object-cover" />
+          <SmartImage src={medicine.image} alt={medicine.name} className="w-full h-full object-cover" sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw" />
           {medicine.discount > 0 && (
             <Badge className="absolute top-2 left-2 bg-secondary text-white border-0 shadow-xs">{medicine.discount}% OFF</Badge>
           )}
@@ -191,11 +192,10 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
 }
 
 export function CategoryCard({ category, onClick }) {
-  const Icon = Icons[category.icon] || Icons.Pill;
   return (
     <motion.button whileHover={{ y: -2 }} onClick={onClick} className="flex flex-col items-center gap-2 group">
       <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl ${category.color} flex items-center justify-center transition group-hover:scale-105 shadow-soft`}>
-        <Icon className="w-7 h-7 sm:w-8 sm:h-8" />
+        <NamedIcon name={category.icon} fallback={Pill} className="w-7 h-7 sm:w-8 sm:h-8" />
       </div>
       <span className="text-xs sm:text-sm font-medium text-center max-w-[80px] leading-tight">{category.name}</span>
     </motion.button>

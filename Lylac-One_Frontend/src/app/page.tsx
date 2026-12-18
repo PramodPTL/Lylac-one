@@ -212,7 +212,14 @@ function InnerApp() {
           />
         );
       case "all-pharmacies":
-        return <AllPharmaciesView onBack={back} onOpenStore={openStore} />;
+        return (
+          <AllPharmaciesView
+            location={location}
+            onBack={back}
+            onOpenStore={openStore}
+            onPickLocation={() => navigate("location")}
+          />
+        );
       case "cart":
         return <CartRedirect to="cart" />;
       case "checkout":

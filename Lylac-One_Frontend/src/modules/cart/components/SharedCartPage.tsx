@@ -1,5 +1,6 @@
 "use client";
 
+import { SmartImage } from "@/shared/components/SmartImage";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -148,8 +149,7 @@ function StoreCartGroup({ cart, state, theme }: { cart: StoreCart; state: CartSt
             <li key={line.id} className="flex gap-4">
               <div className="w-16 h-16 shrink-0 overflow-hidden rounded-xl bg-muted">
                 {line.image && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={line.image} alt={line.name} className="w-full h-full object-cover" />
+                  <SmartImage src={line.image} alt={line.name} className="w-full h-full object-cover" sizes="64px" />
                 )}
               </div>
               <div className="flex-1 min-w-0">

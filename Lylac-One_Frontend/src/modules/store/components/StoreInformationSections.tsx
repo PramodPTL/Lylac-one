@@ -15,7 +15,7 @@ import {
   Twitter,
   Youtube,
 } from "lucide-react";
-import * as Icons from "lucide-react";
+import { NamedIcon } from "@/shared/components/NamedIcon";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -80,7 +80,6 @@ export function StoreInformationSections({
           />
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {features.map((item, index) => {
-            const Icon = Icons[item.icon] || Icons.Sparkles;
             return (
               <Card
                 key={`${item.title}-${index}`}
@@ -90,7 +89,7 @@ export function StoreInformationSections({
                   className="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center mb-3"
                   style={{ background: theme.accent, color: theme.primary }}
                 >
-                  <Icon className="w-6 h-6" />
+                  <NamedIcon name={item.icon} fallback={Sparkles} className="w-6 h-6" />
                 </div>
                 <div className="font-bold">{item.title}</div>
                 <div className="text-xs text-muted-foreground mt-1">
@@ -459,6 +458,7 @@ function ConfiguredPageSections({ page, sections = [], theme }) {
           {section.imageUrl && (
             <img
               src={section.imageUrl}
+              loading="lazy"
               alt={section.title || page.title}
               className="w-full max-h-64 object-cover"
               onError={(event) => {

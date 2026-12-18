@@ -19,7 +19,6 @@ const config = [
       "react-hooks/set-state-in-effect": "warn", // 4: modules 2.1 and 7.3
       "react-hooks/immutability": "warn", // 1: module 7.3
       "react-hooks/purity": "warn", // 1: module 7.3
-      "@typescript-eslint/no-require-imports": "warn", // 2: config files, module 7.5
     },
   },
 ];

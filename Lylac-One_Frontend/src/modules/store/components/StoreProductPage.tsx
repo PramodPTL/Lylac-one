@@ -1,5 +1,6 @@
 "use client";
 
+import { SmartImage } from "@/shared/components/SmartImage";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Heart, Minus, Plus, ShieldCheck, Star } from "lucide-react";
@@ -87,7 +88,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
       <div className="grid md:grid-cols-2 gap-8">
         <div className="rounded-2xl bg-muted/40 overflow-hidden aspect-square flex items-center justify-center">
           {medicine.image ? (
-            <img src={medicine.image} alt={medicine.name} className="w-full h-full object-contain" />
+            <SmartImage src={medicine.image} alt={medicine.name} className="w-full h-full object-contain" sizes="(min-width: 768px) 50vw, 100vw" priority />
           ) : (
             <span className="text-sm text-muted-foreground">No picture</span>
           )}
