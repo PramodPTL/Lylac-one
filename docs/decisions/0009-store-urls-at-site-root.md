@@ -1,8 +1,8 @@
 # 0009. Store pages live at the site root: lylac-one/<store-slug>
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
-- **Decided by:** (blank while Proposed)
+- **Decided by:** Pramod (owner), 2026-12-18, accepting the recommendation as written
 - **Related:** [0006](0006-public-store-urls-use-store-slug.md), [product brief](../product/product-brief.md), [storefront-architecture.md](../architecture/storefront-architecture.md#rendering-and-routing)
 
 ## Context and problem

@@ -1,8 +1,8 @@
 # 0008. In v1, customers pay the pharmacy offline (cash on delivery or at the counter)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
-- **Decided by:** (blank while Proposed)
+- **Decided by:** Pramod (owner), 2026-12-18, accepting the recommendation as written
 - **Related:** [product brief](../product/product-brief.md) (payment processing is out of v1 scope), [0005](0005-shared-cart-split-into-store-orders.md), [storefront-architecture.md](../architecture/storefront-architecture.md#cart-and-checkout)
 
 ## Context and problem
