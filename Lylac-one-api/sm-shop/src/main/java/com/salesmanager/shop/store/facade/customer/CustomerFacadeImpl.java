@@ -26,8 +26,8 @@ import com.salesmanager.core.model.customer.Customer;
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.shop.constants.EmailConstants;
-import com.salesmanager.shop.store.api.exception.GenericRuntimeException;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
+import com.salesmanager.shop.store.api.exception.RestApiException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.store.api.exception.UnauthorizedException;
 import com.salesmanager.shop.store.controller.customer.facade.v1.CustomerFacade;
@@ -39,6 +39,8 @@ import com.salesmanager.shop.utils.LabelUtils;
 
 @Service("customerFacadev1")
 public class CustomerFacadeImpl implements CustomerFacade {
+
+	private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(CustomerFacadeImpl.class);
 
 	@Autowired
 	private com.salesmanager.shop.store.controller.customer.facade.CustomerFacade customerFacade;
@@ -99,8 +101,10 @@ public class CustomerFacadeImpl implements CustomerFacade {
 			Customer customer = customerService.getByNick(customerName, store.getId());
 
 			if (customer == null) {
-				throw new ResourceNotFoundException(
-						"Customer [" + customerName + "] not found for store [" + store.getCode() + "]");
+				// Answer the same as for a real account, so the reset form cannot be used to
+				// find out which emails are registered (plan module 2.5).
+				LOGGER.info("Password reset requested for an unknown customer in store [{}]", store.getCode());
+				return;
 			}
 
 			// generates unique token
@@ -213,6 +217,9 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
 		Customer customer = verifyCustomerLink(token, store);// reverify
 		customer.setPassword(passwordEncoder.encode(password));
+		// A reset link works once (plan module 2.5).
+		customer.getCredentialsResetRequest().setCredentialsRequest(null);
+		customer.getCredentialsResetRequest().setCredentialsRequestExpiry(null);
 		try {
 			customerService.save(customer);
 		} catch (ServiceException e) {
@@ -237,12 +244,13 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
 		Date tokenExpiry = customer.getCredentialsResetRequest().getCredentialsRequestExpiry();
 
+		// RestApiException answers 400; GenericRuntimeException came back as 500.
 		if (tokenExpiry == null) {
-			throw new GenericRuntimeException("No expiry date configured for token [" + token + "]");
+			throw new RestApiException("400", "This reset link is no longer valid");
 		}
 
 		if (!DateUtil.dateBeforeEqualsDate(new Date(), tokenExpiry)) {
-			throw new GenericRuntimeException("Ttoken [" + token + "] has expired");
+			throw new RestApiException("400", "This reset link has expired");
 		}
 
 		return customer;

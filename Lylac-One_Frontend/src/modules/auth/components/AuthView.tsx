@@ -132,14 +132,19 @@ export function AuthView({
     }
   };
   const submitForgot = async () => {
-    if (!form.email) return toast.error("Enter your email");
+    const problem = emailProblem(form.email);
+    if (problem) return toast.error(problem);
     setBusy(true);
     try {
       await authApi.requestPasswordReset(form.email);
-      toast.success("Reset link sent! Check your email.");
+      toast.success("If an account uses that email, a reset link is on its way.");
       setStep("login");
     } catch (err) {
-      toast.error(err?.message || "Request failed");
+      toast.error(
+        isApiError(err) && err.isNetwork
+          ? "Can't reach the server. Check your connection and try again."
+          : "We couldn't send the reset email just now. Please try again later.",
+      );
     } finally {
       setBusy(false);
     }

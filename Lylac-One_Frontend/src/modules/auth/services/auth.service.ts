@@ -42,12 +42,32 @@ export async function updateAddress(payload: PersistableCustomer | Address): Pro
   return data;
 }
 
-// POST /api/v1/customer/password/reset/request
-// FIXME (typed API layer check): the backend body is ResetPasswordRequest { username, returnUrl },
-// so this { email } body does not match; left as is for the accounts module to fix.
+// POST /api/v1/customer/password/reset/request, body ResetPasswordRequest { username, returnUrl }.
+// The backend emails a link to https://<store domain>/customer/<STORE>/reset/<token>, which
+// app/customer/[store]/reset/[token] serves. returnUrl "/" adds no extra path. An unknown email
+// gets the same 200 as a known one (plan module 2.5).
 export async function requestPasswordReset(email: string): Promise<unknown> {
-  const { data } = await api.post<unknown>('/api/v1/customer/password/reset/request', { email });
+  const { data } = await api.post<unknown>('/api/v1/customer/password/reset/request', {
+    username: email.trim(),
+    returnUrl: '/',
+  });
   return data;
+}
+
+// GET /api/v1/customer/{store}/reset/{token}: 200 while the link is valid, 400 otherwise.
+export async function verifyResetToken(store: string, token: string): Promise<void> {
+  await api.get(`/api/v1/customer/${encodeURIComponent(store)}/reset/${encodeURIComponent(token)}`, {
+    params: { store },
+  });
+}
+
+// POST /api/v1/customer/{store}/password/{token}, body { password, repeatPassword }. The link works once.
+export async function setNewPassword(store: string, token: string, password: string): Promise<void> {
+  await api.post(
+    `/api/v1/customer/${encodeURIComponent(store)}/password/${encodeURIComponent(token)}`,
+    { password, repeatPassword: password },
+    { params: { store } },
+  );
 }
 
 /** com.salesmanager.shop.store.security.PasswordRequest. username must be the signed-in customer. */

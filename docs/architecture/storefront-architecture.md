@@ -58,6 +58,7 @@ Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/comp
 - Login: `POST /api/v1/customer/login`. Register: `POST /api/v1/customer/register`, with `storeCode: NEXT_PUBLIC_STORE_CODE`, and a billing address holding the name, phone and chosen country (the backend needs the country). `AuthView` checks name, email, phone and the password rule first. The backend answers 409 for an email that is already registered and 400 for a missing country (plan module 2.3).
 - The token is stored in `localStorage` (`lylac-token`).
 - Profile: `GET /api/v1/auth/customer/profile`. Refresh: `GET /api/v1/auth/customer/refresh`. Also update profile, address and password.
+- Password reset: the sign-in screen's Forgot password sends `{username, returnUrl: "/"}`; the emailed link opens `app/customer/[store]/reset/[token]` (`ResetPasswordView`), which checks the link and sets the new password (plan module 2.5).
 - Settings screens (`modules/customer/components/AccountForms.tsx`): personal details save with `PATCH /auth/customer/`, password change with `POST /auth/customer/password`, and Delete Account with `DELETE /auth/customer/` followed by sign-out. Field checks (password policy, email, phone) are in `modules/auth/validation.ts`. The other settings sections (notifications, privacy, devices, language) are still local only.
 - Only `AuthProvider` listens for `lylac:unauthorized`.
 - Not offered: phone OTP and Google sign-in. The screens for both were placeholders (any 4 digits passed; the Google button signed nobody in) and were removed in plan module 2.3.
