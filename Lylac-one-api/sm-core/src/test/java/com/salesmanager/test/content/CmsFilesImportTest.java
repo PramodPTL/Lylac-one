@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,6 +34,7 @@ import com.salesmanager.core.business.modules.cms.product.ProductAssetsManager;
 import com.salesmanager.core.business.modules.cms.product.infinispan.CmsImageFileManagerImpl;
 import com.salesmanager.core.model.catalog.product.file.ProductImageSize;
 import com.salesmanager.core.model.content.FileContentType;
+import com.salesmanager.core.model.content.InputContentFile;
 import com.salesmanager.test.common.AbstractSalesManagerCoreTestCase;
 
 /**
@@ -148,7 +150,14 @@ public class CmsFilesImportTest extends AbstractSalesManagerCoreTestCase {
 		entry(dir, entries, otherContentCache.getCacheName(), List.of(or, "IMAGE"), "y.jpg", bytes("other"), "files/6/y.jpg");
 		Files.write(dir.resolve("manifest.json"), mapper.writeValueAsBytes(manifest));
 
-		// the shared test store is not empty: the import refuses unless allowed
+		// the import refuses a store that is not empty unless allowed. Put one file in first, so the
+		// check does not depend on other tests having run before this one in the shared store.
+		InputContentFile seed = new InputContentFile();
+		seed.setFileContentType(FileContentType.IMAGE);
+		seed.setFileName("seed.jpg");
+		seed.setMimeType("image/jpeg");
+		seed.setFile(new ByteArrayInputStream(bytes("seed")));
+		contentAssets.addFile(s + "SEED", Optional.empty(), seed);
 		try {
 			importer().run(dir, true, false);
 			fail("expected the non-empty guard");
