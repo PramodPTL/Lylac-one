@@ -5,7 +5,6 @@ import java.util.Optional;
 
 import jakarta.inject.Inject;
 
-import com.salesmanager.core.model.storefront.StoreFrontResponse;
 import com.salesmanager.core.business.utils.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -46,10 +45,6 @@ public class MerchantStoreServiceImpl extends SalesManagerEntityServiceImpl<Inte
 		super.save(store);
 	}
 
-	@Override
-	public void addNewStore(StoreFrontResponse store) {
-
-	}
 
 	@Override
 	/**

@@ -49,7 +49,7 @@ Renaming a Shopizer module (`sm-*`) requires updating Maven parent and module re
 ## Reuse map (Verified)
 | Capability | Reuse as-is | Needs work |
 |---|---|---|
-| Store entity, admin CRUD, logo, hierarchy | `MerchantStore`, `MerchantStoreServiceImpl`, `MerchantStoreApi` | Slug lookup; DTO for `POST /api/v1/private/storefront` |
+| Store entity, admin CRUD, logo, hierarchy | `MerchantStore`, `MerchantStoreServiceImpl`, `MerchantStoreApi` | Slug lookup |
 | Per-store catalog | `Product`, `Category`, `Manufacturer`, `ProductType`, images, prices, variants and their APIs | Category store-scope bugs ([tenant-isolation.md](../security/tenant-isolation.md)) |
 | Admin auth and groups | `JWTAdminServicesImpl`, `Group`, `Permission` | `authorizeStore` coverage |
 | Payment, shipping, order totals, CMS storage | Extension points in [backend-architecture.md](backend-architecture.md#extension-points-verified) | India payment and delivery modules (out of v1 scope) |

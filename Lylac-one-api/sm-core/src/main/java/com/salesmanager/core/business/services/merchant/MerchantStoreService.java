@@ -4,7 +4,6 @@ import java.util.List;
 
 import java.util.Optional;
 
-import com.salesmanager.core.model.storefront.StoreFrontResponse;
 import org.springframework.data.domain.Page;
 
 import com.salesmanager.core.business.exception.ServiceException;
@@ -49,5 +48,4 @@ public interface MerchantStoreService extends SalesManagerEntityService<Integer,
 
 	List<MerchantStore> findNearByStore(Double longitude, Double latitude);
 
-    void addNewStore(StoreFrontResponse store);
 }

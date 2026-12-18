@@ -39,7 +39,7 @@ Paths are relative to `Lylac-one-api/`. **Verified** at snapshot `e07e945` (2026
 - **Store APIs:** `store/api/v1/store/MerchantStoreApi.java`.
   - Public: `GET /api/v1/merchant/store/{code}[/details]` and `GET /api/v1/nearbyStore`.
   - Admin: `POST|PUT|DELETE /api/v1/private/store[/{code}]`, guarded by `authorizedGroup` or `authorizedStore`.
-  - Admin: `POST /api/v1/private/storefront` creates a store with its storefront configuration; SUPERADMIN only.
+  - `POST /api/v1/private/storefront` is retired (plan module 1.6): it took the core-model `StoreFrontResponse` as its body and its service method was empty, so it created nothing. Stores are created with `POST /api/v1/private/store/` (`PersistableMerchantStore`).
   - The unversioned `GET /api/store/{storeCode}` (`StoreFrontApi`) is retired (plan module 1.3): it returned the core-model `StoreFrontResponse`, payment configuration included, had no client and failed with a 500. The storefront reads `/api/v1/merchant/store/{code}/details`.
 - **Catalog APIs:**
   - `store/api/v1/product/*Api`: product, image, price, inventory, type, manufacturer, attribute/option, relationship, review, group.
@@ -50,7 +50,6 @@ Paths are relative to `Lylac-one-api/`. **Verified** at snapshot `e07e945` (2026
 ## Known violations
 These are Verified. Do not copy these patterns.
 - Core-model types used at the API boundary:
-  - `StoreFrontResponse` (`sm-core-model`) as the request body of `POST /api/v1/private/storefront`;
   - `List<Language>` in `GET /store/languages`.
 - Some endpoints bypass `RestErrorHandler`: `response.sendError(503, ...)` in checkout, and hand-built JSON strings in login.
 - Internal numeric ids appear in paths everywhere.
