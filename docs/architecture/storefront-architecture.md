@@ -94,10 +94,10 @@ The product brief makes the pharmacy brand primary.
   - Then one order per pharmacy, one after another: guest `POST /api/v1/cart/{code}/checkout`, signed in `POST /api/v1/auth/cart/{code}/checkout`. The payment amount is that cart's backend total.
   - This is **not atomic**: if one store fails, the orders already placed stay placed and the failed store's cart is kept. The result screen lists each store's order number or error; a signed-in customer gets a link to each order.
   - The backend refuses an order with more than the store's stock (400, plan module 6.3).
-- **Order detail** (5.4): `/?view=tracking&id=<order>&store=<code>` loads `GET /api/v1/auth/orders/{id}` at that store (`modules/order/lib/orderDetail.ts`). There is no delivery tracking yet, so no map or timeline is shown.
+- **Order detail** (5.4): `/?view=tracking&id=<order>&store=<code>` loads `GET /api/v1/auth/orders/{id}` at that store (`modules/order/lib/orderDetail.ts`). There is no delivery tracking yet, so no map or timeline is shown; [ADR 0020](../decisions/0020-pharmacy-delivers-with-order-status-tracking.md) (Proposed) recommends a status timeline.
 
 ## Frontend security (current state)
-- JWT in `localStorage` (readable by any script on the page). Token storage is a candidate decision.
+- JWT in `localStorage` (readable by any script on the page), accepted for v1 in [ADR 0010](../decisions/0010-storefront-token-storage-v1.md). [ADR 0024](../decisions/0024-httponly-cookie-session-and-store-claim.md) (Proposed) moves it to an httpOnly cookie after v1.
 - Framing is limited to the storefront itself and a nonce-based Content Security Policy is sent on every page (module 1.4); the smoke journey checks both.
 - Never put secrets in `NEXT_PUBLIC_*` variables; they are shipped to the browser.
 - The backend must authorize every call. UI checks are cosmetic. See [tenant-isolation.md](../security/tenant-isolation.md).
@@ -105,7 +105,7 @@ The product brief makes the pharmacy brand primary.
 ## Known gaps and open questions
 - The storefront has no API routes of its own; all data comes from the backend ([ADR 0002](../decisions/0002-application-split-admin-storefront.md)). Do not add Next.js API routes or database clients.
 - Store resolution is by code rather than `storeSlug`, and the API default store comes from one env variable (`NEXT_PUBLIC_STORE_CODE`). **Decision:** resolve by `storeSlug` ([ADR 0006](../decisions/0006-public-store-urls-use-store-slug.md)); the implementation plan, including the env default, is still to be written.
-- The product normalizer still assumes some values the backend does not send: not prescription-only, category "otc", fast delivery. Prescription and schedule attributes wait for phase 8.
+- The product normalizer still assumes some values the backend does not send: not prescription-only, category "otc", fast delivery. Prescription and schedule attributes wait for [ADR 0021](../decisions/0021-pharmacy-product-extension-and-prescriptions.md) (Proposed).
 - `src/app/page.tsx` still uses the `PHARMACIES` sample list to look up a pharmacy screen by id.
 - Tests: Vitest unit tests and Playwright journeys run on every pull request; see [testing-strategy.md](../development/testing-strategy.md).
 - `next start` warns that it does not work with `output: 'standalone'`; the standalone server is `node .next/standalone/server.js`.

@@ -54,6 +54,28 @@ describe("buildStoreExperience", () => {
   });
 });
 
+describe("payment options shown for a store", () => {
+  it("shows only the offline payment the store takes, never cards or UPI", () => {
+    const store = {
+      ...bareStore,
+      configuration: {
+        payment: { codEnabled: true, onlinePaymentEnabled: true, upiEnabled: true },
+      } as Config,
+    };
+    expect(buildStoreExperience(store).details.paymentOptions).toBe("Cash on delivery");
+  });
+
+  it("asks the customer to contact the store when it takes no cash on delivery", () => {
+    const store = {
+      ...bareStore,
+      configuration: {
+        payment: { codEnabled: false, onlinePaymentEnabled: true, upiEnabled: true },
+      } as Config,
+    };
+    expect(buildStoreExperience(store).details.paymentOptions).toBe("Contact store");
+  });
+});
+
 describe("pageFromParam", () => {
   it("reads a page from 1 and falls back to 1", () => {
     expect(pageFromParam("3")).toBe(3);

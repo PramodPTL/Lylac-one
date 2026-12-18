@@ -33,6 +33,12 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0016](0016-pull-request-per-phase.md) | One pull request per plan phase, one commit per module | Accepted | 2026-12-18 |
 | [0017](0017-customer-store-links.md) | One customer account, linked to each store the customer uses (design for 0004) | Proposed | 2026-12-18 |
 | [0018](0018-shared-cart-as-store-cart-group.md) | The shared cart is a group of store carts, checked out as one order per store (design for 0005) | Proposed | 2026-12-18 |
+| [0019](0019-online-payment-per-pharmacy.md) | Online payment, when it comes, is paid to each pharmacy separately | Proposed | 2026-12-18 |
+| [0020](0020-pharmacy-delivers-with-order-status-tracking.md) | Pharmacies deliver their own orders; customers follow the order by status, not live location | Proposed | 2026-12-18 |
+| [0021](0021-pharmacy-product-extension-and-prescriptions.md) | Pharmacy product details live in a separate extension; prescriptions are checked by the store's pharmacist | Proposed | 2026-12-18 |
+| [0022](0022-inventory-sync-by-store-stock-import.md) | Pharmacies update stock by import, not by a live link to their systems | Proposed | 2026-12-18 |
+| [0023](0023-phone-otp-then-social-sign-in.md) | Add phone number sign-in with a one-time code first, then Google sign-in, all on one customer account | Proposed | 2026-12-18 |
+| [0024](0024-httponly-cookie-session-and-store-claim.md) | After v1, the customer token moves to an httpOnly cookie; only admin tokens carry a store claim | Proposed | 2026-12-18 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.
@@ -41,7 +47,7 @@ These came up during analysis. They are **not decided**. Do not implement any of
 |---|---|---|
 | Central tenant filter | Replace per-facade store checks with a central mechanism (Hibernate filter, argument-resolver enforcement, ...)? | [tenant-isolation.md](../security/tenant-isolation.md#hardening-backlog) |
 | Flyway baseline | Accepted as [0011](0011-flyway-baseline-migration.md). | [data-model.md](../architecture/data-model.md#schema-and-migrations-current-state) |
-| Pharmacy product attributes | Model prescription-required, composition, schedule and HSN/GST as a separate pharmacy extension rather than as `Product` columns? | [data-model.md](../architecture/data-model.md#catalog-modelcatalog) |
-| Tenant claim in JWT | Add a store or tenant claim to tokens? | [authentication-authorization.md](../security/authentication-authorization.md#open-questions-and-candidate-decisions) |
-| Storefront token storage | Accepted for v1 as [0010](0010-storefront-token-storage-v1.md); httpOnly cookies after v1 need their own ADR. | [storefront-architecture.md](../architecture/storefront-architecture.md#frontend-security-current-state) |
+| Pharmacy product attributes | Proposed as [0021](0021-pharmacy-product-extension-and-prescriptions.md): a separate pharmacy extension, not `Product` columns. | [data-model.md](../architecture/data-model.md#catalog-modelcatalog) |
+| Tenant claim in JWT | Proposed in [0024](0024-httponly-cookie-session-and-store-claim.md): admin tokens only, checked against the database. | [authentication-authorization.md](../security/authentication-authorization.md#open-questions-and-candidate-decisions) |
+| Storefront token storage | Accepted for v1 as [0010](0010-storefront-token-storage-v1.md); httpOnly cookies after v1 are proposed in [0024](0024-httponly-cookie-session-and-store-claim.md). | [storefront-architecture.md](../architecture/storefront-architecture.md#frontend-security-current-state) |
 | ERP scope | The batch, expiry, purchase and accounting vision was put out of scope on 2026-12-12. Bringing it back needs a new ADR. | [archive](../archive/erp-vision-removed-2026-12-12.md) |

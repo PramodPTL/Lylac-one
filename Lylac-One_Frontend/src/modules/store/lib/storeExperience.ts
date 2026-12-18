@@ -181,13 +181,10 @@ export function buildStoreExperience(store: StoreWithConfiguration) {
           new Date(merchant.inBusinessSince).getFullYear(),
       )
     : fallbackBrand.yearsInBusiness;
-  const paymentOptions = [
-    payment.codEnabled && "COD",
-    payment.onlinePaymentEnabled && "Cards",
-    payment.upiEnabled && "UPI",
-  ]
-    .filter(Boolean)
-    .join(", ");
+  // Customers pay the pharmacy offline (ADR 0008). The store's card and UPI switches
+  // (`onlinePaymentEnabled`, `upiEnabled`) default to on in the database but nothing can
+  // take such a payment yet, so they are not shown until online payment exists (ADR 0019).
+  const paymentOptions = payment.codEnabled ? "Cash on delivery" : "";
 
   const brand = {
     ...fallbackBrand,
