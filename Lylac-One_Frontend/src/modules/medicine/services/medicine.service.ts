@@ -2,6 +2,7 @@ import api, { fixImageUrl } from "@/lib/api";
 import type {
   ReadableCategory,
   ReadableCategoryList,
+  ReadableManufacturer,
   ReadableManufacturerList,
   ReadableProduct,
   ReadableProductList,
@@ -40,7 +41,8 @@ export async function listProducts({
   return {
     total: data?.recordsTotal || 0,
     totalPages: data?.totalPages || 1,
-    page: data?.number || 0,
+    // ReadableList.number is how many rows this page holds, not the page index.
+    page,
     products: normalizeProducts(data?.products),
   };
 }
@@ -97,27 +99,48 @@ export async function autocomplete(query: string): Promise<string[]> {
   }
 }
 
+// Category and manufacturer lists are paged by the backend, 10 rows by default. These read
+// every page, PAGE_SIZE rows at a time, up to MAX_PAGES, so a store with more than ten of
+// either sees them all (plan module 2.9).
+const PAGE_SIZE = 100;
+const MAX_PAGES = 20;
+
+async function readAllPages<T>(
+  read: (page: number) => Promise<{ rows: T[]; totalPages?: number }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const result = await read(page);
+    rows.push(...result.rows);
+    const totalPages = result.totalPages ?? 1;
+    if (page + 1 >= totalPages || result.rows.length === 0) break;
+  }
+  return rows;
+}
+
 // GET /api/v1/category (list)
+// ReadableCategory.productCount is never filled in by the backend (always 0), so it is not
+// mapped; nothing on screen showed it.
 export interface NormalizedCategory {
   id: number | null | undefined;
   code: string | null | undefined;
   name: string | null | undefined;
   slug: string | null | undefined;
-  productCount: number;
   children: ReadableCategory[];
 }
 
 export async function listCategories(storeCode?: string | number): Promise<NormalizedCategory[]> {
-  const { data } = await api.get<ReadableCategoryList>("/api/v1/category", {
-    params: storeCode !== undefined ? { store: storeCode } : undefined,
+  const categories = await readAllPages<ReadableCategory>(async (page) => {
+    const params: Record<string, string | number> = { page, count: PAGE_SIZE };
+    if (storeCode !== undefined) params.store = storeCode;
+    const { data } = await api.get<ReadableCategoryList>("/api/v1/category", { params });
+    return { rows: data?.categories || [], totalPages: data?.totalPages };
   });
-  const arr: ReadableCategory[] = data?.categories || [];
-  return arr.map((c) => ({
+  return categories.map((c) => ({
     id: c.id,
     code: c.code,
     name: c?.description?.name || c.code,
     slug: c?.description?.friendlyUrl,
-    productCount: c.productCount || 0,
     children: c.children || [],
   }));
 }
@@ -125,8 +148,13 @@ export async function listCategories(storeCode?: string | number): Promise<Norma
 // GET /api/v1/manufacturers
 export async function listManufacturers(): Promise<{ id: number | null | undefined; code: string | null | undefined; name: string | null | undefined }[]> {
   try {
-    const { data } = await api.get<ReadableManufacturerList>("/api/v1/manufacturers");
-    return (data?.manufacturers || []).map((m) => ({
+    const manufacturers = await readAllPages<ReadableManufacturer>(async (page) => {
+      const { data } = await api.get<ReadableManufacturerList>("/api/v1/manufacturers", {
+        params: { page, count: PAGE_SIZE },
+      });
+      return { rows: data?.manufacturers || [], totalPages: data?.totalPages };
+    });
+    return manufacturers.map((m) => ({
       id: m.id,
       code: m.code,
       name: m?.description?.name || m.code,

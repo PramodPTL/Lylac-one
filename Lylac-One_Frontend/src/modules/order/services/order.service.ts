@@ -49,10 +49,19 @@ export async function getOrder(id: number | string): Promise<NormalizedOrder | n
   return normalizeOrder(data);
 }
 
-// GET /api/v1/cart/{code}/shipping (or authed)
+// Signed in: GET /api/v1/auth/cart/{code}/shipping (the customer's saved address).
+// Guest: POST /api/v1/cart/{code}/shipping with the delivery address (AddressLocation) as the
+// body. The guest call used GET, which the backend does not serve (plan module 2.9).
 export async function getShippingQuote({ code, authed = false, payload = {} }: CartCallArgs): Promise<ReadableShippingSummary> {
-  const url = authed ? `/api/v1/auth/cart/${code}/shipping` : `/api/v1/cart/${code}/shipping`;
-  const { data } = await api.get<ReadableShippingSummary>(url, { params: { ...payload, ...cartStoreParams() } });
+  if (authed) {
+    const { data } = await api.get<ReadableShippingSummary>(`/api/v1/auth/cart/${code}/shipping`, {
+      params: cartStoreParams(),
+    });
+    return data;
+  }
+  const { data } = await api.post<ReadableShippingSummary>(`/api/v1/cart/${code}/shipping`, payload, {
+    params: cartStoreParams(),
+  });
   return data;
 }
 
