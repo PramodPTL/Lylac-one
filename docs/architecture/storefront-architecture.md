@@ -12,7 +12,9 @@ Paths are relative to `Lylac-One_Frontend/`. **Verified** by reading at snapshot
 - `next.config.ts`:
   - `output: 'standalone'`, `images.unoptimized`, `onDemandEntries`; no custom `webpack()` hook (dev file-watch polling: see the storefront `CLAUDE.md`);
   - permissive headers (`X-Frame-Options: ALLOWALL`, `frame-ancestors *`, CORS `*` by default).
-- Environment variables (`.env.local`; values must never be committed): `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_STORE_CODE`.
+- Environment variables: `NEXT_PUBLIC_API_URL` (no trailing slash) and `NEXT_PUBLIC_STORE_CODE`. For local work, copy `.env.example` to `.env.local`, which git ignores; never commit `.env` or `.env*.local`.
+  - `next.config.ts` calls `checkRequiredEnv()` (`src/config/requiredEnv.ts`) in the production build phase: `npm run build` stops with a message listing what is missing or malformed. `next dev` keeps the fallbacks in `src/lib/api.ts` (`http://localhost:8080`, `DEFAULT`).
+  - `next.config.ts` exports a function of the build phase for this; keep that shape when adding config.
 
 ## Structure
 ```text
@@ -38,6 +40,8 @@ Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/comp
 
 ## API integration with the backend
 - **One HTTP path:** the axios instance in `src/lib/api.ts` (base `NEXT_PUBLIC_API_URL`, 20 s timeout).
+  - **Typed API layer:** backend response and request shapes live in `src/types/api.ts`, one interface per `sm-shop-model` class, checked against the Java source. Services pass them to `api.get<T>()` and friends and return typed results (`NormalizedProduct`, `NormalizedStore`, `NormalizedOrder`, ...). `src/lib/api.ts`, `src/services/` and `src/modules/*/services/` compile under strict TypeScript: `npm run typecheck:services` (`tsconfig.services.json`). The rest of the app still builds with `strict: false`. When a backend DTO changes, update its interface; a read of a field the DTO lacks then fails the check.
+  - Rejected calls reject with `ApiError` (`{ status, message, data, isNetwork }`); use `isApiError()` to narrow a caught value.
   - Request interceptor: adds `Authorization: Bearer <lylac-token>` and, for paths matching `/api/vN/(products|product|category|manufacturers|manufacturer|search|store|cart|content|config)`, adds `?store=NEXT_PUBLIC_STORE_CODE` unless the caller passes `params.store`.
   - Response interceptor: normalises errors to `{status, message, data, isNetwork}`. On 401 it clears the token and dispatches the `lylac:unauthorized` window event.
   - `fixImageUrl` rewrites `http://localhost:8080` image URLs to the API host.

@@ -81,3 +81,14 @@ memory/test_credentials.md
 android-sdk/node_modules/@next/swc-linux-arm64-musl/next-swc.linux-arm64-musl.node
 node_modules/@next/swc-linux-arm64-gnu/next-swc.linux-arm64-gnu.node
 node_modules/@next/swc-linux-arm64-musl/next-swc.linux-arm64-musl.node
+
+# Lylac-One: local environment files hold per-machine values; only the template is committed
+.env
+.env*.local
+!.env.example
+
+# Playwright output
+/playwright-report
+/test-results
+/blob-report
+/playwright/.cache

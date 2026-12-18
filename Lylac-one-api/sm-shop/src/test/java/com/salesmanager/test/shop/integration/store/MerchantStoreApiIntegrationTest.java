@@ -44,7 +44,7 @@ public class MerchantStoreApiIntegrationTest extends ServicesTestSupport {
   public void testGetDefaultStore() throws Exception {
       final HttpEntity<String> httpEntity = new HttpEntity<>(getHeader());
 
-      final ResponseEntity<ReadableMerchantStore> response = testRestTemplate.exchange(String.format("/api/v1/store/" + MerchantStore.DEFAULT_STORE), HttpMethod.GET,
+      final ResponseEntity<ReadableMerchantStore> response = testRestTemplate.exchange("/api/v1/merchant/store/" + MerchantStore.DEFAULT_STORE, HttpMethod.GET,
               httpEntity, ReadableMerchantStore.class);
       if (response.getStatusCode() != HttpStatus.OK) {
           throw new Exception(response.toString());
