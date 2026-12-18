@@ -1,5 +1,10 @@
 package com.salesmanager.shop.store.security.admin;
 
+import com.salesmanager.core.business.exception.ServiceException;
+import com.salesmanager.core.business.services.user.UserService;
+import com.salesmanager.core.model.merchant.MerchantStore;
+import com.salesmanager.core.model.user.User;
+
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -32,6 +37,9 @@ public class JWTAdminAuthenticationManager extends CustomAuthenticationManager {
 
   @Inject
   private UserDetailsService jwtAdminDetailsService;
+
+  @Inject
+  private UserService userService;
 
   @Override
   public Authentication attemptAuthentication(HttpServletRequest request,
@@ -69,7 +77,8 @@ public class JWTAdminAuthenticationManager extends CustomAuthenticationManager {
       // For simple validation it is completely sufficient to just check the token integrity. You
       // don't have to call
       // the database compellingly. Again it's up to you ;)
-      if (userDetails != null && jwtTokenUtil.validateToken(authToken, userDetails)) {
+      if (userDetails != null && jwtTokenUtil.validateToken(authToken, userDetails)
+          && storeClaimMatches(authToken, username)) {
         authentication = new UsernamePasswordAuthenticationToken(userDetails, null,
             userDetails.getAuthorities());
         authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
@@ -79,6 +88,33 @@ public class JWTAdminAuthenticationManager extends CustomAuthenticationManager {
     }
 
     return authentication;
+  }
+
+  /**
+   * Lylac-One (ADR 0024): the token's store must be the store the user belongs to now. The
+   * database stays the source of truth; a token without the claim, or one issued before the user
+   * moved to another store, is refused and the admin signs in again. The store in each request's
+   * path is then checked against the same database store by AuthorizationUtils and
+   * MerchantStoreArgumentResolver.
+   */
+  private boolean storeClaimMatches(String authToken, String username) {
+    String claimed = jwtTokenUtil.getStoreFromToken(authToken);
+    if (claimed == null) {
+      logger.warn("admin token without a store claim refused for " + username);
+      return false;
+    }
+    try {
+      User user = userService.getByUserName(username);
+      MerchantStore store = user == null ? null : user.getMerchantStore();
+      if (store != null && claimed.equalsIgnoreCase(store.getCode())) {
+        return true;
+      }
+    } catch (ServiceException e) {
+      logger.error("could not read the store of " + username, e);
+      return false;
+    }
+    logger.warn("admin token for store " + claimed + " refused: the user's store differs");
+    return false;
   }
 
   @Override
