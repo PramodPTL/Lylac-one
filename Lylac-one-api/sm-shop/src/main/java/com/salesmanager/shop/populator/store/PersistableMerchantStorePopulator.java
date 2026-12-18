@@ -4,6 +4,7 @@ import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import jakarta.inject.Inject;
 
@@ -223,7 +224,8 @@ public class PersistableMerchantStorePopulator extends AbstractDataPopulator<Per
 	private void populateStorefront(PersistableMerchantStore source, MerchantStore target) {
 		PersistableStoreSeoConfig seoSource = source.getSeoConfig();
 		if (seoSource != null) {
-			StoreSeoConfig seoConfig = new StoreSeoConfig();
+			// update the store's row in place: a new row beside the old one breaks the one-per-store rule
+			StoreSeoConfig seoConfig = target.getSeoConfig() != null ? target.getSeoConfig() : new StoreSeoConfig();
 			seoConfig.setMetaTitle(seoSource.getMetaTitle());
 			seoConfig.setMetaDescription(seoSource.getMetaDescription());
 			seoConfig.setMetaKeywords(seoSource.getMetaKeywords());
@@ -248,7 +250,8 @@ public class PersistableMerchantStorePopulator extends AbstractDataPopulator<Per
 
 		PersistableStorePaymentConfig paymentSource = source.getPaymentConfig();
 		if (paymentSource != null) {
-			StorePaymentConfig paymentConfig = new StorePaymentConfig();
+			StorePaymentConfig paymentConfig = target.getPaymentConfig() != null ? target.getPaymentConfig()
+					: new StorePaymentConfig();
 			paymentConfig.setCodEnabled(paymentSource.isCodEnabled());
 			paymentConfig.setOnlinePaymentEnabled(paymentSource.isOnlinePaymentEnabled());
 			paymentConfig.setUpiEnabled(paymentSource.isUpiEnabled());
@@ -260,7 +263,7 @@ public class PersistableMerchantStorePopulator extends AbstractDataPopulator<Per
 
 		PersistableStoreThemeConfig themeSource = source.getThemeConfig();
 		if (themeSource != null) {
-			StoreThemeConfig themeConfig = new StoreThemeConfig();
+			StoreThemeConfig themeConfig = target.getThemeConfig() != null ? target.getThemeConfig() : new StoreThemeConfig();
 			themeConfig.setThemeName(themeSource.getThemeName());
 			themeConfig.setPrimaryColor(themeSource.getPrimaryColor());
 			themeConfig.setSecondaryColor(themeSource.getSecondaryColor());
@@ -289,7 +292,7 @@ public class PersistableMerchantStorePopulator extends AbstractDataPopulator<Per
 				hours.setMerchantStore(target);
 				businessHours.add(hours);
 			}
-			target.setBusinessHours(businessHours);
+			replace(target.getBusinessHours(), businessHours, target::setBusinessHours);
 		}
 
 		if (source.getDeliveryZones() != null) {
@@ -310,7 +313,7 @@ public class PersistableMerchantStorePopulator extends AbstractDataPopulator<Per
 				section.setMerchantStore(target);
 				homepageSections.add(section);
 			}
-			target.setHomepageSections(homepageSections);
+			replace(target.getHomepageSections(), homepageSections, target::setHomepageSections);
 		}
 
 		if (source.getNavigations() != null) {
@@ -318,7 +321,7 @@ public class PersistableMerchantStorePopulator extends AbstractDataPopulator<Per
 			for (PersistableStoreNavigation navigationSource : source.getNavigations()) {
 				populateNavigation(navigationSource, target, null, navigations);
 			}
-			target.setNavigations(navigations);
+			replace(target.getNavigations(), navigations, target::setNavigations);
 		}
 
 		if (source.getPages() != null) {
@@ -351,7 +354,7 @@ public class PersistableMerchantStorePopulator extends AbstractDataPopulator<Per
 				}
 				pages.add(page);
 			}
-			target.setPages(pages);
+			replace(target.getPages(), pages, target::setPages);
 		}
 
 		if (source.getPolicies() != null) {
@@ -365,7 +368,7 @@ public class PersistableMerchantStorePopulator extends AbstractDataPopulator<Per
 				policy.setMerchantStore(target);
 				policies.add(policy);
 			}
-			target.setPolicies(policies);
+			replace(target.getPolicies(), policies, target::setPolicies);
 		}
 
 		if (source.getSocialLinks() != null) {
@@ -379,8 +382,22 @@ public class PersistableMerchantStorePopulator extends AbstractDataPopulator<Per
 				link.setMerchantStore(target);
 				socialLinks.add(link);
 			}
-			target.setSocialLinks(socialLinks);
+			replace(target.getSocialLinks(), socialLinks, target::setSocialLinks);
 		}
+	}
+
+	/**
+	 * Puts the new items in the store's existing collection. These collections delete orphans, so
+	 * Hibernate refuses a store whose collection was swapped for a new one (500 on every save that
+	 * sent the list).
+	 */
+	static <T> void replace(Set<T> current, Set<T> fresh, Consumer<Set<T>> setter) {
+		if (current == null) {
+			setter.accept(fresh);
+			return;
+		}
+		current.clear();
+		current.addAll(fresh);
 	}
 
 	private void populateNavigation(PersistableStoreNavigation source, MerchantStore store, StoreNavigation parent,
