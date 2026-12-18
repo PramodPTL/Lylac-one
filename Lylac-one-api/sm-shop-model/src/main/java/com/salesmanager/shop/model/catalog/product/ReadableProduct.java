@@ -4,11 +4,14 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import com.salesmanager.shop.model.catalog.category.ReadableCategory;
 import com.salesmanager.shop.model.catalog.manufacturer.ReadableManufacturer;
 import com.salesmanager.shop.model.catalog.product.attribute.ReadableProductAttribute;
 import com.salesmanager.shop.model.catalog.product.attribute.ReadableProductOption;
 import com.salesmanager.shop.model.catalog.product.attribute.ReadableProductProperty;
+import com.salesmanager.shop.model.catalog.product.pharmacy.ReadablePharmacyProduct;
 import com.salesmanager.shop.model.catalog.product.product.ProductEntity;
 import com.salesmanager.shop.model.catalog.product.product.variant.ReadableProductVariant;
 import com.salesmanager.shop.model.catalog.product.type.ReadableProductType;
@@ -38,6 +41,18 @@ public class ReadableProduct extends ProductEntity implements Serializable {
 
 	// RENTAL
 	private RentalOwner owner;
+
+	/** Pharmacy details (ADR 0021); left out of the response when the product has none. */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	private ReadablePharmacyProduct pharmacy;
+
+	public ReadablePharmacyProduct getPharmacy() {
+		return pharmacy;
+	}
+
+	public void setPharmacy(ReadablePharmacyProduct pharmacy) {
+		this.pharmacy = pharmacy;
+	}
 
 	public ProductDescription getDescription() {
 		return description;
