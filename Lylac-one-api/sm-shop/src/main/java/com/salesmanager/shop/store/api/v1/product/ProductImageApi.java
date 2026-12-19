@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.salesmanager.shop.utils.FileNameUtils;
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.services.catalog.product.ProductService;
 import com.salesmanager.core.business.services.catalog.product.image.ProductImageService;
@@ -88,6 +89,13 @@ public class ProductImageApi {
 			@RequestParam(value = "order", required = false, defaultValue = "0") Integer position,
 			@RequestParam(value = "defaultImage", required = false, defaultValue = "false") boolean defaultImage,
 			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language) throws IOException {
+
+		// refused here: the block below turns every failure into one general error
+		for (MultipartFile file : files) {
+			if (!file.isEmpty()) {
+				FileNameUtils.requireSafeName(file.getOriginalFilename());
+			}
+		}
 
 		try {
 

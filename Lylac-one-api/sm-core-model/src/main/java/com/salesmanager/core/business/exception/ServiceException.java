@@ -15,6 +15,7 @@ public class ServiceException extends Exception {
 	public final static int EXCEPTION_PAYMENT_DECLINED = 100;
 	public final static int EXCEPTION_TRANSACTION_DECLINED = 101;
 	public final static int EXCEPTION_INVENTORY_MISMATCH = 120;
+	public final static int EXCEPTION_CART_ALREADY_ORDERED = 121;
 	
 	private String messageCode = null;
 

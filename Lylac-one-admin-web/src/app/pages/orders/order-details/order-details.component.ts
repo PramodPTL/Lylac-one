@@ -79,6 +79,18 @@ export class OrderDetailsComponent implements OnInit {
 
 
   }
+  /** Only the steps the API allows from the current status; all of them until the order is read. */
+  get statusOptions(): Array<any> {
+    const next: string[] = this.orderDetailsData?.nextStatuses;
+    return next ? this.statusList.filter(status => next.includes(status.id)) : this.statusList;
+  }
+
+  /** DELIVERY or PICKUP, which checkout keeps as an order attribute. */
+  get deliveryMethod(): string {
+    const attributes: Array<any> = this.orderDetailsData?.attributes || [];
+    return attributes.find(attribute => attribute.key === 'deliveryMethod')?.value || '';
+  }
+
   getOrderDetails() {
     this.loadingList = true;
     this.ordersService.getOrderDetails(this.orderID)
@@ -210,6 +222,8 @@ export class OrderDetailsComponent implements OnInit {
           comments: '',
           status: '',
         };
+        this.getOrderDetails();
+        this.getHistory();
 
       }, error => {
         this.loadingList = false;

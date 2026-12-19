@@ -71,12 +71,12 @@ export class LoginComponent implements OnInit {
 
   onSubmit() {
     //console.log(this.form.value);
-    this.loading = true;
     this.isSubmitted = true;
     if (this.form.invalid) {
       //this.getFormValidationErrors();
       return;
     }
+    this.loading = true;
 
 
     this.errorMessage = '';
@@ -100,7 +100,9 @@ export class LoginComponent implements OnInit {
             this.router.navigate(['pages']);
             this.loading = false;
           }, err => {
-            this.toastr.error(err.error.message);
+            // without the profile there are no roles: do not stay half signed in
+            this.authService.logout();
+            this.toastr.error(err.error?.message);
             this.loading = false;
           });
       }, err => {

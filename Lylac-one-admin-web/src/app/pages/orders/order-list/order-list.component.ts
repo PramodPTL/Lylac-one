@@ -99,7 +99,7 @@ export class OrderListComponent implements OnInit {
     };
   }
   getOrderList() {
-    this.params.page = this.currentPage;
+    this.params.page = this.currentPage - 1;
 
     this.loadingList = true;
     this.ordersService.getOrders(this.params)

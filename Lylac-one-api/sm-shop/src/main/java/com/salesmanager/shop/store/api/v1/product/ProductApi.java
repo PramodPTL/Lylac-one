@@ -1,10 +1,13 @@
 package com.salesmanager.shop.store.api.v1.product;
 
+import com.salesmanager.shop.store.api.PageSize;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,6 +39,7 @@ import com.salesmanager.core.business.services.catalog.product.ProductService;
 import com.salesmanager.core.model.catalog.category.Category;
 import com.salesmanager.core.model.catalog.product.Product;
 import com.salesmanager.core.model.catalog.product.ProductCriteria;
+import com.salesmanager.core.model.catalog.product.ProductSort;
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.shop.model.catalog.product.LightPersistableProduct;
@@ -45,6 +49,7 @@ import com.salesmanager.shop.model.catalog.product.product.PersistableProduct;
 import com.salesmanager.shop.model.entity.Entity;
 import com.salesmanager.shop.model.entity.EntityExists;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
+import com.salesmanager.shop.store.api.exception.RestApiException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.store.api.exception.UnauthorizedException;
 import com.salesmanager.shop.store.controller.product.facade.ProductCommonFacade;
@@ -229,6 +234,11 @@ public class ProductApi {
 			@RequestParam(value = "count", required = false, defaultValue = "100") Integer count, // count
 			@RequestParam(value = "slug", required = false) String slug, // category slug
 			@RequestParam(value = "available", required = false) Boolean available,
+			@Parameter(description = "price_asc, price_desc or newest; the store's own order without it")
+			@RequestParam(value = "sort", required = false) String sort,
+			@RequestParam(value = "minPrice", required = false) BigDecimal minPrice,
+			@RequestParam(value = "maxPrice", required = false) BigDecimal maxPrice,
+			@RequestParam(value = "inStock", required = false, defaultValue = "false") boolean inStock,
 			// per
 			// page
 			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language, HttpServletRequest request,
@@ -237,6 +247,14 @@ public class ProductApi {
 		ProductCriteria criteria = new ProductCriteria();
 
 		criteria.setOrigin(origin);
+		criteria.setSort(productSort(sort));
+		if ((minPrice != null && minPrice.signum() < 0) || (maxPrice != null && maxPrice.signum() < 0)
+				|| (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0)) {
+			throw new RestApiException("minPrice and maxPrice must be zero or more, and minPrice not above maxPrice");
+		}
+		criteria.setMinPrice(minPrice);
+		criteria.setMaxPrice(maxPrice);
+		criteria.setInStock(inStock);
 
 		// do not use legacy pagination anymore
 		if (lang != null) {
@@ -282,7 +300,7 @@ public class ProductApi {
 		}
 
 		if (count != null) {
-			criteria.setMaxCount(count);
+			criteria.setMaxCount(PageSize.cap(count));
 		}
 
 		if (!StringUtils.isBlank(name)) {
@@ -526,4 +544,14 @@ public class ProductApi {
 		}
 	}
 
+	private static ProductSort productSort(String sort) {
+		if (StringUtils.isBlank(sort)) {
+			return null;
+		}
+		try {
+			return ProductSort.valueOf(sort.trim().toUpperCase(Locale.ROOT));
+		} catch (IllegalArgumentException e) {
+			throw new RestApiException("sort must be one of price_asc, price_desc, newest");
+		}
+	}
 }

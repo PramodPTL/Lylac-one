@@ -55,6 +55,7 @@ import com.salesmanager.shop.model.user.ReadableUserList;
 import com.salesmanager.shop.model.user.UserPassword;
 import com.salesmanager.shop.populator.user.PersistableUserPopulator;
 import com.salesmanager.shop.populator.user.ReadableUserPopulator;
+import com.salesmanager.shop.store.api.exception.ForbiddenException;
 import com.salesmanager.shop.store.api.exception.ConversionRuntimeException;
 import com.salesmanager.shop.store.api.exception.GenericRuntimeException;
 import com.salesmanager.shop.store.api.exception.OperationNotAllowedException;
@@ -71,6 +72,9 @@ import com.salesmanager.shop.utils.LabelUtils;
 
 @Service("userFacade")
 public class UserFacadeImpl implements UserFacade {
+
+	/** The retailer role as the database seeds it (InitializationDatabaseImpl). */
+	private static final String GROUP_RETAILER = "ADMIN_RETAILER";
 
 	private static final String PRIVATE_PATH = "/private/";
 
@@ -394,6 +398,69 @@ public class UserFacadeImpl implements UserFacade {
 	}
 
 	@Override
+	public void authorizeUserCreate(String authenticatedUser, PersistableUser user, String storeCode) {
+		User actor = getByUserName(authenticatedUser);
+		if (actor == null) {
+			throw new ForbiddenException("Unknown user");
+		}
+		if (hasGroup(actor, Constants.GROUP_SUPERADMIN)) {
+			return;
+		}
+		for (PersistableGroup group : user.getGroups()) {
+			if (Constants.GROUP_SUPERADMIN.equals(group.getName())) {
+				throw new ForbiddenException("Only a platform admin can grant " + Constants.GROUP_SUPERADMIN);
+			}
+			if (GROUP_RETAILER.equals(group.getName()) && !hasGroup(actor, GROUP_RETAILER)) {
+				throw new ForbiddenException("Only a platform admin or a retailer can grant " + GROUP_RETAILER);
+			}
+		}
+		if (!authorizedStore(authenticatedUser, storeCode)) {
+			throw new ForbiddenException("Not allowed to add users to store [" + storeCode + "]");
+		}
+	}
+
+	private static boolean hasGroup(User user, String name) {
+		return user.getGroups().stream().anyMatch(group -> name.equals(group.getGroupName()));
+	}
+
+	/**
+	 * Who may change whom (system audit SEC-01): anyone may edit their own profile but not their
+	 * store, and may not add groups to it; a platform admin may edit anyone; an ADMIN (or retailer) may edit users of a store
+	 * they manage, never a platform admin, and may not move them to a store they do not manage.
+	 */
+	private void authorizeUserUpdate(User actor, User target, PersistableUser changes) {
+		String currentStore = target.getMerchantStore().getCode();
+		String requestedStore = StringUtils.defaultIfBlank(changes.getStore(), currentStore);
+		changes.setStore(requestedStore);
+		if (hasGroup(actor, Constants.GROUP_SUPERADMIN)) {
+			return;
+		}
+		boolean moving = !requestedStore.equalsIgnoreCase(currentStore);
+		List<String> added = changes.getGroups().stream().map(PersistableGroup::getName)
+				.filter(name -> !hasGroup(target, name)).collect(Collectors.toList());
+		if (actor.getId().equals(target.getId())) {
+			if (moving) {
+				throw new ForbiddenException("You cannot change your own store");
+			}
+			if (!added.isEmpty()) {
+				throw new ForbiddenException("You cannot give yourself a new group");
+			}
+			return;
+		}
+		if (added.contains(Constants.GROUP_SUPERADMIN)
+				|| (added.contains(GROUP_RETAILER) && !hasGroup(actor, GROUP_RETAILER))) {
+			throw new ForbiddenException("Not allowed to grant " + added);
+		}
+		boolean manages = hasGroup(actor, Constants.GROUP_ADMIN) || hasGroup(actor, Constants.GROUP_ADMIN_RETAIL)
+				|| hasGroup(actor, GROUP_RETAILER);
+		if (!manages || hasGroup(target, Constants.GROUP_SUPERADMIN)
+				|| !authorizedStore(actor.getAdminName(), currentStore)
+				|| (moving && !authorizedStore(actor.getAdminName(), requestedStore))) {
+			throw new ForbiddenException("Not allowed to change user [" + target.getId() + "]");
+		}
+	}
+
+	@Override
 	public ReadableUser update(Long id, String authenticatedUser, MerchantStore store, PersistableUser user) {
 		Validate.notNull(user, "User cannot be null");
 		Validate.notNull(store, "store cannot be null");
@@ -423,32 +490,9 @@ public class UserFacadeImpl implements UserFacade {
 			Group superadmin = originalGroups.stream()
 					.filter(group -> Constants.GROUP_SUPERADMIN.equals(group.getGroupName())).findAny().orElse(null);
 
-			// changing store ?
-			/**
-			 * Can't change self store Only admin and superadmin can change
-			 * another user store
-			 */
-
-			// i'm i editing my own profile ?
-			if (authenticatedUser.equals(adminName)) {
-
-				if (!userModel.getMerchantStore().getCode().equals(store.getCode())) {
-					throw new OperationNotAllowedException("User [" + adminName + "] cannot change owning store");
-				}
-
-			} else {
-				// i am an admin or super admin
-				Group adminOrSuperadmin = originalGroups.stream()
-						.filter(group -> (Constants.GROUP_SUPERADMIN.equals(group.getGroupName())
-								|| Constants.ADMIN_USER.equals(group.getGroupName())
-								|| Constants.ADMIN_STORE.equals(group.getGroupName())))
-						.findAny().orElse(null);
-
-				if (!userModel.getMerchantStore().getCode().equals(store.getCode()) && adminOrSuperadmin == null) {
-					throw new OperationNotAllowedException("User [" + adminName + "] cannot change owning store");
-				}
-
-			}
+			authorizeUserUpdate(auth, userModel, user);
+			// a password is only changed through the password endpoint, by its owner
+			user.setPassword(null);
 
 			userModel = converPersistabletUserToUser(store, languageService.defaultLanguage(), userModel, user);
 
@@ -468,7 +512,6 @@ public class UserFacadeImpl implements UserFacade {
 				userModel.setActive(isActive);
 			}
 
-			user.setPassword(userModel.getAdminPassword());
 			userService.update(userModel);
 			return this.convertUserToReadableUser(languageService.defaultLanguage(), userModel);
 		} catch (ServiceException e) {
@@ -498,6 +541,10 @@ public class UserFacadeImpl implements UserFacade {
 			User userModel = userService.getById(userId);
 			if (userModel == null) {
 				throw new ServiceRuntimeException("Cannot find user [" + userId + "]");
+			}
+
+			if (!auth.getId().equals(userModel.getId()) && !hasGroup(auth, Constants.GROUP_SUPERADMIN)) {
+				throw new ForbiddenException("You can only change your own password");
 			}
 
 			/**
@@ -635,6 +682,11 @@ public class UserFacadeImpl implements UserFacade {
 			if (modelUser == null) {
 				throw new ResourceNotFoundException(
 						"User with id [" + user.getId() + "] not found for store [" + store.getCode() + "]");
+			}
+
+			if (hasGroup(modelUser, Constants.GROUP_SUPERADMIN)
+					&& !hasGroup(getByUserName(authenticatedUser()), Constants.GROUP_SUPERADMIN)) {
+				throw new ForbiddenException("Only a platform admin can enable or disable a platform admin");
 			}
 
 			modelUser.setActive(user.isActive());
@@ -852,6 +904,7 @@ public class UserFacadeImpl implements UserFacade {
 
 		User user = verifyUserLink(token, store);// reverify
 		user.setAdminPassword(passwordEncoder.encode(password));
+		user.setCredentialsResetRequest(null);
 		
 		try {
 			userService.save(user);

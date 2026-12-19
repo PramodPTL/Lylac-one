@@ -230,6 +230,11 @@ function route(method, url, body, authed) {
     const store = storeOf(url);
     return { status: 200, body: { categories: store ? [categoryDto(store)] : [], recordsTotal: store ? 1 : 0 } };
   }
+  // The featured group (ProductGroupApi): City Care features its Vitamin C.
+  if (method === "GET" && path === "/api/v1/products/group/FEATURED_ITEM") {
+    const featured = (storeOf(url)?.products || []).filter((product) => product.sku === "CC-VITC");
+    return { status: 200, body: { products: featured.map(productDto), recordsTotal: featured.length, totalPages: 1 } };
+  }
   if (method === "GET" && path === "/api/v1/manufacturers") return { status: 200, body: { manufacturers: [] } };
   if (method === "POST" && path === "/api/v1/search") {
     const store = storeOf(url);
@@ -261,7 +266,9 @@ function route(method, url, body, authed) {
     if (method === "PUT" && !match[2]) return setLine(cart, body) ?? { status: 200, body: cartDto(cart) };
     if (method === "DELETE" && match[3]) {
       cart.lines = cart.lines.filter((line) => line.product.sku !== decodeURIComponent(match[3]));
-      return { status: 200, body: cartDto(cart) };
+      // As the backend: 204 with no body unless ?body=true asks for the remaining cart.
+      if (url.searchParams.get("body") !== "true") return { status: 204, body: undefined };
+      return { status: 200, body: cart.lines.length ? cartDto(cart) : undefined };
     }
   }
 

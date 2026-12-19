@@ -1,15 +1,17 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { PricesListComponent } from './prices-list.component';
+import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../../../testing/admin-testing';
 
 describe('PricesListComponent', () => {
   let component: PricesListComponent;
   let fixture: ComponentFixture<PricesListComponent>;
 
+  beforeEach(() => signInTestAdmin());
+  afterEach(() => signOutTestAdmin());
+
   beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
-      declarations: [ PricesListComponent ],
-    })
+    TestBed.configureTestingModule(adminTestingModule(PricesListComponent))
     .compileComponents();
   }));
 

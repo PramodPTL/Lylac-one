@@ -251,7 +251,7 @@ export function normalizeStore(s: ReadableMerchantStore | null | undefined): Nor
   if (!storeCode) return null;
   const profile = s.profile || {};
   const storeName = s.name;
-  const logoUrl = fixImageUrl(s.logo?.imageUrl);
+  const logoUrl = fixImageUrl(s.logo?.path || s.logo?.imageUrl);
   const coverImageUrl = profile.coverImageUrl ? fixImageUrl(profile.coverImageUrl) : null;
   return {
     id: `live-${storeCode}`,

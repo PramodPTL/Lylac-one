@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.NotImplementedException;
+import com.salesmanager.shop.utils.FileNameUtils;
 import com.salesmanager.core.business.utils.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -427,6 +428,7 @@ public class ProductOptionFacadeImpl implements ProductOptionFacade {
 			throw new ResourceNotFoundException("Product option value [" + optionValueId + "] not found");
 		}
 		
+		FileNameUtils.requireSafeName(image.getOriginalFilename());
 		try {
 			String imageName = image.getOriginalFilename();
 			InputStream inputStream = image.getInputStream();

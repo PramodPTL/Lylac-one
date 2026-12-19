@@ -87,10 +87,10 @@ public class ContentApi {
 	public ReadableEntityList<ReadableContentPage> pages(
 			@Parameter(hidden = true) MerchantStore merchantStore,
 			@Parameter(hidden = true) Language language,
-			int page,
-			int count) {
+			@RequestParam(value = "page", defaultValue = "0") int page,
+			@RequestParam(value = "count", defaultValue = "20") int count) {
 		return contentFacade
-				.getContentPages(merchantStore, language, page, count);
+				.getContentPages(merchantStore, language, Math.max(page, 0), pageSize(count));
 	}
 
 	@Deprecated
@@ -119,10 +119,15 @@ public class ContentApi {
 	public ReadableEntityList<ReadableContentBox> boxes(
 			@Parameter(hidden = true) MerchantStore merchantStore,
 			@Parameter(hidden = true) Language language,
-			int page,
-			int count
+			@RequestParam(value = "page", defaultValue = "0") int page,
+			@RequestParam(value = "count", defaultValue = "20") int count
 			) {
-		return contentFacade.getContentBoxes(ContentType.BOX, merchantStore, language, page, count);
+		return contentFacade.getContentBoxes(ContentType.BOX, merchantStore, language, Math.max(page, 0), pageSize(count));
+	}
+
+	/** The public lists need no paging parameters, and one request cannot ask for everything. */
+	private static int pageSize(int count) {
+		return count < 1 ? 20 : Math.min(count, 100);
 	}
 
 	/**
@@ -429,7 +434,7 @@ public class ContentApi {
 		for (MultipartFile f : files) {
 			ContentFile cf = new ContentFile();
 			cf.setContentType(f.getContentType());
-			cf.setName(f.getName());
+			cf.setName(f.getOriginalFilename()); // not the form field name
 			try {
 				cf.setFile(f.getBytes());
 				contentFacade.addContentFile(cf, merchantStore.getCode());

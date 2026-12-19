@@ -32,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.google.common.collect.ImmutableMap;
+import com.salesmanager.shop.utils.FileNameUtils;
 import com.salesmanager.core.model.content.FileContentType;
 import com.salesmanager.core.model.content.InputContentFile;
 import com.salesmanager.core.model.merchant.MerchantStore;
@@ -45,6 +46,8 @@ import com.salesmanager.shop.model.store.ReadableBrand;
 import com.salesmanager.shop.model.store.ReadableMerchantStore;
 import com.salesmanager.shop.model.store.ReadableMerchantStoreDetails;
 import com.salesmanager.shop.model.store.ReadableMerchantStoreList;
+import com.salesmanager.shop.model.store.ReadableSlugAvailability;
+import com.salesmanager.shop.model.store.ReadableStoreStatistics;
 import com.salesmanager.shop.store.api.exception.RestApiException;
 import com.salesmanager.shop.store.api.exception.UnauthorizedException;
 import com.salesmanager.shop.store.api.exception.ForbiddenException;
@@ -254,6 +257,13 @@ public class MerchantStoreApi {
 		userFacade.authorizedGroup(authenticatedUser, Stream.of("SUPERADMIN", "ADMIN_RETAILER").collect(Collectors.toList()));
 
 		
+		// a new store never takes its id from the request (SEC-06)
+		store.setId(0);
+		if (!isPlatformAdmin(authenticatedUser)) {
+			// a retailer adds child stores of its own store only (SEC-07)
+			store.setRetailer(false);
+			store.setRetailerStore(userFacade.findByUserName(authenticatedUser).getMerchant());
+		}
 		storeFacade.create(store);
 	}
 
@@ -266,6 +276,12 @@ public class MerchantStoreApi {
 		String userName = getUserFromRequest(request);
 		validateUserPermission(userName, code);
 		store.setCode(code);
+		if (!isPlatformAdmin(userName)) {
+			// A parent store widens who can reach this store's products, so only a platform
+			// admin may change it or the retailer flag (SEC-07).
+			store.setRetailer(Boolean.TRUE.equals(storeFacade.get(code).isRetailer()));
+			store.setRetailerStore(null);
+		}
 		if (store.getSlug() != null && !store.getSlug().trim().equalsIgnoreCase(
 				java.util.Objects.toString(storeFacade.get(code).getStoreSlug(), ""))) {
 			// Changing a slug breaks every link to the store page, so only a platform admin may.
@@ -278,6 +294,10 @@ public class MerchantStoreApi {
 		storeFacade.update(store);
 	}
 
+	private boolean isPlatformAdmin(String userName) {
+		return userFacade.userInRoles(userName, Arrays.asList(Constants.GROUP_SUPERADMIN));
+	}
+	
 	private String getUserFromRequest(HttpServletRequest request) {
 		// user doing action must be attached to the store being modified
 		Principal principal = request.getUserPrincipal();
@@ -364,7 +384,7 @@ public class MerchantStoreApi {
 
 			InputStream input = new ByteArrayInputStream(image.getBytes());
 			cmsContentImage = new InputContentFile();
-			cmsContentImage.setFileName(image.getOriginalFilename());
+			cmsContentImage.setFileName(FileNameUtils.requireSafeName(image.getOriginalFilename()));
 			cmsContentImage.setMimeType(image.getContentType());
 			cmsContentImage.setFileContentType(FileContentType.LOGO);
 			cmsContentImage.setFile(input);
@@ -389,6 +409,27 @@ public class MerchantStoreApi {
 		storeFacade.deleteLogo(code);
 	}
 
+	@GetMapping(value = { "/private/store/slug/availability" }, produces = MediaType.APPLICATION_JSON_VALUE)
+	@Operation(summary = "Says whether a store web address name (slug) can be used",
+			description = "Applies the same rules as saving a store. 'code' names the store being edited, "
+					+ "so its own slug counts as available.")
+	public ReadableSlugAvailability slugAvailability(@RequestParam(value = "slug") String slug,
+			@RequestParam(value = "code", required = false) String code) {
+		userFacade.authorizedGroup(userFacade.authenticatedUser(),
+				Arrays.asList(Constants.GROUP_SUPERADMIN, "ADMIN_RETAILER"));
+		return storeFacade.slugAvailability(slug, code);
+	}
+
+	@GetMapping(value = { "/private/store/{code}/statistics" }, produces = MediaType.APPLICATION_JSON_VALUE)
+	@Operation(summary = "Product, order and customer counts of one store")
+	public ReadableStoreStatistics statistics(@PathVariable String code) {
+		String userName = userFacade.authenticatedUser();
+		userFacade.authorizedGroup(userName, Arrays.asList(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
+				"ADMIN_RETAILER", Constants.GROUP_ADMIN_RETAIL, Constants.GROUP_ADMIN_ORDER));
+		validateUserPermission(userName, code);
+		return storeFacade.statistics(code);
+	}
+
 	@ResponseStatus(HttpStatus.OK)
 	@GetMapping(value = { "/store/unique","/private/store/unique" }, produces = MediaType.APPLICATION_JSON_VALUE)
 	@Operation(summary = "Check if store code already exists")
@@ -405,6 +446,7 @@ public class MerchantStoreApi {
 	public void delete(@PathVariable String code, HttpServletRequest request) {
 		String userName = getUserFromRequest(request);
 		validateUserPermission(userName, code);
+		userFacade.authorizedGroup(userName, Stream.of(Constants.GROUP_SUPERADMIN).collect(Collectors.toList()));
 		storeFacade.delete(code);
 	}
 

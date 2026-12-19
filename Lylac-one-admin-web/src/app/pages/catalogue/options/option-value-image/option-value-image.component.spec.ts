@@ -1,15 +1,17 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { OptionValueImageComponent } from './option-value-image.component';
+import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../../testing/admin-testing';
 
 describe('OptionValueImageComponent', () => {
   let component: OptionValueImageComponent;
   let fixture: ComponentFixture<OptionValueImageComponent>;
 
+  beforeEach(() => signInTestAdmin());
+  afterEach(() => signOutTestAdmin());
+
   beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
-      declarations: [ OptionValueImageComponent ],
-    })
+    TestBed.configureTestingModule(adminTestingModule(OptionValueImageComponent))
     .compileComponents();
   }));
 

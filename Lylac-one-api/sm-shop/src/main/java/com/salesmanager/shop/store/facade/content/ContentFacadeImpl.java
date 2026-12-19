@@ -48,6 +48,7 @@ import com.salesmanager.shop.store.api.exception.ConstraintException;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.store.controller.content.facade.ContentFacade;
+import com.salesmanager.shop.utils.FileNameUtils;
 import com.salesmanager.shop.utils.FilePathUtils;
 import com.salesmanager.shop.utils.ImageFilePath;
 
@@ -231,7 +232,6 @@ public class ContentFacadeImpl implements ContentFacade {
 		contentModel.setLinkToMenu(content.isLinkToMenu());
 		contentModel.setVisible(content.isVisible());
 		contentModel.setDescriptions(descriptions);
-		contentModel.setId(content.getId());
 		return contentModel;
 	}
 
@@ -251,7 +251,6 @@ public class ContentFacadeImpl implements ContentFacade {
 		contentModel.setMerchantStore(store);
 		contentModel.setVisible(content.isVisible());
 		contentModel.setDescriptions(descriptions);
-		contentModel.setId(content.getId());
 		return contentModel;
 	}
 
@@ -487,7 +486,7 @@ public class ContentFacadeImpl implements ContentFacade {
 	public void addContentFile(ContentFile file, String merchantStoreCode) {
 		try {
 			byte[] payload = file.getFile();
-			String fileName = file.getName();
+			String fileName = FileNameUtils.requireSafeName(file.getName());
 
 			try (InputStream targetStream = new ByteArrayInputStream(payload)) {
 
@@ -828,6 +827,7 @@ public class ContentFacadeImpl implements ContentFacade {
 	@Override
 	public void renameFile(MerchantStore store, FileContentType fileType, String originalName, String newName) {
 		Optional<String> path = Optional.ofNullable(null);
+		FileNameUtils.requireSafeName(newName); // before anything is removed
 		try {
 			contentService.renameFile(store.getCode(), fileType, path, originalName, newName);
 		} catch (ServiceException e) {

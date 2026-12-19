@@ -25,7 +25,7 @@ export class BrandService {
     const params = {
       lang: '_all',
     };
-    return this.crudService.get(`/v1/manufacturers/${id}`, params);
+    return this.crudService.get(`/v1/manufacturer/${id}`, params);
   }
 
   createBrand(brand: any): Observable<any> {
@@ -33,7 +33,7 @@ export class BrandService {
   }
 
   deleteBrand(id: any): Observable<any> {
-    return this.crudService.delete(`/v1/manufacturer/${id}`);
+    return this.crudService.delete(`/v1/private/manufacturer/${id}`);
   }
 
   checkCategoryCode(code: any): Observable<any> {

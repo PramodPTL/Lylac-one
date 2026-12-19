@@ -31,7 +31,8 @@ export async function listProducts({
   name,
   keyword,
 }: ProductListParams = {}): Promise<ProductPage> {
-  const params: Record<string, number | string> = { page, count };
+  // Without this the list also returns products the pharmacy has hidden.
+  const params: Record<string, number | string | boolean> = { page, count, available: true };
   if (store !== undefined) params.store = store;
   if (category) params.category = category;
   if (manufacturer) params.manufacturer = manufacturer;
@@ -69,6 +70,15 @@ export async function getProduct(
 
 function storeParams(store?: string | number) {
   return store === undefined || store === "" ? undefined : { params: { store } };
+}
+
+// GET /api/v1/products/group/FEATURED_ITEM: the products the pharmacy featured in the admin.
+// The group also returns products the pharmacy has since hidden, so those are dropped here.
+export async function listFeatured(store: string | number): Promise<NormalizedProduct[]> {
+  const { data } = await api.get<ReadableProductList>("/api/v1/products/group/FEATURED_ITEM", {
+    params: { store },
+  });
+  return normalizeProducts((data?.products || []).filter((p) => p.available !== false));
 }
 
 // GET /api/v1/product/{id}/related
@@ -141,7 +151,7 @@ export interface NormalizedCategory {
 
 export async function listCategories(storeCode?: string | number): Promise<NormalizedCategory[]> {
   const categories = await readAllPages<ReadableCategory>(async (page) => {
-    const params: Record<string, string | number> = { page, count: PAGE_SIZE };
+    const params: Record<string, string | number> = { page, count: PAGE_SIZE, filter: "visible" };
     if (storeCode !== undefined) params.store = storeCode;
     const { data } = await api.get<ReadableCategoryList>("/api/v1/category", { params });
     return { rows: data?.categories || [], totalPages: data?.totalPages };
@@ -156,11 +166,11 @@ export async function listCategories(storeCode?: string | number): Promise<Norma
 }
 
 // GET /api/v1/manufacturers
-export async function listManufacturers(): Promise<{ id: number | null | undefined; code: string | null | undefined; name: string | null | undefined }[]> {
+export async function listManufacturers(store?: string | number): Promise<{ id: number | null | undefined; code: string | null | undefined; name: string | null | undefined }[]> {
   try {
     const manufacturers = await readAllPages<ReadableManufacturer>(async (page) => {
       const { data } = await api.get<ReadableManufacturerList>("/api/v1/manufacturers", {
-        params: { page, count: PAGE_SIZE },
+        params: store === undefined ? { page, count: PAGE_SIZE } : { page, count: PAGE_SIZE, store },
       });
       return { rows: data?.manufacturers || [], totalPages: data?.totalPages };
     });
@@ -193,6 +203,8 @@ export interface ProductPage {
 }
 
 export interface NormalizedProduct {
+  /** Every picture of the product, the main one first. */
+  images?: string[];
   /** Always set: a product without an id cannot be opened, saved or put in a cart. */
   id: number;
   sku: string | null | undefined;
@@ -260,9 +272,16 @@ export function normalizeProduct(p: ReadableProduct | null | undefined): Normali
     sku: p.sku,
     slug: desc.friendlyUrl || `product-${p.id}`,
     name: desc.name || "Unnamed product",
-    brand: p.manufacturer?.description?.name || p.manufacturer?.code || "—",
+    brand: p.manufacturer?.description?.name || p.manufacturer?.code || "",
     manufacturer: p.manufacturer?.description?.name || "Unknown",
     image: fixImageUrl(p.image?.imageUrl || p.images?.[0]?.imageUrl),
+    images: [
+      ...new Set(
+        [p.image?.imageUrl, ...(p.images || []).map((picture) => picture.imageUrl)]
+          .map((url) => fixImageUrl(url))
+          .filter((url): url is string => Boolean(url)),
+      ),
+    ],
     price: price || 0,
     mrp: mrp || 0,
     discount,
@@ -280,7 +299,7 @@ export function normalizeProduct(p: ReadableProduct | null | undefined): Normali
     // flag only says it is listed, so it no longer makes a product with no stock read as in stock.
     inStock: p.canBePurchased ?? (p.quantity ?? 0) > 0,
     stock: typeof p.quantity === "number" ? p.quantity : null,
-    fastDelivery: true,
+    fastDelivery: false,
     isLive: true,
   };
 }

@@ -414,45 +414,16 @@ export function Footer() {
           </div>
 
           <p className="text-sm text-muted-foreground max-w-sm">
-            Your neighbourhood pharmacy, delivered. Fast, verified & trusted
-            healthcare — all in one app.
+            Order from your neighbourhood pharmacy online.
           </p>
         </div>
 
-        {/* Footer Links */}
-
-        {[
-          {
-            title: "Shop",
-            items: ["Medicines", "Health Products", "Wellness", "Devices"],
-          },
-          {
-            title: "Services",
-            items: ["Doctor Consult", "Lab Tests", "Records", "Reminders"],
-          },
-          {
-            title: "Company",
-            items: ["About", "Careers", "Blog", "Contact"],
-          },
-        ].map((section) => (
-          <div key={section.title}>
-            <h4 className="font-semibold mb-3 text-sm">{section.title}</h4>
-
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              {section.items.map((item) => (
-                <li key={item} className="hover:text-primary cursor-pointer">
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
       </div>
 
       {/* Copyright */}
 
       <div className="border-t border-border py-4 text-center text-xs text-muted-foreground">
-        © 2025 Lylac One. Licensed pharmacy partner. All rights reserved.
+        © 2026 Lylac One. All rights reserved.
       </div>
     </footer>
   );

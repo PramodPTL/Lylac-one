@@ -12,6 +12,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import type { Navigate } from '@/lib/appNav';
+import { previewScreensOn } from '@/lib/previewScreens';
 import type { LucideIcon } from 'lucide-react';
 import { asColourTheme, type ColourTheme } from '@/shared/hooks/usePersistedState';
 
@@ -29,6 +30,8 @@ type SettingsSectionId =
   | 'delete'
   | 'logout';
 
+const WORKING_SECTIONS: ReadonlySet<SettingsSectionId> = new Set(['account', 'personal', 'password', 'theme', 'delete', 'logout']);
+
 interface ThemeProps {
   theme: ColourTheme;
   setTheme: (theme: ColourTheme) => void;
@@ -39,7 +42,7 @@ export function SettingsView({ onBack, theme, setTheme }: ThemeProps & { onBack:
   const { logout } = useAuth();
   const sections: { id: SettingsSectionId; label: string; icon: LucideIcon; sub: string; danger?: boolean }[] = [
     { id: 'account', label: 'Account Settings', icon: User, sub: 'Manage your Lylac account' },
-    { id: 'personal', label: 'Personal Information', icon: User, sub: 'Name, email, DOB, gender' },
+    { id: 'personal', label: 'Personal Information', icon: User, sub: 'Name, phone, gender' },
     { id: 'password', label: 'Change Password', icon: Key, sub: 'Update your password' },
     { id: 'language', label: 'Language', icon: Globe, sub: 'English (India)' },
     { id: 'theme', label: 'Theme', icon: Sun, sub: `${theme.charAt(0).toUpperCase() + theme.slice(1)}` },
@@ -52,6 +55,10 @@ export function SettingsView({ onBack, theme, setTheme }: ThemeProps & { onBack:
     { id: 'logout', label: 'Logout', icon: LogOut, sub: 'Sign out of Lylac One', danger: true },
   ];
 
+  // Only these sections work. The rest hold sample data and switches that save nothing, so
+  // they stay hidden like the other preview screens (plan module 7.1).
+  const shown = previewScreensOn() ? sections : sections.filter((s) => WORKING_SECTIONS.has(s.id));
+
   if (section) return <SettingsSection id={section} onBack={() => setSection(null)} theme={theme} setTheme={setTheme} />;
 
   return (
@@ -59,7 +66,7 @@ export function SettingsView({ onBack, theme, setTheme }: ThemeProps & { onBack:
       <Header title="Settings" onBack={onBack} />
       <div className="container py-4 max-w-2xl">
         <Card className="divide-y divide-border overflow-hidden">
-          {sections.map((s) => {
+          {shown.map((s) => {
             const I = s.icon;
             return (
               <button key={s.id} onClick={() => s.id === 'logout' ? logout() : setSection(s.id)} className={`w-full flex items-center gap-3 p-4 hover:bg-muted/50 text-left ${s.danger ? 'text-destructive' : ''}`}>

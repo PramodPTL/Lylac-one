@@ -121,6 +121,8 @@ public class ReadableProductPopulator extends
 
 			target.setId(source.getId());
 			target.setAvailable(source.isAvailable());
+			// the admin form edits "visible"; left at its default it republished hidden products
+			target.setVisible(source.isAvailable());
 			target.setProductShipeable(source.isProductShipeable());
 
 			ProductSpecification specifications = new ProductSpecification();

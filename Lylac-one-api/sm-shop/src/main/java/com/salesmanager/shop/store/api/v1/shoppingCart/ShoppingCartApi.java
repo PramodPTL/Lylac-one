@@ -1,5 +1,6 @@
 package com.salesmanager.shop.store.api.v1.shoppingCart;
 
+import com.salesmanager.shop.store.api.exception.RestApiException;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
 import java.security.Principal;
@@ -96,6 +97,7 @@ public class ShoppingCartApi {
 			@Valid @RequestBody PersistableShoppingCartItem shoppingCartItem,
 			@Parameter(hidden = true) MerchantStore merchantStore,
 			@Parameter(hidden = true) Language language) {
+		requireQuantity(shoppingCartItem, 1);
 		return shoppingCartFacade.addToCart(shoppingCartItem, merchantStore, language);
 	}
 
@@ -120,6 +122,7 @@ public class ShoppingCartApi {
 			@Parameter(hidden = true) Language language, 
 			HttpServletResponse response) {
 
+		requireQuantity(shoppingCartItem, 0); // 0 removes the line
 		try {
 			ReadableShoppingCart cart = shoppingCartFacade.modifyCart(code, shoppingCartItem, merchantStore, language);
 
@@ -181,6 +184,7 @@ public class ShoppingCartApi {
 			@Parameter(hidden = true) MerchantStore merchantStore,
 			@Parameter(hidden = true) Language language) {
 
+		Arrays.stream(shoppingCartItems).forEach(item -> requireQuantity(item, 0));
 		try {
 			ReadableShoppingCart cart = shoppingCartFacade.modifyCartMulti(code, Arrays.asList(shoppingCartItems),
 					merchantStore, language);
@@ -325,4 +329,12 @@ public class ShoppingCartApi {
 		}
 		return new ResponseEntity<>(updatedCart, HttpStatus.NO_CONTENT);
 	}
+
+	/** A negative quantity would lower the order total (system audit BE-1). */
+	private static void requireQuantity(PersistableShoppingCartItem item, int minimum) {
+		if (item.getQuantity() < minimum) {
+			throw new RestApiException("400", "Quantity must be " + minimum + " or more");
+		}
+	}
+
 }

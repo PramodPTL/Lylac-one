@@ -49,11 +49,11 @@ export class AuthService {
   forgot(username: string, returnUrl: string): Observable<any> {
     return this.crudService.post('/v1/user/password/reset/request', { username, returnUrl });
   }
-  validateResetToken(token): Observable<any> {
-    return this.crudService.get('/v1/user/DEFAULT/reset/' + token);
+  validateResetToken(store: string, token: string): Observable<any> {
+    return this.crudService.get(`/v1/user/${store}/reset/${token}`);
   }
-  resetPassword(token, param): Observable<any> {
-    return this.crudService.post('/v1/user/DEFAULT/password/' + token, param);
+  resetPassword(store: string, token: string, param): Observable<any> {
+    return this.crudService.post(`/v1/user/${store}/password/${token}`, param);
   }
   checkIfStoreExist(code): Observable<any> {
     const params = {

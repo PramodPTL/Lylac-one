@@ -344,6 +344,8 @@ public class CustomerFacadeImpl implements CustomerFacade {
   public PersistableCustomer registerCustomer(final PersistableCustomer customer,
       final MerchantStore merchantStore, Language language) throws Exception {
     LOG.info("Starting customer registration process..");
+    // A new account never takes its id from the request: saving would overwrite that account.
+    customer.setId(null);
 
     if (userExist(customer.getUserName())) {
       throw new UserAlreadyExistException("User already exist");
@@ -582,6 +584,8 @@ public class CustomerFacadeImpl implements CustomerFacade {
 	Validate.notNull(customer, "Customer cannot be null");
 	Validate.notNull(customer.getEmailAddress(), "Customer email address is required");
 
+	// A new account never takes its id from the request: saving would overwrite that account.
+	customer.setId(null);
 	//set customer user name
 	customer.setUserName(customer.getEmailAddress());
     if (userExist(customer.getUserName())) {
@@ -1009,6 +1013,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
     }
 
     review.setReviewedCustomer(customerId);
+    review.setId(null); // create only: an id from the request would overwrite that review
 
     saveOrUpdateCustomerReview(review, merchantStore, language);
 

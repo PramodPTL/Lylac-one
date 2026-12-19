@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { orderApi } from "@/services";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { orderDetailView } from "@/modules/order/lib/orderDetail";
+import { ReorderButton } from "./ReorderButton";
 
 // =============== ORDER DETAIL ===============
 // The real order from GET /api/v1/auth/orders/{id} (plan module 5.4), with its progress from
@@ -28,7 +29,8 @@ export function OrderTrackingView({
     retry: false,
   });
   const order = orderQuery.data?.raw ? orderDetailView(orderQuery.data.raw) : null;
-  const status = (orderQuery.error as { response?: { status?: number } } | null)?.response?.status;
+  // lib/api.ts rejects with an ApiError, which carries the status itself.
+  const status = (orderQuery.error as { status?: number } | null)?.status;
   let message = "";
   if (!orderId) message = "No order was chosen.";
   else if (!isAuthed) message = "Sign in to view this order.";
@@ -146,6 +148,9 @@ export function OrderTrackingView({
                 </div>
               )}
             </Card>
+            {order.storeCode && order.items.some((item) => item.sku) && (
+              <ReorderButton storeCode={order.storeCode} storeName={order.storeName} lines={order.items} />
+            )}
             {order.delivery.length > 0 && (
               <Card className="p-5">
                 <h3 className="font-bold mb-2">Delivery address</h3>

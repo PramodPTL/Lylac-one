@@ -1,5 +1,6 @@
 package com.salesmanager.shop.store.api.v1.category;
 
+import com.salesmanager.shop.store.api.PageSize;
 import static org.springframework.http.HttpStatus.OK;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
@@ -126,7 +127,7 @@ public class CategoryApi {
 		ListCriteria criteria = new ListCriteria();
 		criteria.setName(name);
 		return categoryFacade.getCategoryHierarchy(merchantStore, criteria, DEFAULT_CATEGORY_DEPTH, language, filter,
-				page, count);
+				page, PageSize.cap(count));
 	}
 	
 	

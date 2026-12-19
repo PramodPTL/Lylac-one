@@ -129,8 +129,9 @@ public class ProductFacadeImpl implements ProductFacade {
 		
 		List<Product> products = modelProductList.getContent();
 		
-		List<Product> prds = products.stream().sorted(Comparator.comparing(Product::getSortOrder)).collect(Collectors.toList());
-		products = prds;
+		if (criterias.getSort() == null) {
+			products = products.stream().sorted(Comparator.comparing(Product::getSortOrder)).collect(Collectors.toList());
+		}
 		
 		ReadableProductPopulator populator = new ReadableProductPopulator();
 		populator.setPricingService(pricingService);

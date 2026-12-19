@@ -165,10 +165,11 @@ public class ProductInventoryFacadeImpl implements ProductInventoryFacade {
 	}
 
 	@Override
-	public ReadableInventory get(Long inventoryId, MerchantStore store, Language language) {
+	public ReadableInventory get(Long productId, Long inventoryId, MerchantStore store, Language language) {
 
 
 		ProductAvailability availability = productAvailabilityService.getById(inventoryId, store)
+				.filter(a -> Objects.equals(a.getProduct().getId(), productId))
 				.orElseThrow(() -> new ResourceNotFoundException("Inventory with id [" + inventoryId + "] not found"));
 		return readableInventoryMapper.convert(availability, store, language);
 	}
@@ -220,7 +221,7 @@ public class ProductInventoryFacadeImpl implements ProductInventoryFacade {
 		Validate.notNull(store, "MerchantStore code cannot be null");
 		Validate.notNull(language, "Language cannot be null");
 		
-		Page<ProductAvailability> availabilities = productAvailabilityService.getBySku(sku, page, count);
+		Page<ProductAvailability> availabilities = productAvailabilityService.getBySku(sku, store, page, count);
 		
 		/**
 		 * br -> if availabilities is null, it may be bcz a variant is a decorated product with no specific inventory.

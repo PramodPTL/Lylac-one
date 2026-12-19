@@ -46,7 +46,18 @@ public class ProductPriceFacadeImpl implements ProductPriceFacade {
 	public Long save(PersistableProductPrice price, MerchantStore store) {
 		
 		
+		ProductPrice existing = null;
+		if (price.getId() != null && price.getId() > 0) {
+			existing = productPriceService.findById(price.getId(), price.getSku(), store);
+			if (existing == null) {
+				throw new ResourceNotFoundException(
+						"Price [" + price.getId() + "] not found for store [" + store.getCode() + "]");
+			}
+		}
 		ProductPrice productPrice = persistableProductPriceMapper.convert(price, store, store.getDefaultLanguage());
+		if (existing != null) {
+			keepDescriptionRows(productPrice, existing);
+		}
 		try {
 			if(!isPositive(productPrice.getId())) {
 				//avoid detached entity failed to persist
@@ -64,6 +75,14 @@ public class ProductPriceFacadeImpl implements ProductPriceFacade {
 		return productPrice.getId();
 	}
 
+
+	/** An updated price keeps its description row for each language; request ids are not used. */
+	private void keepDescriptionRows(ProductPrice updated, ProductPrice existing) {
+		updated.getDescriptions().forEach(description -> existing.getDescriptions().stream()
+				.filter(old -> old.getLanguage().getId().equals(description.getLanguage().getId()))
+				.findFirst()
+				.ifPresent(old -> description.setId(old.getId())));
+	}
 
 	@Override
 	public List<ReadableProductPrice> list(String sku, Long inventoryId, MerchantStore store, Language language) {

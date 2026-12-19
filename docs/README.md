@@ -22,6 +22,10 @@ This is the entry point for humans and AI agents. **Do not read every document.*
 | [development/upgrade-progress/admin.md](development/upgrade-progress/admin.md) | Admin upgrade step log (A0–A-final): results, known breakages, owner decisions | Admin upgrade history |
 | [decisions/README.md](decisions/README.md) | ADR rules, ADR index, candidate (undecided) decisions | Decisions |
 | [archive/README.md](archive/README.md) | Original analysis and original instruction files | Nothing; historical evidence only |
+| [customer-frontend/FEATURE_EXPANSION_PLAN.md](customer-frontend/FEATURE_EXPANSION_PLAN.md) | Customer storefront feature gaps, what was added, and what needs backend work | Customer storefront features |
+| [system-audit/ANTIGRAVITY_AUDIT.md](system-audit/ANTIGRAVITY_AUDIT.md) | Independent full-system audit, evidence limits, production readiness and remediation order | Audit snapshot |
+| [system-audit/ANTIGRAVITY_FINDINGS.md](system-audit/ANTIGRAVITY_FINDINGS.md) | Consolidated actionable findings with severity, evidence and required tests | Open audit findings |
+| [system-audit/REQUIREMENTS_TRACEABILITY.md](system-audit/REQUIREMENTS_TRACEABILITY.md) | Cross-project business requirement status and evidence gaps | Audit traceability |
 
 How instruction files are found (checked against the Claude Code memory documentation; other tools differ):
 - Claude Code loads `CLAUDE.md` from the working directory and its parent directories at launch. A `CLAUDE.md` in a subdirectory loads when Claude first reads a file there. It does **not** look for `AGENTS.md` by filename when a `CLAUDE.md` exists.

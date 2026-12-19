@@ -1,5 +1,7 @@
 package com.salesmanager.core.model.catalog.product;
 
+import java.math.BigDecimal;
+
 import java.util.List;
 
 import com.salesmanager.core.model.catalog.product.attribute.AttributeCriteria;
@@ -16,6 +18,12 @@ public class ProductCriteria extends Criteria {
 
 	
 	private Boolean available = null;
+
+	/** Null keeps the store's own sort order. */
+	private ProductSort sort;
+	private BigDecimal minPrice;
+	private BigDecimal maxPrice;
+	private boolean inStock;
 	
 	private List<Long> categoryIds;
 	private List<String> availabilities;
@@ -32,6 +40,43 @@ public class ProductCriteria extends Criteria {
 	private Long manufacturerId = null;
 	
 	private Long ownerId = null;
+
+	public ProductSort getSort() {
+		return sort;
+	}
+
+	public void setSort(ProductSort sort) {
+		this.sort = sort;
+	}
+
+	public BigDecimal getMinPrice() {
+		return minPrice;
+	}
+
+	public void setMinPrice(BigDecimal minPrice) {
+		this.minPrice = minPrice;
+	}
+
+	public BigDecimal getMaxPrice() {
+		return maxPrice;
+	}
+
+	public void setMaxPrice(BigDecimal maxPrice) {
+		this.maxPrice = maxPrice;
+	}
+
+	public boolean isInStock() {
+		return inStock;
+	}
+
+	public void setInStock(boolean inStock) {
+		this.inStock = inStock;
+	}
+
+	/** True when the list needs an order or a filter the plain list query cannot express. */
+	public boolean needsOrderedQuery() {
+		return sort != null || minPrice != null || maxPrice != null || inStock;
+	}
 
 	public String getProductName() {
 		return productName;

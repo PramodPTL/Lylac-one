@@ -1,5 +1,8 @@
 package com.salesmanager.shop.store.api.v1.product;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.beans.factory.annotation.Autowired;
 import java.util.List;
 
 import jakarta.inject.Inject;
@@ -38,6 +41,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @RequestMapping("/api/v1")
 public class ProductReviewApi {
 
+  @Autowired
+  private com.salesmanager.core.business.services.customer.CustomerService customerService;
+
   @Inject private ProductCommonFacade productCommonFacade;
 
   @Inject private ProductService productService;
@@ -73,6 +79,12 @@ public class ProductReviewApi {
         return null;
       }
 
+      if (isCustomerRoute(request)) {
+      	// the author is the signed-in customer, never the id in the body (SEC-10)
+      	review.setId(null);
+      	review.setCustomerId(signedInCustomer(request).getId());
+      }
+      
       // rating already exist
       ProductReview prodReview =
           productReviewService.getByProductAndCustomer(
@@ -143,8 +155,8 @@ public class ProductReviewApi {
 
   @RequestMapping(
       value = {
-        "/private/products/{id}/reviews/{reviewid}",
-        "/auth/products/{id}/reviews/{reviewid}"
+        "/private/products/{id}/reviews/{reviewId}",
+        "/auth/products/{id}/reviews/{reviewId}"
       },
       method = RequestMethod.PUT)
   @ResponseStatus(HttpStatus.OK)
@@ -161,6 +173,10 @@ public class ProductReviewApi {
       HttpServletResponse response) {
 
     try {
+      if (isCustomerRoute(request)) {
+      	review.setCustomerId(signedInCustomer(request).getId());
+      }
+      review.setId(reviewId);
       ProductReview prodReview = productReviewService.getById(reviewId);
       if (prodReview == null) {
         response.sendError(404, "Product review with id " + reviewId + " does not exist");
@@ -203,8 +219,8 @@ public class ProductReviewApi {
 
   @RequestMapping(
       value = {
-        "/private/products/{id}/reviews/{reviewid}",
-        "/auth/products/{id}/reviews/{reviewid}"
+        "/private/products/{id}/reviews/{reviewId}",
+        "/auth/products/{id}/reviews/{reviewId}"
       },
       method = RequestMethod.DELETE)
   @ResponseStatus(HttpStatus.OK)
@@ -231,6 +247,13 @@ public class ProductReviewApi {
         return;
       }
 
+      // a customer deletes only their own review; a store admin may delete any (SEC-10)
+      String customerName = signedInCustomerName();
+      if (customerName != null && !customerName.equals(prodReview.getCustomer().getNick())) {
+      	response.sendError(404, "Product review with id " + reviewId + " does not exist");
+      	return;
+      }
+      
       productCommonFacade.deleteReview(prodReview, merchantStore, language);
 
     } catch (Exception e) {
@@ -242,6 +265,22 @@ public class ProductReviewApi {
 
       return;
     }
+  }
+
+  /** The signed-in customer's sign-in name, or {@code null} when the caller is not a customer. */
+  private static String signedInCustomerName() {
+    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    boolean customer = authentication != null && authentication.getAuthorities().stream()
+        .anyMatch(authority -> "ROLE_AUTH_CUSTOMER".equals(authority.getAuthority()));
+    return customer ? authentication.getName() : null;
+  }
+
+  private static boolean isCustomerRoute(HttpServletRequest request) {
+    return request.getRequestURI().contains("/auth/");
+  }
+
+  private com.salesmanager.core.model.customer.Customer signedInCustomer(HttpServletRequest request) {
+    return customerService.getByNick(request.getUserPrincipal().getName());
   }
 
   private static boolean productInStore(Product product, MerchantStore store) {

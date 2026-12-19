@@ -7,7 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +24,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -168,6 +175,68 @@ public class OfflinePaymentCheckoutIntegrationTest extends ServicesTestSupport {
 
     assertEquals(stockBefore - 2, rowQuantity(product.getId(), store, "*"));
     assertEquals(50, rowQuantity(product.getId(), store, "CA"));
+
+    // The same cart cannot be ordered twice.
+    ResponseEntity<String> again = post("/api/v1/cart/" + cartCode + "/checkout?store=" + STORE_A,
+        codOrder("onerow@orders.test", "1.00"));
+    assertEquals(HttpStatus.CONFLICT, again.getStatusCode(), again.getBody());
+    assertEquals(stockBefore - 2, rowQuantity(product.getId(), store, "*"));
+  }
+
+  @Test
+  void buyersCheckingOutTogetherCannotTakeTheSameStock() throws Exception {
+    configure("cod", true, true);
+    ReadableProduct product = sampleProduct("codrace");
+    MerchantStore store = merchantStoreService.getByCode(STORE_A);
+    int stock = rowQuantity(product.getId(), store, "*");
+
+    // Every cart asks for all the stock, so only one of the checkouts can be filled.
+    List<Callable<HttpStatusCode>> checkouts = new ArrayList<>();
+    CyclicBarrier together = new CyclicBarrier(6);
+    for (int buyer = 0; buyer < 6; buyer++) {
+      String cartCode = createCart(product.getSku(), stock);
+      String order = codOrder("race" + buyer + "@orders.test", cartTotal(cartCode));
+      checkouts.add(() -> {
+        together.await();
+        return post("/api/v1/cart/" + cartCode + "/checkout?store=" + STORE_A, order).getStatusCode();
+      });
+    }
+    List<HttpStatusCode> results = new ArrayList<>();
+    try (ExecutorService buyers = Executors.newFixedThreadPool(checkouts.size())) {
+      for (Future<HttpStatusCode> result : buyers.invokeAll(checkouts)) {
+        results.add(result.get());
+      }
+    }
+
+    assertEquals(1, results.stream().filter(HttpStatusCode::is2xxSuccessful).count(), results.toString());
+    assertEquals(0, rowQuantity(product.getId(), store, "*"));
+  }
+
+  @Test
+  void oneCartSubmittedTogetherMakesOneOrder() throws Exception {
+    configure("cod", true, true);
+    ReadableProduct product = sampleProduct("codsamecart");
+    MerchantStore store = merchantStoreService.getByCode(STORE_A);
+    int stock = rowQuantity(product.getId(), store, "*");
+
+    // Stock is left over after one order, so only the cart can refuse the others.
+    String cartCode = createCart(product.getSku(), 1);
+    String order = codOrder("samecart@orders.test", cartTotal(cartCode));
+    CyclicBarrier together = new CyclicBarrier(4);
+    Callable<HttpStatusCode> checkout = () -> {
+      together.await();
+      return post("/api/v1/cart/" + cartCode + "/checkout?store=" + STORE_A, order).getStatusCode();
+    };
+    List<HttpStatusCode> results = new ArrayList<>();
+    try (ExecutorService buyers = Executors.newFixedThreadPool(4)) {
+      for (Future<HttpStatusCode> result : buyers.invokeAll(List.of(checkout, checkout, checkout, checkout))) {
+        results.add(result.get());
+      }
+    }
+
+    assertEquals(1, results.stream().filter(HttpStatusCode::is2xxSuccessful).count(), results.toString());
+    assertEquals(3, results.stream().filter(HttpStatus.CONFLICT::equals).count(), results.toString());
+    assertEquals(stock - 1, rowQuantity(product.getId(), store, "*"));
   }
 
   private int rowQuantity(Long productId, MerchantStore store, String region) {

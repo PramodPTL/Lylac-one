@@ -46,9 +46,9 @@ export class RetailerStoresComponent implements OnInit {
     this.loadingList = true;
 
     //this.storeService.getListOfMerchantStores({count: 10000}).subscribe(res => {
-    this.storeService.getListOfMerchantStoreNames('').subscribe(res => {
-      this.totalCount = res.totalPages;
-      this.source.load(res.data);
+    this.storeService.getListOfMerchantStoreNames({}).subscribe(res => {
+      this.totalCount = res.length;
+      this.source.load(res);
       this.loadingList = false;
     });
     this.setSettings();

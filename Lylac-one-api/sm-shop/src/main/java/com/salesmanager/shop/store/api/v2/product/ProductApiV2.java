@@ -1,5 +1,6 @@
 package com.salesmanager.shop.store.api.v2.product;
 
+import com.salesmanager.shop.store.api.PageSize;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
 import java.util.ArrayList;
@@ -229,7 +230,7 @@ public class ProductApiV2 {
 			
 			criterias.setCategoryIds(listOfIds);
 			
-			criterias.setMaxCount(count);
+			criterias.setMaxCount(PageSize.cap(count));
 			criterias.setLanguage(language.getCode());
 			criterias.setStartPage(page);
 			
@@ -288,7 +289,7 @@ public class ProductApiV2 {
 			searchCriterias.setProductName(searchCriterias.getName());
 		}
 		
-		searchCriterias.setMaxCount(count);
+		searchCriterias.setMaxCount(PageSize.cap(count));
 		searchCriterias.setLanguage(language.getCode());
 
 		try {

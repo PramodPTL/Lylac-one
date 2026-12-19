@@ -158,15 +158,18 @@ public class PersistableProductPriceMapper implements Mapper<PersistableProductP
 		Set<ProductPriceDescription> descs = new HashSet<ProductPriceDescription>();
 		for (com.salesmanager.shop.model.catalog.product.ProductPriceDescription desc : descriptions) {
 			ProductPriceDescription description = null;
+
+			description = getDescription(desc);
+			description.setProductPrice(price);
+			// An existing description of this price keeps its row. The request's own id is not
+			// used: it could name another store's description.
 			if (CollectionUtils.isNotEmpty(price.getDescriptions())) {
-				for (ProductPriceDescription d : price.getDescriptions()) {
-					if (isPositive(desc.getId()) && desc.getId().equals(d.getId())) {
-						desc.setId(d.getId());
+				for (ProductPriceDescription existing : price.getDescriptions()) {
+					if (existing.getLanguage().getId().equals(description.getLanguage().getId())) {
+						description.setId(existing.getId());
 					}
 				}
 			}
-			description = getDescription(desc);
-			description.setProductPrice(price);
 			descs.add(description);
 		}
 		return descs;
@@ -179,9 +182,6 @@ public class PersistableProductPriceMapper implements Mapper<PersistableProductP
 		target.setName(desc.getName());
 		target.setTitle(desc.getTitle());
 		target.setId(null);
-		if (isPositive(desc.getId())) {
-			target.setId(desc.getId());
-		}
 		Language lang = getLanguage(desc);
 		target.setLanguage(lang);
 		return target;

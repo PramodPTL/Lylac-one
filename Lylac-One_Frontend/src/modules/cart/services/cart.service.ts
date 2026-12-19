@@ -162,12 +162,14 @@ export async function removeCartItem({
     throw new Error("Product SKU is required to remove a cart item.");
   }
 
-  const { data } = await api.delete<ReadableShoppingCart>(
+  // Without body=true the backend answers 204 with no body, which read as "no cart" and
+  // dropped the pharmacy's whole cart. An emptied cart still answers with no body: null.
+  const { data } = await api.delete<ReadableShoppingCart | "">(
     `/api/v1/cart/${encodeURIComponent(cartCode)}/product/${encodeURIComponent(sku)}`,
-    { params: cartStoreParams(store) },
+    { params: { ...cartStoreParams(store), body: true } },
   );
 
-  return data;
+  return data || null;
 }
 
 // POST /api/v1/cart/{code}/promo/{promo}

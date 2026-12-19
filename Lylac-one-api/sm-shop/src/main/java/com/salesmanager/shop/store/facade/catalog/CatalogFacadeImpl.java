@@ -57,6 +57,7 @@ public class CatalogFacadeImpl implements CatalogFacade {
 
     @Override
     public ReadableCatalog saveCatalog(PersistableCatalog catalog, MerchantStore store, Language language) {
+		catalog.setId(null); // create only: never overwrite by id
         Validate.notNull(catalog, "Catalog cannot be null");
         Validate.notNull(store, "MerchantStore cannot be null");
         Validate.notNull(language, "Language cannot be null");
@@ -195,6 +196,7 @@ public class CatalogFacadeImpl implements CatalogFacade {
 
     @Override
     public ReadableCatalogCategoryEntry addCatalogEntry(PersistableCatalogCategoryEntry entry, MerchantStore store, Language language) {
+		entry.setId(null); // create only
 
         Validate.notNull(entry, "PersistableCatalogEntry cannot be null");
         Validate.notNull(entry.getCatalog(), "CatalogEntry.catalog cannot be null");

@@ -5,9 +5,6 @@ import { useState } from "react";
 import {
   ArrowLeft,
   Star,
-  ShieldCheck,
-  Truck,
-  RefreshCw,
   ChevronRight,
   Info,
   AlertTriangle,
@@ -24,6 +21,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { MedicineCard } from "../../store/components/Cards";
 import { useProduct, useProducts } from "@/hooks/useCatalog";
+import { useQuery } from "@tanstack/react-query";
+import { getRelated, listReviews } from "@/modules/medicine/services/medicine.service";
+import { toast } from "sonner";
+import { shareLink } from "@/lib/share";
 import type { ScreenProps, SavedProductInput } from "@/modules/marketplace/screenProps";
 import type { ProductId } from "@/modules/saved/lib/savedItems";
 import type { LucideIcon } from "lucide-react";
@@ -60,10 +61,21 @@ export function MedicineDetailView({
   const productQ = useProduct(medicineId, storeCode);
   const loaded = productQ.data ? (storeCode ? { ...productQ.data, storeCode } : productQ.data) : null;
   const medicine = loaded ?? liveList.find((m) => String(m.id) === String(medicineId));
+  const reviewsId = medicine ? String(medicine.id) : "";
+  const reviewsQ = useQuery({
+    queryKey: ["reviews", reviewsId, storeCode ?? null],
+    queryFn: () => listReviews(reviewsId, storeCode),
+    enabled: !!reviewsId,
+  });
+  const reviewList = reviewsQ.data ?? [];
   const qty = medicine ? cart.find((c) => String(c.id) === String(medicine.id))?.qty || 0 : 0;
-  const alternatives = liveList
-    .filter((m) => m.id !== medicine?.id && m.category === medicine?.category)
-    .slice(0, 4);
+  // Only what the pharmacy marked as related: the storefront suggests no substitutes.
+  const relatedQ = useQuery({
+    queryKey: ["related", reviewsId, storeCode ?? null],
+    queryFn: () => getRelated(reviewsId, storeCode),
+    enabled: !!reviewsId,
+  });
+  const related = (relatedQ.data ?? []).slice(0, 4).map((m) => (storeCode ? { ...m, storeCode } : m));
   const isWishlisted = medicine && wishlist?.includes(medicine.id);
   const inCompare = medicine && compare?.includes(medicine.id);
 
@@ -119,7 +131,15 @@ export function MedicineDetailView({
                 <path d="M3 6h18M3 12h18M3 18h18" />
               </svg>
             </button>
-            <button aria-label="Share" className="p-2 rounded-full hover:bg-muted">
+            <button
+              aria-label="Share"
+              className="p-2 rounded-full hover:bg-muted"
+              onClick={async () => {
+                const outcome = await shareLink(medicine.name, window.location.href);
+                if (outcome === "copied") toast.success("Link copied");
+                if (outcome === "failed") toast.error("Could not share this page");
+              }}
+            >
               <Share2 className="w-5 h-5" />
             </button>
           </div>
@@ -170,32 +190,25 @@ export function MedicineDetailView({
           <div className="mt-4 p-4 rounded-2xl border border-border bg-accent/30">
             <div className="flex items-baseline gap-3">
               <span className="text-3xl font-extrabold">₹{medicine.price}</span>
-              <span className="text-muted-foreground line-through">
-                ₹{medicine.mrp}
-              </span>
-              <Badge className="bg-success text-white">
-                {medicine.discount}% OFF
-              </Badge>
+              {medicine.mrp > medicine.price && (
+                <>
+                  <span className="text-muted-foreground line-through">
+                    ₹{medicine.mrp}
+                  </span>
+                  <Badge className="bg-success text-white">
+                    {medicine.discount}% OFF
+                  </Badge>
+                </>
+              )}
             </div>
             <div className="text-sm text-muted-foreground mt-1">
-              Inclusive of all taxes • {medicine.pack}
+              {medicine.pack}
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
-            <div className="flex flex-col items-center p-3 bg-muted rounded-xl">
-              <ShieldCheck className="w-5 h-5 text-primary mb-1" />
-              <span className="font-medium">100% Genuine</span>
-            </div>
-            <div className="flex flex-col items-center p-3 bg-muted rounded-xl">
-              <Truck className="w-5 h-5 text-primary mb-1" />
-              <span className="font-medium">Fast Delivery</span>
-            </div>
-            <div className="flex flex-col items-center p-3 bg-muted rounded-xl">
-              <RefreshCw className="w-5 h-5 text-primary mb-1" />
-              <span className="font-medium">Easy Return</span>
-            </div>
-          </div>
+          <p className="mt-4 text-sm text-muted-foreground">
+            Ask the pharmacy whether this medicine needs a prescription.
+          </p>
 
         </div>
       </div>
@@ -246,28 +259,22 @@ export function MedicineDetailView({
           </TabsContent>
           <TabsContent value="reviews" className="pt-4">
             <div className="grid gap-3">
-              {[
-                {
-                  n: "Priya S.",
-                  r: 5,
-                  t: "Works great, fast delivery from nearby store!",
-                },
-                {
-                  n: "Rahul M.",
-                  r: 4,
-                  t: "Genuine product. Packaging was excellent.",
-                },
-              ].map((rv, i) => (
-                <Card key={i} className="p-4">
+              {reviewList.length === 0 && (
+                <p className="text-sm text-muted-foreground">No reviews yet.</p>
+              )}
+              {reviewList.map((review, index) => (
+                <Card key={review.id ?? index} className="p-4">
                   <div className="flex items-center justify-between">
-                    <div className="font-semibold text-sm">{rv.n}</div>
-                    <div className="flex items-center gap-0.5 text-amber-500">
-                      {[...Array(rv.r)].map((_, i) => (
-                        <Star key={i} className="w-3.5 h-3.5 fill-current" />
-                      ))}
-                    </div>
+                    <div className="font-semibold text-sm">{review.customer?.firstName}</div>
+                    {typeof review.rating === "number" && (
+                      <div className="flex items-center gap-0.5 text-amber-500" aria-label={`${review.rating} out of 5`}>
+                        {Array.from({ length: Math.round(review.rating) }).map((_, star) => (
+                          <Star key={star} className="w-3.5 h-3.5 fill-current" />
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <p className="text-sm text-muted-foreground mt-1">{rv.t}</p>
+                  {review.description && <p className="text-sm text-muted-foreground mt-1">{review.description}</p>}
                 </Card>
               ))}
             </div>
@@ -275,14 +282,15 @@ export function MedicineDetailView({
         </Tabs>
       </div>
 
+      {related.length > 0 && (
       <div className="container mt-10">
-        <h3 className="text-xl font-bold mb-4">Alternatives & Related</h3>
+        <h3 className="text-xl font-bold mb-4">Related products</h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {alternatives.map((m) => (
+          {related.map((m) => (
             <MedicineCard
               key={m.id}
               medicine={m}
-              onClick={() => onOpenMedicine(m.id)}
+              onClick={() => onOpenMedicine(m.id, storeCode)}
               onAdd={() => onAddToCart(m, 1)}
               cartQty={cart.find((c) => String(c.id) === String(m.id))?.qty || 0}
               onInc={() => onAddToCart(m, 1)}
@@ -291,6 +299,7 @@ export function MedicineDetailView({
           ))}
         </div>
       </div>
+      )}
 
       {/* Sticky bottom bar */}
       <div className="fixed bottom-16 md:bottom-0 inset-x-0 z-30 bg-background border-t border-border p-3 shadow-lg">
@@ -299,9 +308,11 @@ export function MedicineDetailView({
             <div className="text-xs text-muted-foreground">Total</div>
             <div className="text-lg font-bold">
               ₹{medicine.price}{" "}
-              <span className="text-xs text-muted-foreground line-through font-normal">
-                ₹{medicine.mrp}
-              </span>
+              {medicine.mrp > medicine.price && (
+                <span className="text-xs text-muted-foreground line-through font-normal">
+                  ₹{medicine.mrp}
+                </span>
+              )}
             </div>
           </div>
           {qty > 0 ? (

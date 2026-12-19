@@ -3,27 +3,56 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { storePaths } from "@/lib/storeSlug";
-import { listProducts } from "@/modules/medicine/services/medicine.service";
+import { listProducts, type NormalizedCategory } from "@/modules/medicine/services/medicine.service";
+import type { ReadableCategory } from "@/types/api";
 import { useCategories } from "@/shared/hooks/useCatalog";
 import { useStoreShell } from "./StoreShell";
 import { StorePager, StoreProductGrid } from "./StoreProductGrid";
 import { StoreState } from "./StoreState";
+import { BrandFilter, listHref } from "./BrandFilter";
 
 export const CATEGORY_PAGE_SIZE = 24;
 
+/** The name of a category anywhere in the store's tree, or null. */
+function categoryName(categories: NormalizedCategory[], id: string): string | null {
+  const top = categories.find((entry) => String(entry.id) === id);
+  if (top) return top.name ?? null;
+  const queue: ReadableCategory[] = categories.flatMap((entry) => entry.children);
+  while (queue.length) {
+    const entry = queue.shift()!;
+    if (String(entry.id) === id) return entry.description?.name || entry.code || null;
+    queue.push(...(entry.children || []));
+  }
+  return null;
+}
+
 // One category of the store's catalogue, page by page (plan module 4.4).
-export function StoreCategoryPage({ categoryId, page }: { categoryId: string; page: number }) {
+export function StoreCategoryPage({
+  categoryId,
+  page,
+  brand = "",
+}: {
+  categoryId: string;
+  page: number;
+  brand?: string;
+}) {
   const { store, theme } = useStoreShell();
   const categories = useCategories(store.code);
-  const category = (categories.data || []).find((entry) => String(entry.id) === categoryId);
+  const name = categoryName(categories.data || [], categoryId);
   const products = useQuery({
-    queryKey: ["store-category", store.code, categoryId, page],
+    queryKey: ["store-category", store.code, categoryId, brand, page],
     // The API counts pages from 0.
     queryFn: () =>
-      listProducts({ store: store.code, category: categoryId, page: page - 1, count: CATEGORY_PAGE_SIZE }),
+      listProducts({
+        store: store.code,
+        category: categoryId,
+        manufacturer: brand || undefined,
+        page: page - 1,
+        count: CATEGORY_PAGE_SIZE,
+      }),
     staleTime: 60_000,
   });
-  const title = category?.name || "Category";
+  const title = name || "Category";
 
   return (
     <main className="container py-8">
@@ -39,6 +68,7 @@ export function StoreCategoryPage({ categoryId, page }: { categoryId: string; pa
           {products.data.total} {products.data.total === 1 ? "product" : "products"}
         </p>
       )}
+      <BrandFilter value={brand} hrefFor={(next) => listHref(storePaths.category(store.slug, categoryId), next)} />
       {products.isError ? (
         <StoreState
           kind="error"
@@ -52,7 +82,13 @@ export function StoreCategoryPage({ categoryId, page }: { categoryId: string; pa
         <StoreState
           kind="empty"
           theme={theme}
-          title={page > 1 ? "There are no more products in this category." : "No products in this category yet."}
+          title={
+            page > 1
+              ? "There are no more products in this category."
+              : brand
+                ? "No products of this brand in this category."
+                : "No products in this category yet."
+          }
           action={{
             label: page > 1 ? "First page" : `Back to ${store.name}`,
             onClick: () =>
@@ -67,7 +103,7 @@ export function StoreCategoryPage({ categoryId, page }: { categoryId: string; pa
           <StorePager
             page={page}
             totalPages={products.data.totalPages}
-            hrefFor={(next) => storePaths.category(store.slug, categoryId, next)}
+            hrefFor={(next) => listHref(storePaths.category(store.slug, categoryId), brand, next)}
           />
         </>
       )}

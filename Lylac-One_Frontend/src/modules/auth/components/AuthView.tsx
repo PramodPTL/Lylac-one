@@ -7,8 +7,6 @@ import {
   Lock,
   Phone,
   User as UserIcon,
-  ShieldCheck,
-  Sparkles,
   Eye,
   EyeOff,
   Heart,
@@ -185,7 +183,7 @@ export function AuthView({
             <p className="text-sm text-muted-foreground mt-1">
               {step === "login" && "Sign in to continue ordering medicines"}
               {step === "signup" &&
-                "Get 15-min delivery from nearby pharmacies"}
+                "Order from your neighbourhood pharmacy"}
               {step === "forgot" &&
                 "Enter your email and we'll send a reset link"}
             </p>
@@ -370,15 +368,6 @@ export function AuthView({
                 Back to login
               </button>
             )}
-          </div>
-
-          <div className="mt-6 flex items-center justify-center gap-4 text-[11px] text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3" /> Verified pharmacies
-            </span>
-            <span className="flex items-center gap-1">
-              <Sparkles className="w-3 h-3" /> 15-min delivery
-            </span>
           </div>
         </motion.div>
       </div>

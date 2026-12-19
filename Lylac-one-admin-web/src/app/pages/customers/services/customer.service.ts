@@ -27,7 +27,7 @@ export class CustomersService {
     const params = {
       store: store,
     };
-    return this.crudService.delete('/v1/private/customer/' + customerID, params);
+    return this.crudService.delete('/v1/private/customer/' + customerID, { params });
   }
 
   getGroup(): Observable<any> {

@@ -62,6 +62,7 @@ public class ProductPriceApi {
 		price.setSku(sku);
 		price.setProductAvailabilityId(inventoryId);
 		
+		price.setId(null); // create only
 		Long id = productPriceFacade.save(price, merchantStore);
 		return new Entity(id);
 
@@ -81,6 +82,7 @@ public class ProductPriceApi {
 		
 		price.setSku(sku);
 		
+		price.setId(null); // create only
 		Long id = productPriceFacade.save(price, merchantStore);
 		return new Entity(id);
 
@@ -115,16 +117,13 @@ public class ProductPriceApi {
 			method = RequestMethod.GET)
 	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
 			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
-	public ReadableProductPrice get(
+	public @ResponseBody ReadableProductPrice get(
 			@PathVariable String sku,
 			@PathVariable Long priceId,
-			@Valid @RequestBody PersistableProductPrice price,
 			@Parameter(hidden = true) MerchantStore merchantStore, 
 			@Parameter(hidden = true) Language language) {
 		
 		
-		price.setSku(sku);
-		price.setId(priceId);
 
 		return productPriceFacade.get(sku, priceId, merchantStore, language);
 	
@@ -134,7 +133,7 @@ public class ProductPriceApi {
 			method = RequestMethod.GET)
 	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
 			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
-	public List<ReadableProductPrice> list(
+	public @ResponseBody List<ReadableProductPrice> list(
 			@PathVariable String sku,
 			@PathVariable Long inventoryId,
 			@Parameter(hidden = true) MerchantStore merchantStore, 
@@ -151,7 +150,7 @@ public class ProductPriceApi {
 			method = RequestMethod.GET)
 	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
 			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
-	public List<ReadableProductPrice> list(
+	public @ResponseBody List<ReadableProductPrice> list(
 			@PathVariable String sku,
 			@Parameter(hidden = true) MerchantStore merchantStore, 
 			@Parameter(hidden = true) Language language) {

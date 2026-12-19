@@ -1,5 +1,6 @@
 package com.salesmanager.shop.store.api.v1.order;
 
+import com.salesmanager.shop.store.api.exception.ConflictException;
 import java.util.Arrays;
 
 import com.salesmanager.core.business.services.customer.CustomerStoreService;
@@ -406,6 +407,7 @@ public class OrderApi {
 				throw new ResourceNotFoundException("Cart code " + code + " does not exist");
 			}
 
+			requireOpenCart(cart);
 			order.setShoppingCartId(cart.getId());
 			order.setCustomerId(customer.getId());//That is an existing customer purchasing
 
@@ -421,6 +423,10 @@ public class OrderApi {
 
 
 		} catch (Exception e) {
+			if (e instanceof ConflictException) {
+				throw (ConflictException) e;
+			}
+			refuseSecondOrder(e);
 			LOGGER.error("Error while processing checkout", e);
 			String delivery = deliveryProblem(e);
 			if (delivery != null) {
@@ -469,12 +475,16 @@ public class OrderApi {
 				throw new ResourceNotFoundException("Cart code " + code + " does not exist");
 			}
 
+			requireOpenCart(cart);
+
 			//security password validation
 			PersistableCustomer presistableCustomer = order.getCustomer();
 			if(!StringUtils.isBlank(presistableCustomer.getPassword())) { //validate customer password
 				credentialsService.validateCredentials(presistableCustomer.getPassword(), presistableCustomer.getRepeatPassword(), merchantStore, language);
 			}
 
+			// A guest is a new customer record, never an existing one named by the request.
+			presistableCustomer.setId(null);
 			Customer customer = new Customer();
 			customer = customerFacade.populateCustomerModel(customer, order.getCustomer(), merchantStore, language);
 
@@ -504,6 +514,10 @@ public class OrderApi {
 
 
 		} catch (Exception e) {
+			if (e instanceof ConflictException) {
+				throw (ConflictException) e;
+			}
+			refuseSecondOrder(e);
 			if(e instanceof CredentialsException) {
 				throw new GenericRuntimeException("412","Credentials creation Failed [" + e.getMessage() + "]");
 			}
@@ -637,4 +651,25 @@ public class OrderApi {
 		}
 		return null;
 	}
+
+	/** A second checkout of the same cart that arrived together with the first one (BE-15). */
+	private static void refuseSecondOrder(Throwable e) {
+		for (Throwable t = e; t != null; t = t.getCause()) {
+			if (t instanceof ServiceException se
+					&& se.getExceptionType() == ServiceException.EXCEPTION_CART_ALREADY_ORDERED) {
+				throw new ConflictException("This cart has already been ordered");
+			}
+			if (t.getCause() == t) {
+				break;
+			}
+		}
+	}
+
+	/** A cart is checked out once; a second request would order and take stock again (system audit BE-2). */
+	private static void requireOpenCart(ShoppingCart cart) {
+		if (cart.getOrderId() != null && cart.getOrderId() > 0) {
+			throw new ConflictException("This cart has already been ordered");
+		}
+	}
+
 }

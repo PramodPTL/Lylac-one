@@ -1,6 +1,8 @@
 package com.salesmanager.shop.store.api.v0.system;
 
 
+import java.util.List;
+
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -14,6 +16,9 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import com.salesmanager.core.business.services.system.ModuleConfigurationService;
 import com.salesmanager.core.business.utils.ajax.AjaxResponse;
+import com.salesmanager.shop.constants.Constants;
+import com.salesmanager.shop.store.api.exception.ForbiddenException;
+import com.salesmanager.shop.store.controller.user.facade.UserFacade;
 
 
 /**
@@ -33,6 +38,9 @@ public class SystemRESTController {
 	
 	@Inject
 	private ModuleConfigurationService moduleConfigurationService;
+
+	@Inject
+	private UserFacade userFacade;
 	
 	/**
 	 * Creates or updates a configuration module. A JSON has to be created on the client side which represents
@@ -60,6 +68,10 @@ public class SystemRESTController {
 	@ResponseBody
 	public AjaxResponse createOrUpdateModule(@RequestBody final String json, HttpServletRequest request, HttpServletResponse response) throws Exception {
 		
+		// Integration modules are shared by every store, so only the platform admin may write them.
+		if (!userFacade.userInRoles(request.getUserPrincipal().getName(), List.of(Constants.GROUP_SUPERADMIN))) {
+			throw new ForbiddenException("Only a platform admin can change integration modules");
+		}
 		
 		AjaxResponse resp = new AjaxResponse();
 		

@@ -83,6 +83,20 @@ public class ProductInventoryApi {
 	}
 
 	@ResponseStatus(HttpStatus.OK)
+	@GetMapping(value = { "/private/product/{productId}/inventory/{id}" })
+	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
+			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
+	public @ResponseBody ReadableInventory getById(
+			@PathVariable Long productId,
+			@PathVariable Long id,
+			@Parameter(hidden = true) MerchantStore merchantStore,
+			@Parameter(hidden = true) Language language) {
+
+		return productInventoryFacade.get(productId, id, merchantStore, language);
+
+	}
+
+	@ResponseStatus(HttpStatus.OK)
 	@GetMapping(value = { "/private/product/{sku}/inventory" })
 	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
 			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })

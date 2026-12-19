@@ -7,8 +7,6 @@ import {
   Search,
   MapPin,
   ShieldCheck,
-  Clock,
-  Truck,
   ChevronRight,
   Star,
   Loader2,
@@ -92,17 +90,17 @@ export function HomeView({
                   animate={{ opacity: 1, y: 0 }}
                 >
                   <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold mb-3">
-                    <ShieldCheck className="w-3.5 h-3.5" /> 100% Genuine •
-                    Licensed pharmacies
+                    <ShieldCheck className="w-3.5 h-3.5" /> Order from your
+                    local pharmacy
                   </div>
                   <h1 className="text-2xl md:text-4xl font-extrabold leading-tight text-balance">
                     Your neighbourhood pharmacy,{" "}
-                    <span className="text-amber-200">delivered in 15 min.</span>
+                    <span className="text-amber-200">now online.</span>
                   </h1>
 
                   <p className="mt-2 text-white/90 max-w-lg text-sm md:text-base">
-                    Order from verified stores near you. Free delivery above
-                    ₹299.
+                    Find pharmacies near you. Delivery, pickup and charges are
+                    set by each pharmacy.
                   </p>
                   <div className="mt-4 flex flex-col sm:flex-row gap-2">
                     <Button
@@ -135,19 +133,6 @@ export function HomeView({
                     alt="Medicines"
                     className="relative rounded-2xl shadow-2xl w-full h-52 object-cover"
                   />
-                  <div className="absolute -bottom-3 -left-3 bg-card text-card-foreground rounded-xl p-2.5 shadow-2xl flex items-center gap-2">
-                    <div className="w-9 h-9 rounded-full bg-success/20 flex items-center justify-center">
-                      <Truck className="w-4 h-4 text-success" />
-                    </div>
-                    <div>
-                      <div className="text-[10px] text-muted-foreground">
-                        Delivered in
-                      </div>
-                      <div className="font-bold text-primary text-sm">
-                        15 minutes
-                      </div>
-                    </div>
-                  </div>
                 </div>
               </motion.div>
             </div>
@@ -170,7 +155,6 @@ export function HomeView({
               : "Pharmacies within 10 km"
         }
         onSeeAll={() => onNavigate("all-pharmacies")}
-        pillLabel="Hyperlocal"
       />
       <section className="container">
         {!location ? (
@@ -264,11 +248,10 @@ export function HomeView({
         title="Featured Medicines"
         subtitle={
           liveProducts.length
-            ? `${liveProductsQ.data?.total ?? liveProducts.length} live products from ${liveStoreQ.data?.name || "nearby stores"}`
-            : "Bestsellers this week"
+            ? `From ${liveStoreQ.data?.name || "nearby pharmacies"}`
+            : "Medicines from local pharmacies"
         }
         onSeeAll={() => onNavigate("search")}
-        pillLabel={liveProducts.length ? "Live" : undefined}
       />
       <section className="container">
         {liveProductsQ.isLoading ? (
@@ -405,8 +388,8 @@ function SectionHeader({
   pillLabel?: string;
 }) {
   return (
-    <div className="container mt-8 mb-4 flex items-end justify-between">
-      <div>
+    <div className="container mt-8 mb-4 flex items-end justify-between gap-3">
+      <div className="min-w-0">
         <div className="flex items-center gap-2">
           <h2 className="text-xl md:text-2xl font-bold tracking-tight">
             {title}
@@ -427,7 +410,7 @@ function SectionHeader({
       {onSeeAll && (
         <button
           onClick={onSeeAll}
-          className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1"
+          className="shrink-0 whitespace-nowrap text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1"
         >
           See all <ChevronRight className="w-4 h-4" />
         </button>

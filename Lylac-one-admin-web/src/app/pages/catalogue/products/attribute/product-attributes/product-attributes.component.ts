@@ -84,8 +84,8 @@ export class ProductAttributesComponent implements OnInit {
     this.id = this.productService.getProductIdRoute(this.router,this.location);
 
     //specify add image url to image component
-    let el = document.getElementById('tabs');
-    el.scrollIntoView();
+    // the anchor belongs to the product page; it is not there when this component is shown elsewhere
+    document.getElementById('tabs')?.scrollIntoView();
     this.getList();
 
     this.translate.onLangChange.subscribe((lang) => {

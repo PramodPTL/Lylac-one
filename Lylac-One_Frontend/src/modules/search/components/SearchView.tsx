@@ -36,6 +36,9 @@ import {
 } from "../../store/components/Cards";
 import { useProducts, useLiveStore, useCategories } from "@/hooks/useCatalog";
 import { STORE_CODE } from "@/lib/api";
+import { viewingStore } from "@/lib/storeContext";
+import { StoreState } from "@/modules/store/components/StoreState";
+import { filterProducts, PRICE_SLIDER_MAX } from "@/modules/search/lib/filterProducts";
 import type { ScreenProps } from "@/modules/marketplace/screenProps";
 import type { ProductId } from "@/modules/saved/lib/savedItems";
 
@@ -51,7 +54,7 @@ export function SearchView({
   const [filters, setFilters] = useState({
     rx: false,
     inStock: true,
-    priceRange: [0, 500],
+    priceRange: [0, PRICE_SLIDER_MAX],
     discount: 0,
   });
   const [savedSearches, setSavedSearches] = usePersistedState<unknown>(RECENT_SEARCHES_KEY, []);
@@ -61,26 +64,15 @@ export function SearchView({
   const popularCategories = (categoriesQuery.data ?? []).slice(0, 12);
   const clearQuery = useCallback(() => setQuery(""), []);
   const openCategory = useOpenCategory(clearQuery);
-  const productsQuery = useProducts({ count: 100, name: query || undefined });
+  // The store is part of the query, so another pharmacy's cached list is never shown (and
+  // then added to this pharmacy's cart).
+  const searchStore = viewingStore.get() || STORE_CODE;
+  const productsQuery = useProducts({ store: searchStore, count: 100, name: query || undefined });
   const storeQuery = useLiveStore(STORE_CODE);
 
   const getQty = (id: ProductId) => cart.find((c) => String(c.id) === String(id))?.qty || 0;
 
-  const filteredMeds = (productsQuery.data?.products || []).filter((m) => {
-    if (
-      query &&
-      !`${m.name} ${m.brand} ${m.composition}`
-        .toLowerCase()
-        .includes(query.toLowerCase())
-    )
-      return false;
-    if (filters.rx && !m.rx) return false;
-    if (filters.inStock && !m.inStock) return false;
-    if (m.price < filters.priceRange[0] || m.price > filters.priceRange[1])
-      return false;
-    if (m.discount < filters.discount) return false;
-    return true;
-  });
+  const filteredMeds = filterProducts(productsQuery.data?.products || [], filters);
 
   const filteredStores =
     storeQuery.data &&
@@ -146,12 +138,12 @@ export function SearchView({
                       setFilters({ ...filters, priceRange: v })
                     }
                     min={0}
-                    max={500}
+                    max={PRICE_SLIDER_MAX}
                     step={10}
                   />
                   <div className="flex justify-between mt-2 text-sm text-muted-foreground">
                     <span>₹{filters.priceRange[0]}</span>
-                    <span>₹{filters.priceRange[1]}</span>
+                    <span>₹{filters.priceRange[1]}{filters.priceRange[1] >= PRICE_SLIDER_MAX ? "+" : ""}</span>
                   </div>
                 </div>
                 <div className="space-y-3">
@@ -276,7 +268,7 @@ export function SearchView({
                   <StoreCard
                     key={p.id}
                     store={p}
-                    onClick={() => onOpenStore(p.id)}
+                    onClick={() => onOpenStore(p.slug)}
                   />
                 ))}
               </div>
@@ -297,12 +289,16 @@ export function SearchView({
                   onDec={() => onAddToCart(m, -1)}
                   onClick={() => {
                     remember();
-                    onOpenMedicine(m.id);
+                    onOpenMedicine(m.id, searchStore);
                   }}
                 />
               ))}
             </div>
-            {filteredMeds.length === 0 && (
+            {productsQuery.isLoading && <StoreState kind="loading" title="Searching" />}
+            {productsQuery.isError && (
+              <StoreState kind="error" title="Search is not available right now." onRetry={() => productsQuery.refetch()} />
+            )}
+            {!productsQuery.isLoading && !productsQuery.isError && filteredMeds.length === 0 && (
               <div className="text-center py-16 text-muted-foreground">
                 <Search className="w-12 h-12 mx-auto opacity-30 mb-3" />
                 <p>No medicines found. Try a different search.</p>

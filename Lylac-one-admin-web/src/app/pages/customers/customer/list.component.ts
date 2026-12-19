@@ -64,7 +64,7 @@ export class ListComponent implements OnInit {
     };
   }
   getCustomers() {
-    this.params.page = this.currentPage;
+    this.params.page = (this.currentPage - 1) * this.perPage;
 
     this.loadingList = true;
     this.customersService.getCustomers(this.params)
@@ -203,13 +203,12 @@ export class ListComponent implements OnInit {
     localStorage.setItem('customerid', null);
     //TODO dialog
 
-    this.customersService.deleteCustomer(event.data.id,localStorage.getItem('merchant'))
+    this.customersService.deleteCustomer(event.data.id, event.data.storeCode || localStorage.getItem('merchant'))
     .subscribe(data => {
-      this.loadingList = false;
+      this.errorService.success('COMMON.SUCCESS_REMOVE');
+      this.getCustomers();
     }, error => {
       this.errorService.error('ERROR.SYSTEM_ERROR', error);
     });
-    this.errorService.success('COMMON.SUCCESS_REMOVE');
-    this.router.navigate(['/pages/customer/list']);
   }
 }

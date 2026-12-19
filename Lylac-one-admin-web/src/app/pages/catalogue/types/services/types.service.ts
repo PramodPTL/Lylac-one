@@ -34,7 +34,7 @@ export class TypesService {
       store: this.storageService.getMerchant(),
       lang: this.storageService.getLanguage(),
     };
-    return this.crudService.post('/v1/private/product/type', req, reqparams);
+    return this.crudService.post('/v1/private/product/type', req, { params: reqparams });
   }
 
   updateType(id: string, req: any): Observable<any> {
@@ -45,7 +45,7 @@ export class TypesService {
     return this.crudService.put(
       `/v1/private/product/type/${id}`,
       req,
-      reqparams,
+      { params: reqparams },
     );
   }
 
@@ -54,7 +54,7 @@ export class TypesService {
       store: this.storageService.getMerchant(),
       lang: this.storageService.getLanguage(),
     };
-    return this.crudService.delete(`/v1/private/product/type/${id}`, reqparams);
+    return this.crudService.delete(`/v1/private/product/type/${id}`, { params: reqparams });
   }
 
   checkCode(code: string): Observable<any> {

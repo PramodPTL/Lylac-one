@@ -74,6 +74,7 @@ public class ProductVariationFacadeImpl implements ProductVariationFacade {
 
 	@Override
 	public Long create(PersistableProductVariation var, MerchantStore store, Language language) {
+		var.setId(null); // create only
 		Validate.notNull(store, "MerchantStore cannot be null");
 		Validate.notNull(language, "Language cannot be null");
 		Validate.notNull(var, "PersistableProductVariation cannot be null");
@@ -97,6 +98,7 @@ public class ProductVariationFacadeImpl implements ProductVariationFacade {
 
 	@Override
 	public void update(Long variationId, PersistableProductVariation var, MerchantStore store, Language language) {
+		var.setId(variationId); // the id checked below is the id written
 		Validate.notNull(store, "MerchantStore cannot be null");
 		Validate.notNull(language, "Language cannot be null");
 		Validate.notNull(var, "PersistableProductVariation cannot be null");

@@ -78,10 +78,12 @@ Checkout: `sm-shop/.../store/api/v1/order/OrderApi.java`.
   4. create the customer if new;
   5. `create(order)` and save the `Transaction`;
   6. decrement inventory.
+- **One order per cart:** `OrderServiceImpl` claims the cart (`ShoppingCartRepository.claimForOrder`, sets its order id to 0) before stock and payment, and records the order id after creating it, all in one transaction. A second checkout of the same cart waits, then gets **409**; a failed order rolls the claim back.
 - **Inventory:**
   - The ordered product is found by SKU in the order's store (fixed in plan module 5.3; it used the OrderProduct id).
   - Stock comes off **one** availability row per product (plan module 6.3): the store's row for all regions (`*` or blank, no region variant), else the store's first row (`OrderServiceImpl.stockRow`). It used to come off every row.
   - An order that would take a row below zero is refused before payment with `ServiceException.EXCEPTION_INVENTORY_MISMATCH`. Both checkout endpoints answer **400** "Not enough stock for an item in your cart" (`OrderApi.stockProblem`).
+  - The quantity is taken before payment by a conditional update (`ProductAvailabilityRepository.takeStock`), so concurrent checkouts cannot take the same units; a failed payment rolls it back. Cancelling returns it with `addStock`.
   - The product read API (`ReadableProductMapper`, `ReadableProductPopulator`) and orders pick the row the same way, through `ProductStock.row` (sm-core). The read API used to show the **last** row (fixed in plan module 8.13). No movement record is written.
   - Stock import (plan module 8.13, [ADR 0022](../decisions/0022-inventory-sync-by-store-stock-import.md)): `StockImportService` sets a store's counts by SKU. `PUT /private/store/{code}/stock` (JSON) and `POST /private/store/{code}/stock/csv` for admins, `PUT /stock/{code}` with the store's `X-Stock-Key` for the store's own software. `GET`/`PUT /private/store/{code}/stock/settings` hold the low-stock level, which `GET /merchant/store/{code}/details` returns as `lowStockThreshold`; `POST`/`DELETE /private/store/{code}/stock/key` make or remove the key.
 - Order totals: `OrderTotalPostProcessorModule` beans (`ProcessorsConfiguration.orderTotalsPostProcessors()`) plus Drools rules.

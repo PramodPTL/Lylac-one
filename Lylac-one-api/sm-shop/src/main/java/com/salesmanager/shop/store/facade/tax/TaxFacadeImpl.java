@@ -58,6 +58,7 @@ public class TaxFacadeImpl implements TaxFacade {
 
 	@Override
 	public Entity createTaxClass(PersistableTaxClass taxClass, MerchantStore store, Language language) {
+		taxClass.setId(null); // create only
 		Validate.notNull(taxClass,"TaxClass cannot be null");
 		Validate.notNull(store,"MerchantStore cannot be null");
 		Validate.notNull(store.getCode(),"MerchantStore code cannot be null");
@@ -134,6 +135,7 @@ public class TaxFacadeImpl implements TaxFacade {
 	
 	@Override
 	public void updateTaxClass(Long id, PersistableTaxClass taxClass, MerchantStore store, Language language) {
+		taxClass.setId(id); // the id checked below is the id written
 		Validate.notNull(taxClass,"TaxClass cannot be null");
 		Validate.notNull(store,"MerchantStore cannot be null");
 		Validate.notNull(store.getCode(),"MerchantStore code cannot be null");
@@ -259,6 +261,7 @@ public class TaxFacadeImpl implements TaxFacade {
 
 	@Override
 	public Entity createTaxRate(PersistableTaxRate taxRate, MerchantStore store, Language language) {
+		taxRate.setId(null); // create only
 		
 		Validate.notNull(taxRate,"TaxRate cannot be null");
 		Validate.notNull(taxRate.getCode(),"TaxRate code cannot be null");
@@ -292,6 +295,7 @@ public class TaxFacadeImpl implements TaxFacade {
 
 	@Override
 	public void updateTaxRate(Long id, PersistableTaxRate taxRate, MerchantStore store, Language language) {
+		taxRate.setId(id); // the id checked below is the id written
 		
 		Validate.notNull(taxRate,"TaxRate cannot be null");
 		Validate.notNull(id,"TaxRate id cannot be null");

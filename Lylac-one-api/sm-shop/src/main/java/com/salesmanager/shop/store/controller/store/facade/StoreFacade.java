@@ -14,6 +14,8 @@ import com.salesmanager.shop.model.store.ReadableBrand;
 import com.salesmanager.shop.model.store.ReadableMerchantStore;
 import com.salesmanager.shop.model.store.ReadableMerchantStoreDetails;
 import com.salesmanager.shop.model.store.ReadableMerchantStoreList;
+import com.salesmanager.shop.model.store.ReadableSlugAvailability;
+import com.salesmanager.shop.model.store.ReadableStoreStatistics;
 
 /**
  * Layer between shop controllers, services and API with sm-core
@@ -139,6 +141,16 @@ public interface StoreFacade {
 	List<ReadableMerchantStore> getMerchantStoreNames(MerchantStoreCriteria criteria);
 
 	ReadableMerchantStoreList findNearByStore(Double longitude, Double latitude, Language language);
+
+	/**
+	 * Says whether a web address name can be used.
+	 *
+	 * @param storeCode the store being edited, or null for a new store
+	 */
+	ReadableSlugAvailability slugAvailability(String slug, String storeCode);
+
+	/** Counts for one store. The caller must already be authorized for that store. */
+	ReadableStoreStatistics statistics(String storeCode);
 
 
 }

@@ -111,8 +111,11 @@ export class StoresListComponent implements OnInit {
     if (this.securityService.isAnAdmin()) {
       customs = [
         { name: 'details', title: '<i class="nb-edit"></i>' },
-        { name: 'remove', title: this._sanitizer.bypassSecurityTrustHtml('<i class="nb-trash"></i>') },
       ];
+      // only a platform admin can delete a store
+      if (this.securityService.isSuperAdmin()) {
+        customs.push({ name: 'remove', title: this._sanitizer.bypassSecurityTrustHtml('<i class="nb-trash"></i>') });
+      }
     }
 
     this.settings = {

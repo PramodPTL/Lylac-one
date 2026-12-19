@@ -119,13 +119,9 @@ public class UserApi {
 		// only admin and superadmin allowed
 		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()));
 
-		/** if user is admin, user must be in that store */
-		if (!userFacade.userInRoles(authenticatedUser, Arrays.asList(Constants.GROUP_SUPERADMIN))) {
-			if (!userFacade.authorizedStore(authenticatedUser, merchantStore.getCode())) {
-				throw new UnauthorizedException("Operation unauthorized for user [" + authenticatedUser
-						+ "] and store [" + merchantStore.getCode() + "]");
-			}
-		}
+		// the body may name the user's store; the caller must manage it (SEC-02)
+		String targetStore = StringUtils.isBlank(user.getStore()) ? merchantStore.getCode() : user.getStore();
+		userFacade.authorizeUserCreate(authenticatedUser, user, targetStore);
 
 		return userFacade.create(user, merchantStore);
 	}

@@ -150,7 +150,7 @@ export class StoreLandingPageComponent implements OnInit {
     this.form.patchValue({ code: 'LANDING_PAGE' });
     console.log(JSON.stringify(this.form.value));
     if (this.page && this.page.id) {
-      this.storeService.updatePageContent(this.page.id, this.form.value)
+      this.storeService.updatePageContent(this.page.id, this.form.value, this.store.code)
         .subscribe(res => {
           this.toastrService.success(this.translate.instant('STORE_LANDING.PAGE_UPDATED'));
         });

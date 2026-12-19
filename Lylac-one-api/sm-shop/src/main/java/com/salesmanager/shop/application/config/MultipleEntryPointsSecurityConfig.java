@@ -225,13 +225,16 @@ public class MultipleEntryPointsSecurityConfig {
 				@Qualifier("jwtAdminAuthenticationManager") AuthenticationManager jwtAdminAuthenticationManager)
 				throws Exception {
 			http
-				.securityMatcher(pathPattern(API_VERSION + "/private/**"))
+				.securityMatchers(matchers -> matchers.requestMatchers(
+						pathPattern(API_VERSION + "/private/**"),
+						pathPattern(API_VERSION + "/sec/private/**")))
 				.authenticationManager(jwtAdminAuthenticationManager)
 				.authorizeHttpRequests(auth -> auth
 					.requestMatchers(pathPattern(API_VERSION + "/private/login*")).permitAll()
 					.requestMatchers(pathPattern(API_VERSION + "/private/refresh")).permitAll()
 					.requestMatchers(pathPattern(HttpMethod.OPTIONS, API_VERSION + "/private/**")).permitAll()
 					.requestMatchers(pathPattern(API_VERSION + "/private/**")).hasRole("AUTH")
+					.requestMatchers(pathPattern(API_VERSION + "/sec/private/**")).hasRole("AUTH")
 					.anyRequest().authenticated())
 				.httpBasic(basic -> basic.authenticationEntryPoint(apiAdminAuthenticationEntryPoint()))
 				.addFilterAfter(authenticationTokenFilter, BasicAuthenticationFilter.class)

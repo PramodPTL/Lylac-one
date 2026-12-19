@@ -13,6 +13,8 @@ import { slugify } from '../../../../shared/utils/slugifying';
 import { Location } from '@angular/common';
 import { buildQuillModules, quillHtmlValueGetter } from '../../../../shared/editor/quill-config';
 
+import { amountOf } from '../amount';
+
 @Component({
     selector: 'ngx-price-form',
     templateUrl: './price-form.component.html',
@@ -114,9 +116,9 @@ export class PriceFormComponent implements OnInit {
 
   fillForm() {
     this.form.patchValue({
-      finalPrice: this.price.finalPrice.slice(3),
-      originalPrice: this.price.originalPrice.slice(3),
-      discountedPrice: this.price.discountedPrice ? this.price.discountedPrice.slice(3) : '',
+      finalPrice: amountOf(this.price.finalPrice),
+      originalPrice: amountOf(this.price.originalPrice),
+      discountedPrice: amountOf(this.price.discountedPrice),
       discounted: this.price.discounted,
       descriptions: [],
       selectedLanguage: 'en',
@@ -207,10 +209,8 @@ export class PriceFormComponent implements OnInit {
 
       this.inventory.store = this.inventory.store.code;
       this.inventory.prices.forEach((el) => {
-        const originalPriceIndex = el.originalPrice.match(/\d/).index;
-        el.originalPrice = el.originalPrice.slice(originalPriceIndex);
-        const finalPriceIndex = el.finalPrice.match(/\d/).index;
-        el.finalPrice = el.finalPrice.slice(finalPriceIndex);
+        el.originalPrice = amountOf(el.originalPrice);
+        el.finalPrice = amountOf(el.finalPrice);
       });
       this.inventory.prices = [...this.inventory.prices, priceObject];
       // save as inventory updating

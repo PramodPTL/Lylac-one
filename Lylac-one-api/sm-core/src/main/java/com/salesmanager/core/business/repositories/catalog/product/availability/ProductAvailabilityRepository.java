@@ -3,6 +3,7 @@ package com.salesmanager.core.business.repositories.catalog.product.availability
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import com.salesmanager.core.model.catalog.product.availability.ProductAvailability;
@@ -35,10 +36,11 @@ public interface ProductAvailabilityRepository extends JpaRepository<ProductAvai
 	      + "left join fetch p.prices pp "
 	      + "left join fetch pp.descriptions ppd "
 	      + "join fetch p.product ppr "
+	      + "join fetch ppr.merchantStore pprm "
 	      + "left join fetch ppr.descriptions pprd "
 	      + "left join fetch p.productVariant ppi "
-	      + "where ppr.sku=?1 or ppi.sku=?1 "
-	      + "and pm.code=?2")
+	      + "where (ppr.sku=?1 or ppi.sku=?1) "
+	      + "and (pm.code=?2 or (pm is null and pprm.code=?2))")
   List<ProductAvailability> getBySku(String productCode, String store);
   
   @Query(value = "select distinct p from ProductAvailability p "
@@ -50,5 +52,21 @@ public interface ProductAvailabilityRepository extends JpaRepository<ProductAvai
 	      + "left join fetch p.productVariant ppi "
 	      + "where ppr.sku=?1 or ppi.sku=?1")
   List<ProductAvailability> getBySku(String sku);
+
+  /**
+   * Takes stock in one statement, so two buyers cannot both take the last units. The row stays
+   * locked until the transaction ends. Returns 0 when the row holds less than the quantity.
+   */
+  @Modifying
+  @Query("update ProductAvailability p set p.productQuantity = p.productQuantity - ?2 "
+      + "where p.id = ?1 and p.productQuantity >= ?2")
+  int takeStock(Long availabilityId, int quantity);
+
+  @Modifying
+  @Query("update ProductAvailability p set p.productQuantity = coalesce(p.productQuantity, 0) + ?2 where p.id = ?1")
+  int addStock(Long availabilityId, int quantity);
+
+  @Query("select p.productQuantity from ProductAvailability p where p.id = ?1")
+  Integer quantityById(Long availabilityId);
 
 }

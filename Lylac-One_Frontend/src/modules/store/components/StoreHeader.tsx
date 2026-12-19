@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { storePaths } from "@/lib/storeSlug";
+import { isScreenAvailable } from "@/lib/previewScreens";
 import {
   ChevronLeft,
   Heart,
@@ -36,6 +37,7 @@ interface StoreHeaderProps {
   theme: StoreTheme;
   query: string;
   onQueryChange: (query: string) => void;
+  onSubmitSearch?: () => void;
   cartCount: number;
   saved: boolean;
   onToggleSave: () => void;
@@ -54,6 +56,7 @@ export function StoreHeader({
   theme,
   query,
   onQueryChange,
+  onSubmitSearch,
   cartCount,
   saved,
   onToggleSave,
@@ -81,6 +84,8 @@ export function StoreHeader({
           url: typeof item.url === "string" ? item.url : undefined,
         }))
     : STORE_NAV_ITEMS;
+  // No link to the prescription upload section while there is none (plan module 7.1).
+  const visibleNavItems = navItems.filter((item) => item.id !== "rx-upload" || isScreenAvailable("upload"));
 
   const navigateTo = (id: string) => {
     onScroll(id);
@@ -168,6 +173,7 @@ export function StoreHeader({
               <Input
                 value={query}
                 onChange={(event) => onQueryChange(event.target.value)}
+                onKeyDown={(event) => event.key === "Enter" && onSubmitSearch?.()}
                 placeholder={`Search medicines at ${store.name.split(" ")[0]}...`}
                 aria-label={`Search medicines at ${store.name}`}
                 className="pl-10 h-10 rounded-full bg-muted/60 border-none focus-visible:ring-2"
@@ -231,7 +237,7 @@ export function StoreHeader({
                   >
                     {store.name}
                   </div>
-                  {navItems.map((item) => (
+                  {visibleNavItems.map((item) => (
                     <button
                       key={item.id}
                       onClick={() => navigateTo(item.id)}
@@ -254,7 +260,7 @@ export function StoreHeader({
 
         <nav className="hidden md:block border-t border-border">
           <div className="container flex items-center gap-1 h-11 overflow-x-auto no-scrollbar">
-            {navItems.map((item) => (
+            {visibleNavItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => onScroll(item.id)}
@@ -271,6 +277,7 @@ export function StoreHeader({
             <Input
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
+                onKeyDown={(event) => event.key === "Enter" && onSubmitSearch?.()}
               placeholder="Search medicines..."
               aria-label={`Search medicines at ${store.name}`}
               className="pl-10 h-10 rounded-full bg-muted/60 border-none"

@@ -21,7 +21,7 @@ Stack: Node 24 (npm 11), Angular 21.2 (CLI 21.2, browser builder), TypeScript 5.
 ## Conventions
 - **API:** components call a feature service. Feature services call `pages/shared/services/crud.service.ts` (`get`/`post`/`put`/`patch`/`delete` against `environment.apiUrl`). Never call `HttpClient` from a component. Use `/v1/private/**` paths for admin operations.
 - **Store context:** the current store code comes from `StorageService.getMerchant()` and is sent as `store` / `?store=`. Never hard-code a store.
-- **Auth:** `auth.interceptor.ts` adds the Bearer token and handles 401; `globalError.interceptor.ts` handles errors. Do not add token handling elsewhere.
+- **Auth:** `auth.interceptor.ts` adds the Bearer token; `store.interceptor.ts` adds `?store=` when a call names none; `globalError.interceptor.ts` handles errors, including 401. Do not add token handling elsewhere.
 - **Roles and guards:** `SecurityService` and the guards in `pages/shared/guards/` read roles from `localStorage`. They only shape the UI; the matching backend check must exist.
 - **State:** no store library. Use singleton services, `StorageService` and `BehaviorSubject`. Do not add NgRx.
 - **Forms:** both reactive (`FormBuilder`) and template (`ngModel`) forms exist. Use reactive forms for new or reworked forms. Reuse validators from `pages/shared/validation/`.

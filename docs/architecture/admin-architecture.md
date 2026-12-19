@@ -23,7 +23,7 @@ Paths are relative to `Lylac-one-admin-web/src/app/`. **Verified** by reading at
 - `pages/shared/` holds cross-feature code:
   - `services/`: `crud.service.ts`, `storage.service.ts`, `security.service.ts`, `user.service.ts`, `config.service.ts`, ...
   - `guards/`: 12 guards.
-  - `interceptors/`: `auth.interceptor.ts`, `globalError.interceptor.ts`.
+  - `interceptors/`: `auth.interceptor.ts`, `store.interceptor.ts`, `globalError.interceptor.ts`.
   - `components/`: `back-button`, `paginator`, `image-uploading`, `not-found`, `five-hundred`, `password-prompt`, ...
   - `validation/`: `validators.ts`, `MustMatch.ts`, `price-validation.ts`, ...
   - `models/`.
@@ -37,8 +37,8 @@ Paths are relative to `Lylac-one-admin-web/src/app/`. **Verified** by reading at
 
 ## Authentication, store context and roles
 - Login: `pages/auth/services/auth.service.ts` posts to `/v1/private/login`. `TokenService` stores the JWT.
-- `auth.interceptor.ts` adds `Authorization: Bearer` and logs out on 401. `globalError.interceptor.ts` handles other errors.
-- Store context: `StorageService` keeps `merchant` (store code), `userId`, `lang`, `defaultCountry` and `roles` in `localStorage`. The store code is sent as `?store=` on calls.
+- `auth.interceptor.ts` adds `Authorization: Bearer`. `globalError.interceptor.ts` handles errors: on 401 it asks for the own profile and signs out only if that is refused too (the API also answers 401 for a missing role), and it retries only GET requests.
+- Store context: `StorageService` keeps `merchant` (store code), `userId`, `lang`, `defaultCountry` and `roles` in `localStorage`. The store code is sent as `?store=` on calls; `store.interceptor.ts` adds the signed-in store to `/v1` and `/v2` calls that name none.
 - Roles: `SecurityService` reads `roles` (`isSuperadmin`, `isAdmin`, `isAdminRetail`, ...) from `localStorage`. The guards in `pages/shared/guards/` use it. Some guards are commented out (for example `OrdersGuard` on `orders`).
 - **These checks only control what the UI shows.** The backend must enforce authorization ([authentication-authorization.md](../security/authentication-authorization.md)).
 

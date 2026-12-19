@@ -56,7 +56,7 @@ export function WishlistView({
 }: SavedListProps & {
   wishlist: SavedRef[];
   removeFromWishlist: (id: ProductId) => void;
-  onOpenMedicine: (id: ProductId) => void;
+  onOpenMedicine: (id: ProductId, storeCode?: string | null) => void;
 }) {
   const { products: items, missing, loading, failed, retry } = useSavedProducts(wishlist);
   return (
@@ -95,7 +95,7 @@ export function WishlistView({
                   onAdd={() => addToCart(m, 1)}
                   onInc={() => addToCart(m, 1)}
                   onDec={() => addToCart(m, -1)}
-                  onClick={() => onOpenMedicine(m.id)}
+                  onClick={() => onOpenMedicine(m.id, m.storeCode)}
                 />
                 <button
                   onClick={() => removeFromWishlist(m.id)}
@@ -268,7 +268,7 @@ export function RecentlyViewedView({
   addToCart,
   cart,
   onOpenMedicine,
-}: SavedListProps & { recentRefs: SavedRef[]; onOpenMedicine: (id: ProductId) => void }) {
+}: SavedListProps & { recentRefs: SavedRef[]; onOpenMedicine: (id: ProductId, storeCode?: string | null) => void }) {
   const { products: items, loading, failed, retry } = useSavedProducts(recentRefs);
   return (
     <div className="pb-24 md:pb-8">
@@ -293,7 +293,7 @@ export function RecentlyViewedView({
                 onAdd={() => addToCart(m, 1)}
                 onInc={() => addToCart(m, 1)}
                 onDec={() => addToCart(m, -1)}
-                onClick={() => onOpenMedicine(m.id)}
+                onClick={() => onOpenMedicine(m.id, m.storeCode)}
               />
             ))}
           </div>

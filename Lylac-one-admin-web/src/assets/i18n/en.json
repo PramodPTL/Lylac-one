@@ -521,6 +521,7 @@
     "SERVER_RETRY": "This server has been deserted for a while. Please be patient or try again later."
   },
   "COMMON": {
+    "NOT_ALLOWED": "You do not have permission to do this.",
     "LANGUAGE": "Language",
     "LANGUAGES": "Languages",
     "DEFAULT_LANGUAGE": "Default language",

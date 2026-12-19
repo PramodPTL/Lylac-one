@@ -180,4 +180,7 @@ public interface UserFacade {
 	 */
 	void resetPassword(String password, String token, String store);
 
+  /** Refuses a user creation the signed-in admin may not do (system audit SEC-02). */
+  void authorizeUserCreate(String authenticatedUser, PersistableUser user, String storeCode);
+
 }

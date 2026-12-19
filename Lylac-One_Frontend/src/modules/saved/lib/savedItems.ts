@@ -53,6 +53,19 @@ export function addRecent(refs: SavedRef[], ref: SavedRef, max = RECENT_MAX): Sa
   return [ref, ...removeProduct(refs, ref.id)].slice(0, max);
 }
 
+/**
+ * Records a viewed product straight into storage. Screens hold their own copies of the saved
+ * lists, so writing from one of those copies could drop what another screen added.
+ */
+export function recordRecent(ref: SavedRef) {
+  try {
+    const raw = window.localStorage.getItem(RECENT_KEY);
+    window.localStorage.setItem(RECENT_KEY, JSON.stringify(addRecent(readRefs(raw ? JSON.parse(raw) : []), ref)));
+  } catch {
+    // Storage that is full or blocked only loses the history.
+  }
+}
+
 export type CompareResult = { refs: SavedRef[]; outcome: "added" | "already" | "full" };
 
 export function addToCompareList(refs: SavedRef[], ref: SavedRef, max = COMPARE_MAX): CompareResult {

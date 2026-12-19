@@ -105,6 +105,7 @@ export class ChangePasswordComponent implements OnInit {
         this.loader = false;
         this.toastr.success(this.translate.instant('USER.PASSWORD_CHANGED'));
       }, err => {
+        this.loader = false;
         this.errorMessage = this.translate.instant('USER.PASSWORD_NOT_MATCH');
       });
   }

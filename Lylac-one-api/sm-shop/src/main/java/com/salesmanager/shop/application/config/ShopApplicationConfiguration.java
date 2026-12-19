@@ -31,6 +31,7 @@ import org.springframework.web.servlet.i18n.SessionLocaleResolver;
 
 import com.salesmanager.core.business.configuration.CoreApplicationConfiguration;
 import com.salesmanager.shop.filter.CorsFilter;
+import com.salesmanager.shop.filter.StaticContentHeadersFilter;
 import com.salesmanager.shop.filter.XssFilter;
 import com.salesmanager.shop.utils.LabelUtils;
 
@@ -60,6 +61,14 @@ public class ShopApplicationConfiguration implements WebMvcConfigurer {
       registrationBean.addUrlPatterns("/customer/**");
           
       return registrationBean;    
+  }
+
+  @Bean
+  public FilterRegistrationBean<StaticContentHeadersFilter> staticContentHeadersFilter() {
+    FilterRegistrationBean<StaticContentHeadersFilter> registrationBean = new FilterRegistrationBean<>();
+    registrationBean.setFilter(new StaticContentHeadersFilter());
+    registrationBean.addUrlPatterns("/static/*");
+    return registrationBean;
   }
 
   // B5: the configureMessageConverters(List) override that appended a plain

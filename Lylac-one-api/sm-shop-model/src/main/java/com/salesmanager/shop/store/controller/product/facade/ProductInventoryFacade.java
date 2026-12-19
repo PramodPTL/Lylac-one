@@ -8,7 +8,7 @@ import com.salesmanager.shop.model.entity.ReadableEntityList;
 
 public interface ProductInventoryFacade {
 
-  ReadableInventory get(Long inventoryId, MerchantStore store, Language language);
+  ReadableInventory get(Long productId, Long inventoryId, MerchantStore store, Language language);
  
   ReadableEntityList<ReadableInventory> get(String sku, MerchantStore store, Language language, int page, int count);
   

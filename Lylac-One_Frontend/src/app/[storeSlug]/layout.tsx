@@ -27,7 +27,6 @@ export async function generateMetadata({ params }: StoreRouteParams): Promise<Me
     title: { default: title, template: `%s | ${store.name}` },
     description,
     keywords: seo?.metaKeywords || undefined,
-    alternates: seo?.canonicalUrl ? { canonical: seo.canonicalUrl } : undefined,
     openGraph: {
       title: seo?.ogTitle || title,
       description: seo?.ogDescription || description,

@@ -36,6 +36,13 @@ export interface NamedEntityDescription {
   title?: string | null;
 }
 
+/** com.salesmanager.shop.model.content.ReadableImage: a store logo. The API sends `path`. */
+export interface ReadableStoreImage {
+  name?: string | null;
+  path?: string | null;
+  imageUrl?: string | null;
+}
+
 /** com.salesmanager.shop.model.catalog.product.ReadableImage */
 export interface ReadableImage {
   id?: number | null;
@@ -195,7 +202,7 @@ export interface ReadableMerchantStore {
   defaultLanguage?: string | null;
   retailer?: boolean;
   address?: Address | null;
-  logo?: ReadableImage | null;
+  logo?: ReadableStoreImage | null;
   profile?: ReadableStoreProfile | null;
 }
 

@@ -1,15 +1,17 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { InventoryCreationComponent } from './inventory-creation.component';
+import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../../../testing/admin-testing';
 
 describe('InventoryCreationComponent', () => {
   let component: InventoryCreationComponent;
   let fixture: ComponentFixture<InventoryCreationComponent>;
 
+  beforeEach(() => signInTestAdmin());
+  afterEach(() => signOutTestAdmin());
+
   beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
-      declarations: [ InventoryCreationComponent ],
-    })
+    TestBed.configureTestingModule(adminTestingModule(InventoryCreationComponent))
     .compileComponents();
   }));
 

@@ -41,9 +41,10 @@ public interface PageableProductAvailabilityRepository extends PagingAndSortingR
 			+ "left join fetch ppri.availabilities ppria "
 			+ "left join fetch ppria.prices ppriap "
 			+ "left join fetch ppriap.descriptions ppriapd "
-			+ "where ppr.id=?1 and pm.code=?2", countQuery = "select  count(p) from ProductAvailability p "
-					+ "join p.merchantStore pm " + "join p.product ppr left join ppr.variants ppri left join ppri.availabilities ppria " + "where ppr.id=?1 "
-							+ "and pm.code=?2")
+			// a row with no store of its own belongs to the store of its product
+			+ "where ppr.id=?1 and (pm.code=?2 or (pm is null and pprm.code=?2))", countQuery = "select  count(p) from ProductAvailability p "
+					+ "left join p.merchantStore pm " + "join p.product ppr join ppr.merchantStore pprm left join ppr.variants ppri left join ppri.availabilities ppria " + "where ppr.id=?1 "
+							+ "and (pm.code=?2 or (pm is null and pprm.code=?2))")
 	Page<ProductAvailability> getByProductId(Long productId, String store, Pageable pageable);
 
 	@QueryHints(@QueryHint(name = HibernateHints.HINT_LIMIT_IN_MEMORY, value = "true"))
@@ -51,23 +52,14 @@ public interface PageableProductAvailabilityRepository extends PagingAndSortingR
 			+ "left join fetch p.prices pp " 
 			+ "left join fetch pp.descriptions ppd " 
 			+ "join fetch p.product ppr "
+			+ "join fetch ppr.merchantStore pprm "
 			+ "left join fetch p.productVariant ppi " 
-			+ "where ppr.sku=?1 or ppi.sku=?1 "
-			+ "and pm.code=?2", countQuery = "select  count(p) from ProductAvailability p " + "join p.merchantStore pm "
-					+ "join p.product ppr " + "left join p.productVariant ppi " + "where ppr.sku=?1 or ppi.sku=?1 "
-					+ "and pm.code=?2")
+			+ "where (ppr.sku=?1 or ppi.sku=?1) "
+			+ "and (pm.code=?2 or (pm is null and pprm.code=?2))", countQuery = "select  count(p) from ProductAvailability p " + "left join p.merchantStore pm "
+					+ "join p.product ppr " + "join ppr.merchantStore pprm " + "left join p.productVariant ppi " + "where (ppr.sku=?1 or ppi.sku=?1) "
+					+ "and (pm.code=?2 or (pm is null and pprm.code=?2))")
 	Page<ProductAvailability> getBySku(String productCode, String store, Pageable pageable);
 
-	@QueryHints(@QueryHint(name = HibernateHints.HINT_LIMIT_IN_MEMORY, value = "true"))
-	@Query(value = "select distinct p from ProductAvailability p " 
-			+ "left join fetch p.merchantStore pm "
-			+ "left join fetch p.prices pp " 
-			+ "left join fetch pp.descriptions ppd " + "join fetch p.product ppr "
-			+ "left join fetch p.productVariant ppi "
-			+ "where ppr.sku=?1 or ppi.sku=?1", countQuery = "select  count(p) from ProductAvailability p "
-					+ "join p.merchantStore pm " + "join p.product ppr " + "left join p.productVariant ppi "
-					+ "where ppr.sku=?1 or ppi.sku=?1 ")
-	Page<ProductAvailability> getBySku(String productCode, Pageable pageable);
 
 		
 	

@@ -39,6 +39,7 @@ export class ButtonRenderUserComponent {
     } else {
       this.userService.updateUserEnabled(this.rowData)
         .subscribe(res => {
+          this.value = this.rowData.active;
           this.toastr.success(this.translate.instant('AVAILABILITY.AVAILABILITY'));
         });
 

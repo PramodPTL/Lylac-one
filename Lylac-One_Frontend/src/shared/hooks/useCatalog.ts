@@ -24,8 +24,12 @@ export function useCategories(storeCode?: string | number) {
     staleTime: 300_000,
   });
 }
-export function useManufacturers() {
-  return useQuery({ queryKey: ['manufacturers'], queryFn: medicineApi.listManufacturers, staleTime: 300_000 });
+export function useManufacturers(store?: string) {
+  return useQuery({
+    queryKey: ['manufacturers', store ?? null],
+    queryFn: () => medicineApi.listManufacturers(store),
+    staleTime: 300_000,
+  });
 }
 export function useReviews(id: string | null | undefined) {
   return useQuery({ queryKey: ['reviews', id], queryFn: () => medicineApi.listReviews(id as string), enabled: !!id });

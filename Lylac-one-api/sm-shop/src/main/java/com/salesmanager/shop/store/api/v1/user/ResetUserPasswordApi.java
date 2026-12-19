@@ -1,5 +1,7 @@
 package com.salesmanager.shop.store.api.v1.user;
 
+import java.net.URI;
+import com.salesmanager.shop.filter.CorsOriginPolicy;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -45,6 +47,22 @@ public class ResetUserPasswordApi {
 	@Inject
 	private UserFacade userFacade;
 
+	@Inject
+	private CorsOriginPolicy corsOriginPolicy;
+
+	/** {@code scheme://host[:port]} of a URL, or {@code null} when it has no host. */
+	private static String originOf(String url) {
+		try {
+			URI uri = URI.create(StringUtils.trimToEmpty(url));
+			if (uri.getScheme() == null || uri.getHost() == null) {
+				return null;
+			}
+			return uri.getScheme() + "://" + uri.getHost() + (uri.getPort() == -1 ? "" : ":" + uri.getPort());
+		} catch (IllegalArgumentException e) {
+			return null;
+		}
+	}
+
 	/**
 	 * Request a reset password token
 	 * @param merchantStore
@@ -62,6 +80,11 @@ public class ResetUserPasswordApi {
 			@Parameter(hidden = true) Language language,
 			@Valid @RequestBody ResetPasswordRequest user, HttpServletRequest request) {
 
+
+		// The emailed link carries the reset token, so it may only point at one of our own apps.
+		if (!corsOriginPolicy.isAllowed(originOf(user.getReturnUrl()))) {
+			throw new RestApiException("400", "The return address is not allowed");
+		}
 
 		userFacade.requestPasswordReset(user.getUsername(), user.getReturnUrl(), merchantStore, language);
 

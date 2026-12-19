@@ -96,11 +96,11 @@ export class ProductService {
     );
   }
   getProductByOrder(): Observable<any> {
-    return this.crudService.get(`/v1/product?count=200&lang=en&page=0`);
+    return this.crudService.get(`/v1/products?count=200&lang=en&page=0`);
   }
   getProductOrderById(id: any): Observable<any> {
     return this.crudService.get(
-      `/v1/product?category=${id}&count=200&lang=en&page=0`,
+      `/v1/products?category=${id}&count=200&lang=en&page=0`,
     );
   }
   getProductIdRoute(router: Router, location: Location) {

@@ -2,6 +2,9 @@ package com.salesmanager.core.business.repositories.catalog.product;
 
 import org.hibernate.jpa.HibernateHints;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -23,6 +26,7 @@ import com.salesmanager.core.business.utils.RepositoryHelper;
 import com.salesmanager.core.model.catalog.product.Product;
 import com.salesmanager.core.model.catalog.product.ProductCriteria;
 import com.salesmanager.core.model.catalog.product.ProductList;
+import com.salesmanager.core.model.catalog.product.ProductSort;
 import com.salesmanager.core.model.catalog.product.attribute.AttributeCriteria;
 import com.salesmanager.core.model.common.GenericEntityList;
 import com.salesmanager.core.model.merchant.MerchantStore;
@@ -582,6 +586,10 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 	@Override
 	public ProductList listByStore(MerchantStore store, Language language, ProductCriteria criteria) {
 
+		if (criteria.needsOrderedQuery()) {
+			return listOrderedByStore(store, language, criteria);
+		}
+
 		ProductList productList = new ProductList();
 
 		StringBuilder countBuilderSelect = new StringBuilder();
@@ -674,7 +682,7 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 			if (criteria.getAvailable()) {
 				countBuilderWhere.append(" and p.available=true and p.dateAvailable<=:dt");
 			} else {
-				countBuilderWhere.append(" and p.available=false or p.dateAvailable>:dt");
+				countBuilderWhere.append(" and (p.available=false or p.dateAvailable>:dt)");
 			}
 		}
 		
@@ -846,7 +854,7 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 			if (criteria.getAvailable()) {
 				qs.append(" and p.available=true and p.dateAvailable<=:dt");
 			} else {
-				qs.append(" and p.available=false and p.dateAvailable>:dt");
+				qs.append(" and (p.available=false or p.dateAvailable>:dt)");
 			}
 		}
 
@@ -973,6 +981,130 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 
 		return productList;
 
+	}
+
+	/** What a shopper pays for one unit: the default price, or its special price while that runs. */
+	private static final String EFFECTIVE_PRICE = "(select min(case when"
+			+ " (pr.productPriceSpecialStartDate < :now and pr.productPriceSpecialEndDate > :now)"
+			+ " or (pr.productPriceSpecialStartDate is null and pr.productPriceSpecialEndDate > :now)"
+			+ " or (pr.productPriceSpecialStartDate is null and pr.productPriceSpecialEndDate is null"
+			+ " and pr.productPriceSpecialAmount > 0)"
+			+ " then coalesce(pr.productPriceSpecialAmount, pr.productPriceAmount)"
+			+ " else pr.productPriceAmount end)"
+			+ " from ProductPrice pr where pr.productAvailability.product = p and pr.defaultPrice = true"
+			+ " and pr.productAvailability.productVariant is null and pr.productAvailability.region = '"
+			+ Constants.ALL_REGIONS + "')";
+
+	/**
+	 * Lists with a shopper's order or price and stock filters. The ids of one page are picked
+	 * first, so the database does the ordering and paging, and then the normal list query loads
+	 * those products. Every condition is a subquery, so no product appears twice.
+	 */
+	private ProductList listOrderedByStore(MerchantStore store, Language language, ProductCriteria criteria) {
+		boolean anyLanguage = criteria.getLanguage() == null || criteria.getLanguage().equals("_all");
+		Map<String, Object> parameters = new HashMap<>();
+		parameters.put("mId", store.getId());
+
+		StringBuilder where = new StringBuilder(" from Product p where p.merchantStore.id = :mId")
+				.append(" and exists (select av.id from ProductAvailability av where av.product = p)")
+				.append(" and exists (select d.id from ProductDescription d where d.product = p");
+		if (!anyLanguage) {
+			where.append(" and d.language.code = :lang");
+			parameters.put("lang", language.getCode());
+		}
+		if (!StringUtils.isBlank(criteria.getProductName())) {
+			where.append(" and lower(d.name) like :nm");
+			parameters.put("nm", "%" + criteria.getProductName().toLowerCase() + "%");
+		}
+		where.append(")");
+
+		if (!CollectionUtils.isEmpty(criteria.getProductIds())) {
+			where.append(" and p.id in (:pId)");
+			parameters.put("pId", criteria.getProductIds());
+		}
+		if (!CollectionUtils.isEmpty(criteria.getCategoryIds())) {
+			where.append(" and exists (select c.id from Product cp join cp.categories c"
+					+ " where cp = p and c.id in (:cid))");
+			parameters.put("cid", criteria.getCategoryIds());
+		}
+		if (criteria.getManufacturerId() != null) {
+			where.append(" and p.manufacturer.id = :manufid");
+			parameters.put("manufid", criteria.getManufacturerId());
+		}
+		if (!StringUtils.isBlank(criteria.getCode())) {
+			where.append(" and lower(p.sku) like :sku");
+			parameters.put("sku", "%" + criteria.getCode().toLowerCase() + "%");
+		}
+		if (CollectionUtils.isNotEmpty(criteria.getOptionValueIds())) {
+			where.append(" and exists (select a.id from ProductAttribute a where a.product = p"
+					+ " and a.productOptionValue.id in (:povid))");
+			parameters.put("povid", criteria.getOptionValueIds());
+		}
+		if (criteria.getAvailable() != null) {
+			where.append(criteria.getAvailable() ? " and p.available = true and p.dateAvailable <= :dt"
+					: " and (p.available = false or p.dateAvailable > :dt)");
+			parameters.put("dt", new Date());
+		}
+		if (criteria.isInStock()) {
+			where.append(" and exists (select s.id from ProductAvailability s where s.product = p"
+					+ " and s.productQuantity > 0)");
+		}
+		Date now = new Date();
+		if (criteria.getMinPrice() != null) {
+			where.append(" and ").append(EFFECTIVE_PRICE).append(" >= :minPrice");
+			parameters.put("minPrice", criteria.getMinPrice());
+			parameters.put("now", now);
+		}
+		if (criteria.getMaxPrice() != null) {
+			where.append(" and ").append(EFFECTIVE_PRICE).append(" <= :maxPrice");
+			parameters.put("maxPrice", criteria.getMaxPrice());
+			parameters.put("now", now);
+		}
+
+		Query countQuery = em.createQuery("select count(p.id)" + where);
+		parameters.forEach(countQuery::setParameter);
+		int total = ((Number) countQuery.getSingleResult()).intValue();
+
+		ProductList productList = new ProductList();
+		productList.setTotalCount(total);
+		if (total == 0) {
+			return productList;
+		}
+
+		String order;
+		if (criteria.getSort() == ProductSort.PRICE_ASC || criteria.getSort() == ProductSort.PRICE_DESC) {
+			order = EFFECTIVE_PRICE + (criteria.getSort() == ProductSort.PRICE_ASC ? " asc" : " desc")
+					+ " nulls last, p.sortOrder asc, p.id asc";
+			parameters.put("now", now);
+		} else if (criteria.getSort() == ProductSort.NEWEST) {
+			order = "p.auditSection.dateCreated desc nulls last, p.id desc";
+		} else {
+			order = "p.sortOrder asc, p.id asc";
+		}
+
+		Query idQuery = em.createQuery("select p.id" + where + " order by " + order);
+		parameters.forEach(idQuery::setParameter);
+		int first = criteria.isLegacyPagination() ? criteria.getStartIndex()
+				: criteria.getStartPage() * criteria.getPageSize();
+		int max = criteria.isLegacyPagination() ? criteria.getMaxCount() : criteria.getPageSize();
+		idQuery.setFirstResult(first);
+		if (max > 0) {
+			idQuery.setMaxResults(max);
+		}
+		@SuppressWarnings("unchecked")
+		List<Long> ids = idQuery.getResultList();
+		if (ids.isEmpty()) {
+			return productList;
+		}
+
+		ProductCriteria page = new ProductCriteria();
+		page.setProductIds(ids);
+		page.setLanguage(criteria.getLanguage());
+		page.setOrigin(criteria.getOrigin());
+		List<Product> products = new ArrayList<>(listByStore(store, language, page).getProducts());
+		products.sort(Comparator.comparingInt(product -> ids.indexOf(product.getId())));
+		productList.setProducts(products);
+		return productList;
 	}
 
 	@Override

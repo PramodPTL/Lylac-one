@@ -127,14 +127,18 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h4 className="font-semibold text-sm truncate">{medicine.name}</h4>
-              <p className="text-xs text-muted-foreground truncate">{medicine.brand} • {medicine.pack}</p>
+              <p className="text-xs text-muted-foreground truncate">{[medicine.brand, medicine.pack].filter(Boolean).join(" • ")}</p>
             </div>
             {medicine.rx && <Badge variant="secondary" className="text-[9px] px-1.5 py-0 shrink-0">Rx</Badge>}
           </div>
           <div className="flex items-center gap-2 mt-1.5">
             <span className="font-bold">₹{medicine.price}</span>
-            <span className="text-xs text-muted-foreground line-through">₹{medicine.mrp}</span>
-            <span className="text-xs text-success font-semibold">{medicine.discount}% off</span>
+            {medicine.mrp > medicine.price && (
+              <>
+                <span className="text-xs text-muted-foreground line-through">₹{medicine.mrp}</span>
+                <span className="text-xs text-success font-semibold">{medicine.discount}% off</span>
+              </>
+            )}
           </div>
         </button>
         <div className="flex items-center">
@@ -189,7 +193,9 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
           <p className="text-[11px] text-muted-foreground mt-0.5">{medicine.pack}</p>
           <div className="flex items-center gap-1.5 mt-2">
             <span className="font-bold text-sm">₹{medicine.price}</span>
-            <span className="text-xs text-muted-foreground line-through">₹{medicine.mrp}</span>
+            {medicine.mrp > medicine.price && (
+              <span className="text-xs text-muted-foreground line-through">₹{medicine.mrp}</span>
+            )}
           </div>
           {medicine.rating != null && (
             <div className="flex items-center gap-1 mt-1 text-[11px] text-success font-medium">

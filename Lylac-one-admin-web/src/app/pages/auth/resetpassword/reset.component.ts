@@ -15,7 +15,8 @@ export class ResetPasswordComponent implements OnInit {
   successMessage = '';
   passwordType = 0;
   newPasswordType = 0;
-  token: any;
+  store: string;
+  token: string;
   loadingList: boolean = false;
   isValid: boolean = true;
   user = {
@@ -30,14 +31,14 @@ export class ResetPasswordComponent implements OnInit {
     private route: ActivatedRoute,
   ) {
     this.route.params.subscribe(params => {
-      console.log(params);
-      this.token = params['id']; // (+) converts string 'id' to a number
+      this.store = params['store'];
+      this.token = params['token'];
     });
   }
 
   ngOnInit() {
     this.loadingList = true;
-    this.authService.validateResetToken(this.token)
+    this.authService.validateResetToken(this.store, this.token)
       .subscribe(res => {
         this.loadingList = false;
         this.isValid = true;
@@ -68,7 +69,7 @@ export class ResetPasswordComponent implements OnInit {
     this.loadingList = true;
     this.errorMessage = '';
     let param = { 'password': this.user.password, 'repeatPassword': this.user.newpassword };
-    this.authService.resetPassword(this.token, param)
+    this.authService.resetPassword(this.store, this.token, param)
       .subscribe(res => {
         this.loadingList = false;
         this.user = {

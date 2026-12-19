@@ -14,6 +14,7 @@ import { CategoriesView } from "@/modules/marketplace/components/CategoriesView"
 import { LocationView } from "@/modules/marketplace/components/LocationView";
 import { AllPharmaciesView } from "@/modules/marketplace/components/AllPharmaciesView";
 import { AuthView } from "@/modules/auth/components/AuthView";
+import { safeReturnPath } from "@/lib/returnPath";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { SettingsView } from "@/modules/customer/components/SettingsView";
 import { ProfileSubView, UnavailableScreen } from "@/modules/customer/components/ProfileSubViews";
@@ -133,10 +134,11 @@ function InnerApp() {
   // The store a product shown here belongs to: the pharmacy page the visitor came from, else
   // the store the tab last viewed, else the configured store.
   const currentStore = () => fromStoreCode || viewingStore.get() || STORE_CODE || null;
-  const openMedicine = (id: ProductId) => {
-    const ref = toRef(id, currentStore());
+  // A product of another pharmacy (saved, recent) must be read from that pharmacy.
+  const openMedicine = (id: ProductId, storeCode?: string | null) => {
+    const ref = toRef(id, storeCode || currentStore());
     if (ref) setRecentlyViewed((r: unknown) => addRecent(readRefs(r), ref));
-    navigate("medicine", id);
+    navigate("medicine", id, storeCode ? { from: storeCode } : undefined);
   };
   const openStore = (idOrSlug: string) => navigate("store", idOrSlug);
   const openOrder = (id: number | string, storeCode?: string | null) =>
@@ -308,7 +310,12 @@ function InnerApp() {
         return (
           <AuthView
             onBack={back}
-            onSuccess={back}
+            onSuccess={() => {
+              // Sign-in opened from checkout goes back there.
+              const next = safeReturnPath(new URLSearchParams(window.location.search).get("next"));
+              if (next) router.replace(next);
+              else back();
+            }}
           />
         );
       case "upload":

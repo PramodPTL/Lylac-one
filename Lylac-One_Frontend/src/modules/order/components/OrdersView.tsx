@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { orderApi } from "@/services";
+import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { formatMoney, orderDate, orderStatusLabel } from "@/modules/order/lib/orderDetail";
 
 export function OrdersView({
@@ -13,9 +14,11 @@ export function OrdersView({
   onBack: () => void;
   onOpenOrder: (id: number | string, storeCode?: string | null) => void;
 }) {
+  const { isAuthed } = useAuth();
   const ordersQuery = useQuery({
     queryKey: ["orders"],
     queryFn: () => orderApi.listOrders({ count: 25 }),
+    enabled: isAuthed,
     retry: false,
   });
   const orders = ordersQuery.data?.orders || [];
@@ -38,12 +41,25 @@ export function OrdersView({
             Loading orders...
           </div>
         )}
-        {ordersQuery.isError && (
+        {!isAuthed && (
           <div className="py-12 text-center text-muted-foreground">
             Sign in to view your orders.
           </div>
         )}
-        {!ordersQuery.isLoading &&
+        {isAuthed && ordersQuery.isError && (
+          <div className="py-12 text-center text-muted-foreground" role="alert">
+            <p>We couldn&apos;t load your orders.</p>
+            <button
+              type="button"
+              className="mt-3 text-sm font-semibold text-primary"
+              onClick={() => ordersQuery.refetch()}
+            >
+              Try again
+            </button>
+          </div>
+        )}
+        {isAuthed &&
+          !ordersQuery.isLoading &&
           !ordersQuery.isError &&
           orders.length === 0 && (
             <div className="py-12 text-center text-muted-foreground">

@@ -1,5 +1,6 @@
 package com.salesmanager.shop.store.api.v1.product;
 
+import com.salesmanager.shop.store.api.PageSize;
 import java.util.List;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
@@ -131,7 +132,7 @@ public class ProductManufacturerApi {
 
 		ListCriteria listCriteria = new ListCriteria();
 		listCriteria.setName(name);
-		return manufacturerFacade.listByStore(merchantStore, language, listCriteria, page, count);
+		return manufacturerFacade.listByStore(merchantStore, language, listCriteria, page, PageSize.cap(count));
 	}
 	
 	
@@ -148,7 +149,7 @@ public class ProductManufacturerApi {
 
 		ListCriteria listCriteria = new ListCriteria();
 		listCriteria.setName(name);
-		return manufacturerFacade.getAllManufacturers(merchantStore, language, listCriteria, page, count);
+		return manufacturerFacade.getAllManufacturers(merchantStore, language, listCriteria, page, PageSize.cap(count));
 	}
 
 	@ResponseStatus(HttpStatus.OK)

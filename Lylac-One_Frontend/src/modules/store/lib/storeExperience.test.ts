@@ -1,3 +1,4 @@
+import { offeredMethods, paymentLabel, type PaymentMethod } from "@/modules/order/lib/checkout";
 import { describe, expect, it } from "vitest";
 import { buildStoreExperience, DEFAULT_STORE_THEME } from "./storeExperience";
 import { pageFromParam } from "../components/storePaging";
@@ -55,24 +56,19 @@ describe("buildStoreExperience", () => {
 });
 
 describe("payment options shown for a store", () => {
-  it("shows only the offline payment the store takes, never cards or UPI", () => {
-    const store = {
-      ...bareStore,
-      configuration: {
-        payment: { codEnabled: true, onlinePaymentEnabled: true, upiEnabled: true },
-      } as Config,
-    };
-    expect(buildStoreExperience(store).details.paymentOptions).toBe("Cash on delivery");
+  const names = (methods: PaymentMethod[]) => offeredMethods(methods).map((method) => paymentLabel(method).label);
+
+  it("shows only the offline payments the store takes, never cards or UPI", () => {
+    expect(
+      names([
+        { code: "cod", paymentType: "COD", defaultSelected: true },
+        { code: "stripe", paymentType: "CREDITCARD", defaultSelected: false },
+      ]),
+    ).toEqual(["Cash on delivery"]);
   });
 
-  it("asks the customer to contact the store when it takes no cash on delivery", () => {
-    const store = {
-      ...bareStore,
-      configuration: {
-        payment: { codEnabled: false, onlinePaymentEnabled: true, upiEnabled: true },
-      } as Config,
-    };
-    expect(buildStoreExperience(store).details.paymentOptions).toBe("Contact store");
+  it("names nothing when the store has no offline payment", () => {
+    expect(names([])).toEqual([]);
   });
 });
 

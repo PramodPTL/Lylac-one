@@ -35,6 +35,7 @@ export class MarketplaceGuard  {
      }
 
     this.router.navigate(['home']);
+    return false;
 
   }
 }

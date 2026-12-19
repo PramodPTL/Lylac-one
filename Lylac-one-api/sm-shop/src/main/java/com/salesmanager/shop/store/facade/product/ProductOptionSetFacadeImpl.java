@@ -71,6 +71,7 @@ public class ProductOptionSetFacadeImpl implements ProductOptionSetFacade {
 
 	@Override
 	public void create(PersistableProductOptionSet optionSet, MerchantStore store, Language language) {
+		optionSet.setId(null); // create only
 		Validate.notNull(store, "MerchantStore cannot be null");
 		Validate.notNull(language, "Language cannot be null");
 		Validate.notNull(optionSet, "PersistableProductOptionSet cannot be null");

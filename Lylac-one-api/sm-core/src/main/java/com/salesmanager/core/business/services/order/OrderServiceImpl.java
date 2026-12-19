@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import jakarta.inject.Inject;
@@ -29,7 +30,9 @@ import org.springframework.stereotype.Service;
 import com.salesmanager.core.business.constants.Constants;
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.modules.order.InvoiceModule;
+import com.salesmanager.core.business.repositories.catalog.product.availability.ProductAvailabilityRepository;
 import com.salesmanager.core.business.repositories.order.OrderRepository;
+import com.salesmanager.core.business.repositories.shoppingcart.ShoppingCartRepository;
 import com.salesmanager.core.business.services.catalog.product.ProductService;
 import com.salesmanager.core.business.services.catalog.product.stock.ProductStock;
 import com.salesmanager.core.business.services.common.generic.SalesManagerEntityServiceImpl;
@@ -100,6 +103,12 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
     @Inject
     private OrderTotalService orderTotalService;
 
+    @Inject
+    private ProductAvailabilityRepository productAvailabilityRepository;
+
+    @Inject
+    private ShoppingCartRepository shoppingCartRepository;
+
     private final OrderRepository orderRepository;
 
     @Inject
@@ -155,7 +164,8 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
                         order.getId(), orderProduct.getSku());
                 continue;
             }
-            row.setProductQuantity(quantityOf(row) + orderProduct.getProductQuantity());
+            productAvailabilityRepository.addStock(row.getId(), orderProduct.getProductQuantity());
+            row.setProductQuantity(productAvailabilityRepository.quantityById(row.getId()));
             productService.update(product);
         }
     }
@@ -190,9 +200,15 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
     	}
 
 
+    	// One cart becomes one order: claim it first, so a second submission of the same cart
+    	// stops here, before it takes stock or payment (system audit BE-15).
+    	claimCart(order.getShoppingCartCode(), store);
+
     	// Check the stock before taking payment (plan module 6.3): an order that would take a
     	// product's stock below zero is refused, so nothing is charged or saved for it.
     	Map<Long, StockLine> stock = stockToTake(order, store);
+    	// Take it now, before payment: a failure later rolls the whole order back.
+    	takeStock(stock);
 
     	//first process payment
     	Transaction processTransaction = paymentService.processPayment(customer, store, payment, items, order);
@@ -219,6 +235,9 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
 
         order.setCustomerId(customer.getId());
         this.create(order);
+        if (order.getShoppingCartCode() != null) {
+          shoppingCartRepository.recordOrder(order.getShoppingCartCode(), store.getId(), order.getId());
+        }
 
     	if(transaction!=null) {
     		transaction.setOrder(order);
@@ -243,11 +262,37 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
          */
     	LOGGER.debug( "Update inventory" );
         for (StockLine line : stock.values()) {
-            line.row().setProductQuantity(quantityOf(line.row()) - line.quantity());
             productService.update(line.product());
         }
 
     	return order;
+    }
+
+    private void claimCart(String cartCode, MerchantStore store) throws ServiceException {
+        if (cartCode == null || shoppingCartRepository.claimForOrder(cartCode, store.getId()) == 1) {
+            return;
+        }
+        // an order may name a cart that is not stored here; only an existing, taken cart is refused
+        if (shoppingCartRepository.countByCodeAndStore(cartCode, store.getId()) > 0) {
+            throw new ServiceException(ServiceException.EXCEPTION_CART_ALREADY_ORDERED,
+                    "This cart has already been ordered");
+        }
+    }
+
+    /**
+     * Takes the ordered quantities from the database's current stock, not from the value read
+     * earlier. Rows are taken in id order so two orders cannot deadlock on each other.
+     */
+    private void takeStock(Map<Long, StockLine> stock) throws ServiceException {
+        for (Map.Entry<Long, StockLine> entry : new TreeMap<>(stock).entrySet()) {
+            StockLine line = entry.getValue();
+            Long rowId = line.row().getId();
+            if (productAvailabilityRepository.takeStock(rowId, line.quantity()) == 0) {
+                throw new ServiceException(ServiceException.EXCEPTION_INVENTORY_MISMATCH,
+                        "Not enough stock for " + line.product().getSku());
+            }
+            line.row().setProductQuantity(productAvailabilityRepository.quantityById(rowId));
+        }
     }
 
     /** A product's stock row and how much an order takes from it. */
@@ -272,6 +317,11 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
             if (p == null) {
                 throw new ServiceException(ServiceException.EXCEPTION_INVENTORY_MISMATCH,
                         "Product " + orderProduct.getSku() + " is not sold by this store");
+            }
+            if (orderProduct.getProductQuantity() <= 0) {
+                // carts refused these before being saved; older carts may still hold one
+                throw new ServiceException(ServiceException.EXCEPTION_INVENTORY_MISMATCH,
+                        "Invalid quantity for " + orderProduct.getSku());
             }
             ProductAvailability row = stockRow(p, store);
             if (row == null) {

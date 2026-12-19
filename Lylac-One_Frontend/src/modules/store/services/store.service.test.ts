@@ -9,6 +9,15 @@ describe("normalizeStore", () => {
     expect(normalizeStore({ name: "No code" })).toBeNull();
   });
 
+  it("shows an uploaded logo, which the API sends as logo.path", () => {
+    const normalized = normalizeStore({
+      code: "CITYCARE",
+      name: "City Care",
+      logo: { path: "https://cdn.example.test/logo.png" },
+    } as ReadableMerchantStore)!;
+    expect(normalized.logoUrl).toBe("https://cdn.example.test/logo.png");
+  });
+
   it("maps the store's own profile", () => {
     const store: ReadableMerchantStore = {
       code: "CITYCARE",

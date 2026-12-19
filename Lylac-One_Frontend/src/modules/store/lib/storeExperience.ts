@@ -136,7 +136,6 @@ export function buildStoreExperience(store: StoreWithConfiguration) {
       store.description || `Learn more about ${store.name} and its services.`,
     avgDelivery: "at checkout",
     deliveryRadius: "Not specified",
-    paymentOptions: "Contact store",
     minimumOrderAmount: null as number | null,
     license: store.pharmacyLicenseNumber || "",
   };
@@ -181,11 +180,6 @@ export function buildStoreExperience(store: StoreWithConfiguration) {
           new Date(merchant.inBusinessSince).getFullYear(),
       )
     : fallbackBrand.yearsInBusiness;
-  // Customers pay the pharmacy offline (ADR 0008). The store's card and UPI switches
-  // (`onlinePaymentEnabled`, `upiEnabled`) default to on in the database but nothing can
-  // take such a payment yet, so they are not shown until online payment exists (ADR 0019).
-  const paymentOptions = payment.codEnabled ? "Cash on delivery" : "";
-
   const brand = {
     ...fallbackBrand,
     slogan:
@@ -262,7 +256,6 @@ export function buildStoreExperience(store: StoreWithConfiguration) {
     expressDelivery: delivery.expressDelivery,
     pickupEnabled: delivery.pickupEnabled,
     deliveryEnabled: delivery.deliveryEnabled,
-    paymentOptions: paymentOptions || fallbackDetails.paymentOptions,
     license: store.pharmacyLicenseNumber || fallbackDetails.license,
     drugLicenseNumber: store.drugLicenseNumber,
     gstNumber: store.gstNumber,

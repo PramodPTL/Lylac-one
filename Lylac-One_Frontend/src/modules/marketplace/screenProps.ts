@@ -26,7 +26,7 @@ export interface ScreenProps {
   onAddToCart: AddToCart;
   onNavigate: Navigate;
   onBack: () => void;
-  onOpenMedicine: (id: ProductId) => void;
+  onOpenMedicine: (id: ProductId, storeCode?: string | null) => void;
   onOpenStore: (idOrSlug: string) => void;
   wishlist: ProductId[];
   toggleWishlist: (product: SavedProductInput) => void;

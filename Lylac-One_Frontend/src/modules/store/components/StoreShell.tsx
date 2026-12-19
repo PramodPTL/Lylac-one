@@ -16,11 +16,9 @@ import type { StoreWithConfiguration } from "../services/store.service";
 import { StoreHeader } from "./StoreHeader";
 import { StoreFloatingActions, StoreSearchResults } from "./StoreOverlays";
 import {
-  addRecent,
   hasProduct,
   type ProductId,
   readRefs,
-  RECENT_KEY,
   savedIds,
   toggleProduct,
   WISHLIST_KEY,
@@ -66,11 +64,17 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
   // Saved items keep this store with each product (plan module 7.2).
   // Stored lists are read with readRefs, which accepts the older plain-id form too.
   const [savedWishlist, setWishlist] = usePersistedState<unknown>(WISHLIST_KEY, []);
-  const [, setRecent] = usePersistedState<unknown>(RECENT_KEY, []);
   const wishlistRefs = readRefs(savedWishlist);
   const wishlist = savedIds(wishlistRefs);
   const [savedStores, setSavedStores] = usePersistedState<string[]>("lylac-saved-stores", []);
   const [query, setQuery] = useState("");
+  // The shell stays mounted between the store's pages, and the results cover the page, so a
+  // new address (cart, logo, Back) closes the search.
+  const [queryPath, setQueryPath] = useState(pathname);
+  if (queryPath !== pathname) {
+    setQueryPath(pathname);
+    setQuery("");
+  }
   const cart = useStoreCart(store);
   const saved = savedStores.includes(store.id);
 
@@ -96,18 +100,21 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
     toast.success(saved ? "Removed from saved pharmacies" : "Saved to your pharmacies");
   };
   const goToSection = (id: string) => {
+    setQuery("");
     const target = pathname === home ? document.getElementById(id) : null;
     if (target) target.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     else router.push(storePaths.section(store.slug, id));
   };
   const openMedicine = (medicine: { id: string | number; slug?: string | null }) => {
     setQuery("");
-    setRecent((current: unknown) => addRecent(readRefs(current), { id: medicine.id, storeCode: store.code }));
     router.push(storePaths.product(store.slug, productSegment(medicine)));
   };
   const openCategory = (category: { id: string | number }) =>
     router.push(storePaths.category(store.slug, category.id));
-  const openCart = () => router.push(storePaths.cart(store.slug));
+  const openCart = () => {
+    setQuery("");
+    router.push(storePaths.cart(store.slug));
+  };
 
   const value: StoreShellValue = {
     ...experience,
@@ -149,6 +156,12 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
           theme={theme}
           query={query}
           onQueryChange={setQuery}
+          onSubmitSearch={() => {
+            const q = query.trim();
+            if (!q) return;
+            setQuery("");
+            router.push(storePaths.search(store.slug, q));
+          }}
           cartCount={cart.cartCount}
           saved={saved}
           onToggleSave={toggleSave}
@@ -191,6 +204,7 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
           theme={theme}
           cartCount={cart.cartCount}
           onOpenCart={openCart}
+          showCartBar={!/\/(cart|checkout)$/.test(pathname || "")}
         />
       </div>
     </StoreShellContext.Provider>

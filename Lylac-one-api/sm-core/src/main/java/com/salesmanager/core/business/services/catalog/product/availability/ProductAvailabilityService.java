@@ -26,12 +26,6 @@ public interface ProductAvailabilityService extends
 	Page<ProductAvailability> getBySku(String sku, MerchantStore store, int page, int count);
 	
 	
-	/**
-	 * Get by sku
-	 * @param sku
-	 * @return
-	 */
-	Page<ProductAvailability> getBySku(String sku, int page, int count);
 	
 	/**
 	 * All availability by product / product variant sku and store

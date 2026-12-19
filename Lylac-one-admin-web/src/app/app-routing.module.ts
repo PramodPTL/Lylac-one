@@ -7,7 +7,7 @@ import { ResetPasswordComponent } from './pages/auth/resetpassword/reset.compone
 const routes: Routes = [
   { path: 'auth', loadChildren: () => import('./pages/auth/auth.module').then((m) => m.AuthModule) },
   { path: 'errorPage', component: ErrorComponent },
-  { path: 'user/:id/reset/:id', component: ResetPasswordComponent },
+  { path: 'user/:store/reset/:token', component: ResetPasswordComponent },
   {
     path: 'pages',
     loadChildren: () => import('./pages/pages.module').then((m) => m.PagesModule),

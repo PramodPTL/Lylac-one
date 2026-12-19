@@ -66,6 +66,20 @@ ADR [0024](../decisions/0024-httponly-cookie-session-and-store-claim.md), plan m
 - Group names are in `sm-shop/.../shop/constants/Constants.java`: `SUPERADMIN`, `ADMIN`, `ADMIN_CATALOGUE`, `ADMIN_ORDER`, `ADMIN_RETAIL`, `CUSTOMER`, `SHIPPING`.
 - Admin frontend: `SecurityService` and the guards read `roles` from `localStorage`. These checks are only for the UI ([admin-architecture.md](../architecture/admin-architecture.md#authentication-store-context-and-roles)).
 
+## Who may change accounts and stores (system audit, 2026-12-18)
+- **Admin users:** anyone edits their own profile but not their store, and cannot add groups to it. A platform admin edits anyone. An `ADMIN` or retailer edits users of a store they manage, never a platform admin. `PUT /private/user/{id}` never sets a password; `PATCH /private/user/{id}/password` needs the current password and works on your own account, or on any account for a platform admin. Creating a user checks the store named in the body, and only a platform admin grants `SUPERADMIN`, and only a platform admin or a retailer grants `ADMIN_RETAILER`.
+- **Admin password reset:** `returnUrl` must be an origin in `lylac.cors.allowed-origins`, so list the admin app there even when it shares the API's origin. A link works once.
+- **New customers** (register, guest checkout, `POST /private/customer`) never take an `id` from the request.
+- **Stores:** only a platform admin deletes a store or changes its retailer flag or parent. A retailer creates child stores of its own store.
+- **Reviews:** on `/auth` routes the author is the signed-in customer, who deletes only their own.
+- **Groups and permissions** (`/api/v1/sec/private/**`) need an admin token.
+- Tests: `AccountTakeoverIntegrationTest`.
+
+## Uploaded files and public writes (2026-12-19)
+- An uploaded file name may not contain a path (`FileNameUtils.requireSafeName`).
+- `/static/**` sits outside the security chains, so `StaticContentHeadersFilter` sets the type from the file name, `nosniff`, `Content-Security-Policy: sandbox`, and `Content-Disposition: attachment` for anything but a raster image. S3, GCP and web-server serving do not pass through it. No type allow-list yet.
+- `EndpointAuthorizationInventoryIntegrationTest` lists every write a visitor may call; a new public write fails the test until it is added there.
+
 ## Authorization style
 - Checks are imperative, in controllers and facades:
   - `UserFacade.authorizedGroup(user, [groups])` (about 29 call sites in `store/api`);

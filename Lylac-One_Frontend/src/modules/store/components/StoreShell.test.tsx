@@ -1,0 +1,42 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+const nav = vi.hoisted(() => ({ path: "/city-care" }));
+vi.mock("next/navigation", () => ({ usePathname: () => nav.path, useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/modules/medicine/services/medicine.service", () => ({ listProducts: vi.fn(async () => ({ products: [], total: 0 })) }));
+vi.mock("../hooks/useStoreCart", () => ({ useStoreCart: () => ({ cartCount: 0, cartQty: () => 0, addToCart: vi.fn() }) }));
+vi.mock("../lib/storeExperience", () => ({
+  buildStoreExperience: () => ({ store: { id: "live-CITY", code: "CITY", slug: "city-care", name: "City Care" }, brand: { theme: {} }, details: {} }),
+}));
+vi.mock("./StoreHeader", () => ({
+  StoreHeader: ({ query, onQueryChange }: { query: string; onQueryChange: (q: string) => void }) => (
+    <input aria-label="search" value={query} onChange={(e) => onQueryChange(e.target.value)} />
+  ),
+}));
+vi.mock("./StoreOverlays", () => ({ StoreSearchResults: () => <p>results</p>, StoreFloatingActions: () => null }));
+
+import { StoreShell } from "./StoreShell";
+import type { StoreWithConfiguration } from "../services/store.service";
+
+afterEach(cleanup);
+
+describe("header search", () => {
+  it("closes when the shopper goes to another page, so that page shows", () => {
+    const client = new QueryClient();
+    const ui = () => (
+      <QueryClientProvider client={client}>
+        <StoreShell store={{} as StoreWithConfiguration}>
+          <p>page</p>
+        </StoreShell>
+      </QueryClientProvider>
+    );
+    const view = render(ui());
+    fireEvent.change(screen.getByLabelText("search"), { target: { value: "para" } });
+    expect(screen.queryByText("page")).toBeNull();
+    nav.path = "/city-care/cart";
+    view.rerender(ui());
+    expect(screen.getByText("page")).toBeTruthy();
+    expect(screen.queryByText("results")).toBeNull();
+  });
+});

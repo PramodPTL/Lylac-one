@@ -224,7 +224,7 @@ public class ProductGroupApi {
   }
   
   @ResponseStatus(HttpStatus.OK)
-  @DeleteMapping("/products/group/{code}")
+  @DeleteMapping("/private/products/group/{code}")
   @Operation(summary = "Delete product group by group code")
   @Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
 			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })

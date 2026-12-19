@@ -214,7 +214,7 @@ export class UsersListComponent implements OnInit {
             .onClose.subscribe((res) => {
               if (res) {
                 this.userService
-                  .deleteUser(event.data.id, this.storageService.getMerchant())
+                  .deleteUser(event.data.id, event.data.merchant || this.storageService.getMerchant())
                   .subscribe((data) => {
                     this.toastr.success(
                       this.translate.instant('USER_FORM.USER_REMOVED'),

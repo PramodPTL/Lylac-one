@@ -1,15 +1,18 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { FilterlistboxComponent } from './filterlistbox.component';
+import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../../testing/admin-testing';
+import { KeywordsearchPipe } from '../pipes/keywordsearch.pipe';
 
 describe('FilterlistboxComponent', () => {
   let component: FilterlistboxComponent;
   let fixture: ComponentFixture<FilterlistboxComponent>;
 
+  beforeEach(() => signInTestAdmin());
+  afterEach(() => signOutTestAdmin());
+
   beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
-      declarations: [ FilterlistboxComponent ],
-    })
+    TestBed.configureTestingModule(adminTestingModule(FilterlistboxComponent, { declarations: [KeywordsearchPipe] }))
     .compileComponents();
   }));
 

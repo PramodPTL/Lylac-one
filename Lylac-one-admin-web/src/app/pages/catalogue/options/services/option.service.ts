@@ -59,7 +59,7 @@ export class OptionService {
       store: this.storageService.getMerchant(),
       lang: this.storageService.getLanguage(),
     };
-    return this.crudService.delete(`/v1/private/product/property/set/${id}`, reqparams);
+    return this.crudService.delete(`/v1/private/product/property/set/${id}`, { params: reqparams });
   }
 
   checkOptionSetCode(code): Observable<any> {
@@ -71,7 +71,7 @@ export class OptionService {
       store: this.storageService.getMerchant(),
       lang: this.storageService.getLanguage(),
     };
-    return this.crudService.post('/v1/private/product/property/set', req, reqparams);
+    return this.crudService.post('/v1/private/product/property/set', req, { params: reqparams });
   }
 
   getOptionSetById(id, params): Observable<any> {
@@ -82,6 +82,6 @@ export class OptionService {
       store: this.storageService.getMerchant(),
       lang: this.storageService.getLanguage(),
     };
-    return this.crudService.put(`/v1/private/product/property/set/${id}`, param, reqparams);
+    return this.crudService.put(`/v1/private/product/property/set/${id}`, param, { params: reqparams });
   }
 }

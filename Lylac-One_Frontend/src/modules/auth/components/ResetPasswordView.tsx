@@ -10,26 +10,31 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authApi } from "@/services";
+import { isApiError } from "@/lib/api";
 import { PASSWORD_RULE, passwordProblem } from "@/modules/auth/validation";
 
-type LinkState = "checking" | "valid" | "invalid" | "done";
+type LinkState = "checking" | "valid" | "invalid" | "unreachable" | "done";
+
+// No answer, or a server fault, says nothing about the link itself.
+const isTemporary = (error: unknown) => isApiError(error) && (error.isNetwork || (error.status ?? 0) >= 500);
 
 export function ResetPasswordView({ store, token }: { store: string; token: string }) {
   const [state, setState] = useState<LinkState>("checking");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
     authApi
       .verifyResetToken(store, token)
       .then(() => live && setState("valid"))
-      .catch(() => live && setState("invalid"));
+      .catch((error) => live && setState(isTemporary(error) ? "unreachable" : "invalid"));
     return () => {
       live = false;
     };
-  }, [store, token]);
+  }, [store, token, attempt]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -40,8 +45,9 @@ export function ResetPasswordView({ store, token }: { store: string; token: stri
     try {
       await authApi.setNewPassword(store, token, password);
       setState("done");
-    } catch {
-      setState("invalid");
+    } catch (error) {
+      if (isTemporary(error)) toast.error("Your password was not changed. Please try again in a moment.");
+      else setState("invalid");
     } finally {
       setBusy(false);
     }
@@ -60,6 +66,21 @@ export function ResetPasswordView({ store, token }: { store: string; token: stri
           <p className="text-sm text-muted-foreground">
             This link has expired or was already used. Ask for a new one from the sign-in screen.
           </p>
+        )}
+        {state === "unreachable" && (
+          <div className="space-y-3" role="alert">
+            <p className="text-sm text-muted-foreground">We could not check your link just now.</p>
+            <Button
+              type="button"
+              className="rounded-full"
+              onClick={() => {
+                setState("checking");
+                setAttempt((n) => n + 1);
+              }}
+            >
+              Try again
+            </Button>
+          </div>
         )}
         {state === "done" && (
           <p className="text-sm text-muted-foreground">Your password is changed. You can sign in with it now.</p>

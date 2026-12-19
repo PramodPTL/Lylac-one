@@ -287,7 +287,7 @@
                       <tr *ngFor="let total of orderDetailsData.totals">
                         <td></td>
                         <td colspan="2">{{total.module}}</td>
-                        <td class="boldTxt">US${{total.value}}</td>
+                        <td class="boldTxt">{{orderDetailsData.currency}} {{total.value}}</td>
                       </tr>
                     </tbody>
                   </table>
@@ -296,10 +296,11 @@
                   <label class="terms">{{'ORDER_FORM.TERMS_CONDITIONS' | translate}}: <span class="boldTxt">{{orderDetailsData.customerAgreed}}</span></label>
                   <label>{{'ORDER_FORM.PAYMENT_MODE' | translate}}</label>
                   <label class="boldTxt">{{orderDetailsData.paymentType}} - {{orderDetailsData.paymentModule}}</label>
+                  <label class="boldTxt" *ngIf="deliveryMethod">{{ deliveryMethod }}</label>
                   <label class="status">{{'ORDER_FORM.SELECT_STATUS' | translate}}</label>
                   <nb-select *ngIf="billingCountry.length > 0" placeholder="{{'ORDER_FORM.SELECT_STATUS' | translate}}"
                     outline shape="rectangle" [(ngModel)]="statusFields.status" name="status" required>
-                    <nb-option *ngFor="let status of statusList" [value]="status.id">{{ status.name }}
+                    <nb-option *ngFor="let status of statusOptions" [value]="status.id">{{ status.name }}
                     </nb-option>
                   </nb-select>
                 </div>

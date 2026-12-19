@@ -504,6 +504,7 @@
         "SERVER_RETRY": "Ce serveur est déserté depuis un certain temps. Soyez patient ou réessayez plus tard."
     },
     "COMMON": {
+        "NOT_ALLOWED": "Vous n'avez pas la permission d'effectuer cette action.",
         "LANGUAGE": "Langue",
         "LANGUAGES": "Langues",
         "DEFAULT_LANGUAGE": "Langue par défaut",

@@ -85,6 +85,18 @@ describe('list calls (plan module 2.9)', () => {
     get.mockRestore();
   });
 
+  it('asks only for what the pharmacy shows: products on sale and visible categories', async () => {
+    const { vi } = await import('vitest');
+    const { default: api } = await import('@/lib/api');
+    const { listProducts, listCategories } = await import('./medicine.service');
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ data: {} });
+    await listProducts({ store: 'CITYCARE' });
+    await listCategories('CITYCARE');
+    expect(get.mock.calls[0][1]?.params).toMatchObject({ available: true });
+    expect(get.mock.calls[1][1]?.params).toMatchObject({ filter: 'visible' });
+    get.mockRestore();
+  });
+
   it('reads every page of categories', async () => {
     const { vi } = await import('vitest');
     const { default: api } = await import('@/lib/api');

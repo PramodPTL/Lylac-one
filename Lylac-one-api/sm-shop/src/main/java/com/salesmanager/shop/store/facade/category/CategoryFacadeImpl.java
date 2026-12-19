@@ -158,11 +158,15 @@ public class CategoryFacadeImpl implements CategoryFacade {
 		try {
 
 			Long categoryId = category.getId();
-			Category target = Optional.ofNullable(categoryId)
-					.filter(merchant -> store !=null)
-					.filter(id -> id > 0)
-					.map(categoryService::getById)
-					.orElse(new Category());
+			Category target = new Category();
+			if (categoryId != null && categoryId > 0) {
+				// only a category of this store may be changed (SEC-06)
+				target = categoryService.getById(categoryId, store.getId());
+				if (target == null) {
+					throw new ResourceNotFoundException(
+							"Category [" + categoryId + "] not found for store [" + store.getCode() + "]");
+				}
+			}
 
 			Category dbCategory = populateCategory(store, category, target);
 			saveCategory(store, dbCategory, null);

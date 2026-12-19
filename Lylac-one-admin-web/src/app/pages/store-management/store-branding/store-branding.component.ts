@@ -147,7 +147,7 @@ export class StoreBrandingComponent implements OnInit {
 
   saveLogo() {
     this.loadingButton = true;
-    this.storeService.addStoreLogo(this.logoFile)
+    this.storeService.addStoreLogo(this.store.code, this.logoFile)
       .subscribe(res => {
         this.toastr.success(this.translate.instant('STORE_BRANDING.LOGO_SAVED'));
         this.loadingButton = false;
@@ -204,7 +204,7 @@ export class StoreBrandingComponent implements OnInit {
   }
 
   saveNetworks() {
-    this.storeService.updateSocialNetworks(this.form.value)
+    this.storeService.updateSocialNetworks(this.store.code, this.form.value)
       .subscribe(res => {
         this.toastr.success(this.translate.instant('STORE_BRANDING.NETWORKS_UPDATED'));
       });

@@ -100,8 +100,7 @@ public class ReadableProductPricePopulator extends
 
 	@Override
 	protected ReadableProductPrice createTarget() {
-		// TODO Auto-generated method stub
-		return null;
+		return new ReadableProductPrice();
 	}
 	
 	com.salesmanager.shop.model.catalog.product.ProductPriceDescription populateDescription(

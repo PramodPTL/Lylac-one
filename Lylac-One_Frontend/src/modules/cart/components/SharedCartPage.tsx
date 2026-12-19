@@ -74,7 +74,7 @@ export function SharedCartPage({
         {count} {count === 1 ? "item" : "items"}
         {carts.length > 1 ? ` from ${carts.length} pharmacies. Each pharmacy gets its own order.` : ` from ${carts[0].store.name || "one pharmacy"}`}
       </p>
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
           {carts.map((cart) => (
             <StoreCartGroup key={cart.store.code} cart={cart} state={state} theme={theme} />
@@ -148,12 +148,10 @@ function StoreCartGroup({ cart, state, theme }: { cart: StoreCart; state: CartSt
           return (
             <li key={line.id} className="flex gap-4">
               <div className="w-16 h-16 shrink-0 overflow-hidden rounded-xl bg-muted">
-                {line.image && (
-                  <SmartImage src={line.image} alt={line.name} className="w-full h-full object-cover" sizes="64px" />
-                )}
+                <SmartImage src={line.image} alt="" className="w-full h-full object-cover" sizes="64px" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold truncate">{line.name}</p>
+                <p className="font-semibold line-clamp-2">{line.name}</p>
                 <p className="text-sm text-muted-foreground">
                   {line.displayPrice || formatMoney(line.price, currency)} each
                 </p>

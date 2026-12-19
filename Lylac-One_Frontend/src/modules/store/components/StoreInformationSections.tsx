@@ -38,6 +38,8 @@ interface StoreInformationSectionsProps {
   details: StoreDetails;
   theme: StoreTheme;
   content?: StoreContent;
+  /** The names of the ways to pay that checkout offers; none while unknown. */
+  paymentMethods?: string[];
   onScroll: (id: string) => void;
   onMarketplace: () => void;
   onSearchAll: () => void;
@@ -50,6 +52,7 @@ export function StoreInformationSections({
   details,
   theme,
   content = store.content,
+  paymentMethods = [],
   onScroll,
   onMarketplace,
   onSearchAll,
@@ -202,12 +205,15 @@ export function StoreInformationSections({
           theme={theme}
         />
         <div className="grid md:grid-cols-2 gap-4">
-          <Card className="p-5 space-y-3">
+          <Card className="min-w-0 p-5 space-y-3">
             <ContactRow
               icon={MapPin}
               label="Address"
               value={
-                [store.address, `Delivery radius ${details.deliveryRadius}`]
+                [
+                  store.address,
+                  details.deliveryRadius !== "Not specified" && `Delivery radius ${details.deliveryRadius}`,
+                ]
                   .filter(Boolean)
                   .join(" · ") || "Address not provided"
               }
@@ -276,9 +282,9 @@ export function StoreInformationSections({
               {details.expressDelivery && (
                 <InfoBadge text="Express delivery" theme={theme} />
               )}
-              {details.paymentOptions && (
+              {paymentMethods.length > 0 && (
                 <InfoBadge
-                  text={`Payments: ${details.paymentOptions}`}
+                  text={`Payments: ${paymentMethods.join(", ")}`}
                   theme={theme}
                 />
               )}
@@ -328,7 +334,7 @@ export function StoreInformationSections({
               </div>
             )}
           </Card>
-          <Card className="overflow-hidden">
+          <Card className="min-w-0 overflow-hidden">
             <div
               className="relative h-72 md:h-full min-h-[280px] flex items-center justify-center"
               style={{ background: theme.accent }}
@@ -576,10 +582,12 @@ function NotFoundBlock({
         Can't find your medicine at {store.name}?
       </h2>
       <p className="text-sm text-muted-foreground mt-2 max-w-lg mx-auto">
-        Our pharmacist can source it for you, or you can check other verified
-        pharmacies nearby.
+        Ask the pharmacy whether they can get it for you, or search other
+        pharmacies on Lylac One.
       </p>
       <div className="mt-5 flex flex-col sm:flex-row gap-2 justify-center">
+        {/* Nothing records the request yet, so it is offered only with preview screens on. */}
+        {previewScreensOn() && (
         <Button
           size="lg"
           onClick={onNotify}
@@ -588,6 +596,7 @@ function NotFoundBlock({
         >
           <Sparkles className="w-4 h-4 mr-2" /> Notify me when available
         </Button>
+        )}
         <Button
           size="lg"
           variant="outline"

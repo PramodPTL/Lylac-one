@@ -15,3 +15,6 @@ hibernate:
     # Automatic schema updates are restricted to development. Other environments validate
     # against their migration-managed schema and must never mutate it at startup.
     auto: update
+logging:
+  level:
+    org.hibernate.SQL: DEBUG

@@ -40,11 +40,12 @@ export class UserService {
   }
 
   getMerchant(storeCode?: string): Observable<any> {
-    return this.crudService.get(`/v1/store/${storeCode}`);
+    return this.crudService.get(`/v1/merchant/store/${storeCode}`);
   }
 
   updateUserEnabled(user: any): Observable<any> {
-    return this.crudService.patch(`/v1/private/user/${user.id}/enabled`, user);
+    const options = user.merchant ? { params: { store: user.merchant } } : undefined;
+    return this.crudService.patch(`/v1/private/user/${user.id}/enabled`, user, options);
   }
 
   // check roles for access to order page

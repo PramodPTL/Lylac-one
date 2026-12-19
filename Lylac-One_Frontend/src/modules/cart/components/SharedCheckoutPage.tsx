@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { keepPreviousData, useQueries } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,6 +54,7 @@ export function SharedCheckoutPage({
   continueHref: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const state = useCart();
   const { isAuthed, profile } = useAuth();
   const [edits, setEdits] = useState<Partial<CheckoutForm>>({});
@@ -280,7 +281,7 @@ export function SharedCheckoutPage({
             {!isAuthed && (
               <p className="text-sm text-muted-foreground mb-4">
                 Checking out as a guest.{" "}
-                <Link href="/?view=auth" className="font-semibold" style={{ color: theme.primary }}>
+                <Link href={`/?view=auth&next=${encodeURIComponent(pathname || "/checkout")}`} className="font-semibold" style={{ color: theme.primary }}>
                   Sign in
                 </Link>{" "}
                 to use your saved address and see your orders later.

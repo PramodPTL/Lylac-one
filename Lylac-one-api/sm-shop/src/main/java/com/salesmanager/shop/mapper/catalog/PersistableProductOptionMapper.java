@@ -28,9 +28,6 @@ public class PersistableProductOptionMapper implements Mapper<PersistableProduct
     desc.setId(null);
     desc.setDescription(description.getDescription());
     desc.setName(description.getName());
-    if(description.getId() != null && description.getId().longValue()>0) {
-      desc.setId(description.getId());
-    }
     Language lang = languageService.getByCode(description.getLanguage());
     desc.setLanguage(lang);
     return desc;

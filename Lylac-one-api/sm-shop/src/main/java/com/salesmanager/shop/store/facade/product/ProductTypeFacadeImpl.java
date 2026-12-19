@@ -91,6 +91,7 @@ public class ProductTypeFacadeImpl implements ProductTypeFacade {
 
 	@Override
 	public Long save(PersistableProductType type, MerchantStore store, Language language) {
+		type.setId(null); // create only
 
 		Validate.notNull(type,"ProductType cannot be null");
 		Validate.notNull(store,"MerchantStore cannot be null");

@@ -65,11 +65,19 @@ These are **Proposed**; each fix needs its own plan and owner approval. The earl
 3. With a customer JWT, call POST `/api/v1/auth/products` and PUT, DELETE, PATCH `/api/v1/auth/product/{id}` (expect 404: the aliases are removed). With a store-admin JWT, call the `/private` create, PUT, PATCH and DELETE against a product of another store.
 4. Call `POST /api/v1/private/storefront` with no token (expect 401).
 
+## Ids in request bodies (system audit, 2026-12-18)
+A request body's `id` must never choose which record is written. Clear it on create, and on update set it from the path **after** checking that record belongs to the store. Applied to catalog, catalog entry, category, product type, tax class and rate, variation, option set, variant group, price, store, customer, content page and box, and review writes, and the nested description ids of prices, inventory prices, product options and tax rates (description ids come from the stored record, matched by language). Other write paths were not all re-checked.
+
+**Queries by SKU:** a product matches on its own SKU or a variant's, so bracket the two before the store filter: `(x.sku = ?1 or i.sku = ?1) and x.merchantStore.id = ?2`. Without brackets the first half ignores the store (SEC-14, `StoreScopedDataIsolationIntegrationTest`).
+
+**Inventory rows with no store:** `PRODUCT_AVAILABILITY.MERCHANT_ID` is empty for rows created with a product. Such a row belongs to the product's store: `pm.code = ?2 or (pm is null and pprm.code = ?2)`. Lookups by inventory id are scoped by the product's store.
+
 ## Review checklist for store-owned features
 - [ ] The store comes from the `MerchantStore` argument, not a raw parameter.
 - [ ] Every repository lookup filters by store, or the result's store is compared with the request store (use `equals`, never `!=` on boxed ids).
 - [ ] The path family (`/private`, `/auth`, public) matches who may call it, and public endpoints do not write.
 - [ ] Admin endpoints call `authorizedStore` / `authorizedGroup`.
+- [ ] No `id` from the request body reaches the save unchecked.
 - [ ] A test proves that store B cannot read or modify store A's record.
 
 

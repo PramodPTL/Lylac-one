@@ -447,8 +447,8 @@ export class StoreFormComponent implements OnInit {
     } else {
       this.storeService.checkIfStoreExist(this.form.value.code)
         .subscribe(res => {
-          if (res.exist) {
-            this.toastr.success(this.translate.instant('COMMON.CODE_EXISTS'));
+          if (res.exists) {
+            this.toastr.error(this.translate.instant('COMMON.CODE_EXISTS'));
           } else {
             this.storeService.createStore(storeObj)
               .subscribe(store => {

@@ -17,6 +17,7 @@ import { StoreState } from "./StoreState";
 import type { NormalizedCategory, NormalizedProduct } from "@/modules/medicine/services/medicine.service";
 import type { ProductId } from "@/modules/saved/lib/savedItems";
 import { parseSectionSettings } from "../lib/storeExperience";
+import { isScreenAvailable } from "@/lib/previewScreens";
 import type { ConfigRecord, StoreBrand, StoreDetails, StoreInfo, StoreTheme } from "../lib/storeExperience";
 
 // What every product row needs to draw cards and act on them.
@@ -50,6 +51,12 @@ interface StoreCatalogSectionsProps extends ProductHandlers {
   onOpenCategory?: (category: NormalizedCategory) => void;
   productsState?: "ready" | "loading" | "error";
   onRetryProducts?: () => void;
+  /** The products the pharmacy put in its featured group. */
+  featuredProducts?: NormalizedProduct[];
+  /** True when `children` already show every product of the home list. */
+  catalogueCovered?: boolean;
+  /** Further product sections, shown after the catalogue. */
+  children?: React.ReactNode;
 }
 
 export function StoreCatalogSections({
@@ -69,12 +76,13 @@ export function StoreCatalogSections({
   onOpenCategory,
   productsState = "ready",
   onRetryProducts,
+  featuredProducts = [],
+  catalogueCovered = false,
+  children,
 }: StoreCatalogSectionsProps) {
   // Real data only (plan module 4.6): sections show what the store's catalogue holds and
   // nothing else, so there are no sample categories, offers or made-up product groups.
   const featured = products.slice(0, 10);
-  const rxMeds = products.filter((medicine) => medicine.rx).slice(0, 5);
-  const otcMeds = products.filter((medicine) => !medicine.rx).slice(0, 5);
   const visibleCategories = categories;
   const homepageSections: ConfigRecord[] = store.content?.homepageSections || [];
   const heroSection = homepageSections.find(
@@ -93,7 +101,12 @@ export function StoreCatalogSections({
         className="relative overflow-hidden text-white"
         style={{ background: theme.hero, color: theme.onHero }}
       >
-        <div className="container py-10 md:py-16 grid md:grid-cols-2 gap-8 items-center relative z-10">
+        {/* Without a picture the banner stays short, so products show sooner. */}
+        <div
+          className={`container relative z-10 gap-8 items-center ${
+            brand.heroImage ? "grid py-10 md:py-16 md:grid-cols-2" : "py-7 md:py-9"
+          }`}
+        >
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -106,7 +119,9 @@ export function StoreCatalogSections({
                   ? `Serving since ${brand.established}`
                   : "Your neighborhood pharmacy"}
             </div>
-            <h1 className="text-3xl md:text-5xl font-extrabold leading-tight text-balance">
+            <h1
+              className={`text-3xl font-extrabold leading-tight text-balance ${brand.heroImage ? "md:text-5xl" : "md:text-4xl"}`}
+            >
               {brand.slogan}
             </h1>
             <p className="mt-3 text-white/90 md:text-lg max-w-lg">
@@ -124,7 +139,7 @@ export function StoreCatalogSections({
                   <ChevronRight className="w-4 h-4 ml-1" />
                 </Button>
               )}
-              {heroConfiguration.showPrescriptionCTA !== false && (
+              {isScreenAvailable("upload") && heroConfiguration.showPrescriptionCTA !== false && (
                 <Button
                   size="lg"
                   onClick={() => onScroll("rx-upload")}
@@ -280,7 +295,25 @@ export function StoreCatalogSections({
       </section>
       )}
 
-      {productsState !== "ready" || featured.length === 0 ? (
+      <ProductSection
+        title="Featured products"
+        subtitle={`Picked by ${store.name}`}
+        items={featuredProducts}
+        theme={theme}
+        cartQty={cartQty}
+        onOpenMedicine={onOpenMedicine}
+        onAddToCart={onAddToCart}
+        wishlist={wishlist}
+        onToggleWishlist={onToggleWishlist}
+      />
+
+      {/* The category rows below already hold the whole list, so they take its place (and its
+          address, for the "Medicines" links). */}
+      {catalogueCovered ? (
+        <div id="medicines">{children}</div>
+      ) : (
+        <>
+          {productsState !== "ready" || featured.length === 0 ? (
         <section id="medicines" className="container mt-12">
           <SectionTitle theme={theme} title={`Shop at ${store.name}`} subtitle={undefined} />
           <StoreState
@@ -310,29 +343,12 @@ export function StoreCatalogSections({
           onToggleWishlist={onToggleWishlist}
         />
       )}
-      <ProductSection
-        title="Prescription Medicines"
-        subtitle="Requires valid Rx • Verified by our pharmacists"
-        items={rxMeds}
-        theme={theme}
-        cartQty={cartQty}
-        onOpenMedicine={onOpenMedicine}
-        onAddToCart={onAddToCart}
-        wishlist={wishlist}
-        onToggleWishlist={onToggleWishlist}
-      />
-      <ProductSection
-        title="Over-the-Counter (OTC)"
-        subtitle="Everyday health essentials"
-        items={otcMeds}
-        theme={theme}
-        cartQty={cartQty}
-        onOpenMedicine={onOpenMedicine}
-        onAddToCart={onAddToCart}
-        wishlist={wishlist}
-        onToggleWishlist={onToggleWishlist}
-      />
+          {children}
+        </>
+      )}
 
+      {/* Prescription upload has no backend yet (plan module 7.1), so it is not offered. */}
+      {isScreenAvailable("upload") && (
       <section id="rx-upload" className="container mt-14">
         <div
           className="rounded-3xl p-6 md:p-10 grid md:grid-cols-2 gap-6 items-center"
@@ -375,6 +391,7 @@ export function StoreCatalogSections({
           </div>
         </div>
       </section>
+      )}
     </>
   );
 }
@@ -387,7 +404,7 @@ interface ProductSectionProps extends ProductHandlers {
   items: NormalizedProduct[];
 }
 
-function ProductSection({ id, title, subtitle, items, ...props }: ProductSectionProps) {
+export function ProductSection({ id, title, subtitle, items, ...props }: ProductSectionProps) {
   if (!items.length) return null;
   return (
     <section id={id} className="container mt-12">
@@ -478,7 +495,7 @@ function SectionTitle({
   small?: boolean;
 }) {
   return (
-    <div className="container mb-4">
+    <div className="mb-4">
       <h2
         className={`${small ? "text-lg md:text-xl" : "text-xl md:text-2xl"} font-extrabold tracking-tight`}
         style={{ color: theme.dark || "inherit" }}

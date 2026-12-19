@@ -53,8 +53,8 @@ export class OptionSetComponent implements OnInit {
 
   loadDefaultParam() {
     this.defaultParam = {
-      'lang':this.storageService.getLanguage,
-      'store':this.storageService.getMerchant,
+      'lang': this.storageService.getLanguage(),
+      'store': this.storageService.getMerchant(),
     };
   }
   ngOnInit() {

@@ -61,9 +61,8 @@ export class ProductOrderingComponent implements OnInit {
       if (event == item.name) {
 
         this.productService.getProductOrderById(item.id).subscribe(res => {
-          if (res.products.length == 0) {
-            this.data = [];
-          } else {
+          this.data = [];
+          if (res.products.length !== 0) {
             res.products.map((item) => {
               this.data.push({
                 id: item.id,
@@ -89,6 +88,7 @@ export class ProductOrderingComponent implements OnInit {
     this.productService.getProductByOrder()
       .subscribe(res => {
         this.loadingList = false;
+        this.data = [];
         res.products.map((item) => {
           this.data.push({
             id: item.id,

@@ -911,7 +911,7 @@ public class ShoppingCartFacadeImpl implements ShoppingCartFacade {
 
 			}
 
-			if (!itemModified) {
+			if (!itemModified && item.getQuantity() > 0) {
 				newItems.add(itemModel);
 			}
 
@@ -1000,7 +1000,7 @@ public class ShoppingCartFacadeImpl implements ShoppingCartFacade {
 				// update qty
 				oldCartItem.setQuantity(newItemValue.getQuantity());
 				++itemUpdatedCnt;
-			} else {
+			} else if (newItemValue.getQuantity() > 0) {
 				// addition of new item
 				cartModel.getLineItems().add(newItemValue);
 				++itemUpdatedCnt;

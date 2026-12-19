@@ -2,6 +2,8 @@ package com.salesmanager.shop.store.controller.store.facade;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -25,6 +27,8 @@ import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.services.catalog.product.stock.StockImportService;
 import com.salesmanager.core.business.services.content.ContentService;
 import com.salesmanager.core.business.services.merchant.MerchantStoreService;
+import com.salesmanager.core.business.services.merchant.StoreStatistics;
+import com.salesmanager.core.business.services.merchant.StoreStatisticsService;
 import com.salesmanager.core.business.services.reference.language.LanguageService;
 import com.salesmanager.core.business.services.system.MerchantConfigurationService;
 import com.salesmanager.core.constants.MeasureUnit;
@@ -43,6 +47,8 @@ import com.salesmanager.shop.model.store.ReadableBrand;
 import com.salesmanager.shop.model.store.ReadableMerchantStore;
 import com.salesmanager.shop.model.store.ReadableMerchantStoreDetails;
 import com.salesmanager.shop.model.store.ReadableMerchantStoreList;
+import com.salesmanager.shop.model.store.ReadableSlugAvailability;
+import com.salesmanager.shop.model.store.ReadableStoreStatistics;
 import com.salesmanager.shop.populator.store.PersistableMerchantStorePopulator;
 import com.salesmanager.shop.populator.store.ReadableMerchantStorePopulator;
 import com.salesmanager.shop.populator.store.ReadableMerchantStoreDetailsPopulator;
@@ -88,6 +94,9 @@ public class StoreFacadeImpl implements StoreFacade {
 
 	@Autowired
 	private StockImportService stockImportService;
+
+	@Autowired
+	private StoreStatisticsService storeStatisticsService;
 
 	private static final Logger LOG = LoggerFactory.getLogger(StoreFacadeImpl.class);
 
@@ -247,6 +256,35 @@ public class StoreFacadeImpl implements StoreFacade {
 
 	}
 
+
+	@Override
+	public ReadableSlugAvailability slugAvailability(String requested, String storeCode) {
+		String slug = StoreSlugs.normalize(requested);
+		String problem = StoreSlugs.problem(slug);
+		if (problem == null) {
+			MerchantStore own = storeCode == null ? null : get(storeCode);
+			if (merchantStoreService.isStoreSlugTaken(slug, own == null ? null : own.getId())) {
+				problem = "The web address name '" + slug + "' is already used by another store";
+			}
+		}
+		return new ReadableSlugAvailability(slug, problem == null, problem);
+	}
+
+	@Override
+	public ReadableStoreStatistics statistics(String storeCode) {
+		MerchantStore store = get(storeCode);
+		if (store == null) {
+			throw new ResourceNotFoundException("Store " + storeCode + " does not exist");
+		}
+		StoreStatistics counts = storeStatisticsService.getByStore(store.getId());
+		Map<String, Long> byStatus = new LinkedHashMap<>();
+		counts.ordersByStatus().forEach((status, count) -> byStatus.put(status.name(), count));
+		long orders = byStatus.values().stream().mapToLong(Long::longValue).sum();
+		return new ReadableStoreStatistics(
+				new ReadableStoreStatistics.Products(counts.products(), counts.listedProducts(),
+						counts.outOfStockProducts()),
+				new ReadableStoreStatistics.Orders(orders, byStatus), counts.customers());
+	}
 
 	/**
 	 * Normalizes a requested slug and checks it: 400 when it breaks the rules, 409 when

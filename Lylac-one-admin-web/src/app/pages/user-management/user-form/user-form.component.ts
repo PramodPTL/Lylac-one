@@ -16,7 +16,8 @@ import { TranslateService } from '@ngx-translate/core';
 import { StoreService } from '../../store-management/services/store.service';
 import { SecurityService } from '../../shared/services/security.service';
 import { StorageService } from '../../shared/services/storage.service';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 interface UserGroup {
   id: number;
@@ -80,7 +81,6 @@ export class UserFormComponent implements OnInit {
   canRemove = true;
   canEdit = true;
   errorMessage: string | undefined;
-  canChangePassword = false;
   selfEdit = false;
   groupEdit = true;
   superAdmin = false;
@@ -90,7 +90,6 @@ export class UserFormComponent implements OnInit {
   stores: StoreInfo[] = [];
   tree: UrlTree | undefined;
   store: string | null = null;
-  isEmailUnique = true;
   selectedItem = '0';
   sidemenuLinks: SideMenuLink[] = [
     {
@@ -169,15 +168,6 @@ export class UserFormComponent implements OnInit {
       this.canRemove = false;
     }
 
-    if (
-      this.roles.isSuperadmin ||
-      this.roles.isAdmin ||
-      this.roles.isRetailAdmin
-    ) {
-      //current user can change password if one of the following
-      this.canChangePassword = true;
-    }
-
     if (this._user) {
       this._user.groups.forEach((uGroup) => {
         if (uGroup['name'] === 'SUPERADMIN') {
@@ -210,9 +200,10 @@ export class UserFormComponent implements OnInit {
     //const languages = this.configService.getMerchantListOfSupportedLanguages();
     const languages = this.configService.getListOfGlobalLanguages();
     const groups$ = this.configService.getListOfGroups();
+    // not every role may list stores; the form still has to load for those users
     const stores$ = this.storeService.getListOfMerchantStoreNames({
       store: this.store,
-    });
+    }).pipe(catchError(() => of([])));
     forkJoin([groups$, stores$]).subscribe(([groups, stores]) => {
       // fill languages
       this.languages = [...languages];
@@ -424,8 +415,12 @@ export class UserFormComponent implements OnInit {
       return;
     }
     if (this._user && this._user.id) {
+      // the API only changes a password through the password endpoint, by its owner
+      const changes = { ...this.form?.value };
+      delete changes.password;
+      delete changes.repeatPassword;
       this.userService
-        .updateUser(+this._user.id, this.form?.value, store)
+        .updateUser(+this._user.id, changes, store)
         .subscribe(
           (res) => {
             this.toastr.success(
@@ -494,7 +489,7 @@ export class UserFormComponent implements OnInit {
     }
 
     this.userService
-      .deleteUser(this._user?.id, this.storageService.getMerchant())
+      .deleteUser(this._user?.id, this._user?.merchant || this.storageService.getMerchant())
       .subscribe((data) => {
         this.toastr.success(this.translate.instant('USER_FORM.USER_REMOVED'));
         this.router.navigate(['pages/user-management/users']);

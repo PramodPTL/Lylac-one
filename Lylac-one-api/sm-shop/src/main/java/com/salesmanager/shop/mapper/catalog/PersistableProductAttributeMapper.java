@@ -67,7 +67,8 @@ public class PersistableProductAttributeMapper implements Mapper<PersistableProd
 		
 		if(!StringUtils.isBlank(source.getOptionValue().getCode())) {
 			productOptionValue = productOptionValueService.getByCode(store, source.getOptionValue().getCode());
-		} else if(source.getProductId() != null && source.getOptionValue().getId().longValue()>0) {
+		} else if(source.getProductId() != null && source.getOptionValue().getId() != null
+				&& source.getOptionValue().getId().longValue()>0) {
 			productOptionValue = productOptionValueService.getById(source.getOptionValue().getId());
 		} else {
 			//ProductOption value is text
@@ -77,6 +78,24 @@ public class PersistableProductAttributeMapper implements Mapper<PersistableProd
 			productOptionValue.setMerchantStore(store);
 		}
 		
+		// Ownership is checked before anything is saved: the merge below writes the option value
+		// and moves it to the requesting store.
+		if(productOption.getMerchantStore().getId().intValue()!=store.getId().intValue()) {
+			throw new ConversionRuntimeException("Invalid product option id ");
+		}
+		
+		if(productOptionValue!=null && productOptionValue.getMerchantStore().getId().intValue()!=store.getId().intValue()) {
+			throw new ConversionRuntimeException("Invalid product option value id ");
+		}
+		
+		Product product = null;
+		if(source.getProductId() != null && source.getProductId().longValue() >0 ) {
+			product = productService.getById(source.getProductId());
+			if(product == null || product.getMerchantStore().getId().intValue()!=store.getId().intValue()) {
+				throw new ConversionRuntimeException("Invalid product id ");
+			}
+		}
+
 		if(!CollectionUtils.isEmpty((source.getOptionValue().getDescriptions()))) {
 			productOptionValue =  persistableProductOptionValueMapper.merge(source.getOptionValue(),productOptionValue, store, language);
 			try {
@@ -99,20 +118,8 @@ public class PersistableProductAttributeMapper implements Mapper<PersistableProd
 			
 		}**/
 		
-		if(productOption.getMerchantStore().getId().intValue()!=store.getId().intValue()) {
-			throw new ConversionRuntimeException("Invalid product option id ");
-		}
-		
-		if(productOptionValue!=null && productOptionValue.getMerchantStore().getId().intValue()!=store.getId().intValue()) {
-			throw new ConversionRuntimeException("Invalid product option value id ");
-		}
-		
-		if(source.getProductId() != null && source.getProductId().longValue() >0 ) {
-			Product p = productService.getById(source.getProductId());
-			if(p == null) {
-				throw new ConversionRuntimeException("Invalid product id ");
-			}
-			destination.setProduct(p);
+		if(product != null) {
+			destination.setProduct(product);
 		}
 
 		

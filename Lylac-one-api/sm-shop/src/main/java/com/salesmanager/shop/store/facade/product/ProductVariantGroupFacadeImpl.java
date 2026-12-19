@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import com.salesmanager.shop.utils.FileNameUtils;
 import com.salesmanager.core.business.utils.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -66,6 +67,7 @@ public class ProductVariantGroupFacadeImpl implements ProductVariantGroupFacade 
 
 	@Override
 	public Long create(PersistableProductVariantGroup productVariantGroup, MerchantStore store, Language language) {
+		productVariantGroup.setId(null); // create only
 		
 		ProductVariantGroup group = persistableProductIntanceGroupMapper.convert(productVariantGroup, store, language);
 		try {
@@ -158,6 +160,7 @@ public class ProductVariantGroupFacadeImpl implements ProductVariantGroupFacade 
 		
 		ProductVariantGroup group = this.group(instanceGroupId, store);
 		ProductVariantImage instanceImage = new ProductVariantImage();
+		FileNameUtils.requireSafeName(image.getOriginalFilename());
 		
 		try {
 			

@@ -1,17 +1,21 @@
 "use client";
 
-import { SmartImage } from "@/shared/components/SmartImage";
 import Link from "next/link";
+import { useEffect } from "react";
+import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
-import { Heart, Minus, Plus, ShieldCheck, Star } from "lucide-react";
+import { Heart, Minus, Plus, Share2, ShieldCheck, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { isApiError } from "@/lib/api";
 import { productKey, storePaths } from "@/lib/storeSlug";
+import { shareLink } from "@/lib/share";
+import { recordRecent } from "@/modules/saved/lib/savedItems";
 import { getProduct, getRelated, isLowStock, listReviews } from "@/modules/medicine/services/medicine.service";
 import { useStoreShell } from "./StoreShell";
 import { StoreProductGrid } from "./StoreProductGrid";
 import { StoreState } from "./StoreState";
+import { ProductGallery } from "./ProductGallery";
 
 // A product of this store at its own address, /<store>/product/<friendly URL>
 // (plan module 4.3), so it opens again after a reload or from a shared link.
@@ -41,6 +45,11 @@ export function StoreProductPage({ segment }: { segment: string }) {
     queryFn: () => listReviews(id, store.code),
     enabled: Boolean(id),
   });
+
+  // A product opened from a link or a reload counts as viewed too.
+  useEffect(() => {
+    if (id) recordRecent({ id: Number(id), storeCode: store.code });
+  }, [id, store.code]);
 
   if (product.isError)
     return (
@@ -86,13 +95,11 @@ export function StoreProductPage({ segment }: { segment: string }) {
         / <span className="text-foreground">{medicine.name}</span>
       </nav>
       <div className="grid md:grid-cols-2 gap-8">
-        <div className="rounded-2xl bg-muted/40 overflow-hidden aspect-square flex items-center justify-center">
-          {medicine.image ? (
-            <SmartImage src={medicine.image} alt={medicine.name} className="w-full h-full object-contain" sizes="(min-width: 768px) 50vw, 100vw" priority />
-          ) : (
-            <span className="text-sm text-muted-foreground">No picture</span>
-          )}
-        </div>
+        <ProductGallery
+          key={medicine.id}
+          images={medicine.images?.length ? medicine.images : medicine.image ? [medicine.image] : []}
+          name={medicine.name}
+        />
         <div>
           <div className="flex items-start gap-2">
             <h1 className="text-2xl md:text-3xl font-extrabold">{medicine.name}</h1>
@@ -124,7 +131,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
           {medicine.inStock && isLowStock(medicine.stock, store.lowStockThreshold) && (
             <p className="mt-3 text-sm font-semibold text-amber-800">Only a few left</p>
           )}
-          <div className="mt-6 flex items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             {quantity > 0 ? (
               <div className="flex items-center gap-2 rounded-full text-white" style={{ background: theme.primary, color: theme.onPrimary }}>
                 <Button
@@ -168,7 +175,25 @@ export function StoreProductPage({ segment }: { segment: string }) {
               <Heart className={`w-4 h-4 mr-2 ${wished ? "fill-current" : ""}`} />
               {wished ? "In wishlist" : "Wishlist"}
             </Button>
+            <Button
+              size="icon"
+              variant="outline"
+              className="rounded-full shrink-0"
+              aria-label="Share this product"
+              onClick={async () => {
+                const outcome = await shareLink(medicine.name, window.location.href);
+                if (outcome === "copied") toast.success("Link copied");
+                if (outcome === "failed") toast.error("Could not share this page");
+              }}
+            >
+              <Share2 className="w-4 h-4" />
+            </Button>
           </div>
+          {!medicine.rx && (
+            <p className="mt-4 text-sm text-muted-foreground">
+              Ask {store.name} whether this medicine needs a prescription.
+            </p>
+          )}
           {details.length > 0 && (
             <dl className="mt-8 space-y-4">
               {details.map(([label, value]) => (
@@ -184,7 +209,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
 
       {(related.data || []).length > 0 && (
         <section className="mt-12">
-          <h2 className="text-xl font-bold mb-4">You may also need</h2>
+          <h2 className="text-xl font-bold mb-4">Related products</h2>
           <StoreProductGrid items={(related.data || []).slice(0, 10)} />
         </section>
       )}

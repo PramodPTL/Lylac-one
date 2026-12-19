@@ -99,7 +99,9 @@ export function ProfileSubView({
           addToCart={addToCart}
           cart={cart}
           removeFromWishlist={removeFromWishlist}
-          onOpenMedicine={(id: ProductId) => onNavigate("medicine", id)}
+          onOpenMedicine={(id: ProductId, storeCode?: string | null) =>
+            onNavigate("medicine", id, storeCode ? { from: storeCode } : undefined)
+          }
         />
       );
     case "prescription-history":

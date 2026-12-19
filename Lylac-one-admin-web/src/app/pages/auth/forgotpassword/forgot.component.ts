@@ -3,7 +3,7 @@ import { AuthService } from '../services/auth.service';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 
-import { Location, PlatformLocation } from '@angular/common';
+import { PlatformLocation } from '@angular/common';
 // import { ToastrService } from 'ngx-toastr';
 
 @Component({
@@ -26,13 +26,11 @@ export class ForgotPasswordComponent implements OnInit {
     private router: Router,
     // private toastr: ToastrService,
     private translate: TranslateService,
-    private location: Location,
     private platformLocation: PlatformLocation,
   ) {
   }
 
   ngOnInit() {
-    console.log(this.location.prepareExternalUrl('/'));
   }
   onKeyUp() {
     this.isSubmitted = false;
@@ -45,7 +43,9 @@ export class ForgotPasswordComponent implements OnInit {
     this.errorMessage = '';
     this.successMessage = '';
     this.isSubmitted = true;
-    this.user.url = (this.platformLocation as any).location.origin + this.location.prepareExternalUrl('/');
+    // the API appends "/user/<store>/reset/<token>"; the "#" keeps that inside the hash router
+    const location = (this.platformLocation as any).location;
+    this.user.url = location.origin + location.pathname + '#';
     this.authService.forgot(this.user.email, this.user.url)
       .subscribe(res => {
         this.loadingList = false;
