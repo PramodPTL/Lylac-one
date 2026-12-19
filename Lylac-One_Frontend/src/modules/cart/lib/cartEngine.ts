@@ -161,7 +161,12 @@ interface SavedCart {
   store: CartStoreRef;
 }
 
-export function createCartEngine(api: CartApi, storage: CartStorage | null): CartEngine {
+export function createCartEngine(
+  api: CartApi,
+  storage: CartStorage | null,
+  /** Told after the backend has added something to a store's cart. */
+  onAdded?: (storeCode: string) => void,
+): CartEngine {
   let state: CartState = { ...EMPTY_CART };
   const listeners = new Set<() => void>();
   let queue: Promise<unknown> = Promise.resolve();
@@ -320,7 +325,7 @@ export function createCartEngine(api: CartApi, storage: CartStorage | null): Car
       emit({ pending: { ...state.pending, [key]: Math.max(0, shown + delta) }, error: null });
       inFlight.set(key, (inFlight.get(key) ?? 0) + 1);
 
-      return enqueue(async () => {
+      const saved = enqueue(async () => {
         try {
           const next = Math.max(0, serverQuantity(store.code, id, sku) + delta);
           const current = cartOf(store.code);
@@ -342,6 +347,14 @@ export function createCartEngine(api: CartApi, storage: CartStorage | null): Car
           throw error;
         } finally {
           settle(key);
+        }
+      });
+      if (delta < 0 || !onAdded) return saved;
+      return saved.then(() => {
+        try {
+          onAdded(store.code);
+        } catch {
+          // The item is in the cart; a listener must not report the add as failed.
         }
       });
     },

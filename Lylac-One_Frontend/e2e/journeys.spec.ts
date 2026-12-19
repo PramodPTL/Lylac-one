@@ -162,3 +162,42 @@ test("a customer follows an order that is out for delivery", async ({ page }) =>
   expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`)).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("recent shops stay apart for a guest and a signed-in customer", async ({ page }) => {
+  const errors = failOnPageErrors(page);
+  const recent = page.getByRole("region", { name: "Recently visited shops" });
+
+  // Opening the home page records nothing.
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Find a pharmacy near you" })).toBeVisible();
+  await expect(recent).toHaveCount(0);
+
+  await page.goto("/city-care/product/paracetamol-500");
+  await expect(page.getByRole("heading", { level: 1, name: "Paracetamol 500 mg tablets" })).toBeVisible();
+  await page.goto("/");
+  await expect(recent.getByRole("button", { name: /City Care Pharmacy/ })).toBeVisible();
+
+  // Signing in does not move the device's history into the account.
+  await page.goto("/?view=auth");
+  await page.getByPlaceholder("you@email.com").fill(CUSTOMER.email);
+  await page.getByPlaceholder("Enter password").fill(CUSTOMER.password);
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await expect(page.getByText("Welcome back!")).toBeVisible();
+  await page.goto("/?view=recent-shops");
+  await expect(page.getByText("No shops visited yet.")).toBeVisible();
+
+  const tracked = page.waitForResponse((response) => response.url().includes("/shop-history/interactions"));
+  await page.goto("/green-leaf/product/ors-sachets");
+  await tracked;
+  await page.goto("/?view=recent-shops");
+  await expect(page.getByRole("button", { name: /Green Leaf Chemists/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /City Care Pharmacy/ })).toHaveCount(0);
+
+  // After signing out only the device's history shows.
+  await page.goto("/?view=profile");
+  await page.getByRole("button", { name: "Logout" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(recent.getByRole("button", { name: /City Care Pharmacy/ })).toBeVisible();
+  await expect(recent.getByRole("button", { name: /Green Leaf Chemists/ })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

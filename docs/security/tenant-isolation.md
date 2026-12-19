@@ -77,6 +77,8 @@ These are **Proposed**; each fix needs its own plan and owner approval. The earl
 3. With a customer JWT, call POST `/api/v1/auth/products` and PUT, DELETE, PATCH `/api/v1/auth/product/{id}` (expect 404: the aliases are removed). With a store-admin JWT, call the `/private` create, PUT, PATCH and DELETE against a product of another store.
 4. Call `POST /api/v1/private/storefront` with no token (expect 401).
 
+**Cross-store customer data:** recently visited shops ([ADR 0025](../decisions/0025-recently-visited-shops.md)) deliberately spans stores. `ShopHistoryApi` takes no `MerchantStore` argument, reads and writes only the signed-in customer's rows, has no admin endpoint, and never creates a `CUSTOMER_STORE` link. The public card endpoint exposes only code, id, name, slug, logo and status. Tests: `ShopHistoryApiIntegrationTest`.
+
 ## Ids in request bodies (system audit, 2026-12-18)
 A request body's `id` must never choose which record is written. Clear it on create, and on update set it from the path **after** checking that record belongs to the store. Applied to catalog, catalog entry, category, product type, tax class and rate, variation, option set, variant group, price, store, customer, content page and box, and review writes, and the nested description ids of prices, inventory prices, product options and tax rates (description ids come from the stored record, matched by language). Other write paths were not all re-checked.
 

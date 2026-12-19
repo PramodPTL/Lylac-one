@@ -291,3 +291,27 @@ describe("totalLines", () => {
     ]);
   });
 });
+
+describe("cart engine onAdded (recently visited shops)", () => {
+  it("tells once per successful add, and not for a decrease or a failure", async () => {
+    const { api } = fakeBackend();
+    const onAdded = vi.fn();
+    const engine = createCartEngine(api, memoryStorage(), onAdded);
+    await engine.add(para, cityCare, 2);
+    await engine.add(para, cityCare, -1);
+    expect(onAdded.mock.calls).toEqual([["CITYCARE"]]);
+
+    vi.mocked(api.updateCartItem).mockRejectedValueOnce({ status: 500, message: "down" });
+    await expect(engine.add(para, cityCare, 1)).rejects.toBeTruthy();
+    expect(onAdded).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the add when the listener throws", async () => {
+    const { api, carts } = fakeBackend();
+    const engine = createCartEngine(api, memoryStorage(), () => {
+      throw new Error("tracking is down");
+    });
+    await expect(engine.add(para, cityCare, 1)).resolves.toBeUndefined();
+    expect(carts.get("cart-1")!.get("PARA")).toBe(1);
+  });
+});

@@ -39,6 +39,7 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0022](0022-inventory-sync-by-store-stock-import.md) | Pharmacies update stock by import, not by a live link to their systems | Proposed | 2026-12-18 |
 | [0023](0023-phone-otp-then-social-sign-in.md) | Add phone number sign-in with a one-time code first, then Google sign-in, all on one customer account | Proposed | 2026-12-18 |
 | [0024](0024-httponly-cookie-session-and-store-claim.md) | After v1, the customer token moves to an httpOnly cookie; only admin tokens carry a store claim | Proposed | 2026-12-18 |
+| [0025](0025-recently-visited-shops.md) | Recently visited shops: separate guest and account histories, private from pharmacies | Proposed | 2026-12-20 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.

@@ -11,6 +11,7 @@ import { isApiError } from "@/lib/api";
 import { productKey, storePaths } from "@/lib/storeSlug";
 import { shareLink } from "@/lib/share";
 import { recordRecent } from "@/modules/saved/lib/savedItems";
+import { trackShopInteraction } from "@/modules/shop-history/lib/track";
 import { getProduct, getRelated, isLowStock, listReviews } from "@/modules/medicine/services/medicine.service";
 import { useStoreShell } from "./StoreShell";
 import { StoreProductGrid } from "./StoreProductGrid";
@@ -48,7 +49,9 @@ export function StoreProductPage({ segment }: { segment: string }) {
 
   // A product opened from a link or a reload counts as viewed too.
   useEffect(() => {
-    if (id) recordRecent({ id: Number(id), storeCode: store.code });
+    if (!id) return;
+    recordRecent({ id: Number(id), storeCode: store.code });
+    trackShopInteraction(store.code, "PRODUCT_VIEW");
   }, [id, store.code]);
 
   if (product.isError)

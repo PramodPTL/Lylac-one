@@ -52,13 +52,13 @@ describe("isCredentialsCall", () => {
 });
 
 describe("clearSessionData", () => {
-  it("removes every lylac key except the theme", () => {
+  it("removes every lylac key except those kept on sign-out", () => {
     localStorage.clear();
-    for (const k of ["lylac-token", "lylac-cart", "lylac-cart-code", "lylac-wishlist", "lylac-theme", "other"]) {
+    for (const k of ["lylac-token", "lylac-cart", "lylac-cart-code", "lylac-wishlist", "lylac-theme", "lylac-shop-history", "other"]) {
       localStorage.setItem(k, "1");
     }
     clearSessionData(localStorage);
-    expect(Object.keys({ ...localStorage }).sort()).toEqual(["lylac-theme", "other"]);
+    expect(Object.keys({ ...localStorage }).sort()).toEqual(["lylac-shop-history", "lylac-theme", "other"]);
   });
 });
 
