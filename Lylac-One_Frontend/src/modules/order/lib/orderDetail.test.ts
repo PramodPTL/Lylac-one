@@ -81,8 +81,13 @@ describe("orderTimeline", () => {
       { status: "READY_FOR_PICKUP", date: "2026-12-18T06:00:00Z" },
       { status: "DELIVERED", date: "2026-12-18T08:00:00Z" },
     ], IST);
-    expect(states(steps)).toEqual(["ORDERED:done", "PROCESSED:done", "READY_FOR_PICKUP:done", "DELIVERED:current"]);
+    expect(states(steps)).toEqual(["ORDERED:done", "PROCESSED:done", "READY_FOR_PICKUP:done", "DELIVERED:done"]);
     expect(steps[3].label).toBe("Collected");
+  });
+
+  it("ticks every step once the order is delivered", () => {
+    const steps = orderTimeline("DELIVERED", undefined);
+    expect(states(steps)).toEqual(["ORDERED:done", "PROCESSED:done", "OUT_FOR_DELIVERY:done", "DELIVERED:done"]);
   });
 
   it("goes back to being prepared after a failed delivery", () => {

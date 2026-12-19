@@ -1,5 +1,8 @@
 .cdk-global-scrollblock {
   overflow-y: hidden;
+  // The window-mode layout scrolls inside nb-layout, not the document. CDK still offsets <html>
+  // by that scroll position while a select or dialog is open, which pushes the page out of view.
+  top: 0 !important;
 }
 
 body,

@@ -70,7 +70,7 @@ export function stepTime(value: string | null | undefined, timeZone?: string): s
 /**
  * The order's progress (ADR 0020): the pickup path when the order was ever ready for pickup,
  * otherwise the delivery path. Steps before the current one are done and the ones after it are
- * still to come. A cancelled or refunded order shows the steps it reached, then that end.
+ * still to come; a delivered order has every step done. A cancelled or refunded order shows the steps it reached, then that end.
  */
 export function orderTimeline(
   currentStatus: string | null | undefined,
@@ -103,7 +103,8 @@ export function orderTimeline(
     status,
     label: label(status),
     time: index <= at ? timeOf(status) : "",
-    state: index < at ? "done" : index === at ? "current" : "upcoming",
+    // Delivered (or collected) ends the path, so it is ticked rather than shown as in progress.
+    state: index < at || current === "DELIVERED" && status === current ? "done" : index === at ? "current" : "upcoming",
   }));
 }
 

@@ -184,7 +184,7 @@ export function StoreHeader({
             </div>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-1">
             <button
               onClick={onToggleSave}
               className="hidden sm:flex p-2 rounded-full hover:bg-muted"
