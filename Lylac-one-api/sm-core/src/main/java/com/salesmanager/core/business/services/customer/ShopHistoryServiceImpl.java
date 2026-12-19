@@ -2,6 +2,9 @@ package com.salesmanager.core.business.services.customer;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -67,5 +70,14 @@ public class ShopHistoryServiceImpl implements ShopHistoryService {
 	public Page<ShopHistoryEntry> list(Long customerId, int page, int count) {
 		return read.execute(status -> repository.findRecent(customerId, StoreAvailability.HIDDEN_STATUSES,
 				PageRequest.of(page, count)));
+	}
+
+	@Override
+	public List<ShopHistoryEntry> findStores(Collection<String> codes) {
+		List<String> upper = codes.stream().map(code -> code.toUpperCase(Locale.ROOT)).distinct().toList();
+		if (upper.isEmpty()) {
+			return List.of();
+		}
+		return read.execute(status -> repository.findStores(upper, StoreAvailability.HIDDEN_STATUSES));
 	}
 }

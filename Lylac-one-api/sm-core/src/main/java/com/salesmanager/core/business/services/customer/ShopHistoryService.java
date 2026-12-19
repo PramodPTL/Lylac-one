@@ -2,6 +2,8 @@ package com.salesmanager.core.business.services.customer;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 
@@ -28,4 +30,10 @@ public interface ShopHistoryService {
 
 	/** The customer's stores, newest first, without hidden ones. {@code page} is zero-based. */
 	Page<ShopHistoryEntry> list(Long customerId, int page, int count);
+
+	/**
+	 * The stores with these codes (any letter case), without hidden or unknown ones, in no
+	 * particular order. No customer data is read.
+	 */
+	List<ShopHistoryEntry> findStores(Collection<String> codes);
 }
