@@ -1,17 +1,19 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { AdminTestingModule } from '../../../../testing/admin-testing.module';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { GroupsListComponent } from './groups-list.component';
-import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../../testing/admin-testing';
 
 describe('GroupsListComponent', () => {
   let component: GroupsListComponent;
   let fixture: ComponentFixture<GroupsListComponent>;
 
-  beforeEach(() => signInTestAdmin());
-  afterEach(() => signOutTestAdmin());
-
   beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule(adminTestingModule(GroupsListComponent))
+    TestBed.configureTestingModule({
+      imports: [AdminTestingModule],
+      declarations: [ GroupsListComponent ],
+      schemas: [NO_ERRORS_SCHEMA],
+    })
     .compileComponents();
   }));
 

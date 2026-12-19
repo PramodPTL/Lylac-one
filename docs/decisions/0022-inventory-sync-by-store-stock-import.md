@@ -39,7 +39,7 @@ What the code has today:
 - The store's own software calls `PUT /api/v1/stock/{code}` with the header `X-Stock-Key`. Only superadmins, admins and retail admins can make (`POST .../stock/key`) or remove (`DELETE`) the key. It is shown once; the database keeps its SHA-256 hash. A wrong key, a missing key and an unknown store all answer the same 401.
 - The low-stock level is set with `PUT /api/v1/private/store/{code}/stock/settings` and read back in the store details. The storefront shows "Only a few left" at or below it and "Out of stock" when the product cannot be bought; it never shows the count.
 - Fixed with this work: looking up a product by SKU matched any store's product with that SKU, because of an `or` without brackets in `ProductRepository`; it now stays in the store. The storefront said a product with no stock was in stock when it was listed; it now goes by `canBePurchased`.
-- Not built: the admin CSV screen. The import works through the API until that screen is added.
+- Admin screen (2026-12-18): **Stores > Stock import** (`store-stock`) sets the low-stock level, imports a pasted or chosen CSV with an optional count time, lists the SKUs that were skipped and why, and makes, replaces or removes the stock key, showing a new key once. The key section is shown only to superadmins, admins and retail admins. The admin web was not built or run in the environment where this was written.
 
 - 2026-12-18: Pramod asked for this piece of phase 8 ("All four in order"). The status stays Proposed until he marks it accepted.
 

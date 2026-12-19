@@ -60,7 +60,6 @@ export function AuthView({
   mode = "login",
   onBack,
   onSuccess,
-  onSwitchMode,
 }: AuthViewProps) {
   // There is no phone verification step: the old OTP screen accepted any 4 digits (plan module 2.3).
   const [step, setStep] = useState(mode === "otp" ? "signup" : mode);

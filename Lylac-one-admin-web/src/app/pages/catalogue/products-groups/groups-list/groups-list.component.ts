@@ -107,7 +107,7 @@ export class GroupsListComponent implements OnInit {
                 .onClose.subscribe(res => {
                     if (res) {
                         // event.confirm.resolve();
-                        this.productGroupsService.removeProductGroup(event.data.code)
+                        this.productGroupsService.removeProductGroup(event.data.code, this.params)
                             .subscribe(result => {
                                 this.getList();
                             });

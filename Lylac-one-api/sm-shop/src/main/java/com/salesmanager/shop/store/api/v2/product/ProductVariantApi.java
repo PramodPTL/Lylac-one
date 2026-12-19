@@ -83,7 +83,7 @@ public class ProductVariantApi {
 		}
 
 		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_ADMIN_CATALOGUE, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()));
+				Constants.GROUP_ADMIN_CATALOGUE, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()));
 
 		Long id = productVariantFacade.create(variant, productId, merchantStore, language);
 		return new Entity(id);
@@ -104,7 +104,7 @@ public class ProductVariantApi {
 		}
 
 		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_ADMIN_CATALOGUE, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()));
+				Constants.GROUP_ADMIN_CATALOGUE, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()));
 
 		productVariantFacade.update(variantId, variant, id, merchantStore, language);
 	}
@@ -126,7 +126,7 @@ public class ProductVariantApi {
 		}
 
 		userFacade.authorizedGroup(authenticatedUser, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_ADMIN_CATALOGUE, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()));
+				Constants.GROUP_ADMIN_CATALOGUE, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()));
 
 		boolean exist = productVariantFacade.exists(sku, merchantStore, id, language);
 		return new ResponseEntity<EntityExists>(new EntityExists(exist), HttpStatus.OK);

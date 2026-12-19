@@ -1,17 +1,19 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { AdminTestingModule } from '../../../../testing/admin-testing.module';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { OptionValuesComponent } from './option-values.component';
-import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../../testing/admin-testing';
 
 describe('OptionValuesComponent', () => {
   let component: OptionValuesComponent;
   let fixture: ComponentFixture<OptionValuesComponent>;
 
-  beforeEach(() => signInTestAdmin());
-  afterEach(() => signOutTestAdmin());
-
   beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule(adminTestingModule(OptionValuesComponent))
+    TestBed.configureTestingModule({
+      imports: [AdminTestingModule],
+      declarations: [ OptionValuesComponent ],
+      schemas: [NO_ERRORS_SCHEMA],
+    })
     .compileComponents();
   }));
 

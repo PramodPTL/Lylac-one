@@ -10,6 +10,7 @@ This is the entry point for humans and AI agents. **Do not read every document.*
 | [architecture/backend-architecture.md](architecture/backend-architecture.md) | Maven modules, layering, facades, AOP transactions, cart/checkout flow, extension points | Backend structure |
 | [architecture/data-model.md](architecture/data-model.md) | Entities, store links, uniqueness, schema and migration state, database rules | Persistence |
 | [architecture/api-conventions.md](architecture/api-conventions.md) | REST paths, versions, store/language context, DTOs, mappers, errors, paging, rules for new endpoints | HTTP contracts |
+| [architecture/api-endpoint-catalog.md](architecture/api-endpoint-catalog.md) | Every REST endpoint by category: method, path, access, description | Finding or calling an existing endpoint |
 | [architecture/admin-architecture.md](architecture/admin-architecture.md) | Angular structure, routing, guards, `CrudService`, store context, forms, i18n, UI | Admin frontend |
 | [architecture/storefront-architecture.md](architecture/storefront-architecture.md) | Next.js routes, rendering, API layer, customer auth, theming, cart/checkout, known gaps | Customer storefront |
 | [security/tenant-isolation.md](security/tenant-isolation.md) | Store isolation rules, how it works, known leaks, hardening backlog, review checklist | Multi-store isolation |

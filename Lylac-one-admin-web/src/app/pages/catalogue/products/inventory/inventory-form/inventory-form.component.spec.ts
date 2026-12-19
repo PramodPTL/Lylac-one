@@ -1,17 +1,19 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { AdminTestingModule } from '../../../../../testing/admin-testing.module';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { InventoryFormComponent } from './inventory-form.component';
-import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../../../testing/admin-testing';
 
 describe('InventoryFormComponent', () => {
   let component: InventoryFormComponent;
   let fixture: ComponentFixture<InventoryFormComponent>;
 
-  beforeEach(() => signInTestAdmin());
-  afterEach(() => signOutTestAdmin());
-
   beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule(adminTestingModule(InventoryFormComponent))
+    TestBed.configureTestingModule({
+      imports: [AdminTestingModule],
+      declarations: [ InventoryFormComponent ],
+      schemas: [NO_ERRORS_SCHEMA],
+    })
     .compileComponents();
   }));
 

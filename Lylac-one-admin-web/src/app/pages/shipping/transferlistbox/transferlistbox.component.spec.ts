@@ -1,26 +1,29 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { AdminTestingModule } from '../../../testing/admin-testing.module';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { TransferlistboxComponent } from './transferlistbox.component';
-import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../testing/admin-testing';
 
 describe('TransferlistboxComponent', () => {
   let component: TransferlistboxComponent;
   let fixture: ComponentFixture<TransferlistboxComponent>;
 
-  beforeEach(() => signInTestAdmin());
-  afterEach(() => signOutTestAdmin());
-
   beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule(adminTestingModule(TransferlistboxComponent))
+    TestBed.configureTestingModule({
+      imports: [AdminTestingModule],
+      declarations: [ TransferlistboxComponent ],
+      schemas: [NO_ERRORS_SCHEMA],
+    })
     .compileComponents();
   }));
 
   beforeEach(() => {
     fixture = TestBed.createComponent(TransferlistboxComponent);
     component = fixture.componentInstance;
+    // The screen that hosts this box always passes these inputs.
     component.code = 'countryCode';
     component.label = 'name';
-    component.leftAreaList = [];
+    component.leftAreaList = [{ countryCode: 'IN', name: 'India' }];
     component.rightAreaList = [];
     fixture.detectChanges();
   });

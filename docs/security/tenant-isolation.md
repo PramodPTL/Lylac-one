@@ -48,10 +48,22 @@ Also fixed in the store isolation PR (cross-store reads or writes by id, now sco
 
 Customers since plan module 3.4 (ADR [0017](../decisions/0017-customer-store-links.md)): a store admin lists and reads by id only the customers linked to their store in `CUSTOMER_STORE` (registered, signed in or ordered there), through `CustomerRepositoryImpl.listByStore`, `CustomerFacadeImpl.getCustomerInStore` and `GET /private/orders/customers/{id}`; anyone else is not found. Orders listed for a customer are still only the request store's. Changing or deleting an account (`PUT`, `DELETE /private/customer/{id}` and `PATCH .../address`) needs `SUPERADMIN`, because the account serves every store; a store admin gets 403. A store admin may still create a customer (409 when the email is taken). Tests: `CustomerStoreAdminViewIntegrationTest`, `CustomerStoreIsolationTest`.
 
+## Holes that block public signup
+Verified by reading on 2026-12-18. [Public store signup](authentication-authorization.md#public-store-signup) lets anyone obtain an admin account. The holes found so far are fixed:
+
+| Hole | Fixed |
+|---|---|
+| `PUT /private/user/{id}` did not check that the target user belongs to the caller's store, so a store admin could change the password of an admin of another store, or of a superadmin, and could move a user to another store | 2026-12-18: a store admin finds only the users of the request's store (others get 404), cannot change a superadmin, and cannot change a user's store; editing your own profile cannot change your store either. Only a superadmin reaches every user and moves users between stores. `PATCH /private/user/{id}/enabled` also refuses a store admin who targets a superadmin. Test: `AdminUserScopeIntegrationTest` |
+| `JWTAdminServicesImpl` passed `enabled=true`, so disabled users could still sign in | 2026-12-18: the account's `active` flag is used. A disabled admin's sign-in gets the same 401 as a wrong password, and a token they already hold is refused and cannot be refreshed. Test: `AdminUserScopeIntegrationTest` |
+
+The `authorizedStore` and cross-store user deletion holes are fixed ([plan module 1.6](#admin-store-check-let-every-store-admin-into-every-store-found-2026-12-18-fixed-in-plan-module-16)).
+
+`authorizeStore` (the `?store=` argument resolver) does refuse another store on `/private/` paths; `StoreSignupIntegrationTest.newOwnerCannotWriteIntoAnotherStore` covers category and order requests.
+
 ## Hardening backlog
 These are **Proposed**; each fix needs its own plan and owner approval. The earlier analysis recommended doing them before the customer and cart work.
 1. ~~Make `CategoryFacadeImpl.getOne` and `getById(..., language)` store-scoped.~~ Done.
-2. ~~Remove all four customer product-write aliases.~~ Done. ~~Make `saveProduct` and `changeProductOrder` verify the product's store.~~ Done (plan module 1.6): both load the product with `retrieveById(id, store)` and answer 404 otherwise. `changeProductOrder` was also unreachable (the inventory `PATCH` has the same path; it now needs `?order=`) and never saved the position. Test: `ProductStoreScopeIntegrationTest`. Note that `ProductRepositoryImpl.get` also matches products of the store's parent, so a child store's admin can still change a parent-store product.
+2. ~~Remove all four customer product-write aliases.~~ Done. ~~Make `saveProduct` and `changeProductOrder` verify the product's store.~~ Done (plan module 1.6): both load the product with `retrieveById(id, store)` and answer 404 otherwise. `changeProductOrder` was also unreachable (the inventory `PATCH` has the same path; it now needs `?order=`) and never saved the position. Test: `ProductStoreScopeIntegrationTest`. ~~Note that `ProductRepositoryImpl.get` also matches products of the store's parent, so a child store's admin can still change a parent-store product.~~ Fixed (plan module 10d): `ProductService.retrieveById`, which every product change uses, matches only the store's own products, and the quantity and price `PATCH` uses it too (it answered 500 for another store's product). Test: `ParentStoreProductIntegrationTest`.
 3. Make `authorizeStore` cover `/auth/**` and every non-public route. `/auth/**` done in plan module 1.5 for routes that resolve a store.
 4. ~~Secure `POST /api/v1/store`~~ Done. ~~Replace its body type with a DTO.~~ Retired instead (plan module 1.6): it created nothing, and `POST /api/v1/private/store/` already creates stores with a DTO.
 5. ~~Tighten CORS in `AuthenticationTokenFilter`.~~ Done.

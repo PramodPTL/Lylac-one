@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -33,6 +34,9 @@ import io.jsonwebtoken.JwtException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import com.salesmanager.shop.store.security.JWTTokenUtil;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
@@ -69,6 +73,12 @@ public class AuthenticateUserApi {
 	 * @return
 	 * @throws AuthenticationException
 	 */
+    @Operation(summary = "Authenticates an administration user", description = "Returns a JWT token, request is {\"username\":\"admin\",\"password\":\"password\"}")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Authenticated, returns the user id and a JWT token"),
+        @ApiResponse(responseCode = "401", description = "Bad credentials"),
+        @ApiResponse(responseCode = "404", description = "User not found or authentication failed")
+    })
     @RequestMapping(value = "/private/login", method = RequestMethod.POST)
     public ResponseEntity<?> authenticate(@RequestBody @Valid AuthenticationRequest authenticationRequest) throws AuthenticationException {
 
@@ -87,7 +97,9 @@ public class AuthenticateUserApi {
                 );
 
     	} catch(Exception e) {
-    		if(e instanceof BadCredentialsException) {
+    		// A disabled account gets the same answer as a wrong password, so the answer does not
+    		// tell anyone which accounts exist.
+    		if(e instanceof BadCredentialsException || e instanceof DisabledException) {
     			return new ResponseEntity<>("{\"message\":\"Bad credentials\"}",HttpStatus.UNAUTHORIZED);
     		}
     		LOGGER.error("Error during authentication " + e.getMessage());
@@ -121,6 +133,11 @@ public class AuthenticateUserApi {
 
     }
 
+    @Operation(summary = "Refreshes an administration user JWT token", description = "Reads the current token from the Authorization header (Bearer) and returns a new one")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Returns the user id and the refreshed JWT token"),
+        @ApiResponse(responseCode = "400", description = "The token cannot be refreshed")
+    })
     @RequestMapping(value = "/auth/refresh", method = RequestMethod.GET)
     public ResponseEntity<AuthenticationResponse> refreshAndGetAuthenticationToken(HttpServletRequest request) {
         String token = JWTTokenUtil.bearerToken(request.getHeader(tokenHeader));
@@ -130,7 +147,8 @@ public class AuthenticateUserApi {
         try {
             String username = jwtTokenUtil.getUsernameFromToken(token);
             JWTUser user = (JWTUser) jwtAdminDetailsService.loadUserByUsername(username);
-            if (!jwtTokenUtil.canTokenBeRefreshedWithGrace(token, user.getLastPasswordResetDate())) {
+            if (!user.isEnabled()
+                    || !jwtTokenUtil.canTokenBeRefreshedWithGrace(token, user.getLastPasswordResetDate())) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
             }
             String refreshedToken = jwtTokenUtil.refreshToken(token);

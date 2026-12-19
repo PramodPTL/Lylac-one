@@ -122,16 +122,16 @@ export class UserFormComponent implements OnInit {
    * Can't change self store even if super admin
    */
   rules: Record<string, GroupRuleSet> = {
-    ADMIN_RETAIL: {
+    ADMIN_RETAILER: {
       rules: [
         { key: 'ADMIN_STORE', checked: false, disabled: true },
-        { key: 'ADMIN_RETAIL', checked: false, disabled: false },
+        { key: 'ADMIN_RETAILER', checked: false, disabled: false },
       ],
     },
     ADMIN_STORE: {
       rules: [
         { key: 'ADMIN_STORE', checked: false, disabled: false },
-        { key: 'ADMIN_RETAIL', checked: false, disabled: true },
+        { key: 'ADMIN_RETAILER', checked: false, disabled: true },
       ],
     },
   };
@@ -246,7 +246,7 @@ export class UserFormComponent implements OnInit {
         if (el.name === 'SUPERADMIN') {
           el.disabled = true;
         }
-        if (el.name === 'ADMIN_RETAIL') {
+        if (el.name === 'ADMIN_RETAILER') {
           if (this.securityService.hasRetailAdminRole()) {
             el.disabled = true;
           }
@@ -261,7 +261,7 @@ export class UserFormComponent implements OnInit {
       this.groups = [...groups].filter((t) => t.type === 'ADMIN');
       if (this._user) {
         const roleRetail = this._user.groups.find(
-          (el: any) => el.name === 'ADMIN_RETAIL',
+          (el: any) => el.name === 'ADMIN_RETAILER',
         );
         const roleStore = this._user.groups.find(
           (el: any) => el.name === 'ADMIN_STORE',

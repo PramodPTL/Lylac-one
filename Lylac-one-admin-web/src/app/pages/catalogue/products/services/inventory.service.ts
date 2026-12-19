@@ -13,11 +13,12 @@ export class InventoryService {
   }
 
   getListOfInventories(idProduct, params): Observable<any> {
+    // The backend lists by product id on /private/product/inventory?productId=; /{sku}/inventory expects a SKU.
     return this.crudService.get(`/v1/private/product/inventory`, { ...params, productId: idProduct });
   }
 
-  createInventory(inventory): Observable<any> {
-    return this.crudService.post(`/v1/private/product/${inventory.productId}/inventory`, inventory);
+  createInventory(productId, inventory): Observable<any> {
+    return this.crudService.post(`/v1/private/product/${productId}/inventory`, inventory);
   }
 
   getInventoryById(id, idInventory): Observable<any> {
@@ -27,8 +28,8 @@ export class InventoryService {
     return this.crudService.get(`/v1/private/product/${id}/inventory/${idInventory}`, params);
   }
 
-  deleteInventory(idProduct, idInventory): Observable<any> {
-    return this.crudService.delete(`/v1/private/product/${idProduct}/inventory/${idInventory}`);
+  deleteProduct(productId, id): Observable<any> {
+    return this.crudService.delete(`/v1/private/product/${productId}/inventory/${id}`);
   }
 
   updateInventory(idProduct, idInventory, inventory): Observable<any> {

@@ -1,0 +1,51 @@
+<nb-card class="nb-card inline-form-card">
+  <nb-card-header class="nb-card-header">{{ 'PRODUCT_PHARMACY.TITLE' | translate }}</nb-card-header>
+  <nb-card-body class="nb-card-body" [nbSpinner]="loading" nbSpinnerSize="large" nbSpinnerStatus="primary">
+    <div *ngIf="loadFailed" class="load-failed" role="alert">
+      <p>{{ 'PRODUCT_PHARMACY.LOAD_FAILED' | translate }}</p>
+      <button type="button" nbButton (click)="load()">{{ 'PRODUCT_PHARMACY.TRY_AGAIN' | translate }}</button>
+    </div>
+
+    <div *ngIf="!loadFailed && !loading" [formGroup]="form">
+      <p *ngIf="!saved" class="not-saved" role="status">{{ 'PRODUCT_PHARMACY.NOT_SAVED' | translate }}</p>
+
+      <nb-checkbox formControlName="prescriptionRequired">{{ 'PRODUCT_PHARMACY.PRESCRIPTION' | translate }}</nb-checkbox>
+      <small class="hint">{{ 'PRODUCT_PHARMACY.PRESCRIPTION_HINT' | translate }}</small>
+
+      <div class="fields">
+        <div class="field">
+          <label for="phSchedule" class="inputLabel">{{ 'PRODUCT_PHARMACY.SCHEDULE' | translate }}</label>
+          <select id="phSchedule" class="form-control inputText" formControlName="drugSchedule">
+            <option value="">{{ 'PRODUCT_PHARMACY.NO_SCHEDULE' | translate }}</option>
+            <option *ngFor="let code of schedules" [value]="code">{{ scheduleLabel(code) }}</option>
+          </select>
+          <small class="hint">{{ 'PRODUCT_PHARMACY.SCHEDULE_HINT' | translate }}</small>
+        </div>
+        <div class="field">
+          <label for="phHsn" class="inputLabel">{{ 'PRODUCT_PHARMACY.HSN' | translate }}</label>
+          <input id="phHsn" type="text" inputmode="numeric" class="form-control inputText" formControlName="hsnCode">
+          <span *ngIf="showError('hsnCode')" class="err-message">{{ 'PRODUCT_PHARMACY.HSN_RULE' | translate }}</span>
+        </div>
+        <div class="field">
+          <label for="phGst" class="inputLabel">{{ 'PRODUCT_PHARMACY.GST' | translate }}</label>
+          <input id="phGst" type="text" inputmode="decimal" class="form-control inputText" formControlName="gstRate">
+          <span *ngIf="showError('gstRate')" class="err-message">{{ 'PRODUCT_PHARMACY.GST_RULE' | translate }}</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="phComposition" class="inputLabel">{{ 'PRODUCT_PHARMACY.COMPOSITION' | translate }}</label>
+        <textarea id="phComposition" class="form-control" rows="3" formControlName="composition"
+          [attr.maxlength]="compositionMax"></textarea>
+        <small class="hint">{{ 'PRODUCT_PHARMACY.COMPOSITION_HINT' | translate: { max: compositionMax } }}</small>
+        <span *ngIf="showError('composition')" class="err-message">
+          {{ 'PRODUCT_PHARMACY.COMPOSITION_RULE' | translate: { max: compositionMax } }}</span>
+      </div>
+
+      <button type="button" nbButton class="success_button" (click)="save()" [nbSpinner]="saving" nbSpinnerSize="large"
+        nbSpinnerStatus="control" [disabled]="saving">
+        {{ ( !saving ? 'PRODUCT_PHARMACY.SAVE' : '' ) | translate }}
+      </button>
+    </div>
+  </nb-card-body>
+</nb-card>

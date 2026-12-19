@@ -1,6 +1,6 @@
 # Implementation status
 
-As of 2026-12-19, branch `chore/system-audit`. Start here, then [API_REQUIREMENTS_MATRIX.md](API_REQUIREMENTS_MATRIX.md).
+As of 2026-12-19, `chore/system-audit` merged with `main`. Start here, then [API_REQUIREMENTS_MATRIX.md](API_REQUIREMENTS_MATRIX.md).
 
 ## Created
 | API | Who | Frontend using it |
@@ -24,7 +24,7 @@ Admin app: the file manager calls the signed-in folder route.
 | Which admin role may change what (SEC-09) | Owner |
 | Customer order cancellation | Owner: statuses and stock |
 | Sales and revenue reports, platform statistics, popularity sort | Owner: definitions |
-| Store owner self-registration | Owner |
+| Turning store self-registration on (built, off by default: `lylac.signup.enabled`); email check, rate limits, store verification | Owner |
 | Several addresses, server wishlist, notifications, email verification | Owner: in or out of v1 |
 | Storefront sort and filters on the new parameters; admin dashboard and slug check | Not started |
 | Review delete recalculating the product rating | Not started |

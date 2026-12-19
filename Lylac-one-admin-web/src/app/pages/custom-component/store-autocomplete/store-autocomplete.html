@@ -1,4 +1,4 @@
-<input nbInput fullWidth type="text" class="autoStore" placeholder="{{ 'STORE.MERCHANT_STORE' | translate }}" name="merchant"
+<input *ngIf="isSuperadmin" nbInput fullWidth type="text" class="autoStore" placeholder="{{ 'STORE.MERCHANT_STORE' | translate }}" name="merchant"
     [(ngModel)]="merchant" [nbAutocomplete]="storeAutocomplete" (focus)="searchStore()" (input)="searchStore()">
 <nb-autocomplete #storeAutocomplete (selectedChange)="onSelectStore($event)">
     <nb-option *ngFor="let store of _stores" [value]="store">{{ store }}</nb-option>

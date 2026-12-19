@@ -358,8 +358,11 @@ public class ProductCommonFacadeImpl implements ProductCommonFacade {
 
 	@Override
 	public void update(Long productId, LightPersistableProduct product, MerchantStore merchant, Language language) {
-		// Get product
-		Product modified = productService.findOne(productId, merchant);
+		// Only a product of this store may be changed (plan module 10d). Upstream used findOne,
+		// which also matches the parent store's products, and failed with a 500 when nothing matched.
+		Product modified = productService.retrieveById(productId, merchant)
+				.orElseThrow(() -> new ResourceNotFoundException(
+						"Product [" + productId + "] not found for store [" + merchant.getCode() + "]"));
 
 		// Update product with minimal set
 		modified.setAvailable(product.isAvailable());

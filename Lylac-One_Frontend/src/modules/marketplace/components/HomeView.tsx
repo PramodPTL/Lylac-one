@@ -8,8 +8,6 @@ import {
   MapPin,
   ShieldCheck,
   ChevronRight,
-  Star,
-  Loader2,
   AlertTriangle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -33,8 +31,7 @@ import {
   useNearbyStores,
 } from "@/hooks/useCatalog";
 import { STORE_CODE } from "@/lib/api";
-import { storeApi } from "@/services";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect } from "react";
 import { NamedIcon } from "@/shared/components/NamedIcon";
 import { isScreenAvailable, previewScreensOn } from "@/lib/previewScreens";
 import { useOpenCategory } from "@/modules/marketplace/hooks/useOpenCategory";

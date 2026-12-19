@@ -1,7 +1,6 @@
 import api from "@/lib/api";
 import type {
   PersistableShoppingCartItem,
-  ReadableOrderTotalSummary,
   ReadableShoppingCart,
 } from "@/types/api";
 
@@ -193,24 +192,3 @@ export async function applyPromo({ code, promo, store }: { code?: string | null;
   return data;
 }
 
-// GET /api/v1/cart/{code}/total
-export async function getCartTotal(code?: string | null): Promise<ReadableOrderTotalSummary | null> {
-  const cartCode = code || cartCodeStore.get();
-
-  if (!cartCode) return null;
-
-  const { data } = await api.get<ReadableOrderTotalSummary>(
-    `/api/v1/cart/${encodeURIComponent(cartCode)}/total`,
-    { params: cartStoreParams() },
-  );
-
-  return data;
-}
-
-// GET /api/v1/auth/customer/cart
-// Get cart for authenticated customer.
-export async function getAuthCart(): Promise<ReadableShoppingCart> {
-  const { data } = await api.get<ReadableShoppingCart>("/api/v1/auth/customer/cart");
-
-  return data;
-}

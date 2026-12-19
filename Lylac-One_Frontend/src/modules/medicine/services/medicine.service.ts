@@ -7,7 +7,6 @@ import type {
   ReadableProduct,
   ReadableProductList,
   ReadableProductReview,
-  ReadableSearchProductList,
   ValueList,
 } from "@/types/api";
 
@@ -89,22 +88,6 @@ export async function getRelated(id: string, store?: string | number): Promise<N
     return normalizeProducts(data);
   } catch {
     return [];
-  }
-}
-
-// POST /api/v1/search
-export async function searchProducts({
-  query,
-  count = 20,
-}: { query?: string; count?: number } = {}): Promise<{ products: NormalizedProduct[]; total: number }> {
-  try {
-    const { data } = await api.post<ReadableSearchProductList>("/api/v1/search", { query, count });
-    return {
-      products: normalizeProducts(data?.products),
-      total: data?.count || 0,
-    };
-  } catch {
-    return { products: [], total: 0 };
   }
 }
 
@@ -288,11 +271,13 @@ export function normalizeProduct(p: ReadableProduct | null | undefined): Normali
     rating: p.ratingCount && typeof p.rating === "number" ? p.rating : null,
     reviews: p.ratingCount || 0,
     pack: desc.title || "",
-    composition: desc.description || "",
+    // The pharmacy composition (ADR 0021) when the store saved one, else the description as before.
+    composition: p.pharmacy?.composition || desc.description || "",
     uses: desc.metaDescription || desc.description || "",
     dosage: "",
     sideEffects: "",
-    rx: false, // TODO: Backend has no prescription flag; assume false
+    // Set by the store on the product's pharmacy details (ADR 0021); no details means not marked.
+    rx: p.pharmacy?.prescriptionRequired === true,
     category: "otc",
     concern: null,
     // canBePurchased is the backend's "stock above zero and on sale". The product's "available"

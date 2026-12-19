@@ -145,7 +145,7 @@ export class ManageInventoryComponent implements OnInit {
         this.dialogService.open(ShowcaseDialogComponent, {})
           .onClose.subscribe(res => {
             if (res) {
-              this.inventoryService.deleteInventory(this.productId, event.data.id)
+              this.inventoryService.deleteProduct((this.product && this.product.id) || this.productId, event.data.id)
                 .subscribe((data) => {
                   this.toastr.success(this.translate.instant('INVENTORY.INVENTORY_REMOVED'));
                   this.getList();

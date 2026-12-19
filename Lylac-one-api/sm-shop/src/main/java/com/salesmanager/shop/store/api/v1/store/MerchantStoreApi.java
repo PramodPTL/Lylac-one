@@ -175,7 +175,7 @@ public class MerchantStoreApi {
 
 		// requires superadmin, admin and admin retail to see all
 		userFacade.authorizedGroup(authenticatedUser,
-				Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAIL)
+				Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAILER)
 						.collect(Collectors.toList()));
 
 		MerchantStoreCriteria criteria = createMerchantStoreCriteria(request);
@@ -217,7 +217,7 @@ public class MerchantStoreApi {
 
 		// requires superadmin, admin and admin retail to see all
 		userFacade.authorizedGroup(authenticatedUser,
-				Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAIL)
+				Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN, Constants.GROUP_ADMIN_RETAILER)
 						.collect(Collectors.toList()));
 
 		MerchantStoreCriteria criteria = createMerchantStoreCriteria(request);
@@ -425,7 +425,7 @@ public class MerchantStoreApi {
 	public ReadableStoreStatistics statistics(@PathVariable String code) {
 		String userName = userFacade.authenticatedUser();
 		userFacade.authorizedGroup(userName, Arrays.asList(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				"ADMIN_RETAILER", Constants.GROUP_ADMIN_RETAIL, Constants.GROUP_ADMIN_ORDER));
+				"ADMIN_RETAILER", Constants.GROUP_ADMIN_ORDER));
 		validateUserPermission(userName, code);
 		return storeFacade.statistics(code);
 	}

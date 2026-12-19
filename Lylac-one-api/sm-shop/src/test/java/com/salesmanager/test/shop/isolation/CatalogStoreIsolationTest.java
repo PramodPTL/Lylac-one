@@ -286,7 +286,7 @@ public class CatalogStoreIsolationTest {
 			assertTrue(offending.isEmpty(), "Admin writes mapped under /auth: " + offending);
 		}
 
-		private static List<String> paths(Method m) {
+		private List<String> paths(Method m) {
 			List<String> paths = new ArrayList<>();
 			RequestMapping rm = m.getAnnotation(RequestMapping.class);
 			if (rm != null) {

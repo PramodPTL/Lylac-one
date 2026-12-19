@@ -333,7 +333,6 @@ function NavLink({ icon: Icon, label, active, onClick }: NavLinkProps) {
 export function BottomNav({
   currentView,
   onNavigate,
-  cartCount,
 }: BottomNavProps) {
   const items: {
     id: View;

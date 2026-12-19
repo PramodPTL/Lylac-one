@@ -1,18 +1,20 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { AdminTestingModule } from '../../../../testing/admin-testing.module';
+import { KeywordsearchPipe } from '../pipes/keywordsearch.pipe';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { FilterlistboxComponent } from './filterlistbox.component';
-import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../../testing/admin-testing';
-import { KeywordsearchPipe } from '../pipes/keywordsearch.pipe';
 
 describe('FilterlistboxComponent', () => {
   let component: FilterlistboxComponent;
   let fixture: ComponentFixture<FilterlistboxComponent>;
 
-  beforeEach(() => signInTestAdmin());
-  afterEach(() => signOutTestAdmin());
-
   beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule(adminTestingModule(FilterlistboxComponent, { declarations: [KeywordsearchPipe] }))
+    TestBed.configureTestingModule({
+      imports: [AdminTestingModule],
+      declarations: [ FilterlistboxComponent, KeywordsearchPipe ],
+      schemas: [NO_ERRORS_SCHEMA],
+    })
     .compileComponents();
   }));
 

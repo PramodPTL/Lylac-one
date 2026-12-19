@@ -1,14 +1,15 @@
 # Testing report
 
-2026-12-19.
+2026-12-19, after merging `main` into `chore/system-audit`.
 
 ## Results
 | Suite | Result |
 |---|---|
-| Backend, full (`./mvnw -o install`, H2, on a copy without `target/`) | `sm-core` 99 run, **1 failure**, 6 skipped; `sm-shop` 220 run, 0 failures, 6 skipped |
-| Angular admin (`npm test -- --watch=false`) | 64 of 64 |
-| Storefront | Not run; not changed |
-| Admin lint and build | Not rerun |
+| Backend, full (`./mvnw -o install`, H2, on a copy without `target/`) | `sm-core` 99 run, **1 failure**, 6 skipped; `sm-shop` 267 run, 0 failures, 6 skipped |
+| Angular admin (`npm test -- --watch=false`, `npm run build`) | 87 of 87; build passes |
+| Storefront (`tsc --noEmit`, `npm run lint`, `npm test`, `npm run build`) | types clean; 0 lint errors, 9 warnings; 237 of 237; build passes |
+| Admin lint (not part of CI) | 2026 errors; not compared with `main` before the merge |
+| Storefront journeys (`npm run test:e2e`, Microsoft Edge, stub API) | 32 of 32 |
 | PostgreSQL | Not run |
 
 The `sm-core` failure is `SesEmailSenderTest.sendsTheSameEmailFieldsAsSdkV1`, which also failed before this work ([testing strategy](../system-audit/TESTING_STRATEGY.md)).

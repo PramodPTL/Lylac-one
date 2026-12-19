@@ -61,7 +61,7 @@ public class OrderStatusHistoryApi {
 
 		String user = authorizationUtils.authenticatedUser();
 		authorizationUtils.authorizeUser(user, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_ADMIN_ORDER, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()), merchantStore);
+				Constants.GROUP_ADMIN_ORDER, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()), merchantStore);
 
 		return orderFacade.getReadableOrderHistory(id, merchantStore, language);
 
@@ -84,7 +84,7 @@ public class OrderStatusHistoryApi {
 
 		String user = authorizationUtils.authenticatedUser();
 		authorizationUtils.authorizeUser(user, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_ADMIN_ORDER, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()), merchantStore);
+				Constants.GROUP_ADMIN_ORDER, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()), merchantStore);
 
 		// TODO validate date format
 

@@ -1,6 +1,7 @@
 import { Component, forwardRef, OnInit, Input, Output, EventEmitter } from '@angular/core';
 import { StoreService } from '../../store-management/services/store.service';
 import { TranslateService } from '@ngx-translate/core';
+import { StorageService } from '../../shared/services/storage.service';
 
 @Component({
     selector: 'ngx-store-autocomplete',
@@ -15,14 +16,22 @@ export class storeAutoCompleteComponent implements OnInit {
     public merchant: any = '';
     public _stores = [];
     private label;
+    // the store switcher (and its all-stores API call) is for superadmins only
+    public isSuperadmin = false;
 
     constructor(
         private storeService: StoreService,
-        private translate: TranslateService) { }
+        private translate: TranslateService,
+        private storageService: StorageService) { }
 
-    ngOnInit() { }
+    ngOnInit() {
+        this.isSuperadmin = !!this.storageService.getUserRoles()?.isSuperadmin;
+    }
 
     searchStore() {
+        if (!this.isSuperadmin) {
+            return;
+        }
         this.storeService.getListOfStores({ code: 'DEFAULT' })
             .subscribe(res => {
                 let storeData = [];

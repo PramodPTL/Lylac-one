@@ -4,7 +4,6 @@ import { LocalDataSource } from 'angular2-smart-table';
 import { AvailableButtonComponent } from './available-button.component';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
 import { NbDialogService } from '@nebular/theme';
-import { StoreService } from '../../../store-management/services/store.service';
 import { UserService } from '../../../shared/services/user.service';
 import { TranslateService } from '@ngx-translate/core';
 import { StorageService } from '../../../shared/services/storage.service';
@@ -20,19 +19,18 @@ import { ListingService } from '../../../shared/services/listing.service';
     standalone: false,
 })
 export class ProductsListComponent implements OnInit {
-  products = [];
+  products: any[] = [];
   source: LocalDataSource = new LocalDataSource();
   listingService: ListingService;
   loadingList = false;
   loading: boolean = false;
-  stores = [];
   isSuperadmin: boolean;
-  selectedStore: String = '';
+  selectedStore: string | null = '';
   // paginator
   perPage = 20;
   currentPage = 1;
-  totalCount;
-  merchant;
+  totalCount: number = 0;
+  merchant: any;
 
   // server params
   params = this.loadParams();
@@ -42,7 +40,6 @@ export class ProductsListComponent implements OnInit {
     private userService: UserService,
     private productService: ProductService,
     private dialogService: NbDialogService,
-    private storeService: StoreService,
     private translate: TranslateService,
     private storageService: StorageService,
     private toastr: ToastrService,
@@ -64,7 +61,6 @@ export class ProductsListComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.getStore();
     this.getList();
     this.translate.onLangChange.subscribe((lang) => {
       this.params.lang = this.storageService.getLanguage();
@@ -87,7 +83,7 @@ export class ProductsListComponent implements OnInit {
       .subscribe(res => {
         const products = res.products;
         this.totalCount = res.recordsTotal;
-        products.forEach(el => {
+        products.forEach((el: any) => {
           el.name = el.description.name;
         });
         this.products = [...products];
@@ -111,17 +107,6 @@ export class ProductsListComponent implements OnInit {
     this.getList();
   }
   /** */
-
-  getStore() {
-    this.storeService.getListOfStores({ code: 'DEFAULT' })
-      .subscribe(res => {
-        let storeData = [];
-        res.data.forEach((store) => {
-          storeData.push(store.code);
-        });
-        this.stores = storeData;
-      });
-  }
 
   getList() {
     const startFrom = this.currentPage - 1;
@@ -178,7 +163,7 @@ export class ProductsListComponent implements OnInit {
           title: this.translate.instant('COMMON.AVAILABLE'),
           type: 'custom',
           renderComponent: AvailableButtonComponent,
-          componentInitFunction: (instance, cell) => {
+          componentInitFunction: (instance: any, cell: any) => {
             instance.value = cell.getValue();
             instance.rowData = cell.getRow().getData();
           },
@@ -204,7 +189,7 @@ export class ProductsListComponent implements OnInit {
     };
   }
 
-  updateRecord(event) {
+  updateRecord(event: any) {
     const product = {
       available: event.newData.available,
       price: event.newData.price,
@@ -220,7 +205,7 @@ export class ProductsListComponent implements OnInit {
       });
   }
 
-  deleteRecord(event) {
+  deleteRecord(event: any) {
     this.dialogService.open(ShowcaseDialogComponent, {})
       .onClose.subscribe(res => {
         if (res) {
@@ -234,14 +219,14 @@ export class ProductsListComponent implements OnInit {
       });
   }
 
-  choseStore(event) {
+  choseStore(event: any) {
     this.params.store = event;
     this.getList();
 
   }
 
   // paginator
-  changePage(event) {
+  changePage(event: any) {
     switch (event.action) {
       case 'onPage': {
         this.currentPage = event.data;
@@ -266,7 +251,7 @@ export class ProductsListComponent implements OnInit {
     }
     this.getList();
   }
-  route(e) {
+  route(e: any) {
     if (e.action == 'remove') {
       this.deleteRecord(e);
     } else {

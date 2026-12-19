@@ -61,6 +61,16 @@ public class MerchantStoreServiceImpl extends SalesManagerEntityServiceImpl<Inte
 	}
 
 	@Override
+	public boolean existByCodeIgnoreCase(String code) {
+		return merchantRepository.existsByCodeIgnoreCase(code);
+	}
+
+	@Override
+	public MerchantStore lockByCode(String code) {
+		return merchantRepository.lockByCode(code);
+	}
+
+	@Override
 	public MerchantStore getByStoreSlug(String storeSlug) {
 		if (storeSlug == null) {
 			return null;

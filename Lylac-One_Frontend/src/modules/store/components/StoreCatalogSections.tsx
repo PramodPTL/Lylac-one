@@ -359,7 +359,7 @@ export function StoreCatalogSections({
               className="text-xs uppercase font-bold tracking-wider"
               style={{ color: theme.primary }}
             >
-              Doctor's Prescription?
+              Doctor&apos;s Prescription?
             </div>
             <h2 className="text-2xl md:text-3xl font-extrabold mt-2">
               Upload once. We handle the rest.

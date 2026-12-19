@@ -47,8 +47,8 @@ export class ProductGroupsService {
     return this.crudService.get(`/v1/products/group/${groupCode}`, params);
   }
 
-  removeProductGroup(groupCode) {
-    return this.crudService.delete(`/v1/private/products/group/${groupCode}`);
+  removeProductGroup(groupCode, params?) {
+    return this.crudService.delete(`/v1/private/products/group/${groupCode}`, { params });
   }
 
 }

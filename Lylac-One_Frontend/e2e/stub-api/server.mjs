@@ -348,7 +348,12 @@ function route(method, url, body, authed) {
         },
       };
     }
-    if (method === "PATCH" && path === "/api/v1/auth/customer/address") return { status: 200, body: {} };
+    if (method === "PATCH" && path === "/api/v1/auth/customer/address") {
+      // Kept like the backend keeps it, so a reload shows the saved address.
+      if (body?.billing) profile.billing = { ...profile.billing, ...body.billing };
+      if (body?.delivery) profile.delivery = { ...(profile.delivery || {}), ...body.delivery };
+      return { status: 200, body: {} };
+    }
   }
 
   return { status: 404, body: { message: `The journey test server has no ${method} ${path}` } };

@@ -53,6 +53,7 @@ import com.salesmanager.shop.store.api.exception.RestApiException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.store.api.exception.UnauthorizedException;
 import com.salesmanager.shop.store.controller.product.facade.ProductCommonFacade;
+import com.salesmanager.shop.store.controller.pharmacy.PharmacyProductFacade;
 import com.salesmanager.shop.store.controller.product.facade.ProductFacade;
 import com.salesmanager.shop.utils.ImageFilePath;
 
@@ -93,6 +94,9 @@ public class ProductApi {
 
 	@Inject
 	private ProductCommonFacade productCommonFacade;
+
+	@Inject
+	private PharmacyProductFacade pharmacyProductFacade;
 
 	@Inject
 	@Qualifier("img")
@@ -316,7 +320,11 @@ public class ProductApi {
 		// REPOSITORY to use the new filters
 
 		try {
-			return productFacade.getProductListsByCriterias(merchantStore, language, criteria);
+			ReadableProductList products = productFacade.getProductListsByCriterias(merchantStore, language, criteria);
+			if (products != null) {
+				pharmacyProductFacade.attach(products.getProducts());
+			}
+			return products;
 
 		} catch (Exception e) {
 
@@ -352,7 +360,7 @@ public class ProductApi {
 	public ReadableProduct get(@PathVariable final Long id, @RequestParam(value = "lang", required = false) String lang,
 			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language, HttpServletResponse response)
 			throws Exception {
-		ReadableProduct product = productCommonFacade.getProduct(merchantStore, id, language);
+		ReadableProduct product = pharmacyProductFacade.attach(productCommonFacade.getProduct(merchantStore, id, language));
 
 		if (product == null) {
 			response.sendError(404, "Product not fount for id " + id);
@@ -410,7 +418,7 @@ public class ProductApi {
 	public ReadableProduct getByfriendlyUrl(@PathVariable final String friendlyUrl,
 			@RequestParam(value = "lang", required = false) String lang, @Parameter(hidden = true) MerchantStore merchantStore,
 			@Parameter(hidden = true) Language language, HttpServletResponse response) throws Exception {
-		ReadableProduct product = productFacade.getProductBySeUrl(merchantStore, friendlyUrl, language);
+		ReadableProduct product = pharmacyProductFacade.attach(productFacade.getProductBySeUrl(merchantStore, friendlyUrl, language));
 
 		if (product == null) {
 			response.sendError(404, "Product not fount for id " + friendlyUrl);

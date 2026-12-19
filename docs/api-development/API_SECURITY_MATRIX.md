@@ -19,11 +19,11 @@ Counted from the controller methods on 2026-12-19; a check inside a facade is no
 | Route | Now |
 |---|---|
 | `POST /services/private/system/module` | Platform admin only (403 otherwise). Before, any store's admin could write modules shared by all stores (SEC-18) |
-| `GET /private/store/{code}/statistics` | Store's own ADMIN, ADMIN_RETAILER, ADMIN_RETAIL, ADMIN_ORDER, or SUPERADMIN |
+| `GET /private/store/{code}/statistics` | Store's own ADMIN, ADMIN_RETAILER, ADMIN_ORDER, or SUPERADMIN |
 | `GET /private/store/slug/availability` | SUPERADMIN or ADMIN_RETAILER, the roles that create stores |
 | `GET /products` `available=false` | The count query no longer counts other stores' products (missing brackets around an `or`) |
 
 ## Open
 - SEC-09 role matrix; rate limits on login, register and reset (BE-12); the committed `secretKey` (BE-11); allowed upload types (BE-5).
-- `GET /store/unique` and `/store/signup` are public by design; signup does nothing.
+- `GET /store/unique` and `/store/signup` are public by design. Signup creates a store and its admin only when `lylac.signup.enabled=true` (off by default), with no rate limit yet ([public store signup](../security/authentication-authorization.md#public-store-signup)).
 - `DELETE /api/v1/content/folder` is public and has an empty body: harmless today, but remove it before anyone fills it in.

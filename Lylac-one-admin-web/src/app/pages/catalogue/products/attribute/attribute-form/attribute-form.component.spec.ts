@@ -1,21 +1,19 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { AdminTestingModule } from '../../../../../testing/admin-testing.module';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { AttributeFormComponent } from './attribute-form.component';
-import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../../../testing/admin-testing';
-import { NbCheckboxModule, NbDialogRef, NbSelectModule } from '@nebular/theme';
 
 describe('AttributeFormComponent', () => {
   let component: AttributeFormComponent;
   let fixture: ComponentFixture<AttributeFormComponent>;
 
-  beforeEach(() => signInTestAdmin());
-  afterEach(() => signOutTestAdmin());
-
   beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule(adminTestingModule(AttributeFormComponent, {
-      imports: [NbCheckboxModule, NbSelectModule],
-      providers: [{ provide: NbDialogRef, useValue: jasmine.createSpyObj('NbDialogRef', ['close']) }],
-    }))
+    TestBed.configureTestingModule({
+      imports: [AdminTestingModule],
+      declarations: [ AttributeFormComponent ],
+      schemas: [NO_ERRORS_SCHEMA],
+    })
     .compileComponents();
   }));
 

@@ -8,6 +8,7 @@
     "test.ts",
     "testing/**/*.ts",
     "**/*.spec.ts",
+    "app/testing/**",
     "app/pages/shared/guards/exit.guard.ts",
     "app/pages/shared/guards/store.guard.ts"
   ],

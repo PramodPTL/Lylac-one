@@ -105,7 +105,15 @@ public class ProductServiceImpl extends SalesManagerEntityServiceImpl<Long, Prod
 
 	@Override
 	public Optional<Product> retrieveById(Long id, MerchantStore store) {
-		return Optional.ofNullable(findOne(id,store));
+		// Product changes look the product up here, so only a product of the store itself
+		// matches. findOne also matches the parent store's products, which a child store may
+		// show but must not change (plan module 10d).
+		Product product = findOne(id, store);
+		if (product == null || product.getMerchantStore() == null
+				|| !product.getMerchantStore().getId().equals(store.getId())) {
+			return Optional.empty();
+		}
+		return Optional.of(product);
 	}
 
 	@Override

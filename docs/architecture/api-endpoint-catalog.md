@@ -1,0 +1,476 @@
+# REST API endpoint catalog
+
+**Read when:** you need to find an existing endpoint before adding or calling one.
+**Skip when:** you only need the conventions (see [api-conventions.md](api-conventions.md)).
+
+Paths are relative to `Lylac-one-api/`. **Derived from the controller source** (`sm-shop/src/main/java/com/salesmanager/shop/store/api/**`, `shop/controller/**`) on 2026-12-15. Descriptions come from method and path names plus the `@Operation` annotations; check the controller before relying on a detail. The live contract is `/v3/api-docs` and `/swagger-ui/index.html`.
+
+## How to read this catalog
+- **Access** column: `Public` (no token), `Customer` (customer JWT, `/api/v1/auth/**`), `Admin` (admin JWT, `/api/v1/private/**`).
+- Almost every endpoint accepts `?store=<code>` (the pharmacy `MerchantStore`) and `?lang=<code>`. Product, category and search endpoints reject a missing `?store=` (see [api-conventions.md](api-conventions.md)).
+- `{x}` is a path variable. Endpoints written as `A | B` are the same handler mapped to two paths.
+- Base paths: `/api/v1`, `/api/v2` (products and variants), `/api` (Lylac storefront), `/services` (legacy v0, deprecated).
+
+Categories:
+1. [Lylac storefront](#1-lylac-storefront) · 2. [Authentication and accounts](#2-authentication-and-accounts) · 3. [Customers](#3-customers) · 4. [Stores and marketplace](#4-stores-and-marketplace) · 5. [Catalog: categories](#5-catalog-categories) · 6. [Catalog: products v1](#6-catalog-products-v1) · 7. [Catalog: products v2 and variants](#7-catalog-products-v2-and-variants) · 8. [Product options, attributes, properties](#8-product-options-attributes-and-property-sets) · 9. [Product groups, manufacturers, types, reviews](#9-product-groups-manufacturers-types-and-reviews) · 10. [Inventory and pricing](#10-inventory-and-pricing) · 11. [Product catalogs](#11-product-catalogs) · 12. [Shopping cart](#12-shopping-cart) · 13. [Checkout, orders, shipping, totals](#13-orders-checkout-shipping-and-totals) · 14. [Payments](#14-payments) · 15. [Shipping configuration](#15-shipping-configuration) · 16. [Tax](#16-tax) · 17. [Content and files](#17-content-and-files) · 18. [Search](#18-search) · 19. [Reference data](#19-reference-data) · 20. [System and configuration](#20-system-and-configuration) · 21. [Static files and images](#21-static-files-and-images) · 22. [Legacy v0](#22-legacy-v0-services-deprecated)
+
+---
+
+## 1. Lylac storefront
+Lylac-specific endpoint (`store/api/storefront/StoreFrontApi`). Note: it returns a core-model-based DTO (known leak, see `Lylac-one-api/CLAUDE.md`).
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| GET | `/api/store/{storeCode}` | Public | Storefront data (branding, settings) for one pharmacy store. |
+
+## 2. Authentication and accounts
+Source: `v1/user/AuthenticateUserApi`, `ResetUserPasswordApi`, `v1/customer/AuthenticateCustomerApi`, `ResetCustomerPasswordApi`, `v1/security/SecurityApi`.
+
+### Admin (store and platform users)
+| Method | Path | Access | Description |
+|---|---|---|---|
+| POST | `/api/v1/private/login` | Public | Admin login; returns a JWT. |
+| GET | `/api/v1/auth/refresh` | Admin token | Refresh the admin JWT. |
+| POST | `/api/v1/user/password/reset/request` | Public | Start an admin password reset (sends an email). |
+| GET | `/api/v1/user/{store}/reset/{token}` | Public | Validate a reset token. |
+| POST | `/api/v1/user/{store}/password/{token}` | Public | Set a new password with a reset token. |
+
+### Customer
+| Method | Path | Access | Description |
+|---|---|---|---|
+| POST | `/api/v1/customer/register` | Public | Register a customer (shared Lylac-One account). |
+| POST | `/api/v1/customer/login` | Public | Customer login; returns a JWT. |
+| GET | `/api/v1/auth/customer/refresh` | Customer | Refresh the customer JWT. |
+| POST | `/api/v1/auth/customer/password` | Customer | Change the logged-in customer's password. |
+| POST | `/api/v1/customer/password/reset/request` | Public | Start a customer password reset. |
+| GET | `/api/v1/customer/{store}/reset/{token}` | Public | Validate a reset token. |
+| POST | `/api/v1/customer/{store}/password/{token}` | Public | Set a new password with a reset token. |
+
+### Roles and permissions
+| Method | Path | Access | Description |
+|---|---|---|---|
+| GET | `/api/v1/sec/private/{group}/permissions` | Admin | Permissions of a group. |
+| GET | `/api/v1/sec/private/permissions` | Admin | Permissions of the current user. |
+| GET | `/api/v1/sec/private/groups` | Admin | List user groups (roles). |
+
+## 3. Customers
+Source: `v1/customer/CustomerApi`, `CustomerNewsletterApi`, `CustomerReviewApi`.
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| GET | `/api/v1/private/customers` | Admin | List customers (paged, filterable). |
+| GET | `/api/v1/private/customer/{id}` | Admin | Get a customer. |
+| POST | `/api/v1/private/customer` | Admin | Create a customer. |
+| PUT | `/api/v1/private/customer/{id}` | Admin | Update a customer. |
+| PATCH | `/api/v1/private/customer/{id}/address` | Admin | Update a customer's address. |
+| DELETE | `/api/v1/private/customer/{id}` | Admin | Delete a customer. |
+| GET | `/api/v1/private/customer/profile` \| `/api/v1/auth/customer/profile` | Admin / Customer | Profile of the logged-in user. |
+| PATCH | `/api/v1/auth/customer/address` | Customer | Update own address. |
+| PATCH | `/api/v1/auth/customer/` | Customer | Update own profile. |
+| DELETE | `/api/v1/auth/customer/` | Customer | Delete own account. |
+| POST | `/api/v1/newsletter` | Public | Subscribe an email to the newsletter. |
+| PUT | `/api/v1/newsletter/{email}` | Public | Update a subscription. |
+| DELETE | `/api/v1/newsletter/{email}` | Public | Unsubscribe. |
+| GET | `/api/v1/customers/{id}/reviews` | Public | Reviews written by a customer. |
+| POST | `/api/v1/private/customers/{id}/reviews` | Admin | Add a customer review. |
+| PUT | `/api/v1/private/customers/{id}/reviews/{reviewid}` | Admin | Update a customer review. |
+| DELETE | `/api/v1/private/customers/{id}/reviews/{reviewId}` | Admin | Delete a customer review. |
+
+## 4. Stores and marketplace
+Source: `v1/store/MerchantStoreApi`, `v1/marketplace/MarketPlaceApi`.
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| GET | `/api/v1/merchant/store/{code}` | Public | Public store information. |
+| GET | `/api/v1/merchant/store/{code}/details` | Public | Detailed public store information. |
+| GET | `/api/v1/store/languages` | Public | Languages a store supports. |
+| GET | `/api/v1/store/unique` \| `/api/v1/private/store/unique` | Public / Admin | Check that a store code is unique. |
+| GET | `/api/v1/nearbyStore` | Public | Find nearby pharmacy stores. |
+| GET | `/api/v1/private/store/{code}` | Admin | Get a store. |
+| GET | `/api/v1/private/store/{code}/details` | Admin | Get store details. |
+| GET | `/api/v1/private/stores` | Admin (SUPERADMIN, ADMIN, ADMIN_RETAILER) | List stores (paged); non-superadmin sees only own store. |
+| GET | `/api/v1/private/stores/names` | Admin (same groups) | List store names (lookup); non-superadmin sees only own store. |
+| GET | `/api/v1/private/merchant/{code}/stores` | Admin | Stores of a merchant. |
+| GET | `/api/v1/private/merchant/{code}/children` | Admin | Child stores of a store. |
+| POST | `/api/v1/private/store` | Admin | Create a store. |
+| POST | `/api/v1/private/storefront` | Admin | Create a store with its storefront. |
+| PUT | `/api/v1/private/store/{code}` | Admin | Update a store. |
+| DELETE | `/api/v1/private/store/{code}` | Admin | Delete a store. |
+| GET | `/api/v1/private/store/{code}/marketing` | Admin | Get the store's marketing data. |
+| POST | `/api/v1/private/store/{code}/marketing` | Admin | Save marketing data. |
+| POST | `/api/v1/private/store/{code}/marketing/logo` | Admin | Upload the store logo. |
+| DELETE | `/api/v1/private/store/{code}/marketing/logo` | Admin | Remove the store logo. |
+| GET | `/api/v1/private/marketplace/{store}` | Admin | Marketplace configuration of a store. |
+| POST | `/api/v1/store/signup` | Public, **off by default** (`lylac.signup.enabled`) | Pharmacy self sign-up: creates the store, its owner user, their link and a `DEFAULT` manufacturer (the product form requires one) in one transaction. See [signup](../security/authentication-authorization.md#public-store-signup). |
+| GET | `/api/v1/store/signup/email/unique?email=` | Public | Check whether a sign-up email is already used by an admin user (`{"exists": boolean}`; email trimmed and lower-cased; 400 if malformed). |
+| GET | `/api/v1/store/{store}/signup/{token}` | Public | Confirm a sign-up token. |
+
+## 5. Catalog: categories
+Source: `v1/category/CategoryApi`.
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| GET | `/api/v1/category` | Public | List categories (tree or flat). |
+| GET | `/api/v1/category/id/{id}` | Public | Category by id. |
+| GET | `/api/v1/category/{friendlyUrl}` | Public | Category by friendly URL. |
+| GET | `/api/v1/category/product/{ProductId}` | Public | Categories of a product. |
+| GET | `/api/v1/private/category/unique` | Admin | Check that a category code is unique. |
+| POST | `/api/v1/private/category` | Admin | Create a category. |
+| PUT | `/api/v1/private/category/{id}` | Admin | Update a category. |
+| PATCH | `/api/v1/private/category/{id}/visible` | Admin | Show or hide a category. |
+| PUT | `/api/v1/private/category/{id}/move/{parent}` | Admin | Move a category under a new parent. |
+| DELETE | `/api/v1/private/category/{id}` | Admin | Delete a category. |
+
+## 6. Catalog: products v1
+Source: `v1/product/ProductApi`, `ProductImageApi`, `ProductRelationshipApi`.
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| GET | `/api/v1/products` | Public | List or filter products (category, manufacturer, price, paging). |
+| GET | `/api/v1/product/{id}` \| `/api/v1/products/{id}` | Public | Product by id. |
+| GET | `/api/v1/product/{friendlyUrl}` \| `/api/v1/product/friendly/{friendlyUrl}` | Public | Product by friendly URL. |
+| POST | `/api/v1/product/{id}/price` | Public | Calculate the price for a selected attribute set. |
+| GET | `/api/v1/product/{id}/related` | Public | Related products. |
+| GET | `/api/v1/product/{productId}/images` | Public | Images of a product. |
+| GET | `/api/v1/private/product/unique` | Admin | Check that a SKU is unique. |
+| POST | `/api/v1/private/product` | Admin | Create a product. |
+| PUT | `/api/v1/private/product/{id}` | Admin | Update a product. |
+| PATCH | `/api/v1/private/product/{id}` | Admin | Partial product update. |
+| DELETE | `/api/v1/private/product/{id}` | Admin | Delete a product. |
+| POST | `/api/v1/private/product/{productId}/category/{categoryId}` | Admin | Add a product to a category. |
+| DELETE | `/api/v1/private/product/{productId}/category/{categoryId}` | Admin | Remove a product from a category. |
+| POST | `/api/v1/private/product/{id}/image` | Admin | Upload a product image (multipart). |
+| PATCH | `/api/v1/private/product/{id}/image/{imageId}` | Admin | Update image metadata. |
+| DELETE | `/api/v1/private/product/{id}/image/{imageId}` | Admin | Remove an image from a product. |
+| DELETE | `/api/v1/private/product/image/{id}` | Admin | Delete an image by id. |
+
+## 7. Catalog: products v2 and variants
+Source: `v2/product/ProductApiV2`, `ProductVariantApi`, `ProductVariantGroupApi`, `ProductVariationApi`.
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| GET | `/api/v2/products` | Public | List products (v2 model). |
+| GET | `/api/v2/products/category/{friendlyUrl}` | Public | Products of a category. |
+| GET | `/api/v2/product/{sku}` | Public | Product by SKU. |
+| GET | `/api/v2/product/name/{friendlyUrl}` \| `/api/v2/product/friendly/{friendlyUrl}` | Public | Product by friendly URL. |
+| POST | `/api/v2/private/product` | Admin | Create a product. |
+| GET | `/api/v2/private/product/{id}` | Admin | Get a product. |
+| PUT | `/api/v2/private/product/{id}` | Admin | Update a product. |
+| PATCH | `/api/v2/private/product/{sku}` | Admin | Partial update by SKU. |
+| DELETE | `/api/v2/private/product/{id}` | Admin | Delete a product. |
+| POST | `/api/v2/private/product/inventory` | Admin | Create a product with its inventory. |
+| POST | `/api/v2/private/product/{productId}/variant` | Admin | Create a variant. |
+| GET | `/api/v2/private/product/{id}/variants` | Admin | List variants of a product. |
+| GET | `/api/v2/private/product/{id}/variant/{variantId}` | Admin | Get a variant. |
+| GET | `/api/v2/private/product/{id}/variant/{sku}/unique` | Admin | Check variant SKU uniqueness. |
+| PUT | `/api/v2/private/product/{id}/variant/{variantId}` | Admin | Update a variant. |
+| DELETE | `/api/v2/private/product/{id}/variant/{variantId}` | Admin | Delete a variant. |
+| POST | `/api/v2/private/product/{id}/{variantId}/image` | Admin | Add an image to a variant. |
+| POST | `/api/v2/private/product/productVariantGroup` | Admin | Create a variant group. |
+| GET | `/api/v2/private/product/productVariantGroup/{id}` | Admin | Get a variant group. |
+| PUT | `/api/v2/private/product/productVariantGroup/{id}` | Admin | Update a variant group. |
+| DELETE | `/api/v2/private/product/productVariantGroup/{id}` | Admin | Delete a variant group. |
+| GET | `/api/v2/private/product/{id}/productVariantGroup` | Admin | Variant groups of a product. |
+| POST | `/api/v2/private/product/productVariantGroup/{id}/image` | Admin | Upload a variant group image. |
+| DELETE | `/api/v2/private/product/productVariantGroup/{id}/image/{imageId}` | Admin | Remove a variant group image. |
+| POST | `/api/v2/product/{id}/variation` | Public | Resolve the variant for chosen variations. |
+| GET | `/api/v2/category/{id}/variations` | Public | Variations available in a category. |
+| POST | `/api/v2/private/product/variation` | Admin | Create a variation. |
+| GET | `/api/v2/private/product/variations` | Admin | List variations. |
+| GET | `/api/v2/private/product/variation/{variationId}` | Admin | Get a variation. |
+| GET | `/api/v2/private/product/variation/unique` | Admin | Check variation code uniqueness. |
+| PUT | `/api/v2/private/product/variation/{variationId}` | Admin | Update a variation. |
+| DELETE | `/api/v2/private/product/variation/{variationId}` | Admin | Delete a variation. |
+
+## 8. Product options, attributes and property sets
+Source: `v1/product/ProductAttributeOptionApi`, `ProductPropertySetApi`. All Admin.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/v1/private/product/options` | List options. |
+| GET | `/api/v1/private/product/options/values` | List option values. |
+| POST | `/api/v1/private/product/option` | Create an option. |
+| GET | `/api/v1/private/product/option/{id}` | Get an option. |
+| GET | `/api/v1/private/product/option/unique` | Check option code uniqueness. |
+| PUT | `/api/v1/private/product/option/{optionId}` | Update an option. |
+| DELETE | `/api/v1/private/product/option/{optionId}` | Delete an option. |
+| POST | `/api/v1/private/product/option/value` | Create an option value. |
+| GET | `/api/v1/private/product/option/value/{id}` | Get an option value. |
+| GET | `/api/v1/private/product/option/value/unique` | Check option value code uniqueness. |
+| PUT | `/api/v1/private/product/option/value/{id}` | Update an option value. |
+| DELETE | `/api/v1/private/product/option/value/{id}` | Delete an option value. |
+| POST | `/api/v1/private/product/option/value/{id}/image` | Upload an option value image. |
+| DELETE | `/api/v1/private/product/option/value/{id}/image` | Remove an option value image. |
+| GET | `/api/v1/private/product/{id}/attributes` | Attributes of a product. |
+| GET | `/api/v1/private/product/{id}/attribute/{attributeId}` | Get one attribute. |
+| POST | `/api/v1/private/product/{id}/attribute` | Add an attribute. |
+| POST | `/api/v1/private/product/{id}/attributes` | Add several attributes. |
+| PUT | `/api/v1/private/product/{id}/attribute/{attributeId}` | Update an attribute. |
+| DELETE | `/api/v1/private/product/{id}/attribute/{attributeId}` | Delete an attribute. |
+| GET | `/api/v1/private/product/property/set` | List property sets. |
+| POST | `/api/v1/private/product/property/set` | Create a property set. |
+| GET | `/api/v1/private/product/property/set/{id}` | Get a property set. |
+| GET | `/api/v1/private/product/property/set/unique` | Check code uniqueness. |
+| PUT | `/api/v1/private/product/property/set/{id}` | Update a property set. |
+| DELETE | `/api/v1/private/product/property/set/{id}` | Delete a property set. |
+
+## 9. Product groups, manufacturers, types and reviews
+Source: `v1/product/ProductGroupApi`, `ProductManufacturerApi`, `ProductTypeApi`, `ProductReviewApi`.
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| GET | `/api/v1/products/group/{code}` | Public | Products in a group (for example featured). |
+| GET | `/api/v1/private/product/groups`  | Admin | List groups. |
+| POST | `/api/v1/private/products/group` | Admin | Create a group. |
+| PATCH | `/api/v1/private/products/group/{code}` | Admin | Update a group. |
+| DELETE | `/api/v1/private/products/group/{code}` | Admin (own store or SUPERADMIN) | Delete a product group. Moved from the public `DELETE /api/v1/products/group/{code}`, which no longer exists. |
+| POST | `/api/v1/private/products/{productId}/group/{code}` | Admin | Add a product to a group. |
+| DELETE | `/api/v1/private/products/{productId}/group/{code}` | Admin | Remove a product from a group. |
+| GET | `/api/v1/manufacturers` | Public | List manufacturers. |
+| GET | `/api/v1/manufacturer/{id}` | Public | Get a manufacturer. |
+| GET | `/api/v1/category/{id}/manufacturer` | Public | Manufacturers in a category. |
+| GET | `/api/v1/private/manufacturers` | Admin | List manufacturers (admin view). |
+| GET | `/api/v1/private/manufacturer/unique` | Admin | Check code uniqueness. |
+| POST | `/api/v1/private/manufacturer` | Admin | Create a manufacturer. |
+| PUT | `/api/v1/private/manufacturer/{id}` | Admin | Update a manufacturer. |
+| DELETE | `/api/v1/private/manufacturer/{id}` | Admin | Delete a manufacturer. |
+| GET | `/api/v1/private/product/types` | Admin | List product types. |
+| GET | `/api/v1/private/product/type/{id}` | Admin | Get a type. |
+| GET | `/api/v1/private/product/type/unique` | Admin | Check code uniqueness. |
+| POST | `/api/v1/private/product/type` | Admin | Create a type. |
+| PUT | `/api/v1/private/product/type/{id}` | Admin | Update a type. |
+| DELETE | `/api/v1/private/product/type/{id}` | Admin | Delete a type. |
+| GET | `/api/v1/product/{id}/reviews` | Public | Reviews of a product. |
+| POST | `/api/v1/private/products/{id}/reviews` \| `/api/v1/auth/products/{id}/reviews` | Admin / Customer | Add a review. |
+| PUT | `/api/v1/private/products/{id}/reviews/{reviewid}` \| `/api/v1/auth/products/{id}/reviews/{reviewid}` | Admin / Customer | Update a review. |
+| DELETE | `/api/v1/private/products/{id}/reviews/{reviewid}` \| `/api/v1/auth/products/{id}/reviews/{reviewid}` | Admin / Customer | Delete a review. |
+
+## 10. Inventory and pricing
+Source: `v1/product/ProductInventoryApi`, `ProductPriceApi`. All Admin.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/v1/private/product/inventory` | List inventory across products. |
+| GET | `/api/v1/private/product/{sku}/inventory` | Inventory of a product. |
+| POST | `/api/v1/private/product/{productId}/inventory` | Create an inventory entry. |
+| PUT | `/api/v1/private/product/{productId}/inventory/{id}` | Update an inventory entry. |
+| DELETE | `/api/v1/private/product/{productId}/inventory/{id}` | Delete an inventory entry. |
+| GET | `/api/v1/private/product/{sku}/prices` | All prices of a product. |
+| GET | `/api/v1/private/product/{sku}/price/{priceId}` | Get a product price. |
+| POST | `/api/v1/private/product/{sku}/price` | Create a product price. |
+| DELETE | `/api/v1/private/product/{sku}/price/{priceId}` | Delete a product price. |
+| GET | `/api/v1/private/product/{sku}/inventory/{inventoryId}/price` | Prices of an inventory entry. |
+| POST | `/api/v1/private/product/{sku}/inventory/{inventoryId}/price` | Create an inventory price. |
+| PUT | `/api/v1/private/product/{sku}/inventory/{inventoryId}/price/{priceId}` | Update an inventory price. |
+
+## 11. Product catalogs
+Source: `v1/catalog/CatalogApi`. All Admin.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/v1/private/catalogs` | List catalogs. |
+| GET | `/api/v1/private/catalog/unique` | Check code uniqueness. |
+| POST | `/api/v1/private/catalog` | Create a catalog. |
+| GET | `/api/v1/private/catalog/{id}` | Get a catalog. |
+| PATCH | `/api/v1/private/catalog/{id}` | Update a catalog. |
+| DELETE | `/api/v1/private/catalog/{id}` | Delete a catalog. |
+| POST | `/api/v1/private/catalog/{id}` | Add an entry to a catalog. |
+| GET | `/api/v1/private/catalog/{id}/entry` | List catalog entries. |
+| DELETE | `/api/v1/private/catalog/{id}/entry/{entryId}` | Remove an entry. |
+
+## 12. Shopping cart
+Source: `v1/shoppingCart/ShoppingCartApi`. Carts are identified by `{code}`.
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| POST | `/api/v1/cart` | Public | Create a cart (optionally with items). |
+| GET | `/api/v1/cart/{code}` | Public | Get a cart. |
+| PUT | `/api/v1/cart/{code}` | Public | Add or update items in a cart. |
+| POST | `/api/v1/cart/{code}/multi` | Public | Add several items. |
+| POST | `/api/v1/cart/{code}/promo/{promo}` | Public | Apply a promo code. |
+| DELETE | `/api/v1/cart/{code}/product/{sku}` | Public | Remove an item. |
+| POST | `/api/v1/customers/{id}/cart` | Public (as coded) | Attach or create a cart for a customer. |
+| GET | `/api/v1/auth/customer/cart` | Customer | Cart of the logged-in customer. |
+| GET | `/api/v1/auth/customer/{id}/cart` | Customer | Cart of a given customer. |
+
+## 13. Orders, checkout, shipping and totals
+Source: `v1/order/OrderApi`, `OrderShippingApi`, `OrderTotalApi`, `OrderStatusHistoryApi`.
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| POST | `/api/v1/cart/{code}/checkout` | Public | Guest checkout of a cart; creates an order. |
+| POST | `/api/v1/auth/cart/{code}/checkout` | Customer | Checkout as a logged-in customer. |
+| GET | `/api/v1/auth/orders` | Customer | Customer's orders. |
+| GET | `/api/v1/auth/orders/{id}` | Customer | One of the customer's orders. |
+| GET | `/api/v1/private/orders` | Admin | List store orders (paged, filterable). |
+| GET | `/api/v1/private/orders/{id}` | Admin | Get an order. |
+| GET | `/api/v1/private/orders/customers/{id}` | Admin | Orders of a customer. |
+| PATCH | `/api/v1/private/orders/{id}/customer` | Admin | Update the order's customer details. |
+| PUT | `/api/v1/private/orders/{id}/status` | Admin | Change the order status. |
+| GET | `/api/v1/private/orders/{id}/history` | Admin | Order status history. |
+| POST | `/api/v1/private/orders/{id}/history` | Admin | Add a status history entry. |
+| POST | `/api/v1/cart/{code}/shipping` | Public | Shipping quote for a cart. |
+| GET | `/api/v1/auth/cart/{code}/shipping` | Customer | Shipping quote for the customer's cart. |
+| GET | `/api/v1/cart/{code}/total` | Public | Order totals (taxes, shipping, discounts). |
+| GET | `/api/v1/auth/cart/{id}/total` | Customer | Order totals for the customer's cart. |
+
+## 14. Payments
+Source: `v1/order/OrderPaymentApi`, `v1/payment/PaymentApi`, `v1/configurations/ConfigurationsApi`.
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| POST | `/api/v1/cart/{code}/payment/init` | Public | Initialize a payment for a cart. |
+| POST | `/api/v1/auth/cart/{code}/payment/init` | Customer | Initialize a payment as a customer. |
+| GET | `/api/v1/private/orders/{id}/payment/nextTransaction` | Admin | Next allowed transaction for an order. |
+| GET | `/api/v1/private/orders/{id}/payment/transactions` | Admin | Payment transactions of an order. |
+| GET | `/api/v1/private/orders/payment/capturable` | Admin | Orders ready for capture. |
+| POST | `/api/v1/private/orders/{id}/authorize` | Admin | Authorize a payment. |
+| POST | `/api/v1/private/orders/{id}/capture` | Admin | Capture a payment. |
+| POST | `/api/v1/private/orders/{id}/refund` | Admin | Refund a payment. |
+| GET | `/api/v1/private/modules/payment` | Admin | List payment modules. |
+| GET | `/api/v1/private/modules/payment/{code}` | Admin | Get a payment module. |
+| POST | `/api/v1/private/modules/payment` | Admin | Configure a payment module. |
+| GET | `/api/v1/private/configurations/payment` | Admin | Payment configuration. |
+| POST | `/api/v1/private/configurations/payment` | Admin | Save payment configuration. |
+
+## 15. Shipping configuration
+Source: `v1/shipping/ShippingConfigurationApi`, `ShippingExpeditionApi`. `GET /api/v1/shipping/country` is public; the rest are Admin.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/v1/shipping/country` | Countries the store ships to (public). |
+| GET | `/api/v1/private/configurations/shipping` | Shipping configuration. |
+| GET | `/api/v1/private/shipping/expedition` | Expedition settings. |
+| POST | `/api/v1/private/shipping/expedition` | Save expedition settings. |
+| GET | `/api/v1/private/shipping/origin` | Shipping origin address. |
+| POST | `/api/v1/private/shipping/origin` | Save the origin address. |
+| GET | `/api/v1/private/shipping/packages` | List packages. |
+| GET | `/api/v1/private/shipping/package/{code}` | Get a package. |
+| POST | `/api/v1/private/shipping/package` | Create a package. |
+| PUT | `/api/v1/private/shipping/package/{code}` | Update a package. |
+| DELETE | `/api/v1/private/shipping/package/{code}` | Delete a package. |
+| GET | `/api/v1/private/modules/shipping` | List shipping modules. |
+| GET | `/api/v1/private/modules/shipping/{code}` | Get a shipping module. |
+| POST | `/api/v1/private/modules/shipping` | Configure a shipping module. |
+
+## 16. Tax
+Source: `v1/tax/TaxClassApi`, `TaxRatesApi`. All Admin.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/v1/private/tax/class` | List tax classes. |
+| GET | `/api/v1/private/tax/class/{code}` | Get a tax class. |
+| GET | `/api/v1/private/tax/class/unique` | Check code uniqueness. |
+| POST | `/api/v1/private/tax/class` | Create a tax class. |
+| PUT | `/api/v1/private/tax/class/{id}` | Update a tax class. |
+| DELETE | `/api/v1/private/tax/class/{id}` | Delete a tax class. |
+| GET | `/api/v1/private/tax/rates` | List tax rates. |
+| GET | `/api/v1/private/tax/rate/{id}` | Get a tax rate. |
+| GET | `/api/v1/private/tax/rate/unique` | Check code uniqueness. |
+| POST | `/api/v1/private/tax/rate` | Create a tax rate. |
+| PUT | `/api/v1/private/tax/rate/{id}` | Update a tax rate. |
+| DELETE | `/api/v1/private/tax/rate/{id}` | Delete a tax rate. |
+
+## 17. Content and files
+Source: `v1/content/ContentApi`, `ContentAdministrationApi`.
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| GET | `/api/v1/content/pages` \| `/api/v1/private/content/pages` | Public / Admin | List content pages. |
+| GET | `/api/v1/content/pages/{code}` | Public | Page by code. |
+| GET | `/api/v1/content/pages/name/{name}` | Public | Page by name. |
+| GET | `/api/v1/content/summary` | Public | Content summaries. |
+| GET | `/api/v1/content/boxes` \| `/api/v1/private/content/boxes` | Public / Admin | List content boxes. |
+| GET | `/api/v1/content/boxes/{code}` | Public | Box by code. |
+| GET | `/api/v1/content/images` | Public | List content images. |
+| DELETE | `/api/v1/content/folder` | Public (as coded) | Delete a content folder. **Review:** destructive endpoint outside `/private`. |
+| GET | `/api/v1/content/images/download` | Public | Download a content image. |
+| GET | `/api/v1/private/content/any/{code}` | Admin | Any content by code. |
+| GET | `/api/v1/private/contents/any` | Admin | List all content. |
+| GET | `/api/v1/private/content/boxes/{code}` | Admin | Box by code. |
+| GET | `/api/v1/private/content/box/{code}/exists` | Admin | Check a box code exists. |
+| GET | `/api/v1/private/content/page/{code}/exists` | Admin | Check a page code exists. |
+| POST | `/api/v1/private/content/page` | Admin | Create a page. |
+| PUT | `/api/v1/private/content/page/{id}` | Admin | Update a page. |
+| DELETE | `/api/v1/private/content/page/{id}` | Admin | Delete a page. |
+| POST | `/api/v1/private/content/box` | Admin | Create a box. |
+| PUT | `/api/v1/private/content/box/{id}` | Admin | Update a box. |
+| DELETE | `/api/v1/private/content/box/{id}` | Admin | Delete a box. |
+| PUT | `/api/v1/private/content/{id}` | Admin | Update content by id. |
+| DELETE | `/api/v1/private/content/{id}` | Admin | Delete content by id. |
+| DELETE | `/api/v1/private/content/` | Admin | Delete content (by query). |
+| POST | `/api/v1/private/file` | Admin | Upload one file. |
+| POST | `/api/v1/private/files` | Admin | Upload several files (multipart). |
+| GET | `/api/v1/private/content/list` | Admin | List files in the content store. |
+| GET | `/api/v1/private/content/folder` | Admin | List a folder. |
+| POST | `/api/v1/private/content/images/add` | Admin | Add images (multipart). |
+| POST | `/api/v1/private/content/images/rename` | Admin | Rename an image. |
+| DELETE | `/api/v1/private/content/images/remove` | Admin | Remove an image. |
+
+## 18. Search
+Source: `v1/search/SearchApi`. Database search scoped to `?store=` (OpenSearch removed).
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| POST | `/api/v1/search` | Public | Search products. |
+| POST | `/api/v1/search/autocomplete` | Public | Search suggestions. |
+
+## 19. Reference data
+Source: `v1/references/ReferencesApi`. All Public.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/v1/languages` | Supported languages. |
+| GET | `/api/v1/country` | Countries. |
+| GET | `/api/v1/zones` | Zones (states) of a country. |
+| GET | `/api/v1/currency` | Currencies. |
+| GET | `/api/v1/measures` | Weight and size units. |
+
+## 20. System and configuration
+Source: `v1/system/*`, `v1/configurations/CacheApi`, `DefaultController`.
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| GET | `/` | Public | Default landing response. |
+| GET | `/api/v1/config` | Public | Public configuration for clients. |
+| POST | `/api/v1/contact` | Public | Send a contact message to the store. |
+| POST | `/api/v1/private/optin` | Admin | Create an opt-in. |
+| POST | `/api/v1/private/system/search/index` | Admin | Rebuild the search index. |
+| DELETE | `/api/v1/private/cache/store/{storeId}/clear` | Admin | Clear the cache of a store. |
+| GET | `/error` | Public | Error page handler. |
+
+Spring Boot Actuator and OpenAPI are also exposed: `/actuator/health`, `/v3/api-docs`, `/swagger-ui/index.html`.
+
+## 21. Static files and images
+Source: `shop/controller/ImagesController`, `FilesController`. Served outside `/api`; used by `<img>` tags and downloads.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/static/files/{storeCode}/{fileName}.{extension}` | A store file. |
+| GET | `/admin/files/downloads/{storeCode}/{fileName}.{extension}` | A store download file. |
+| GET | `/static/files/{storeCode}/{imageType}/{imageName}.{extension}` | A store image by type. |
+| GET | `/static/{storeCode}/{imageType}/{productCode}/{imageName}.{extension}` | A product or option image. |
+| GET | `/static/products/{storeCode}/{productCode}/{imageSize}/{imageName}.{extension}` | A product image in a size. |
+| GET | `/static/products/{storeCode}/{productCode}/{imageName}.{extension}` | A product image (default size). |
+
+## 22. Legacy v0 (`/services`, deprecated)
+Source: `v0/store/StoreContactRESTController`, `v0/system/SystemRESTController`. Do not use for new work.
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| GET | `/services/public/{store}` | Public | Store information. |
+| POST | `/services/public/{store}/contact` | Public | Store contact message. |
+| POST | `/services/private/system/module` | Admin | Upload a system module definition (text/plain). |
+| POST | `/services/private/system/optin` | Admin | Create an opt-in. |
+| DELETE | `/services/private/system/optin/{code}` | Admin | Delete an opt-in. |
+| POST | `/services/private/system/optin/{code}/customer` | Admin | Add a customer to an opt-in. |
+
+---
+
+## Findings while building this catalog
+- **Destructive endpoints outside `/private`** (so no admin authentication chain matches them): `DELETE /api/v1/content/folder` (`DELETE /api/v1/products/group/{code}` moved to `/api/v1/private/products/group/{code}`). It needs a check of its in-method authorization. See [authentication-authorization.md](../security/authentication-authorization.md).
+- Product group queries misbehave on Hibernate 7: `GET /private/product/groups` returns nothing (`product=null` becomes `PRODUCT_ID=null`), and the store-scoped `getByGroup` inner-joins the related product, so a group with no products is not found (and so not deleted). Not fixed with the delete route change.
+- `POST /api/v1/customers/{id}/cart` sits outside `/auth`; confirm it verifies the customer.
+- `ProductApi` declares `PATCH /private/product/{id}` twice (an "Update product inventory" handler and a second partial-update handler); the same path is mapped twice, so requests may resolve ambiguously. Needs a check.
+- Order, cart and customer endpoints that belong to the shared-account model ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md), [ADR 0005](../decisions/0005-shared-cart-split-into-store-orders.md)) are listed as they exist today; this catalog does not describe the target design.
+- Maintain this file when a controller changes (endpoint count: about 380).

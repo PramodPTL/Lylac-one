@@ -2,7 +2,10 @@ package com.salesmanager.core.business.repositories.merchant;
 
 import java.util.List;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import com.salesmanager.core.model.merchant.MerchantStore;
@@ -26,6 +29,14 @@ public interface MerchantRepository extends JpaRepository<MerchantStore, Integer
 
 	@Query("SELECT COUNT(m) > 0 FROM MerchantStore m WHERE m.code = :code")
 	boolean existsByCode(String code);
+
+	@Query("select count(m) > 0 from MerchantStore m where upper(m.code) = upper(?1)")
+	boolean existsByCodeIgnoreCase(String code);
+
+	/** Locks the store row until the surrounding transaction ends. No fetch joins: FOR UPDATE rejects outer joins. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select m from MerchantStore m where m.code = ?1")
+	MerchantStore lockByCode(String code);
 
 	@Query("select m from MerchantStore m left join fetch m.parent mp left join fetch m.country mc left join fetch m.currency mcu left join fetch m.zone mz left join fetch m.defaultLanguage md left join fetch m.languages mls where m.storeSlug = ?1")
 	MerchantStore findByStoreSlug(String storeSlug);

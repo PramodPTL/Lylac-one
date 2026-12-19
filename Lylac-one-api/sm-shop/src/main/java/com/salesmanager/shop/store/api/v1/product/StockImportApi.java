@@ -54,9 +54,9 @@ public class StockImportApi {
     public static final String KEY_HEADER = "X-Stock-Key";
 
     private static final List<String> IMPORT_GROUPS = Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-            Constants.GROUP_ADMIN_CATALOGUE, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList());
+            Constants.GROUP_ADMIN_CATALOGUE, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList());
     private static final List<String> KEY_GROUPS = Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-            Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList());
+            Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList());
 
     private final StockImportFacade stockImportFacade;
     private final MerchantStoreService merchantStoreService;

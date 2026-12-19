@@ -191,7 +191,7 @@ public class OrderPaymentApi {
 
 		String user = authorizationUtils.authenticatedUser();
 		authorizationUtils.authorizeUser(user, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_ADMIN_ORDER, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()), merchantStore);
+				Constants.GROUP_ADMIN_ORDER, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()), merchantStore);
 
 		TransactionType transactionType = orderFacade.nextTransaction(id, merchantStore);
 		return "{\"transactionType\":\"" + transactionType.name() + "\"}";
@@ -211,7 +211,7 @@ public class OrderPaymentApi {
 
 		String user = authorizationUtils.authenticatedUser();
 		authorizationUtils.authorizeUser(user, Stream.of(Constants.GROUP_SUPERADMIN, Constants.GROUP_ADMIN,
-				Constants.GROUP_ADMIN_ORDER, Constants.GROUP_ADMIN_RETAIL).collect(Collectors.toList()), merchantStore);
+				Constants.GROUP_ADMIN_ORDER, Constants.GROUP_ADMIN_RETAILER).collect(Collectors.toList()), merchantStore);
 
 
 		return orderFacade.listTransactions(id, merchantStore);

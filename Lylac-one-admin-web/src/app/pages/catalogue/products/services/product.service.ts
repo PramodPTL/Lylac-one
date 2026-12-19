@@ -22,13 +22,18 @@ export class ProductService {
     private storageService: StorageService,
   ) {}
 
+  /** Admin (/private) calls must name the store, otherwise the backend resolves DEFAULT and refuses a store owner. */
+  private storeParams(extra: { [param: string]: string } = {}) {
+    return { store: this.storageService.getMerchant(), ...extra };
+  }
+
   getListOfProducts(params: { store: string | null; lang: string; count: number; page?: number; origin?: string; start?: number; }): Observable<any> {
     //release 3.2.1 use V2
     return this.crudService.get(`/v2/products`, params);
   }
 
   updateProductFromTable(id: any, product: { available: any; price: any; quantity: any; }): Observable<any> {
-    return this.crudService.patch(`/v1/private/product/${id}`, product);
+    return this.crudService.patch(`/v1/private/product/${id}`, product, { params: this.storeParams() });
   }
 
   updateProduct(id: any, product: any): Observable<any> {
@@ -47,11 +52,24 @@ export class ProductService {
     return this.crudService.get(`/v1/product/${id}`, params);
   }
 
+  /** The product's pharmacy details (ADR 0021); saved is false when it has none yet. */
+  getPharmacyDetails(id: any): Observable<any> {
+    return this.crudService.get(`/v1/private/product/${id}/pharmacy`, this.storeParams());
+  }
+
+  /** Replaces the product's pharmacy details; a field left out is cleared. */
+  savePharmacyDetails(id: any, body: any): Observable<any> {
+    return this.crudService.put(`/v1/private/product/${id}/pharmacy`, body, { params: this.storeParams() });
+  }
+
+  /** The drug schedule codes a product may carry (provisional list, ADR 0021). */
+  getDrugSchedules(): Observable<string[]> {
+    return this.crudService.get(`/v1/private/pharmacy/schedules`, this.storeParams());
+  }
+
   getProductDefinitionById(id: any): Observable<any> {
-    const params = {
-      lang: '_all',
-    };
-    return this.crudService.get(`/v2/private/product/definition/${id}`, params);
+    const params = this.storeParams({ lang: '_all' });
+    return this.crudService.get(`/v2/private/product/${id}`, params);
   }
 
   getProductDefinitionBySku(sku: any): Observable<any> {
@@ -69,17 +87,15 @@ export class ProductService {
   }
 
   deleteProduct(id: any): Observable<any> {
-    return this.crudService.delete(`/v1/private/product/${id}`);
+    return this.crudService.delete(`/v1/private/product/${id}`, { params: this.storeParams() });
   }
 
   getProductTypes(): Observable<any> {
-    return this.crudService.get(`/v1/private/product/types`);
+    return this.crudService.get(`/v1/private/product/types`, this.storeParams());
   }
 
   checkProductSku(code: any): Observable<any> {
-    const params = {
-      code: code,
-    };
+    const params = this.storeParams({ code: code });
     return this.crudService.get(`/v1/private/product/unique`, params);
   }
 
@@ -87,12 +103,14 @@ export class ProductService {
     return this.crudService.post(
       `/v1/private/product/${productId}/category/${categoryId}`,
       {},
+      { params: this.storeParams() },
     );
   }
 
   removeProductFromCategory(productId: any, categoryId: any): Observable<any> {
     return this.crudService.delete(
       `/v1/private/product/${productId}/category/${categoryId}`,
+      { params: this.storeParams() },
     );
   }
   getProductByOrder(): Observable<any> {

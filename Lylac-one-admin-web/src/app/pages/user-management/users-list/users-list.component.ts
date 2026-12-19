@@ -112,11 +112,13 @@ export class UsersListComponent implements OnInit {
 
   ngOnInit() {
     this.isSuperadmin = this.securityService.isSuperAdmin();
-    this.storeService.getListOfStores({ start: 0 }).subscribe((res) => {
-      res.data.forEach((store: { code: any }) => {
-        this.stores.push({ value: store.code, label: store.code });
+    if (this.isSuperadmin) {
+      this.storeService.getListOfStores({ start: 0 }).subscribe((res) => {
+        res.data.forEach((store: { code: any }) => {
+          this.stores.push({ value: store.code, label: store.code });
+        });
       });
-    });
+    }
 
     //ng2-smart-table server side filter
     this.source.onChanged().subscribe((change) => {

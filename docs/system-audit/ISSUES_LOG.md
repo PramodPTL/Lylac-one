@@ -13,7 +13,7 @@ Status: Open / Fixed (test named) / Owner decision. "Read" means found by readin
 | SEC-07 | API, `PUT`/`DELETE /private/store/{code}` | Any admin role of a store could delete it, or set a parent store (which widens product access). | High | Fixed | no test yet |
 | SEC-08 | API, `/api/v1/sec/private/*` | Path matches no security chain, so it is public. | Medium | Fixed | …groupsAndPermissionsNeedASignIn (returned 200 anonymously before the fix) |
 | SEC-09 | API, store-scoped `/private` writes (catalog, tax, config, content, payment, shipping) | Store is checked but not the role: an `ADMIN_ORDER` user can change catalog or payment settings. | Medium | Owner decision: no role-to-endpoint matrix exists | — |
-| FUNC-01 | API + admin | Retailer role is `ADMIN_RETAILER` in the database and store APIs, but `ADMIN_RETAIL` in `Constants.GROUP_ADMIN_RETAIL` and the Angular app, so retailers are not recognised there. Fixing it turns on privileges that are inactive today. | Medium | Owner decision | — |
+| FUNC-01 | API + admin | Retailer role is `ADMIN_RETAILER` in the database and store APIs, but `ADMIN_RETAIL` in `Constants.GROUP_ADMIN_RETAIL` and the Angular app, so retailers are not recognised there. Fixing it turns on privileges that are inactive today. | Medium | Fixed (`ADMIN_RETAILER` everywhere) | `RetailerGroupIntegrationTest` |
 | TEST-01 | Admin | 29 of 42 Karma specs failed at the last recorded run (scaffold specs without providers). | Medium | Open | — |
 | SEC-10 | API, product reviews | A customer could delete or take over another customer's review; review update always failed (path variable mismatch). | High | Fixed | none yet |
 | SEC-11 | API, `PUT /private/user/{id}` | A user could add groups to their own account (order desk to `ADMIN`), or grant `ADMIN_RETAILER` to a colleague. | Critical | Fixed | AccountTakeoverIntegrationTest (two group tests) |
@@ -33,8 +33,8 @@ Status: Open / Fixed (test named) / Owner decision. "Read" means found by readin
 | INT-10, INT-18 | Admin, order page | No delivery or pickup, totals labelled US$, every status offered, no reload | Medium | Template ignored the API's fields | Fixed | `admin-api-contract.spec.ts` |
 | INT-11 | Storefront | Hidden categories shown | Medium | `filter=visible` not sent | Fixed | `medicine.service.test.ts` |
 | INT-17 | Admin, order history | Day and month swapped | Low | Date format | Fixed | none |
-| INT-7, INT-12, INT-13 | Admin | No store settings screens; new users default to inactive; register page calls a stub | High to Medium | Not built | Owner decision | — |
-| INT-14 | API, admin | Same as FUNC-01 | Medium | — | Owner decision | — |
+| INT-7, INT-12, INT-13 | Admin | No store settings screens; new users default to inactive; register page called a stub (signup since built, off by default) | High to Medium | Not built | Owner decision | — |
+| INT-14 | API, admin | Same as FUNC-01 | Medium | — | Fixed with FUNC-01 | `RetailerGroupIntegrationTest` |
 
 External input: [CODEX_REVIEW.md](CODEX_REVIEW.md) (not written by this session). Its password-endpoint and self-authorization points are covered by SEC-11 and SEC-12.
 
@@ -45,7 +45,7 @@ Owner decisions from the storefront audit: unbacked marketing claims ("15 min", 
 
 ## Admin (ADM-1 to ADM-21)
 Fixed, with details in [ADMIN_FRONTEND_AUDIT.md](ADMIN_FRONTEND_AUDIT.md). Agent's own run: 60/60 Karma, build passes, lint still fails on 1969 older errors; no live backend or browser run.
-Backend follow-ups it raised: 403 instead of 401 for role refusals; no GET for one inventory entry (since added); no `PUT /private/customer/password` (owner decision); `/private/customers` paging; `/store/signup` is a stub; admin password reset looks users up in DEFAULT only.
+Backend follow-ups it raised: 403 instead of 401 for role refusals; no GET for one inventory entry (since added); no `PUT /private/customer/password` (owner decision); `/private/customers` paging; `/store/signup` was a stub (since built, off by default); admin password reset looks users up in DEFAULT only.
 
 | ID | App / module | Problem and root cause | Severity | Status / resolution | Test |
 |---|---|---|---|---|---|

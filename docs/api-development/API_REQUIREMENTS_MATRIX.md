@@ -13,7 +13,7 @@ Status: **Exists**, **Added** (this work), **Partial**, **Decision** (needs the 
 | Unique email | Exists | Registration answers 409 |
 | Email verification | Decision | Nothing sends or checks a verification; needs a product and mail decision |
 | Admin users, roles, permissions | Partial | `/private/user*`, `/sec/private/*`; which role may do what is undecided (SEC-09) |
-| Store owner self-registration | Decision | `/store/signup` is a stub that creates nothing (INT-13) |
+| Store owner self-registration | Exists, off by default | `POST /store/signup` when `lylac.signup.enabled=true` ([public store signup](../security/authentication-authorization.md#public-store-signup)). No email check, rate limit or store verification |
 
 ## Stores
 | Feature | Status | Route or gap |
@@ -67,5 +67,5 @@ Status: **Exists**, **Added** (this work), **Partial**, **Decision** (needs the 
 1. Which admin role may change what (SEC-09).
 2. Customer order cancellation rules.
 3. What counts as a sale, for reports.
-4. Self-registration of store owners.
+4. Turning on store self-registration, and what it still needs (email check, rate limits, verification).
 5. Several addresses, server wishlist, notifications, email verification: in or out of v1.

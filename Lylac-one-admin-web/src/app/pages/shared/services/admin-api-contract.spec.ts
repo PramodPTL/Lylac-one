@@ -83,9 +83,9 @@ describe('Admin API contract', () => {
     expect(expectCall('GET', '/v1/private/product/inventory').params.get('productId')).toBe('7');
     inventory.getInventoryById(7, 3).subscribe();
     expectCall('GET', '/v1/private/product/7/inventory/3');
-    inventory.createInventory({ productId: 7 }).subscribe();
+    inventory.createInventory(7, {}).subscribe();
     expectCall('POST', '/v1/private/product/7/inventory');
-    inventory.deleteInventory(7, 3).subscribe();
+    inventory.deleteProduct(7, 3).subscribe();
     expectCall('DELETE', '/v1/private/product/7/inventory/3');
   });
 

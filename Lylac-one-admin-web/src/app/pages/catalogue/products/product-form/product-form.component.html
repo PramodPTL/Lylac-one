@@ -388,6 +388,14 @@
         </div>
       </nb-card-header>
 
+      <!-- pharmacy details (ADR 0021), saved on their own -->
+      <div class="row">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+          <ngx-product-pharmacy *ngIf="product.id" [productId]="product.id"></ngx-product-pharmacy>
+          <p *ngIf="!product.id" class="pharmacy-after-save">{{ 'PRODUCT_PHARMACY.AFTER_SAVE' | translate }}</p>
+        </div>
+      </div>
+
       <!-- images, options, properties ... -->
       <div class="row" *ngIf="product.id">
 
