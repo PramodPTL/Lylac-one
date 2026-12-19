@@ -4,9 +4,10 @@
 /** Refresh the token when less than this is left. Tokens last 7 days (jwt.expiration). */
 export const REFRESH_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-/** localStorage keys that hold no personal data and survive sign-out. */
-// The theme and the chosen location are device settings, not account data.
-const KEPT_ON_SIGN_OUT = new Set(["lylac-theme", "lylac-location"]);
+/** localStorage keys that are not account data and survive sign-out. */
+// The theme and the chosen location are device settings. The shop history is the device's own
+// signed-out history, which never enters an account (ADR 0025).
+const KEPT_ON_SIGN_OUT = new Set(["lylac-theme", "lylac-location", "lylac-shop-history"]);
 
 /** Expiry of a JWT in epoch milliseconds, or null when it can't be read. */
 export function tokenExpiry(token: string | null | undefined): number | null {
