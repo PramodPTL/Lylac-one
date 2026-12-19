@@ -19,6 +19,8 @@ import { useQuery } from "@tanstack/react-query";
 import { getRelated, listReviews } from "@/modules/medicine/services/medicine.service";
 import { toast } from "sonner";
 import { shareLink } from "@/lib/share";
+import { useEffect } from "react";
+import { trackShopInteraction, viewedStoreCode } from "@/modules/shop-history/lib/track";
 import type { ScreenProps, SavedProductInput } from "@/modules/marketplace/screenProps";
 import type { ProductId } from "@/modules/saved/lib/savedItems";
 import type { LucideIcon } from "lucide-react";
@@ -56,6 +58,10 @@ export function MedicineDetailView({
   const loaded = productQ.data ? (storeCode ? { ...productQ.data, storeCode } : productQ.data) : null;
   const medicine = loaded ?? liveList.find((m) => String(m.id) === String(medicineId));
   const reviewsId = medicine ? String(medicine.id) : "";
+  const productStore = medicine && "storeCode" in medicine ? String(medicine.storeCode) : undefined;
+  useEffect(() => {
+    if (reviewsId) trackShopInteraction(viewedStoreCode(productStore, storeCode), "PRODUCT_VIEW");
+  }, [reviewsId, productStore, storeCode]);
   const reviewsQ = useQuery({
     queryKey: ["reviews", reviewsId, storeCode ?? null],
     queryFn: () => listReviews(reviewsId, storeCode),

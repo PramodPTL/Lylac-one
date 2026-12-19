@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import * as cartService from "@/modules/cart/services/cart.service";
+import { trackShopInteraction } from "@/modules/shop-history/lib/track";
 import { createCartEngine, EMPTY_CART, type CartState } from "../lib/cartEngine";
 
 const browserStorage = () => {
@@ -22,6 +23,7 @@ export const cart = createCartEngine(
     applyPromo: (args) => cartService.applyPromo(args),
   },
   browserStorage(),
+  (storeCode) => trackShopInteraction(storeCode, "ADD_TO_CART"),
 );
 
 const serverState = (): CartState => EMPTY_CART;

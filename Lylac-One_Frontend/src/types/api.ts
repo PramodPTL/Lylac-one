@@ -592,3 +592,33 @@ export interface Configs {
   displayCustomerAgreement?: boolean;
   displayPagesMenu?: boolean;
 }
+
+/** com.salesmanager.shop.model.customer.shophistory.ShopInteractionRequest (ADR 0025) */
+export interface ShopInteractionRequest {
+  storeCode: string;
+  interactionType: "PRODUCT_VIEW" | "ADD_TO_CART";
+}
+
+/** What a shop in the history can do now; a hidden shop is not returned at all. */
+export type ShopStatus = "ACTIVE" | "NOT_ACCEPTING_ORDERS" | "UNAVAILABLE";
+
+/** com.salesmanager.shop.model.customer.shophistory.ReadableShopHistory */
+export interface ReadableShopHistory {
+  storeId: number;
+  storeName?: string | null;
+  slug?: string | null;
+  logo?: string | null;
+  status: ShopStatus;
+  /** ISO 8601. */
+  lastInteractionAt: string;
+}
+
+/** com.salesmanager.shop.model.customer.shophistory.ReadableShopCard */
+export interface ReadableShopCard {
+  storeCode: string;
+  storeId: number;
+  storeName?: string | null;
+  slug?: string | null;
+  logo?: string | null;
+  status: ShopStatus;
+}

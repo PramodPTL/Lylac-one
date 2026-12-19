@@ -26,6 +26,7 @@ import { deliveryOptionLabel, linesWithDelivery, pickDelivery } from "@/modules/
 import { checkoutCart, getDeliveryOptions, listPaymentMethods } from "@/modules/order/services/order.service";
 import { getStore } from "@/modules/store/services/store.service";
 import { StoreState } from "@/modules/store/components/StoreState";
+import { recordGuestOrder } from "@/modules/shop-history/lib/track";
 import { cart as cartEngine, useCart } from "../hooks/useCart";
 import { errorMessage, filledCarts, formatMoney, groupTotal, storeCartLines, totalLines } from "../lib/cartEngine";
 import { DEFAULT_THEME, type CartTheme } from "./SharedCartPage";
@@ -246,6 +247,7 @@ export function SharedCheckoutPage({
             }),
           });
           cartEngine.forget(cart.store.code);
+          recordGuestOrder(isAuthed, cart.store.code);
           return {
             orderId: Number(confirmation.id),
             total: confirmation.total?.grandTotal || cart.displayTotal,

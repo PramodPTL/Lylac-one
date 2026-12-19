@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const service = vi.hoisted(() => ({ getProduct: vi.fn(), listProducts: vi.fn(), listReviews: vi.fn() }));
 vi.mock("@/modules/medicine/services/medicine.service", () => service);
 vi.mock("@/services", () => ({ medicineApi: service, storeApi: {}, contentApi: {} }));
+const history = vi.hoisted(() => ({ trackShopInteraction: vi.fn() }));
+vi.mock("@/modules/shop-history/lib/track", async (actual) => ({ ...(await actual<object>()), ...history }));
 
 import { MedicineDetailView } from "./MedicineDetailView";
 
@@ -42,5 +44,12 @@ describe("medicine details", () => {
     expect(screen.queryByText("Priya S.")).toBeNull();
     expect(screen.queryByText("0% OFF")).toBeNull();
     expect(service.listReviews).toHaveBeenCalledWith("5", "CITY");
+  });
+
+  it("records a view of the shop the product was loaded from", async () => {
+    history.trackShopInteraction.mockClear();
+    show();
+    await screen.findByRole("heading", { level: 1, name: "Paracetamol" });
+    expect(history.trackShopInteraction.mock.calls).toEqual([["CITY", "PRODUCT_VIEW"]]);
   });
 });
