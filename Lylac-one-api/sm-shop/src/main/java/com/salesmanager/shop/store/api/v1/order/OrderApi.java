@@ -60,6 +60,7 @@ import com.salesmanager.core.business.services.shipping.delivery.DeliveryUnavail
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.store.controller.customer.facade.CustomerFacade;
 import com.salesmanager.shop.store.controller.order.facade.OrderFacade;
+import com.salesmanager.shop.store.facade.shophistory.ShopHistoryFacade;
 import com.salesmanager.shop.store.security.services.CredentialsException;
 import com.salesmanager.shop.store.security.services.CredentialsService;
 import com.salesmanager.shop.utils.AuthorizationUtils;
@@ -91,6 +92,9 @@ public class OrderApi {
 
 	@Inject
 	private CustomerStoreService customerStoreService;
+
+	@Inject
+	private ShopHistoryFacade shopHistoryFacade;
 
 	@Inject
 	private OrderFacade orderFacade;
@@ -416,6 +420,9 @@ public class OrderApi {
 			modelOrder.setId(orderId);
 			// Ordering at a store links the account to it (ADR 0017).
 			customerStoreService.link(customer, merchantStore, LinkSource.ORDER);
+			// The order is committed: this never throws (ADR 0025). The guest checkout below does
+			// not record, because a guest's customer row is not flagged anonymous.
+			shopHistoryFacade.recordOrder(customer, merchantStore, orderId);
 
 
 			return orderFacadeV1.orderConfirmation(modelOrder, customer, merchantStore, language);
