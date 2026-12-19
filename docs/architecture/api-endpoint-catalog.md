@@ -54,7 +54,7 @@ Source: `v1/user/AuthenticateUserApi`, `ResetUserPasswordApi`, `v1/customer/Auth
 | GET | `/api/v1/sec/private/groups` | Admin | List user groups (roles). |
 
 ## 3. Customers
-Source: `v1/customer/CustomerApi`, `CustomerNewsletterApi`, `CustomerReviewApi`.
+Source: `v1/customer/CustomerApi`, `CustomerNewsletterApi`, `CustomerReviewApi`, `ShopHistoryApi` (which ignores `?store=`).
 
 | Method | Path | Access | Description |
 |---|---|---|---|
@@ -68,6 +68,9 @@ Source: `v1/customer/CustomerApi`, `CustomerNewsletterApi`, `CustomerReviewApi`.
 | PATCH | `/api/v1/auth/customer/address` | Customer | Update own address. |
 | PATCH | `/api/v1/auth/customer/` | Customer | Update own profile. |
 | DELETE | `/api/v1/auth/customer/` | Customer | Delete own account. |
+| POST | `/api/v1/auth/customer/shop-history/interactions` | Customer | Record `{storeCode, interactionType}` (`PRODUCT_VIEW` or `ADD_TO_CART`). 204, also when the view cooldown ignores it; 404 for an unknown or hidden store ([ADR 0025](../decisions/0025-recently-visited-shops.md)). |
+| GET | `/api/v1/auth/customer/shop-history` | Customer | Own recently visited shops, newest first. `page` from 0, `count` 1 to 50 (default 5). `number` is the items on the page; more pages while `page + 1 < totalPages`. |
+| GET | `/api/v1/shop-history/stores` | Public | Cards for up to 20 store `codes`: code, id, name, slug, logo, status. Hidden and unknown codes are left out. Order not guaranteed. |
 | POST | `/api/v1/newsletter` | Public | Subscribe an email to the newsletter. |
 | PUT | `/api/v1/newsletter/{email}` | Public | Update a subscription. |
 | DELETE | `/api/v1/newsletter/{email}` | Public | Unsubscribe. |

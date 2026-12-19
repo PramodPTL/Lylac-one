@@ -27,6 +27,7 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
   - `V6__store_stock_import.sql`: adds `lylac_storefront.store_stock_settings` (a store's low-stock level and the hash of its stock key) and `lylac_storefront.store_stock_count` (the time of the last count per store and SKU) ([ADR 0022](../decisions/0022-inventory-sync-by-store-stock-import.md), plan module 8.13).
   - `V7__pharmacy_product.sql`: adds `lylac_storefront.pharmacy_product`, one row per product with its store: prescription needed, drug schedule, composition, HSN code and GST rate. The row goes when the product is deleted ([ADR 0021](../decisions/0021-pharmacy-product-extension-and-prescriptions.md), plan module 8.16).
   - `V8__user_group_unique.sql`: removes repeated `salesmanager.user_group` rows, keeping one for each user and group, then adds the primary key `(user_id, group_id)` (plan module 10c).
+  - `V9__shop_history.sql`: adds `salesmanager.customer_shop_history` ([ADR 0025](../decisions/0025-recently-visited-shops.md)).
 - Profile `dev` uses `ddl-auto: update`; profile `postgres` uses `validate`. Every new schema change ships as the next numbered migration in `db/migration-postgresql`, in the same pull request as the entity change.
 
 ## MerchantStore
@@ -72,6 +73,7 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
 - `merchantStore` (`MERCHANT_ID`, NOT NULL) is the **home store**, where the account was created. It is set once; a profile update at another store does not move it.
 - Other fields: `emailAddress`, `password` (BCrypt), `groups` (through `CUSTOMER_GROUP`), billing and delivery addresses, `anonymous`.
 - `CustomerStore` (`CUSTOMER_STORE`, key `(CUSTOMER_ID, MERCHANT_ID)`, plus `LINK_SOURCE` `REGISTERED` / `SIGN_IN` / `ORDER` and `DATE_CREATED`): the stores the customer has used. Created once by `CustomerStoreService.link` on registration (or an admin creating the customer), sign-in and order at a store; deleted with the customer.
+- `ShopHistory` (`CUSTOMER_SHOP_HISTORY`, unique `(CUSTOMER_ID, MERCHANT_ID)`, `LAST_INTERACTION_AT`): the customer's recently visited shops ([ADR 0025](../decisions/0025-recently-visited-shops.md)). Private to the customer, unlike `CUSTOMER_STORE`; deleted with the customer or store.
 
 ## Cart and order
 - `ShoppingCart` (`SHOPPING_CART`): `merchantStore` NOT NULL, `shoppingCartCode`, `customerId`, `lineItems`. `ShoppingCartItem` → `product` plus attributes. **One store per cart.**
