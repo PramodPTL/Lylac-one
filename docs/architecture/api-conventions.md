@@ -71,3 +71,8 @@ These are Verified. Do not copy these patterns.
 ## Frontend API usage (Verified)
 - Admin: all calls go through `CrudService` with base `environment.apiUrl` (`.../api`) and `?store=` from `StorageService` ([admin-architecture.md](admin-architecture.md)).
 - Storefront: all calls go through the axios instance in `src/lib/api.ts`, which adds the JWT and a default `?store=` ([storefront-architecture.md](storefront-architecture.md)).
+
+## Endpoint inventory
+Every route with its auth, role check and frontend consumer: [API_INVENTORY.md](../api-development/API_INVENTORY.md) (generated).
+
+`GET /api/v1/products` also takes `sort` (`price_asc`, `price_desc`, `newest`), `minPrice`, `maxPrice` and `inStock`; see the [changelog](../api-development/API_CHANGELOG.md).

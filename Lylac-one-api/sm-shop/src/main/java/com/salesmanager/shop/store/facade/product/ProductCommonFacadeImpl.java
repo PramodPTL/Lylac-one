@@ -322,6 +322,7 @@ public class ProductCommonFacadeImpl implements ProductCommonFacade {
 		if (review.getId() == null) {
 			productReviewService.create(rev);
 		} else {
+			rev.setId(review.getId());
 			productReviewService.update(rev);
 		}
 

@@ -24,10 +24,10 @@ Store pages at `/<slug>` with theme, logo, hero, banners, offers, categories, in
 ### Needs backend work (not built, not faked)
 | Feature | What is missing | Smallest change |
 |---|---|---|
-| Price sorting, price filter | `GET /products` always orders by `sortOrder` | Allow-listed `sort`, `minPrice`, `maxPrice` in `ProductCriteria` and `ProductRepositoryImpl`, sorting by the store price |
-| Recently added | No order by creation date | `sort=newest` in the same change |
+| Price sorting, price filter | Built in the API (`sort`, `minPrice`, `maxPrice`); the storefront does not use it yet | Storefront controls |
+| Recently added | Built in the API (`sort=newest`); not used yet | Storefront section or sort option |
 | Popular products | No sales count is exposed | A per-store endpoint from order lines; owner decision |
-| In-stock filter | `available` means listed, not in stock | `inStock` criterion on `ProductAvailability.productQuantity` |
+| In-stock filter | Built in the API (`inStock=true`); not used yet | Storefront control |
 | Prescription indicator | No attribute | [ADR 0021](../decisions/0021-pharmacy-product-extension-and-prescriptions.md) |
 | Order cancellation by the customer | No customer endpoint | `POST /auth/orders/{id}/cancel` with status rules; owner decision |
 | Several addresses, default address | One billing and one delivery address per customer | Schema change; needs an ADR |

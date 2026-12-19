@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { signInTestAdmin, signOutTestAdmin } from '../../../../testing/admin-testing';
 import { BrandService } from '../../catalogue/brands/services/brand.service';
 import { CategoryService } from '../../catalogue/categories/services/category.service';
+import { FilesComponent } from '../../content/files/files.component';
 import { VariationService } from '../../catalogue/options/services/variation.service';
 import { ProductGroupsService } from '../../catalogue/products-groups/services/product-groups.service';
 import { InventoryService } from '../../catalogue/products/services/inventory.service';
@@ -13,6 +14,7 @@ import { TypesService } from '../../catalogue/types/services/types.service';
 import { CustomersService } from '../../customers/services/customer.service';
 import { OrderDetailsComponent } from '../../orders/order-details/order-details.component';
 import { StoreService } from '../../store-management/services/store.service';
+import { CrudService } from './crud.service';
 import { UserService } from './user.service';
 
 /** Each URL and verb here is a mapping of a controller in Lylac-one-api/sm-shop. */
@@ -48,6 +50,14 @@ describe('Admin API contract', () => {
     expectCall('GET', '/v1/products/group/G');
     groups.removeProductGroup('G').subscribe();
     expectCall('DELETE', '/v1/private/products/group/G');
+  });
+
+  it('file manager lists through the signed-in route', () => {
+    const files = Object.create(FilesComponent.prototype) as FilesComponent;
+    (files as any).crudService = TestBed.inject(CrudService);
+
+    files.getFiles();
+    expectCall('GET', '/v1/private/content/folder');
   });
 
   it('store details', () => {

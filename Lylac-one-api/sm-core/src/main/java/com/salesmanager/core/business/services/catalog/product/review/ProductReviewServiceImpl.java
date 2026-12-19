@@ -14,6 +14,7 @@ import com.salesmanager.core.business.services.catalog.product.ProductService;
 import com.salesmanager.core.business.services.common.generic.SalesManagerEntityServiceImpl;
 import com.salesmanager.core.model.catalog.product.Product;
 import com.salesmanager.core.model.catalog.product.review.ProductReview;
+import com.salesmanager.core.model.catalog.product.review.ProductReviewDescription;
 import com.salesmanager.core.model.customer.Customer;
 import com.salesmanager.core.model.reference.language.Language;
 
@@ -98,8 +99,36 @@ public class ProductReviewServiceImpl extends
 		
 	}
 	
+	/**
+	 * Changes the stored review with the same id. The argument only carries the new rating, date and
+	 * text: saving it as it is would insert a second review for the same customer and product.
+	 */
+	@Override
 	public void update(ProductReview review) throws ServiceException {
-		this.saveOrUpdate(review);
+
+		ProductReview stored = productReviewRepository.findOne(review.getId());
+		Validate.notNull(stored, "ProductReview does not exist");
+
+		stored.setReviewRating(review.getReviewRating());
+		stored.setReviewDate(review.getReviewDate());
+		for (ProductReviewDescription changed : review.getDescriptions()) {
+			stored.getDescriptions().stream()
+					.filter(d -> d.getLanguage().getId().equals(changed.getLanguage().getId()))
+					.findFirst()
+					.ifPresentOrElse(d -> d.setDescription(changed.getDescription()), () -> {
+						changed.setProductReview(stored);
+						stored.getDescriptions().add(changed);
+					});
+		}
+		super.save(stored);
+
+		// from the stored rows, so the edited review is not counted twice
+		Product product = productService.getById(stored.getProduct().getId());
+		List<ProductReview> reviews = productReviewRepository.findByProductNoCustomers(product.getId());
+		double average = reviews.stream().mapToDouble(ProductReview::getReviewRating).average().orElse(0);
+		product.setProductReviewAvg(BigDecimal.valueOf(average));
+		product.setProductReviewCount(reviews.size());
+		productService.update(product);
 	}
 	
 	public void create(ProductReview review) throws ServiceException {

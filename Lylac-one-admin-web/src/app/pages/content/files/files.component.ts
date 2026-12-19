@@ -84,7 +84,7 @@ export class FilesComponent {
   // }
   getFiles() {
     this.loadingList = true;
-    this.crudService.get('/v1/content/folder')
+    this.crudService.get('/v1/private/content/folder')
       .subscribe(data => {
         this.loadingList = false;
         this.data = data.content;
