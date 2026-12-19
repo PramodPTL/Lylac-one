@@ -11,6 +11,11 @@
         "build": {
           "builder": "@angular-devkit/build-angular:browser",
           "options": {
+            "allowedCommonJsDependencies": [
+              "eva-icons",
+              "moment",
+              "quill-delta"
+            ],
             "preserveSymlinks": true,
             "outputPath": "dist",
             "index": "src/index.html",

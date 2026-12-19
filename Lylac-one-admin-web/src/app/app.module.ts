@@ -4,6 +4,7 @@
  * Licensed under the MIT License. See License.txt in the project root for license information.
  */
 import { APP_BASE_HREF } from '@angular/common';
+import { OVERLAY_DEFAULT_CONFIG } from '@angular/cdk/overlay';
 import { BrowserModule } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { NgModule } from '@angular/core';
@@ -66,6 +67,8 @@ import { ValueAddComponent } from './pages/customers/optionsvalue/add.component'
         }),
         ToastrModule.forRoot()], providers: [
         { provide: APP_BASE_HREF, useValue: '/' },
+        // Nebular 17 overlays (select, menu, dialog) predate the native popover that CDK 21 uses by default.
+        { provide: OVERLAY_DEFAULT_CONFIG, useValue: { usePopover: false } },
         {
             provide: HTTP_INTERCEPTORS,
             useClass: AuthInterceptor,
