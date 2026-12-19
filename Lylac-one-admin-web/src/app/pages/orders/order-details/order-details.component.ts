@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { NbDialogService } from '@nebular/theme';
 import { OrdersService } from '../services/orders.service';
-import * as moment from 'moment';
+import moment from 'moment';
 import { OrderInvoiceComponent } from '../order-invoice/order-invoice';
 import { OrderHistoryComponent } from '../order-history/order-history';
 import { OrderTransactionComponent } from '../order-transaction/order-transaction';
@@ -161,7 +161,7 @@ export class OrderDetailsComponent implements OnInit {
 
       });
   }
-  onBillingChange(value, flag) {
+  onBillingChange(value: any, flag: number) {
     this.ordersService.getBillingZone(value)
       .subscribe(data => {
         if (data.length > 0) {
@@ -180,10 +180,10 @@ export class OrderDetailsComponent implements OnInit {
 
       });
   }
-  onChangeStateBilling(value) {
+  onChangeStateBilling(value: any) {
 
   }
-  onShippingChange(value, flag) {
+  onShippingChange(value: any, flag: number) {
 
     this.ordersService.getShippingZone(value)
       .subscribe(data => {
@@ -204,7 +204,7 @@ export class OrderDetailsComponent implements OnInit {
 
       });
   }
-  onChangeStateShipping(value) {
+  onChangeStateShipping(value: any) {
 
   }
   updateHistory() {
@@ -306,7 +306,7 @@ export class OrderDetailsComponent implements OnInit {
         this.toastr.error('Order has been captured fail');
       });
   }
-  showDialog(value) {
+  showDialog(value?: number) {
     // console.log(value)
     if (value == 1) {
       this.dialogService.open(OrderTransactionComponent, {
