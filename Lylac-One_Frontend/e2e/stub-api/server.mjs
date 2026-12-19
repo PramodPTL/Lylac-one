@@ -90,6 +90,11 @@ const categoryDto = (store) => ({
   children: [],
 });
 
+// Recently visited shops (ADR 0025): the card of a store, and the signed-in customer's history.
+const shopCard = (store) => ({ storeId: store.id, storeName: store.name, slug: store.slug, logo: null, status: "ACTIVE" });
+// Kept per sign-in, so journeys running side by side do not see each other's history.
+const shopHistories = new Map();
+
 const storeOf = (url) => stores[url.searchParams.get("store") ?? ""] ?? null;
 const allProducts = () => Object.values(stores).flatMap((store) => store.products.map((product) => ({ store, product })));
 
@@ -159,11 +164,13 @@ function setLine(cart, body) {
   return null;
 }
 
+let nextSession = 1;
+
 // A JWT-shaped token: the storefront reads its expiry and drops an expired one.
 function token() {
   const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
   const exp = Math.floor(Date.now() / 1000) + 3600;
-  return `${part({ alg: "none", typ: "JWT" })}.${part({ sub: CUSTOMER.email, exp })}.journey`;
+  return `${part({ alg: "none", typ: "JWT" })}.${part({ sub: CUSTOMER.email, exp, jti: nextSession++ })}.journey`;
 }
 
 const profile = {
@@ -187,10 +194,16 @@ async function readBody(request) {
   }
 }
 
-function route(method, url, body, authed) {
+function route(method, url, body, authed, session) {
   const path = url.pathname;
   let match;
   if (path === "/__health") return { status: 200, body: { ok: true } };
+
+  if (method === "GET" && path === "/api/v1/shop-history/stores") {
+    const codes = (url.searchParams.get("codes") ?? "").toUpperCase().split(",");
+    const cards = codes.filter((code) => stores[code]).map((code) => ({ storeCode: code, ...shopCard(stores[code]) }));
+    return { status: 200, body: cards };
+  }
 
   // Stores
   if (method === "GET" && (match = path.match(/^\/api\/v1\/store\/slug\/([^/]+)$/))) {
@@ -318,6 +331,26 @@ function route(method, url, body, authed) {
   }
   if (path.startsWith("/api/v1/auth/")) {
     if (!authed) return { status: 401, body: { message: "Unauthorized" } };
+    if (!shopHistories.has(session)) shopHistories.set(session, new Map());
+    const shopHistory = shopHistories.get(session);
+    if (method === "POST" && path === "/api/v1/auth/customer/shop-history/interactions") {
+      const store = stores[String(body?.storeCode).toUpperCase()];
+      if (!store) return { status: 404, body: { message: "Store not found" } };
+      shopHistory.set(store.code, new Date().toISOString());
+      return { status: 204, body: undefined };
+    }
+    if (method === "GET" && path === "/api/v1/auth/customer/shop-history") {
+      const page = Number(url.searchParams.get("page") ?? 0);
+      const count = Number(url.searchParams.get("count") ?? 5);
+      const all = [...shopHistory].sort((a, b) => b[1].localeCompare(a[1]));
+      const items = all
+        .slice(page * count, (page + 1) * count)
+        .map(([code, lastInteractionAt]) => ({ ...shopCard(stores[code]), lastInteractionAt }));
+      return {
+        status: 200,
+        body: { items, number: items.length, totalPages: Math.ceil(all.length / count), recordsTotal: all.length },
+      };
+    }
     if (method === "GET" && path === "/api/v1/auth/customer/profile") return { status: 200, body: profile };
     if (method === "GET" && path === "/api/v1/auth/customer/orders") return { status: 200, body: { orders: [], recordsTotal: 0 } };
     // One placed order that is out for delivery (ADR 0020), for the order page journey.
@@ -371,7 +404,7 @@ createServer(async (request, response) => {
   }
   const body = await readBody(request);
   const authed = /^Bearer .+\.journey$/.test(request.headers.authorization ?? "");
-  const answer = route(request.method ?? "GET", url, body, authed);
+  const answer = route(request.method ?? "GET", url, body, authed, request.headers.authorization);
   response.writeHead(answer.status, { "Content-Type": "application/json" });
   response.end(JSON.stringify(answer.body));
 }).listen(port, () => {

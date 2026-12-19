@@ -35,6 +35,7 @@ import { useCallback, useEffect } from "react";
 import { NamedIcon } from "@/shared/components/NamedIcon";
 import { isScreenAvailable, previewScreensOn } from "@/lib/previewScreens";
 import { useOpenCategory } from "@/modules/marketplace/hooks/useOpenCategory";
+import { RecentShopsSection } from "@/modules/shop-history/components/RecentShopsSection";
 import type { LucideIcon } from "lucide-react";
 import type { PickedLocation } from "@/modules/marketplace/location";
 import type { ScreenProps } from "@/modules/marketplace/screenProps";
@@ -136,6 +137,7 @@ export function HomeView({
           </div>
         </div>
       </section>
+      <RecentShopsSection onOpenStore={onOpenStore} onSeeAll={() => onNavigate("recent-shops")} />
       {/* Nearby Pharmacies — MOVED TO TOP (primary action for hyperlocal marketplace) */}
 
       <SectionHeader
@@ -373,7 +375,7 @@ export function HomeView({
   );
 }
 
-function SectionHeader({
+export function SectionHeader({
   title,
   subtitle,
   onSeeAll,

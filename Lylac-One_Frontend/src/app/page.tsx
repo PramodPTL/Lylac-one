@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { Navbar, BottomNav, Footer } from "@/modules/store/components/AppShell";
 import { HomeView } from "@/modules/marketplace/components/HomeView";
+import { RecentShopsView } from "@/modules/shop-history/components/RecentShopsView";
 import { SearchView } from "@/modules/search/components/SearchView";
 import { MedicineDetailView } from "@/modules/medicine/components/MedicineDetailView";
 import { OrdersView } from "@/modules/order/components/OrdersView";
@@ -284,6 +285,8 @@ function InnerApp() {
             cart={cart}
           />
         );
+      case "recent-shops":
+        return <RecentShopsView onBack={back} onOpenStore={openStore} />;
       case "recently-viewed":
         return (
           <RecentlyViewedView
