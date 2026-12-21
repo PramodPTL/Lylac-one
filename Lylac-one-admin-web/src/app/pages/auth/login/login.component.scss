@@ -561,10 +561,17 @@ input:focus {
 [ Responsive ]*/
 
 @media (max-width: 576px) {
-    .wrap-login100 {
+    // Two classes, so this beats the .p-l-85 / .p-r-85 helpers defined further down.
+    .wrap-login100.p-l-85,
+    .wrap-login100.p-r-85 {
         padding-left: 15px;
         padding-right: 15px;
     }
+}
+
+// Room for the show-password eye, which sits over the right end of the field.
+.validate-input input[name="password"] {
+    padding-right: 2.75rem;
 }
 
 /*[ FONT SIZE ]
