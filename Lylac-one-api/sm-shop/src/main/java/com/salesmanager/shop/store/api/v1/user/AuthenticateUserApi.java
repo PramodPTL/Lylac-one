@@ -118,7 +118,8 @@ public class AuthenticateUserApi {
         // The token names the admin's store (ADR 0024); every request checks it against the database.
         final String token;
         try {
-            User user = userService.getByUserName(authenticationRequest.getUsername());
+            // The stored name, which may differ in letter case from what was typed (QA-BUG-003).
+            User user = userService.getByUserName(userDetails.getUsername());
             if (user == null || user.getMerchantStore() == null) {
                 return new ResponseEntity<>(HttpStatus.NOT_FOUND);
             }

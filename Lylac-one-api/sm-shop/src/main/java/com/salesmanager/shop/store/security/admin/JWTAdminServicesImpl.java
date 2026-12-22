@@ -79,6 +79,11 @@ public class JWTAdminServicesImpl implements UserDetailsService{
 				LOGGER.debug("Loading user by user id: {}", userName);
 
 				user = userService.getByUserName(userName);
+				// Public signup stores the owner's email in lower case (QA-BUG-003); an owner who
+				// typed capitals there signs in with the email as typed.
+				if (user == null && userName != null && !userName.equals(userName.toLowerCase(java.util.Locale.ROOT))) {
+					user = userService.getByUserName(userName.toLowerCase(java.util.Locale.ROOT));
+				}
 			
 				if(user==null) {
 					//return null;
@@ -109,7 +114,7 @@ public class JWTAdminServicesImpl implements UserDetailsService{
 			throw new SecurityDataAccessException("Cannot authenticate customer",e);
 		}
 
-		return userDetails(userName, user, authorities);
+		return userDetails(user.getAdminName(), user, authorities);
 	}
 
 }
