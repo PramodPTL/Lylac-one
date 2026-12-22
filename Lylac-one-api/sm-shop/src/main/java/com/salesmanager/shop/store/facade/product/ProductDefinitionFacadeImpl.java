@@ -49,6 +49,9 @@ public class ProductDefinitionFacadeImpl implements ProductDefinitionFacade {
 
 	@Override
 	public Long saveProductDefinition(MerchantStore store, PersistableProductDefinition product, Language language) {
+		ProductInputRules.requireSku(org.apache.commons.lang3.StringUtils.firstNonBlank(product.getIdentifier(), product.getSku()));
+		ProductInputRules.requirePrice(product.getPrice());
+		ProductInputRules.requireQuantity(product.getQuantity());
 		
 
 		Product target = null;

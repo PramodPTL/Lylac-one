@@ -432,6 +432,8 @@ public class ProductCommonFacadeImpl implements ProductCommonFacade {
 
 	@Override
 	public void update(String sku, LightPersistableProduct product, MerchantStore merchant, Language language) {
+		ProductInputRules.requirePrice(product.getPrice());
+		ProductInputRules.requireQuantity(product.getQuantity());
 		// Get product
 		Product modified = null;
 		try {
