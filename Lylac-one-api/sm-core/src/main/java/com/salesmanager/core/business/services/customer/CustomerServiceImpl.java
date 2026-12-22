@@ -64,6 +64,11 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 	public Customer getByNick(String nick) {
 		return customerRepository.findByNick(nick);	
 	}
+
+	@Override
+	public boolean nickExistsIgnoreCase(String nick) {
+		return nick != null && customerRepository.existsByNickIgnoreCase(nick.trim());
+	}
 	
 	@Override
 	public Customer getByNick(String nick, int storeId) {

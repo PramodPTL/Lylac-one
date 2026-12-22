@@ -622,8 +622,8 @@ public class CustomerFacadeImpl implements CustomerFacade {
   }
 
   private boolean userExist(String userName) {
-    return Optional.ofNullable(customerService.getByNick(userName))
-        .isPresent();
+    // The same email in other letter case is the same person (QA-BUG-007).
+    return customerService.nickExistsIgnoreCase(userName);
   }
 
   private List<Group> getListOfGroups(GroupType groupType) {
