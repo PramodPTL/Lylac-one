@@ -18,10 +18,12 @@ Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.jav
 | Order | Matcher | Auth |
 |---|---|---|
 | 1 | `/shop/**` | permitAll (legacy) |
-| 2 | `/services/**` | basic auth, `ROLE_AUTH` (deprecated v0) |
+| 2 | `/services/**` | `/services/public/**` open; every other v0 route answers 403 to everyone (deprecated v0, audit SEC-01) |
 | 5 | `/api/v*/private/**` | admin JWT (`JWTAdminServicesImpl`, `JWTAdminAuthenticationProvider`), `ROLE_AUTH`; `/private/login` and `/private/refresh` are open |
 | 6 | `/api/v*/auth/**` | customer JWT, `ROLE_AUTH_CUSTOMER`; `/auth/login`, `/register` and `/refresh` are open |
 | — | everything else (`/api/v1/products`, `/cart`, `/store`, `/customer/register`, ...) | **no chain matches, so the endpoint is unauthenticated** |
+
+No chain accepts HTTP Basic or a form sign-in (audit SEC-01, 2026-12-22). A password is checked only by `POST /api/v1/private/login` and `POST /api/v1/customer/login` (and customer registration's own sign-in), after `SignInThrottle` has counted the attempt, so the five-tries lock cannot be bypassed. Every other request needs a token or the customer session cookie; without one the answer is 401 with no `WWW-Authenticate: Basic` challenge. Tests: `BasicAuthRefusedIntegrationTest`.
 
 `sm-shop/.../store/security/AuthenticationTokenFilter.java` picks the customer manager for `/api/v1/auth` and the admin manager for `/api/v1|v2/private`. It also adds CORS headers through `sm-shop/.../filter/CorsOriginPolicy.java`, as does the `CorsFilter` interceptor on `/api/**` and `/services/**`: only origins listed in `lylac.cors.allowed-origins` (env `LYLAC_CORS_ALLOWED_ORIGINS`, comma separated, no trailing slash; default `http://localhost:3000,http://localhost:4200` for local work) get `Access-Control-Allow-Origin` with credentials, and every response carries `Vary: Origin`. Any other origin gets no CORS headers. Set the variable in each environment to the storefront and admin URLs. Until module 1.2 of the storefront plan, the filter echoed any `Origin` with credentials.
 
