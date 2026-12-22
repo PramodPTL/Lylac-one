@@ -870,7 +870,8 @@
       "INVENTORY": "Stock and batches",
       "COUNTS": "Stock counts",
       "ACCOUNTING": "Accounts",
-      "GST": "GST"
+      "GST": "GST",
+      "PURCHASING": "Purchases"
     },
     "COL": {
       "CODE": "Code",
@@ -952,7 +953,21 @@
       "CLOSED": "Closed",
       "CESS_RATE": "Cess %",
       "CATEGORY": "Category",
-      "NOTE": "Note"
+      "NOTE": "Note",
+      "SUPPLIER": "Supplier",
+      "BILL_NO": "Supplier's bill no.",
+      "DUE": "Due",
+      "FREE": "Free",
+      "RATE": "Rate",
+      "DISC": "Disc %",
+      "UNIT_COST": "Cost per unit",
+      "RETURNED": "Returned",
+      "PHONE": "Phone",
+      "TERMS": "Credit days",
+      "OWED": "You owe",
+      "CREDIT_NOTE": "Supplier's credit note",
+      "ROUND_OFF": "Round off",
+      "DRUG_LICENCE": "Drug licence"
     },
     "F": {
       "LEGAL_NAME": "Legal name",
@@ -1052,6 +1067,26 @@
       "INCLUSIVE": "Amount includes GST (MRP)",
       "CALCULATE": "Work it out",
       "TAXABLE": "Taxable value"
+    },
+    "PUR": {
+      "BILLS": "Bills",
+      "NEW_BILL": "Enter a bill",
+      "SUPPLIERS": "Suppliers",
+      "RETURNS": "Returns",
+      "STATEMENT": "Statement",
+      "RECEIVED": "Goods received: stock and books updated",
+      "RETURNED": "Return posted",
+      "DRAFTED": "Bill saved as a draft",
+      "RECEIVE": "Receive goods",
+      "SEND_BACK": "Send goods back",
+      "LEFT": "left",
+      "GRN": "Goods receipt",
+      "ENTRY_NOTE": "Type the bill as it is printed. Enter on the MRP box adds a line. Saving keeps a draft; stock goes up only when you receive the goods.",
+      "TAX_NOTE": "GST is worked out from each product's HSN rate and the supplier's state when you save.",
+      "SAVE_DRAFT": "Save draft",
+      "NEW_SUPPLIER": "New supplier",
+      "ADD_SUPPLIER": "Add supplier",
+      "OPENING": "Opening balance you owe"
     }
   }
 }

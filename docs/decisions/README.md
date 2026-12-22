@@ -46,6 +46,7 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0029](0029-batch-inventory-and-online-order-reservations.md) | v2: batch inventory with a movement ledger; online orders reserve FEFO stock at checkout | Accepted | 2026-12-22 |
 | [0030](0030-accounting-book-journals-and-stock-valuation.md) | v2: one book per business, immutable journals, stock valued at batch cost as it moves | Accepted | 2026-12-22 |
 | [0031](0031-gst-rates-calculation-and-tax-snapshot.md) | v2: GST rates by HSN code with dates, one calculator, tax snapshot frozen on document lines | Accepted | 2026-12-22 |
+| [0032](0032-purchase-bills-receive-stock-and-post-together.md) | v2: a purchase bill is received in one step: goods receipt, stock and posting together | Accepted | 2026-12-22 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.

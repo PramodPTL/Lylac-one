@@ -1,0 +1,116 @@
+<nav class="erp-tabs">
+  <a [class.active]="tab === 'bills'" (click)="show('bills')">{{ 'ERP.PUR.BILLS' | translate }}</a>
+  <a *ngIf="canManage" [class.active]="tab === 'entry'" (click)="show('entry')">{{ 'ERP.PUR.NEW_BILL' | translate }}</a>
+  <a [class.active]="tab === 'suppliers'" (click)="show('suppliers')">{{ 'ERP.PUR.SUPPLIERS' | translate }}</a>
+  <a [class.active]="tab === 'returns'" (click)="show('returns')">{{ 'ERP.PUR.RETURNS' | translate }}</a>
+</nav>
+
+<ng-container *ngIf="tab === 'bills'">
+  <div class="erp-section" *ngIf="!bill">
+    <ngx-erp-table [columns]="billColumns" [rows]="bills" [loading]="loading" [actions]="billActions"
+      (action)="openBill($event)"></ngx-erp-table>
+  </div>
+  <div class="erp-section" *ngIf="bill">
+    <h2>{{ bill.supplierName }} · {{ bill.supplierInvoiceNo }} · {{ bill.status }}</h2>
+    <div class="erp-stats">
+      <div class="stat"><div class="label">{{ 'ERP.GST.TAXABLE' | translate }}</div><div class="value">{{ bill.taxableTotal | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">GST</div><div class="value">{{ bill.taxTotal | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.COL.ROUND_OFF' | translate }}</div><div class="value">{{ bill.roundOff | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.COL.AMOUNT' | translate }}</div><div class="value">{{ bill.grandTotal | number:'1.2-2' }}</div></div>
+    </div>
+    <p class="erp-note" *ngIf="bill.number">{{ bill.number }} · {{ 'ERP.PUR.GRN' | translate }} {{ bill.goodsReceipts?.join(', ') }}</p>
+    <ngx-erp-table [columns]="lineColumns" [rows]="bill.lines"></ngx-erp-table>
+    <div class="erp-actions" *ngIf="canManage && bill.status === 'DRAFT'">
+      <button nbButton status="primary" size="small" (click)="receive()">{{ 'ERP.PUR.RECEIVE' | translate }}</button>
+      <button nbButton status="danger" size="small" (click)="cancelBill()">{{ 'ERP.CANCEL' | translate }}</button>
+    </div>
+    <div class="erp-section" *ngIf="canManage && bill.status === 'RECEIVED'">
+      <h2>{{ 'ERP.PUR.SEND_BACK' | translate }}</h2>
+      <table class="erp-count-lines">
+        <tbody>
+          <tr *ngFor="let l of bill.lines">
+            <td>{{ l.productName }} · {{ l.batchNo }}</td>
+            <td class="num">{{ l.quantity + l.freeQuantity - l.returnedQuantity }} {{ 'ERP.PUR.LEFT' | translate }}</td>
+            <td class="num"><input nbInput size="tiny" type="number" min="0" [(ngModel)]="returning[l.id]"></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="erp-actions">
+        <input nbInput size="small" [(ngModel)]="returnReason" [placeholder]="'ERP.F.REASON' | translate">
+        <button nbButton size="small" [disabled]="!returnReason" (click)="sendBack()">{{ 'ERP.PUR.SEND_BACK' | translate }}</button>
+      </div>
+    </div>
+    <div class="erp-actions"><button nbButton size="small" (click)="bill = null">{{ 'ERP.BACK' | translate }}</button></div>
+  </div>
+</ng-container>
+
+<div class="erp-section" *ngIf="tab === 'entry'">
+  <p class="erp-note">{{ 'ERP.PUR.ENTRY_NOTE' | translate }}</p>
+  <div class="erp-form">
+    <div><label>{{ 'ERP.COL.SUPPLIER' | translate }}</label>
+      <nb-select [(selected)]="entry.supplierId">
+        <nb-option *ngFor="let s of suppliers" [value]="s.id">{{ s.name }}</nb-option>
+      </nb-select></div>
+    <div><label>{{ 'ERP.COL.BILL_NO' | translate }}</label><input nbInput [(ngModel)]="entry.supplierInvoiceNo"></div>
+    <div><label>{{ 'ERP.COL.DATE' | translate }}</label><input nbInput type="date" [(ngModel)]="entry.invoiceDate"></div>
+    <div><label>{{ 'ERP.COL.ROUND_OFF' | translate }}</label><input nbInput type="number" step="0.01" [(ngModel)]="entry.roundOff"></div>
+  </div>
+  <table class="erp-count-lines">
+    <thead><tr>
+      <th>{{ 'ERP.COL.PRODUCT' | translate }}</th><th>{{ 'ERP.COL.BATCH' | translate }}</th><th>{{ 'ERP.COL.EXPIRY' | translate }}</th>
+      <th class="num">{{ 'ERP.COL.QUANTITY' | translate }}</th><th class="num">{{ 'ERP.COL.FREE' | translate }}</th>
+      <th class="num">{{ 'ERP.COL.RATE' | translate }}</th><th class="num">{{ 'ERP.COL.DISC' | translate }}</th>
+      <th class="num">{{ 'ERP.COL.MRP' | translate }}</th><th class="num">{{ 'ERP.COL.AMOUNT' | translate }}</th><th></th>
+    </tr></thead>
+    <tbody>
+      <tr *ngFor="let l of entry.lines; let i = index">
+        <td><nb-select size="tiny" [(selected)]="l.productId">
+          <nb-option *ngFor="let p of products" [value]="p.productId">{{ p.sku }} · {{ p.name }}</nb-option>
+        </nb-select></td>
+        <td><input nbInput size="tiny" [(ngModel)]="l.batchNo"></td>
+        <td><input nbInput size="tiny" type="date" [(ngModel)]="l.expiryDate"></td>
+        <td class="num"><input nbInput size="tiny" type="number" min="1" [(ngModel)]="l.quantity"></td>
+        <td class="num"><input nbInput size="tiny" type="number" min="0" [(ngModel)]="l.freeQuantity"></td>
+        <td class="num"><input nbInput size="tiny" type="number" min="0" step="0.01" [(ngModel)]="l.rate"></td>
+        <td class="num"><input nbInput size="tiny" type="number" min="0" [(ngModel)]="l.discountPercent"></td>
+        <td class="num"><input nbInput size="tiny" type="number" min="0" step="0.01" [(ngModel)]="l.mrp" (keyup.enter)="lastFieldEnter(i)"></td>
+        <td class="num">{{ lineAmount(l) | number:'1.2-2' }}</td>
+        <td><button nbButton size="tiny" ghost (click)="removeLine(i)" *ngIf="entry.lines.length > 1">×</button></td>
+      </tr>
+      <tr><td colspan="8"></td><td class="num"><b>{{ entryTotal | number:'1.2-2' }}</b></td><td></td></tr>
+    </tbody>
+  </table>
+  <p class="erp-note">{{ 'ERP.PUR.TAX_NOTE' | translate }}</p>
+  <div class="erp-actions">
+    <button nbButton size="small" (click)="addLine()">{{ 'ERP.ACC.ADD_LINE' | translate }}</button>
+    <button nbButton size="small" status="primary" [disabled]="!entry.supplierId || !entry.supplierInvoiceNo" (click)="saveDraft()">{{ 'ERP.PUR.SAVE_DRAFT' | translate }}</button>
+  </div>
+</div>
+
+<ng-container *ngIf="tab === 'suppliers'">
+  <div class="erp-section" *ngIf="!statement">
+    <ngx-erp-table [columns]="supplierColumns" [rows]="suppliers" [loading]="loading" [actions]="supplierActions"
+      (action)="onSupplierAction($event)"></ngx-erp-table>
+    <ng-container *ngIf="erp.can('suppliers.manage')">
+      <h2>{{ 'ERP.PUR.NEW_SUPPLIER' | translate }}</h2>
+      <div class="erp-form">
+        <div><label>{{ 'ERP.COL.NAME' | translate }}</label><input nbInput [(ngModel)]="supplier.name"></div>
+        <div><label>{{ 'ERP.F.GSTIN' | translate }}</label><input nbInput [(ngModel)]="supplier.gstin"></div>
+        <div><label>{{ 'ERP.COL.PHONE' | translate }}</label><input nbInput [(ngModel)]="supplier.phone"></div>
+        <div><label>{{ 'ERP.COL.DRUG_LICENCE' | translate }}</label><input nbInput [(ngModel)]="supplier.drugLicence"></div>
+        <div><label>{{ 'ERP.COL.TERMS' | translate }}</label><input nbInput type="number" [(ngModel)]="supplier.paymentTermsDays"></div>
+        <div><label>{{ 'ERP.PUR.OPENING' | translate }}</label><input nbInput type="number" [(ngModel)]="supplier.openingBalance"></div>
+        <div><button nbButton size="small" status="primary" [disabled]="!supplier.name" (click)="addSupplier()">{{ 'ERP.PUR.ADD_SUPPLIER' | translate }}</button></div>
+      </div>
+    </ng-container>
+  </div>
+  <div class="erp-section" *ngIf="statement">
+    <h2>{{ statement.name }}: {{ 'ERP.COL.OWED' | translate }} {{ statement.closing | number:'1.2-2' }}</h2>
+    <ngx-erp-table [columns]="statementColumns" [rows]="statement.rows"></ngx-erp-table>
+    <div class="erp-actions"><button nbButton size="small" (click)="statement = null">{{ 'ERP.BACK' | translate }}</button></div>
+  </div>
+</ng-container>
+
+<div class="erp-section" *ngIf="tab === 'returns'">
+  <ngx-erp-table [columns]="returnColumns" [rows]="returns" [loading]="loading"></ngx-erp-table>
+</div>

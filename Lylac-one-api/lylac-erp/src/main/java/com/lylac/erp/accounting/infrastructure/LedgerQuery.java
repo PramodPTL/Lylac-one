@@ -57,6 +57,35 @@ public class LedgerQuery {
 						rs.getString(9)));
 	}
 
+	/** Lines of one party (a supplier, a customer) on one account, oldest first. */
+	public List<LedgerLine> partyLines(Integer businessId, Long accountId, String partyType, Long partyId, int limit) {
+		MapSqlParameterSource p = new MapSqlParameterSource().addValue("business", businessId)
+				.addValue("account", accountId).addValue("type", partyType).addValue("party", partyId)
+				.addValue("limit", limit);
+		return jdbc.query("select e.id, e.number, e.entry_date, e.source_type, e.narration, l.branch_id, l.debit, "
+				+ "l.credit, l.description from lylac_erp.erp_journal_line l "
+				+ "join lylac_erp.erp_journal_entry e on e.id = l.entry_id "
+				+ "where l.business_id = :business and e.business_id = :business and l.account_id = :account "
+				+ "and l.party_type = :type and l.party_id = :party order by e.entry_date, e.id, l.line_no limit :limit",
+				p, (rs, n) -> new LedgerLine(rs.getLong(1), rs.getString(2), rs.getObject(3, LocalDate.class),
+						rs.getString(4), rs.getString(5), rs.getInt(6), rs.getBigDecimal(7), rs.getBigDecimal(8),
+						rs.getString(9)));
+	}
+
+	/** Credit minus debit of every party of a type on one account (a payable's balances by supplier). */
+	public java.util.Map<Long, BigDecimal> partyBalances(Integer businessId, Long accountId, String partyType) {
+		java.util.Map<Long, BigDecimal> out = new java.util.HashMap<>();
+		jdbc.query("select l.party_id, sum(l.credit - l.debit) from lylac_erp.erp_journal_line l "
+				+ "where l.business_id = :business and l.account_id = :account and l.party_type = :type "
+				+ "group by l.party_id",
+				new MapSqlParameterSource().addValue("business", businessId).addValue("account", accountId)
+						.addValue("type", partyType),
+				rs -> {
+					out.put(rs.getLong(1), rs.getBigDecimal(2));
+				});
+		return out;
+	}
+
 	/** Whether any journal line uses the account (an account with lines cannot be deactivated or retyped). */
 	public boolean used(Integer businessId, Long accountId) {
 		Boolean any = jdbc.queryForObject("select exists (select 1 from lylac_erp.erp_journal_line "
