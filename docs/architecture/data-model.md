@@ -82,7 +82,7 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
 - **Decision:** one shared cart that splits into one `Order` per store ([ADR 0005](../decisions/0005-shared-cart-split-into-store-orders.md)).
 
 ## Users and groups (`model/user`)
-- `User` (table `USERS`): unique `(MERCHANT_ID, ADMIN_NAME)`, one `merchantStore`, `groups` through `USER_GROUP`. Since V8, `USER_GROUP` has a primary key on `(USER_ID, GROUP_ID)`, so a user is in each group once; `UserServiceImpl` drops repeats before a save.
+- `User` (table `USERS`): unique `(MERCHANT_ID, ADMIN_NAME)` and, since V22, unique `lower(ADMIN_NAME)` across all stores (audit SEC-02), one `merchantStore`, `groups` through `USER_GROUP`. Since V8, `USER_GROUP` has a primary key on `(USER_ID, GROUP_ID)`, so a user is in each group once; `UserServiceImpl` drops repeats before a save.
 - `Group` (`SM_GROUP`): `groupType` is `ADMIN` or `CUSTOMER`; `permissions` through `PERMISSION_GROUP`.
 - `Permission`.
 - How these are used for authorization: [authentication-authorization.md](../security/authentication-authorization.md).

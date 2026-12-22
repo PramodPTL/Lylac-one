@@ -6,7 +6,7 @@ Root rules in `../AGENTS.md` apply. This file adds backend-only guidance. Status
 | Task | Command |
 |---|---|
 | Build | `.\mvnw.cmd clean install` (jar only: add `-DskipTests`; output `sm-shop\target\shopizer.jar`) |
-| Test | `.\mvnw.cmd test` (one module: `.\mvnw.cmd -pl sm-shop -am test`; one class: `-Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false`) |
+| Test | `.\mvnw.cmd test` runs the H2 suite and, in its own JVM, the v2 ERP PostgreSQL tests (Docker needed; skip one with `-DskipErpTests` or `-DskipH2Tests`) (one module: `.\mvnw.cmd -pl sm-shop -am test`; one class: `-Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false`) |
 | Run | `cd sm-shop; java -jar target\shopizer.jar --spring.profiles.active=postgres,dev` (or `..\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=postgres,dev"`; with no profile named only `postgres` is on), with `DB_URL`, `DB_USER`, `DB_PASSWORD` set; port 8080 (`SERVER_PORT`). Outside `dev`, also set `LYLAC_JWT_CUSTOMER_SECRET`, `LYLAC_JWT_ADMIN_SECRET` and `LYLAC_CORS_ALLOWED_ORIGINS` (see the README). Check `/actuator/health`, `/swagger-ui/index.html`, `/v3/api-docs`. |
 | Local DB | PostgreSQL 16: `docker compose up -d` (`docker-compose.yml`) or a local install; Flyway creates the `salesmanager` and `lylac_storefront` schemas |
 | Lint | none configured (SpotBugs is declared in `pom.xml`, but no lint goal was verified) |
@@ -19,6 +19,7 @@ Stack: Java 25 (build and runtime), Spring Boot 4.2 (Spring Framework 7, Spring 
 - `sm-core-model/`: JPA entities (`com.salesmanager.core.model.*`, including Lylac `storefront/*`).
 - `sm-core-modules/`: extension SPI interfaces only (payment, shipping, order totals).
 - `sm-core/`: repositories, services (`core.business.services`), Spring XML config. Core tests go in `sm-core/src/test/`.
+- `lylac-erp/`: v2 pharmacy ERP (ADR 0028): `com.lylac.erp.<module>.{api,application,domain,infrastructure}`, tables in schema `lylac_erp`, endpoints under `/api/v1/private/erp`. Its tests are in `lylac-erp/src/test` (unit, ArchUnit) and `sm-shop/src/test/.../test/erp` (PostgreSQL). Read `../docs/v2/README.md` first.
 - `sm-shop-model/`: API DTOs, `Persistable*` (input) and `Readable*` (output).
 - `sm-shop/`: the executable Spring Boot app.
   - Controllers: `store/api/v1|v2`.

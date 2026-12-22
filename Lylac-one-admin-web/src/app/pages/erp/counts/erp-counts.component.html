@@ -1,0 +1,42 @@
+<div class="erp-section">
+  <h2>{{ 'ERP.NAV.COUNTS' | translate }}</h2>
+  <div class="erp-actions" *ngIf="erp.can('inventory.count')">
+    <input nbInput size="small" [(ngModel)]="reason" [placeholder]="'ERP.F.REASON' | translate">
+    <button nbButton status="primary" size="small" (click)="start()">{{ 'ERP.COUNT.START' | translate }}</button>
+  </div>
+  <ngx-erp-table [columns]="columns" [rows]="counts" [loading]="loading" [actions]="actions"
+    (action)="onAction($event)"></ngx-erp-table>
+</div>
+
+<div class="erp-section" *ngIf="current">
+  <h2>{{ current.number }} · {{ current.status }}</h2>
+  <table class="erp-count-lines">
+    <thead>
+      <tr>
+        <th>{{ 'ERP.COL.PRODUCT' | translate }}</th>
+        <th>{{ 'ERP.COL.BATCH' | translate }}</th>
+        <th class="num">{{ 'ERP.COL.SYSTEM' | translate }}</th>
+        <th class="num">{{ 'ERP.COL.COUNTED' | translate }}</th>
+        <th class="num">{{ 'ERP.COL.VARIANCE' | translate }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let l of current.lines">
+        <td>{{ l.productName }}</td>
+        <td>{{ l.batchNo }}</td>
+        <td class="num">{{ l.systemQuantity }}</td>
+        <td class="num">
+          <input *ngIf="editable" nbInput size="tiny" type="number" min="0" [(ngModel)]="counted[l.id]">
+          <span *ngIf="!editable">{{ l.countedQuantity }}</span>
+        </td>
+        <td class="num" [class.neg]="(counted[l.id] - l.systemQuantity) < 0">{{ counted[l.id] - l.systemQuantity }}</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="erp-note" *ngIf="current.status === 'PENDING_APPROVAL'">{{ 'ERP.COUNT.WAITS' | translate }}</p>
+  <div class="erp-actions" *ngIf="editable">
+    <button nbButton size="small" (click)="save()">{{ 'ERP.SAVE' | translate }}</button>
+    <button nbButton status="primary" size="small" (click)="post()">{{ 'ERP.COUNT.POST' | translate }}</button>
+    <button nbButton status="danger" size="small" (click)="cancel()">{{ 'ERP.CANCEL' | translate }}</button>
+  </div>
+</div>

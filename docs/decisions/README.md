@@ -40,7 +40,20 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0023](0023-phone-otp-then-social-sign-in.md) | Add phone number sign-in with a one-time code first, then Google sign-in, all on one customer account | Proposed | 2026-12-18 |
 | [0024](0024-httponly-cookie-session-and-store-claim.md) | After v1, the customer token moves to an httpOnly cookie; only admin tokens carry a store claim | Accepted | 2026-12-18 |
 | [0025](0025-recently-visited-shops.md) | Recently visited shops: separate guest and account histories, private from pharmacies | Accepted | 2026-12-20 |
-| [0026](0026-bring-erp-into-scope-for-v2.md) | Bring the pharmacy ERP into scope as Lylac-One v2 | Proposed | 2026-12-22 |
+| [0026](0026-bring-erp-into-scope-for-v2.md) | Bring the pharmacy ERP into scope as Lylac-One v2 | Accepted | 2026-12-22 |
+| [0027](0027-pharmacy-business-and-branch-are-merchant-stores.md) | v2: a pharmacy business is a top-level store and its branches are child stores | Accepted | 2026-12-22 |
+| [0028](0028-erp-module-schema-api-and-test-database.md) | v2: ERP code in module lylac-erp, tables in schema lylac_erp, APIs under /api/v1/private/erp, PostgreSQL tests | Accepted | 2026-12-22 |
+| [0029](0029-batch-inventory-and-online-order-reservations.md) | v2: batch inventory with a movement ledger; online orders reserve FEFO stock at checkout | Accepted | 2026-12-22 |
+| [0030](0030-accounting-book-journals-and-stock-valuation.md) | v2: one book per business, immutable journals, stock valued at batch cost as it moves | Accepted | 2026-12-22 |
+| [0031](0031-gst-rates-calculation-and-tax-snapshot.md) | v2: GST rates by HSN code with dates, one calculator, tax snapshot frozen on document lines | Accepted | 2026-12-22 |
+| [0032](0032-purchase-bills-receive-stock-and-post-together.md) | v2: a purchase bill is received in one step: goods receipt, stock and posting together | Accepted | 2026-12-22 |
+| [0033](0033-sales-invoices-counter-sessions-and-returns.md) | v2: Sales invoices for the counter and the shop, counter sessions, and returns through quarantine | Accepted | 2026-12-22 |
+| [0034](0034-payments-cash-bank-and-expenses.md) | v2: Payments with allocations, cash and bank accounts on their own ledger accounts, and expenses | Accepted | 2026-12-22 |
+| [0035](0035-expiry-operations-and-gst-return-data.md) | v2: Expiry operations, supplier expiry returns, and GST return data checked against the books | Accepted | 2026-12-22 |
+| [0036](0036-employees-documents-and-data-import.md) | v2: Employee accounts from the ERP, frozen documents, and checked data import | Accepted | 2026-12-22 |
+| [0037](0037-operational-reports-exports-and-dashboard.md) | v2: Operational reports checked against the books, report files, and dashboard figures | Accepted | 2026-12-22 |
+| [0038](0038-platform-book-permissions-and-support-access.md) | v2: The platform book, platform permissions, and owner-granted support access | Accepted | 2026-12-22 |
+| [0039](0039-hardening-isolation-reconciliation-and-recovery.md) | v2: Hardening: the isolation sweep, exact stock valuation, load smoke, restore drill and security review | Accepted | 2026-12-22 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.
@@ -52,4 +65,4 @@ These came up during analysis. They are **not decided**. Do not implement any of
 | Pharmacy product attributes | Proposed as [0021](0021-pharmacy-product-extension-and-prescriptions.md): a separate pharmacy extension, not `Product` columns. | [data-model.md](../architecture/data-model.md#catalog-modelcatalog) |
 | Tenant claim in JWT | Accepted as [0024](0024-httponly-cookie-session-and-store-claim.md): admin tokens only, checked against the database. | [authentication-authorization.md](../security/authentication-authorization.md#open-questions-and-candidate-decisions) |
 | Storefront token storage | Accepted for v1 as [0010](0010-storefront-token-storage-v1.md); httpOnly cookies after v1 are proposed in [0024](0024-httponly-cookie-session-and-store-claim.md). | [storefront-architecture.md](../architecture/storefront-architecture.md#frontend-security-current-state) |
-| ERP scope | The batch, expiry, purchase and accounting vision was put out of scope on 2026-12-12. Bringing it back is proposed as [0026](0026-bring-erp-into-scope-for-v2.md) (v2); open v2 decisions are in [v2/open-decisions.md](../v2/open-decisions.md). | [archive](../archive/erp-vision-removed-2026-12-12.md), [v2](../v2/README.md) |
+| ERP scope | Accepted as [0026](0026-bring-erp-into-scope-for-v2.md) (v2) on 2026-12-22; choices for the open decisions are in [v2/decisions-log.md](../v2/decisions-log.md). | [archive](../archive/erp-vision-removed-2026-12-12.md), [v2](../v2/README.md) |
