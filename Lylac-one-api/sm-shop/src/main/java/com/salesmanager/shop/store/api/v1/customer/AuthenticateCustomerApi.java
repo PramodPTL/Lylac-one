@@ -82,6 +82,9 @@ public class AuthenticateCustomerApi {
 
     @Inject
     private UserDetailsService jwtCustomerDetailsService;
+
+    @Inject
+    private com.salesmanager.core.business.services.customer.CustomerService customerService;
     
     @Inject
     private CustomerFacade customerFacade;
@@ -263,12 +266,29 @@ public class AuthenticateCustomerApi {
     }
 
     /**
-     * Ends a cookie session (ADR 0024): removes the session cookie. A bearer client just forgets
-     * its token. Answers 204 whether or not there was a session.
+     * Signs the customer out: removes the session cookie (ADR 0024) and, when the request carries a
+     * valid customer token (the bearer header or the session cookie), raises the customer's token
+     * version so that every token issued to them so far stops working (audit SEC-03). Answers 204
+     * whether or not there was a session or a token.
      */
     @RequestMapping(value = "/customer/logout", method = RequestMethod.POST)
-    @Operation(summary = "Signs the customer out of a cookie session", description = "Removes the httpOnly session cookie")
-    public ResponseEntity<Void> logout(HttpServletResponse response) {
+    @Operation(summary = "Signs the customer out", description = "Removes the httpOnly session cookie and ends every token issued to the customer so far")
+    public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
+        String token = JWTTokenUtil.bearerToken(request.getHeader(tokenHeader));
+        if (token == null) {
+            token = sessionCookie.token(request);
+        }
+        if (token != null) {
+            try {
+                String username = jwtTokenUtil.getUsernameFromToken(token);
+                JWTUser user = (JWTUser) jwtCustomerDetailsService.loadUserByUsername(username);
+                if (jwtTokenUtil.validateToken(token, user)) {
+                    customerService.revokeTokens(user.getId());
+                }
+            } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
+                // nothing to end: not a valid customer token
+            }
+        }
         sessionCookie.clear(response);
         return ResponseEntity.noContent().build();
     }
@@ -286,7 +306,8 @@ public class AuthenticateCustomerApi {
         try {
             String username = jwtTokenUtil.getUsernameFromToken(token);
             JWTUser user = (JWTUser) jwtCustomerDetailsService.loadUserByUsername(username);
-            if (!jwtTokenUtil.canTokenBeRefreshed(token, user.getLastPasswordResetDate())) {
+            if (!jwtTokenUtil.canTokenBeRefreshed(token, user.getLastPasswordResetDate())
+                    || !jwtTokenUtil.hasCurrentVersion(token, user)) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
             }
             String refreshedToken = jwtTokenUtil.refreshToken(token);

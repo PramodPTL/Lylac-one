@@ -52,6 +52,11 @@ public class UserServiceImpl extends SalesManagerEntityServiceImpl<Long, User> i
 	}
 
 	@Override
+	public boolean existByUserNameIgnoreCase(String userName, Long exceptUserId) {
+		return userRepository.existsByUserNameIgnoreCaseExcept(userName, exceptUserId);
+	}
+
+	@Override
 	public void delete(User user) throws ServiceException {
 		User u = this.getById(user.getId());
 		super.delete(u);

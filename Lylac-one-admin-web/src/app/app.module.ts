@@ -27,6 +27,7 @@ import { TranslateHttpLoader } from '@ngx-translate/http-loader';
 import { NbDateFnsDateModule } from '@nebular/date-fns';
 import { NbMomentDateModule } from '@nebular/moment';
 import { StoreInterceptor } from './pages/shared/interceptors/store.interceptor';
+import { ErpBranchInterceptor } from './pages/shared/interceptors/erp-branch.interceptor';
 import { GlobalHttpInterceptorService } from './pages/shared/interceptors/globalError.interceptor';
 import { ToastrModule } from 'ngx-toastr';
 import { ImageBrowserComponent } from './@theme/components/image-browser/image-browser.component';
@@ -77,6 +78,11 @@ import { ValueAddComponent } from './pages/customers/optionsvalue/add.component'
         {
             provide: HTTP_INTERCEPTORS,
             useClass: StoreInterceptor,
+            multi: true,
+        },
+        {
+            provide: HTTP_INTERCEPTORS,
+            useClass: ErpBranchInterceptor,
             multi: true,
         },
         {
