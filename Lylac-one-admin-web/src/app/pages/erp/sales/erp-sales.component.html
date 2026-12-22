@@ -18,8 +18,8 @@
 
   <ng-container *ngIf="session">
     <div class="erp-stats">
-      <div class="stat"><div class="label">{{ 'ERP.SAL.SESSION' | translate }}</div><div class="value">{{ session.number }}</div></div>
-      <div class="stat"><div class="label">{{ 'ERP.SAL.CASHIER' | translate }}</div><div class="value">{{ session.cashierName }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.SAL.SESSION' | translate }}</div><div class="value text">{{ session.number }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.SAL.CASHIER' | translate }}</div><div class="value text">{{ session.cashierName }}</div></div>
       <div class="stat"><div class="label">{{ 'ERP.SAL.EXPECTED_CASH' | translate }}</div><div class="value">{{ session.expectedCash | number:'1.2-2' }}</div></div>
     </div>
 

@@ -2,7 +2,7 @@
   <h2>{{ 'ERP.GST.REGISTRATION' | translate }}</h2>
   <div class="erp-stats">
     <div class="stat"><div class="label">{{ 'ERP.F.GST_SCHEME' | translate }}</div><div class="value">{{ registration.gstScheme }}</div></div>
-    <div class="stat"><div class="label">{{ 'ERP.F.GSTIN' | translate }}</div><div class="value">{{ registration.gstin || '—' }}</div></div>
+    <div class="stat"><div class="label">{{ 'ERP.F.GSTIN' | translate }}</div><div class="value text">{{ registration.gstin || '—' }}</div></div>
     <div class="stat"><div class="label">{{ 'ERP.COL.STATE' | translate }}</div><div class="value">{{ registration.stateCode || '—' }}</div></div>
   </div>
   <ngx-erp-table [columns]="branchColumns" [rows]="registration.branches"></ngx-erp-table>

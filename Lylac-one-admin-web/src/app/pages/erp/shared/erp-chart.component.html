@@ -1,0 +1,59 @@
+<div class="chart-tools">
+  <button type="button" class="chart-toggle" (click)="table = !table">
+    {{ (table ? 'ERP.DASH.SHOW_CHART' : 'ERP.DASH.SHOW_TABLE') | translate }}
+  </button>
+</div>
+
+<div class="columns" *ngIf="!table && type === 'columns'">
+  <div class="axis" aria-hidden="true">
+    <span *ngFor="let t of ticks" [style.bottom.%]="position(t)">{{ format(t) }}</span>
+  </div>
+  <div class="plot" (mouseleave)="active = null">
+    <i class="grid" *ngFor="let t of ticks" [class.zero]="t === 0" [style.bottom.%]="position(t)"></i>
+    <button type="button" class="column" *ngFor="let p of points; let i = index" [class.active]="active === i"
+      [attr.aria-label]="(p.title || p.label) + ': ' + format(p.value)" (mouseenter)="active = i"
+      (focus)="active = i" (blur)="active = null" (click)="active = i">
+      <span class="bar" [class.negative]="p.value < 0" [style.height.%]="height(p.value)"
+        [style.bottom.%]="position(p.value < 0 ? p.value : 0)"></span>
+      <span class="x-label" *ngIf="i % labelEvery === 0">{{ p.label }}</span>
+      <span class="tip" *ngIf="active === i" [style.left.%]="50" [style.transform]="'translateX(-' + tipShift(i) + '%)'">
+        <strong>{{ p.title || p.label }}</strong>
+        <span class="tip-value">{{ format(p.value) }}</span>
+        <span *ngFor="let d of p.details">{{ d.label }}: {{ d.value }}</span>
+      </span>
+    </button>
+  </div>
+</div>
+
+<ul class="rows" *ngIf="!table && type === 'rows'">
+  <li *ngFor="let p of points; let i = index" tabindex="0" [class.active]="active === i" (mouseenter)="active = i"
+    (mouseleave)="active = null" (focus)="active = i" (blur)="active = null">
+    <div class="row-head">
+      <span class="row-label" [title]="p.title || p.label">{{ p.label }}</span>
+      <span class="row-value">{{ format(p.value) }}</span>
+    </div>
+    <div class="track"><span class="bar" [style.width.%]="width(p.value)"></span></div>
+    <div class="row-details" *ngIf="active === i && p.details?.length">
+      <span *ngFor="let d of p.details">{{ d.label }}: {{ d.value }}</span>
+    </div>
+  </li>
+</ul>
+
+<div class="table-view" *ngIf="table">
+  <table>
+    <thead>
+      <tr>
+        <th>{{ labelTitle | translate }}</th>
+        <th class="num">{{ valueTitle | translate }}</th>
+        <th class="num" *ngFor="let d of points[0]?.details">{{ d.label }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let p of points">
+        <td>{{ p.title || p.label }}</td>
+        <td class="num">{{ format(p.value) }}</td>
+        <td class="num" *ngFor="let d of p.details">{{ d.value }}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>

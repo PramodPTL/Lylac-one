@@ -9,11 +9,44 @@
 
 <ng-container *ngIf="context?.activated">
   <div class="erp-stats" *ngIf="dashboard">
-    <div class="stat" *ngFor="let w of dashboard.widgets">
-      <div class="label">{{ ('ERP.WIDGET.' + w.key) | translate }}</div>
-      <div class="value">{{ w.money ? (w.value | number:'1.2-2') : (w.value | number) }}</div>
-    </div>
+    <ng-container *ngFor="let w of dashboard.widgets">
+      <a class="stat stat-link" *ngIf="links[w.key] as link; else plain" [routerLink]="['/pages/erp', link.path]">
+        <div class="label"><nb-icon [icon]="link.icon"></nb-icon> {{ ('ERP.WIDGET.' + w.key) | translate }}</div>
+        <div class="value">{{ value(w) }}</div>
+      </a>
+      <ng-template #plain>
+        <div class="stat">
+          <div class="label">{{ ('ERP.WIDGET.' + w.key) | translate }}</div>
+          <div class="value">{{ value(w) }}</div>
+        </div>
+      </ng-template>
+    </ng-container>
   </div>
+
+  <ng-container *ngIf="charts.length">
+    <div class="range" role="group" [attr.aria-label]="'ERP.DASH.PERIOD' | translate">
+      <span>{{ 'ERP.DASH.PERIOD' | translate }}</span>
+      <button type="button" *ngFor="let r of ranges" [class.active]="days === r" [attr.aria-pressed]="days === r"
+        (click)="setDays(r)">{{ 'ERP.DASH.LAST_DAYS' | translate: { days: r } }}</button>
+    </div>
+
+    <div class="chart-grid">
+      <section class="chart-card" *ngFor="let c of charts" [class.wide]="c.type === 'columns'" [nbSpinner]="c.loading"
+        nbSpinnerStatus="primary">
+        <h2>{{ c.title | translate }}</h2>
+        <p class="erp-note">{{ c.hint | translate }}</p>
+        <div class="chart-total" *ngIf="c.type === 'columns' && c.points.length">
+          ₹{{ c.total | number:'1.2-2' }}
+        </div>
+        <p class="chart-empty" *ngIf="!c.loading && c.failed">{{ 'ERP.DASH.LOAD_FAILED' | translate }}</p>
+        <p class="chart-empty" *ngIf="!c.loading && !c.failed && !c.points.length">
+          {{ 'ERP.DASH.NO_DATA' | translate }}
+        </p>
+        <ngx-erp-chart *ngIf="!c.failed && c.points.length" [type]="c.type" [points]="c.points"
+          [labelTitle]="c.labelTitle" [valueTitle]="c.valueTitle"></ngx-erp-chart>
+      </section>
+    </div>
+  </ng-container>
 
   <div class="erp-section">
     <h2>{{ 'ERP.BRANCHES' | translate }}</h2>
@@ -23,7 +56,9 @@
 
   <div class="erp-section">
     <h2>{{ 'ERP.PLAN_FEATURES' | translate }}</h2>
-    <p>{{ context.features.join(', ') }}</p>
+    <p>
+      <span class="erp-badge" *ngFor="let f of context.features">{{ ('ERP.FEATURE.' + f) | translate }}</span>
+    </p>
     <p class="erp-note" *ngIf="!context.erpInventoryActive">{{ 'ERP.INVENTORY_NOT_ACTIVE' | translate }}</p>
   </div>
 </ng-container>

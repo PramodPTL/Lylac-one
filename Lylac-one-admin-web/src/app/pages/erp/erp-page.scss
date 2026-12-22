@@ -19,6 +19,7 @@
     border: 1px solid #edf1f7;
     border-radius: 0.4rem;
     padding: 0.75rem 1rem;
+    min-width: 0;
 
     .label {
       color: #8f9bb3;
@@ -31,6 +32,13 @@
       font-size: 1.35rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
+      // long values wrap inside their own tile instead of running into the next
+      overflow-wrap: anywhere;
+
+      // names, numbers and codes rather than amounts
+      &.text {
+        font-size: 1rem;
+      }
     }
   }
 }
@@ -180,7 +188,10 @@ table.erp-mini {
 
       .value {
         font-size: 1.125rem;
-        overflow-wrap: anywhere;
+
+        &.text {
+          font-size: 0.875rem;
+        }
       }
     }
   }

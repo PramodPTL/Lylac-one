@@ -14,12 +14,6 @@
   <nb-card-body [nbSpinner]="loading" nbSpinnerStatus="primary">
     <div *ngIf="failed" class="erp-error">{{ 'ERP.NO_ACCESS' | translate }}</div>
     <ng-container *ngIf="!failed && context">
-      <nav class="erp-nav" #navBar [attr.aria-label]="'ERP.TITLE' | translate">
-        <ng-container *ngFor="let item of nav">
-          <a *ngIf="visible(item)" [routerLink]="item.link" routerLinkActive="active"
-            (isActiveChange)="$event && scrollIntoView(navBar)">{{ item.title | translate }}</a>
-        </ng-container>
-      </nav>
       <router-outlet></router-outlet>
     </ng-container>
   </nb-card-body>

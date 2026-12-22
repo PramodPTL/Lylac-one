@@ -100,11 +100,12 @@ export const MENU_ITEMS: MenuItem[] = [
     home: true,
   },
   {
-    // v2 ERP workspace; screens inside follow the user's ERP permissions and plan
+    // v2 ERP workspace, opened in its own tab; it has its own side menu (erp/erp-menu.ts)
     title: 'COMPONENTS.ERP',
     key: 'COMPONENTS.ERP',
     icon: 'briefcase',
-    link: '/pages/erp/dashboard',
+    url: '#/pages/erp/dashboard',
+    target: '_blank',
     hidden: false,
     guards: [IsPharmacyStaff],
   },

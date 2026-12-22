@@ -1,0 +1,90 @@
+.erp-stats .stat-link {
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &:hover,
+  &:focus-visible {
+    border-color: #3366ff;
+    box-shadow: 0 0.25rem 0.75rem rgba(51, 102, 255, 0.15);
+  }
+
+  nb-icon {
+    vertical-align: text-bottom;
+  }
+}
+
+.range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+
+  span {
+    font-weight: 600;
+  }
+
+  button {
+    padding: 0.3rem 0.85rem;
+    border: 1px solid #e4e9f2;
+    border-radius: 999px;
+    background: #f7f9fc;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.active {
+      color: #fff;
+      background: #3366ff;
+      border-color: #3366ff;
+    }
+  }
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.chart-card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #edf1f7;
+  border-radius: 0.4rem;
+
+  &.wide {
+    grid-column: 1 / -1;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .erp-note {
+    margin: 0;
+  }
+}
+
+.chart-total {
+  margin-top: 0.25rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.chart-empty {
+  padding: 2rem 0;
+  margin: 0;
+  color: #8f9bb3;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
