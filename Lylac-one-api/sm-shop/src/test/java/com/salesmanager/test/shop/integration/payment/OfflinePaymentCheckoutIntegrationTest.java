@@ -160,13 +160,17 @@ public class OfflinePaymentCheckoutIntegrationTest extends ServicesTestSupport {
     regional.setProductQuantity(50);
     productAvailabilityService.saveOrUpdate(regional);
 
-    // Asking for more than the store has is refused, and the stock stays as it was.
-    String tooMany = createCart(product.getSku(), stockBefore + 1);
+    // Asking for more than the store has is refused, and the stock stays as it was. The cart
+    // itself refuses more than the stock (QA-BUG-012), so the stock drops after the cart is
+    // filled, as when another buyer orders first.
+    String tooMany = createCart(product.getSku(), stockBefore);
+    setRowQuantity(product.getId(), "*", stockBefore - 1);
     ResponseEntity<String> refused = post("/api/v1/cart/" + tooMany + "/checkout?store=" + STORE_A,
         codOrder("oversell@orders.test", cartTotal(tooMany)));
     assertEquals(HttpStatus.BAD_REQUEST, refused.getStatusCode(), refused.getBody());
     assertTrue(refused.getBody().contains("Not enough stock"), refused.getBody());
-    assertEquals(stockBefore, rowQuantity(product.getId(), store, "*"));
+    assertEquals(stockBefore - 1, rowQuantity(product.getId(), store, "*"));
+    setRowQuantity(product.getId(), "*", stockBefore);
 
     String cartCode = createCart(product.getSku(), 2);
     ResponseEntity<String> confirmation = post("/api/v1/cart/" + cartCode + "/checkout?store=" + STORE_A,
@@ -237,6 +241,22 @@ public class OfflinePaymentCheckoutIntegrationTest extends ServicesTestSupport {
     assertEquals(1, results.stream().filter(HttpStatusCode::is2xxSuccessful).count(), results.toString());
     assertEquals(3, results.stream().filter(HttpStatus.CONFLICT::equals).count(), results.toString());
     assertEquals(stock - 1, rowQuantity(product.getId(), store, "*"));
+  }
+
+  private void setRowQuantity(Long productId, String region, int quantity) {
+    new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+      for (ProductAvailability a : productService.getById(productId).getAvailabilities()) {
+        String row = a.getRegion() == null || a.getRegion().isBlank() ? "*" : a.getRegion();
+        if (region.equals(row)) {
+          a.setProductQuantity(quantity);
+          try {
+            productAvailabilityService.saveOrUpdate(a);
+          } catch (Exception e) {
+            throw new IllegalStateException(e);
+          }
+        }
+      }
+    });
   }
 
   private int rowQuantity(Long productId, MerchantStore store, String region) {

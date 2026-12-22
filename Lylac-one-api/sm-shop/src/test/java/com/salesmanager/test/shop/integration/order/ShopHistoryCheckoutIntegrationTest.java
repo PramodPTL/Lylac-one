@@ -129,7 +129,12 @@ public class ShopHistoryCheckoutIntegrationTest extends ServicesTestSupport {
         .getForEntity("/api/v1/product/" + product.getId() + "?store=" + STORE_A, String.class).getBody())
         .get("quantity").asInt();
 
-    ResponseEntity<String> refused = signedInCheckout(buyer, cart(product.getSku(), stock + 1));
+    // The cart refuses more than the stock (QA-BUG-012), so the stock drops after the cart is
+    // filled, as when another buyer orders first.
+    String cart = cart(product.getSku(), stock);
+    new JdbcTemplate(dataSource).update(
+        "UPDATE SALESMANAGER.PRODUCT_AVAILABILITY SET QUANTITY = ? WHERE PRODUCT_ID = ?", stock - 1, product.getId());
+    ResponseEntity<String> refused = signedInCheckout(buyer, cart);
 
     assertEquals(HttpStatus.BAD_REQUEST, refused.getStatusCode(), refused.getBody());
     List<Order> orders = orderService.listByStore(merchantStoreService.getByCode(STORE_A), new OrderCriteria())
