@@ -61,6 +61,14 @@ public class InventoryMovement extends BranchScopedEntity {
 	@Column(name = "actor_user_id", updatable = false)
 	private Long actorUserId;
 
+	/**
+	 * Change in the batch's carried stock value (units held times unit cost, rounded to paise) caused
+	 * by this movement; the stock account moves by exactly this, so it always equals the batches' value.
+	 * Null on rows written before phase 12.
+	 */
+	@Column(name = "value_change", precision = 18, scale = 2, updatable = false)
+	private java.math.BigDecimal valueChange;
+
 	public Long getBatchId() { return batchId; }
 	public void setBatchId(Long batchId) { this.batchId = batchId; }
 	public Long getProductId() { return productId; }
@@ -89,6 +97,8 @@ public class InventoryMovement extends BranchScopedEntity {
 	public void setReferenceId(Long referenceId) { this.referenceId = referenceId; }
 	public String getIdempotencyKey() { return idempotencyKey; }
 	public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
+	public java.math.BigDecimal getValueChange() { return valueChange; }
+	public void setValueChange(java.math.BigDecimal valueChange) { this.valueChange = valueChange; }
 	public String getReason() { return reason; }
 	public void setReason(String reason) { this.reason = reason; }
 	public Long getActorUserId() { return actorUserId; }

@@ -12,9 +12,13 @@ import com.lylac.erp.inventory.domain.MovementType;
  */
 public record StockValueEvent(Integer businessId, Integer branchId, Long movementId, Long batchId, Long productId,
 		MovementType type, int units, BigDecimal unitCost, BigDecimal unitCostChange, String referenceType,
-		Long referenceId) {
+		Long referenceId, BigDecimal amount) {
 
+	/** The change in carried stock value; {@code amount} when given (always, since phase 12), else units times cost. */
 	public BigDecimal value() {
+		if (amount != null) {
+			return amount;
+		}
 		BigDecimal per = unitCostChange != null ? unitCostChange : unitCost;
 		return per == null ? BigDecimal.ZERO : per.multiply(BigDecimal.valueOf(units));
 	}

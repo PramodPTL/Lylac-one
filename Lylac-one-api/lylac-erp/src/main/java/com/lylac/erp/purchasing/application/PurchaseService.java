@@ -196,7 +196,9 @@ public class PurchaseService {
 					l.receivedUnits(), MovementType.RECEIPT, "GOODS_RECEIPT", grn.getId(),
 					"grn:" + grn.getId() + ":" + l.getId());
 			l.setBatchId(m.getBatchId());
-			stockValue = stockValue.add(money(l.getUnitCost().multiply(BigDecimal.valueOf(l.receivedUnits()))));
+			// the stock account takes the exact change in the batch's carried value; paise lost spreading the
+			// line's cost over its units fall into rounding below
+			stockValue = stockValue.add(m.getValueChange());
 		}
 
 		boolean claimsInput = claimsInputTax(c.businessId());
@@ -289,13 +291,22 @@ public class PurchaseService {
 			taxes.add(part);
 		}
 		r = returns.save(r);
+		BigDecimal carried = BigDecimal.ZERO;
 		for (PurchaseReturnLine rl : r.getLines()) {
-			inventory.change(rl.getBatchId(), MovementType.PURCHASE_RETURN, -rl.getQuantity(), 0, "PURCHASE_RETURN",
-					r.getId(), "purchase-return:" + r.getId() + ":" + rl.getInvoiceLineId(), r.getReason());
+			InventoryMovement m = inventory.change(rl.getBatchId(), MovementType.PURCHASE_RETURN, -rl.getQuantity(), 0,
+					"PURCHASE_RETURN", r.getId(), "purchase-return:" + r.getId() + ":" + rl.getInvoiceLineId(), r.getReason());
+			carried = carried.add(m.getValueChange().negate());
 		}
 		String text = "Return " + r.getNumber() + " to " + supplier.getName();
 		List<Leg> legs = new ArrayList<>();
-		legs.add(Leg.credit(PostingRoles.STOCK, cost, text));
+		legs.add(Leg.credit(PostingRoles.STOCK, carried, text));
+		// the supplier owes the line's cost; paise between that and the batch's carried value go to rounding
+		BigDecimal paise = cost.subtract(carried);
+		if (paise.signum() > 0) {
+			legs.add(Leg.credit(PostingRoles.ROUND_OFF, paise, "Rounding"));
+		} else if (paise.signum() < 0) {
+			legs.add(Leg.debit(PostingRoles.ROUND_OFF, paise.negate(), "Rounding"));
+		}
 		BigDecimal claim = cost;
 		if (claimsInput) {
 			for (Leg g : GstPostingLegs.input(taxes, text)) {

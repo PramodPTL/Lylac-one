@@ -24,6 +24,7 @@ import com.lylac.erp.common.error.ErpException;
 import com.lylac.erp.gst.application.GstService;
 import com.lylac.erp.inventory.application.InventoryService;
 import com.lylac.erp.inventory.domain.InventoryBatch;
+import com.lylac.erp.inventory.domain.InventoryMovement;
 import com.lylac.erp.inventory.domain.MovementType;
 import com.lylac.erp.numbering.application.NumberingService;
 import com.lylac.erp.organisation.application.OrganisationService;
@@ -91,6 +92,7 @@ public class ExpiryReturnService {
 		r.setNote(in.note() == null || in.note().isBlank() ? null : in.note().trim());
 		r = returns.saveAndFlush(r);
 		BigDecimal total = BigDecimal.ZERO;
+		BigDecimal carried = BigDecimal.ZERO;
 		Set<Long> seen = new HashSet<>();
 		for (LineInput li : in.lines()) {
 			InventoryBatch b = inventory.requireBatch(c.businessId(), li.batchId());
@@ -118,15 +120,17 @@ public class ExpiryReturnService {
 			line.setUnitCost(cost);
 			line.setCostValue(value);
 			r.addLine(line);
-			inventory.change(b.getId(), MovementType.PURCHASE_RETURN, -split[0], -split[1], "EXPIRY_RETURN", r.getId(),
-					"expiry-return:" + r.getId() + ":" + b.getId(), "Expired, returned to " + supplier.getName());
+			InventoryMovement moved = inventory.change(b.getId(), MovementType.PURCHASE_RETURN, -split[0], -split[1],
+					"EXPIRY_RETURN", r.getId(), "expiry-return:" + r.getId() + ":" + b.getId(),
+					"Expired, returned to " + supplier.getName());
 			total = total.add(value);
+			carried = carried.add(moved.getValueChange().negate());
 		}
 		r.setCostValue(total);
-		if (total.signum() > 0) {
+		if (carried.signum() > 0) {
 			String text = "Expired stock returned to " + supplier.getName() + " (" + r.getNumber() + ")";
 			r.setJournalEntryId(posting.post(new Posting(null, today, "EXPIRY_RETURN", r.getId(), "expiry-return:" + r.getId(),
-					text, List.of(Leg.debit(PostingRoles.STOCK_WRITE_OFF, total, text), Leg.credit(PostingRoles.STOCK, total, text))))
+					text, List.of(Leg.debit(PostingRoles.STOCK_WRITE_OFF, carried, text), Leg.credit(PostingRoles.STOCK, carried, text))))
 					.getId());
 		}
 		audit.record("ExpiryReturn", r.getId(), "SEND", null, Map.of("number", r.getNumber(), "cost", total));

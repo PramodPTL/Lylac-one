@@ -110,7 +110,9 @@ class ErpPurchasingIntegrationTest extends ErpPostgresTestSupport {
 		Map<String, Long> code = accountIds(p);
 		assertEquals(0, new BigDecimal("-165.35").compareTo(balance(p, code.get("2100"))), "202.00 less 36.65");
 		assertSuppliersMatchPayables(p, code);
-		assertEquals(0, new BigDecimal("147.27").compareTo(balance(p, code.get("1300"))));
+		// the stock account holds the 90 units left at their carried value, 90 × 1.6364 = 147.28 (phase 12); the
+		// supplier still owes the line's 32.73, and the paise between the two go to rounding
+		assertEquals(0, new BigDecimal("147.28").compareTo(balance(p, code.get("1300"))));
 		// no more than was received can go back
 		assertEquals(400, status(HttpMethod.POST, PUR + "/returns", p.owner(), Map.of("invoiceId", id, "reason", "x",
 				"lines", List.of(Map.of("invoiceLineId", lineId, "quantity", 91)))));
