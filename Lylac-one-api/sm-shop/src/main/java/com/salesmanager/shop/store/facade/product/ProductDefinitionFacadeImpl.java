@@ -89,6 +89,10 @@ public class ProductDefinitionFacadeImpl implements ProductDefinitionFacade {
 	@Override
 	public ReadableProductDefinition getProduct(MerchantStore store, Long id, Language language) {
 		Product product = productService.findOne(id, store);
+		if (product == null) {
+			// Another store's product, or none: 404 like the other store-scoped reads (QA-BUG-009).
+			throw new ResourceNotFoundException("Product with id [" + id + "] not found for store [" + store.getCode() + "]");
+		}
 		return readableProductDefinitionMapper.convert(product, store, language);
 	}
 
