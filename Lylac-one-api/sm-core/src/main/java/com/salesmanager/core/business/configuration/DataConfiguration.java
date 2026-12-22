@@ -65,6 +65,13 @@ public class DataConfiguration {
     @Value("${db.maxPoolSize}")
     private int maxPoolSize;
 
+    /**
+     * How long a request waits for a free connection before it fails (audit PERF-01). Hikari's
+     * default of 30 s kept callers hanging; a short wait fails fast and shows up in monitoring.
+     */
+    @Value("${db.connectionTimeoutMs:5000}")
+    private long connectionTimeoutMs;
+
     @Bean
     public HikariDataSource dataSource() {
     	HikariDataSource dataSource = DataSourceBuilder.create().type(HikariDataSource.class)
@@ -77,6 +84,7 @@ public class DataConfiguration {
     	/** Datasource config **/
 		dataSource.setMinimumIdle(minPoolSize);
     	dataSource.setMaximumPoolSize(maxPoolSize);
+    	dataSource.setConnectionTimeout(connectionTimeoutMs);
     	dataSource.setConnectionTestQuery(testQuery);
     	
     	return dataSource;
@@ -90,7 +98,8 @@ public class DataConfiguration {
 
 		LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
 		factory.setJpaVendorAdapter(vendorAdapter);
-		factory.setPackagesToScan("com.salesmanager.core.model");
+		// "com.lylac.erp": entities of the v2 ERP module (lylac-erp, decision D12), on the classpath through sm-shop
+		factory.setPackagesToScan("com.salesmanager.core.model", "com.lylac.erp");
 		factory.setJpaProperties(additionalProperties());
 		factory.setDataSource(dataSource());
 		return factory;
@@ -109,16 +118,13 @@ public class DataConfiguration {
         hibernateProperties.setProperty("hibernate.connection.CharSet", "utf8");
         hibernateProperties.setProperty("hibernate.connection.characterEncoding", "utf8");
         hibernateProperties.setProperty("hibernate.connection.useUnicode", "true");
-        // Hibernate 6 removed hibernate.id.new_generator_mappings=false (legacy MultipleHiLoPerTableGenerator).
-        // allocationSize 50 generators: SM_SEQUENCER values and ids exactly as before (LegacyHiLoTableOptimizer;
-        // verified on a restored B2 database: next ids 50, then 100 after restart).
-        // allocationSize 1 generators (*_description_seq) use no optimizer: with stored_last_used the row now
-        // holds the last used id instead of the next one. On a fresh database the ids are identical to B2; on an
-        // existing database the first new description id skips one value (no reuse). Before rolling back to a
-        // pre-B3a build, run: update SM_SEQUENCER set SEQ_COUNT = SEQ_COUNT + 1 where SEQ_NAME like '%description_seq'
-        // (also product_var_image_desc_seq).
-        hibernateProperties.setProperty("hibernate.id.generator.stored_last_used", "true");
-        hibernateProperties.setProperty("hibernate.id.optimizer.pooled.preferred", LegacyHiLoTableOptimizer.class.getName());
+        // Audit PERF-01: ids come from one database sequence per table (migration V23) instead of the
+        // SM_SEQUENCER table generator. Hibernate ran that generator on a second, isolated connection
+        // while the request held its own, so N parallel writes with a pool of N or fewer waited for each
+        // other until the pool timed out. A sequence is read on the request's own connection.
+        // pooled-lo: one nextval reserves ids [value, value + allocationSize - 1]
+        // (SchemaConstant.ID_ALLOCATION_SIZE, equal to each sequence's INCREMENT BY).
+        hibernateProperties.setProperty("hibernate.id.optimizer.pooled.preferred", "pooled-lo");
         hibernateProperties.setProperty("hibernate.generate_statistics", "false");
         // hibernateProperties.setProperty("hibernate.globally_quoted_identifiers", "true");
         return hibernateProperties;
