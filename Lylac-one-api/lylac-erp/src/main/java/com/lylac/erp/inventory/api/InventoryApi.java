@@ -250,7 +250,7 @@ public class InventoryApi {
 			if (change.purchaseCost().signum() < 0) {
 				throw ErpException.invalid("Cost cannot be negative");
 			}
-			b.setPurchaseCost(change.purchaseCost());
+			inventory.correctCost(b, change.purchaseCost());
 		}
 		if (change.mrp() != null) {
 			b.setMrp(change.mrp());

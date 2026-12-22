@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,14 +49,17 @@ public class InventoryService {
 	private final InventoryMovementRepository movements;
 	private final StockReservationRepository reservations;
 	private final CatalogService catalog;
+	private final ObjectProvider<StockValueListener> valueListeners;
 
 	public InventoryService(InventoryBatchRepository batches, InventoryBalanceRepository balances,
-			InventoryMovementRepository movements, StockReservationRepository reservations, CatalogService catalog) {
+			InventoryMovementRepository movements, StockReservationRepository reservations, CatalogService catalog,
+			ObjectProvider<StockValueListener> valueListeners) {
 		this.batches = batches;
 		this.balances = balances;
 		this.movements = movements;
 		this.reservations = reservations;
 		this.catalog = catalog;
+		this.valueListeners = valueListeners;
 	}
 
 	private static ErpContext ctx() {
@@ -351,7 +355,42 @@ public class InventoryService {
 		m.setIdempotencyKey(idempotencyKey);
 		m.setReason(reason == null ? null : (reason.length() > 300 ? reason.substring(0, 300) : reason));
 		m.setActorUserId(c.userId());
-		return movements.save(m);
+		m = movements.save(m);
+		int units = onHandDelta + quarantinedDelta;
+		if (units != 0) {
+			publish(new StockValueEvent(c.businessId(), batch.getBranchId(), m.getId(), batch.getId(),
+					batch.getProductId(), type, units, batch.getPurchaseCost(), null, referenceType, referenceId));
+		}
+		return m;
+	}
+
+	/**
+	 * Corrects the cost of a batch whose details were incomplete (an opening batch); the stock value of
+	 * the units held moves with it. A batch with a known cost keeps it: costs come from purchases.
+	 */
+	@Transactional
+	public void correctCost(InventoryBatch batch, BigDecimal newCost) {
+		ErpContext c = ctx();
+		BigDecimal old = nz(batch.getPurchaseCost());
+		if (old.compareTo(newCost) == 0) {
+			return;
+		}
+		if (!batch.isDetailsIncomplete()) {
+			throw ErpException.conflict("COST_FIXED", "The cost of batch " + batch.getBatchNo()
+					+ " comes from its purchase; correct it with a purchase return or debit note");
+		}
+		InventoryBalance balance = balances.lockByBatchIds(c.businessId(), List.of(batch.getId())).get(0);
+		int units = balance.getOnHand() + balance.getQuarantined();
+		batch.setPurchaseCost(newCost);
+		if (units != 0) {
+			publish(new StockValueEvent(c.businessId(), batch.getBranchId(), null, batch.getId(),
+					batch.getProductId(), MovementType.OPENING, units, newCost, newCost.subtract(old), "COST_CORRECTION",
+					batch.getId()));
+		}
+	}
+
+	private void publish(StockValueEvent e) {
+		valueListeners.orderedStream().forEach(l -> l.onStockValue(e));
 	}
 
 	private static BigDecimal nz(BigDecimal v) {

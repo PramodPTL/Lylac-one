@@ -9,6 +9,7 @@ import { ErpAuditComponent } from './audit/erp-audit.component';
 import { ErpInventoryComponent } from './inventory/erp-inventory.component';
 import { ErpCountsComponent } from './counts/erp-counts.component';
 import { ErpCatalogComponent } from './catalog/erp-catalog.component';
+import { ErpAccountingComponent } from './accounting/erp-accounting.component';
 
 const routes: Routes = [{
   path: '',
@@ -21,6 +22,7 @@ const routes: Routes = [{
     { path: 'products', component: ErpCatalogComponent },
     { path: 'inventory', component: ErpInventoryComponent },
     { path: 'counts', component: ErpCountsComponent },
+    { path: 'accounting', component: ErpAccountingComponent },
     { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   ],
 }];

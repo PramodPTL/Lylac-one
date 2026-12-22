@@ -5,8 +5,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.lylac.erp.access.application.AccessService;
@@ -36,10 +38,11 @@ public class OrganisationService {
 	private final EntitlementService entitlements;
 	private final AuditService audit;
 	private final ApplicationEventPublisher events;
+	private final ObjectProvider<BusinessSetup> setups;
 
 	public OrganisationService(BusinessSettingsRepository settings, BranchRepository branches,
 			MerchantStoreService stores, AccessService access, EntitlementService entitlements, AuditService audit,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, ObjectProvider<BusinessSetup> setups) {
 		this.settings = settings;
 		this.branches = branches;
 		this.stores = stores;
@@ -47,6 +50,7 @@ public class OrganisationService {
 		this.entitlements = entitlements;
 		this.audit = audit;
 		this.events = events;
+		this.setups = setups;
 	}
 
 	/** The business of a store: its top-most ancestor (decision D2). */
@@ -78,6 +82,13 @@ public class OrganisationService {
 	@Transactional(readOnly = true)
 	public List<Branch> branches(Integer businessId) {
 		return branches.findByBusinessIdOrderByHeadDescCodeAsc(businessId);
+	}
+
+	/** Locks the business for one-off setup work inside the caller's transaction; returns its settings. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public BusinessSettings lockBusiness(Integer businessId) {
+		return settings.lockByBusinessId(businessId).orElseThrow(() -> ErpException.conflict("NOT_ACTIVATED",
+				"The ERP is not activated for this business"));
 	}
 
 	@Transactional(readOnly = true)
@@ -116,6 +127,8 @@ public class OrganisationService {
 		access.seedRoles(businessId);
 		entitlements.subscribeDefault(businessId);
 		audit.record("Business", businessId, "ERP_ACTIVATED", null, java.util.Map.of("legalName", s.getLegalName()));
+		setups.orderedStream().forEach(setup -> setup.onActivated(businessId));
+		// notification only: Shopizer delivers application events on another thread
 		events.publishEvent(new BusinessActivatedEvent(businessId));
 		return s;
 	}
