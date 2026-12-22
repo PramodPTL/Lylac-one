@@ -17,8 +17,13 @@ import { ErpMoneyComponent } from './money/erp-money.component';
 import { ErpDocumentsComponent } from './documents/erp-documents.component';
 import { ErpImportsComponent } from './imports/erp-imports.component';
 import { ErpReportsComponent } from './reports/erp-reports.component';
+import { ErpPlatformComponent } from './platform/erp-platform.component';
 
 const routes: Routes = [{
+  // platform users (SUPERADMIN) work outside the pharmacy shell, which needs a pharmacy context
+  path: 'platform',
+  component: ErpPlatformComponent,
+}, {
   path: '',
   component: ErpComponent,
   children: [

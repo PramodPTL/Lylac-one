@@ -109,6 +109,15 @@ export const MENU_ITEMS: MenuItem[] = [
     guards: [IsPharmacyStaff],
   },
   {
+    // v2 platform ERP: Lylac-One's own books, platform permissions and support access (phase 11)
+    title: 'COMPONENTS.PLATFORM_ERP',
+    key: 'COMPONENTS.PLATFORM_ERP',
+    icon: 'layers',
+    link: '/pages/erp/platform',
+    hidden: false,
+    guards: [IsSuperadmin],
+  },
+  {
     title: 'COMPONENTS.USER_MANAGEMENT',
     key: 'COMPONENTS.USER_MANAGEMENT',
     icon: 'person',

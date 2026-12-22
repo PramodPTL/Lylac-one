@@ -41,6 +41,21 @@ public class AuditService {
 		events.save(e);
 	}
 
+	/**
+	 * A record in another business's audit trail, written by someone outside it: a platform user reading
+	 * a pharmacy's books under its support grant (plan V11.3), so the pharmacy sees who looked and when.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void recordFor(Integer businessId, Long actorUserId, String actorName, String entityType, Object entityId,
+			String action, Object after) {
+		AuditEvent e = new AuditEvent();
+		e.setBusinessId(businessId);
+		e.setActorUserId(actorUserId);
+		e.setActorName(actorName == null ? null : truncate(actorName, 120));
+		fill(e, entityType, entityId, action, null, after);
+		events.save(e);
+	}
+
 	/** Sign-in history (plan V1.7): kept even when the request itself fails, so it runs in its own transaction. */
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public void recordSignIn(Integer businessId, Long userId, String userName, boolean success) {

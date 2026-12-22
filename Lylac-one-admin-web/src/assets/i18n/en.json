@@ -110,7 +110,8 @@
     "MANAGE_OPTIONS": "Manage Options",
     "VARIATIONS_LIST": "Variations List",
     "ADD_VARIATIONS": "Add Variation",
-    "ERP": "ERP"
+    "ERP": "ERP",
+    "PLATFORM_ERP": "Platform books"
   },
   "LOGIN": {
     "INVALID_DATA": "Invalid username or password",
@@ -1332,6 +1333,37 @@
       "QUEUED": "The file is being made; it will appear below",
       "FILES": "Your report files",
       "REFRESH": "Refresh"
+    },
+    "PLAT": {
+      "TITLE": "Lylac-One platform books",
+      "NOT_PLATFORM": "This page is for Lylac-One platform users.",
+      "NOTE": "Lylac-One's own book is kept apart from every pharmacy's. Nothing a pharmacy does posts here, and a pharmacy's books open to support only while its owner allows it.",
+      "BOOK": "Trial balance",
+      "NEW_ENTRY": "Post a journal entry",
+      "POST": "Post",
+      "JOURNALS": "Journal entries",
+      "BUSINESSES": "Pharmacies on the ERP",
+      "ID": "Business",
+      "SCHEME": "GST scheme",
+      "ACTIVATED": "ERP since",
+      "SUPPORT_OPEN": "Support access open",
+      "GRANTS": "Open support access",
+      "GRANTS_NOTE": "Every read under a grant is recorded in that pharmacy's own audit trail.",
+      "REASON": "Reason",
+      "GRANTED_BY": "Granted by",
+      "EXPIRES": "Ends",
+      "USERS": "Platform users",
+      "FIRST_ADMIN": "First admin"
+    },
+    "SUPPORT": {
+      "TITLE": "Support access",
+      "NOTE": "Let Lylac-One support read this pharmacy's books for a few hours, for example to help with a report. Only you can allow it, you can end it at any time, and every look is recorded in your audit trail.",
+      "HOURS": "Hours (1 to 72)",
+      "GRANT": "Allow support access",
+      "GRANTED": "Support access allowed",
+      "OPEN": "Open",
+      "CLOSED": "Ended",
+      "REVOKE": "End now"
     }
   }
 }

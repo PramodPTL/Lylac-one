@@ -41,11 +41,27 @@ public class NumberingService {
 	public String next(Integer businessId, Integer branchId, String documentType, LocalDate documentDate) {
 		FinancialYear fy = organisation.financialYear(businessId, documentDate);
 		String year = fy.label();
+		if (businessId == com.lylac.erp.common.context.ErpContext.PLATFORM_BUSINESS) {
+			// The platform book's numbers live under the platform store (the marketplace store, never a
+			// pharmacy business), with their own document type, so the store reference holds.
+			return platform(branchId, documentType, year);
+		}
 		NumberSeries s = series.lockSeries(businessId, branchId, documentType, year).orElse(null);
 		if (s == null) {
 			String prefix = organisation.branchCode(businessId, branchId) + "/" + documentType + "/" + year + "/";
 			series.insertIfMissing(businessId, branchId, documentType, year, prefix);
 			s = series.lockSeries(businessId, branchId, documentType, year)
+					.orElseThrow(() -> new IllegalStateException("Number series was not created"));
+		}
+		return s.getPrefix() + String.format("%06d", s.take());
+	}
+
+	private String platform(Integer platformStoreId, String documentType, String year) {
+		String type = "PLATFORM_" + documentType;
+		NumberSeries s = series.lockSeries(platformStoreId, platformStoreId, type, year).orElse(null);
+		if (s == null) {
+			series.insertIfMissing(platformStoreId, platformStoreId, type, year, "PLATFORM/" + documentType + "/" + year + "/");
+			s = series.lockSeries(platformStoreId, platformStoreId, type, year)
 					.orElseThrow(() -> new IllegalStateException("Number series was not created"));
 		}
 		return s.getPrefix() + String.format("%06d", s.take());

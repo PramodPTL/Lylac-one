@@ -21,3 +21,21 @@
     <button nbButton status="primary" (click)="save()" [disabled]="form.invalid">{{ 'ERP.SAVE' | translate }}</button>
   </div>
 </form>
+
+<div class="erp-section" *ngIf="isOwner">
+  <h2>{{ 'ERP.SUPPORT.TITLE' | translate }}</h2>
+  <p class="erp-note">{{ 'ERP.SUPPORT.NOTE' | translate }}</p>
+  <div class="erp-form">
+    <div><label>{{ 'ERP.SUPPORT.HOURS' | translate }}</label><input nbInput fullWidth type="number" min="1" max="72" [(ngModel)]="support.hours"></div>
+    <div><label>{{ 'ERP.PLAT.REASON' | translate }}</label><input nbInput fullWidth [(ngModel)]="support.reason"></div>
+    <div><button nbButton status="warning" [disabled]="!support.reason" (click)="grantSupport()">{{ 'ERP.SUPPORT.GRANT' | translate }}</button></div>
+  </div>
+  <table class="erp-mini" *ngIf="grants.length">
+    <tr><th>{{ 'ERP.PLAT.REASON' | translate }}</th><th>{{ 'ERP.PLAT.GRANTED_BY' | translate }}</th><th>{{ 'ERP.PLAT.EXPIRES' | translate }}</th><th>{{ 'ERP.COL.STATUS' | translate }}</th><th></th></tr>
+    <tr *ngFor="let g of grants">
+      <td>{{ g.reason }}</td><td>{{ g.grantedBy }}</td><td>{{ g.expiresAt | date:'medium' }}</td>
+      <td>{{ (g.active ? 'ERP.SUPPORT.OPEN' : 'ERP.SUPPORT.CLOSED') | translate }}</td>
+      <td><button nbButton size="tiny" *ngIf="g.active" (click)="revoke(g.id)">{{ 'ERP.SUPPORT.REVOKE' | translate }}</button></td>
+    </tr>
+  </table>
+</div>
