@@ -66,6 +66,11 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 	}
 
 	@Override
+	public void revokeTokens(Long customerId) {
+		customerRepository.incrementTokenVersion(customerId);
+	}
+
+	@Override
 	public boolean nickExistsIgnoreCase(String nick) {
 		return nick != null && customerRepository.existsByNickIgnoreCase(nick.trim());
 	}
