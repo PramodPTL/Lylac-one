@@ -28,6 +28,7 @@ This is the entry point for humans and AI agents. **Do not read every document.*
 | [system-audit/ANTIGRAVITY_AUDIT.md](system-audit/ANTIGRAVITY_AUDIT.md) | Independent full-system audit, evidence limits, production readiness and remediation order | Audit snapshot |
 | [system-audit/ANTIGRAVITY_FINDINGS.md](system-audit/ANTIGRAVITY_FINDINGS.md) | Consolidated actionable findings with severity, evidence and required tests | Open audit findings |
 | [system-audit/REQUIREMENTS_TRACEABILITY.md](system-audit/REQUIREMENTS_TRACEABILITY.md) | Cross-project business requirement status and evidence gaps | Audit traceability |
+| [v2/README.md](v2/README.md) | Lylac-One v2 pharmacy ERP (Proposed): owner's architecture, gap analysis, phase plan, open decisions | v2 plan (Proposed; not in scope until ADR 0026 is accepted) |
 
 How instruction files are found (checked against the Claude Code memory documentation; other tools differ):
 - Claude Code loads `CLAUDE.md` from the working directory and its parent directories at launch. A `CLAUDE.md` in a subdirectory loads when Claude first reads a file there. It does **not** look for `AGENTS.md` by filename when a `CLAUDE.md` exists.
@@ -66,6 +67,7 @@ For Claude Code, the root `CLAUDE.md` imports the shared `AGENTS.md`; other agen
 | Architecture change proposal | [system-overview.md](architecture/system-overview.md); [decisions/README.md](decisions/README.md) and the related ADRs; the architecture doc of the affected app | Unrelated app docs |
 | Writing tests | [testing-strategy.md](development/testing-strategy.md) § for that app | Other apps' sections |
 | Branches, commits, PRs | [git-workflow.md](development/git-workflow.md) | Everything else |
+| v2 ERP planning or review | [v2/README.md](v2/README.md) and the v2 file it points to; [decisions/README.md](decisions/README.md) | v1 storefront and admin UI docs |
 
 If a task is not listed, pick the closest row. When documentation is missing or thin, read the source code; do not guess.
 
