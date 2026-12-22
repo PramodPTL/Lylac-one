@@ -9,7 +9,7 @@
 | Module | Status | Notes |
 |---|---|---|
 | V0.1 ADR 0026 and the phase decisions | Built | Owner's go-ahead of 2026-12-22; [decisions-log.md](decisions-log.md) |
-| V0.2 ADRs for accepted decisions | Built | [0027](../decisions/0027-pharmacy-business-and-branch-are-merchant-stores.md), [0028](../decisions/0028-erp-module-schema-api-and-test-database.md), [0029](../decisions/0029-batch-inventory-and-online-order-reservations.md), [0030](../decisions/0030-accounting-book-journals-and-stock-valuation.md) |
+| V0.2 ADRs for accepted decisions | Built | [0027](../decisions/0027-pharmacy-business-and-branch-are-merchant-stores.md), [0028](../decisions/0028-erp-module-schema-api-and-test-database.md), [0029](../decisions/0029-batch-inventory-and-online-order-reservations.md), [0030](../decisions/0030-accounting-book-journals-and-stock-valuation.md), [0031](../decisions/0031-gst-rates-calculation-and-tax-snapshot.md) |
 | V0.3 Scope docs | Built | `AGENTS.md`, product brief, docs index, archive |
 | V0.4 v1 launch blockers | Partial | Lockout, unpublished products and default admin fixed in PR 56 (on `main`); token revocation (PR 54 risk 4) still open |
 | V0.5 Open v1 PRs | Built | PRs 50 to 53 merged into `main` and synced into `v2/erp` (PR 59) |
@@ -62,4 +62,17 @@ Tests: `ErpInventoryIntegrationTest` (11, PostgreSQL), `InventoryUnitTest` (4).
 | V3.8 Admin | Built | ERP > Accounts: trial balance, journals with reversal, manual journal, ledger, chart, months |
 
 Tests: `ErpAccountingIntegrationTest` (9, PostgreSQL, including 120 random postings in two branches), `AccountingUnitTest` (4).
+
+## Phase 4: GST core
+
+| Module | Status | Notes |
+|---|---|---|
+| V4.1 Registration and place of supply | Built | scheme, GSTIN and state from settings; state per branch; a scheme change adds the GST accounts to the book |
+| V4.2 Rates | Built | `erp_gst_rate` per business with dates; filled from products' own rates; product rate only as a fallback |
+| V4.3 Calculator | Built | intra and inter state, nil, exempt, composition, unregistered, MRP-inclusive, rounding; golden-file test |
+| V4.4 Tax snapshot | Built | `TaxSnapshot` embeddable for document lines (used from phase 5) |
+| V4.5 GST accounts in posting | Built | input and output legs from snapshots; accounts from the chart (phase 3) |
+| Admin | Built | ERP > GST: registration, rates, add rate, tax preview |
+
+Tests: `GstCalculatorGoldenTest` (16 golden cases plus a sweep that CGST and SGST always add up), `ErpGstIntegrationTest` (7, PostgreSQL). The golden cases need the owner's tax adviser's review (D17).
 

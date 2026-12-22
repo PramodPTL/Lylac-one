@@ -56,6 +56,54 @@ public class BookService implements BusinessSetup {
 		book(businessId);
 	}
 
+	/**
+	 * A change of GST scheme (an unregistered pharmacy registering, for example) adds the accounts and
+	 * posting rules the new scheme needs; nothing is removed, so past entries keep their accounts.
+	 */
+	@Override
+	@Transactional
+	public void onSettingsChanged(Integer businessId) {
+		books.findByBusinessId(businessId).ifPresent(book -> {
+			BusinessSettings settings = organisation.lockBusiness(businessId);
+			Map<String, Long> idByCode = new HashMap<>();
+			for (Account a : accounts.findByBusinessIdAndBookIdOrderByCodeAsc(businessId, book.getId())) {
+				idByCode.put(a.getCode(), a.getId());
+			}
+			for (ChartTemplate.Line line : ChartTemplate.forScheme(settings.getGstScheme().name())) {
+				if (!idByCode.containsKey(line.code())) {
+					Account a = templateAccount(book, line, idByCode);
+					idByCode.put(line.code(), a.getId());
+				}
+				if (line.role() != null && rules.findByBusinessIdAndBookIdAndRole(businessId, book.getId(), line.role()).isEmpty()) {
+					rule(book, line.role(), idByCode.get(line.code()));
+				}
+			}
+		});
+	}
+
+	private Account templateAccount(AccountingBook book, ChartTemplate.Line line, Map<String, Long> idByCode) {
+		Account a = new Account();
+		a.setBusinessId(book.getBusinessId());
+		a.setBookId(book.getId());
+		a.setCode(line.code());
+		a.setName(line.name());
+		a.setType(line.type());
+		a.setGroup(line.group());
+		a.setParentId(line.parent() == null ? null : idByCode.get(line.parent()));
+		a.setControlRole(line.role() != null && PostingService.CONTROL_ROLES.contains(line.role()) ? line.role() : null);
+		a.setSystem(true);
+		return accounts.save(a);
+	}
+
+	private void rule(AccountingBook book, String role, Long accountId) {
+		PostingRule r = new PostingRule();
+		r.setBusinessId(book.getBusinessId());
+		r.setBookId(book.getId());
+		r.setRole(role);
+		r.setAccountId(accountId);
+		rules.save(r);
+	}
+
 	/** The business's book, created with its chart, rules and this year's periods when missing. */
 	@Transactional
 	public AccountingBook book(Integer businessId) {
@@ -72,25 +120,10 @@ public class BookService implements BusinessSetup {
 			book = books.save(book);
 			Map<String, Long> idByCode = new HashMap<>();
 			for (ChartTemplate.Line line : ChartTemplate.forScheme(settings.getGstScheme().name())) {
-				Account a = new Account();
-				a.setBusinessId(businessId);
-				a.setBookId(book.getId());
-				a.setCode(line.code());
-				a.setName(line.name());
-				a.setType(line.type());
-				a.setGroup(line.group());
-				a.setParentId(line.parent() == null ? null : idByCode.get(line.parent()));
-				a.setControlRole(line.role() != null && PostingService.CONTROL_ROLES.contains(line.role()) ? line.role() : null);
-				a.setSystem(true);
-				a = accounts.save(a);
+				Account a = templateAccount(book, line, idByCode);
 				idByCode.put(line.code(), a.getId());
 				if (line.role() != null) {
-					PostingRule r = new PostingRule();
-					r.setBusinessId(businessId);
-					r.setBookId(book.getId());
-					r.setRole(line.role());
-					r.setAccountId(a.getId());
-					rules.save(r);
+					rule(book, line.role(), a.getId());
 				}
 			}
 			createYear(book, LocalDate.now());

@@ -12,6 +12,7 @@ import { ErpInventoryComponent } from './inventory/erp-inventory.component';
 import { ErpCountsComponent } from './counts/erp-counts.component';
 import { ErpCatalogComponent } from './catalog/erp-catalog.component';
 import { ErpAccountingComponent } from './accounting/erp-accounting.component';
+import { ErpGstComponent } from './gst/erp-gst.component';
 
 /** v2 ERP workspace (docs/v2, plan V1.11): one lazy-loaded area, one route per module screen. */
 @NgModule({
@@ -26,6 +27,7 @@ import { ErpAccountingComponent } from './accounting/erp-accounting.component';
     ErpInventoryComponent,
     ErpCountsComponent,
     ErpAccountingComponent,
+    ErpGstComponent,
   ],
   imports: [
     ErpRoutingModule,
