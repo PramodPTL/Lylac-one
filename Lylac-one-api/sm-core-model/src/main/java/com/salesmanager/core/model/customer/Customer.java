@@ -23,7 +23,7 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import jakarta.persistence.TableGenerator;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import jakarta.persistence.Transient;
@@ -58,9 +58,8 @@ public class Customer extends SalesManagerEntity<Long, Customer> implements Audi
 	
 	@Id
 	@Column(name = "CUSTOMER_ID", unique=true, nullable=false)
-	@TableGenerator(name = "TABLE_GEN", table = "SM_SEQUENCER", pkColumnName = "SEQ_NAME", valueColumnName = "SEQ_COUNT",
-	pkColumnValue = "CUSTOMER_SEQ_NEXT_VAL")
-	@GeneratedValue(strategy = GenerationType.TABLE, generator = "TABLE_GEN")
+	@SequenceGenerator(name = "customer_seq", sequenceName = "customer_seq", allocationSize = SchemaConstant.ID_ALLOCATION_SIZE)
+	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "customer_seq")
 	private Long id;
 	
 	@JsonIgnore
@@ -105,6 +104,15 @@ public class Customer extends SalesManagerEntity<Long, Customer> implements Audi
 	
 	@Column(name="PROVIDER")
 	private String provider;
+
+	/**
+	 * Audit SEC-03: the version of the customer's sign-in tokens. Every customer token carries it, and
+	 * one with another version is refused. Raised on a password change and on sign-out
+	 * ({@code CustomerService.revokeTokens}); never written by a save, so a stale copy of the customer
+	 * cannot bring old tokens back.
+	 */
+	@Column(name="TOKEN_VERSION", nullable=false, updatable=false)
+	private int tokenVersion;
 	
 
 	@ManyToOne(fetch = FetchType.LAZY, targetEntity = Language.class)
@@ -341,6 +349,10 @@ public class Customer extends SalesManagerEntity<Long, Customer> implements Audi
 		this.auditSection = auditSection;
 	}
 	
+	public int getTokenVersion() {
+		return tokenVersion;
+	}
+
 	public String getProvider() {
 		return provider;
 	}

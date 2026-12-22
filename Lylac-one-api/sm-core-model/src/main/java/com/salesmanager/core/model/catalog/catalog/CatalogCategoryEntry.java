@@ -10,7 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.TableGenerator;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.UniqueConstraint;
 
 import com.salesmanager.core.constants.SchemaConstant;
@@ -35,16 +35,9 @@ public class CatalogCategoryEntry extends SalesManagerEntity<Long, CatalogCatego
 	private static final long serialVersionUID = 1L;
 
 	@Id
-	@GeneratedValue(strategy = GenerationType.TABLE, 
-	generator = "TABLE_GEN")
+	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "catalog_entry_seq")
 	
-	@TableGenerator(name = "TABLE_GEN", 
-	table = "SM_SEQUENCER", 
-	pkColumnName = "SEQ_NAME",
-	valueColumnName = "SEQ_COUNT",
-	allocationSize = SchemaConstant.DESCRIPTION_ID_ALLOCATION_SIZE, 
-	initialValue = SchemaConstant.DESCRIPTION_ID_START_VALUE,
-	pkColumnValue = "CATALOG_ENT_SEQ_NEXT_VAL")
+	@SequenceGenerator(name = "catalog_entry_seq", sequenceName = "catalog_entry_seq", allocationSize = SchemaConstant.ID_ALLOCATION_SIZE)
 	private Long id;
  
     @ManyToOne

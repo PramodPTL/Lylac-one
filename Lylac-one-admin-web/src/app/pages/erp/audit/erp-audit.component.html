@@ -1,0 +1,12 @@
+<div class="erp-section">
+  <h2>{{ 'ERP.NAV.AUDIT' | translate }}</h2>
+  <ngx-erp-table [columns]="columns" [rows]="events" [loading]="loading"></ngx-erp-table>
+  <div class="erp-actions">
+    <button nbButton size="tiny" [disabled]="page === 0" (click)="next(-1)">{{ 'ERP.PREVIOUS' | translate }}</button>
+    <button nbButton size="tiny" [disabled]="events.length < 50" (click)="next(1)">{{ 'ERP.NEXT' | translate }}</button>
+  </div>
+</div>
+<div class="erp-section">
+  <h2>{{ 'ERP.JOBS' | translate }}</h2>
+  <ngx-erp-table [columns]="jobColumns" [rows]="jobs"></ngx-erp-table>
+</div>

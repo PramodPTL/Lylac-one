@@ -1,0 +1,26 @@
+<nb-card class="page-card inner_pages erp-shell">
+  <nb-card-header class="erp-header">
+    <div class="erp-title">
+      <h1 class="page_title">{{ 'ERP.TITLE' | translate }}</h1>
+      <span class="erp-business" *ngIf="context?.businessName">{{ context.businessName }}</span>
+    </div>
+    <div class="erp-branch" *ngIf="context?.branches?.length > 0">
+      <label>{{ 'ERP.BRANCH' | translate }}</label>
+      <nb-select size="small" [selected]="context.branchId" (selectedChange)="changeBranch($event)">
+        <nb-option *ngFor="let b of context.branches" [value]="b.id">{{ b.code }} · {{ b.name }}</nb-option>
+      </nb-select>
+    </div>
+  </nb-card-header>
+  <nb-card-body [nbSpinner]="loading" nbSpinnerStatus="primary">
+    <div *ngIf="failed" class="erp-error">{{ 'ERP.NO_ACCESS' | translate }}</div>
+    <ng-container *ngIf="!failed && context">
+      <nav class="erp-nav" #navBar [attr.aria-label]="'ERP.TITLE' | translate">
+        <ng-container *ngFor="let item of nav">
+          <a *ngIf="visible(item)" [routerLink]="item.link" routerLinkActive="active"
+            (isActiveChange)="$event && scrollIntoView(navBar)">{{ item.title | translate }}</a>
+        </ng-container>
+      </nav>
+      <router-outlet></router-outlet>
+    </ng-container>
+  </nb-card-body>
+</nb-card>

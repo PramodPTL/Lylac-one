@@ -1,0 +1,37 @@
+<div class="erp-section">
+  <h2>{{ 'ERP.NAV.REPORTS' | translate }}</h2>
+  <div class="erp-form">
+    <div>
+      <label>{{ 'ERP.REP.REPORT' | translate }}</label>
+      <nb-select fullWidth [(selected)]="key" (selectedChange)="run()">
+        <nb-option *ngFor="let d of definitions" [value]="d.key">{{ d.title }}</nb-option>
+      </nb-select>
+    </div>
+    <div *ngIf="dated"><label>{{ 'ERP.FROM' | translate }}</label><input nbInput fullWidth type="date" [(ngModel)]="from"></div>
+    <div *ngIf="dated"><label>{{ 'ERP.TO' | translate }}</label><input nbInput fullWidth type="date" [(ngModel)]="to"></div>
+    <div><button nbButton status="primary" (click)="run()">{{ 'ERP.REP.RUN' | translate }}</button></div>
+  </div>
+  <p class="erp-note" *ngIf="report">
+    {{ report.from ? (report.from + ' – ' + report.to) : ('ERP.REP.AS_OF_NOW' | translate) }}
+  </p>
+  <div *ngIf="report?.checks?.length" class="erp-checks">
+    <div *ngFor="let c of report.checks" class="erp-kv">
+      <span class="erp-badge">{{ (c.matches ? 'ERP.REP.MATCHES' : 'ERP.REP.DIFFERS') | translate }}</span>
+      {{ c.label }}: {{ c.report | number:'1.2-2' }} / {{ c.books | number:'1.2-2' }}
+    </div>
+  </div>
+  <ngx-erp-table [columns]="columns" [rows]="rows" [loading]="loading"></ngx-erp-table>
+  <div class="erp-actions" *ngIf="canExport && report">
+    <button nbButton size="small" (click)="download('csv')">CSV</button>
+    <button nbButton size="small" (click)="download('xlsx')">Excel</button>
+    <button nbButton size="small" (click)="download('pdf')">PDF</button>
+    <button nbButton size="small" (click)="background('xlsx')">{{ 'ERP.REP.IN_BACKGROUND' | translate }}</button>
+  </div>
+</div>
+
+<div class="erp-section" *ngIf="canExport">
+  <h2>{{ 'ERP.REP.FILES' | translate }}</h2>
+  <ngx-erp-table [columns]="exportColumns" [rows]="exports" [actions]="exportActions"
+    (action)="onExportAction($event)"></ngx-erp-table>
+  <div class="erp-actions"><button nbButton size="small" (click)="loadExports()">{{ 'ERP.REP.REFRESH' | translate }}</button></div>
+</div>
