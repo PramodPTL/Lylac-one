@@ -49,7 +49,8 @@ public class JWTCustomerServicesImpl extends AbstractCustomerServices {
                 customer.getPassword(),
                 authorities,
                 true,
-                lastModified
+                lastModified,
+                customer.getTokenVersion()
         );
 	}
 

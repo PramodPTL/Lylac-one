@@ -22,7 +22,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import jakarta.persistence.TableGenerator;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import jakarta.persistence.Transient;
@@ -43,6 +43,7 @@ import com.salesmanager.core.model.storefront.*;
 import com.salesmanager.core.utils.CloneUtils;
 import lombok.Data;
 import lombok.Getter;
+import com.salesmanager.core.constants.SchemaConstant;
 
 @Entity
 @Table(name = "MERCHANT_STORE",
@@ -73,8 +74,8 @@ public class MerchantStore extends SalesManagerEntity<Integer, MerchantStore> im
 
 	@Id
 	@Column(name = "MERCHANT_ID", unique = true, nullable = false)
-	@TableGenerator(name = "TABLE_GEN", table = "SM_SEQUENCER", pkColumnName = "SEQ_NAME", valueColumnName = "SEQ_COUNT", pkColumnValue = "STORE_SEQ_NEXT_VAL")
-	@GeneratedValue(strategy = GenerationType.TABLE, generator = "TABLE_GEN")
+	@SequenceGenerator(name = "merchant_store_seq", sequenceName = "merchant_store_seq", allocationSize = SchemaConstant.ID_ALLOCATION_SIZE)
+	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "merchant_store_seq")
 	private Integer id;
 
 	@Embedded

@@ -28,7 +28,7 @@ This is the entry point for humans and AI agents. **Do not read every document.*
 | [system-audit/ANTIGRAVITY_AUDIT.md](system-audit/ANTIGRAVITY_AUDIT.md) | Independent full-system audit, evidence limits, production readiness and remediation order | Audit snapshot |
 | [system-audit/ANTIGRAVITY_FINDINGS.md](system-audit/ANTIGRAVITY_FINDINGS.md) | Consolidated actionable findings with severity, evidence and required tests | Open audit findings |
 | [system-audit/REQUIREMENTS_TRACEABILITY.md](system-audit/REQUIREMENTS_TRACEABILITY.md) | Cross-project business requirement status and evidence gaps | Audit traceability |
-| [v2/README.md](v2/README.md) | Lylac-One v2 pharmacy ERP (Proposed): owner's architecture, gap analysis, phase plan, open decisions | v2 plan (Proposed; not in scope until ADR 0026 is accepted) |
+| [v2/README.md](v2/README.md) | Lylac-One v2 pharmacy ERP: owner's architecture, gap analysis, phase plan, decisions log | v2, in build since ADR 0026 was accepted (2026-12-22) |
 
 How instruction files are found (checked against the Claude Code memory documentation; other tools differ):
 - Claude Code loads `CLAUDE.md` from the working directory and its parent directories at launch. A `CLAUDE.md` in a subdirectory loads when Claude first reads a file there. It does **not** look for `AGENTS.md` by filename when a `CLAUDE.md` exists.
