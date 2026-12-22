@@ -12,7 +12,6 @@ import jakarta.inject.Inject;
 import com.salesmanager.core.business.utils.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -59,6 +58,9 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
 	@Autowired
 	private EmailService emailService;
+
+	@Inject
+	private com.salesmanager.shop.store.facade.email.QueuedEmails queuedEmails;
 
 	@Autowired
 	@Qualifier("img")
@@ -129,10 +131,12 @@ public class CustomerFacadeImpl implements CustomerFacade {
 			String customerResetLink = new StringBuilder().append(baseUrl)
 					.append(String.format(resetCustomerLink, store.getCode(), token)).toString();
 
-			resetPasswordRequest(customer, customerResetLink, store, lamguageService.toLocale(language, store));
+			queueResetEmail(customer, customerResetLink, token, store, lamguageService.toLocale(language, store));
 
 		} catch (Exception e) {
-			throw new ServiceRuntimeException("Error while executing resetPassword request", e);
+			// Audit BUG-02 / SEC-06: the caller gets the same answer whether or not the account exists
+			// and whatever happens next, so the form cannot tell which emails are registered.
+			LOGGER.error("Password reset request for a customer of store [{}] failed", store.getCode(), e);
 		}
 
 		/**
@@ -165,9 +169,13 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
 	}
 
-	@Async
-	private void resetPasswordRequest(Customer customer, String resetLink, MerchantStore store, Locale locale)
-			throws Exception {
+	/**
+	 * Audit BUG-02: the e-mail is queued in the outbox and sent by the job worker, which retries a
+	 * failure. It used to be sent here, inside the request ({@code @Async} on a private method did
+	 * nothing), so a mail failure became the caller's error and told them the account existed.
+	 */
+	private void queueResetEmail(Customer customer, String resetLink, String token, MerchantStore store,
+			Locale locale) throws Exception {
 		try {
 
 			// creation of a user, send an email
@@ -194,10 +202,10 @@ public class CustomerFacadeImpl implements CustomerFacade {
 			email.setTemplateName(ACCOUNT_PASSWORD_RESET_TPL);
 			email.setTemplateTokens(templateTokens);
 
-			emailService.sendHtmlEmail(store, email);
+			queuedEmails.queue(store, email, "password-reset:customer:" + customer.getId() + ":" + token);
 
 		} catch (Exception e) {
-			throw new Exception("Cannot send email to customer", e);
+			throw new Exception("Cannot queue the reset e-mail for the customer", e);
 		}
 	}
 
