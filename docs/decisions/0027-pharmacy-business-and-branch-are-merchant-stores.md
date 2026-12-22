@@ -21,4 +21,4 @@ The v2 baseline names a pharmacy business that owns branches (§4.1, §4.2). [00
 ## Consequences and trade-offs
 - No new tenant entity; 0003 stays valid. Catalog, orders and the storefront page already work per branch.
 - Every branch is a full store row (slug, catalog). Products are per store, so a business with several branches lists products per branch.
-- QA-BUG-013 (owners can create child stores) becomes the way to add a branch; it stays the owner's decision whether that endpoint stays open to owners.
+- A branch is added by creating a child store. The owner decided on 2026-12-22 ("Only you, signup off") that only the platform admin creates stores, so an owner asks the platform admin for a new branch; QA-BUG-013 is fixed that way (PR 60). The ERP picks a new child store up as a branch when branches are synced.

@@ -109,6 +109,14 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
     @Inject
     private ShoppingCartRepository shoppingCartRepository;
 
+    /** v2 ERP batch inventory, when the store's business uses it (ADR 0029); absent without lylac-erp. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.salesmanager.core.business.services.order.inventory.ErpInventoryHook erpInventory;
+
+    private boolean erpManaged(MerchantStore store) {
+        return erpInventory != null && erpInventory.manages(store);
+    }
+
     private final OrderRepository orderRepository;
 
     @Inject
@@ -136,7 +144,10 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
                     + " and cannot move to " + newStatus.name() + ". Allowed next steps: "
                     + OrderStatusFlow.next(current));
         }
-        if (OrderStatusFlow.returnsStock(current, newStatus)) {
+        if (erpManaged(store)) {
+            // ERP stores: reservations are confirmed, consumed or released instead (ADR 0029)
+            erpInventory.onStatusChange(order, current, newStatus, store);
+        } else if (OrderStatusFlow.returnsStock(current, newStatus)) {
             returnStock(order, store);
         }
         order.setStatus(newStatus);
@@ -206,9 +217,15 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
 
     	// Check the stock before taking payment (plan module 6.3): an order that would take a
     	// product's stock below zero is refused, so nothing is charged or saved for it.
-    	Map<Long, StockLine> stock = stockToTake(order, store);
-    	// Take it now, before payment: a failure later rolls the whole order back.
-    	takeStock(stock);
+    	boolean erp = erpManaged(store);
+    	Map<Long, StockLine> stock = erp ? new LinkedHashMap<>() : stockToTake(order, store);
+    	if (erp) {
+    		// ERP stores reserve batches once the order has its id; check first, before payment
+    		erpInventory.checkAvailable(order, store);
+    	} else {
+    		// Take it now, before payment: a failure later rolls the whole order back.
+    		takeStock(stock);
+    	}
 
     	//first process payment
     	Transaction processTransaction = paymentService.processPayment(customer, store, payment, items, order);
@@ -235,6 +252,9 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
 
         order.setCustomerId(customer.getId());
         this.create(order);
+        if (erp) {
+            erpInventory.reserve(order, store);
+        }
         if (order.getShoppingCartCode() != null) {
           shoppingCartRepository.recordOrder(order.getShoppingCartCode(), store.getId(), order.getId());
         }

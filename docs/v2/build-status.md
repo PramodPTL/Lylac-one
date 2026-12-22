@@ -9,10 +9,10 @@
 | Module | Status | Notes |
 |---|---|---|
 | V0.1 ADR 0026 and the phase decisions | Built | Owner's go-ahead of 2026-12-22; [decisions-log.md](decisions-log.md) |
-| V0.2 ADRs for accepted decisions | Built | [0027](../decisions/0027-pharmacy-business-and-branch-are-merchant-stores.md), [0028](../decisions/0028-erp-module-schema-api-and-test-database.md) |
+| V0.2 ADRs for accepted decisions | Built | [0027](../decisions/0027-pharmacy-business-and-branch-are-merchant-stores.md), [0028](../decisions/0028-erp-module-schema-api-and-test-database.md), [0029](../decisions/0029-batch-inventory-and-online-order-reservations.md) |
 | V0.3 Scope docs | Built | `AGENTS.md`, product brief, docs index, archive |
 | V0.4 v1 launch blockers | Partial | Lockout, unpublished products and default admin fixed in PR 56 (on `main`); token revocation (PR 54 risk 4) still open |
-| V0.5 Open v1 PRs | Not implemented | PRs 50 to 53 are separate v1 work, left for the owner |
+| V0.5 Open v1 PRs | Built | PRs 50 to 53 merged into `main` and synced into `v2/erp` (PR 59) |
 
 ## Phase 1: ERP foundation
 
@@ -29,3 +29,22 @@
 | V1.9 Jobs and outbox | Partial | job table, worker with back-off and `SKIP LOCKED`, outbox; email channel is a **local stand-in** that logs; v1 order emails still send inside the request |
 | V1.10 PostgreSQL test base | Built | Testcontainers, own Surefire execution `erp-postgresql` |
 | V1.11 Admin ERP workspace | Built | lazy `pages/erp`, branch switcher, menu from permissions and plan, dashboard, settings, employees and roles, audit |
+
+## Phase 2: product master, units and batch inventory
+
+| Module | Status | Notes |
+|---|---|---|
+| V2.1 Shared medicine master | Built | `erp_global_product`, platform admin only (`/platform/products`, seed from a pharmacy's products); a pharmacy links its product to it. The link is on `erp_product_profile`, not on `Product` (ADR 0029 deviation) |
+| V2.2 Move global attributes out of `pharmacy_product` | Partial | A linked product takes composition, schedule, prescription flag and HSN from the master in ERP reads. The `pharmacy_product` columns stay and no data is moved, so unlinked products and the v1 screens keep working; the v1 storefront still reads the store row |
+| V2.3 Units | Built | `erp_product_unit` (pack code, base units per pack, barcode, sellable); receipts convert packs to base units |
+| V2.4 Batches, balances, movements | Built | database checks on-hand, reserved, quarantined ≥ 0 and reserved ≤ on-hand; movement ledger append-only (trigger) |
+| V2.5 `InventoryService` | Built | the only writer of balances; product balances row-locked in id order |
+| V2.6 FEFO and sellable rule | Built | expired, quarantined, recalled or written-off batches never used; receipt of an expired batch refused; selling price ≤ MRP |
+| V2.7 v1 stock to opening batches | Built | owner switches batch inventory on once; v1 quantity stays as a projection of sellable stock |
+| V2.8 Online order reservation | Built | reserve at checkout, confirm at `PROCESSED`, sell at dispatch, release on cancel, quarantine on cancel after dispatch; unconfirmed holds past the branch timeout cancel the order (ADR 0029) |
+| V2.9 Stock import as a count | Built | a v1 stock import on an ERP pharmacy becomes adjustment movements to the imported sellable quantity |
+| V2.10 Adjustments and counts | Built | counts with approval above the business's variance limit |
+| V2.11 Admin screens | Built | ERP > Products, Stock and batches (stock, batches, movements, online order holds, receive, adjust, quarantine), Stock counts; storefront unchanged |
+
+Tests: `ErpInventoryIntegrationTest` (11, PostgreSQL), `InventoryUnitTest` (4).
+

@@ -69,6 +69,12 @@ public class OrganisationService {
 				.orElseThrow(() -> ErpException.conflict("ERP_NOT_ACTIVE", "The ERP is not activated for this business"));
 	}
 
+	/** Every business that activated the ERP (scheduled jobs that run for all businesses). */
+	@Transactional(readOnly = true)
+	public List<Integer> activatedBusinesses() {
+		return settings.activatedBusinessIds();
+	}
+
 	@Transactional(readOnly = true)
 	public List<Branch> branches(Integer businessId) {
 		return branches.findByBusinessIdOrderByHeadDescCodeAsc(businessId);

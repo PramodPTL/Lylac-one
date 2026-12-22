@@ -25,6 +25,9 @@ export class ErpComponent implements OnInit {
   readonly nav: ErpNavItem[] = [
     { link: 'dashboard', title: 'ERP.NAV.DASHBOARD' },
     { link: 'settings', title: 'ERP.NAV.SETTINGS' },
+    { link: 'products', title: 'ERP.NAV.PRODUCTS', feature: 'inventory', permission: 'inventory.view' },
+    { link: 'inventory', title: 'ERP.NAV.INVENTORY', feature: 'inventory', permission: 'inventory.view' },
+    { link: 'counts', title: 'ERP.NAV.COUNTS', feature: 'inventory', permission: 'inventory.count' },
     { link: 'employees', title: 'ERP.NAV.EMPLOYEES', feature: 'employees', permission: 'employees.manage' },
     { link: 'audit', title: 'ERP.NAV.AUDIT', permission: 'audit.view' },
   ];

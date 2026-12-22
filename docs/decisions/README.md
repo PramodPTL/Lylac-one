@@ -43,6 +43,7 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0026](0026-bring-erp-into-scope-for-v2.md) | Bring the pharmacy ERP into scope as Lylac-One v2 | Accepted | 2026-12-22 |
 | [0027](0027-pharmacy-business-and-branch-are-merchant-stores.md) | v2: a pharmacy business is a top-level store and its branches are child stores | Accepted | 2026-12-22 |
 | [0028](0028-erp-module-schema-api-and-test-database.md) | v2: ERP code in module lylac-erp, tables in schema lylac_erp, APIs under /api/v1/private/erp, PostgreSQL tests | Accepted | 2026-12-22 |
+| [0029](0029-batch-inventory-and-online-order-reservations.md) | v2: batch inventory with a movement ledger; online orders reserve FEFO stock at checkout | Accepted | 2026-12-22 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.

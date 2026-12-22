@@ -79,3 +79,49 @@
     margin-right: 0.25rem;
   }
 }
+
+.erp-tabs {
+  display: flex;
+  gap: 1rem;
+  border-bottom: 1px solid #edf1f7;
+  margin-bottom: 1rem;
+
+  a {
+    cursor: pointer;
+    padding: 0.4rem 0;
+    font-weight: 600;
+    color: #8f9bb3;
+    border-bottom: 2px solid transparent;
+
+    &.active {
+      color: #3366ff;
+      border-bottom-color: #3366ff;
+    }
+  }
+}
+
+.erp-count-lines {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+
+  th, td {
+    padding: 0.35rem 0.5rem;
+    border-bottom: 1px solid #edf1f7;
+    text-align: left;
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .neg {
+    color: #ff3d71;
+  }
+
+  input {
+    width: 6rem;
+    text-align: right;
+  }
+}
