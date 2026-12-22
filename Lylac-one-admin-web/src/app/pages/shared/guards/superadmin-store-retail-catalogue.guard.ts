@@ -20,6 +20,7 @@ export class SuperadminStoreRetailCatalogueGuard  {
     const roles = JSON.parse(localStorage.getItem('roles'));
     if (
       roles.isSuperadmin ||
+      roles.isAdmin ||
       roles.isAdminCatalogue ||
       roles.isAdminRetail ||
       roles.isAdminStore){
