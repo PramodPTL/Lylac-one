@@ -1113,3 +1113,23 @@ angular2-st-tbody-custom {
     padding-left: 1.5rem;
 }
 
+
+// Phones: put the page title on its own line above the header's controls, which otherwise
+// cover it (the title is absolutely positioned for wide screens).
+@media (max-width: 575.98px) {
+  .inner_pages_legacy,
+  .inner_pages {
+    .main_header {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      column-gap: 12px;
+      padding-left: 20px !important;
+
+      .page_title {
+        position: static;
+        flex: 0 0 100%;
+        margin: 20px 0 0 !important;
+      }
+    }
+  }
+}
