@@ -1,6 +1,6 @@
 # Stack modernization plan
 
-**Status:** The plan records owner-approved implementation choices dated 2026-12-13. ADR 0007 remains **Proposed** until the owner formally accepts it under the [ADR rules](../decisions/README.md#rules). **Owner action needed:** set ADR 0007 to Accepted, fill its "Decided by" line, and update its row in the decisions index. The plan guides implementation; it does not change the ADR status.
+**Status:** The plan records owner-approved implementation choices dated 2026-12-13. [ADR 0007](../decisions/0007-modernize-stack-to-current-lts.md) was accepted by the owner on 2026-12-22.
 **Decision record:** [ADR 0007](../decisions/0007-modernize-stack-to-current-lts.md)
 **Outcome (2026-12-13):** all three tracks are done and merged on `release/stack-modernization`; owner sign-offs (B6, A-final) are still open. Backend: Java 25, Boot 4.2.0 (B3 ran as B3a–B3d, B5 as B5a/B5b; Docker deferred). Admin: Angular 21.2 on Node 24 (owner decision 2026-12-13; no A12, because Nebular has no Angular 22 release). Storefront: Next.js 16.5, React 19.2, Tailwind 4. Step logs: [upgrade-progress/backend.md](upgrade-progress/backend.md), [upgrade-progress/admin.md](upgrade-progress/admin.md).
 **Read when:** working on the Java, Spring, Angular, Next.js or Node upgrade.
