@@ -55,6 +55,11 @@ const routes: Routes = [{
       loadChildren: () => import('./customers/customer.module').then((m) => m.CustomersModule),
     },
     {
+      // v2 ERP workspace (docs/v2); the backend checks business, branch, plan and permission
+      path: 'erp',
+      loadChildren: () => import('./erp/erp.module').then((m) => m.ErpModule),
+    },
+    {
       path: 'error-500',
       component: FiveHundredComponent,
     },

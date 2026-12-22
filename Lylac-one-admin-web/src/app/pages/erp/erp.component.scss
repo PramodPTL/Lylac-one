@@ -1,0 +1,57 @@
+.erp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.erp-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+
+  .erp-business {
+    color: #8f9bb3;
+    font-weight: 600;
+  }
+}
+
+.erp-branch {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  label {
+    margin: 0;
+    font-weight: 600;
+  }
+}
+
+.erp-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #edf1f7;
+
+  a {
+    padding: 0.5rem 0.75rem;
+    color: #222b45;
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    font-weight: 600;
+    font-size: 0.875rem;
+  }
+
+  a.active {
+    color: #3366ff;
+    border-bottom-color: #3366ff;
+  }
+}
+
+.erp-error {
+  padding: 2rem;
+  text-align: center;
+  color: #8f9bb3;
+}

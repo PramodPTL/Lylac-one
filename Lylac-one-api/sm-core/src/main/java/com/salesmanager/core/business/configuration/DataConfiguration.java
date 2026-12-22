@@ -90,7 +90,8 @@ public class DataConfiguration {
 
 		LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
 		factory.setJpaVendorAdapter(vendorAdapter);
-		factory.setPackagesToScan("com.salesmanager.core.model");
+		// "com.lylac.erp": entities of the v2 ERP module (lylac-erp, decision D12), on the classpath through sm-shop
+		factory.setPackagesToScan("com.salesmanager.core.model", "com.lylac.erp");
 		factory.setJpaProperties(additionalProperties());
 		factory.setDataSource(dataSource());
 		return factory;

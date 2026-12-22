@@ -1,0 +1,74 @@
+.erp-table-wrap {
+  overflow-x: auto;
+}
+
+.erp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  th,
+  td {
+    padding: 0.45rem 0.6rem;
+    border-bottom: 1px solid #edf1f7;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  th {
+    font-weight: 600;
+    color: #8f9bb3;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    letter-spacing: 0.03em;
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .actions button {
+    margin-left: 0.25rem;
+  }
+
+  .empty {
+    text-align: center;
+    color: #8f9bb3;
+    padding: 1.5rem;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 0.1rem 0.45rem;
+    border-radius: 0.25rem;
+    background: #edf1f7;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .badge[data-v='EXPIRED'],
+  .badge[data-v='FAILED'],
+  .badge[data-v='RECALLED'],
+  .badge[data-v='CANCELLED'] {
+    background: #ffd6d9;
+    color: #b00020;
+  }
+
+  .badge[data-v='NEAR_EXPIRY'],
+  .badge[data-v='QUARANTINED'],
+  .badge[data-v='PENDING_APPROVAL'],
+  .badge[data-v='PENDING'] {
+    background: #fff3cd;
+    color: #8a6100;
+  }
+
+  .badge[data-v='ACTIVE'],
+  .badge[data-v='POSTED'],
+  .badge[data-v='PAID'],
+  .badge[data-v='DONE'],
+  .badge[data-v='OPEN'] {
+    background: #d5f5e3;
+    color: #1b7a43;
+  }
+}
