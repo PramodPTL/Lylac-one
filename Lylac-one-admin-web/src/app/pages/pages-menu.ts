@@ -88,6 +88,9 @@ const IsOrderManagementVisible = () => {
   }
 };
 
+/** Pharmacy users (not platform admins) can open the ERP; the backend decides what they see. */
+const IsPharmacyStaff = () => !IsSuperadmin();
+
 export const MENU_ITEMS: MenuItem[] = [
   {
     title: 'COMPONENTS.HOME',
@@ -95,6 +98,24 @@ export const MENU_ITEMS: MenuItem[] = [
     icon: 'home',
     link: '/pages/home',
     home: true,
+  },
+  {
+    // v2 ERP workspace; screens inside follow the user's ERP permissions and plan
+    title: 'COMPONENTS.ERP',
+    key: 'COMPONENTS.ERP',
+    icon: 'briefcase',
+    link: '/pages/erp/dashboard',
+    hidden: false,
+    guards: [IsPharmacyStaff],
+  },
+  {
+    // v2 platform ERP: Lylac-One's own books, platform permissions and support access (phase 11)
+    title: 'COMPONENTS.PLATFORM_ERP',
+    key: 'COMPONENTS.PLATFORM_ERP',
+    icon: 'layers',
+    link: '/pages/erp/platform',
+    hidden: false,
+    guards: [IsSuperadmin],
   },
   {
     title: 'COMPONENTS.USER_MANAGEMENT',
@@ -150,7 +171,8 @@ export const MENU_ITEMS: MenuItem[] = [
         key: 'COMPONENTS.CREATE_STORE',
         link: '/pages/store-management/create-store',
         hidden: false,
-        guards: [IsSuperadmin, IsAdminRetail],
+        // only the platform admin opens stores (owner's decision of 2026-12-22, QA-BUG-013)
+        guards: [IsSuperadmin],
       },
     ],
   },

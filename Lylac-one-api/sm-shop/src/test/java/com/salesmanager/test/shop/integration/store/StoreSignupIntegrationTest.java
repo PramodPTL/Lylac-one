@@ -360,6 +360,34 @@ public class StoreSignupIntegrationTest extends ServicesTestSupport {
 		assertNotNull(userService.getByUserName("signup_race@example.com"));
 	}
 
+	/** QA-BUG-013: only the platform admin creates stores; an owner cannot open more, not even a child store. */
+	@Test
+	public void ownerCannotCreateStores() {
+		assertEquals(HttpStatus.OK, signup(request("signup_no_chain")).getStatusCode());
+		HttpEntity<Map<String, Object>> asOwner = new HttpEntity<>(newStore("owner_made"),
+				getHeader("signup_no_chain@example.com", PASSWORD));
+		HttpStatus status = (HttpStatus) testRestTemplate.postForEntity("/api/v1/private/store", asOwner, String.class)
+				.getStatusCode();
+		assertTrue(status == HttpStatus.UNAUTHORIZED || status == HttpStatus.FORBIDDEN, String.valueOf(status));
+		assertFalse(storeExistsInDb("OWNER_MADE"));
+	}
+
+	private static Map<String, Object> newStore(String code) {
+		Map<String, Object> store = new HashMap<>();
+		store.put("code", code);
+		store.put("name", code);
+		store.put("email", code + "@example.com");
+		store.put("phone", "9876543210");
+		store.put("currency", "INR");
+		store.put("defaultLanguage", "en");
+		store.put("supportedLanguages", List.of("en"));
+		store.put("dimension", "CM");
+		store.put("weight", "KG");
+		store.put("address", Map.of("address", "1 MG Road", "city", "Pune", "postalCode", "411001",
+				"stateProvince", "Maharashtra", "country", "IN"));
+		return store;
+	}
+
 	@Test
 	public void newOwnerCannotWriteIntoAnotherStore() {
 		assertEquals(HttpStatus.OK, signup(request("signup_owner_a")).getStatusCode());

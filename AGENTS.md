@@ -1,7 +1,7 @@
 # AGENTS.md — Lylac-One shared instructions for all AI coding agents
 
 ## Project
-Lylac-One is a web platform in India where local pharmacies get their own branded online store at `lylac-one/<store-slug>`, and customers order medicine from the pharmacy they trust. Customer accounts, cart and orders belong to Lylac-One. The pharmacy brand comes first. Scope is set by [docs/product/product-brief.md](docs/product/product-brief.md); ERP features (batches, purchases, accounting) are out of scope.
+Lylac-One is a web platform in India where local pharmacies get their own branded online store at `lylac-one/<store-slug>`, and customers order medicine from the pharmacy they trust. Customer accounts, cart and orders belong to Lylac-One. The pharmacy brand comes first. Scope is set by [docs/product/product-brief.md](docs/product/product-brief.md); The pharmacy ERP (batches, purchases, accounting) is **v2**, in scope since [ADR 0026](docs/decisions/0026-bring-erp-into-scope-for-v2.md) and built on branch `v2/erp` per [docs/v2/](docs/v2/README.md).
 
 ## Repository
 | Folder | What | Instructions |
