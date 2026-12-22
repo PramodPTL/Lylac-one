@@ -1,0 +1,23 @@
+<form [formGroup]="form" class="erp-section" [nbSpinner]="loading">
+  <h2>{{ 'ERP.NAV.SETTINGS' | translate }}</h2>
+  <div class="erp-form">
+    <div><label>{{ 'ERP.F.LEGAL_NAME' | translate }}</label><input nbInput fullWidth formControlName="legalName"></div>
+    <div>
+      <label>{{ 'ERP.F.GST_SCHEME' | translate }}</label>
+      <nb-select fullWidth formControlName="gstScheme">
+        <nb-option *ngFor="let s of schemes" [value]="s">{{ s }}</nb-option>
+      </nb-select>
+    </div>
+    <div><label>{{ 'ERP.F.GSTIN' | translate }}</label><input nbInput fullWidth formControlName="gstin"></div>
+    <div><label>{{ 'ERP.F.FY_START' | translate }}</label><input nbInput fullWidth type="number" formControlName="financialYearStartMonth"></div>
+    <div><label>{{ 'ERP.F.MAX_DISCOUNT' | translate }}</label><input nbInput fullWidth type="number" formControlName="maxDiscountPercent"></div>
+    <div><label>{{ 'ERP.F.EXPIRY_ALERT_DAYS' | translate }}</label><input nbInput fullWidth type="number" formControlName="expiryAlertDays"></div>
+    <div><label>{{ 'ERP.F.COUNT_VARIANCE' | translate }}</label><input nbInput fullWidth type="number" formControlName="countVarianceLimit"></div>
+    <div><nb-checkbox formControlName="creditSalesEnabled">{{ 'ERP.F.CREDIT_SALES' | translate }}</nb-checkbox></div>
+    <div><nb-checkbox formControlName="prescriptionEnforced">{{ 'ERP.F.RX_ENFORCED' | translate }}</nb-checkbox></div>
+  </div>
+  <p class="erp-note">{{ 'ERP.F.RX_NOTE' | translate }}</p>
+  <div class="erp-actions" *ngIf="canEdit">
+    <button nbButton status="primary" (click)="save()" [disabled]="form.invalid">{{ 'ERP.SAVE' | translate }}</button>
+  </div>
+</form>

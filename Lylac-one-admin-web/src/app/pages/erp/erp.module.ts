@@ -1,0 +1,27 @@
+import { NgModule } from '@angular/core';
+
+import { SharedModule } from '../shared/shared.module';
+import { ErpRoutingModule } from './erp-routing.module';
+import { ErpComponent } from './erp.component';
+import { ErpTableComponent } from './shared/erp-table.component';
+import { ErpDashboardComponent } from './dashboard/erp-dashboard.component';
+import { ErpSettingsComponent } from './settings/erp-settings.component';
+import { ErpEmployeesComponent } from './employees/erp-employees.component';
+import { ErpAuditComponent } from './audit/erp-audit.component';
+
+/** v2 ERP workspace (docs/v2, plan V1.11): one lazy-loaded area, one route per module screen. */
+@NgModule({
+  declarations: [
+    ErpComponent,
+    ErpTableComponent,
+    ErpDashboardComponent,
+    ErpSettingsComponent,
+    ErpEmployeesComponent,
+    ErpAuditComponent,
+  ],
+  imports: [
+    ErpRoutingModule,
+    SharedModule,
+  ],
+})
+export class ErpModule { }

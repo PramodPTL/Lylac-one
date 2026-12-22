@@ -109,7 +109,8 @@
     "CUSTOMER_LIST": "Customer List",
     "MANAGE_OPTIONS": "Manage Options",
     "VARIATIONS_LIST": "Variations List",
-    "ADD_VARIATIONS": "Add Variation"
+    "ADD_VARIATIONS": "Add Variation",
+    "ERP": "ERP"
   },
   "LOGIN": {
     "INVALID_DATA": "Invalid username or password",
@@ -828,5 +829,81 @@
   },
   "REGISTER_FORM": {
     "SUCCESS": "Your store is registered. You can now sign in with {{email}}."
+  },
+  "ERP": {
+    "TITLE": "Pharmacy ERP",
+    "BRANCH": "Branch",
+    "BRANCHES": "Branches",
+    "NO_ACCESS": "You have no access to the ERP of this business.",
+    "EMPTY": "Nothing to show yet.",
+    "YES": "Yes",
+    "NO": "No",
+    "SAVE": "Save",
+    "SAVED": "Saved",
+    "CANCEL": "Cancel",
+    "EDIT": "Edit",
+    "PREVIOUS": "Previous",
+    "NEXT": "Next",
+    "OWNER": "Owner (all branches)",
+    "ASSIGN": "Assign",
+    "ASSIGN_ROLE": "Give a role in a branch",
+    "ROLES": "Roles",
+    "NEW_ROLE": "New role",
+    "DEACTIVATE": "Deactivate",
+    "ACTIVATE_ROLE": "Activate",
+    "JOBS": "Background jobs",
+    "ACTIVATE_TITLE": "Start the ERP for this pharmacy",
+    "ACTIVATE": "Activate the ERP",
+    "ACTIVATED": "The ERP is active for this business",
+    "ACTIVATE_TEXT": "Activating creates the business settings, one branch per store, the Manager, Pharmacist and Cashier roles, and the accounting book. It changes nothing in the storefront.",
+    "ACTIVATE_OWNER_ONLY": "Only the business owner can activate the ERP.",
+    "BRANCHES_NOTE": "A branch is a store under this business. Add a store in store management, then it appears here.",
+    "PLAN_FEATURES": "Features in your plan",
+    "INVENTORY_NOT_ACTIVE": "Batch inventory is not switched on yet. Until then the storefront keeps using the simple stock count.",
+    "EMPLOYEES_NOTE": "Employees are the admin users of this business's stores. Create the user first in user management, then give them a role here.",
+    "NAV": {
+      "DASHBOARD": "Dashboard",
+      "SETTINGS": "Settings",
+      "EMPLOYEES": "Employees and roles",
+      "AUDIT": "Audit trail"
+    },
+    "COL": {
+      "CODE": "Code",
+      "NAME": "Name",
+      "HEAD_BRANCH": "Head branch",
+      "STATE": "GST state",
+      "RESERVATION_HOURS": "Reservation hours",
+      "USER": "User",
+      "STORE": "Store",
+      "BRANCH": "Branch",
+      "ROLE": "Role",
+      "STATUS": "Status",
+      "SEEDED": "Seeded",
+      "PERMISSIONS": "Permissions",
+      "WHEN": "When",
+      "ACTION": "Action",
+      "RECORD": "Record",
+      "ID": "Id",
+      "IP": "IP address",
+      "TYPE": "Type",
+      "ATTEMPTS": "Attempts",
+      "RESULT": "Result"
+    },
+    "F": {
+      "LEGAL_NAME": "Legal name",
+      "GST_SCHEME": "GST scheme",
+      "GSTIN": "GSTIN",
+      "FY_START": "Financial year starts (month)",
+      "MAX_DISCOUNT": "Largest cashier discount (%)",
+      "EXPIRY_ALERT_DAYS": "Near-expiry alert (days)",
+      "COUNT_VARIANCE": "Count variance needing a manager (units)",
+      "CREDIT_SALES": "Allow sales on credit",
+      "RX_ENFORCED": "Require prescription details for prescription-only medicines",
+      "RX_NOTE": "Prescription checks are off by default: on 22 Dec 2026 you chose to keep prescription-only medicines orderable until legal advice arrives."
+    },
+    "WIDGET": {
+      "BRANCHES": "Branches",
+      "EMPLOYEES": "Employees"
+    }
   }
 }
