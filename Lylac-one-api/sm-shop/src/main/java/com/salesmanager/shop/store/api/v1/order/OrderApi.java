@@ -39,6 +39,7 @@ import com.salesmanager.core.business.services.customer.CustomerService;
 import com.salesmanager.core.business.services.shoppingcart.ShoppingCartService;
 import com.salesmanager.core.model.customer.Customer;
 import com.salesmanager.core.model.merchant.MerchantStore;
+import com.salesmanager.core.business.services.merchant.StoreAvailability;
 import com.salesmanager.core.model.order.Order;
 import com.salesmanager.core.model.order.OrderCriteria;
 import com.salesmanager.core.model.reference.language.Language;
@@ -412,6 +413,7 @@ public class OrderApi {
 			}
 
 			requireOpenCart(cart);
+			requireStoreTakingOrders(merchantStore);
 			order.setShoppingCartId(cart.getId());
 			order.setCustomerId(customer.getId());//That is an existing customer purchasing
 
@@ -483,6 +485,7 @@ public class OrderApi {
 			}
 
 			requireOpenCart(cart);
+			requireStoreTakingOrders(merchantStore);
 
 			//security password validation
 			PersistableCustomer presistableCustomer = order.getCustomer();
@@ -669,6 +672,19 @@ public class OrderApi {
 			if (t.getCause() == t) {
 				break;
 			}
+		}
+	}
+
+	/**
+	 * A pharmacy that has stopped taking orders (profile "accepting orders" off) or is not active
+	 * keeps its storefront, but no new order may be placed there (QA-BUG-001).
+	 */
+	static void requireStoreTakingOrders(MerchantStore store) {
+		boolean open = StoreAvailability.of(store)
+				.map(availability -> availability == StoreAvailability.Availability.ACTIVE)
+				.orElse(false);
+		if (!open) {
+			throw new ConflictException("This pharmacy is not taking orders right now");
 		}
 	}
 
