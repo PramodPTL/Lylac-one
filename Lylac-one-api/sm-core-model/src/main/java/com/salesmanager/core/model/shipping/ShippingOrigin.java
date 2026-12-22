@@ -9,7 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.TableGenerator;
+import jakarta.persistence.SequenceGenerator;
 
 import jakarta.validation.constraints.NotEmpty;
 
@@ -32,9 +32,8 @@ public class ShippingOrigin extends SalesManagerEntity<Long, ShippingOrigin> {
 
 	@Id
 	@Column(name = "SHIP_ORIGIN_ID", unique=true, nullable=false)
-	@TableGenerator(name = "TABLE_GEN", table = "SM_SEQUENCER", pkColumnName = "SEQ_NAME", valueColumnName = "SEQ_COUNT",
-		pkColumnValue = "SHP_ORIG_SEQ_NEXT_VAL")
-	@GeneratedValue(strategy = GenerationType.TABLE, generator = "TABLE_GEN")
+	@SequenceGenerator(name = "shiping_origin_seq", sequenceName = "shiping_origin_seq", allocationSize = SchemaConstant.ID_ALLOCATION_SIZE)
+	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "shiping_origin_seq")
 	private Long id;
 	
 	@Column(name = "ACTIVE")

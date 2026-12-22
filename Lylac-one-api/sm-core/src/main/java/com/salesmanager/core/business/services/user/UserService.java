@@ -22,6 +22,9 @@ public interface UserService extends SalesManagerEntityService<Long, User> {
   /** True when any admin user, in any store, has this login name, ignoring case. */
   boolean existByUserNameIgnoreCase(String userName);
 
+  /** As {@link #existByUserNameIgnoreCase(String)}, leaving out the user with this id (a rename of itself). */
+  boolean existByUserNameIgnoreCase(String userName, Long exceptUserId);
+
   List<User> listUser() throws ServiceException;
   
   User getById(Long id, MerchantStore store);

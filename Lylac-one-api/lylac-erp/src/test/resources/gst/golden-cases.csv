@@ -1,0 +1,18 @@
+# GST golden cases (plan phase 4 acceptance). Worked by hand; to be reviewed by the owner's tax adviser.
+# case,amount,rate,cess_rate,category,supplier_state,place_of_supply,composition,mode,taxable,cgst,sgst,igst,cess,category_out
+intra exclusive 12,100.00,12,0,TAXABLE,08,08,false,EXCLUSIVE,100.00,6.00,6.00,0.00,0.00,TAXABLE
+inter exclusive 12,100.00,12,0,TAXABLE,08,27,false,EXCLUSIVE,100.00,0.00,0.00,12.00,0.00,TAXABLE
+intra MRP inclusive 12,112.00,12,0,TAXABLE,08,08,false,INCLUSIVE,100.00,6.00,6.00,0.00,0.00,TAXABLE
+intra MRP inclusive 5 odd paise,99.99,5,0,TAXABLE,08,08,false,INCLUSIVE,95.23,2.38,2.38,0.00,0.00,TAXABLE
+intra MRP inclusive 18 uneven split,10.00,18,0,TAXABLE,08,08,false,INCLUSIVE,8.47,0.77,0.76,0.00,0.00,TAXABLE
+intra exclusive 5 half paisa,33.33,5,0,TAXABLE,08,08,false,EXCLUSIVE,33.33,0.84,0.83,0.00,0.00,TAXABLE
+nil rated,50.00,0,0,NIL,08,08,false,EXCLUSIVE,50.00,0.00,0.00,0.00,0.00,NIL
+exempt,50.00,0,0,EXEMPT,08,27,false,EXCLUSIVE,50.00,0.00,0.00,0.00,0.00,EXEMPT
+zero rate taxable is nil,75.50,0,0,TAXABLE,08,08,false,EXCLUSIVE,75.50,0.00,0.00,0.00,0.00,NIL
+composition dealer charges none,100.00,12,0,TAXABLE,08,08,true,EXCLUSIVE,100.00,0.00,0.00,0.00,0.00,COMPOSITION
+inter exclusive with cess,1000.00,28,12,TAXABLE,08,27,false,EXCLUSIVE,1000.00,0.00,0.00,280.00,120.00,TAXABLE
+intra inclusive with cess,140.00,28,12,TAXABLE,08,08,false,INCLUSIVE,100.00,14.00,14.00,0.00,12.00,TAXABLE
+one paisa inclusive inter,0.01,12,0,TAXABLE,08,27,false,INCLUSIVE,0.01,0.00,0.00,0.00,0.00,TAXABLE
+zero amount,0.00,12,0,TAXABLE,08,08,false,EXCLUSIVE,0.00,0.00,0.00,0.00,0.00,TAXABLE
+state not known is local,200.00,5,0,TAXABLE,,,false,EXCLUSIVE,200.00,5.00,5.00,0.00,0.00,TAXABLE
+inter inclusive 5,525.00,5,0,TAXABLE,08,09,false,INCLUSIVE,500.00,0.00,0.00,25.00,0.00,TAXABLE

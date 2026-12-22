@@ -1,6 +1,6 @@
 # Lylac-one: Product Brief (for agents)
 
-> **Authoritative** for product intent and v1 scope (owner decision, 2026-12-12). Moved from the repository root (`lylac-one-product-brief.md`); the brief remains authoritative; clarifications below reconcile payment routing with v1 scope. ERP features (batches, purchases, suppliers, accounting) are **not** in scope. See [the archive](../archive/erp-vision-removed-2026-12-12.md) for the removed vision text. Read this file when a task touches product scope, customer experience or a feature request; skip it for purely technical changes.
+> **Authoritative** for product intent and v1 scope (owner decision, 2026-12-12). Moved from the repository root (`lylac-one-product-brief.md`); the brief remains authoritative; clarifications below reconcile payment routing with v1 scope. ERP features (batches, purchases, suppliers, accounting) are not in **v1** scope; since 2026-12-22 they are **v2** ([ADR 0026](../decisions/0026-bring-erp-into-scope-for-v2.md), [v2/README.md](../v2/README.md)). The older removed vision text is in [the archive](../archive/erp-vision-removed-2026-12-12.md), superseded by v2. Read this file when a task touches product scope, customer experience or a feature request; skip it for purely technical changes.
 
 ## What it is
 Lylac-one is a web platform in India where local pharmacies get their
