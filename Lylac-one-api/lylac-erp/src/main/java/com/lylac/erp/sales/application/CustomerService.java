@@ -10,6 +10,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.lylac.erp.access.domain.ErpPermissions;
 import com.lylac.erp.accounting.application.LedgerService;
+import com.lylac.erp.accounting.application.PostingService;
+import com.lylac.erp.accounting.application.PostingService.Leg;
+import com.lylac.erp.accounting.application.PostingService.Posting;
 import com.lylac.erp.accounting.domain.PostingRoles;
 import com.lylac.erp.audit.application.AuditService;
 import com.lylac.erp.common.context.ErpContext;
@@ -29,7 +32,11 @@ public class CustomerService {
 	private final LedgerService ledger;
 	private final AuditService audit;
 
-	public CustomerService(CustomerAccountRepository accounts, LedgerService ledger, AuditService audit) {
+	private final PostingService posting;
+
+	public CustomerService(CustomerAccountRepository accounts, LedgerService ledger, AuditService audit,
+			PostingService posting) {
+		this.posting = posting;
 		this.accounts = accounts;
 		this.ledger = ledger;
 		this.audit = audit;
@@ -113,6 +120,24 @@ public class CustomerService {
 		a.setCreditAllowed(in.isCreditAllowed());
 		a.setCreditLimit(limit);
 		a.setCreditDays(in.getCreditDays() <= 0 ? 30 : in.getCreditDays());
+	}
+
+	/**
+	 * What a customer already owed when the pharmacy moved to Lylac-One (V9.5 import): receivable for
+	 * the customer, against opening balances. Posted once per account.
+	 */
+	@Transactional
+	public void openingBalance(CustomerAccount a, BigDecimal amount) {
+		BigDecimal value = PostingService.money(amount);
+		if (value.signum() <= 0) {
+			return;
+		}
+		String text = "Opening balance owed by " + a.getName();
+		posting.post(new Posting(null, java.time.LocalDate.now(), "CUSTOMER_OPENING", a.getId(),
+				"customer-opening:" + a.getId(), text, List.of(
+						new Leg(PostingRoles.RECEIVABLE, null, value, BigDecimal.ZERO, PARTY, a.getId(), text),
+						Leg.credit(PostingRoles.OPENING_BALANCE, value, text))));
+		audit.record("CustomerAccount", a.getId(), "OPENING_BALANCE", null, Map.of("amount", value));
 	}
 
 	/** The account an online order belongs to (D10): by platform customer, else by e-mail, else a new one. */

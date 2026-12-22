@@ -15,6 +15,8 @@ import { ErpAccountingComponent } from './accounting/erp-accounting.component';
 import { ErpGstComponent } from './gst/erp-gst.component';
 import { ErpPurchasingComponent } from './purchasing/erp-purchasing.component';
 import { ErpSalesComponent } from './sales/erp-sales.component';
+import { ErpDocumentsComponent } from './documents/erp-documents.component';
+import { ErpImportsComponent } from './imports/erp-imports.component';
 import { ErpMoneyComponent } from './money/erp-money.component';
 
 /** v2 ERP workspace (docs/v2, plan V1.11): one lazy-loaded area, one route per module screen. */
@@ -34,6 +36,8 @@ import { ErpMoneyComponent } from './money/erp-money.component';
     ErpPurchasingComponent,
     ErpSalesComponent,
     ErpMoneyComponent,
+    ErpDocumentsComponent,
+    ErpImportsComponent,
   ],
   imports: [
     ErpRoutingModule,

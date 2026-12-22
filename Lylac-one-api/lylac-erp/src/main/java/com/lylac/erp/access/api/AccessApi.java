@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.lylac.erp.access.application.AccessService;
+import com.lylac.erp.access.application.EmployeeAccounts;
 import com.lylac.erp.access.application.EmployeeDirectory;
 import com.lylac.erp.access.domain.ErpPermissions;
 import com.lylac.erp.access.domain.ErpRole;
@@ -35,10 +36,12 @@ public class AccessApi {
 
 	private final AccessService access;
 	private final EmployeeDirectory directory;
+	private final EmployeeAccounts accounts;
 
-	public AccessApi(AccessService access, EmployeeDirectory directory) {
+	public AccessApi(AccessService access, EmployeeDirectory directory, EmployeeAccounts accounts) {
 		this.access = access;
 		this.directory = directory;
+		this.accounts = accounts;
 	}
 
 	public record RoleView(Long id, String code, String name, boolean systemRole, Set<String> permissions) {
@@ -60,7 +63,7 @@ public class AccessApi {
 	}
 
 	public record EmployeeView(Long userId, String userName, String name, String storeCode, boolean owner,
-			List<AssignmentView> assignments) {
+			boolean signInActive, List<AssignmentView> assignments) {
 	}
 
 	@GetMapping("/permissions")
@@ -101,10 +104,30 @@ public class AccessApi {
 		List<UserBranchRole> all = access.assignments(c.businessId());
 		List<EmployeeView> result = new ArrayList<>();
 		for (EmployeeDirectory.Employee e : directory.employees(c.businessId())) {
-			result.add(new EmployeeView(e.userId(), e.userName(), e.name(), e.storeCode(), e.owner(),
-					all.stream().filter(a -> a.getUserId().equals(e.userId())).map(AssignmentView::of).toList()));
+			result.add(view(e, all));
 		}
 		return result;
+	}
+
+	private static EmployeeView view(EmployeeDirectory.Employee e, List<UserBranchRole> all) {
+		return new EmployeeView(e.userId(), e.userName(), e.name(), e.storeCode(), e.owner(), e.active(),
+				all.stream().filter(a -> a.getUserId().equals(e.userId())).map(AssignmentView::of).toList());
+	}
+
+	/** Makes an employee's sign-in account in a branch, with a first password the owner passes on (V9.1). */
+	@PostMapping("/employees")
+	@RequiresErpPermission(ErpPermissions.EMPLOYEES_MANAGE)
+	public EmployeeView createEmployee(@RequestBody EmployeeAccounts.NewEmployee in) {
+		EmployeeDirectory.Employee e = accounts.create(in);
+		return view(e, access.assignments(ErpContextHolder.current().businessId()));
+	}
+
+	/** Turns an employee's sign-in on or off; off also ends the sessions they have open. */
+	@PutMapping("/employees/{userId}/sign-in/{active}")
+	@RequiresErpPermission(ErpPermissions.EMPLOYEES_MANAGE)
+	public EmployeeView setSignIn(@PathVariable Long userId, @PathVariable boolean active) {
+		EmployeeDirectory.Employee e = accounts.setSignIn(userId, active);
+		return view(e, access.assignments(ErpContextHolder.current().businessId()));
 	}
 
 	@PostMapping("/employees/assignments")

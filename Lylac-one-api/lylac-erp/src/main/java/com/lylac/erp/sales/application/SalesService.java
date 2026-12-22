@@ -92,12 +92,14 @@ public class SalesService {
 	private final NumberingService numbering;
 	private final OrganisationService organisation;
 	private final AuditService audit;
+	private final SalesDocuments documents;
 
 	public SalesService(SalesInvoiceRepository invoices, PosSessionService sessions, CustomerService customers,
 			InventoryService inventory, CatalogService catalog, GstService gst, PostingService posting,
 			NumberingService numbering, OrganisationService organisation, AuditService audit,
-			com.lylac.erp.sales.infrastructure.SalesReturnRepository returnsRepo) {
+			com.lylac.erp.sales.infrastructure.SalesReturnRepository returnsRepo, SalesDocuments documents) {
 		this.returnsRepo = returnsRepo;
+		this.documents = documents;
 		this.invoices = invoices;
 		this.sessions = sessions;
 		this.customers = customers;
@@ -206,6 +208,7 @@ public class SalesService {
 		}
 
 		inv.setJournalEntryId(post(inv, customer).getId());
+		documents.issueInvoice(inv);
 		audit.record("SalesInvoice", inv.getId(), "SELL", null,
 				Map.of("number", inv.getNumber(), "total", inv.getGrandTotal(), "session", session.getNumber()));
 		return inv;
@@ -287,6 +290,7 @@ public class SalesService {
 			inv.setDueDate(today);
 			inv = invoices.saveAndFlush(inv);
 			inv.setJournalEntryId(post(inv, customer).getId());
+			documents.issueInvoice(inv);
 			audit.record("SalesInvoice", inv.getId(), "ONLINE_INVOICE", null,
 					Map.of("number", inv.getNumber(), "order", f.orderId(), "total", inv.getGrandTotal()));
 			return null;

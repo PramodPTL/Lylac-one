@@ -3,6 +3,36 @@
   <ngx-erp-table [columns]="columns" [rows]="rows" [actions]="rowActions" [loading]="loading"
     (action)="onAction($event)"></ngx-erp-table>
   <p class="erp-note">{{ 'ERP.EMPLOYEES_NOTE' | translate }}</p>
+  <div class="erp-actions" *ngIf="!newEmployee">
+    <button nbButton size="small" status="primary" (click)="startNewEmployee()">{{ 'ERP.EMP.NEW' | translate }}</button>
+  </div>
+  <div *ngIf="newEmployee" class="erp-section">
+    <h3>{{ 'ERP.EMP.NEW' | translate }}</h3>
+    <div class="erp-form">
+      <div><label>{{ 'ERP.EMP.EMAIL' | translate }}</label><input nbInput fullWidth type="email" [(ngModel)]="newEmployee.email"></div>
+      <div><label>{{ 'ERP.EMP.FIRST_NAME' | translate }}</label><input nbInput fullWidth [(ngModel)]="newEmployee.firstName"></div>
+      <div><label>{{ 'ERP.EMP.LAST_NAME' | translate }}</label><input nbInput fullWidth [(ngModel)]="newEmployee.lastName"></div>
+      <div><label>{{ 'ERP.EMP.PASSWORD' | translate }}</label><input nbInput fullWidth type="password" autocomplete="new-password" [(ngModel)]="newEmployee.password"></div>
+      <div>
+        <label>{{ 'ERP.COL.BRANCH' | translate }}</label>
+        <nb-select fullWidth [(selected)]="newEmployee.branchId">
+          <nb-option *ngFor="let b of erp.context$.value?.branches" [value]="b.id">{{ b.code }} · {{ b.name }}</nb-option>
+        </nb-select>
+      </div>
+      <div>
+        <label>{{ 'ERP.COL.ROLE' | translate }}</label>
+        <nb-select fullWidth [(selected)]="newEmployee.roleId">
+          <nb-option *ngFor="let r of roles" [value]="r.id">{{ r.name }}</nb-option>
+        </nb-select>
+      </div>
+    </div>
+    <p class="erp-note">{{ 'ERP.EMP.PASSWORD_NOTE' | translate }}</p>
+    <div class="erp-actions">
+      <button nbButton status="primary" size="small" [disabled]="!newEmployee.email || !newEmployee.firstName || !newEmployee.password || !newEmployee.branchId"
+        (click)="saveEmployee()">{{ 'ERP.SAVE' | translate }}</button>
+      <button nbButton size="small" (click)="newEmployee = null">{{ 'ERP.CANCEL' | translate }}</button>
+    </div>
+  </div>
 </div>
 
 <div class="erp-section">

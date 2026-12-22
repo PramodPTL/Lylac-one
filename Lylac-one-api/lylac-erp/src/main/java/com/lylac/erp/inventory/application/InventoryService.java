@@ -285,6 +285,13 @@ public class InventoryService {
 		catalog.writeV1Quantity(branchId, productId, (int) Math.min(Integer.MAX_VALUE, available));
 	}
 
+	/** A batch of a product in the context's branch, by its number. */
+	@Transactional(readOnly = true)
+	public Optional<InventoryBatch> findBatch(Long productId, String batchNo) {
+		ErpContext c = ctx();
+		return batches.findByBusinessIdAndBranchIdAndProductIdAndBatchNo(c.businessId(), c.branchId(), productId, batchNo);
+	}
+
 	@Transactional(readOnly = true)
 	public InventoryBatch requireBatch(Integer businessId, Long batchId) {
 		return batches.findByBusinessIdAndId(businessId, batchId).orElseThrow(() -> ErpException.notFound("Batch"));
