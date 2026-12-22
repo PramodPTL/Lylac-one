@@ -168,3 +168,14 @@ Tests: `ErpReportsIntegrationTest` (3, PostgreSQL).
 | V11.3 Platform permissions and reports | Built | platform permission set separate from pharmacy roles; owner-granted, time-limited support access with every read audited in the pharmacy's trail; pharmacies report without their figures |
 
 Tests: `ErpPlatformIntegrationTest` (2, PostgreSQL).
+
+## Phase 12: hardening and production readiness
+
+| Module | Status | Notes |
+|---|---|---|
+| V12.1 Isolation suite | Built | `ErpIsolationSuiteTest` sweeps every ERP endpoint (171) by business and by branch; found and fixed one branch leak (journal entry by id) |
+| V12.2 Concurrency and failure | Built | `ErpConcurrencyFailureTest`: last units at two counters, payment retried in parallel, parallel allocations, parallel import commit, job retries with back-off to FAILED |
+| V12.3 Financial reconciliation | Built | `ErpReconciliationTest`; found the stock account drifting paise from the batches' value; each movement now books the exact change in carried value (V21) |
+| V12.4 Load and indexes | Partial | opt-in `ErpLoadSmokeTest` at the D26 volumes for 30 days on a laptop container, with query plans ([load-smoke.md](load-smoke.md)); no full year, no staging database, no slow-query monitoring (needs hosting) |
+| V12.5 Backup and restore | Partial | runbook and a passing local point-in-time restore drill ([backup-restore.md](backup-restore.md)); no drill on a real provider (nothing is deployed) |
+| V12.6 Security and dependencies | Partial | review written ([security-review.md](security-review.md)); PostgreSQL driver raised to 42.7.8, unused commons-fileupload removed; no penetration test (needs staging and an outside tester) |
