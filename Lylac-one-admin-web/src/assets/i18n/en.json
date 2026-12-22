@@ -869,7 +869,8 @@
       "PRODUCTS": "Products",
       "INVENTORY": "Stock and batches",
       "COUNTS": "Stock counts",
-      "ACCOUNTING": "Accounts"
+      "ACCOUNTING": "Accounts",
+      "GST": "GST"
     },
     "COL": {
       "CODE": "Code",
@@ -948,7 +949,10 @@
       "YEAR": "Financial year",
       "FROM": "From",
       "TO": "To",
-      "CLOSED": "Closed"
+      "CLOSED": "Closed",
+      "CESS_RATE": "Cess %",
+      "CATEGORY": "Category",
+      "NOTE": "Note"
     },
     "F": {
       "LEGAL_NAME": "Legal name",
@@ -1033,6 +1037,21 @@
       "CLOSE": "Close",
       "REOPEN": "Reopen",
       "PERIODS_NOTE": "Close months in order once their figures are final. Nothing can be posted into a closed month; only the latest closed month can be reopened."
+    },
+    "GST": {
+      "REGISTRATION": "GST registration",
+      "FILING_NOTE": "Returns are not filed from here. Lylac-One prepares the figures; filing stays with you or your tax adviser.",
+      "RATES": "GST rates by HSN code",
+      "SEED": "Fill from product rates",
+      "SEEDED": "{{count}} HSN codes added from your products",
+      "RATE_NOTE": "A new rate applies from its date; the rate before it ends the day before. Documents already issued keep the tax they were issued with.",
+      "ADD_RATE": "Add rate",
+      "PREVIEW": "Work out the tax on a line",
+      "RATE_IF_NONE": "Rate if the HSN code has none",
+      "BUYER_STATE": "Buyer's state code (blank: same state)",
+      "INCLUSIVE": "Amount includes GST (MRP)",
+      "CALCULATE": "Work it out",
+      "TAXABLE": "Taxable value"
     }
   }
 }

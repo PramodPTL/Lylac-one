@@ -77,6 +77,20 @@ public class CatalogService {
 		return rows.stream().map(r -> info(businessId, r, byProduct.get(r.productId()))).toList();
 	}
 
+	/** Every product of the business's stores, with no paging (for one-off setup such as seeding GST rates). */
+	@Transactional(readOnly = true)
+	public List<ProductInfo> all(Integer businessId) {
+		List<Integer> stores = storesOf(businessId);
+		if (stores.isEmpty()) {
+			return List.of();
+		}
+		List<StoreProductRow> rows = products.search(stores, null, 100_000);
+		Map<Long, ProductProfile> byProduct = profiles
+				.findByBusinessIdAndProductIdIn(businessId, rows.stream().map(StoreProductRow::productId).toList())
+				.stream().collect(Collectors.toMap(ProductProfile::getProductId, Function.identity()));
+		return rows.stream().map(r -> info(businessId, r, byProduct.get(r.productId()))).toList();
+	}
+
 	@Transactional(readOnly = true)
 	public List<StoreProductRow> v1Stock(Integer storeId) {
 		return products.withV1Stock(storeId);

@@ -45,6 +45,7 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0028](0028-erp-module-schema-api-and-test-database.md) | v2: ERP code in module lylac-erp, tables in schema lylac_erp, APIs under /api/v1/private/erp, PostgreSQL tests | Accepted | 2026-12-22 |
 | [0029](0029-batch-inventory-and-online-order-reservations.md) | v2: batch inventory with a movement ledger; online orders reserve FEFO stock at checkout | Accepted | 2026-12-22 |
 | [0030](0030-accounting-book-journals-and-stock-valuation.md) | v2: one book per business, immutable journals, stock valued at batch cost as it moves | Accepted | 2026-12-22 |
+| [0031](0031-gst-rates-calculation-and-tax-snapshot.md) | v2: GST rates by HSN code with dates, one calculator, tax snapshot frozen on document lines | Accepted | 2026-12-22 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.

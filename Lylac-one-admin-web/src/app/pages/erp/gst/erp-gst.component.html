@@ -1,0 +1,50 @@
+<div class="erp-section" *ngIf="registration">
+  <h2>{{ 'ERP.GST.REGISTRATION' | translate }}</h2>
+  <div class="erp-stats">
+    <div class="stat"><div class="label">{{ 'ERP.F.GST_SCHEME' | translate }}</div><div class="value">{{ registration.gstScheme }}</div></div>
+    <div class="stat"><div class="label">{{ 'ERP.F.GSTIN' | translate }}</div><div class="value">{{ registration.gstin || '—' }}</div></div>
+    <div class="stat"><div class="label">{{ 'ERP.COL.STATE' | translate }}</div><div class="value">{{ registration.stateCode || '—' }}</div></div>
+  </div>
+  <ngx-erp-table [columns]="branchColumns" [rows]="registration.branches"></ngx-erp-table>
+  <p class="erp-note">{{ 'ERP.GST.FILING_NOTE' | translate }}</p>
+</div>
+
+<div class="erp-section">
+  <h2>{{ 'ERP.GST.RATES' | translate }}</h2>
+  <div class="erp-actions" *ngIf="canManage">
+    <button nbButton size="small" (click)="seed()">{{ 'ERP.GST.SEED' | translate }}</button>
+  </div>
+  <ngx-erp-table [columns]="rateColumns" [rows]="rates" [loading]="loading"></ngx-erp-table>
+  <ng-container *ngIf="canManage">
+    <p class="erp-note">{{ 'ERP.GST.RATE_NOTE' | translate }}</p>
+    <div class="erp-form">
+      <div><label>{{ 'ERP.COL.HSN' | translate }}</label><input nbInput [(ngModel)]="rate.hsnCode" placeholder="30049099"></div>
+      <div><label>{{ 'ERP.COL.GST_RATE' | translate }}</label><input nbInput type="number" [(ngModel)]="rate.rate"></div>
+      <div><label>{{ 'ERP.COL.CESS_RATE' | translate }}</label><input nbInput type="number" [(ngModel)]="rate.cessRate"></div>
+      <div><label>{{ 'ERP.COL.CATEGORY' | translate }}</label>
+        <nb-select [(selected)]="rate.category"><nb-option *ngFor="let c of categories" [value]="c">{{ c }}</nb-option></nb-select></div>
+      <div><label>{{ 'ERP.COL.FROM' | translate }}</label><input nbInput type="date" [(ngModel)]="rate.effectiveFrom"></div>
+      <div><label>{{ 'ERP.COL.NOTE' | translate }}</label><input nbInput [(ngModel)]="rate.note"></div>
+      <div><button nbButton size="small" status="primary" [disabled]="!rate.hsnCode" (click)="addRate()">{{ 'ERP.GST.ADD_RATE' | translate }}</button></div>
+    </div>
+  </ng-container>
+</div>
+
+<div class="erp-section">
+  <h2>{{ 'ERP.GST.PREVIEW' | translate }}</h2>
+  <div class="erp-form">
+    <div><label>{{ 'ERP.COL.HSN' | translate }}</label><input nbInput [(ngModel)]="preview.hsnCode"></div>
+    <div><label>{{ 'ERP.GST.RATE_IF_NONE' | translate }}</label><input nbInput type="number" [(ngModel)]="preview.rate"></div>
+    <div><label>{{ 'ERP.COL.AMOUNT' | translate }}</label><input nbInput type="number" [(ngModel)]="preview.amount"></div>
+    <div><label>{{ 'ERP.GST.BUYER_STATE' | translate }}</label><input nbInput [(ngModel)]="preview.otherState" placeholder="27"></div>
+    <div><nb-checkbox [(ngModel)]="preview.inclusive">{{ 'ERP.GST.INCLUSIVE' | translate }}</nb-checkbox></div>
+    <div><button nbButton size="small" (click)="calculate()">{{ 'ERP.GST.CALCULATE' | translate }}</button></div>
+  </div>
+  <div class="erp-stats" *ngIf="result">
+    <div class="stat"><div class="label">{{ 'ERP.GST.TAXABLE' | translate }}</div><div class="value">{{ result.taxableValue | number:'1.2-2' }}</div></div>
+    <div class="stat"><div class="label">CGST</div><div class="value">{{ result.cgst | number:'1.2-2' }}</div></div>
+    <div class="stat"><div class="label">SGST</div><div class="value">{{ result.sgst | number:'1.2-2' }}</div></div>
+    <div class="stat"><div class="label">IGST</div><div class="value">{{ result.igst | number:'1.2-2' }}</div></div>
+    <div class="stat"><div class="label">{{ 'ERP.COL.AMOUNT' | translate }}</div><div class="value">{{ result.total | number:'1.2-2' }}</div></div>
+  </div>
+</div>

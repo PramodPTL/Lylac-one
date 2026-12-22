@@ -8,4 +8,8 @@ package com.lylac.erp.organisation.application;
 public interface BusinessSetup {
 
 	void onActivated(Integer businessId);
+
+	/** After the business's settings change (for example its GST scheme), in the same transaction. */
+	default void onSettingsChanged(Integer businessId) {
+	}
 }

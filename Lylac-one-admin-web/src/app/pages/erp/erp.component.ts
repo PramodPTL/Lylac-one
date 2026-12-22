@@ -29,6 +29,7 @@ export class ErpComponent implements OnInit {
     { link: 'inventory', title: 'ERP.NAV.INVENTORY', feature: 'inventory', permission: 'inventory.view' },
     { link: 'counts', title: 'ERP.NAV.COUNTS', feature: 'inventory', permission: 'inventory.count' },
     { link: 'accounting', title: 'ERP.NAV.ACCOUNTING', feature: 'accounting', permission: 'accounting.view' },
+    { link: 'gst', title: 'ERP.NAV.GST', feature: 'gst', permission: 'gst.view' },
     { link: 'employees', title: 'ERP.NAV.EMPLOYEES', feature: 'employees', permission: 'employees.manage' },
     { link: 'audit', title: 'ERP.NAV.AUDIT', permission: 'audit.view' },
   ];

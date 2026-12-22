@@ -204,6 +204,7 @@ public class OrganisationService {
 		}
 		audit.record("BusinessSettings", businessId, "UPDATE", before, java.util.Map.of("gstScheme", s.getGstScheme(),
 				"prescriptionEnforced", s.isPrescriptionEnforced(), "creditSales", s.isCreditSalesEnabled()));
+		setups.orderedStream().forEach(setup -> setup.onSettingsChanged(businessId));
 		return s;
 	}
 
