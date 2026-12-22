@@ -254,16 +254,12 @@ public class MerchantStoreApi {
 			throw new UnauthorizedException();
 		}
 		
-		userFacade.authorizedGroup(authenticatedUser, Stream.of("SUPERADMIN", "ADMIN_RETAILER").collect(Collectors.toList()));
+		// Only the platform admin opens pharmacies and their branch stores (owner's decision of
+		// 2026-12-22, QA-BUG-013): a pharmacy owner cannot create stores, even child stores.
+		userFacade.authorizedGroup(authenticatedUser, Stream.of("SUPERADMIN").collect(Collectors.toList()));
 
-		
 		// a new store never takes its id from the request (SEC-06)
 		store.setId(0);
-		if (!isPlatformAdmin(authenticatedUser)) {
-			// a retailer adds child stores of its own store only (SEC-07)
-			store.setRetailer(false);
-			store.setRetailerStore(userFacade.findByUserName(authenticatedUser).getMerchant());
-		}
 		storeFacade.create(store);
 	}
 

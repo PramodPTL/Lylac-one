@@ -150,7 +150,8 @@ export const MENU_ITEMS: MenuItem[] = [
         key: 'COMPONENTS.CREATE_STORE',
         link: '/pages/store-management/create-store',
         hidden: false,
-        guards: [IsSuperadmin, IsAdminRetail],
+        // only the platform admin opens stores (owner's decision of 2026-12-22, QA-BUG-013)
+        guards: [IsSuperadmin],
       },
     ],
   },
