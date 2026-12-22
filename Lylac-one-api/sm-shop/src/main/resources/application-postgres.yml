@@ -10,7 +10,9 @@ spring:
     hikari:
       connection-test-query: SELECT 1
       minimum-idle: ${DB_MIN_POOL_SIZE:1}
-      maximum-pool-size: ${DB_MAX_POOL_SIZE:10}
+      # Audit PERF-01: see the db: block below.
+      maximum-pool-size: ${DB_MAX_POOL_SIZE:20}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:5000}
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
@@ -43,7 +45,12 @@ db:
   schema: SALESMANAGER
   preferredTestQuery: SELECT 1
   minPoolSize: ${DB_MIN_POOL_SIZE:1}
-  maxPoolSize: ${DB_MAX_POOL_SIZE:10}
+  # Audit PERF-01: ids now come from sequences on the request's own connection, so one request needs
+  # one connection. 20 leaves room for parallel staff writes, a checkout rush and the ERP job worker on
+  # one instance; keep instances x pool size below PostgreSQL's max_connections (100 by default).
+  maxPoolSize: ${DB_MAX_POOL_SIZE:20}
+  # A request waits at most this long for a connection, then fails (Hikari's default was 30 s).
+  connectionTimeoutMs: ${DB_CONNECTION_TIMEOUT_MS:5000}
 
 hibernate:
   dialect: org.hibernate.dialect.PostgreSQLDialect
