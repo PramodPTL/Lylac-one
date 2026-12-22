@@ -1,6 +1,8 @@
 # Archive: ERP vision and original agent instructions (removed 2026-12-12)
 
-> **ARCHIVED — OUT OF SCOPE — not authoritative.** On 2026-12-12 the owner decided to ignore the ERP direction for now. [docs/product/product-brief.md](../product/product-brief.md) is the source of truth for scope. Do not build anything described here without a new accepted ADR (see [docs/decisions/README.md](../decisions/README.md)).
+> **SUPERSEDED by Lylac-One v2 ([ADR 0026](../decisions/0026-bring-erp-into-scope-for-v2.md), [v2/README.md](../v2/README.md)) on 2026-12-22.** The text below is kept as history only.
+>
+> **ARCHIVED — not authoritative.** On 2026-12-12 the owner decided to ignore the ERP direction for now. [docs/product/product-brief.md](../product/product-brief.md) is the source of truth for scope. Do not build anything described here without a new accepted ADR (see [docs/decisions/README.md](../decisions/README.md)).
 
 ## Why this file exists
 The root `AGENTS.md` and `CLAUDE.md` were rewritten into a modular structure (see [docs/README.md](../README.md)). Their full original text is kept below, verbatim, so nothing is lost. This includes the owner's uncommitted `AGENTS.md` edit (the paragraph about per-store pages and the common cart) at the time of the rewrite.

@@ -1,0 +1,234 @@
+import { Component, OnInit } from '@angular/core';
+import { ToastrService } from 'ngx-toastr';
+import { TranslateService } from '@ngx-translate/core';
+
+import { ErpService } from '../services/erp.service';
+import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+
+type MoneyTab = 'payments' | 'cash' | 'expenses' | 'ageing';
+
+/**
+ * Money (plan V7.1 to V7.5, V7.8): receipts from customers and payments to suppliers set against
+ * their invoices, cash and bank accounts with transfers and settlements, expenses, and ageing.
+ */
+@Component({
+  selector: 'ngx-erp-money',
+  templateUrl: './erp-money.component.html',
+  styleUrls: ['../erp-page.scss'],
+  standalone: false,
+})
+export class ErpMoneyComponent implements OnInit {
+  tab: MoneyTab = 'payments';
+  loading = false;
+  canManage = false;
+  canExpense = false;
+
+  accounts: any[] = [];
+  customers: any[] = [];
+  suppliers: any[] = [];
+  payments: any[] = [];
+  payment = this.emptyPayment();
+  openDocs: any[] = [];
+  allocate: { [docId: number]: number } = {};
+  cashBook: any[] = [];
+  transfers: any[] = [];
+  transfer = { fromAccountId: null, toAccountId: null, amount: null, charges: 0, reference: '' };
+  newAccount = { name: '', kind: 'BANK', bankName: '', accountLast4: '', openingBalance: 0 };
+  expenses: any[] = [];
+  categories: any[] = [];
+  expense = this.emptyExpense();
+  ageingType = 'CUSTOMER';
+  ageing: any[] = [];
+
+  paymentColumns: ErpColumn[] = [
+    { key: 'date', title: 'ERP.COL.DATE', type: 'date' },
+    { key: 'number', title: 'ERP.COL.NUMBER' },
+    { key: 'direction', title: 'ERP.MON.DIRECTION', type: 'badge' },
+    { key: 'partyName', title: 'ERP.MON.PARTY' },
+    { key: 'method', title: 'ERP.SAL.METHOD' },
+    { key: 'amount', title: 'ERP.COL.AMOUNT', type: 'money' },
+    { key: 'unallocated', title: 'ERP.MON.UNALLOCATED', type: 'money' },
+    { key: 'status', title: 'ERP.COL.STATUS', type: 'badge' },
+  ];
+  paymentActions: ErpRowAction[] = [{ id: 'reverse', label: 'ERP.MON.REVERSE' }];
+  cashColumns: ErpColumn[] = [
+    { key: 'name', title: 'ERP.COL.NAME' },
+    { key: 'kind', title: 'ERP.COL.TYPE', type: 'badge' },
+    { key: 'opening', title: 'ERP.MON.OPENING', type: 'money' },
+    { key: 'received', title: 'ERP.MON.IN', type: 'money' },
+    { key: 'paid', title: 'ERP.MON.OUT', type: 'money' },
+    { key: 'closing', title: 'ERP.COL.BALANCE', type: 'money' },
+  ];
+  transferColumns: ErpColumn[] = [
+    { key: 'date', title: 'ERP.COL.DATE', type: 'date' },
+    { key: 'number', title: 'ERP.COL.NUMBER' },
+    { key: 'kind', title: 'ERP.COL.TYPE', type: 'badge' },
+    { key: 'fromName', title: 'ERP.COL.FROM' },
+    { key: 'toName', title: 'ERP.COL.TO' },
+    { key: 'amount', title: 'ERP.COL.AMOUNT', type: 'money' },
+    { key: 'charges', title: 'ERP.MON.CHARGES', type: 'money' },
+  ];
+  expenseColumns: ErpColumn[] = [
+    { key: 'date', title: 'ERP.COL.DATE', type: 'date' },
+    { key: 'number', title: 'ERP.COL.NUMBER' },
+    { key: 'categoryName', title: 'ERP.MON.CATEGORY' },
+    { key: 'payee', title: 'ERP.MON.PAYEE' },
+    { key: 'taxableAmount', title: 'ERP.GST.TAXABLE', type: 'money' },
+    { key: 'gst', title: 'GST', type: 'money' },
+    { key: 'total', title: 'ERP.COL.AMOUNT', type: 'money' },
+    { key: 'paidState', title: 'ERP.MON.PAID', type: 'badge' },
+  ];
+  ageingColumns: ErpColumn[] = [
+    { key: 'partyName', title: 'ERP.MON.PARTY' },
+    { key: 'notDue', title: 'ERP.MON.NOT_DUE', type: 'money' },
+    { key: 'days1to30', title: '1-30', type: 'money' },
+    { key: 'days31to60', title: '31-60', type: 'money' },
+    { key: 'days61to90', title: '61-90', type: 'money' },
+    { key: 'over90', title: '90+', type: 'money' },
+    { key: 'total', title: 'ERP.ACC.TOTAL', type: 'money' },
+  ];
+
+  constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
+
+  ngOnInit() {
+    this.canManage = this.erp.can('payments.manage');
+    this.canExpense = this.erp.can('expenses.manage');
+    this.loadAccounts();
+    this.erp.get('/sales/customers').subscribe(c => this.customers = c.filter(x => !x.walkIn), () => this.customers = []);
+    this.erp.get('/purchasing/suppliers').subscribe(s => this.suppliers = s, () => this.suppliers = []);
+    this.erp.get('/expenses/categories').subscribe(c => this.categories = c, () => this.categories = []);
+    this.load();
+  }
+
+  show(tab: MoneyTab) {
+    this.tab = tab;
+    this.load();
+  }
+
+  load() {
+    const done = () => this.loading = false;
+    this.loading = true;
+    if (this.tab === 'payments') {
+      this.erp.get('/payments').subscribe(p => { this.payments = p.map(x => this.withParty(x)); done(); }, done);
+    } else if (this.tab === 'cash') {
+      this.erp.get('/payments/cash-book').subscribe(c => { this.cashBook = c; done(); }, done);
+      this.erp.get('/payments/transfers').subscribe(t => this.transfers = t.map(x => ({ ...x,
+        fromName: this.accountName(x.fromAccountId), toName: this.accountName(x.toAccountId) })));
+    } else if (this.tab === 'expenses') {
+      this.erp.get('/expenses').subscribe(e => { this.expenses = e.map(x => this.expenseRow(x)); done(); }, done);
+    } else {
+      this.erp.get('/payments/ageing', { partyType: this.ageingType }).subscribe(a => { this.ageing = a; done(); }, done);
+    }
+  }
+
+  loadAccounts() {
+    this.erp.get('/payments/accounts').subscribe(a => this.accounts = a);
+  }
+
+  // payments
+
+  partiesFor(type: string): any[] {
+    return type === 'SUPPLIER' ? this.suppliers : this.customers;
+  }
+
+  partyChanged() {
+    this.openDocs = [];
+    this.allocate = {};
+    if (!this.payment.partyId) {
+      return;
+    }
+    this.erp.get('/payments/open', { partyType: this.payment.partyType, partyId: this.payment.partyId })
+      .subscribe(d => this.openDocs = d);
+  }
+
+  get allocatedTotal(): number {
+    return Object.values(this.allocate).reduce((s: number, v: any) => s + (+v || 0), 0);
+  }
+
+  record() {
+    const allocations = Object.keys(this.allocate).filter(k => this.allocate[k] > 0)
+      .map(k => ({ documentId: +k, amount: this.allocate[k] }));
+    const body = { ...this.payment, allocations,
+      direction: this.payment.direction, idempotencyKey: this.payment.idempotencyKey };
+    this.erp.post('/payments', body).subscribe(p => {
+      this.toastr.success(this.translate.instant('ERP.MON.RECORDED', { number: p.number }));
+      this.payment = this.emptyPayment();
+      this.openDocs = [];
+      this.allocate = {};
+      this.load();
+    }, e => this.error(e));
+  }
+
+  onPaymentAction(e: { action: string; row: any }) {
+    const reason = window.prompt(this.translate.instant('ERP.MON.REVERSE_WHY'));
+    if (!reason) {
+      return;
+    }
+    this.erp.post(`/payments/${e.row.id}/reverse`, { reason }).subscribe(() => this.load(), err => this.error(err));
+  }
+
+  // cash and bank
+
+  addAccount() {
+    this.erp.post('/payments/accounts', this.newAccount).subscribe(() => {
+      this.newAccount = { name: '', kind: 'BANK', bankName: '', accountLast4: '', openingBalance: 0 };
+      this.loadAccounts();
+      this.load();
+      this.toastr.success(this.translate.instant('ERP.SAVED'));
+    }, e => this.error(e));
+  }
+
+  move() {
+    this.erp.post('/payments/transfers', this.transfer).subscribe(() => {
+      this.transfer = { fromAccountId: null, toAccountId: null, amount: null, charges: 0, reference: '' };
+      this.toastr.success(this.translate.instant('ERP.SAVED'));
+      this.load();
+    }, e => this.error(e));
+  }
+
+  isSettlement(): boolean {
+    const from = this.accounts.find(a => a.id === this.transfer.fromAccountId);
+    return from?.kind === 'UPI_SETTLEMENT';
+  }
+
+  // expenses
+
+  addExpense() {
+    this.erp.post('/expenses', this.expense).subscribe(x => {
+      this.toastr.success(this.translate.instant('ERP.MON.RECORDED', { number: x.number }));
+      this.expense = this.emptyExpense();
+      this.load();
+    }, e => this.error(e));
+  }
+
+  // helpers
+
+  accountName(id: number): string {
+    return this.accounts.find(a => a.id === id)?.name || String(id);
+  }
+
+  private withParty(p: any) {
+    const list = this.partiesFor(p.partyType);
+    return { ...p, partyName: list.find(x => x.id === p.partyId)?.name || `#${p.partyId}` };
+  }
+
+  private expenseRow(x: any) {
+    return { ...x, categoryName: this.categories.find(c => c.id === x.categoryId)?.name,
+      gst: (+x.cgst) + (+x.sgst) + (+x.igst),
+      paidState: x.status !== 'POSTED' ? x.status : x.paidFromAccountId ? 'PAID' : 'OWED' };
+  }
+
+  private emptyPayment() {
+    return { direction: 'IN', partyType: 'CUSTOMER', partyId: null, cashBankAccountId: null, method: 'CASH',
+      amount: null, reference: '', notes: '', idempotencyKey: 'ui-' + Date.now() + '-' + Math.random().toString(36).slice(2) };
+  }
+
+  private emptyExpense() {
+    return { categoryId: null, payee: '', description: '', taxableAmount: null, gstRate: 0, supplierGstin: '',
+      paidFromAccountId: null, expenseDate: new Date().toISOString().substring(0, 10) };
+  }
+
+  private error(e: any) {
+    this.toastr.error(e?.error?.message || this.translate.instant('ERP.FAILED'));
+  }
+}

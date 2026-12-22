@@ -14,11 +14,12 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import jakarta.persistence.TableGenerator;
+import jakarta.persistence.SequenceGenerator;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.salesmanager.core.model.generic.SalesManagerEntity;
 import com.salesmanager.core.model.order.Order;
+import com.salesmanager.core.constants.SchemaConstant;
 
 @Entity
 @Table (name="ORDER_PRODUCT" )
@@ -27,8 +28,8 @@ public class OrderProduct extends SalesManagerEntity<Long, OrderProduct> {
 	
 	@Id
 	@Column (name="ORDER_PRODUCT_ID")
-	@TableGenerator(name = "TABLE_GEN", table = "SM_SEQUENCER", pkColumnName = "SEQ_NAME", valueColumnName = "SEQ_COUNT", pkColumnValue = "ORDER_PRODUCT_ID_NEXT_VALUE")
-	@GeneratedValue(strategy = GenerationType.TABLE, generator = "TABLE_GEN")
+	@SequenceGenerator(name = "order_product_seq", sequenceName = "order_product_seq", allocationSize = SchemaConstant.ID_ALLOCATION_SIZE)
+	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "order_product_seq")
 	private Long id;
 
 	@Column (name="PRODUCT_SKU")

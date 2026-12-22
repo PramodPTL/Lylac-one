@@ -1,8 +1,8 @@
 # 0026. Bring the pharmacy ERP into scope as Lylac-One v2
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
-- **Decided by:**
+- **Decided by:** owner (Pramod), 2026-12-22: "Let's build it one phase by phase. [...] No approval needed." The phase-by-phase approval in the decision below is therefore given for all phases; the open decisions were taken with the plan's recommended options, recorded in [v2/decisions-log.md](../v2/decisions-log.md).
 - **Related:** [product-brief.md](../product/product-brief.md), [archive/erp-vision-removed-2026-12-12.md](../archive/erp-vision-removed-2026-12-12.md), [0001](0001-shopizer-as-backend-foundation.md), [0003](0003-merchantstore-is-the-tenant-boundary.md), [0020](0020-pharmacy-delivers-with-order-status-tracking.md), [0021](0021-pharmacy-product-extension-and-prescriptions.md), [0022](0022-inventory-sync-by-store-stock-import.md), [v2/README.md](../v2/README.md)
 
 ## Context and problem

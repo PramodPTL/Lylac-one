@@ -1,0 +1,78 @@
+package com.salesmanager.shop.store.controller.pharmacy;
+
+import java.util.List;
+
+import org.springframework.stereotype.Component;
+
+import com.lylac.erp.catalog.application.ProductCreator;
+import com.salesmanager.core.business.services.merchant.MerchantStoreService;
+import com.salesmanager.core.business.services.reference.language.LanguageService;
+import com.salesmanager.core.model.merchant.MerchantStore;
+import com.salesmanager.core.model.reference.language.Language;
+import com.salesmanager.shop.model.catalog.product.PersistableProductPrice;
+import com.salesmanager.shop.model.catalog.product.ProductDescription;
+import com.salesmanager.shop.model.catalog.product.pharmacy.PersistablePharmacyProduct;
+import com.salesmanager.shop.model.catalog.product.product.PersistableProduct;
+import com.salesmanager.shop.model.catalog.product.product.PersistableProductInventory;
+import com.salesmanager.shop.model.catalog.product.product.ProductSpecification;
+import com.salesmanager.shop.store.controller.product.facade.ProductCommonFacade;
+
+/**
+ * Makes products for the ERP's product import (plan V9.5) through v1 product management, so an
+ * imported product is the same as one added on the product screen: visible, available, priced, with
+ * no stock until batches come in, and with its pharmacy details saved the v1 way.
+ */
+@Component
+public class ErpProductCreator implements ProductCreator {
+
+	private final ProductCommonFacade products;
+	private final PharmacyProductFacade pharmacy;
+	private final MerchantStoreService stores;
+	private final LanguageService languages;
+
+	public ErpProductCreator(ProductCommonFacade products, PharmacyProductFacade pharmacy, MerchantStoreService stores,
+			LanguageService languages) {
+		this.products = products;
+		this.pharmacy = pharmacy;
+		this.stores = stores;
+		this.languages = languages;
+	}
+
+	@Override
+	public Long create(Integer storeId, NewProduct in) {
+		{
+			MerchantStore store = stores.getById(storeId);
+			Language language = store.getDefaultLanguage() != null ? store.getDefaultLanguage() : languages.defaultLanguage();
+			PersistableProduct p = new PersistableProduct();
+			p.setSku(in.sku());
+			p.setAvailable(true);
+			p.setVisible(true);
+			p.setPrice(in.price());
+			p.setQuantity(0);
+			ProductDescription d = new ProductDescription();
+			d.setLanguage(language.getCode());
+			d.setName(in.name());
+			p.setDescriptions(List.of(d));
+			PersistableProductPrice price = new PersistableProductPrice();
+			price.setDefaultPrice(true);
+			price.setPrice(in.price());
+			PersistableProductInventory inventory = new PersistableProductInventory();
+			inventory.setSku(in.sku());
+			inventory.setQuantity(0);
+			inventory.setPrice(price);
+			p.setInventory(inventory);
+			ProductSpecification spec = new ProductSpecification();
+			spec.setManufacturer("DEFAULT");
+			p.setProductSpecifications(spec);
+			Long id = products.saveProduct(store, p, language);
+			PersistablePharmacyProduct details = new PersistablePharmacyProduct();
+			details.setPrescriptionRequired(in.prescriptionRequired());
+			details.setDrugSchedule(in.drugSchedule());
+			details.setComposition(in.composition());
+			details.setHsnCode(in.hsnCode());
+			details.setGstRate(in.gstRate());
+			pharmacy.save(store, id, details);
+			return id;
+		}
+	}
+}

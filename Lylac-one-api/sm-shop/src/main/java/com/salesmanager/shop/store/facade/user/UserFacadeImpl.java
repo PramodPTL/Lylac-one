@@ -19,7 +19,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.Page;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -55,6 +54,7 @@ import com.salesmanager.shop.model.user.ReadableUserList;
 import com.salesmanager.shop.model.user.UserPassword;
 import com.salesmanager.shop.populator.user.PersistableUserPopulator;
 import com.salesmanager.shop.populator.user.ReadableUserPopulator;
+import com.salesmanager.shop.store.api.exception.ConflictException;
 import com.salesmanager.shop.store.api.exception.ForbiddenException;
 import com.salesmanager.shop.store.api.exception.ConversionRuntimeException;
 import com.salesmanager.shop.store.api.exception.GenericRuntimeException;
@@ -117,6 +117,9 @@ public class UserFacadeImpl implements UserFacade {
 
 	@Autowired
 	private EmailService emailService;
+
+	@Inject
+	private com.salesmanager.shop.store.facade.email.QueuedEmails queuedEmails;
 
 	@Autowired
 	@Qualifier("img")
@@ -314,11 +317,11 @@ public class UserFacadeImpl implements UserFacade {
 
 		try {
 
-			// check if user exists
-			User tempUser = userService.getByUserName(user.getUserName(), store.getCode());
-			if (tempUser != null) {
-				throw new ServiceRuntimeException(
-						"User [" + user.getUserName() + "] already exists for store [" + store.getCode() + "]");
+			// Audit SEC-02: a sign-in name is unique on the whole platform, ignoring case, as at
+			// signup. Sign-in and the ERP look a user up by name alone, so a second store's user with
+			// the same name locked the first one (and the platform admin) out.
+			if (userService.existByUserNameIgnoreCase(user.getUserName())) {
+				throw new ConflictException("The user name [" + user.getUserName() + "] is already taken");
 			}
 			
 			/**
@@ -484,6 +487,11 @@ public class UserFacadeImpl implements UserFacade {
 					throw new ServiceRuntimeException(
 							"User id [" + userModel.getId() + "] does not match [" + user.getUserName() + "]");
 				}
+			}
+			// SEC-02: a rename cannot take a name another user has in any store, in any case.
+			if (StringUtils.isNotBlank(user.getUserName())
+					&& userService.existByUserNameIgnoreCase(user.getUserName(), userModel.getId())) {
+				throw new ConflictException("The user name [" + user.getUserName() + "] is already taken");
 			}
 			boolean isActive = userModel.isActive();
 			List<Group> originalGroups = userModel.getGroups();
@@ -866,13 +874,20 @@ public class UserFacadeImpl implements UserFacade {
 		Validate.notNull(userName, "Username cannot be empty");
 		Validate.notNull(userContextPath, "Return url cannot be empty");
 		
+		// The return address is checked before the account is looked up, so its answer says nothing
+		// about which user names exist.
+		if (!filePathUtils.isValidURL(userContextPath)) {
+			throw new ServiceRuntimeException("Request url [" + userContextPath + "] is invalid");
+		}
+
 		try {
 			// get user by user name
 			User user = userService.getByUserName(userName, store.getCode());
 
 			if (user == null) {
-				throw new ResourceNotFoundException(
-						"User [" + userName + "] not found for store [" + store.getCode() + "]");
+				// Audit SEC-06: the same answer as for a real account.
+				LOGGER.info("Password reset requested for an unknown admin user in store [{}]", store.getCode());
+				return;
 			}
 
 			// generates unique token
@@ -890,9 +905,6 @@ public class UserFacadeImpl implements UserFacade {
 			// reset password link
 			// this will build http | https ://domain/contextPath
 			String baseUrl = userContextPath; 
-			if(!filePathUtils.isValidURL(baseUrl)) {
-				throw new ServiceRuntimeException("Request url [" + baseUrl + "] is invalid");
-			}
 
 			// need to add link to controller receiving user reset password
 			// request
@@ -900,10 +912,12 @@ public class UserFacadeImpl implements UserFacade {
 					.append(Constants.SLASH)
 					.append(String.format(resetUserLink, store.getCode(), token)).toString();
 
-			resetPasswordRequest(user, customerResetLink, store, lamguageService.toLocale(language, store));
+			queueResetEmail(user, customerResetLink, token, store, lamguageService.toLocale(language, store));
 
 		} catch (Exception e) {
-			throw new ServiceRuntimeException("Error while executing resetPassword request", e);
+			// Audit BUG-02 / SEC-06: the caller gets the same answer whether or not the account exists
+			// and whatever happens next.
+			LOGGER.error("Password reset request for an admin user of store [{}] failed", store.getCode(), e);
 		}
 
 	}
@@ -964,8 +978,11 @@ public class UserFacadeImpl implements UserFacade {
 	}
 	
 
-	@Async
-	private void resetPasswordRequest(User user, String resetLink, MerchantStore store, Locale locale)
+	/**
+	 * Audit BUG-02: the e-mail is queued in the outbox and sent by the job worker, which retries a
+	 * failure, instead of being sent inside the request.
+	 */
+	private void queueResetEmail(User user, String resetLink, String token, MerchantStore store, Locale locale)
 			throws Exception {
 		try {
 
@@ -990,10 +1007,10 @@ public class UserFacadeImpl implements UserFacade {
 			email.setTemplateName(ACCOUNT_PASSWORD_RESET_TPL);
 			email.setTemplateTokens(templateTokens);
 
-			emailService.sendHtmlEmail(store, email);
+			queuedEmails.queue(store, email, "password-reset:user:" + user.getId() + ":" + token);
 
 		} catch (Exception e) {
-			throw new Exception("Cannot send email to customer", e);
+			throw new Exception("Cannot queue the reset e-mail for the user", e);
 		}
 	}
 
