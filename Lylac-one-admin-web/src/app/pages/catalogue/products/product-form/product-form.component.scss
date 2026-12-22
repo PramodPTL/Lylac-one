@@ -143,3 +143,16 @@
   font-size: 0.875rem;
   margin: 0.5rem 0 1rem;
 }
+
+// Phones: the five full-width tabs were squeezed and the last ones cut off; let the tab
+// strip scroll sideways instead.
+@media (max-width: 575.98px) {
+  :host ::ng-deep nb-route-tabset ul.route-tabset {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+
+    li.route-tab {
+      flex: 0 0 auto;
+    }
+  }
+}

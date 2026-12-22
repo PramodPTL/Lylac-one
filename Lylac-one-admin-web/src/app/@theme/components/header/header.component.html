@@ -10,7 +10,8 @@
 <div class="header-container">
   <nb-actions class="header-action" size="medium" [class.right]="position === 'normal'" [class.left]="position === 'inverse'">
     <nb-action size="large" [nbContextMenu]="languages" nbContextMenuTag="language">
-      {{ 'COMMON.LANGUAGES' | translate}}  - ({{'LANG.' + language | translate}})
+      <span class="language-full">{{ 'COMMON.LANGUAGES' | translate}}  - ({{'LANG.' + language | translate}})</span>
+      <span class="language-short">{{'LANG.' + language | translate}}</span>
     </nb-action>
     <nb-action *nbIsGranted="['view', 'user']">
       <nb-user [nbContextMenu]="localedMenu" [name]="user"></nb-user>
