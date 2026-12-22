@@ -29,7 +29,7 @@ tester, and nothing is deployed, D21).
 | Part | Tool | Findings | Action |
 |---|---|---|---|
 | Backend (Maven) | Resolved dependency list reviewed by hand against known advisories (OWASP Dependency-Check needs the NVD feed, not available offline here) | PostgreSQL JDBC driver 42.2.18 (CVE-2022-21724, CVE-2022-31197, CVE-2022-41946, CVE-2024-1597); commons-fileupload 1.3.3 on the classpath, unused (CVE-2023-24998); commons-io 2.7 (CVE-2024-47554, raised to 2.22.0 in phase 10) | **Fixed:** driver raised to 42.7.8; commons-fileupload removed |
-| Backend, left as is | | jjwt 0.8.0 is old but has no open advisory that applies; moving to 0.12 changes its API | Recommended follow-up |
+| Backend | | jjwt moved from 0.8.0 to 0.13.0 on Dec 22, 2026 (replaces Dependabot PR 93); the secrets were already 64 bytes or more (ADR 0015), so issued tokens keep working | Done |
 | Admin (Angular) | `npm audit --omit=dev` | semver 7.7.4 (moderate, ReDoS on untrusted version ranges; used only by the build tools); quill 2.0.3 (low, XSS through its HTML export; no fixed 2.x release) | Left as is: neither is reachable with untrusted input in the shipped app. Recheck when quill ships a fix |
 | Storefront (Next.js) | `npm audit --omit=dev` | None | |
 

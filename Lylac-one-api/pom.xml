@@ -67,8 +67,6 @@
 		<drools.version>10.2.0</drools.version>
 		<google-client-maps-services-version>2.2.0</google-client-maps-services-version>
 		<jwt.version>0.13.0</jwt.version>
-		<!-- javax.xml.bind API for jjwt 0.8 only (see sm-shop/pom.xml); remove with the jjwt upgrade -->
-		<jaxb-api.version>2.3.1</jaxb-api.version>
 
 
 		<!-- Apache HttpClient 4 is no longer managed by Spring Boot 3 (4.5.14 was the Boot 2.7 managed version) -->
