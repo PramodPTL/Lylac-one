@@ -1,0 +1,43 @@
+package com.lylac.erp.sales.infrastructure;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+
+import com.lylac.erp.sales.domain.SalesInvoice;
+
+import jakarta.persistence.LockModeType;
+
+public interface SalesInvoiceRepository extends JpaRepository<SalesInvoice, Long> {
+
+	Optional<SalesInvoice> findByBusinessIdAndId(Integer businessId, Long id);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select i from SalesInvoice i where i.businessId = :businessId and i.id = :id")
+	Optional<SalesInvoice> lock(Integer businessId, Long id);
+
+	Optional<SalesInvoice> findByBusinessIdAndOrderId(Integer businessId, Long orderId);
+
+	@Query("select i from SalesInvoice i where i.businessId = :businessId and i.branchId = :branchId "
+			+ "and (:channel is null or i.channel = :channel) and (:customerId is null or i.customerAccountId = :customerId) "
+			+ "and i.invoiceDate between :from and :to order by i.invoiceDate desc, i.id desc")
+	List<SalesInvoice> list(Integer businessId, Integer branchId, String channel, Long customerId, LocalDate from,
+			LocalDate to, Pageable page);
+
+	@Query("select coalesce(sum(p.amount), 0) from SalesPayment p where p.businessId = :businessId "
+			+ "and p.method = 'CASH' and p.invoice.posSessionId = :sessionId")
+	BigDecimal cashTakenIn(Integer businessId, Long sessionId);
+
+	/** Lines of Schedule H1 (and X) medicines sold, for the H1 register (D18). */
+	@Query("select l from SalesInvoiceLine l join fetch l.invoice i where l.businessId = :businessId and i.businessId = :businessId "
+			+ "and i.branchId = :branchId and upper(l.drugSchedule) in ('H1', 'X') and i.invoiceDate between :from and :to "
+			+ "order by i.invoiceDate, i.id, l.lineNo")
+	List<com.lylac.erp.sales.domain.SalesInvoiceLine> scheduledLines(Integer businessId, Integer branchId, LocalDate from,
+			LocalDate to);
+}

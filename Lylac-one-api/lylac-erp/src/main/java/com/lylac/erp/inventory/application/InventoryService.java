@@ -154,6 +154,23 @@ public class InventoryService {
 		return picks;
 	}
 
+	/** The FEFO picks a sale of {@code quantity} would make now, without moving stock (counter price preview). */
+	@Transactional(readOnly = true)
+	public List<FefoAllocator.Pick> previewFefo(Long productId, int quantity, Long chosenBatchId) {
+		ErpContext c = ctx();
+		List<InventoryBalance> rows = balances.ofProduct(c.businessId(), c.branchId(), productId);
+		Map<Long, InventoryBatch> byId = batches
+				.findByBusinessIdAndIdIn(c.businessId(), rows.stream().map(InventoryBalance::getBatchId).toList())
+				.stream().collect(Collectors.toMap(InventoryBatch::getId, Function.identity()));
+		List<FefoAllocator.Candidate> candidates = new ArrayList<>();
+		for (InventoryBalance b : rows) {
+			if (chosenBatchId == null || chosenBatchId.equals(b.getBatchId())) {
+				candidates.add(new FefoAllocator.Candidate(byId.get(b.getBatchId()), b));
+			}
+		}
+		return FefoAllocator.allocate(candidates, quantity, LocalDate.now());
+	}
+
 	/**
 	 * Reserves {@code quantity} of a product for an online order from FEFO batches (D7). Idempotent per
 	 * order and product. Throws INSUFFICIENT_STOCK when there is not enough sellable stock.

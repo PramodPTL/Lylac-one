@@ -89,3 +89,19 @@ Tests: `GstCalculatorGoldenTest` (16 golden cases plus a sweep that CGST and SGS
 
 Tests: `ErpPurchasingIntegrationTest` (7, PostgreSQL).
 
+## Phase 6: sales, POS and online-order integration
+
+| Module | Status | Notes |
+|---|---|---|
+| V6.1 POS session | Built | one open session per cashier and branch; opening float; closing records expected cash (counting it is V7.4) |
+| V6.2 Counter sale | Built | FEFO batch with override; discount limit with manager override; GST included in price; rupee round off; cash, UPI, card, on-account payments recorded (not processed); no scanner hardware tested |
+| V6.3 Sales invoice for counter and online | Partial | online invoice raised once at dispatch or pickup from the consumed reservations; delivery charges are not on the invoice yet |
+| V6.4 Prescription and H1 capture | Built | prescriber, registration, patient, reference; enforcement off by default (owner's choice), on per business; H1 register |
+| V6.5 Customer accounts | Built | walk-in, named and storefront-linked accounts; credit off by default, limit and due dates; statements from receivables lines |
+| V6.6 Sales returns | Built | credit note at once, goods to quarantine; inspection restocks, keeps aside or writes off; cancelled dispatched orders become returns |
+| V6.7 Quotations | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
+| V6.8 Invoice layouts | Built | PDF in A4 and 80 mm (OpenPDF); reprint from the invoice; not tried on a real thermal printer |
+| V6.9 POS offline | Not implemented | v2.x, online only in v2.0 (D19) |
+
+Tests: `ErpSalesIntegrationTest` (8, PostgreSQL), including twelve counter sales racing a shop order for ten units.
+

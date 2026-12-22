@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 
@@ -34,7 +35,7 @@ export class ErpService {
   readonly base = '/v1/private/erp';
   readonly context$ = new BehaviorSubject<ErpContext>(null);
 
-  constructor(private crud: CrudService) { }
+  constructor(private crud: CrudService, private http: HttpClient) { }
 
   loadContext(): Observable<ErpContext> {
     return this.crud.get(`${this.base}/context`).pipe(tap((c: ErpContext) => this.context$.next(c)));
@@ -68,6 +69,11 @@ export class ErpService {
 
   put(path: string, body: any): Observable<any> {
     return this.crud.put(`${this.base}${path}`, body);
+  }
+
+  /** A file from the ERP API, such as an invoice PDF. */
+  blob(path: string, params?: any): Observable<Blob> {
+    return this.http.get(`${this.crud.url}${this.base}${path}`, { responseType: 'blob', params });
   }
 
   delete(path: string): Observable<any> {

@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
@@ -52,9 +53,13 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 	private final ApplicationEventPublisher events;
 	private final StockCountService stockCounts;
 
+	private final ObjectProvider<OrderFulfilmentListener> fulfilment;
+
 	public ErpOrderInventoryHook(OrganisationService organisation, InventoryService inventory, CatalogService catalog,
-			StockReservationRepository reservations, ApplicationEventPublisher events, StockCountService stockCounts) {
+			StockReservationRepository reservations, ApplicationEventPublisher events, StockCountService stockCounts,
+			ObjectProvider<OrderFulfilmentListener> fulfilment) {
 		this.stockCounts = stockCounts;
+		this.fulfilment = fulfilment;
 		this.organisation = organisation;
 		this.inventory = inventory;
 		this.catalog = catalog;
@@ -109,6 +114,9 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 					consumed.add(r);
 				}
 				if (!consumed.isEmpty()) {
+					OrderFulfilmentListener.Fulfilment f = fulfilmentOf(order, b, consumed);
+					fulfilment.orderedStream().forEach(l -> l.onFulfilled(f));
+					// notification only: Shopizer delivers application events on another thread
 					events.publishEvent(new OrderFulfilledEvent(b.getBusinessId(), b.getStoreId(), order.getId(), consumed));
 				}
 			}
@@ -122,6 +130,8 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 							order.getId(), "order-return:" + r.getId(), "Order cancelled after dispatch");
 				}
 				if (!left.isEmpty()) {
+					fulfilment.orderedStream().forEach(l -> l.onCancelledAfterFulfilment(b.getBusinessId(), b.getStoreId(),
+							order.getId()));
 					events.publishEvent(new OrderCancelledAfterFulfilmentEvent(b.getBusinessId(), b.getStoreId(),
 							order.getId()));
 				}
@@ -142,6 +152,24 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 			stockCounts.setAvailable(product.getId(), availableQuantity, "Stock import counted at " + countedAt);
 			return null;
 		});
+	}
+
+	/** What the sales module needs to invoice the dispatched order: batches consumed and the price paid per unit. */
+	private OrderFulfilmentListener.Fulfilment fulfilmentOf(Order order, Branch b, List<StockReservation> consumed) {
+		Map<Long, java.math.BigDecimal> price = new LinkedHashMap<>();
+		for (OrderProduct op : order.getOrderProducts()) {
+			catalog.bySku(b.getBusinessId(), b.getStoreId(), op.getSku())
+					.ifPresent(p -> price.putIfAbsent(p.productId(), op.getOneTimeCharge()));
+		}
+		List<OrderFulfilmentListener.Line> lines = consumed.stream().map(r -> new OrderFulfilmentListener.Line(
+				r.getProductId(), r.getBatchId(), r.getQuantity(),
+				price.getOrDefault(r.getProductId(), java.math.BigDecimal.ZERO))).toList();
+		String name = order.getBilling() == null ? null
+				: ((order.getBilling().getFirstName() == null ? "" : order.getBilling().getFirstName()) + " "
+						+ (order.getBilling().getLastName() == null ? "" : order.getBilling().getLastName())).trim();
+		String phone = order.getBilling() == null ? null : order.getBilling().getTelephone();
+		return new OrderFulfilmentListener.Fulfilment(b.getBusinessId(), b.getStoreId(), order.getId(),
+				order.getCustomerId(), name, order.getCustomerEmailAddress(), phone, lines);
 	}
 
 	/** Ordered quantity per product id; a SKU the branch does not sell fails the order. */
