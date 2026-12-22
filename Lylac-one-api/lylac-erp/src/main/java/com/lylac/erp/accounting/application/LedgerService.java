@@ -130,4 +130,22 @@ public class LedgerService {
 		}
 		return new Ledger(a.getId(), a.getCode(), a.getName(), start, end, opening, rows, running);
 	}
+
+	/**
+	 * Debits and credits posted to the account a role points at between two dates (both included), for the
+	 * business or one branch; zeros when the business's chart has no such role (for example output GST on
+	 * the composition scheme).
+	 */
+	@Transactional
+	public BigDecimal[] roleMovement(Integer businessId, String role, LocalDate from, LocalDate to, Integer branchId) {
+		AccountingBook book = books.book(businessId);
+		Long accountId = books.rules(businessId).stream().filter(r -> r.getRole().equals(role))
+				.map(com.lylac.erp.accounting.domain.PostingRule::getAccountId).findFirst().orElse(null);
+		if (accountId == null) {
+			return new BigDecimal[] { BigDecimal.ZERO, BigDecimal.ZERO };
+		}
+		return query.totals(businessId, book.getId(), from, to, branchId).stream().filter(t -> t.accountId().equals(accountId))
+				.findFirst().map(t -> new BigDecimal[] { t.debit(), t.credit() })
+				.orElse(new BigDecimal[] { BigDecimal.ZERO, BigDecimal.ZERO });
+	}
 }

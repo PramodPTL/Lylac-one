@@ -1208,6 +1208,48 @@
       "GST_NOTE": "GST is claimed only when the bill carries the supplier's GSTIN and this business is on the regular scheme.",
       "CUSTOMERS_OWE": "What customers owe us",
       "WE_OWE": "What we owe suppliers"
+    },
+    "EXPIRY": {
+      "TAB": "Expiry",
+      "DAYS_LEFT": "Days left",
+      "VALUE": "Value at cost",
+      "WRITE_OFF": "Write off",
+      "CONFIRM": "Write off everything left in batch {{batch}}? This cannot be undone.",
+      "WRITTEN_OFF": "Batch written off",
+      "WINDOW": "Alert window (days)",
+      "NEAR": "Expiring soon",
+      "EXPIRED": "Expired",
+      "NOTE": "Expired batches are never sold. Return them to the supplier under Purchases, or write them off here."
+    },
+    "GSTR": {
+      "TITLE": "GST return data",
+      "NOTE": "Prepared from your invoices, credit notes, bills and expenses in the shape of the returns, to check and file yourself. Nothing is sent to the GST portal.",
+      "PREPARE": "Prepare",
+      "OUTWARD": "Outward taxable value",
+      "OUTPUT_TAX": "Output tax",
+      "INPUT_TAX": "Input tax",
+      "BOOKS": "Against the books",
+      "MATCH": "Matches",
+      "MISMATCH": "Does not match",
+      "SECTION": "Section",
+      "ROWS": "Rows",
+      "CN_REG": "Credit notes, registered",
+      "CN_UNREG": "Credit notes, unregistered",
+      "INWARD": "Purchases",
+      "DEBIT": "Purchase returns",
+      "EXPENSES": "Expenses with GST",
+      "CHECK": "Check",
+      "REPORT": "Report",
+      "IN_BOOKS": "Books",
+      "JSON": "Download all as JSON"
+    },
+    "XR": {
+      "TAB": "Expiry returns",
+      "SEND": "Send expired stock back",
+      "SENT": "Expired stock sent back and written off",
+      "RECORD_CREDIT": "Record supplier's credit note",
+      "REJECTED": "Supplier refused",
+      "NOTE": "Expired stock is written off when it goes back. The supplier's credit note, when it comes, reduces what you owe them."
     }
   }
 }

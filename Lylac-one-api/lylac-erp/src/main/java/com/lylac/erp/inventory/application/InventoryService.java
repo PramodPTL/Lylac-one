@@ -154,6 +154,22 @@ public class InventoryService {
 		return picks;
 	}
 
+	/**
+	 * How {@code quantity} units leaving a batch split between on hand (first) and quarantine, checked
+	 * against what the batch holds and has not reserved.
+	 */
+	@Transactional(readOnly = true)
+	public int[] heldSplit(Integer businessId, Long batchId, int quantity) {
+		InventoryBalance b = balances.findByBusinessIdAndBatchIdIn(businessId, List.of(batchId)).stream().findFirst()
+				.orElseThrow(() -> ErpException.notFound("Batch"));
+		int free = b.getOnHand() - b.getReserved();
+		if (quantity > free + b.getQuarantined()) {
+			throw ErpException.conflict("NOT_ENOUGH", "The batch holds only " + (free + b.getQuarantined()) + " units to send back");
+		}
+		int fromOnHand = Math.min(quantity, Math.max(free, 0));
+		return new int[] { fromOnHand, quantity - fromOnHand };
+	}
+
 	/** The FEFO picks a sale of {@code quantity} would make now, without moving stock (counter price preview). */
 	@Transactional(readOnly = true)
 	public List<FefoAllocator.Pick> previewFefo(Long productId, int quantity, Long chosenBatchId) {

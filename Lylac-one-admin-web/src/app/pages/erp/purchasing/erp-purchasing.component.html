@@ -3,6 +3,7 @@
   <a *ngIf="canManage" [class.active]="tab === 'entry'" (click)="show('entry')">{{ 'ERP.PUR.NEW_BILL' | translate }}</a>
   <a [class.active]="tab === 'suppliers'" (click)="show('suppliers')">{{ 'ERP.PUR.SUPPLIERS' | translate }}</a>
   <a [class.active]="tab === 'returns'" (click)="show('returns')">{{ 'ERP.PUR.RETURNS' | translate }}</a>
+  <a [class.active]="tab === 'expiry'" (click)="show('expiry')">{{ 'ERP.XR.TAB' | translate }}</a>
 </nav>
 
 <ng-container *ngIf="tab === 'bills'">
@@ -114,3 +115,43 @@
 <div class="erp-section" *ngIf="tab === 'returns'">
   <ngx-erp-table [columns]="returnColumns" [rows]="returns" [loading]="loading"></ngx-erp-table>
 </div>
+
+<ng-container *ngIf="tab === 'expiry'">
+  <div class="erp-section">
+    <p class="erp-note">{{ 'ERP.XR.NOTE' | translate }}</p>
+    <ngx-erp-table [columns]="expiryColumns" [rows]="expiryReturns" [loading]="loading"
+      [actions]="canManage ? expiryActions : []" (action)="onExpiryAction($event)"></ngx-erp-table>
+  </div>
+  <div class="erp-section" *ngIf="crediting">
+    <h2>{{ crediting.number }}</h2>
+    <div class="erp-form">
+      <div><label>{{ 'ERP.COL.CREDIT_NOTE' | translate }}</label><input nbInput [(ngModel)]="credit.creditNoteNo"></div>
+      <div><label>{{ 'ERP.GST.TAXABLE' | translate }}</label><input nbInput type="number" step="0.01" [(ngModel)]="credit.taxable"></div>
+      <div><label>GST</label><input nbInput type="number" step="0.01" [(ngModel)]="credit.tax"></div>
+    </div>
+    <div class="erp-actions">
+      <button nbButton status="primary" size="small" [disabled]="!credit.creditNoteNo || !credit.taxable" (click)="saveCredit()">{{ 'ERP.SAVE' | translate }}</button>
+      <button nbButton size="small" (click)="crediting = null">{{ 'ERP.CANCEL' | translate }}</button>
+    </div>
+  </div>
+  <div class="erp-section" *ngIf="canManage && expired.length">
+    <h2>{{ 'ERP.XR.SEND' | translate }}</h2>
+    <div class="erp-form">
+      <div><label>{{ 'ERP.COL.SUPPLIER' | translate }}</label>
+        <nb-select [(selected)]="expirySupplier">
+          <nb-option *ngFor="let s of suppliers" [value]="s.id">{{ s.name }}</nb-option>
+        </nb-select></div>
+    </div>
+    <table class="erp-count-lines">
+      <tbody>
+        <tr *ngFor="let b of expired">
+          <td>{{ b.productName }} · {{ b.batchNo }} · {{ b.expiryDate | date:'MM/yy' }}</td>
+          <td class="num">{{ b.onHand + b.quarantined - b.reserved }} {{ 'ERP.PUR.LEFT' | translate }}</td>
+          <td class="num"><input nbInput size="tiny" type="number" min="0" [(ngModel)]="expirySend[b.batchId]"></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="erp-actions"><button nbButton size="small" [disabled]="!expirySupplier" (click)="sendExpired()">{{ 'ERP.XR.SEND' | translate }}</button></div>
+  </div>
+</ng-container>
+

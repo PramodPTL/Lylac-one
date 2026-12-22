@@ -5,7 +5,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
 
-type InventoryTab = 'stock' | 'batches' | 'movements' | 'reservations';
+type InventoryTab = 'stock' | 'batches' | 'expiry' | 'movements' | 'reservations';
 
 /**
  * Batch inventory of the selected branch (plan V2.4 to V2.11, ADR 0029): stock per product, batches
@@ -18,6 +18,19 @@ type InventoryTab = 'stock' | 'batches' | 'movements' | 'reservations';
   standalone: false,
 })
 export class ErpInventoryComponent implements OnInit {
+  expiry: any = null;
+  expiryDays: number = null;
+  expiryColumns: ErpColumn[] = [
+    { key: 'productName', title: 'ERP.COL.PRODUCT' },
+    { key: 'batchNo', title: 'ERP.COL.BATCH' },
+    { key: 'expiryDate', title: 'ERP.COL.EXPIRY', type: 'date' },
+    { key: 'daysLeft', title: 'ERP.EXPIRY.DAYS_LEFT', type: 'number' },
+    { key: 'state', title: 'ERP.COL.STATUS', type: 'badge' },
+    { key: 'onHand', title: 'ERP.COL.ON_HAND', type: 'number' },
+    { key: 'quarantined', title: 'ERP.COL.QUARANTINED', type: 'number' },
+    { key: 'value', title: 'ERP.EXPIRY.VALUE', type: 'money' },
+  ];
+  expiryActions: ErpRowAction[] = [{ id: 'writeoff', label: 'ERP.EXPIRY.WRITE_OFF', when: (r: any) => r.state === 'EXPIRED' }];
   tab: InventoryTab = 'stock';
   active = false;
   canAdjust = false;
@@ -115,6 +128,10 @@ export class ErpInventoryComponent implements OnInit {
         this.erp.get('/inventory/batches', this.productId ? { productId: this.productId } : {})
           .subscribe(r => { this.batches = r; done(); }, done);
         break;
+      case 'expiry':
+        this.erp.get('/inventory/expiry', this.expiryDays ? { days: this.expiryDays } : {})
+          .subscribe(r => { this.expiry = r; done(); }, done);
+        break;
       case 'movements':
         this.erp.get('/inventory/movements', this.productId ? { productId: this.productId } : {})
           .subscribe(r => { this.movements = r; done(); }, done);
@@ -123,6 +140,16 @@ export class ErpInventoryComponent implements OnInit {
         this.erp.get('/inventory/reservations').subscribe(r => { this.reservations = r; done(); }, done);
         break;
     }
+  }
+
+  writeOffExpired(e: { action: string; row: any }) {
+    if (!window.confirm(this.translate.instant('ERP.EXPIRY.CONFIRM', { batch: e.row.batchNo }))) {
+      return;
+    }
+    this.erp.post('/inventory/expiry/write-off', { batchId: e.row.batchId, reason: 'Expired' }).subscribe(() => {
+      this.toastr.success(this.translate.instant('ERP.EXPIRY.WRITTEN_OFF'));
+      this.load();
+    }, x => this.error(x));
   }
 
   switchOn() {

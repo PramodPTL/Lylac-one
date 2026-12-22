@@ -26,10 +26,20 @@ public interface InventoryBatchRepository extends JpaRepository<InventoryBatch, 
 
 	@Query("select b from InventoryBatch b where b.businessId = :businessId and b.branchId = :branchId "
 			+ "and (:productId is null or b.productId = :productId) and (:status is null or b.status = :status) "
-			+ "and (:expiringBefore is null or b.expiryDate < :expiringBefore) "
+			+ "and (b.expiryDate is null or b.expiryDate < :expiringBefore) "
 			+ "order by b.expiryDate asc nulls last, b.id asc")
-	List<InventoryBatch> list(Integer businessId, Integer branchId, Long productId, BatchStatus status,
+	List<InventoryBatch> listBefore(Integer businessId, Integer branchId, Long productId, BatchStatus status,
 			LocalDate expiringBefore, Pageable page);
+
+	/**
+	 * Batches of a branch, soonest expiry first, optionally of one product, one status, or expiring before
+	 * a day. (PostgreSQL cannot type a date parameter tested only for null, so "no limit" is a far date.)
+	 */
+	default List<InventoryBatch> list(Integer businessId, Integer branchId, Long productId, BatchStatus status,
+			LocalDate expiringBefore, Pageable page) {
+		return listBefore(businessId, branchId, productId, status,
+				expiringBefore == null ? LocalDate.of(9999, 12, 31) : expiringBefore, page);
+	}
 
 	@Query("select distinct b.productId from InventoryBatch b where b.businessId = :businessId and b.branchId = :branchId "
 			+ "and b.expiryDate < :day and b.status = com.lylac.erp.inventory.domain.BatchStatus.ACTIVE")

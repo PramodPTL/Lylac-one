@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.lylac.erp.access.domain.ErpPermissions;
@@ -37,7 +38,11 @@ public class GstApi {
 	private final GstService gst;
 	private final OrganisationService organisation;
 
-	public GstApi(GstService gst, OrganisationService organisation) {
+	private final com.lylac.erp.gst.application.GstReportService reports;
+	private final tools.jackson.databind.ObjectMapper json = new tools.jackson.databind.ObjectMapper();
+
+	public GstApi(GstService gst, OrganisationService organisation, com.lylac.erp.gst.application.GstReportService reports) {
+		this.reports = reports;
 		this.gst = gst;
 		this.organisation = organisation;
 	}
@@ -125,5 +130,33 @@ public class GstApi {
 		} catch (IllegalArgumentException e) {
 			throw ErpException.invalid(e.getMessage());
 		}
+	}
+
+	/** GST return data for a period (plan V8.3): the owner sees the whole business unless asking for one branch. */
+	@GetMapping("/returns")
+	public com.lylac.erp.gst.application.GstReportService.GstReturnData returns(
+			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate from,
+			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate to,
+			@RequestParam(defaultValue = "false") boolean branchOnly) {
+		com.lylac.erp.common.context.ErpContext c = com.lylac.erp.common.context.ErpContextHolder.current();
+		return reports.report(c.businessId(), from, to, c.owner() && !branchOnly ? null : c.branchId());
+	}
+
+	/** The same data as a JSON file, or one section as CSV, to download. Nothing is sent to any portal (D17). */
+	@GetMapping("/returns/export")
+	public org.springframework.http.ResponseEntity<byte[]> export(
+			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate from,
+			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate to,
+			@RequestParam(defaultValue = "false") boolean branchOnly, @RequestParam(defaultValue = "json") String format,
+			@RequestParam(required = false) String section) {
+		com.lylac.erp.gst.application.GstReportService.GstReturnData d = returns(from, to, branchOnly);
+		boolean csv = "csv".equalsIgnoreCase(format);
+		byte[] body = csv ? reports.csv(d, section).getBytes(java.nio.charset.StandardCharsets.UTF_8)
+				: json.writeValueAsBytes(d);
+		String name = "gst-" + d.from() + "-to-" + d.to() + (csv ? "-" + section.toLowerCase() + ".csv" : ".json");
+		return org.springframework.http.ResponseEntity.ok()
+				.contentType(csv ? org.springframework.http.MediaType.parseMediaType("text/csv")
+						: org.springframework.http.MediaType.APPLICATION_JSON)
+				.header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + name).body(body);
 	}
 }

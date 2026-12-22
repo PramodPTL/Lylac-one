@@ -10,6 +10,7 @@
   <nav class="erp-tabs">
     <a [class.active]="tab === 'stock'" (click)="show('stock')">{{ 'ERP.INV.STOCK' | translate }}</a>
     <a [class.active]="tab === 'batches'" (click)="show('batches')">{{ 'ERP.INV.BATCHES' | translate }}</a>
+    <a [class.active]="tab === 'expiry'" (click)="show('expiry')">{{ 'ERP.EXPIRY.TAB' | translate }}</a>
     <a [class.active]="tab === 'movements'" (click)="show('movements')">{{ 'ERP.INV.MOVEMENTS' | translate }}</a>
     <a [class.active]="tab === 'reservations'" (click)="show('reservations')">{{ 'ERP.INV.RESERVATIONS' | translate }}</a>
   </nav>
@@ -68,6 +69,21 @@
           (click)="receive()">{{ 'ERP.INV.RECEIVE' | translate }}</button>
       </div>
     </div>
+  </div>
+
+  <div class="erp-section" *ngIf="tab === 'expiry'">
+    <div class="erp-actions">
+      <label>{{ 'ERP.EXPIRY.WINDOW' | translate }}</label>
+      <input nbInput size="small" type="number" min="0" max="730" [(ngModel)]="expiryDays" (change)="load()">
+    </div>
+    <div class="erp-stats" *ngIf="expiry">
+      <div class="stat"><div class="label">{{ 'ERP.EXPIRY.NEAR' | translate }}</div><div class="value">{{ expiry.nearBatches }} · {{ expiry.nearValue | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.EXPIRY.EXPIRED' | translate }}</div><div class="value neg">{{ expiry.expiredBatches }} · {{ expiry.expiredValue | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.EXPIRY.WINDOW' | translate }}</div><div class="value">{{ expiry.windowDays }}</div></div>
+    </div>
+    <p class="erp-note">{{ 'ERP.EXPIRY.NOTE' | translate }}</p>
+    <ngx-erp-table [columns]="expiryColumns" [rows]="expiry?.rows" [loading]="loading"
+      [actions]="erp.can('inventory.adjust') ? expiryActions : []" (action)="writeOffExpired($event)"></ngx-erp-table>
   </div>
 
   <div class="erp-section" *ngIf="tab === 'movements'">

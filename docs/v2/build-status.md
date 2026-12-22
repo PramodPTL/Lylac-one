@@ -120,3 +120,16 @@ Tests: `ErpSalesIntegrationTest` (8, PostgreSQL), including twelve counter sales
 
 Tests: `ErpPaymentsIntegrationTest` (8, PostgreSQL).
 
+## Phase 8: expiry operations and GST reporting
+
+| Module | Status | Notes |
+|---|---|---|
+| V8.1 Expiry alerts and reports | Built | window from the business's setting or chosen; daily scan stores each branch's figures once a day; admin Inventory > Expiry |
+| V8.2 Supplier expiry returns and write-off | Built | write-off of expired batches posts at cost; returns written off when sent, supplier credit notes recover value and reverse input tax |
+| V8.3 GST reports and export | Built | B2B, B2C large and other, credit notes, HSN, nil/exempt, inward, debit notes, expenses, summary; checked against the GST accounts; JSON and CSV export; nothing filed (D17) |
+| V8.4 Batch recall | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
+
+Also fixed: listing batches by expiry date failed on PostgreSQL (phase 2 query).
+
+Tests: `ErpExpiryGstIntegrationTest` (5, PostgreSQL).
+

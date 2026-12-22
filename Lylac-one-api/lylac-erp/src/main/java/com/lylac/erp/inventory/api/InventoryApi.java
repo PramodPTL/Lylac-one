@@ -66,11 +66,14 @@ public class InventoryApi {
 	private final CatalogService catalog;
 	private final OrganisationService organisation;
 	private final AuditService audit;
+	private final com.lylac.erp.inventory.application.ExpiryService expiry;
 
 	public InventoryApi(InventoryBatchRepository batches, InventoryBalanceRepository balances,
 			InventoryMovementRepository movements, StockReservationRepository reservations, InventoryService inventory,
 			StockCountService counts, InventoryActivationService activation, CatalogService catalog,
-			OrganisationService organisation, AuditService audit) {
+			OrganisationService organisation, AuditService audit,
+			com.lylac.erp.inventory.application.ExpiryService expiry) {
+		this.expiry = expiry;
 		this.batches = batches;
 		this.balances = balances;
 		this.movements = movements;
@@ -380,5 +383,35 @@ public class InventoryApi {
 			}
 		}
 		return names;
+	}
+
+	public record WriteOffRequest(Long batchId, String reason) {
+	}
+
+	public record AlertView(LocalDate scanDate, int windowDays, int nearBatches, int nearUnits, BigDecimal nearValue,
+			int expiredBatches, int expiredUnits, BigDecimal expiredValue) {
+	}
+
+	/** Near-expiry and expired stock of the branch at cost (plan V8.1); the window defaults to the business's setting. */
+	@GetMapping("/expiry")
+	public com.lylac.erp.inventory.application.ExpiryService.ExpiryReport expiry(@RequestParam(required = false) Integer days,
+			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate asOf) {
+		return expiry.report(days, asOf);
+	}
+
+	/** The daily scan's results for the branch, newest first. */
+	@GetMapping("/expiry/alerts")
+	public List<AlertView> expiryAlerts() {
+		return expiry.alerts().stream().map(a -> new AlertView(a.getScanDate(), a.getWindowDays(), a.getNearBatches(),
+				a.getNearUnits(), a.getNearValue(), a.getExpiredBatches(), a.getExpiredUnits(), a.getExpiredValue())).toList();
+	}
+
+	/** Writes an expired batch off (plan V8.2): stock to zero, cost to expired and damaged stock. */
+	@PostMapping("/expiry/write-off")
+	@RequiresErpPermission(ErpPermissions.INVENTORY_ADJUST)
+	public BatchView writeOff(@RequestBody WriteOffRequest r) {
+		ErpContext c = ErpContextHolder.current();
+		requireErpInventory(c);
+		return views(c, List.of(expiry.writeOff(r.batchId(), r.reason()))).get(0);
 	}
 }
