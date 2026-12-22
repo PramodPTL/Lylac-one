@@ -62,6 +62,16 @@ export class ErpComponent implements OnInit {
       && (!item.permission || this.erp.can(item.permission));
   }
 
+  /** On a phone the sections scroll sideways; keep the open one in view. */
+  scrollIntoView(bar: HTMLElement) {
+    setTimeout(() => {
+      const active = bar?.querySelector('a.active') as HTMLElement;
+      if (active && bar.scrollWidth > bar.clientWidth) {
+        bar.scrollTo({ left: active.offsetLeft - bar.offsetLeft - 12, behavior: 'smooth' });
+      }
+    });
+  }
+
   changeBranch(branchId: number) {
     this.erp.selectBranch(branchId);
     this.reload();
