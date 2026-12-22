@@ -122,6 +122,13 @@ await test("P1-37", "Unpublished product (visible=false) disappears from the pub
 });
 await test("P1-38", "Unpublished product cannot be added to a cart", "4xx", async () => refused(await call("POST", `/api/v1/cart?store=${A}`, { body: { product: S.hiddenSku, quantity: 1 } })));
 await test("P1-39", "Owner A store statistics (dashboard)", "200", async () => is(await call("GET", `/api/v1/private/store/${A}/statistics?store=${A}`, { token: S.tA }), 200));
+await test("P1-44", "Unpublished product by direct link (id, SKU) as a shopper", "404", async () => {
+  const bySku = await call("GET", `/api/v2/product/${S.hiddenSku}?store=${A}`);
+  const id = (await call("GET", `/api/v2/product/${S.hiddenSku}?store=${A}`, { token: S.tA })).json?.id;
+  const byId = await call("GET", `/api/v1/product/${id}?store=${A}`);
+  return { ok: bySku.status === 404 && byId.status === 404, actual: `v2 by SKU ${bySku.status}; v1 by id ${id} ${byId.status}` };
+});
+await test("P1-45", "Unpublished product stays readable by its own store's admin (for editing)", "200", async () => is(await call("GET", `/api/v2/product/${S.hiddenSku}?store=${A}`, { token: S.tA }), 200));
 await test("P1-40", "Owner A reads store B statistics", "4xx", async () => refused(await call("GET", `/api/v1/private/store/${B}/statistics?store=${B}`, { token: S.tA })));
 await test("P1-41", "Owner A reads own profile", "200", async () => { const r = await call("GET", `/api/v1/private/user/profile`, { token: S.tA }); S.ownerAId = r.json?.id; return is(r, 200); });
 await test("P1-42", "Owner A changes own password and signs in with it", "200 then token", async () => {
@@ -499,7 +506,7 @@ await test("P10-05", "Passwords are stored as bcrypt hashes", "bcrypt in DB", as
 });
 await test("P10-06", "API sends basic security headers", "nosniff present", async () => { const r = await call("GET", `/api/v1/merchant/store/${A}`); return { ok: (r.headers.get("x-content-type-options") || "").includes("nosniff"), actual: `x-content-type-options=${r.headers.get("x-content-type-options")} x-frame-options=${r.headers.get("x-frame-options")}` }; });
 await test("P10-07", "CORS refuses an unknown origin", "no allow-origin header", async () => { const r = await call("GET", `/api/v1/merchant/store/${A}`, { headers: { Origin: "https://evil.example" } }); return { ok: !r.headers.get("access-control-allow-origin"), actual: `allow-origin=${r.headers.get("access-control-allow-origin")}` }; });
-await test("P10-08", "Login rate limiting", "configured", async () => { const codes = []; for (let i = 0; i < 15; i++) codes.push((await call("POST", "/api/v1/private/login", { body: { username: ownerA, password: "Bad@1234" } })).status); return codes.includes(429) ? { ok: true, actual: codes.join(",") } : notImplemented(`15 wrong passwords in a row all answered ${[...new Set(codes)]}; no rate limit or lockout.`); });
+await test("P10-08", "Login rate limiting", "configured", async () => { const codes = []; for (let i = 0; i < 15; i++) codes.push((await call("POST", "/api/v1/private/login", { body: { username: `ratelimit-${RUN}@qa.test`, password: "Bad@1234" } })).status); return codes.includes(429) ? { ok: true, actual: codes.join(",") } : notImplemented(`15 wrong passwords in a row all answered ${[...new Set(codes)]}; no rate limit or lockout.`); });
 await test("P10-09", "Product list response time (100 items)", "< 1500 ms", async () => { const t = Date.now(); const r = await call("GET", `/api/v1/products?store=GREENLEAF&count=100`); const ms = Date.now() - t; return { ok: r.status === 200 && ms < 1500, actual: `HTTP ${r.status} ${ms} ms, n=${r.json?.products?.length}` }; });
 await test("P10-10", "Search response time", "< 1500 ms", async () => { const t = Date.now(); const r = await call("GET", `/api/v1/products?store=GREENLEAF&name=tab&count=50`); const ms = Date.now() - t; return { ok: r.status === 200 && ms < 1500, actual: `HTTP ${r.status} ${ms} ms` }; });
 await test("P10-11", "20 concurrent product list requests", "all 200", async () => { const out = await Promise.all(Array.from({ length: 20 }, () => call("GET", `/api/v1/products?store=GREENLEAF&count=20`))); const bad = out.filter((r) => r.status !== 200).length; return { ok: bad === 0, actual: `${20 - bad}/20 OK` }; });

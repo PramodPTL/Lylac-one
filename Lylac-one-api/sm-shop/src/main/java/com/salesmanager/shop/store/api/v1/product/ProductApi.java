@@ -84,6 +84,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class ProductApi {
 
 	@Inject
+	private com.salesmanager.shop.store.security.StoreStaffCheck storeStaffCheck;
+
+	@Inject
 	private CategoryService categoryService;
 
 	@Inject
@@ -283,8 +286,9 @@ public class ProductApi {
 		}
 		// End Category handling
 
-		if (available != null && available) {
-			criteria.setAvailable(available);
+		// Unpublished products are listed for the store's staff only (QA-BUG-011).
+		if ((available != null && available) || !storeStaffCheck.isStaffOf(request, merchantStore)) {
+			criteria.setAvailable(true);
 		}
 
 		if (manufacturer != null) {
@@ -358,11 +362,12 @@ public class ProductApi {
 	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
 			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
 	public ReadableProduct get(@PathVariable final Long id, @RequestParam(value = "lang", required = false) String lang,
-			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language, HttpServletResponse response)
+			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language,
+			HttpServletRequest request, HttpServletResponse response)
 			throws Exception {
 		ReadableProduct product = pharmacyProductFacade.attach(productCommonFacade.getProduct(merchantStore, id, language));
 
-		if (product == null) {
+		if (product == null || hiddenFrom(request, product, merchantStore)) {
 			response.sendError(404, "Product not fount for id " + id);
 			return null;
 		}
@@ -417,10 +422,10 @@ public class ProductApi {
 			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
 	public ReadableProduct getByfriendlyUrl(@PathVariable final String friendlyUrl,
 			@RequestParam(value = "lang", required = false) String lang, @Parameter(hidden = true) MerchantStore merchantStore,
-			@Parameter(hidden = true) Language language, HttpServletResponse response) throws Exception {
+			@Parameter(hidden = true) Language language, HttpServletRequest request, HttpServletResponse response) throws Exception {
 		ReadableProduct product = pharmacyProductFacade.attach(productFacade.getProductBySeUrl(merchantStore, friendlyUrl, language));
 
-		if (product == null) {
+		if (product == null || hiddenFrom(request, product, merchantStore)) {
 			response.sendError(404, "Product not fount for id " + friendlyUrl);
 			return null;
 		}
@@ -562,4 +567,10 @@ public class ProductApi {
 			throw new RestApiException("sort must be one of price_asc, price_desc, newest");
 		}
 	}
+
+	/** An unpublished product is shown to its store's staff only (QA-BUG-011). */
+	private boolean hiddenFrom(HttpServletRequest request, ReadableProduct product, MerchantStore store) {
+		return !product.isAvailable() && !storeStaffCheck.isStaffOf(request, store);
+	}
+
 }

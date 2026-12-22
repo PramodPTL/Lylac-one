@@ -45,8 +45,13 @@ class StorefrontCatalogContractIntegrationTest extends ServicesTestSupport {
       product.setAvailable(false);
     });
 
-    ResponseEntity<ReadableProduct> response =
-        testRestTemplate.getForEntity("/api/v1/product/" + id + "?store=DEFAULT", ReadableProduct.class);
+    // Shoppers no longer get a hidden product at all (QA-BUG-011); its own store's admin, who
+    // edits it through this endpoint, gets it marked as not visible.
+    assertEquals(HttpStatus.NOT_FOUND, testRestTemplate
+        .getForEntity("/api/v1/product/" + id + "?store=DEFAULT", String.class).getStatusCode());
+    ResponseEntity<ReadableProduct> response = testRestTemplate.exchange("/api/v1/product/" + id + "?store=DEFAULT",
+        org.springframework.http.HttpMethod.GET, new org.springframework.http.HttpEntity<>(getHeader()),
+        ReadableProduct.class);
     // an error body would also deserialize, with "visible" at its default of true
     assertEquals(HttpStatus.OK, response.getStatusCode());
     ReadableProduct read = response.getBody();

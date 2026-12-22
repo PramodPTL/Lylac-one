@@ -27,7 +27,7 @@ const extra = [
   ["9 Pharmacy", "P9-04", "Prescription-required product can be ordered without a prescription", "refused", "BLOCKED", "Checkout never reads prescriptionRequired: an Rx product is ordered like any other. Needs ADR 0021 decision. QA-BUG-015"],
   ["9 Pharmacy", "P9-05", "Product expiry management", "documented", "NOT IMPLEMENTED", "No expiry or batch fields"],
   ["9 Pharmacy", "P9-06", "Stock management", "per-store stock", "PASSED", "Stock rows per product, stock import by SKU (ADR 0022), checkout takes stock and refuses oversell (P3-14, P3-15)"],
-  ["9 Pharmacy", "P9-07", "Out-of-stock handling", "cannot order", "PASSED", "Checkout refuses (P3-15); storefront lists available=true only. Cart still accepts more than the stock: QA-BUG-012"],
+  ["9 Pharmacy", "P9-07", "Out-of-stock handling", "cannot order", "PASSED", "Checkout refuses (P3-15); storefront lists available=true only; the cart refuses more than the stock (P2-29, QA-BUG-012 fixed)"],
   ["9 Pharmacy", "P9-08", "Brand and generic identification", "documented", "NOT IMPLEMENTED", "Composition field only; no brand/generic link"],
   ["9 Pharmacy", "P9-09", "Restricted product handling (schedule X, H1)", "documented", "NOT IMPLEMENTED", "Schedule is stored and shown, not enforced"],
   // Phase 10 items covered by existing automated tests
@@ -49,9 +49,15 @@ const regressions = [
   ["QA-BUG-007/008", "CustomerRegistrationInputIntegrationTest", 3],
   ["QA-BUG-009", "PrivateProductOtherStoreIntegrationTest", 1],
   ["QA-BUG-010", "OverlongValueIntegrationTest", 1],
+  ["QA-BUG-011", "UnpublishedProductVisibilityIntegrationTest", 1],
+  ["QA-BUG-012", "CartStockLimitIntegrationTest", 1],
+  ["QA-BUG-014", "PublicSecurityHeadersIntegrationTest", 1],
+  ["QA-BUG-018", "SignInThrottleIntegrationTest (+ unit SignInThrottleTest, 2)", 5],
+  ["QA-BUG-019", "unit InitialAdminPasswordTest", 4],
+  ["QA-BUG-020", "unit DefaultProfileTest", 1],
 ];
 
-const bugOf = { "P1-37": "QA-BUG-011", "P2-29": "QA-BUG-012", "P4-09": "QA-BUG-013 (BLOCKED: product decision)", "P10-06": "QA-BUG-014" };
+const bugOf = { "P1-44": "QA-BUG-011 (fixed)", "P1-45": "QA-BUG-011 (fixed)", "P2-29": "QA-BUG-012 (fixed)", "P4-09": "QA-BUG-013 (BLOCKED: product decision)", "P10-06": "QA-BUG-014 (fixed)", "P10-08": "QA-BUG-018 (fixed)" };
 const rows = [...probe.results.map((r) => [r.phase, r.id, r.scenario, r.expected, r.status, (bugOf[r.id] ? bugOf[r.id] + ". " : "") + r.actual]),
   ...extra];
 const phases = [...new Set(rows.map((r) => r[0]))].sort((a, b) => parseInt(a) - parseInt(b));
@@ -61,11 +67,11 @@ const count = (list) => Object.fromEntries(STATUSES.map((s) => [s, list.filter((
 
 let plan = `# Lylac-One master test plan
 
-**Branch:** \`qa/full-pass\` from \`main\` at \`d391fa7\`. **Run:** ${probe.at.slice(0, 16).replace("T", " ")} UTC, live probe run \`${probe.run}\` (test pharmacies ${probe.stores.join(" and ")}).
+**Branch:** \`qa/security-fixes\` (stacked on \`qa/full-pass\`, from \`main\` at \`d391fa7\`). **Run:** ${probe.at.slice(0, 16).replace("T", " ")} UTC, live probe run \`${probe.run}\` (test pharmacies ${probe.stores.join(" and ")}).
 
 How each case was run:
 - **P0** cases: the existing suites and builds, run in a cloud workspace.
-- **P1 to P8 and P10-01..11**: \`QA/api-probe/probe.mjs\`, real HTTP calls against the backend (profile \`postgres,dev\`, local PostgreSQL 16, public signup switched on for the run, mail sent to a local SMTP catcher). It creates its own pharmacies, owners and customers with a run suffix and touches no other data.
+- **P1 to P8 and P10-01..11**: \`QA/api-probe/probe.mjs\`, real HTTP calls against the backend (profile \`postgres,dev\`, 64+ byte JWT secrets shared with the probe, local PostgreSQL 16, public signup switched on for the run, mail sent to a local SMTP catcher). It creates its own pharmacies, owners and customers with a run suffix and touches no other data.
 - **P9** and the rest of **P10**: reading the code and the existing automated tests (named in the result).
 - Each fixed bug also has a backend regression test (see QA/BUG_TRACKER.md) that failed before the fix.
 
@@ -80,13 +86,13 @@ for (const p of phases) {
   plan += `\n## Phase ${p}\n\n${list.length} cases: ${STATUSES.filter((s) => c[s]).map((s) => `${c[s]} ${s}`).join(", ")}.\n\n| ID | Scenario | Expected | Status | Actual |\n|---|---|---|---|---|\n`;
   for (const r of list) plan += `| ${r[1]} | ${esc(r[2])} | ${esc(r[3])} | ${r[4]} | ${esc(r[5])} |\n`;
 }
-plan += `\n## Regression tests added\n\n| Bug | Test class (sm-shop, package integration.qa) | Tests |\n|---|---|---|\n` + regressions.map((r) => `| ${r[0]} | ${r[1]} | ${r[2]} |`).join("\n") + "\n";
+plan += `\n## Regression tests added\n\n| Bug | Test class (sm-shop; integration.qa unless marked unit) | Tests |\n|---|---|---|\n` + regressions.map((r) => `| ${r[0]} | ${r[1]} | ${r[2]} |`).join("\n") + "\n";
 writeFileSync(new URL("MASTER_TEST_PLAN.md", root), plan);
 
 const all = count(rows);
 let progress = `# Test progress
 
-**Current state:** all phases 0 to 10 executed in one pass (as asked on 2026-12-22); nothing is merged into main.
+**Current state:** all phases 0 to 10 executed in one pass (as asked on 2026-12-22), then the security items fixed on \`qa/security-fixes\` and the probe run again; nothing is merged into main.
 **Executed cases:** ${rows.length} (${all.PASSED} PASSED, ${all.FAILED} FAILED, ${all.BLOCKED} BLOCKED, ${all["NOT IMPLEMENTED"]} NOT IMPLEMENTED, ${all["NOT TESTED"]} NOT TESTED).
 
 | Phase | Cases | Passed | Failed | Blocked | Not implemented | Not tested |
@@ -95,18 +101,20 @@ let progress = `# Test progress
 for (const p of phases) { const c = count(rows.filter((r) => r[0] === p)); progress += `| ${p} | ${Object.values(c).reduce((a, b) => a + b, 0)} | ${c.PASSED} | ${c.FAILED} | ${c.BLOCKED} | ${c["NOT IMPLEMENTED"]} | ${c["NOT TESTED"]} |\n`; }
 progress += `\nBugs: see QA/BUG_TRACKER.md for the fixed and open defects and their severity. Regression tests added: ${regressions.reduce((a, r) => a + r[2], 0)} tests in ${regressions.length} classes.\n`;
 progress += `
-## Build and test results on qa/full-pass
+## Build and test results
 
-| Check | Baseline (main d391fa7) | After the fixes |
-|---|---|---|
-| Backend sm-core tests | 103 run, 0 failed, 6 skipped | 103 run, 0 failed, 6 skipped |
-| Backend sm-shop tests | 284 run, 0 failed, 6 skipped | 301 run, 0 failed, 6 skipped (17 new regression tests) |
-| Storefront lint / types / unit tests / build | 0 errors (9 warnings) / clean / 273 passed / OK | unchanged (no storefront code changed) |
-| Storefront journeys (Playwright) | BLOCKED here, green in CI | not run here |
-| Admin build / unit tests | OK / 87 passed | unchanged (no admin code changed) |
-| Admin lint | 2,027 errors (QA-BUG-016) | unchanged |
-| Live API probe | 28 failed on the first run (6 of them were mistakes in the probe, corrected) | ${probe.results.filter((r) => r.status === "FAILED").length} failed (open bugs QA-BUG-011 to 014) |
+| Check | Baseline (main d391fa7) | qa/full-pass | qa/security-fixes |
+|---|---|---|---|
+| Backend sm-core tests | 103 run, 0 failed, 6 skipped | 103 run, 0 failed, 6 skipped | 103 run, 0 failed, 6 skipped |
+| Backend sm-shop tests | 284 run, 0 failed, 6 skipped | 301 run, 0 failed, 6 skipped (17 new) | 314 run, 0 failed, 6 skipped (13 more) |
+| Storefront lint / types / unit tests / build | 0 errors (9 warnings) / clean / 273 passed / OK | unchanged (no storefront code changed) | unchanged |
+| Storefront journeys (Playwright) | BLOCKED here, green in CI | not run here | not run here |
+| Admin build / unit tests | OK / 87 passed | unchanged (no admin code changed) | unchanged |
+| Admin lint | 2,027 errors (QA-BUG-016) | unchanged | unchanged |
+| Live API probe | 28 failed on the first run (6 of them were mistakes in the probe, corrected) | 4 failed (QA-BUG-011 to 014) | ${probe.results.filter((r) => r.status === "FAILED").length} failed (QA-BUG-013, a product decision) |
+| Fresh database, no profile | not checked | not checked | starts as \`postgres\` only; refuses to start without LYLAC_ADMIN_INITIAL_PASSWORD; with it, \`password\` is refused (401) and the configured one signs in |
 
+Two older tests were updated to the new rules, keeping what they check: \`StorefrontCatalogContractIntegrationTest\` (a hidden product: 404 for shoppers, read as not visible by its admin) and \`OfflinePaymentCheckoutIntegrationTest\` / \`ShopHistoryCheckoutIntegrationTest\` (checkout oversell: the stock now drops after the cart is filled, since the cart refuses more than the stock).
 Skipped backend tests are the upstream \`@Disabled\` ones (Shopizer content, shipping and invoice tests); none were added or disabled by this pass.
 Note: the backend suite must not run while a local backend is running from the same folder; both lock \`files/\` (Infinispan), and the upload tests then fail.
 `;

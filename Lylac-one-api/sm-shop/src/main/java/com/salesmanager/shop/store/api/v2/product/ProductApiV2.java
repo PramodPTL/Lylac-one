@@ -67,6 +67,9 @@ public class ProductApiV2 {
 
 
 	@Autowired
+	private com.salesmanager.shop.store.security.StoreStaffCheck storeStaffCheck;
+
+	@Autowired
 	private ProductDefinitionFacade productDefinitionFacade;
 	
 	@Autowired
@@ -185,11 +188,12 @@ public class ProductApiV2 {
 	public ReadableProduct getByfriendlyUrl(
 			@PathVariable final String friendlyUrl,
 			@RequestParam(value = "lang", required = false) String lang, @Parameter(hidden = true) MerchantStore merchantStore,
-			@Parameter(hidden = true) Language language, HttpServletResponse response) throws Exception {
+			@Parameter(hidden = true) Language language, jakarta.servlet.http.HttpServletRequest request,
+			HttpServletResponse response) throws Exception {
 		
 		ReadableProduct product = productFacadeV2.getProductBySeUrl(merchantStore, friendlyUrl, language);
 
-		if (product == null) {
+		if (product == null || hiddenFrom(request, product, merchantStore)) {
 			response.sendError(404, "Product not fount for id " + friendlyUrl);
 			return null;
 		}
@@ -216,7 +220,7 @@ public class ProductApiV2 {
 			@PathVariable String friendlyUrl, 
 			@RequestParam(value = "page", required = false, defaultValue = "0") Integer page, // count
 			@RequestParam(value = "count", required = false, defaultValue = "25") Integer count, // count
-			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language) {
+			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language, jakarta.servlet.http.HttpServletRequest request) {
 		
 		
 		
@@ -229,6 +233,9 @@ public class ProductApiV2 {
 			
 			
 			criterias.setCategoryIds(listOfIds);
+			if (!storeStaffCheck.isStaffOf(request, merchantStore)) {
+				criterias.setAvailable(true); // unpublished products are for the store's staff only (QA-BUG-011)
+			}
 			
 			criterias.setMaxCount(PageSize.cap(count));
 			criterias.setLanguage(language.getCode());
@@ -278,8 +285,13 @@ public class ProductApiV2 {
 			@RequestParam(value = "count", required = false, defaultValue = "100") Integer count, // count
 			// per
 			// page
-			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language) {
+			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language,
+			jakarta.servlet.http.HttpServletRequest request) {
 
+		// Unpublished products are listed for the store's staff only (QA-BUG-011).
+		if (!storeStaffCheck.isStaffOf(request, merchantStore)) {
+			searchCriterias.setAvailable(true);
+		}
 		
 		if (!StringUtils.isBlank(searchCriterias.getSku())) {
 			searchCriterias.setCode(searchCriterias.getSku());
@@ -340,11 +352,20 @@ public class ProductApiV2 {
 	public ReadableProduct get(@PathVariable final String sku, 
 			@RequestParam(value = "lang", required = false) String lang,
 			@Parameter(hidden = true) MerchantStore merchantStore, 
-			@Parameter(hidden = true) Language language) {
+			@Parameter(hidden = true) Language language, jakarta.servlet.http.HttpServletRequest request) {
 		ReadableProduct product = productFacadeV2.getProductByCode(merchantStore, sku, language);
+		if (product != null && hiddenFrom(request, product, merchantStore)) {
+			throw new com.salesmanager.shop.store.api.exception.ResourceNotFoundException("Product [" + sku + "] not found");
+		}
 
 
 
 		return product;
 	}
+
+	/** An unpublished product is shown to its store's staff only (QA-BUG-011). */
+	private boolean hiddenFrom(jakarta.servlet.http.HttpServletRequest request, ReadableProduct product, MerchantStore store) {
+		return !product.isAvailable() && !storeStaffCheck.isStaffOf(request, store);
+	}
+
 }

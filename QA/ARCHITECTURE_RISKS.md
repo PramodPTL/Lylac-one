@@ -1,6 +1,6 @@
 # Architecture risks
 
-Found during the QA pass on `qa/full-pass` (from main d391fa7). Each is a risk to decide on, not a defect fixed here. Ordered by impact.
+Found during the QA pass on `qa/full-pass` (from main d391fa7), updated after the security fixes on `qa/security-fixes`. Each is a risk to decide on, not a defect fixed here. Ordered by impact.
 
 ## Tenant isolation
 1. **No central tenant filter.** Isolation depends on every facade and repository query passing the store (tenant-isolation.md, hardening backlog item 8). The probe tried about 40 cross-store reads and writes as another store's owner, with `?store=` swapped, and with ids from the other store: all were refused (404 or 401/403). The risk is the next endpoint that forgets the check. A Hibernate filter or a repository base that always adds the store would remove the class of bug.
@@ -9,11 +9,11 @@ Found during the QA pass on `qa/full-pass` (from main d391fa7). Each is a risk t
 
 ## Security
 4. **Bearer tokens cannot be revoked.** Logout clears the cookie session only; a copied bearer JWT works until it expires (7 days for customers). Password change or account disable is checked on admin tokens (store claim and `active`), not on customer tokens. Shorter lifetimes, a token version on the account, or cookie-only sessions (ADR 0024) would close it.
-5. **No rate limiting or lockout** on admin or customer sign-in, password reset or signup (P10-08). Public signup must stay off until this exists (it is off by default).
+5. **Rate limiting is partial and per instance.** Since `qa/security-fixes` (QA-BUG-018), admin and customer sign-in lock an account for 15 minutes from one address after 5 wrong passwords. The counts live in each server's memory: they reset on restart and are not shared, so several instances need a shared store (or a limit at the proxy). Behind a proxy that hides client addresses, everyone shares one address, so a stranger can lock an account for 15 minutes. Password reset and signup still have no limit; public signup must stay off until they do (it is off by default).
 6. **Prescription-only medicines can be ordered (QA-BUG-015).** Regulatory risk for a pharmacy platform; ADR 0021 is still Proposed.
-7. **Unpublished products readable through public APIs (QA-BUG-011)** because the admin web edits through public endpoints.
+7. **Admin reads go through public product endpoints.** QA-BUG-011 is fixed by letting those endpoints show unpublished products only to a request with that store's admin token. Moving the admin web to private read endpoints would keep public and admin reads apart.
 8. **JWT secrets must be set per environment.** On this branch they come from `LYLAC_JWT_CUSTOMER_SECRET` / `LYLAC_JWT_ADMIN_SECRET` (ADR 0015); the probe confirmed a token signed with the customer key is refused on admin routes and `alg: none` is refused.
-9. **Default superadmin** (`admin@shopizer.com` / `password`) is created on a new database. Change it before any shared environment.
+9. **Default superadmin.** Since `qa/security-fixes` (QA-BUG-019), outside `dev` the first superadmin password must come from `LYLAC_ADMIN_INITIAL_PASSWORD`. A database created before the fix still has `password`: change it on any shared database. The user name `admin@shopizer.com` is still the same everywhere.
 
 ## Data consistency
 10. **Email is sent inside the request.** `@Async` sits on private methods (OrderFacadeImpl.notify, CustomerFacadeImpl.notifyNewCustomer), so Spring never runs them asynchronously: checkout waits for the mail server. A failed send is logged and the order stands (probe run with no mail server), but a slow mail server slows checkout.

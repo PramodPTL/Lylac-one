@@ -276,6 +276,10 @@
 					<!-- -Xshare:off: the agent jar is appended to the boot class path, which makes the JVM print a CDS "Sharing is only supported for boot loader classes" warning.
 					     enable-native-access for ALL-UNNAMED: Infinispan 16 (infinispan-commons) calls restricted java.lang.foreign methods; JDK 25 warns unless native access is granted. -->
 					<argLine>-Xshare:off --enable-native-access=ALL-UNNAMED -javaagent:${org.mockito:mockito-core:jar}</argLine>
+					<!-- QA-BUG-020: dev is no longer a default profile, so the tests ask for it. -->
+					<systemPropertyVariables>
+						<spring.profiles.active>postgres,dev</spring.profiles.active>
+					</systemPropertyVariables>
 				</configuration>
 			</plugin>
 		</plugins>

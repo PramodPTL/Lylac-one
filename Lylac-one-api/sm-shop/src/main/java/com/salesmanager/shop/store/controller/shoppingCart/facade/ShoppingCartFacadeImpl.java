@@ -1075,7 +1075,30 @@ public class ShoppingCartFacadeImpl implements ShoppingCartFacade {
 	}
 
 	private void saveShoppingCart(ShoppingCart shoppingCart) throws Exception {
+		requireStock(shoppingCart);
 		shoppingCartService.save(shoppingCart);
+	}
+
+	/**
+	 * A cart line can hold at most what the store has in stock (QA-BUG-012); checkout checks again
+	 * when it takes the stock. Uses the same stock row as checkout (ProductStock).
+	 */
+	private static void requireStock(ShoppingCart cart) throws ServiceException {
+		if (cart.getLineItems() == null) {
+			return;
+		}
+		for (com.salesmanager.core.model.shoppingcart.ShoppingCartItem line : cart.getLineItems()) {
+			if (line.getProduct() == null || line.isProductVirtual() || line.getQuantity() == null) {
+				continue;
+			}
+			int stock = com.salesmanager.core.business.services.catalog.product.stock.ProductStock.quantity(
+					com.salesmanager.core.business.services.catalog.product.stock.ProductStock.row(line.getProduct(),
+							cart.getMerchantStore()));
+			if (line.getQuantity() > stock) {
+				throw new ServiceException(ServiceException.EXCEPTION_INVENTORY_MISMATCH,
+						"Not enough stock for " + line.getProduct().getSku() + ": " + stock + " left");
+			}
+		}
 	}
 
 	private String uniqueShoppingCartCode() {

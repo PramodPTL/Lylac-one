@@ -39,10 +39,12 @@ public class UserServicesImpl implements WebUserServices{
 	
 	private static final Logger LOGGER = LoggerFactory.getLogger(UserServicesImpl.class);
 	
-	private static final String DEFAULT_INITIAL_PASSWORD = "password";
 
 	@Inject
 	private UserService userService;
+
+	@Inject
+	private org.springframework.core.env.Environment environment;
 	
 
 	@Inject
@@ -117,7 +119,9 @@ public class UserServicesImpl implements WebUserServices{
 
 		  MerchantStore store = merchantStoreService.getByCode(MerchantStore.DEFAULT_STORE);
 
-		  String password = passwordEncoder.encode(DEFAULT_INITIAL_PASSWORD);
+		  String password = passwordEncoder.encode(InitialAdminPassword.resolve(
+				  environment.getProperty("LYLAC_ADMIN_INITIAL_PASSWORD"),
+				  environment.acceptsProfiles(org.springframework.core.env.Profiles.of("dev"))));
 		  
 		  List<Group> groups = groupService.listGroup(GroupType.ADMIN);
 		  

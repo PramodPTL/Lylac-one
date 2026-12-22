@@ -1,9 +1,9 @@
 {
-  "run": "6low7",
-  "at": "2026-12-22T04:06:52.849Z",
+  "run": "b49kc",
+  "at": "2026-12-22T06:13:07.709Z",
   "stores": [
-    "QAA6LOW7",
-    "QAB6LOW7"
+    "QAAB49KC",
+    "QABB49KC"
   ],
   "results": [
     {
@@ -11,7 +11,7 @@
       "phase": "1 Store owner",
       "scenario": "Store A registers through public signup",
       "expected": "200 with store code",
-      "actual": "HTTP 200 {\"storeCode\":\"QAA6LOW7\",\"storeName\":\"QA Pharmacy A\",\"userId\":100,\"email\":\"owner-a-6low7@qa.test\"}",
+      "actual": "HTTP 200 {\"storeCode\":\"QAAB49KC\",\"storeName\":\"QA Pharmacy A\",\"userId\":154,\"email\":\"owner-a-b49kc@qa.test\"}",
       "status": "PASSED"
     },
     {
@@ -67,7 +67,7 @@
       "phase": "1 Store owner",
       "scenario": "Owner A reads own store profile",
       "expected": "200",
-      "actual": "HTTP 200 {\"id\":100,\"code\":\"QAA6LOW7\",\"name\":\"QA Pharmacy A\",\"defaultLanguage\":\"en\",\"currency\":\"INR\",\"inBusinessSince\":\"2026-12-22\",\"email\":\"owner-a-6low7@qa.test\",\"phone",
+      "actual": "HTTP 200 {\"id\":154,\"code\":\"QAAB49KC\",\"name\":\"QA Pharmacy A\",\"defaultLanguage\":\"en\",\"currency\":\"INR\",\"inBusinessSince\":\"2026-12-22\",\"email\":\"owner-a-b49kc@qa.test\",\"phone",
       "status": "PASSED"
     },
     {
@@ -75,7 +75,7 @@
       "phase": "1 Store owner",
       "scenario": "Owner A reads store B profile",
       "expected": "4xx",
-      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"User owner-a-6low7@qa.test not authorized\"}",
+      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"User owner-a-b49kc@qa.test not authorized\"}",
       "status": "PASSED"
     },
     {
@@ -91,7 +91,7 @@
       "phase": "1 Store owner",
       "scenario": "Owner A changes store B branding",
       "expected": "4xx",
-      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"User owner-a-6low7@qa.test not authorized\"}",
+      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"User owner-a-b49kc@qa.test not authorized\"}",
       "status": "PASSED"
     },
     {
@@ -123,7 +123,7 @@
       "phase": "1 Store owner",
       "scenario": "Store slug lookup returns the store",
       "expected": "200",
-      "actual": "HTTP 200 {\"id\":100,\"code\":\"QAA6LOW7\",\"name\":\"QA Pharmacy A\",\"defaultLanguage\":\"en\",\"currency\":\"INR\",\"inBusinessSince\":\"2026-12-22\",\"email\":\"owner-a-6low7@qa.test\",\"phone",
+      "actual": "HTTP 200 {\"id\":154,\"code\":\"QAAB49KC\",\"name\":\"QA Pharmacy A\",\"defaultLanguage\":\"en\",\"currency\":\"INR\",\"inBusinessSince\":\"2026-12-22\",\"email\":\"owner-a-b49kc@qa.test\",\"phone",
       "status": "PASSED"
     },
     {
@@ -131,7 +131,7 @@
       "phase": "1 Store owner",
       "scenario": "Owner A checks a slug taken by store B",
       "expected": "not available",
-      "actual": "HTTP 200 {\"slug\":\"qab6low7\",\"available\":false,\"problem\":\"The web address name 'qab6low7' is already used by a",
+      "actual": "HTTP 200 {\"slug\":\"qabb49kc\",\"available\":false,\"problem\":\"The web address name 'qabb49kc' is already used by a",
       "status": "PASSED"
     },
     {
@@ -139,7 +139,7 @@
       "phase": "1 Store owner",
       "scenario": "Owner A creates a category",
       "expected": "201/200 with id",
-      "actual": "HTTP 201 id=100",
+      "actual": "HTTP 201 id=154",
       "status": "PASSED"
     },
     {
@@ -147,7 +147,7 @@
       "phase": "1 Store owner",
       "scenario": "Owner B creates a category",
       "expected": "201/200",
-      "actual": "HTTP 201 id=101",
+      "actual": "HTTP 201 id=155",
       "status": "PASSED"
     },
     {
@@ -155,7 +155,7 @@
       "phase": "1 Store owner",
       "scenario": "Duplicate category code in the same store",
       "expected": "4xx",
-      "actual": "HTTP 409 {\"errorCode\":\"409\",\"message\":\"A category with code [qa-cold-6low7] already exists in this store\"}",
+      "actual": "HTTP 409 {\"errorCode\":\"409\",\"message\":\"A category with code [qa-cold-b49kc] already exists in this store\"}",
       "status": "PASSED"
     },
     {
@@ -171,7 +171,7 @@
       "phase": "1 Store owner",
       "scenario": "Owner A updates own category",
       "expected": "200",
-      "actual": "HTTP 200 {\"id\":100,\"code\":\"qa-cold-6low7\",\"sortOrder\":1,\"visible\":true,\"featured\":false,\"lineage\":null,\"depth\":0,\"parent\":null,\"descriptions\":[{\"id\":0,\"language\":\"en\",\"n",
+      "actual": "HTTP 200 {\"id\":154,\"code\":\"qa-cold-b49kc\",\"sortOrder\":1,\"visible\":true,\"featured\":false,\"lineage\":null,\"depth\":0,\"parent\":null,\"descriptions\":[{\"id\":0,\"language\":\"en\",\"n",
       "status": "PASSED"
     },
     {
@@ -179,7 +179,7 @@
       "phase": "1 Store owner",
       "scenario": "Owner A updates store B's category via ?store=A",
       "expected": "4xx",
-      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Category [101] not found for store [QAA6LOW7]\"}",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Category [155] not found for store [QAAB49KC]\"}",
       "status": "PASSED"
     },
     {
@@ -195,7 +195,7 @@
       "phase": "1 Store owner",
       "scenario": "Owner A creates a product",
       "expected": "201/200 with id",
-      "actual": "HTTP 201 {\"id\":150}",
+      "actual": "HTTP 201 {\"id\":209}",
       "status": "PASSED"
     },
     {
@@ -299,15 +299,15 @@
       "phase": "1 Store owner",
       "scenario": "Unpublished product (visible=false) disappears from the public listing",
       "expected": "not listed",
-      "actual": "create 201; listed=true; direct GET -> 200",
-      "status": "FAILED"
+      "actual": "create 201; listed=false; direct GET -> 404",
+      "status": "PASSED"
     },
     {
       "id": "P1-38",
       "phase": "1 Store owner",
       "scenario": "Unpublished product cannot be added to a cart",
       "expected": "4xx",
-      "actual": "HTTP 400 {\"errorCode\":\"500\",\"message\":\"Product with sku QA-HID-6low7 is not available\"}",
+      "actual": "HTTP 400 {\"errorCode\":\"500\",\"message\":\"Product with sku QA-HID-b49kc is not available\"}",
       "status": "PASSED"
     },
     {
@@ -319,11 +319,27 @@
       "status": "PASSED"
     },
     {
+      "id": "P1-44",
+      "phase": "1 Store owner",
+      "scenario": "Unpublished product by direct link (id, SKU) as a shopper",
+      "expected": "404",
+      "actual": "v2 by SKU 404; v1 by id 214 404",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-45",
+      "phase": "1 Store owner",
+      "scenario": "Unpublished product stays readable by its own store's admin (for editing)",
+      "expected": "200",
+      "actual": "HTTP 200 {\"id\":214,\"productShipeable\":true,\"available\":false,\"visible\":true,\"sortOrder\":0,\"dateAvailable\":\"2026-12-22\",\"creationDate\":\"2026-12-22\",\"price\":9.00,\"quantity",
+      "status": "PASSED"
+    },
+    {
       "id": "P1-40",
       "phase": "1 Store owner",
       "scenario": "Owner A reads store B statistics",
       "expected": "4xx",
-      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"User owner-a-6low7@qa.test not authorized\"}",
+      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"User owner-a-b49kc@qa.test not authorized\"}",
       "status": "PASSED"
     },
     {
@@ -331,7 +347,7 @@
       "phase": "1 Store owner",
       "scenario": "Owner A reads own profile",
       "expected": "200",
-      "actual": "HTTP 200 {\"id\":100,\"firstName\":\"Qa\",\"lastName\":\"Owner\",\"emailAddress\":\"owner-a-6low7@qa.test\",\"defaultLanguage\":\"en\",\"userName\":\"owner-a-6low7@qa.test\",\"active\":true,\"la",
+      "actual": "HTTP 200 {\"id\":154,\"firstName\":\"Qa\",\"lastName\":\"Owner\",\"emailAddress\":\"owner-a-b49kc@qa.test\",\"defaultLanguage\":\"en\",\"userName\":\"owner-a-b49kc@qa.test\",\"active\":true,\"la",
       "status": "PASSED"
     },
     {
@@ -355,7 +371,7 @@
       "phase": "2 Customer",
       "scenario": "Browse store A public profile",
       "expected": "200",
-      "actual": "HTTP 200 {\"id\":100,\"code\":\"QAA6LOW7\",\"name\":\"QA Pharmacy A\",\"defaultLanguage\":\"en\",\"currency\":\"INR\",\"inBusinessSince\":\"2026-12-22\",\"email\":\"owner-a-6low7@qa.test\",\"phone",
+      "actual": "HTTP 200 {\"id\":154,\"code\":\"QAAB49KC\",\"name\":\"QA Pharmacy A\",\"defaultLanguage\":\"en\",\"currency\":\"INR\",\"inBusinessSince\":\"2026-12-22\",\"email\":\"owner-a-b49kc@qa.test\",\"phone",
       "status": "PASSED"
     },
     {
@@ -371,7 +387,7 @@
       "phase": "2 Customer",
       "scenario": "List store A products (only A's)",
       "expected": "A's SKUs only",
-      "actual": "HTTP 200 QA-A1-6low7,QA-A2-6low7,QA-A3-6low7,QA-HID-6low7",
+      "actual": "HTTP 200 QA-A1-b49kc,QA-A2-b49kc,QA-A3-b49kc",
       "status": "PASSED"
     },
     {
@@ -379,7 +395,7 @@
       "phase": "2 Customer",
       "scenario": "Search products in store A by name",
       "expected": "finds A1 and not B1",
-      "actual": "HTTP 200 QA-A1-6low7,QA-A2-6low7,QA-A3-6low7,QA-HID-6low7",
+      "actual": "HTTP 200 QA-A1-b49kc,QA-A2-b49kc,QA-A3-b49kc",
       "status": "PASSED"
     },
     {
@@ -387,7 +403,7 @@
       "phase": "2 Customer",
       "scenario": "Filter products by category",
       "expected": "only that category",
-      "actual": "HTTP 200 n=4",
+      "actual": "HTTP 200 n=3",
       "status": "PASSED"
     },
     {
@@ -395,7 +411,7 @@
       "phase": "2 Customer",
       "scenario": "Sort products by price ascending",
       "expected": "prices ascending",
-      "actual": "HTTP 200 9,10,40,120",
+      "actual": "HTTP 200 10,40,120",
       "status": "PASSED"
     },
     {
@@ -411,7 +427,7 @@
       "phase": "2 Customer",
       "scenario": "Product detail by id in its own store",
       "expected": "200",
-      "actual": "HTTP 200 {\"id\":150,\"productShipeable\":true,\"available\":true,\"visible\":true,\"sortOrder\":0,\"dateAvailable\":\"2026-12-22\",\"creationDate\":\"2026-12-22\",\"price\":120.00,\"quantit",
+      "actual": "HTTP 200 {\"id\":209,\"productShipeable\":true,\"available\":true,\"visible\":true,\"sortOrder\":0,\"dateAvailable\":\"2026-12-22\",\"creationDate\":\"2026-12-22\",\"price\":120.00,\"quantit",
       "status": "PASSED"
     },
     {
@@ -419,7 +435,7 @@
       "phase": "2 Customer",
       "scenario": "Store B product read through store A",
       "expected": "404",
-      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Product [153] not found\"}",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Product [212] not found\"}",
       "status": "PASSED"
     },
     {
@@ -427,7 +443,7 @@
       "phase": "2 Customer",
       "scenario": "Customer registers at store A",
       "expected": "200 with token",
-      "actual": "HTTP 200 {\"token\":\"eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJzaGFyZWQtNmxvdzdAcWEudGVzdCIsImF1ZCI6Imx5bGFjLWN1c3RvbWVyI",
+      "actual": "HTTP 200 {\"token\":\"eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJzaGFyZWQtYjQ5a2NAcWEudGVzdCIsImF1ZCI6Imx5bGFjLWN1c3RvbWVyI",
       "status": "PASSED"
     },
     {
@@ -475,7 +491,7 @@
       "phase": "2 Customer",
       "scenario": "Customer login at store B with the same account",
       "expected": "200",
-      "actual": "HTTP 200 {\"token\":\"eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJzaGFyZWQtNmxvdzdAcWEudGVzdCIsImF1ZCI6Imx5bGFjLWN1c3RvbWVyIiwiZXhwIjoxNzk4NTE3MTgyLCJpYXQiOjE3OTc5MTIzODJ9.DGCCJLmL3A1C",
+      "actual": "HTTP 200 {\"token\":\"eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJzaGFyZWQtYjQ5a2NAcWEudGVzdCIsImF1ZCI6Imx5bGFjLWN1c3RvbWVyIiwiZXhwIjoxNzk4NTI0NzYwLCJpYXQiOjE3OTc5MTk5NjB9.837pYPD-exyr",
       "status": "PASSED"
     },
     {
@@ -523,7 +539,7 @@
       "phase": "2 Customer",
       "scenario": "Add store A product to a guest cart",
       "expected": "200 with cart code",
-      "actual": "HTTP 201 {\"id\":100,\"language\":null,\"code\":\"64b274ed65b54a86a908c0b59ee2c27e\",\"subtotal\":240.00,\"displaySubTot",
+      "actual": "HTTP 201 {\"id\":167,\"language\":null,\"code\":\"9cd20d5ad7b34e5fbeb921a6da065f83\",\"subtotal\":240.00,\"displaySubTot",
       "status": "PASSED"
     },
     {
@@ -579,8 +595,8 @@
       "phase": "2 Customer",
       "scenario": "Add more than the stock (5 in stock, ask 500)",
       "expected": "4xx",
-      "actual": "HTTP 201 {\"id\":100,\"language\":null,\"code\":\"64b274ed65b54a86a908c0b59ee2c27e\",\"subtotal\":20360.00,\"displaySubTotal\":\"₹20,360.00\",\"total\":20360.00,\"displayTotal\":\"₹20,360.",
-      "status": "FAILED"
+      "actual": "HTTP 400 {\"errorCode\":\"500\",\"message\":\"Not enough stock for QA-A2-b49kc: 5 left\"}",
+      "status": "PASSED"
     },
     {
       "id": "P2-30",
@@ -595,7 +611,7 @@
       "phase": "2 Customer",
       "scenario": "Read store A cart through store B",
       "expected": "404",
-      "actual": "HTTP 404 {\"timestamp\":\"2026-12-22T04:06:24.884+00:00\",\"status\":404,\"error\":\"Not Found\",\"path\":\"/api/v1/cart/64b274ed65b54a86a908c0b59ee2c27e\"}",
+      "actual": "HTTP 404 {\"timestamp\":\"2026-12-22T06:12:44.304+00:00\",\"status\":404,\"error\":\"Not Found\",\"path\":\"/api/v1/cart/9cd20d5ad7b34e5fbeb921a6da065f83\"}",
       "status": "PASSED"
     },
     {
@@ -611,7 +627,7 @@
       "phase": "2 Customer",
       "scenario": "Another customer reads that cart through /auth/customer/{id}/cart",
       "expected": "4xx",
-      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"User [other-6low7@qa.test] unauthorized for customer [100]\"}",
+      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"User [other-b49kc@qa.test] unauthorized for customer [154]\"}",
       "status": "PASSED"
     },
     {
@@ -627,7 +643,7 @@
       "phase": "2 Customer",
       "scenario": "Checkout a valid cart (signed in, pay at pharmacy)",
       "expected": "200 with order id",
-      "actual": "HTTP 200 {\"id\":100,\"billing\":{\"postalCode\":\"411045\",\"countryCode\":null,\"firstName\":\"Renamed\",\"lastName\":\"Customer\",\"bilstateOther\":null,\"company\":null,\"phone\":\"9000000200\",\"address\":\"5 Test Street\",\"city\":\"Pun",
+      "actual": "HTTP 200 {\"id\":155,\"billing\":{\"postalCode\":\"411045\",\"countryCode\":null,\"firstName\":\"Renamed\",\"lastName\":\"Customer\",\"bilstateOther\":null,\"company\":null,\"phone\":\"9000000200\",\"address\":\"5 Test Street\",\"city\":\"Pun",
       "status": "PASSED"
     },
     {
@@ -651,7 +667,7 @@
       "phase": "2 Customer",
       "scenario": "Checkout an empty cart",
       "expected": "4xx",
-      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Cart code dc9f48ea44e54e028c19e99216599e27 does not exist\"}",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Cart code 6d165b7078954d27b82baaae4f7d2077 does not exist\"}",
       "status": "PASSED"
     },
     {
@@ -659,7 +675,7 @@
       "phase": "2 Customer",
       "scenario": "Checkout store A cart while calling with ?store=B",
       "expected": "4xx",
-      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Cart code 4f12d392a4bb4f10ad2e601c40d16df2 does not exist\"}",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Cart code 9e8ed171665c43b09ec358cd1933e603 does not exist\"}",
       "status": "PASSED"
     },
     {
@@ -667,7 +683,7 @@
       "phase": "2 Customer",
       "scenario": "Guest checkout",
       "expected": "200",
-      "actual": "HTTP 200 {\"id\":101,\"billing\":{\"postalCode\":\"411045\",\"countryCode\":null,\"firstName\":\"G\",\"lastName\":\"Customer\",\"bilstateOther\":null,\"company\":null,\"phone\":\"9000000200\",\"ad",
+      "actual": "HTTP 200 {\"id\":156,\"billing\":{\"postalCode\":\"411045\",\"countryCode\":null,\"firstName\":\"G\",\"lastName\":\"Customer\",\"bilstateOther\":null,\"company\":null,\"phone\":\"9000000200\",\"ad",
       "status": "PASSED"
     },
     {
@@ -683,7 +699,7 @@
       "phase": "2 Customer",
       "scenario": "Order details for own order",
       "expected": "200",
-      "actual": "HTTP 200 {\"id\":100,\"totals\":[{\"id\":100,\"title\":null,\"text\":null,\"code\":\"order.total.subtotal\",\"order\":5,\"module\":\"subtotal\",\"value\":240.0000},{\"id\":101,\"title\":null,\"tex",
+      "actual": "HTTP 200 {\"id\":155,\"totals\":[{\"id\":160,\"title\":null,\"text\":null,\"code\":\"order.total.subtotal\",\"order\":5,\"module\":\"subtotal\",\"value\":240.0000},{\"id\":161,\"title\":null,\"tex",
       "status": "PASSED"
     },
     {
@@ -691,7 +707,7 @@
       "phase": "2 Customer",
       "scenario": "Another customer reads that order",
       "expected": "404",
-      "actual": "HTTP 404 {\"timestamp\":\"2026-12-22T04:06:27.968+00:00\",\"status\":404,\"error\":\"Not Found\",\"path\":\"/api/v1/auth/orders/100\"}",
+      "actual": "HTTP 404 {\"timestamp\":\"2026-12-22T06:12:49.729+00:00\",\"status\":404,\"error\":\"Not Found\",\"path\":\"/api/v1/auth/orders/155\"}",
       "status": "PASSED"
     },
     {
@@ -739,7 +755,7 @@
       "phase": "3 Order lifecycle",
       "scenario": "ORDERED -> DELIVERED (skipping steps)",
       "expected": "4xx",
-      "actual": "HTTP 409 {\"errorCode\":\"409\",\"message\":\"Order 100 is ORDERED and cannot move to DELIVERED. Allowed next steps: [PROCESSED, CANCELED]\"}",
+      "actual": "HTTP 409 {\"errorCode\":\"409\",\"message\":\"Order 155 is ORDERED and cannot move to DELIVERED. Allowed next steps: [PROCESSED, CANCELED]\"}",
       "status": "PASSED"
     },
     {
@@ -779,7 +795,7 @@
       "phase": "3 Order lifecycle",
       "scenario": "DELIVERED -> CANCELED",
       "expected": "4xx",
-      "actual": "HTTP 409 {\"errorCode\":\"409\",\"message\":\"Order 100 is DELIVERED and cannot move to CANCELED. Allowed next steps: [REFUNDED]\"}",
+      "actual": "HTTP 409 {\"errorCode\":\"409\",\"message\":\"Order 155 is DELIVERED and cannot move to CANCELED. Allowed next steps: [REFUNDED]\"}",
       "status": "PASSED"
     },
     {
@@ -803,7 +819,7 @@
       "phase": "3 Order lifecycle",
       "scenario": "History POST cannot jump an order to an invalid step",
       "expected": "4xx",
-      "actual": "HTTP 409 {\"errorCode\":\"409\",\"message\":\"Order 102 is ORDERED and cannot move to DELIVERED. Allowed next steps: [PROCESSED, CANCELED]\"}",
+      "actual": "HTTP 409 {\"errorCode\":\"409\",\"message\":\"Order 157 is ORDERED and cannot move to DELIVERED. Allowed next steps: [PROCESSED, CANCELED]\"}",
       "status": "PASSED"
     },
     {
@@ -843,7 +859,7 @@
       "phase": "3 Order lifecycle",
       "scenario": "Checkout more than the stock left",
       "expected": "4xx",
-      "actual": "HTTP 400 {\"timestamp\":\"2026-12-22T04:06:32.689+00:00\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/api/v1/auth/cart/e39833182afb4483b2ee2046fda2a281/checkout\"}",
+      "actual": "HTTP 400 {\"timestamp\":\"2026-12-22T06:12:54.026+00:00\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/api/v1/auth/cart/77abc7cf8ac946f58e8e46f8ebe879b7/checkout\"}",
       "status": "PASSED"
     },
     {
@@ -867,7 +883,7 @@
       "phase": "3 Order lifecycle",
       "scenario": "Order belongs to the store it was placed in",
       "expected": "store code on order is A",
-      "actual": "store=QAA6LOW7",
+      "actual": "store=QAAB49KC",
       "status": "PASSED"
     },
     {
@@ -875,7 +891,7 @@
       "phase": "4 Platform admin",
       "scenario": "Superadmin lists all stores",
       "expected": "contains A and B",
-      "actual": "HTTP 200 n=15",
+      "actual": "HTTP 200 n=23",
       "status": "PASSED"
     },
     {
@@ -883,7 +899,7 @@
       "phase": "4 Platform admin",
       "scenario": "Store owner lists stores",
       "expected": "only own store",
-      "actual": "HTTP 200 QAA6LOW7",
+      "actual": "HTTP 200 QAAB49KC",
       "status": "PASSED"
     },
     {
@@ -891,7 +907,7 @@
       "phase": "4 Platform admin",
       "scenario": "Superadmin reads store B details",
       "expected": "200",
-      "actual": "HTTP 200 {\"code\":\"QAB6LOW7\",\"name\":\"QA Pharmacy B\",\"defaultLanguage\":\"en\",\"currency\":\"INR\",\"inBusinessSince\":\"2026-12-22\",\"email\":\"owner-b-6low7@qa.test\",\"phone\":\"900000",
+      "actual": "HTTP 200 {\"code\":\"QABB49KC\",\"name\":\"QA Pharmacy B\",\"defaultLanguage\":\"en\",\"currency\":\"INR\",\"inBusinessSince\":\"2026-12-22\",\"email\":\"owner-b-b49kc@qa.test\",\"phone\":\"900000",
       "status": "PASSED"
     },
     {
@@ -907,7 +923,7 @@
       "phase": "4 Platform admin",
       "scenario": "Superadmin lists customers of store B",
       "expected": "200",
-      "actual": "HTTP 200 {\"totalPages\":2,\"number\":0,\"recordsTotal\":0,\"recordsFiltered\":0,\"customers\":[{\"id\":100,\"emailAddress\":\"shared-6low7@qa.test\",\"billing\":{\"postalCode\":\"411045\",\"c",
+      "actual": "HTTP 200 {\"totalPages\":2,\"number\":0,\"recordsTotal\":0,\"recordsFiltered\":0,\"customers\":[{\"id\":154,\"emailAddress\":\"shared-b49kc@qa.test\",\"billing\":{\"postalCode\":\"411045\",\"c",
       "status": "PASSED"
     },
     {
@@ -915,7 +931,7 @@
       "phase": "4 Platform admin",
       "scenario": "Superadmin reads a customer by id",
       "expected": "200",
-      "actual": "HTTP 200 {\"id\":100,\"emailAddress\":\"shared-6low7@qa.test\",\"billing\":{\"postalCode\":\"411045\",\"countryCode\":null,\"firstName\":\"Renamed\",\"lastName\":\"Customer\",\"bilstateOther\":",
+      "actual": "HTTP 200 {\"id\":154,\"emailAddress\":\"shared-b49kc@qa.test\",\"billing\":{\"postalCode\":\"411045\",\"countryCode\":null,\"firstName\":\"Renamed\",\"lastName\":\"Customer\",\"bilstateOther\":",
       "status": "PASSED"
     },
     {
@@ -931,7 +947,7 @@
       "phase": "4 Platform admin",
       "scenario": "Store owner creates a user in store B",
       "expected": "4xx",
-      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"Cannot authorize user for store QAB6LOW7\"}",
+      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"Cannot authorize user for store QABB49KC\"}",
       "status": "PASSED"
     },
     {
@@ -979,7 +995,7 @@
       "phase": "5 Multi-store",
       "scenario": "Owner A lists orders with ?store=B",
       "expected": "4xx",
-      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"Cannot authorize user for store QAB6LOW7\"}",
+      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"Cannot authorize user for store QABB49KC\"}",
       "status": "PASSED"
     },
     {
@@ -987,7 +1003,7 @@
       "phase": "5 Multi-store",
       "scenario": "Owner A reads store A order list: no store B orders",
       "expected": "only A",
-      "actual": "HTTP 200 stores=QAA6LOW7",
+      "actual": "HTTP 200 stores=QAAB49KC",
       "status": "PASSED"
     },
     {
@@ -995,7 +1011,7 @@
       "phase": "5 Multi-store",
       "scenario": "Shared customer places an order in store B",
       "expected": "200",
-      "actual": "HTTP 200 {\"id\":104,\"billing\":{\"postalCode\":\"411045\",\"countryCode\":null,\"firstName\":\"Renamed\",\"lastName\":\"Customer\",\"bilstateOther\":null,\"company\":null,\"phone\":\"900000020",
+      "actual": "HTTP 200 {\"id\":159,\"billing\":{\"postalCode\":\"411045\",\"countryCode\":null,\"firstName\":\"Renamed\",\"lastName\":\"Customer\",\"bilstateOther\":null,\"company\":null,\"phone\":\"900000020",
       "status": "PASSED"
     },
     {
@@ -1003,7 +1019,7 @@
       "phase": "5 Multi-store",
       "scenario": "Owner A reads store B's order by id with ?store=A",
       "expected": "404",
-      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Order not found with id 104\"}",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Order not found with id 159\"}",
       "status": "PASSED"
     },
     {
@@ -1011,7 +1027,7 @@
       "phase": "5 Multi-store",
       "scenario": "Owner B reads store A's order by id with ?store=B",
       "expected": "404",
-      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Order not found with id 100\"}",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Order not found with id 155\"}",
       "status": "PASSED"
     },
     {
@@ -1019,7 +1035,7 @@
       "phase": "5 Multi-store",
       "scenario": "Customer's order list in store A excludes store B orders",
       "expected": "only A orders",
-      "actual": "HTTP 200 ids=103,102,100",
+      "actual": "HTTP 200 ids=158,157,155",
       "status": "PASSED"
     },
     {
@@ -1027,7 +1043,7 @@
       "phase": "5 Multi-store",
       "scenario": "Customer's all-stores order list shows both",
       "expected": "A and B orders",
-      "actual": "HTTP 200 {\"totalPages\":1,\"number\":4,\"recordsTotal\":4,\"recordsFiltered\":0,\"orders\":[{\"id\":104,\"totals\":[{\"id\":108,\"title\":null,\"te",
+      "actual": "HTTP 200 {\"totalPages\":1,\"number\":4,\"recordsTotal\":4,\"recordsFiltered\":0,\"orders\":[{\"id\":159,\"totals\":[{\"id\":168,\"title\":null,\"te",
       "status": "PASSED"
     },
     {
@@ -1035,7 +1051,7 @@
       "phase": "5 Multi-store",
       "scenario": "Owner A lists store B customers",
       "expected": "4xx",
-      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"Cannot authorize user for store QAB6LOW7\"}",
+      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"Cannot authorize user for store QABB49KC\"}",
       "status": "PASSED"
     },
     {
@@ -1043,7 +1059,7 @@
       "phase": "5 Multi-store",
       "scenario": "Owner B reads the shared customer (linked to B)",
       "expected": "200",
-      "actual": "HTTP 200 {\"id\":100,\"emailAddress\":\"shared-6low7@qa.test\",\"billing\":{\"postalCode\":\"411045\",\"countryCode\":null,\"firstName\":\"Renamed\",\"lastName\":\"Customer\",\"bilstateOther\":",
+      "actual": "HTTP 200 {\"id\":154,\"emailAddress\":\"shared-b49kc@qa.test\",\"billing\":{\"postalCode\":\"411045\",\"countryCode\":null,\"firstName\":\"Renamed\",\"lastName\":\"Customer\",\"bilstateOther\":",
       "status": "PASSED"
     },
     {
@@ -1051,7 +1067,7 @@
       "phase": "5 Multi-store",
       "scenario": "Owner A reads a customer only linked to store B",
       "expected": "404",
-      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Customer id 101 does not exists\"}",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Customer id 155 does not exists\"}",
       "status": "PASSED"
     },
     {
@@ -1067,7 +1083,7 @@
       "phase": "5 Multi-store",
       "scenario": "Owner A reads store B category by id via ?store=A",
       "expected": "404",
-      "actual": "HTTP 405 {\"timestamp\":\"2026-12-22T04:06:39.674+00:00\",\"status\":405,\"error\":\"Method Not Allowed\",\"path\":\"/api/v1/private/category/101\"}",
+      "actual": "HTTP 405 {\"timestamp\":\"2026-12-22T06:12:57.814+00:00\",\"status\":405,\"error\":\"Method Not Allowed\",\"path\":\"/api/v1/private/category/155\"}",
       "status": "PASSED"
     },
     {
@@ -1083,7 +1099,7 @@
       "phase": "5 Multi-store",
       "scenario": "Owner A changes store B order customer via PATCH ?store=A",
       "expected": "4xx",
-      "actual": "HTTP 400 {\"errorCode\":\"500\",\"message\":\"An error occured while updating order customer, Order id [104] not found for store [QAA6LOW7]\"}",
+      "actual": "HTTP 400 {\"errorCode\":\"500\",\"message\":\"An error occured while updating order customer, Order id [159] not found for store [QAAB49KC]\"}",
       "status": "PASSED"
     },
     {
@@ -1091,7 +1107,7 @@
       "phase": "5 Multi-store",
       "scenario": "Owner A reads store B order history via ?store=A",
       "expected": "4xx",
-      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Order id [104] not found for merchand [100]\"}",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Order id [159] not found for merchand [154]\"}",
       "status": "PASSED"
     },
     {
@@ -1099,7 +1115,7 @@
       "phase": "5 Multi-store",
       "scenario": "Owner A reads store B product (private) via ?store=A",
       "expected": "4xx",
-      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Product with id [153] not found for store [QAA6LOW7]\"}",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Product with id [212] not found for store [QAAB49KC]\"}",
       "status": "PASSED"
     },
     {
@@ -1107,7 +1123,7 @@
       "phase": "5 Multi-store",
       "scenario": "Owner A edits store B product (v2 PUT) via ?store=A",
       "expected": "4xx",
-      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Product with id [153] not found for store [QAA6LOW7]\"}",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Product with id [212] not found for store [QAAB49KC]\"}",
       "status": "PASSED"
     },
     {
@@ -1115,7 +1131,7 @@
       "phase": "5 Multi-store",
       "scenario": "Owner A edits store B inventory via ?store=A",
       "expected": "4xx",
-      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Product with id [153] not found\"}",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Product with id [212] not found\"}",
       "status": "PASSED"
     },
     {
@@ -1139,7 +1155,7 @@
       "phase": "6 Auth",
       "scenario": "Private API with no token",
       "expected": "401",
-      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:40.937+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T06:12:58.084+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
       "status": "PASSED"
     },
     {
@@ -1147,7 +1163,7 @@
       "phase": "6 Auth",
       "scenario": "Private API with a garbage token",
       "expected": "401",
-      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:40.943+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T06:12:58.089+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
       "status": "PASSED"
     },
     {
@@ -1155,7 +1171,7 @@
       "phase": "6 Auth",
       "scenario": "Private API with a customer token",
       "expected": "401/403",
-      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:41.062+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T06:12:58.182+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
       "status": "PASSED"
     },
     {
@@ -1163,7 +1179,7 @@
       "phase": "6 Auth",
       "scenario": "Customer API with an admin token",
       "expected": "401/403",
-      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:41.068+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/auth/customer/profile\"}",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T06:12:58.188+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/auth/customer/profile\"}",
       "status": "PASSED"
     },
     {
@@ -1171,7 +1187,7 @@
       "phase": "6 Auth",
       "scenario": "Expired admin token (signed with the right key)",
       "expected": "401",
-      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:41.074+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T06:12:58.194+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
       "status": "PASSED"
     },
     {
@@ -1179,7 +1195,7 @@
       "phase": "6 Auth",
       "scenario": "Admin token forged with the customer key",
       "expected": "401",
-      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:41.079+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T06:12:58.199+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
       "status": "PASSED"
     },
     {
@@ -1187,7 +1203,7 @@
       "phase": "6 Auth",
       "scenario": "Token with alg none",
       "expected": "401",
-      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:41.087+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T06:12:58.204+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
       "status": "PASSED"
     },
     {
@@ -1195,7 +1211,7 @@
       "phase": "6 Auth",
       "scenario": "Customer refresh token endpoint",
       "expected": "200 new token",
-      "actual": "HTTP 200 {\"token\":\"eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJzaGFyZWQtNmxvdzdAcWEudGVzdCIsImF1ZCI6Imx5bGFjLWN1c3RvbWVyIiwiZXhwIjoxNzk4NTE3MjAxLCJpYXQiOjE3OTc5MTI0MDF9.YevbYareIDJy",
+      "actual": "HTTP 200 {\"token\":\"eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJzaGFyZWQtYjQ5a2NAcWEudGVzdCIsImF1ZCI6Imx5bGFjLWN1c3RvbWVyIiwiZXhwIjoxNzk4NTI0Nzc4LCJpYXQiOjE3OTc5MTk5Nzh9.KaKcl7gx8TPt",
       "status": "PASSED"
     },
     {
@@ -1243,7 +1259,7 @@
       "phase": "6 Auth",
       "scenario": "Order-only staff creates a category",
       "expected": "4xx",
-      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:42.021+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/category\"}",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T06:12:59.045+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/category\"}",
       "status": "PASSED"
     },
     {
@@ -1275,7 +1291,7 @@
       "phase": "7 Errors and edge cases",
       "scenario": "Unknown store code",
       "expected": "404",
-      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Merchant store code [NOPE6low7] not found\"}",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Merchant store code [NOPEb49kc] not found\"}",
       "status": "PASSED"
     },
     {
@@ -1283,7 +1299,7 @@
       "phase": "7 Errors and edge cases",
       "scenario": "Unknown store slug",
       "expected": "404",
-      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"No store has the web address name [nope-6low7]\"}",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"No store has the web address name [nope-b49kc]\"}",
       "status": "PASSED"
     },
     {
@@ -1299,7 +1315,7 @@
       "phase": "7 Errors and edge cases",
       "scenario": "Unknown cart code",
       "expected": "404",
-      "actual": "HTTP 404 {\"timestamp\":\"2026-12-22T04:06:42.388+00:00\",\"status\":404,\"error\":\"Not Found\",\"path\":\"/api/v1/cart/doesnotexist6low7\"}",
+      "actual": "HTTP 404 {\"timestamp\":\"2026-12-22T06:12:59.353+00:00\",\"status\":404,\"error\":\"Not Found\",\"path\":\"/api/v1/cart/doesnotexistb49kc\"}",
       "status": "PASSED"
     },
     {
@@ -1307,7 +1323,7 @@
       "phase": "7 Errors and edge cases",
       "scenario": "Add an unknown SKU to a cart",
       "expected": "4xx",
-      "actual": "HTTP 400 {\"errorCode\":\"500\",\"message\":\"Cannot get product with sku [NOPE-6low7]\"}",
+      "actual": "HTTP 400 {\"errorCode\":\"500\",\"message\":\"Cannot get product with sku [NOPE-b49kc]\"}",
       "status": "PASSED"
     },
     {
@@ -1387,7 +1403,7 @@
       "phase": "8 Notifications",
       "scenario": "Order confirmation email to the customer",
       "expected": "one mail per order to the buyer",
-      "actual": "1 confirmation(s) for order 104",
+      "actual": "1 confirmation(s) for order 159",
       "status": "PASSED"
     },
     {
@@ -1395,7 +1411,7 @@
       "phase": "8 Notifications",
       "scenario": "New order email to the store",
       "expected": "one mail to the store email per order",
-      "actual": "1 mail(s) to store B address for order 104",
+      "actual": "1 mail(s) to store B address for order 159",
       "status": "PASSED"
     },
     {
@@ -1483,8 +1499,8 @@
       "phase": "10 Technical and security",
       "scenario": "API sends basic security headers",
       "expected": "nosniff present",
-      "actual": "x-content-type-options=null x-frame-options=null",
-      "status": "FAILED"
+      "actual": "x-content-type-options=nosniff x-frame-options=DENY",
+      "status": "PASSED"
     },
     {
       "id": "P10-07",
@@ -1499,15 +1515,15 @@
       "phase": "10 Technical and security",
       "scenario": "Login rate limiting",
       "expected": "configured",
-      "actual": "15 wrong passwords in a row all answered 401; no rate limit or lockout.",
-      "status": "NOT IMPLEMENTED"
+      "actual": "401,401,401,401,401,429,429,429,429,429,429,429,429,429,429",
+      "status": "PASSED"
     },
     {
       "id": "P10-09",
       "phase": "10 Technical and security",
       "scenario": "Product list response time (100 items)",
       "expected": "< 1500 ms",
-      "actual": "HTTP 200 477 ms, n=57",
+      "actual": "HTTP 200 281 ms, n=57",
       "status": "PASSED"
     },
     {

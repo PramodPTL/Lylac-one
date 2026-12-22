@@ -7,7 +7,7 @@ Root rules in `../AGENTS.md` apply. This file adds backend-only guidance. Status
 |---|---|
 | Build | `.\mvnw.cmd clean install` (jar only: add `-DskipTests`; output `sm-shop\target\shopizer.jar`) |
 | Test | `.\mvnw.cmd test` (one module: `.\mvnw.cmd -pl sm-shop -am test`; one class: `-Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false`) |
-| Run | `cd sm-shop; java -jar target\shopizer.jar --spring.profiles.active=postgres,dev` (or `..\mvnw.cmd spring-boot:run`), with `DB_URL`, `DB_USER`, `DB_PASSWORD` set; port 8080 (`SERVER_PORT`). Outside `dev`, also set `LYLAC_JWT_CUSTOMER_SECRET`, `LYLAC_JWT_ADMIN_SECRET` and `LYLAC_CORS_ALLOWED_ORIGINS` (see the README). Check `/actuator/health`, `/swagger-ui/index.html`, `/v3/api-docs`. |
+| Run | `cd sm-shop; java -jar target\shopizer.jar --spring.profiles.active=postgres,dev` (or `..\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=postgres,dev"`; with no profile named only `postgres` is on), with `DB_URL`, `DB_USER`, `DB_PASSWORD` set; port 8080 (`SERVER_PORT`). Outside `dev`, also set `LYLAC_JWT_CUSTOMER_SECRET`, `LYLAC_JWT_ADMIN_SECRET` and `LYLAC_CORS_ALLOWED_ORIGINS` (see the README). Check `/actuator/health`, `/swagger-ui/index.html`, `/v3/api-docs`. |
 | Local DB | PostgreSQL 16: `docker compose up -d` (`docker-compose.yml`) or a local install; Flyway creates the `salesmanager` and `lylac_storefront` schemas |
 | Lint | none configured (SpotBugs is declared in `pom.xml`, but no lint goal was verified) |
 

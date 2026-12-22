@@ -64,6 +64,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/v1")
 @Tag(name = "Customer authentication resource (Customer Authentication Api)")
 public class AuthenticateCustomerApi {
+
+    @Inject
+    private com.salesmanager.shop.store.security.SignInThrottle signInThrottle;
+
     
     private static final Logger LOGGER = LoggerFactory.getLogger(AuthenticateCustomerApi.class);
 
@@ -195,6 +199,14 @@ public class AuthenticateCustomerApi {
             @Parameter(hidden = true) Language language,
             HttpServletRequest request, HttpServletResponse response) throws AuthenticationException {
 
+        // QA-BUG-018: too many wrong passwords lock the account from this address for a while.
+        String throttleKey = com.salesmanager.shop.store.security.SignInThrottle.key("customer",
+                authenticationRequest.getUsername(), request);
+        ResponseEntity<String> locked = signInThrottle.refusal(throttleKey);
+        if (locked != null) {
+            return locked;
+        }
+
         // Perform the security
         Authentication authentication = null;
         try {
@@ -208,6 +220,7 @@ public class AuthenticateCustomerApi {
                 );
 
         } catch(BadCredentialsException unn) {
+        	signInThrottle.failed(throttleKey);
         	return new ResponseEntity<>("{\"message\":\"Bad credentials\"}",HttpStatus.UNAUTHORIZED);
         } catch(Exception e) {
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -228,6 +241,7 @@ public class AuthenticateCustomerApi {
         customerStoreService.link(customerFacade.getCustomerByUserName(authenticationRequest.getUsername(), merchantStore),
                 merchantStore, LinkSource.SIGN_IN);
 
+        signInThrottle.succeeded(throttleKey);
         // Return the token, or put it in the session cookie (ADR 0024)
         return signedIn(userDetails.getId(), token, request, response);
     }
