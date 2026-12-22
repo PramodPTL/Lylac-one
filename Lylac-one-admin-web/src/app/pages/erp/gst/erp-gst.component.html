@@ -1,0 +1,89 @@
+<div class="erp-section" *ngIf="registration">
+  <h2>{{ 'ERP.GST.REGISTRATION' | translate }}</h2>
+  <div class="erp-stats">
+    <div class="stat"><div class="label">{{ 'ERP.F.GST_SCHEME' | translate }}</div><div class="value">{{ registration.gstScheme }}</div></div>
+    <div class="stat"><div class="label">{{ 'ERP.F.GSTIN' | translate }}</div><div class="value">{{ registration.gstin || '—' }}</div></div>
+    <div class="stat"><div class="label">{{ 'ERP.COL.STATE' | translate }}</div><div class="value">{{ registration.stateCode || '—' }}</div></div>
+  </div>
+  <ngx-erp-table [columns]="branchColumns" [rows]="registration.branches"></ngx-erp-table>
+  <p class="erp-note">{{ 'ERP.GST.FILING_NOTE' | translate }}</p>
+</div>
+
+<div class="erp-section">
+  <h2>{{ 'ERP.GST.RATES' | translate }}</h2>
+  <div class="erp-actions" *ngIf="canManage">
+    <button nbButton size="small" (click)="seed()">{{ 'ERP.GST.SEED' | translate }}</button>
+  </div>
+  <ngx-erp-table [columns]="rateColumns" [rows]="rates" [loading]="loading"></ngx-erp-table>
+  <ng-container *ngIf="canManage">
+    <p class="erp-note">{{ 'ERP.GST.RATE_NOTE' | translate }}</p>
+    <div class="erp-form">
+      <div><label>{{ 'ERP.COL.HSN' | translate }}</label><input nbInput [(ngModel)]="rate.hsnCode" placeholder="30049099"></div>
+      <div><label>{{ 'ERP.COL.GST_RATE' | translate }}</label><input nbInput type="number" [(ngModel)]="rate.rate"></div>
+      <div><label>{{ 'ERP.COL.CESS_RATE' | translate }}</label><input nbInput type="number" [(ngModel)]="rate.cessRate"></div>
+      <div><label>{{ 'ERP.COL.CATEGORY' | translate }}</label>
+        <nb-select [(selected)]="rate.category"><nb-option *ngFor="let c of categories" [value]="c">{{ c }}</nb-option></nb-select></div>
+      <div><label>{{ 'ERP.COL.FROM' | translate }}</label><input nbInput type="date" [(ngModel)]="rate.effectiveFrom"></div>
+      <div><label>{{ 'ERP.COL.NOTE' | translate }}</label><input nbInput [(ngModel)]="rate.note"></div>
+      <div><button nbButton size="small" status="primary" [disabled]="!rate.hsnCode" (click)="addRate()">{{ 'ERP.GST.ADD_RATE' | translate }}</button></div>
+    </div>
+  </ng-container>
+</div>
+
+<div class="erp-section">
+  <h2>{{ 'ERP.GST.PREVIEW' | translate }}</h2>
+  <div class="erp-form">
+    <div><label>{{ 'ERP.COL.HSN' | translate }}</label><input nbInput [(ngModel)]="preview.hsnCode"></div>
+    <div><label>{{ 'ERP.GST.RATE_IF_NONE' | translate }}</label><input nbInput type="number" [(ngModel)]="preview.rate"></div>
+    <div><label>{{ 'ERP.COL.AMOUNT' | translate }}</label><input nbInput type="number" [(ngModel)]="preview.amount"></div>
+    <div><label>{{ 'ERP.GST.BUYER_STATE' | translate }}</label><input nbInput [(ngModel)]="preview.otherState" placeholder="27"></div>
+    <div><nb-checkbox [(ngModel)]="preview.inclusive">{{ 'ERP.GST.INCLUSIVE' | translate }}</nb-checkbox></div>
+    <div><button nbButton size="small" (click)="calculate()">{{ 'ERP.GST.CALCULATE' | translate }}</button></div>
+  </div>
+  <div class="erp-stats" *ngIf="result">
+    <div class="stat"><div class="label">{{ 'ERP.GST.TAXABLE' | translate }}</div><div class="value">{{ result.taxableValue | number:'1.2-2' }}</div></div>
+    <div class="stat"><div class="label">CGST</div><div class="value">{{ result.cgst | number:'1.2-2' }}</div></div>
+    <div class="stat"><div class="label">SGST</div><div class="value">{{ result.sgst | number:'1.2-2' }}</div></div>
+    <div class="stat"><div class="label">IGST</div><div class="value">{{ result.igst | number:'1.2-2' }}</div></div>
+    <div class="stat"><div class="label">{{ 'ERP.COL.AMOUNT' | translate }}</div><div class="value">{{ result.total | number:'1.2-2' }}</div></div>
+  </div>
+</div>
+
+<div class="erp-section">
+  <h2>{{ 'ERP.GSTR.TITLE' | translate }}</h2>
+  <p class="erp-note">{{ 'ERP.GSTR.NOTE' | translate }}</p>
+  <div class="erp-actions">
+    <label>{{ 'ERP.COL.FROM' | translate }}</label><input nbInput size="small" type="date" [(ngModel)]="retFrom">
+    <label>{{ 'ERP.COL.TO' | translate }}</label><input nbInput size="small" type="date" [(ngModel)]="retTo">
+    <button nbButton size="small" status="primary" (click)="loadReturns()">{{ 'ERP.GSTR.PREPARE' | translate }}</button>
+  </div>
+  <ng-container *ngIf="returns">
+    <div class="erp-stats">
+      <div class="stat"><div class="label">{{ 'ERP.GSTR.OUTWARD' | translate }}</div><div class="value">{{ returns.outward.taxable | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.GSTR.OUTPUT_TAX' | translate }}</div><div class="value">{{ (returns.outward.cgst + returns.outward.sgst + returns.outward.igst + returns.outward.cess) | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.GSTR.INPUT_TAX' | translate }}</div><div class="value">{{ (returns.inputTax.cgst + returns.inputTax.sgst + returns.inputTax.igst + returns.inputTax.cess) | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.GSTR.BOOKS' | translate }}</div><div class="value" [class.neg]="!returns.booksMatch">{{ (returns.booksMatch ? 'ERP.GSTR.MATCH' : 'ERP.GSTR.MISMATCH') | translate }}</div></div>
+    </div>
+    <table class="erp-count-lines">
+      <thead><tr><th>{{ 'ERP.GSTR.SECTION' | translate }}</th><th class="num">{{ 'ERP.GSTR.ROWS' | translate }}</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>B2B</td><td class="num">{{ returns.b2b.length }}</td><td><a (click)="download('csv', 'b2b')">CSV</a></td></tr>
+        <tr><td>B2C large</td><td class="num">{{ returns.b2cl.length }}</td><td><a (click)="download('csv', 'b2cl')">CSV</a></td></tr>
+        <tr><td>B2C other</td><td class="num">{{ returns.b2cs.length }}</td><td><a (click)="download('csv', 'b2cs')">CSV</a></td></tr>
+        <tr><td>{{ 'ERP.GSTR.CN_REG' | translate }}</td><td class="num">{{ returns.creditNotesRegistered.length }}</td><td><a (click)="download('csv', 'cdnr')">CSV</a></td></tr>
+        <tr><td>{{ 'ERP.GSTR.CN_UNREG' | translate }}</td><td class="num">{{ returns.creditNotesUnregistered.length }}</td><td><a (click)="download('csv', 'cdnur')">CSV</a></td></tr>
+        <tr><td>HSN</td><td class="num">{{ returns.hsn.length }}</td><td><a (click)="download('csv', 'hsn')">CSV</a></td></tr>
+        <tr><td>{{ 'ERP.GSTR.INWARD' | translate }}</td><td class="num">{{ returns.inward.length }}</td><td><a (click)="download('csv', 'inward')">CSV</a></td></tr>
+        <tr><td>{{ 'ERP.GSTR.DEBIT' | translate }}</td><td class="num">{{ returns.debitNotes.length }}</td><td><a (click)="download('csv', 'debit-notes')">CSV</a></td></tr>
+        <tr><td>{{ 'ERP.GSTR.EXPENSES' | translate }}</td><td class="num">{{ returns.expenses.length }}</td><td><a (click)="download('csv', 'expenses')">CSV</a></td></tr>
+      </tbody>
+    </table>
+    <table class="erp-count-lines">
+      <thead><tr><th>{{ 'ERP.GSTR.CHECK' | translate }}</th><th class="num">{{ 'ERP.GSTR.REPORT' | translate }}</th><th class="num">{{ 'ERP.GSTR.IN_BOOKS' | translate }}</th></tr></thead>
+      <tbody><tr *ngFor="let c of returns.booksCheck"><td>{{ c.head }}</td><td class="num">{{ c.report | number:'1.2-2' }}</td>
+        <td class="num" [class.neg]="!c.matches">{{ c.books | number:'1.2-2' }}</td></tr></tbody>
+    </table>
+    <div class="erp-actions"><button nbButton size="small" (click)="download('json')">{{ 'ERP.GSTR.JSON' | translate }}</button></div>
+  </ng-container>
+</div>
+

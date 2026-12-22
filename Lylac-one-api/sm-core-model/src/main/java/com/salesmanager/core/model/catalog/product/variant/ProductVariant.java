@@ -18,7 +18,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import jakarta.persistence.TableGenerator;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import jakarta.persistence.UniqueConstraint;
@@ -32,6 +32,7 @@ import com.salesmanager.core.model.common.audit.AuditListener;
 import com.salesmanager.core.model.common.audit.AuditSection;
 import com.salesmanager.core.model.common.audit.Auditable;
 import com.salesmanager.core.model.generic.SalesManagerEntity;
+import com.salesmanager.core.constants.SchemaConstant;
 
 
 @Entity
@@ -47,12 +48,8 @@ public class ProductVariant extends SalesManagerEntity<Long, ProductVariant> imp
 
 	@Id
 	@Column(name = "PRODUCT_VARIANT_ID", unique = true, nullable = false)
-	@TableGenerator(name = "TABLE_GEN", 
-	table = "SM_SEQUENCER", 
-	pkColumnName = "SEQ_NAME", 
-	valueColumnName = "SEQ_COUNT", 
-	pkColumnValue = "PRODUCT_VAR_SEQ_NEXT_VAL")
-	@GeneratedValue(strategy = GenerationType.TABLE, generator = "TABLE_GEN")
+	@SequenceGenerator(name = "product_variant_seq", sequenceName = "product_variant_seq", allocationSize = SchemaConstant.ID_ALLOCATION_SIZE)
+	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "product_variant_seq")
 	private Long id;
 
 

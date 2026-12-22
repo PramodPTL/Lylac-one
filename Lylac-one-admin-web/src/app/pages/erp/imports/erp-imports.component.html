@@ -1,0 +1,36 @@
+<div class="erp-section">
+  <h2>{{ 'ERP.NAV.IMPORTS' | translate }}</h2>
+  <p class="erp-note">{{ 'ERP.IMP.NOTE' | translate }}</p>
+  <div class="erp-form">
+    <div>
+      <label>{{ 'ERP.IMP.KIND' | translate }}</label>
+      <nb-select fullWidth [(selected)]="kind">
+        <nb-option *ngFor="let k of kinds" [value]="k">{{ 'ERP.IMP.KINDS.' + k | translate }}</nb-option>
+      </nb-select>
+    </div>
+    <div><label>{{ 'ERP.IMP.FILE' | translate }}</label><input type="file" accept=".csv,text/csv" (change)="pick($event)"></div>
+    <div class="erp-actions">
+      <button nbButton size="small" (click)="template()">{{ 'ERP.IMP.TEMPLATE' | translate }}</button>
+      <button nbButton status="primary" size="small" [disabled]="!content" (click)="check()">{{ 'ERP.IMP.CHECK' | translate }}</button>
+    </div>
+  </div>
+</div>
+
+<div class="erp-section" *ngIf="result">
+  <h2>{{ result.fileName || ('ERP.IMP.KINDS.' + result.kind | translate) }}</h2>
+  <p>
+    <span class="erp-badge">{{ result.status }}</span>
+    {{ 'ERP.IMP.SUMMARY' | translate:{ rows: result.rowCount, errors: result.errorCount } }}
+    <span *ngIf="result.result"> · {{ result.result }}</span>
+  </p>
+  <ngx-erp-table *ngIf="result.errors?.length" [columns]="errorColumns" [rows]="result.errors"></ngx-erp-table>
+  <div class="erp-actions" *ngIf="result.status === 'VALID'">
+    <button nbButton status="success" (click)="commit()">{{ 'ERP.IMP.COMMIT' | translate:{ rows: result.rowCount } }}</button>
+  </div>
+</div>
+
+<div class="erp-section">
+  <h2>{{ 'ERP.IMP.HISTORY' | translate }}</h2>
+  <ngx-erp-table [columns]="columns" [rows]="history" [actions]="actions" [loading]="loading"
+    (action)="onAction($event)"></ngx-erp-table>
+</div>

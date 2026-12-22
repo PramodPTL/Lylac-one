@@ -16,7 +16,7 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.TableGenerator;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
@@ -24,6 +24,7 @@ import jakarta.validation.constraints.Pattern;
 import com.salesmanager.core.model.catalog.product.type.ProductType;
 import com.salesmanager.core.model.generic.SalesManagerEntity;
 import com.salesmanager.core.model.merchant.MerchantStore;
+import com.salesmanager.core.constants.SchemaConstant;
 
 /**
  * Create a list of option and option value in order to accelerate and 
@@ -49,8 +50,8 @@ public class ProductOptionSet extends SalesManagerEntity<Long, ProductOptionSet>
 	
 	@Id
 	@Column(name="PRODUCT_OPTION_SET_ID")
-	@TableGenerator(name = "TABLE_GEN", table = "SM_SEQUENCER", pkColumnName = "SEQ_NAME", valueColumnName = "SEQ_COUNT", pkColumnValue = "PRODUCT_OPT_SET_SEQ_NEXT_VAL")
-	@GeneratedValue(strategy = GenerationType.TABLE, generator = "TABLE_GEN")
+	@SequenceGenerator(name = "product_option_set_seq", sequenceName = "product_option_set_seq", allocationSize = SchemaConstant.ID_ALLOCATION_SIZE)
+	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "product_option_set_seq")
 	private Long id;
 	
 	@NotEmpty

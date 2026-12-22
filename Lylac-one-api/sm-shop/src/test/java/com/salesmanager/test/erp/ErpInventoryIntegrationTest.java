@@ -1,0 +1,519 @@
+package com.salesmanager.test.erp;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import com.lylac.erp.common.context.ErpContext;
+import com.lylac.erp.common.context.ErpContextHolder;
+import com.lylac.erp.common.error.ErpException;
+import com.lylac.erp.inventory.application.InventoryHousekeeping;
+import com.lylac.erp.inventory.application.InventoryService;
+import com.lylac.erp.inventory.application.InventoryService.BatchSpec;
+import com.lylac.erp.inventory.domain.MovementType;
+import com.lylac.erp.inventory.domain.StockReservation;
+import com.lylac.erp.inventory.infrastructure.StockReservationRepository;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * Phase 2 acceptance criteria (implementation-plan.md, phase 2: product master and batch inventory)
+ * on PostgreSQL: FEFO, reservations that cannot oversell, the movement ledger, opening stock from
+ * v1, the online order flow, stock counts and isolation between businesses.
+ */
+class ErpInventoryIntegrationTest extends ErpPostgresTestSupport {
+
+	private static final String ERP = "/api/v1/private/erp";
+	private static final ObjectMapper JSON = new ObjectMapper();
+
+	@Autowired
+	private JdbcTemplate jdbc;
+	@Autowired
+	private InventoryService inventory;
+	@Autowired
+	private StockReservationRepository reservations;
+	@Autowired
+	private InventoryHousekeeping housekeeping;
+
+	@Test
+	void v1StockBecomesOpeningBatchesWithTheSameTotals() throws Exception {
+		Pharmacy p = activatedPharmacy("OPN");
+		Long a = createProduct(p, unique("opa"), 7);
+		Long b = createProduct(p, unique("opb"), 0);
+		Long c = createProduct(p, unique("opc"), 12);
+
+		Map<String, Object> result = post(ERP + "/inventory/activation", p.owner(), null);
+		assertEquals(19, ((Number) result.get("units")).intValue(), result.toString());
+		assertEquals(2, ((Number) result.get("batches")).intValue(), "no batch for a product with no stock");
+
+		Map<Long, Integer> onHand = onHandByProduct(p);
+		assertEquals(7, onHand.get(a));
+		assertEquals(12, onHand.get(c));
+		assertTrue(!onHand.containsKey(b) || onHand.get(b) == 0);
+		for (Map<String, Object> batch : getList(ERP + "/inventory/batches", p.owner())) {
+			assertTrue(String.valueOf(batch.get("batchNo")).startsWith("OPENING-"), batch.toString());
+			assertEquals(Boolean.TRUE, batch.get("detailsIncomplete"), batch.toString());
+		}
+		// the storefront still sees the same quantity (v1 stock is now a projection)
+		assertEquals(7, v1Quantity(p, a));
+		assertEquals(12, v1Quantity(p, c));
+		assertLedgerMatchesBalances(p.businessId());
+
+		// a second activation is refused rather than doubling the stock
+		assertEquals(409, status(HttpMethod.POST, ERP + "/inventory/activation", p.owner(), null));
+	}
+
+	@Test
+	void fefoTakesTheEarliestExpiryAndNeverAnExpiredBatch() throws Exception {
+		Pharmacy p = activatedPharmacy("FEFO");
+		post(ERP + "/inventory/activation", p.owner(), null);
+		Long product = createProduct(p, unique("fefo"), 0);
+		LocalDate today = LocalDate.now();
+		receive(p, product, "LATE", today.plusYears(2), 5);
+		receive(p, product, "SOON", today.plusMonths(3), 5);
+		// the receipt API refuses a batch that has already expired; one can still exist (it expired on the shelf)
+		assertEquals(400, status(HttpMethod.POST, ERP + "/inventory/receipts", p.owner(),
+				receipt(product, "OLD", today.minusDays(1), 5)));
+		ErpContextHolder.runAs(ErpContext.system(p.businessId(), p.businessId()),
+				() -> inventory.receive(new BatchSpec(product, "OLD", null, today.minusDays(1), BigDecimal.ONE,
+						BigDecimal.TEN, BigDecimal.TEN), 5, MovementType.RECEIPT, null, null, null));
+
+		assertEquals(10, v1Quantity(p, product), "expired stock is not offered for sale");
+		List<StockReservation> made = ErpContextHolder.callAs(ErpContext.system(p.businessId(), p.businessId()),
+				() -> inventory.reserve(product, 7, 900_001L, Instant.now().plus(1, ChronoUnit.HOURS)));
+		assertEquals(2, made.size());
+		Map<Long, String> batchNo = batchNumbers(p);
+		assertEquals("SOON", batchNo.get(made.get(0).getBatchId()));
+		assertEquals(5, made.get(0).getQuantity());
+		assertEquals("LATE", batchNo.get(made.get(1).getBatchId()));
+		assertEquals(2, made.get(1).getQuantity());
+
+		ErpException none = assertThrows(ErpException.class,
+				() -> ErpContextHolder.callAs(ErpContext.system(p.businessId(), p.businessId()),
+						() -> inventory.reserve(product, 4, 900_002L, null)));
+		assertEquals(409, none.getStatus().value());
+		assertEquals(3, v1Quantity(p, product));
+		assertLedgerMatchesBalances(p.businessId());
+	}
+
+	@Test
+	void hundredOrdersForTenUnitsReserveExactlyTen() throws Exception {
+		Pharmacy p = activatedPharmacy("RACE");
+		post(ERP + "/inventory/activation", p.owner(), null);
+		Long product = createProduct(p, unique("race"), 0);
+		receive(p, product, "R1", LocalDate.now().plusYears(1), 6);
+		receive(p, product, "R2", LocalDate.now().plusYears(2), 4);
+
+		int buyers = 100;
+		CyclicBarrier together = new CyclicBarrier(buyers);
+		List<Callable<Boolean>> orders = new ArrayList<>();
+		for (int i = 0; i < buyers; i++) {
+			long orderId = 800_000L + i;
+			orders.add(() -> {
+				together.await();
+				try {
+					ErpContextHolder.callAs(ErpContext.system(p.businessId(), p.businessId()),
+							() -> inventory.reserve(product, 1, orderId, Instant.now().plus(1, ChronoUnit.HOURS)));
+					return true;
+				} catch (ErpException e) {
+					return false;
+				}
+			});
+		}
+		int won = 0;
+		try (ExecutorService pool = Executors.newFixedThreadPool(buyers)) {
+			for (Future<Boolean> f : pool.invokeAll(orders)) {
+				if (f.get()) {
+					won++;
+				}
+			}
+		}
+		assertEquals(10, won);
+		Map<String, Object> totals = jdbc.queryForMap("select sum(on_hand) on_hand, sum(reserved) reserved "
+				+ "from lylac_erp.erp_inventory_balance where business_id = ? and product_id = ?", p.businessId(), product);
+		assertEquals(10, ((Number) totals.get("on_hand")).intValue());
+		assertEquals(10, ((Number) totals.get("reserved")).intValue());
+		assertEquals(0, v1Quantity(p, product));
+		assertLedgerMatchesBalances(p.businessId());
+	}
+
+	@Test
+	void releasingTwiceGivesTheStockBackOnce() throws Exception {
+		Pharmacy p = activatedPharmacy("REL");
+		post(ERP + "/inventory/activation", p.owner(), null);
+		Long product = createProduct(p, unique("rel"), 0);
+		receive(p, product, "B1", LocalDate.now().plusYears(1), 5);
+		ErpContext system = ErpContext.system(p.businessId(), p.businessId());
+		StockReservation r = ErpContextHolder.callAs(system, () -> inventory.reserve(product, 3, 700_001L, null)).get(0);
+		assertEquals(2, v1Quantity(p, product));
+
+		ErpContextHolder.runAs(system, () -> inventory.release(reservations.findById(r.getId()).orElseThrow(), "test"));
+		ErpContextHolder.runAs(system, () -> inventory.release(reservations.findById(r.getId()).orElseThrow(), "test"));
+
+		assertEquals(5, v1Quantity(p, product));
+		assertEquals(1, jdbc.queryForObject("select count(*) from lylac_erp.erp_inventory_movement "
+				+ "where business_id = ? and movement_type = 'RELEASE'", Integer.class, p.businessId()));
+		assertLedgerMatchesBalances(p.businessId());
+	}
+
+	@Test
+	void anUnconfirmedOrderPastItsTimeoutIsCancelledAndItsStockReleased() throws Exception {
+		Pharmacy p = activatedPharmacy("EXP");
+		post(ERP + "/inventory/activation", p.owner(), null);
+		configureCod(p);
+		Long product = createProduct(p, unique("exp"), 0);
+		receive(p, product, "E1", LocalDate.now().plusYears(1), 4);
+		long orderId = checkout(p, product, 3);
+		assertEquals(1, v1Quantity(p, product));
+
+		int expired = housekeeping.expireReservations(Instant.now().plus(2, ChronoUnit.DAYS));
+		assertTrue(expired >= 1);
+		assertEquals(4, v1Quantity(p, product));
+		assertEquals("CANCELED", orderStatus(p, orderId));
+	}
+
+	@Test
+	void onlineOrderReservesAtCheckoutAndSellsAtDispatch() throws Exception {
+		Pharmacy p = activatedPharmacy("ORD");
+		post(ERP + "/inventory/activation", p.owner(), null);
+		configureCod(p);
+		Long product = createProduct(p, unique("ord"), 0);
+		receive(p, product, "O1", LocalDate.now().plusYears(1), 5);
+
+		long orderId = checkout(p, product, 2);
+		List<Map<String, Object>> active = getList(ERP + "/inventory/reservations", p.owner());
+		assertEquals(1, active.stream().filter(r -> ((Number) r.get("orderId")).longValue() == orderId).count());
+		assertEquals(3, v1Quantity(p, product));
+
+		assertEquals(200, setOrderStatus(p, orderId, "PROCESSED"));
+		Map<String, Object> confirmed = getList(ERP + "/inventory/reservations", p.owner()).stream()
+				.filter(r -> ((Number) r.get("orderId")).longValue() == orderId).findFirst().orElseThrow();
+		assertEquals(null, confirmed.get("expiresAt"), "a confirmed order no longer expires");
+
+		assertEquals(200, setOrderStatus(p, orderId, "OUT_FOR_DELIVERY"));
+		assertEquals(3, onHandByProduct(p).get(product));
+		assertEquals(3, v1Quantity(p, product));
+		assertEquals(1, jdbc.queryForObject("select count(*) from lylac_erp.erp_inventory_movement "
+				+ "where business_id = ? and movement_type = 'SALE' and reference_id = ?", Integer.class,
+				p.businessId(), orderId));
+
+		// cancelled after it left the shelf: the units come back to quarantine, not to sale
+		assertEquals(200, setOrderStatus(p, orderId, "CANCELED"));
+		Map<String, Object> q = jdbc.queryForMap("select sum(on_hand) on_hand, sum(quarantined) quarantined "
+				+ "from lylac_erp.erp_inventory_balance where business_id = ? and product_id = ?", p.businessId(), product);
+		assertEquals(3, ((Number) q.get("on_hand")).intValue());
+		assertEquals(2, ((Number) q.get("quarantined")).intValue());
+		assertEquals(3, v1Quantity(p, product));
+
+		// a second order, cancelled before dispatch, gives its reservation back
+		long second = checkout(p, product, 1);
+		assertEquals(2, v1Quantity(p, product));
+		assertEquals(200, setOrderStatus(p, second, "CANCELED"));
+		assertEquals(3, v1Quantity(p, product));
+
+		// asking for more than the sellable stock is refused at checkout
+		ResponseEntity<String> refused = checkoutResponse(p, product, 4);
+		assertNotEquals(HttpStatus.OK, refused.getStatusCode(), refused.getBody());
+		assertEquals(3, v1Quantity(p, product));
+		assertLedgerMatchesBalances(p.businessId());
+	}
+
+	@Test
+	void aLargeCountDifferenceWaitsForAManager() throws Exception {
+		Pharmacy p = activatedPharmacy("CNT");
+		post(ERP + "/inventory/activation", p.owner(), null);
+		Long product = createProduct(p, unique("cnt"), 0);
+		receive(p, product, "C1", LocalDate.now().plusYears(1), 100);
+
+		Long pharmacistRole = roleId(p, "PHARMACIST");
+		Employee pharmacist = addEmployee(p.businessId(), p.code());
+		post(ERP + "/employees/assignments", p.owner(),
+				Map.of("userId", pharmacist.userId(), "branchId", p.businessId(), "roleId", pharmacistRole));
+		HttpHeaders staff = inBranch(pharmacist.headers(), p.businessId());
+
+		// the business allows up to 50 units of difference without a manager; this count is 70 short
+		Map<String, Object> count = post(ERP + "/inventory/counts", staff, Map.of("productIds", List.of(product),
+				"reason", "Month end"));
+		Long countId = ((Number) count.get("id")).longValue();
+		@SuppressWarnings("unchecked")
+		Long lineId = ((Number) ((List<Map<String, Object>>) count.get("lines")).get(0).get("id")).longValue();
+		put(ERP + "/inventory/counts/" + countId + "/lines", staff, Map.of(String.valueOf(lineId), 30));
+		Map<String, Object> pending = post(ERP + "/inventory/counts/" + countId + "/post", staff, null);
+		assertEquals("PENDING_APPROVAL", pending.get("status"));
+		assertEquals(100, onHandByProduct(p).get(product), "nothing changes until approved");
+		assertEquals(403, status(HttpMethod.POST, ERP + "/inventory/counts/" + countId + "/post", staff, null));
+
+		Map<String, Object> posted = post(ERP + "/inventory/counts/" + countId + "/post", p.owner(), null);
+		assertEquals("POSTED", posted.get("status"));
+		assertEquals(30, onHandByProduct(p).get(product));
+		assertEquals(30, v1Quantity(p, product));
+		assertLedgerMatchesBalances(p.businessId());
+	}
+
+	@Test
+	void aV1StockImportOnAnErpPharmacyBecomesAnAdjustment() throws Exception {
+		Pharmacy p = activatedPharmacy("IMP");
+		post(ERP + "/inventory/activation", p.owner(), null);
+		String sku = unique("imp");
+		Long product = createProduct(p, sku, 0);
+		receive(p, product, "I1", LocalDate.now().plusMonths(6), 6);
+		receive(p, product, "I2", LocalDate.now().plusYears(2), 4);
+		ErpContextHolder.callAs(ErpContext.system(p.businessId(), p.businessId()),
+				() -> inventory.reserve(product, 2, 600_001L, null));
+		assertEquals(8, v1Quantity(p, product));
+
+		// the pharmacy's system says 5 can be sold: 3 come off the batch expiring first, reservations stay
+		ResponseEntity<String> r = exchange(HttpMethod.PUT, "/api/v1/private/store/" + p.code() + "/stock", p.owner(),
+				"{\"items\":[{\"sku\":\"" + sku + "\",\"quantity\":5}]}", String.class);
+		assertEquals(HttpStatus.OK, r.getStatusCode(), r.getBody());
+		assertEquals(5, v1Quantity(p, product));
+		Map<String, Object> totals = jdbc.queryForMap("select sum(on_hand) on_hand, sum(reserved) reserved "
+				+ "from lylac_erp.erp_inventory_balance where business_id = ? and product_id = ?", p.businessId(), product);
+		assertEquals(7, ((Number) totals.get("on_hand")).intValue());
+		assertEquals(2, ((Number) totals.get("reserved")).intValue());
+		assertTrue(jdbc.queryForObject("select count(*) from lylac_erp.erp_inventory_movement where business_id = ? "
+				+ "and movement_type = 'ADJUSTMENT' and reference_type = 'STOCK_IMPORT'", Integer.class, p.businessId()) > 0);
+
+		// an import that raises stock tops up the batch expiring last
+		r = exchange(HttpMethod.PUT, "/api/v1/private/store/" + p.code() + "/stock", p.owner(),
+				"{\"items\":[{\"sku\":\"" + sku + "\",\"quantity\":9}]}", String.class);
+		assertEquals(HttpStatus.OK, r.getStatusCode(), r.getBody());
+		assertEquals(9, v1Quantity(p, product));
+		assertLedgerMatchesBalances(p.businessId());
+	}
+
+	@Test
+	void theMovementLedgerCannotBeChanged() throws Exception {
+		Pharmacy p = activatedPharmacy("LEDG");
+		post(ERP + "/inventory/activation", p.owner(), null);
+		Long product = createProduct(p, unique("ledg"), 0);
+		receive(p, product, "L1", LocalDate.now().plusYears(1), 3);
+		assertThrows(Exception.class, () -> jdbc.update(
+				"update lylac_erp.erp_inventory_movement set on_hand_change = 99 where business_id = ?", p.businessId()));
+		assertThrows(Exception.class,
+				() -> jdbc.update("delete from lylac_erp.erp_inventory_movement where business_id = ?", p.businessId()));
+		// and the database refuses a negative balance whatever the code does
+		assertThrows(Exception.class, () -> jdbc.update(
+				"update lylac_erp.erp_inventory_balance set on_hand = -1 where business_id = ?", p.businessId()));
+	}
+
+	@Test
+	void stockAndProductsOfAnotherBusinessAreNotFound() throws Exception {
+		Pharmacy a = activatedPharmacy("ISOA");
+		Pharmacy b = activatedPharmacy("ISOB");
+		post(ERP + "/inventory/activation", a.owner(), null);
+		post(ERP + "/inventory/activation", b.owner(), null);
+		Long product = createProduct(a, unique("isoa"), 0);
+		Map<String, Object> batch = receive(a, product, "A1", LocalDate.now().plusYears(1), 5);
+		Long batchId = ((Number) batch.get("id")).longValue();
+
+		assertEquals(404, status(HttpMethod.GET, ERP + "/catalog/products/" + product, b.owner(), null));
+		assertEquals(404, status(HttpMethod.PUT, ERP + "/inventory/batches/" + batchId + "/status/QUARANTINED",
+				b.owner(), null));
+		assertEquals(404, status(HttpMethod.POST, ERP + "/inventory/adjustments", b.owner(),
+				Map.of("batchId", batchId, "quantity", -1, "reason", "theft")));
+		assertEquals(404, status(HttpMethod.POST, ERP + "/inventory/receipts", b.owner(), receipt(product, "X1",
+				LocalDate.now().plusYears(1), 5)));
+		assertTrue(getList(ERP + "/inventory/batches", b.owner()).isEmpty());
+		assertTrue(getList(ERP + "/inventory/stock", b.owner()).isEmpty());
+		// the owner of A still sees it
+		assertEquals(200, status(HttpMethod.GET, ERP + "/catalog/products/" + product, a.owner(), null));
+		assertEquals(5, onHandByProduct(a).get(product));
+	}
+
+	@Test
+	void packUnitsAndTheSharedMasterLink() throws Exception {
+		Pharmacy p = activatedPharmacy("UNIT");
+		Long product = createProduct(p, unique("unit"), 0);
+		Map<String, Object> unit = post(ERP + "/catalog/products/" + product + "/units", p.owner(),
+				Map.of("unitCode", "STRIP", "factor", 10, "barcode", "8901234567890", "sellable", true));
+		assertEquals(10, ((Number) unit.get("factor")).intValue());
+		assertEquals(400, status(HttpMethod.POST, ERP + "/catalog/products/" + product + "/units", p.owner(),
+				Map.of("unitCode", "BOX", "factor", 0)));
+		assertEquals(1, getList(ERP + "/catalog/products/" + product + "/units", p.owner()).size());
+
+		Map<String, Object> profile = put(ERP + "/catalog/products/" + product + "/profile", p.owner(),
+				Map.of("baseUnit", "TABLET", "looseSaleAllowed", true, "reorderLevel", 20));
+		assertEquals("TABLET", profile.get("baseUnit"));
+		assertEquals(20, ((Number) profile.get("reorderLevel")).intValue());
+
+		// the shared master is the platform's; a pharmacy only links to it
+		HttpHeaders admin = login("admin@shopizer.com", "password");
+		Map<String, Object> global = new HashMap<>();
+		global.put("name", "Paracetamol 500 mg tablet");
+		global.put("genericName", "Paracetamol");
+		global.put("strength", "500 mg");
+		global.put("hsnCode", "30049099");
+		global.put("drugSchedule", "H");
+		global.put("prescriptionRequired", true);
+		Map<String, Object> created = post(ERP + "/platform/products", admin, global);
+		Long globalId = ((Number) created.get("id")).longValue();
+		// platform endpoints do not exist for a pharmacy's staff
+		assertEquals(404, status(HttpMethod.POST, ERP + "/platform/products", p.owner(), global));
+
+		Map<String, Object> linked = put(ERP + "/catalog/products/" + product + "/link", p.owner(),
+				Map.of("globalProductId", globalId));
+		assertEquals(globalId.intValue(), ((Number) linked.get("globalProductId")).intValue());
+		// the master's schedule, HSN and prescription flag now apply to the store's product (D6)
+		assertEquals("H", linked.get("drugSchedule"));
+		assertEquals("30049099", linked.get("hsnCode"));
+		assertEquals(Boolean.TRUE, linked.get("prescriptionRequired"));
+	}
+
+	// ---- helpers ----
+
+	private Long createProduct(Pharmacy p, String sku, int quantity) throws Exception {
+		Map<String, Object> product = new HashMap<>();
+		product.put("sku", sku);
+		product.put("available", true);
+		product.put("visible", true);
+		product.put("price", 25);
+		product.put("quantity", quantity);
+		product.put("descriptions", List.of(Map.of("language", "en", "name", "Medicine " + sku)));
+		product.put("inventory", Map.of("sku", sku, "quantity", quantity,
+				"price", Map.of("defaultPrice", true, "price", 25)));
+		product.put("productSpecifications", Map.of("manufacturer", "DEFAULT"));
+		ResponseEntity<String> r = exchange(HttpMethod.POST, "/api/v1/private/product?store=" + p.code(), p.owner(),
+				product, String.class);
+		assertEquals(HttpStatus.CREATED, r.getStatusCode(), r.getBody());
+		return JSON.readTree(r.getBody()).get("id").asLong();
+	}
+
+	private Map<String, Object> receipt(Long product, String batchNo, LocalDate expiry, int quantity) {
+		Map<String, Object> body = new HashMap<>();
+		body.put("productId", product);
+		body.put("batchNo", batchNo);
+		body.put("expiryDate", expiry.toString());
+		body.put("quantity", quantity);
+		body.put("purchaseCost", 2);
+		body.put("sellingPrice", 3);
+		body.put("mrp", 3.5);
+		return body;
+	}
+
+	private Map<String, Object> receive(Pharmacy p, Long product, String batchNo, LocalDate expiry, int quantity) {
+		return post(ERP + "/inventory/receipts", p.owner(), receipt(product, batchNo, expiry, quantity));
+	}
+
+	private Map<String, Object> put(String url, HttpHeaders headers, Object body) {
+		ResponseEntity<String> r = exchange(HttpMethod.PUT, url, headers, body, String.class);
+		assertEquals(HttpStatus.OK, r.getStatusCode(), r.getBody());
+		return JSON.readValue(r.getBody(), Map.class);
+	}
+
+	private Map<Long, Integer> onHandByProduct(Pharmacy p) {
+		Map<Long, Integer> out = new HashMap<>();
+		jdbc.query("select product_id, sum(on_hand) q from lylac_erp.erp_inventory_balance where business_id = ? "
+				+ "group by product_id", rs -> {
+					out.put(rs.getLong(1), rs.getInt(2));
+				}, p.businessId());
+		return out;
+	}
+
+	private Map<Long, String> batchNumbers(Pharmacy p) {
+		Map<Long, String> out = new HashMap<>();
+		jdbc.query("select id, batch_no from lylac_erp.erp_inventory_batch where business_id = ?", rs -> {
+			out.put(rs.getLong(1), rs.getString(2));
+		}, p.businessId());
+		return out;
+	}
+
+	private int v1Quantity(Pharmacy p, Long product) {
+		return jdbc.queryForObject("select coalesce(max(quantity), 0) from salesmanager.product_availability "
+				+ "where product_id = ? and (merchant_id = ? or merchant_id is null)", Integer.class, product, p.businessId());
+	}
+
+	/** Every balance equals the sum of its batch's movements (plan, phase 2 acceptance). */
+	private void assertLedgerMatchesBalances(Integer businessId) {
+		List<Map<String, Object>> wrong = jdbc.queryForList("select b.batch_id, b.on_hand, b.reserved, b.quarantined, "
+				+ "coalesce(sum(m.on_hand_change),0) mo, coalesce(sum(m.reserved_change),0) mr, "
+				+ "coalesce(sum(m.quarantined_change),0) mq from lylac_erp.erp_inventory_balance b "
+				+ "left join lylac_erp.erp_inventory_movement m on m.batch_id = b.batch_id where b.business_id = ? "
+				+ "group by b.batch_id, b.on_hand, b.reserved, b.quarantined "
+				+ "having b.on_hand <> coalesce(sum(m.on_hand_change),0) or b.reserved <> coalesce(sum(m.reserved_change),0) "
+				+ "or b.quarantined <> coalesce(sum(m.quarantined_change),0)", businessId);
+		assertTrue(wrong.isEmpty(), wrong.toString());
+	}
+
+	private Long roleId(Pharmacy p, String code) {
+		return getList(ERP + "/roles", p.owner()).stream().filter(r -> code.equals(r.get("code")))
+				.map(r -> ((Number) r.get("id")).longValue()).findFirst().orElseThrow();
+	}
+
+	private void configureCod(Pharmacy p) {
+		String body = "{\"code\":\"cod\",\"active\":true,\"defaultSelected\":true,\"integrationKeys\":{}}";
+		ResponseEntity<String> r = rest.exchange("/api/v1/private/modules/payment?store=" + p.code(), HttpMethod.POST,
+				new HttpEntity<>(body, p.owner()), String.class);
+		assertEquals(HttpStatus.OK, r.getStatusCode(), r.getBody());
+	}
+
+	private long checkout(Pharmacy p, Long product, int quantity) throws Exception {
+		ResponseEntity<String> r = checkoutResponse(p, product, quantity);
+		assertEquals(HttpStatus.OK, r.getStatusCode(), r.getBody());
+		return JSON.readTree(r.getBody()).get("id").asLong();
+	}
+
+	private ResponseEntity<String> checkoutResponse(Pharmacy p, Long product, int quantity) throws Exception {
+		String sku = jdbc.queryForObject("select sku from salesmanager.product where product_id = ?", String.class,
+				product);
+		HttpHeaders json = new HttpHeaders();
+		json.setContentType(MediaType.APPLICATION_JSON);
+		ResponseEntity<String> cart = rest.exchange("/api/v1/cart?store=" + p.code(), HttpMethod.POST,
+				new HttpEntity<>("{\"product\":\"" + sku + "\",\"quantity\":" + Math.min(quantity, 1) + "}", json),
+				String.class);
+		assertTrue(cart.getStatusCode().is2xxSuccessful(), cart.getBody());
+		String code = JSON.readTree(cart.getBody()).get("code").asText();
+		if (quantity > 1) {
+			// the cart refuses more than the stock (QA-BUG-012), so raise the line after adding it
+			jdbc.update("update salesmanager.shopping_cart_item set quantity = ? where shp_cart_id = "
+					+ "(select shp_cart_id from salesmanager.shopping_cart where shp_cart_code = ?)", quantity, code);
+		}
+		JsonNode total = JSON.readTree(rest.getForEntity("/api/v1/cart/" + code + "?store=" + p.code(), String.class)
+				.getBody());
+		String order = "{\"customer\":{\"emailAddress\":\"" + unique("buyer") + "@orders.test\",\"firstName\":\"Neha\","
+				+ "\"lastName\":\"Jain\",\"billing\":{\"firstName\":\"Neha\",\"lastName\":\"Jain\",\"address\":\"5 Sardarpura\","
+				+ "\"city\":\"Jodhpur\",\"postalCode\":\"342003\",\"country\":\"IN\",\"stateProvince\":\"RJ\","
+				+ "\"phone\":\"9000000002\"}},\"currency\":\"INR\",\"payment\":{\"paymentModule\":\"cod\","
+				+ "\"paymentType\":\"COD\",\"transactionType\":\"AUTHORIZECAPTURE\",\"amount\":\""
+				+ total.get("total").asText() + "\"}}";
+		return rest.exchange("/api/v1/cart/" + code + "/checkout?store=" + p.code(), HttpMethod.POST,
+				new HttpEntity<>(order, json), String.class);
+	}
+
+	private int setOrderStatus(Pharmacy p, long orderId, String status) {
+		ResponseEntity<String> r = rest.exchange("/api/v1/private/orders/" + orderId + "/status?store=" + p.code(),
+				HttpMethod.PUT, new HttpEntity<>("\"" + status + "\"", p.owner()), String.class);
+		return r.getStatusCode().value();
+	}
+
+	private String orderStatus(Pharmacy p, long orderId) {
+		return jdbc.queryForObject("select order_status from salesmanager.orders where order_id = ?", String.class,
+				orderId);
+	}
+}
