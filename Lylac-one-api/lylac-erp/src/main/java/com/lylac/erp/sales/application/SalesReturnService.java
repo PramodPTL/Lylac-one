@@ -64,9 +64,12 @@ public class SalesReturnService {
 	private final NumberingService numbering;
 	private final AuditService audit;
 
+	private final SalesDocuments documents;
+
 	public SalesReturnService(SalesReturnRepository returns, SalesInvoiceRepository invoices, PosSessionService sessions,
 			CustomerService customers, InventoryService inventory, PostingService posting, NumberingService numbering,
-			AuditService audit) {
+			AuditService audit, SalesDocuments documents) {
+		this.documents = documents;
 		this.returns = returns;
 		this.invoices = invoices;
 		this.sessions = sessions;
@@ -303,5 +306,6 @@ public class SalesReturnService {
 		});
 		r.setJournalEntryId(posting.post(new Posting(r.getBranchId(), r.getReturnDate(), SOURCE, r.getId(),
 				"sales-return:" + r.getId(), text, legs)).getId());
+		documents.issueCreditNote(r, inv);
 	}
 }

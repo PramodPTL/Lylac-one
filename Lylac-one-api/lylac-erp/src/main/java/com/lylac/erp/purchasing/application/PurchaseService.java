@@ -86,10 +86,13 @@ public class PurchaseService {
 	private final OrganisationService organisation;
 	private final AuditService audit;
 
+	private final PurchaseDocuments documents;
+
 	public PurchaseService(PurchaseInvoiceRepository invoices, GoodsReceiptRepository receipts,
 			PurchaseReturnRepository returns, SupplierService suppliers, CatalogService catalog, GstService gst,
 			InventoryService inventory, PostingService posting, NumberingService numbering,
-			OrganisationService organisation, AuditService audit) {
+			OrganisationService organisation, AuditService audit, PurchaseDocuments documents) {
+		this.documents = documents;
 		this.invoices = invoices;
 		this.receipts = receipts;
 		this.returns = returns;
@@ -223,6 +226,7 @@ public class PurchaseService {
 		i.setStatus(PurchaseInvoice.RECEIVED);
 		i.setReceivedBy(c.userId());
 		i.setReceivedAt(Instant.now());
+		documents.issue(i);
 		audit.record("PurchaseInvoice", i.getId(), "RECEIVE", null, Map.of("number", i.getNumber(), "grn", grn.getNumber(),
 				"total", payable));
 		return i;

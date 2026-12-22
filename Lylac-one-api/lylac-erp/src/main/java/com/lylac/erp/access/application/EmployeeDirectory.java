@@ -16,12 +16,13 @@ import com.salesmanager.core.model.user.User;
 
 /**
  * Employees of a business: the admin users of its stores (business store and branch stores).
- * User accounts themselves are still created in user management (v1 screens).
+ * Accounts can be made from the ERP (EmployeeAccounts) or in v1 user management.
  */
 @Service
 public class EmployeeDirectory {
 
-	public record Employee(Long userId, String userName, String name, String storeCode, boolean owner) {
+	public record Employee(Long userId, String userName, String name, Integer storeId, String storeCode, boolean owner,
+			boolean active) {
 	}
 
 	private final UserService users;
@@ -45,7 +46,8 @@ public class EmployeeDirectory {
 							.anyMatch(g -> Set.of("ADMIN", "ADMIN_RETAILER").contains(g.getGroupName()));
 					String name = ((u.getFirstName() == null ? "" : u.getFirstName()) + " "
 							+ (u.getLastName() == null ? "" : u.getLastName())).trim();
-					result.add(new Employee(u.getId(), u.getAdminName(), name, store.getCode(), owner));
+					result.add(new Employee(u.getId(), u.getAdminName(), name, store.getId(), store.getCode(), owner,
+							u.isActive()));
 				}
 			} catch (Exception e) {
 				throw new IllegalStateException("Cannot list users of branch " + b.getCode(), e);
