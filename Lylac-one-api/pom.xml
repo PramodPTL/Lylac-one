@@ -65,7 +65,7 @@
 		<geoip2.version>2.7.0</geoip2.version>
 		<!-- Drools 10 (Apache KIE), classic DRL engine (mvel dialect, no executable model) -->
 		<drools.version>10.2.0</drools.version>
-		<google-client-maps-services-version>0.1.6</google-client-maps-services-version>
+		<google-client-maps-services-version>2.2.0</google-client-maps-services-version>
 		<jwt.version>0.8.0</jwt.version>
 		<!-- javax.xml.bind API for jjwt 0.8 only (see sm-shop/pom.xml); remove with the jjwt upgrade -->
 		<jaxb-api.version>2.3.1</jaxb-api.version>
