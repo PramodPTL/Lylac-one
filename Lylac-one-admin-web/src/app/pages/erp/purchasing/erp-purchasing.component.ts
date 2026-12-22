@@ -1,0 +1,211 @@
+import { Component, OnInit } from '@angular/core';
+import { ToastrService } from 'ngx-toastr';
+import { TranslateService } from '@ngx-translate/core';
+
+import { ErpService } from '../services/erp.service';
+import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+
+type PurchasingTab = 'bills' | 'entry' | 'suppliers' | 'returns';
+
+/**
+ * Purchasing (plan V5.1, V5.2, V5.4 to V5.6): suppliers with balances, bill entry laid out like a
+ * paper bill (Enter moves across, a new line appears at the end), receiving, and returns.
+ */
+@Component({
+  selector: 'ngx-erp-purchasing',
+  templateUrl: './erp-purchasing.component.html',
+  styleUrls: ['../erp-page.scss'],
+  standalone: false,
+})
+export class ErpPurchasingComponent implements OnInit {
+  tab: PurchasingTab = 'bills';
+  loading = false;
+  canManage = false;
+  suppliers: any[] = [];
+  products: any[] = [];
+  bills: any[] = [];
+  bill: any = null;
+  returns: any[] = [];
+  statement: any = null;
+  entry = this.emptyBill();
+  supplier = this.emptySupplier();
+  returning: { [lineId: number]: number } = {};
+  returnReason = '';
+
+  billColumns: ErpColumn[] = [
+    { key: 'invoiceDate', title: 'ERP.COL.DATE', type: 'date' },
+    { key: 'supplierName', title: 'ERP.COL.SUPPLIER' },
+    { key: 'supplierInvoiceNo', title: 'ERP.COL.BILL_NO' },
+    { key: 'number', title: 'ERP.COL.NUMBER' },
+    { key: 'grandTotal', title: 'ERP.COL.AMOUNT', type: 'money' },
+    { key: 'dueDate', title: 'ERP.COL.DUE', type: 'date' },
+    { key: 'status', title: 'ERP.COL.STATUS', type: 'badge' },
+  ];
+  billActions: ErpRowAction[] = [{ id: 'open', label: 'ERP.OPEN' }];
+  lineColumns: ErpColumn[] = [
+    { key: 'productName', title: 'ERP.COL.PRODUCT' },
+    { key: 'batchNo', title: 'ERP.COL.BATCH' },
+    { key: 'expiryDate', title: 'ERP.COL.EXPIRY', type: 'date' },
+    { key: 'quantity', title: 'ERP.COL.QUANTITY', type: 'number' },
+    { key: 'freeQuantity', title: 'ERP.COL.FREE', type: 'number' },
+    { key: 'rate', title: 'ERP.COL.RATE', type: 'money' },
+    { key: 'discountPercent', title: 'ERP.COL.DISC', type: 'number' },
+    { key: 'tax.taxableValue', title: 'ERP.GST.TAXABLE', type: 'money' },
+    { key: 'tax.total', title: 'ERP.COL.AMOUNT', type: 'money' },
+    { key: 'unitCost', title: 'ERP.COL.UNIT_COST', type: 'money' },
+    { key: 'returnedQuantity', title: 'ERP.COL.RETURNED', type: 'number' },
+  ];
+  supplierColumns: ErpColumn[] = [
+    { key: 'name', title: 'ERP.COL.NAME' },
+    { key: 'gstin', title: 'ERP.F.GSTIN' },
+    { key: 'stateCode', title: 'ERP.COL.STATE' },
+    { key: 'phone', title: 'ERP.COL.PHONE' },
+    { key: 'paymentTermsDays', title: 'ERP.COL.TERMS', type: 'number' },
+    { key: 'balance', title: 'ERP.COL.OWED', type: 'money' },
+  ];
+  supplierActions: ErpRowAction[] = [{ id: 'statement', label: 'ERP.PUR.STATEMENT' }];
+  statementColumns: ErpColumn[] = [
+    { key: 'date', title: 'ERP.COL.DATE', type: 'date' },
+    { key: 'number', title: 'ERP.COL.NUMBER' },
+    { key: 'narration', title: 'ERP.COL.NARRATION' },
+    { key: 'debit', title: 'ERP.COL.DEBIT', type: 'money' },
+    { key: 'credit', title: 'ERP.COL.CREDIT', type: 'money' },
+    { key: 'balance', title: 'ERP.COL.BALANCE', type: 'money' },
+  ];
+  returnColumns: ErpColumn[] = [
+    { key: 'returnDate', title: 'ERP.COL.DATE', type: 'date' },
+    { key: 'number', title: 'ERP.COL.NUMBER' },
+    { key: 'reason', title: 'ERP.COL.REASON' },
+    { key: 'supplierCreditNote', title: 'ERP.COL.CREDIT_NOTE' },
+    { key: 'total', title: 'ERP.COL.AMOUNT', type: 'money' },
+  ];
+
+  constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
+
+  ngOnInit() {
+    this.canManage = this.erp.can('purchasing.manage');
+    this.erp.get('/catalog/products').subscribe(p => this.products = p);
+    this.loadSuppliers();
+    this.load();
+  }
+
+  show(tab: PurchasingTab) {
+    this.tab = tab;
+    this.bill = null;
+    this.statement = null;
+    this.load();
+  }
+
+  load() {
+    const done = () => this.loading = false;
+    this.loading = true;
+    if (this.tab === 'bills') {
+      this.erp.get('/purchasing/invoices').subscribe(b => { this.bills = b; done(); }, done);
+    } else if (this.tab === 'returns') {
+      this.erp.get('/purchasing/returns').subscribe(r => { this.returns = r; done(); }, done);
+    } else if (this.tab === 'suppliers') {
+      this.loadSuppliers(done);
+    } else {
+      done();
+    }
+  }
+
+  loadSuppliers(then?: () => void) {
+    this.erp.get('/purchasing/suppliers').subscribe(s => { this.suppliers = s; if (then) { then(); } });
+  }
+
+  openBill(e: { action: string; row: any }) {
+    this.erp.get(`/purchasing/invoices/${e.row.id}`).subscribe(b => {
+      this.bill = b;
+      this.returning = {};
+      this.returnReason = '';
+    });
+  }
+
+  receive() {
+    this.erp.post(`/purchasing/invoices/${this.bill.id}/receive`, {}).subscribe(b => {
+      this.bill = b;
+      this.toastr.success(this.translate.instant('ERP.PUR.RECEIVED'));
+      this.load();
+    }, e => this.error(e));
+  }
+
+  cancelBill() {
+    this.erp.post(`/purchasing/invoices/${this.bill.id}/cancel`, {}).subscribe(b => { this.bill = b; this.load(); },
+      e => this.error(e));
+  }
+
+  sendBack() {
+    const lines = Object.keys(this.returning).filter(k => this.returning[k] > 0)
+      .map(k => ({ invoiceLineId: +k, quantity: this.returning[k] }));
+    this.erp.post('/purchasing/returns', { invoiceId: this.bill.id, reason: this.returnReason, lines }).subscribe(() => {
+      this.toastr.success(this.translate.instant('ERP.PUR.RETURNED'));
+      this.openBill({ action: 'open', row: this.bill });
+    }, e => this.error(e));
+  }
+
+  addLine() {
+    this.entry.lines.push(this.emptyLine());
+  }
+
+  removeLine(i: number) {
+    this.entry.lines.splice(i, 1);
+  }
+
+  /** Enter on the last field of the last line adds a line, as on a paper bill. */
+  lastFieldEnter(i: number) {
+    if (i === this.entry.lines.length - 1) {
+      this.addLine();
+    }
+  }
+
+  lineAmount(l: any): number {
+    const gross = (+l.quantity || 0) * (+l.rate || 0);
+    return gross - gross * (+l.discountPercent || 0) / 100;
+  }
+
+  get entryTotal(): number {
+    return this.entry.lines.reduce((s, l) => s + this.lineAmount(l), 0);
+  }
+
+  saveDraft() {
+    const body = { ...this.entry, lines: this.entry.lines.filter(l => l.productId) };
+    this.erp.post('/purchasing/invoices', body).subscribe(b => {
+      this.toastr.success(this.translate.instant('ERP.PUR.DRAFTED'));
+      this.entry = this.emptyBill();
+      this.tab = 'bills';
+      this.load();
+      this.bill = b;
+    }, e => this.error(e));
+  }
+
+  addSupplier() {
+    this.erp.post('/purchasing/suppliers', this.supplier).subscribe(() => {
+      this.supplier = this.emptySupplier();
+      this.loadSuppliers();
+      this.toastr.success(this.translate.instant('ERP.SAVED'));
+    }, e => this.error(e));
+  }
+
+  onSupplierAction(e: { action: string; row: any }) {
+    this.erp.get(`/purchasing/suppliers/${e.row.id}/statement`).subscribe(s => this.statement = { ...s, name: e.row.name });
+  }
+
+  private emptyBill() {
+    return { supplierId: null, supplierInvoiceNo: '', invoiceDate: new Date().toISOString().substring(0, 10),
+      roundOff: 0, notes: '', lines: [this.emptyLine()] };
+  }
+
+  private emptyLine() {
+    return { productId: null, batchNo: '', expiryDate: null, mrp: null, sellingPrice: null, quantity: 1,
+      freeQuantity: 0, unit: null, rate: null, discountPercent: 0 };
+  }
+
+  private emptySupplier() {
+    return { name: '', gstin: '', stateCode: '', phone: '', drugLicence: '', paymentTermsDays: 30, openingBalance: 0 };
+  }
+
+  private error(e: any) {
+    this.toastr.error(e?.error?.message || this.translate.instant('ERP.FAILED'));
+  }
+}

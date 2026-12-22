@@ -229,6 +229,49 @@ public abstract class ErpPostgresTestSupport {
 		return r.getBody();
 	}
 
+	/** A v1 product of the pharmacy's store, with pharmacy details (HSN and GST rate) when given. */
+	protected Long newProduct(Pharmacy p, String sku, int quantity, String hsn, Double gstRate) {
+		Map<String, Object> product = new HashMap<>();
+		product.put("sku", sku);
+		product.put("available", true);
+		product.put("visible", true);
+		product.put("price", 25);
+		product.put("quantity", quantity);
+		product.put("descriptions", List.of(Map.of("language", "en", "name", "Medicine " + sku)));
+		product.put("inventory", Map.of("sku", sku, "quantity", quantity, "price", Map.of("defaultPrice", true, "price", 25)));
+		product.put("productSpecifications", Map.of("manufacturer", "DEFAULT"));
+		ResponseEntity<Map<String, Object>> r = rest.exchange("/api/v1/private/product?store=" + p.code(), HttpMethod.POST,
+				new HttpEntity<>(product, p.owner()), new ParameterizedTypeReference<Map<String, Object>>() {
+				});
+		assertEquals(HttpStatus.CREATED, r.getStatusCode(), String.valueOf(r.getBody()));
+		Long id = ((Number) r.getBody().get("id")).longValue();
+		if (hsn != null) {
+			Map<String, Object> details = new HashMap<>();
+			details.put("hsnCode", hsn);
+			details.put("gstRate", gstRate);
+			details.put("prescriptionRequired", false);
+			ResponseEntity<String> d = exchange(HttpMethod.PUT, "/api/v1/private/product/" + id + "/pharmacy?store=" + p.code(),
+					p.owner(), details, String.class);
+			assertEquals(HttpStatus.OK, d.getStatusCode(), d.getBody());
+		}
+		return id;
+	}
+
+	/** A valid GSTIN for a state (test data only). */
+	protected static String gstin(String state, String pan) {
+		String first14 = state + pan + "1Z";
+		return first14 + com.lylac.erp.organisation.application.GstinValidator.checkChar(first14);
+	}
+
+	/** Registers the pharmacy for GST in a state under a scheme. */
+	protected void registerGst(Pharmacy p, String scheme, String state) {
+		Map<String, Object> change = new HashMap<>(get("/api/v1/private/erp/configuration", p.owner()));
+		change.put("gstScheme", scheme);
+		change.put("gstin", gstin(state, "ABCDE1234F"));
+		ResponseEntity<String> r = exchange(HttpMethod.PUT, "/api/v1/private/erp/configuration", p.owner(), change, String.class);
+		assertEquals(HttpStatus.OK, r.getStatusCode(), r.getBody());
+	}
+
 	protected int status(HttpMethod method, String url, HttpHeaders headers, Object body) {
 		return exchange(method, url, headers, body, String.class).getStatusCode().value();
 	}

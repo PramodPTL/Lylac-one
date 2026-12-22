@@ -81,8 +81,16 @@ public class InventoryService {
 		catalog.product(c.businessId(), spec.productId());
 		InventoryBatch batch = batch(c, spec);
 		InventoryBalance balance = balances.lockByBatchIds(c.businessId(), List.of(batch.getId())).get(0);
+		BigDecimal cost = spec.purchaseCost() == null ? nz(batch.getPurchaseCost()) : spec.purchaseCost();
+		int heldBefore = balance.getOnHand() + balance.getQuarantined();
 		InventoryMovement m = apply(c, batch, balance, type, quantity, 0, 0, referenceType, referenceId,
-				idempotencyKey, null);
+				idempotencyKey, null, cost);
+		if (cost.compareTo(nz(batch.getPurchaseCost())) != 0) {
+			// the same batch bought again at another cost: the batch carries the weighted average (D25)
+			BigDecimal value = nz(batch.getPurchaseCost()).multiply(BigDecimal.valueOf(heldBefore))
+					.add(cost.multiply(BigDecimal.valueOf(quantity)));
+			batch.setPurchaseCost(value.divide(BigDecimal.valueOf(heldBefore + quantity), 4, java.math.RoundingMode.HALF_UP));
+		}
 		refreshProjection(c.businessId(), batch.getBranchId(), batch.getProductId());
 		return m;
 	}
@@ -336,6 +344,13 @@ public class InventoryService {
 	private InventoryMovement apply(ErpContext c, InventoryBatch batch, InventoryBalance balance, MovementType type,
 			int onHandDelta, int reservedDelta, int quarantinedDelta, String referenceType, Long referenceId,
 			String idempotencyKey, String reason) {
+		return apply(c, batch, balance, type, onHandDelta, reservedDelta, quarantinedDelta, referenceType, referenceId,
+				idempotencyKey, reason, batch.getPurchaseCost());
+	}
+
+	private InventoryMovement apply(ErpContext c, InventoryBatch batch, InventoryBalance balance, MovementType type,
+			int onHandDelta, int reservedDelta, int quarantinedDelta, String referenceType, Long referenceId,
+			String idempotencyKey, String reason, BigDecimal unitCost) {
 		try {
 			balance.apply(onHandDelta, reservedDelta, quarantinedDelta);
 		} catch (IllegalStateException e) {
@@ -359,7 +374,7 @@ public class InventoryService {
 		int units = onHandDelta + quarantinedDelta;
 		if (units != 0) {
 			publish(new StockValueEvent(c.businessId(), batch.getBranchId(), m.getId(), batch.getId(),
-					batch.getProductId(), type, units, batch.getPurchaseCost(), null, referenceType, referenceId));
+					batch.getProductId(), type, units, unitCost, null, referenceType, referenceId));
 		}
 		return m;
 	}

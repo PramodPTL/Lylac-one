@@ -75,6 +75,40 @@ public class LedgerService {
 		return new TrialBalance(day, branchId, rows, td, tc);
 	}
 
+	/**
+	 * A party's statement on the account a posting role points at (a supplier on PAYABLE, a customer on
+	 * RECEIVABLE). The balance is shown in the account's natural direction: what is owed.
+	 */
+	@Transactional
+	public Ledger partyLedger(Integer businessId, String role, String partyType, Long partyId) {
+		AccountingBook book = books.book(businessId);
+		Long accountId = books.accountFor(businessId, role);
+		Account a = accounts.findByBusinessIdAndId(businessId, accountId).orElseThrow();
+		boolean debitNature = a.getType().debitNature();
+		BigDecimal running = BigDecimal.ZERO;
+		List<LedgerRow> rows = new ArrayList<>();
+		LocalDate first = null;
+		for (LedgerQuery.LedgerLine l : query.partyLines(businessId, accountId, partyType, partyId, 5000)) {
+			first = first == null ? l.entryDate() : first;
+			running = running.add(debitNature ? l.debit().subtract(l.credit()) : l.credit().subtract(l.debit()));
+			rows.add(new LedgerRow(l.entryId(), l.number(), l.entryDate(), l.sourceType(), l.narration(), l.branchId(),
+					l.debit(), l.credit(), running, l.description()));
+		}
+		return new Ledger(a.getId(), a.getCode(), a.getName(), first, LocalDate.now(), BigDecimal.ZERO, rows, running);
+	}
+
+	/** Balance per party on a role's account, in the account's natural direction. */
+	@Transactional
+	public Map<Long, BigDecimal> partyBalances(Integer businessId, String role, String partyType) {
+		Long accountId = books.accountFor(businessId, role);
+		Account a = accounts.findByBusinessIdAndId(businessId, accountId).orElseThrow();
+		Map<Long, BigDecimal> creditMinusDebit = query.partyBalances(businessId, accountId, partyType);
+		if (a.getType().debitNature()) {
+			creditMinusDebit.replaceAll((k, v) -> v.negate());
+		}
+		return creditMinusDebit;
+	}
+
 	@Transactional
 	public Ledger ledger(Integer businessId, Long accountId, LocalDate from, LocalDate to, Integer branchId) {
 		AccountingBook book = books.book(businessId);

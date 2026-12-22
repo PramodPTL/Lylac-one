@@ -1,0 +1,212 @@
+package com.lylac.erp.purchasing.api;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.lylac.erp.access.domain.ErpPermissions;
+import com.lylac.erp.accounting.application.LedgerService;
+import com.lylac.erp.catalog.application.CatalogService;
+import com.lylac.erp.common.context.ErpContext;
+import com.lylac.erp.common.context.ErpContextHolder;
+import com.lylac.erp.common.security.RequiresErpPermission;
+import com.lylac.erp.common.security.RequiresFeature;
+import com.lylac.erp.common.web.ErpWebConfiguration;
+import com.lylac.erp.entitlement.domain.ErpFeatures;
+import com.lylac.erp.gst.domain.TaxSnapshot;
+import com.lylac.erp.purchasing.application.PurchaseService;
+import com.lylac.erp.purchasing.application.SupplierService;
+import com.lylac.erp.purchasing.domain.GoodsReceipt;
+import com.lylac.erp.purchasing.domain.PurchaseInvoice;
+import com.lylac.erp.purchasing.domain.PurchaseInvoiceLine;
+import com.lylac.erp.purchasing.domain.PurchaseReturn;
+import com.lylac.erp.purchasing.domain.Supplier;
+
+/** Suppliers, purchase bills, goods receipts and purchase returns (plan V5.1, V5.2, V5.4, V5.5). */
+@RestController
+@RequestMapping(ErpWebConfiguration.BASE + "/purchasing")
+@RequiresFeature(ErpFeatures.PURCHASING)
+@RequiresErpPermission(ErpPermissions.PURCHASING_VIEW)
+public class PurchasingApi {
+
+	private final SupplierService suppliers;
+	private final PurchaseService purchases;
+	private final CatalogService catalog;
+
+	public PurchasingApi(SupplierService suppliers, PurchaseService purchases, CatalogService catalog) {
+		this.suppliers = suppliers;
+		this.purchases = purchases;
+		this.catalog = catalog;
+	}
+
+	public record SupplierView(Long id, String name, String gstin, String stateCode, String phone, String email,
+			String address, String drugLicence, int paymentTermsDays, BigDecimal openingBalance, boolean active,
+			BigDecimal balance) {
+		static SupplierView of(Supplier s, BigDecimal balance) {
+			return new SupplierView(s.getId(), s.getName(), s.getGstin(), s.getStateCode(), s.getPhone(), s.getEmail(),
+					s.getAddress(), s.getDrugLicence(), s.getPaymentTermsDays(), s.getOpeningBalance(), s.isActive(),
+					balance == null ? BigDecimal.ZERO : balance);
+		}
+	}
+
+	public record SupplierInput(String name, String gstin, String stateCode, String phone, String email, String address,
+			String drugLicence, Integer paymentTermsDays, BigDecimal openingBalance, Boolean active) {
+		Supplier toSupplier() {
+			Supplier s = new Supplier();
+			s.setName(name);
+			s.setGstin(gstin);
+			s.setStateCode(stateCode);
+			s.setPhone(phone);
+			s.setEmail(email);
+			s.setAddress(address);
+			s.setDrugLicence(drugLicence);
+			s.setPaymentTermsDays(paymentTermsDays == null ? 30 : paymentTermsDays);
+			s.setOpeningBalance(openingBalance);
+			s.setActive(active == null || active);
+			return s;
+		}
+	}
+
+	public record TaxView(String hsnCode, String category, BigDecimal taxableValue, BigDecimal rate, BigDecimal cgst,
+			BigDecimal sgst, BigDecimal igst, BigDecimal cess, BigDecimal total) {
+		static TaxView of(TaxSnapshot t) {
+			return t == null ? null : new TaxView(t.getHsnCode(), t.getCategory(), t.getTaxableValue(), t.getRate(),
+					t.getCgst(), t.getSgst(), t.getIgst(), t.getCess(), t.total());
+		}
+	}
+
+	public record LineView(Long id, int lineNo, Long productId, String productName, String batchNo, LocalDate mfgDate,
+			LocalDate expiryDate, BigDecimal mrp, BigDecimal sellingPrice, int quantity, int freeQuantity, BigDecimal rate,
+			BigDecimal discountPercent, BigDecimal unitCost, TaxView tax, Long batchId, int returnedQuantity) {
+	}
+
+	public record InvoiceView(Long id, String number, Long supplierId, String supplierName, String supplierInvoiceNo,
+			LocalDate invoiceDate, LocalDate dueDate, String status, BigDecimal taxableTotal, BigDecimal taxTotal,
+			BigDecimal roundOff, BigDecimal grandTotal, String notes, Long journalEntryId, Instant receivedAt,
+			List<String> goodsReceipts, List<LineView> lines) {
+	}
+
+	public record ReturnView(Long id, String number, Long invoiceId, Long supplierId, LocalDate returnDate, String reason,
+			String supplierCreditNote, BigDecimal total, Long journalEntryId) {
+		static ReturnView of(PurchaseReturn r) {
+			return new ReturnView(r.getId(), r.getNumber(), r.getInvoiceId(), r.getSupplierId(), r.getReturnDate(),
+					r.getReason(), r.getSupplierCreditNote(), r.getTotal(), r.getJournalEntryId());
+		}
+	}
+
+	// suppliers
+
+	@GetMapping("/suppliers")
+	@Transactional
+	public List<SupplierView> suppliers() {
+		Integer business = ErpContextHolder.current().businessId();
+		Map<Long, BigDecimal> balances = suppliers.balances(business);
+		return suppliers.list(business).stream().map(s -> SupplierView.of(s, balances.get(s.getId()))).toList();
+	}
+
+	@PostMapping("/suppliers")
+	@RequiresErpPermission(ErpPermissions.SUPPLIERS_MANAGE)
+	@Transactional
+	public SupplierView addSupplier(@RequestBody SupplierInput in) {
+		Supplier s = suppliers.create(in.toSupplier());
+		return SupplierView.of(s, suppliers.balances(s.getBusinessId()).get(s.getId()));
+	}
+
+	@PutMapping("/suppliers/{id}")
+	@RequiresErpPermission(ErpPermissions.SUPPLIERS_MANAGE)
+	@Transactional
+	public SupplierView updateSupplier(@PathVariable Long id, @RequestBody SupplierInput in) {
+		Supplier s = suppliers.update(id, in.toSupplier());
+		return SupplierView.of(s, suppliers.balances(s.getBusinessId()).get(s.getId()));
+	}
+
+	@GetMapping("/suppliers/{id}/statement")
+	public LedgerService.Ledger statement(@PathVariable Long id) {
+		return suppliers.statement(ErpContextHolder.current().businessId(), id);
+	}
+
+	// bills
+
+	@GetMapping("/invoices")
+	@Transactional(readOnly = true)
+	public List<InvoiceView> invoices(@RequestParam(required = false) Long supplierId,
+			@RequestParam(required = false) String status, @RequestParam(defaultValue = "0") int page) {
+		return purchases.list(supplierId, status, page).stream().map(i -> view(i, false)).toList();
+	}
+
+	@GetMapping("/invoices/{id}")
+	@Transactional(readOnly = true)
+	public InvoiceView invoice(@PathVariable Long id) {
+		return view(purchases.get(id), true);
+	}
+
+	@PostMapping("/invoices")
+	@RequiresErpPermission(ErpPermissions.PURCHASING_MANAGE)
+	@Transactional
+	public InvoiceView createDraft(@RequestBody PurchaseService.InvoiceInput in) {
+		return view(purchases.createDraft(in), true);
+	}
+
+	@PutMapping("/invoices/{id}")
+	@RequiresErpPermission(ErpPermissions.PURCHASING_MANAGE)
+	@Transactional
+	public InvoiceView updateDraft(@PathVariable Long id, @RequestBody PurchaseService.InvoiceInput in) {
+		return view(purchases.updateDraft(id, in), true);
+	}
+
+	/** Accepts the goods: stock goes up and the bill is posted. */
+	@PostMapping("/invoices/{id}/receive")
+	@RequiresErpPermission(ErpPermissions.PURCHASING_MANAGE)
+	@Transactional
+	public InvoiceView receive(@PathVariable Long id) {
+		return view(purchases.receive(id), true);
+	}
+
+	@PostMapping("/invoices/{id}/cancel")
+	@RequiresErpPermission(ErpPermissions.PURCHASING_MANAGE)
+	@Transactional
+	public InvoiceView cancel(@PathVariable Long id) {
+		return view(purchases.cancel(id), true);
+	}
+
+	// returns
+
+	@GetMapping("/returns")
+	public List<ReturnView> returns(@RequestParam(defaultValue = "0") int page) {
+		return purchases.returns(page).stream().map(ReturnView::of).toList();
+	}
+
+	@PostMapping("/returns")
+	@RequiresErpPermission(ErpPermissions.PURCHASING_MANAGE)
+	@Transactional
+	public ReturnView returnGoods(@RequestBody PurchaseService.ReturnInput in) {
+		return ReturnView.of(purchases.returnGoods(in));
+	}
+
+	private InvoiceView view(PurchaseInvoice i, boolean withLines) {
+		ErpContext c = ErpContextHolder.current();
+		Supplier s = suppliers.get(c.businessId(), i.getSupplierId());
+		List<LineView> lines = !withLines ? List.of() : i.getLines().stream().map((PurchaseInvoiceLine l) -> new LineView(
+				l.getId(), l.getLineNo(), l.getProductId(), catalog.product(c.businessId(), l.getProductId()).name(),
+				l.getBatchNo(), l.getMfgDate(), l.getExpiryDate(), l.getMrp(), l.getSellingPrice(), l.getQuantity(),
+				l.getFreeQuantity(), l.getRate(), l.getDiscountPercent(), l.getUnitCost(), TaxView.of(l.getTax()),
+				l.getBatchId(), l.getReturnedQuantity())).toList();
+		List<String> grns = !withLines ? List.of()
+				: purchases.receiptsOf(i.getId()).stream().map(GoodsReceipt::getNumber).toList();
+		return new InvoiceView(i.getId(), i.getNumber(), s.getId(), s.getName(), i.getSupplierInvoiceNo(),
+				i.getInvoiceDate(), i.getDueDate(), i.getStatus(), i.getTaxableTotal(), i.getTaxTotal(), i.getRoundOff(),
+				i.getGrandTotal(), i.getNotes(), i.getJournalEntryId(), i.getReceivedAt(), grns, lines);
+	}
+}

@@ -9,7 +9,7 @@
 | Module | Status | Notes |
 |---|---|---|
 | V0.1 ADR 0026 and the phase decisions | Built | Owner's go-ahead of 2026-12-22; [decisions-log.md](decisions-log.md) |
-| V0.2 ADRs for accepted decisions | Built | [0027](../decisions/0027-pharmacy-business-and-branch-are-merchant-stores.md), [0028](../decisions/0028-erp-module-schema-api-and-test-database.md), [0029](../decisions/0029-batch-inventory-and-online-order-reservations.md), [0030](../decisions/0030-accounting-book-journals-and-stock-valuation.md), [0031](../decisions/0031-gst-rates-calculation-and-tax-snapshot.md) |
+| V0.2 ADRs for accepted decisions | Built | [0027](../decisions/0027-pharmacy-business-and-branch-are-merchant-stores.md), [0028](../decisions/0028-erp-module-schema-api-and-test-database.md), [0029](../decisions/0029-batch-inventory-and-online-order-reservations.md), [0030](../decisions/0030-accounting-book-journals-and-stock-valuation.md), [0031](../decisions/0031-gst-rates-calculation-and-tax-snapshot.md), [0032](../decisions/0032-purchase-bills-receive-stock-and-post-together.md) |
 | V0.3 Scope docs | Built | `AGENTS.md`, product brief, docs index, archive |
 | V0.4 v1 launch blockers | Partial | Lockout, unpublished products and default admin fixed in PR 56 (on `main`); token revocation (PR 54 risk 4) still open |
 | V0.5 Open v1 PRs | Built | PRs 50 to 53 merged into `main` and synced into `v2/erp` (PR 59) |
@@ -75,4 +75,17 @@ Tests: `ErpAccountingIntegrationTest` (9, PostgreSQL, including 120 random posti
 | Admin | Built | ERP > GST: registration, rates, add rate, tax preview |
 
 Tests: `GstCalculatorGoldenTest` (16 golden cases plus a sweep that CGST and SGST always add up), `ErpGstIntegrationTest` (7, PostgreSQL). The golden cases need the owner's tax adviser's review (D17).
+
+## Phase 5: suppliers and purchasing
+
+| Module | Status | Notes |
+|---|---|---|
+| V5.1 Suppliers | Built | GSTIN checked and unique; state from GSTIN; drug licence; credit days; opening balance posted once |
+| V5.2 Direct purchase | Built | draft bill, then receive: goods receipt, stock per batch at cost (free units spread it), posting with input GST (ADR 0032) |
+| V5.3 Purchase order, partial deliveries, three-way match | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
+| V5.4 Cancellation and returns | Built | drafts cancel; received goods go back against bill lines with cost and tax |
+| V5.5 Supplier ledger and statement | Built | from payables lines with the supplier as party; balances add up to the payables account |
+| V5.6 Admin | Built | ERP > Purchases: bills, bill entry laid out like a paper bill, suppliers with statements, returns |
+
+Tests: `ErpPurchasingIntegrationTest` (7, PostgreSQL).
 

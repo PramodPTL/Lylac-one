@@ -261,6 +261,14 @@ public class BookService implements BusinessSetup {
 		return a;
 	}
 
+	/** The account a posting role points at in the business's book. */
+	@Transactional
+	public Long accountFor(Integer businessId, String role) {
+		AccountingBook book = book(businessId);
+		return rules.findByBusinessIdAndBookIdAndRole(businessId, book.getId(), role)
+				.orElseThrow(() -> ErpException.conflict("NO_POSTING_RULE", "No account is set for " + role)).getAccountId();
+	}
+
 	@Transactional
 	public List<PostingRule> rules(Integer businessId) {
 		AccountingBook book = book(businessId);
