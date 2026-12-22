@@ -1,0 +1,18 @@
+package com.lylac.erp.catalog.application;
+
+import java.math.BigDecimal;
+
+/**
+ * Makes a shop product with its pharmacy details (plan V9.5 product import). Products belong to
+ * the v1 catalogue, so the backend application provides this through v1 product management; the
+ * ERP only calls it.
+ */
+public interface ProductCreator {
+
+	record NewProduct(String sku, String name, BigDecimal price, String hsnCode, BigDecimal gstRate,
+			boolean prescriptionRequired, String drugSchedule, String composition) {
+	}
+
+	/** Makes the product in the store, with no stock (stock comes from batches), and returns its id. */
+	Long create(Integer storeId, NewProduct product);
+}

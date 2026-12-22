@@ -29,6 +29,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 import org.springframework.web.servlet.i18n.SessionLocaleResolver;
 
+import com.lylac.erp.ErpConfiguration;
 import com.salesmanager.core.business.configuration.CoreApplicationConfiguration;
 import com.salesmanager.shop.filter.CorsFilter;
 import com.salesmanager.shop.filter.StaticContentHeadersFilter;
@@ -38,7 +39,7 @@ import com.salesmanager.shop.utils.LabelUtils;
 @Configuration
 @ComponentScan({"com.salesmanager.shop"})
 @ServletComponentScan
-@Import({CoreApplicationConfiguration.class}) // import sm-core configurations
+@Import({CoreApplicationConfiguration.class, ErpConfiguration.class}) // sm-core and the v2 ERP module (D12)
 @EnableWebSecurity
 public class ShopApplicationConfiguration implements WebMvcConfigurer {
 

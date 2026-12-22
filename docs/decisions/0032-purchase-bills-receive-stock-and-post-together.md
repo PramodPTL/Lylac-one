@@ -1,0 +1,22 @@
+# 0032. A purchase bill is received in one step: goods receipt, stock and posting together
+
+- **Status:** Accepted
+- **Date:** 2026-12-22
+- **Decided by:** owner (Pramod), 2026-12-22, by taking the plan's recommendations ([v2/decisions-log.md](../v2/decisions-log.md), D3, D8, D23, D25)
+- **Related:** [0029](0029-batch-inventory-and-online-order-reservations.md), [0030](0030-accounting-book-journals-and-stock-valuation.md), [0031](0031-gst-rates-calculation-and-tax-snapshot.md), [v2/implementation-plan.md](../v2/implementation-plan.md) phase 5
+
+## Context and problem
+Small pharmacies buy from distributors who deliver with the bill. The plan's v2.0 cut (D3) builds the direct purchase; purchase orders with partial deliveries (V5.3) are v2.x.
+
+## Decision
+- **Draft, then receive.** A bill is typed in as a draft (no stock, no books). Receiving it, in one transaction: makes a goods receipt (its own number, so receipt and bill stay separately traceable), books every batch into stock with movements pointing at the goods receipt, and posts the bill (D23: purchase posts at invoice): stock debited at cost, input CGST/SGST/IGST debited, the supplier's payable credited with the bill total, and round off and paise lost in spreading cost to the rounding account.
+- **Cost (D8, D25).** A line's cost is its value after discount; free units share it, so every unit received carries the same cost. A regular-scheme pharmacy claims input GST; a composition or unregistered pharmacy cannot, so the GST is part of the stock cost. Buying an existing batch again at another cost gives the batch the weighted average cost.
+- **Tax.** Each line keeps its tax snapshot (ADR 0031): the supplier's state against the branch's decides CGST/SGST or IGST; an unregistered supplier charges none.
+- **Checks.** One bill number per supplier (cancelled drafts aside); expiry after the bill date; selling price no higher than MRP; round off at most a rupee either way; only drafts change or cancel.
+- **Returns (V5.4).** Goods of a received bill go back against its lines, at most what was received less what went back before: stock leaves the batch (even an expired one), and the supplier owes the cost and the input tax of those units back. Posted when saved; the supplier's credit note number can be recorded.
+- **Supplier balances (V5.5)** come only from the payables lines that carry the supplier as party; an opening balance is posted once when the supplier is added.
+
+## Consequences
+- Stock rises only when goods are received, never on saving a bill.
+- Payments to suppliers (phase 7) will reduce the same payables lines.
+- Purchase orders and three-way matching are not built (NOT IMPLEMENTED, deferred by D3).
