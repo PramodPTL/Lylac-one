@@ -160,7 +160,6 @@ public class GstService implements BusinessSetup {
 	public TaxSnapshot forProduct(Integer businessId, Integer branchId, Long productId, BigDecimal amount,
 			GstCalculator.Mode mode, String otherState, boolean sale, LocalDate day) {
 		ProductInfo p = catalog.product(businessId, productId);
-		RateChoice rate = rateFor(businessId, p.hsnCode(), p.gstRate(), day);
 		BusinessSettings s = organisation.requireSettings(businessId);
 		String branchState = branchState(businessId, branchId, s);
 		boolean composition = sale && s.getGstScheme() == GstScheme.COMPOSITION;
@@ -168,9 +167,11 @@ public class GstService implements BusinessSetup {
 		String supplier = sale ? branchState : (otherState == null ? branchState : otherState);
 		String place = sale ? (otherState == null ? branchState : otherState) : branchState;
 		if (unregistered) {
-			return GstCalculator.calculate(new GstCalculator.Input(rate.hsnCode(), amount, BigDecimal.ZERO,
+			// a business outside GST charges none, so a product with no HSN rate can still be sold
+			return GstCalculator.calculate(new GstCalculator.Input(p.hsnCode(), amount, BigDecimal.ZERO,
 					BigDecimal.ZERO, "NON_GST", supplier, place, false, mode));
 		}
+		RateChoice rate = rateFor(businessId, p.hsnCode(), p.gstRate(), day);
 		return GstCalculator.calculate(new GstCalculator.Input(rate.hsnCode(), amount, rate.rate(), rate.cessRate(),
 				rate.category(), supplier, place, composition, mode));
 	}

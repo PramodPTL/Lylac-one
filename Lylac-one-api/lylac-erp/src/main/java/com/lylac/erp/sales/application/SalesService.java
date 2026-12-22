@@ -1,0 +1,442 @@
+package com.lylac.erp.sales.application;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.lylac.erp.access.domain.ErpPermissions;
+import com.lylac.erp.accounting.application.PostingService;
+import com.lylac.erp.accounting.application.PostingService.Leg;
+import com.lylac.erp.accounting.application.PostingService.Posting;
+import com.lylac.erp.accounting.domain.JournalEntry;
+import com.lylac.erp.accounting.domain.PostingRoles;
+import com.lylac.erp.audit.application.AuditService;
+import com.lylac.erp.catalog.application.CatalogService;
+import com.lylac.erp.catalog.application.ProductInfo;
+import com.lylac.erp.common.context.ErpContext;
+import com.lylac.erp.common.context.ErpContextHolder;
+import com.lylac.erp.common.error.ErpException;
+import com.lylac.erp.gst.application.GstCalculator;
+import com.lylac.erp.gst.application.GstPostingLegs;
+import com.lylac.erp.gst.application.GstService;
+import com.lylac.erp.gst.domain.TaxSnapshot;
+import com.lylac.erp.inventory.application.FefoAllocator;
+import com.lylac.erp.inventory.application.InventoryService;
+import com.lylac.erp.inventory.application.OrderFulfilmentListener;
+import com.lylac.erp.inventory.domain.InventoryBatch;
+import com.lylac.erp.inventory.domain.MovementType;
+import com.lylac.erp.numbering.application.NumberingService;
+import com.lylac.erp.organisation.application.OrganisationService;
+import com.lylac.erp.organisation.domain.BusinessSettings;
+import com.lylac.erp.sales.domain.CustomerAccount;
+import com.lylac.erp.sales.domain.PosSession;
+import com.lylac.erp.sales.domain.SalesInvoice;
+import com.lylac.erp.sales.domain.SalesInvoiceLine;
+import com.lylac.erp.sales.domain.SalesPayment;
+import com.lylac.erp.sales.infrastructure.SalesInvoiceRepository;
+
+/**
+ * Sales invoices (plan V6.2, V6.3, V6.4): counter sales from FEFO batches with payments taken at the
+ * counter, and the GST invoice of an online order raised when its stock leaves the shelf (D23). The
+ * invoice posts revenue, output GST, round-off and what was paid; the cost of goods sold is posted by
+ * the stock ledger from the sale movements themselves (D25).
+ */
+@Service
+public class SalesService {
+
+	public static final String SOURCE = "SALES_INVOICE";
+
+	public record LineInput(Long productId, int quantity, Long batchId, BigDecimal discountPercent) {
+	}
+
+	public record PaymentInput(String method, BigDecimal amount, String reference) {
+	}
+
+	public record PrescriptionInput(String prescriberName, String prescriberRegistration, String patientName,
+			String prescriptionRef) {
+	}
+
+	public record CounterSaleInput(Long sessionId, Long customerId, List<LineInput> lines, List<PaymentInput> payments,
+			PrescriptionInput prescription) {
+	}
+
+	/** What a counter sale would come to, before it is made: the cashier tells the customer this total. */
+	public record Quote(List<QuoteLine> lines, BigDecimal taxableTotal, BigDecimal taxTotal, BigDecimal discountTotal,
+			BigDecimal roundOff, BigDecimal grandTotal, boolean prescriptionNeeded) {
+	}
+
+	public record QuoteLine(Long productId, String productName, int quantity, BigDecimal unitPrice,
+			BigDecimal discountPercent, BigDecimal amount, BigDecimal tax, String drugSchedule, boolean prescriptionRequired) {
+	}
+
+	private final SalesInvoiceRepository invoices;
+	private final PosSessionService sessions;
+	private final CustomerService customers;
+	private final InventoryService inventory;
+	private final CatalogService catalog;
+	private final GstService gst;
+	private final PostingService posting;
+	private final NumberingService numbering;
+	private final OrganisationService organisation;
+	private final AuditService audit;
+
+	public SalesService(SalesInvoiceRepository invoices, PosSessionService sessions, CustomerService customers,
+			InventoryService inventory, CatalogService catalog, GstService gst, PostingService posting,
+			NumberingService numbering, OrganisationService organisation, AuditService audit) {
+		this.invoices = invoices;
+		this.sessions = sessions;
+		this.customers = customers;
+		this.inventory = inventory;
+		this.catalog = catalog;
+		this.gst = gst;
+		this.posting = posting;
+		this.numbering = numbering;
+		this.organisation = organisation;
+		this.audit = audit;
+	}
+
+	// ---------------------------------------------------------------- counter sales
+
+	/** Makes a counter sale: stock leaves FEFO batches, the invoice is numbered and posted, all in one transaction. */
+	@Transactional
+	public SalesInvoice sell(CounterSaleInput in) {
+		ErpContext c = ErpContextHolder.current();
+		if (in == null || in.lines() == null || in.lines().isEmpty()) {
+			throw ErpException.invalid("A sale needs at least one line");
+		}
+		PosSession session = sessions.requireOwnOpen(in.sessionId());
+		BusinessSettings s = organisation.requireSettings(c.businessId());
+		CustomerAccount customer = in.customerId() == null ? customers.walkIn(c.businessId())
+				: customers.get(c.businessId(), in.customerId());
+		if (!customer.isActive()) {
+			throw ErpException.invalid("Customer " + customer.getName() + " is inactive");
+		}
+		LocalDate today = LocalDate.now();
+		PrescriptionInput rx = in.prescription();
+		boolean needsRx = false;
+		for (LineInput l : in.lines()) {
+			checkDiscount(c, s, l.discountPercent());
+			ProductInfo p = catalog.product(c.businessId(), l.productId());
+			needsRx |= p.prescriptionRequired() || p.scheduledDrug();
+		}
+		if (needsRx && s.isPrescriptionEnforced() && !prescriptionGiven(rx)) {
+			throw ErpException.conflict("PRESCRIPTION_REQUIRED",
+					"This sale has prescription or scheduled medicines: enter the prescriber and the patient");
+		}
+
+		SalesInvoice inv = new SalesInvoice();
+		inv.setBusinessId(c.businessId());
+		inv.setBranchId(c.branchId());
+		inv.setChannel(SalesInvoice.POS);
+		inv.setNumber(numbering.next("SI", today));
+		inv.setInvoiceDate(today);
+		inv.setCustomerAccountId(customer.getId());
+		inv.setPosSessionId(session.getId());
+		inv.setPlaceOfSupply(customer.getStateCode() != null ? customer.getStateCode()
+				: gst.branchState(c.businessId(), c.branchId(), s));
+		inv.setIssuedBy(c.userId());
+		if (rx != null) {
+			inv.setPrescriberName(trim(rx.prescriberName()));
+			inv.setPrescriberRegistration(trim(rx.prescriberRegistration()));
+			inv.setPatientName(trim(rx.patientName()));
+			inv.setPrescriptionRef(trim(rx.prescriptionRef()));
+		}
+		inv = invoices.saveAndFlush(inv);
+
+		int lineNo = 0;
+		for (LineInput l : in.lines()) {
+			ProductInfo p = catalog.product(c.businessId(), l.productId());
+			List<FefoAllocator.Pick> picks = inventory.issueFefo(l.productId(), l.quantity(), l.batchId(),
+					MovementType.SALE, SOURCE, inv.getId(), "sale:" + inv.getId() + ":" + lineNo);
+			for (FefoAllocator.Pick pick : picks) {
+				inv.addLine(line(c.businessId(), c.branchId(), ++lineNo, p, pick.batch(), pick.quantity(),
+						unitPrice(pick.batch(), p), l.discountPercent(), customer.getStateCode(), today));
+			}
+		}
+		totals(inv);
+
+		BigDecimal paid = BigDecimal.ZERO;
+		BigDecimal credit = BigDecimal.ZERO;
+		if (in.payments() == null || in.payments().isEmpty()) {
+			throw ErpException.invalid("Take payment for " + inv.getGrandTotal());
+		}
+		for (PaymentInput pi : in.payments()) {
+			String method = pi.method() == null ? "" : pi.method().trim().toUpperCase();
+			if (!List.of(SalesPayment.CASH, SalesPayment.UPI, SalesPayment.CARD, SalesPayment.CREDIT).contains(method)) {
+				throw ErpException.invalid("Payment method must be CASH, UPI, CARD or CREDIT");
+			}
+			BigDecimal amount = PostingService.money(pi.amount() == null ? BigDecimal.ZERO : pi.amount());
+			if (amount.signum() <= 0) {
+				throw ErpException.invalid("Each payment must be more than 0");
+			}
+			SalesPayment pay = new SalesPayment();
+			pay.setBusinessId(c.businessId());
+			pay.setMethod(method);
+			pay.setAmount(amount);
+			pay.setReference(trim(pi.reference()));
+			inv.addPayment(pay);
+			paid = paid.add(amount);
+			if (SalesPayment.CREDIT.equals(method)) {
+				credit = credit.add(amount);
+			}
+		}
+		if (paid.compareTo(inv.getGrandTotal()) != 0) {
+			throw ErpException.conflict("PAYMENT_MISMATCH",
+					"Payments come to " + paid + " but the bill is " + inv.getGrandTotal());
+		}
+		if (credit.signum() > 0) {
+			checkCredit(c.businessId(), s, customer, credit);
+			inv.setCreditAmount(credit);
+			inv.setDueDate(today.plusDays(customer.getCreditDays()));
+		}
+
+		inv.setJournalEntryId(post(inv, customer).getId());
+		audit.record("SalesInvoice", inv.getId(), "SELL", null,
+				Map.of("number", inv.getNumber(), "total", inv.getGrandTotal(), "session", session.getNumber()));
+		return inv;
+	}
+
+	/** Prices a basket without selling it (no stock moves): what the counter screen shows before payment. */
+	@Transactional(readOnly = true)
+	public Quote quote(Long customerId, List<LineInput> lines) {
+		ErpContext c = ErpContextHolder.current();
+		BusinessSettings s = organisation.requireSettings(c.businessId());
+		String state = customerId == null ? null : customers.get(c.businessId(), customerId).getStateCode();
+		List<QuoteLine> out = new ArrayList<>();
+		BigDecimal taxable = BigDecimal.ZERO, tax = BigDecimal.ZERO, discount = BigDecimal.ZERO, total = BigDecimal.ZERO;
+		boolean rx = false;
+		for (LineInput l : lines == null ? List.<LineInput>of() : lines) {
+			checkDiscount(c, s, l.discountPercent());
+			ProductInfo p = catalog.product(c.businessId(), l.productId());
+			List<FefoAllocator.Pick> picks = inventory.previewFefo(l.productId(), l.quantity(), l.batchId());
+			if (picks.isEmpty()) {
+				throw ErpException.conflict("INSUFFICIENT_STOCK", "Not enough sellable stock of " + p.name());
+			}
+			BigDecimal lineTotal = BigDecimal.ZERO, lineTax = BigDecimal.ZERO, gross = BigDecimal.ZERO;
+			for (FefoAllocator.Pick pick : picks) {
+				BigDecimal price = unitPrice(pick.batch(), p);
+				BigDecimal g = price.multiply(BigDecimal.valueOf(pick.quantity()));
+				BigDecimal disc = discountOf(g, l.discountPercent());
+				TaxSnapshot t = gst.forProduct(c.businessId(), c.branchId(), p.productId(), g.subtract(disc),
+						GstCalculator.Mode.INCLUSIVE, state, true, LocalDate.now());
+				taxable = taxable.add(t.getTaxableValue());
+				tax = tax.add(t.tax());
+				discount = discount.add(disc);
+				total = total.add(t.total());
+				lineTotal = lineTotal.add(t.total());
+				lineTax = lineTax.add(t.tax());
+				gross = gross.add(g);
+			}
+			BigDecimal unit = gross.divide(BigDecimal.valueOf(l.quantity()), 2, RoundingMode.HALF_UP);
+			out.add(new QuoteLine(p.productId(), p.name(), l.quantity(), unit, nz(l.discountPercent()), lineTotal, lineTax,
+					p.drugSchedule(), p.prescriptionRequired()));
+			rx |= p.prescriptionRequired() || p.scheduledDrug();
+		}
+		BigDecimal grand = total.setScale(0, RoundingMode.HALF_UP).setScale(2);
+		return new Quote(out, taxable, tax, discount, grand.subtract(total), grand, rx && s.isPrescriptionEnforced());
+	}
+
+	// ---------------------------------------------------------------- online orders
+
+	/** The online order left the shelf: raise its GST invoice once (D23), owed by the customer until paid. */
+	@Transactional
+	public void invoiceOrder(OrderFulfilmentListener.Fulfilment f) {
+		ErpContextHolder.callAs(ErpContext.system(f.businessId(), f.branchId()), () -> {
+			if (invoices.findByBusinessIdAndOrderId(f.businessId(), f.orderId()).isPresent()) {
+				return null;
+			}
+			BusinessSettings s = organisation.requireSettings(f.businessId());
+			CustomerAccount customer = customers.forOnlineOrder(f.businessId(), f.platformCustomerId(), f.customerName(),
+					f.customerEmail(), f.customerPhone());
+			LocalDate today = LocalDate.now();
+			SalesInvoice inv = new SalesInvoice();
+			inv.setBusinessId(f.businessId());
+			inv.setBranchId(f.branchId());
+			inv.setChannel(SalesInvoice.ONLINE);
+			inv.setOrderId(f.orderId());
+			inv.setNumber(numbering.next(f.businessId(), f.branchId(), "SI", today));
+			inv.setInvoiceDate(today);
+			inv.setCustomerAccountId(customer.getId());
+			inv.setPlaceOfSupply(customer.getStateCode() != null ? customer.getStateCode()
+					: gst.branchState(f.businessId(), f.branchId(), s));
+			int lineNo = 0;
+			for (OrderFulfilmentListener.Line l : f.lines()) {
+				ProductInfo p = catalog.product(f.businessId(), l.productId());
+				InventoryBatch batch = inventory.requireBatch(f.businessId(), l.batchId());
+				inv.addLine(line(f.businessId(), f.branchId(), ++lineNo, p, batch, l.quantity(),
+						l.unitPrice() == null || l.unitPrice().signum() == 0 ? unitPrice(batch, p) : l.unitPrice(),
+						BigDecimal.ZERO, customer.getStateCode(), today));
+			}
+			totals(inv);
+			inv.setCreditAmount(inv.getGrandTotal());
+			inv.setDueDate(today);
+			inv = invoices.saveAndFlush(inv);
+			inv.setJournalEntryId(post(inv, customer).getId());
+			audit.record("SalesInvoice", inv.getId(), "ONLINE_INVOICE", null,
+					Map.of("number", inv.getNumber(), "order", f.orderId(), "total", inv.getGrandTotal()));
+			return null;
+		});
+	}
+
+	// ---------------------------------------------------------------- reading
+
+	@Transactional(readOnly = true)
+	public SalesInvoice get(Long id) {
+		ErpContext c = ErpContextHolder.current();
+		SalesInvoice i = invoices.findByBusinessIdAndId(c.businessId(), id)
+				.orElseThrow(() -> ErpException.notFound("Invoice"));
+		if (!c.canActIn(i.getBranchId())) {
+			throw ErpException.notFound("Invoice");
+		}
+		i.getLines().size();
+		i.getPayments().size();
+		return i;
+	}
+
+	@Transactional(readOnly = true)
+	public List<SalesInvoice> list(String channel, Long customerId, LocalDate from, LocalDate to, int page) {
+		ErpContext c = ErpContextHolder.current();
+		LocalDate f = from == null ? LocalDate.now().minusDays(30) : from;
+		LocalDate t = to == null ? LocalDate.now() : to;
+		return invoices.list(c.businessId(), c.branchId(), channel, customerId, f, t, PageRequest.of(Math.max(0, page), 100));
+	}
+
+	/** The register of Schedule H1 and X sales the Drugs and Cosmetics Rules ask a pharmacy to keep (V6.4). */
+	@Transactional(readOnly = true)
+	public List<SalesInvoiceLine> scheduleRegister(LocalDate from, LocalDate to) {
+		ErpContext c = ErpContextHolder.current();
+		return invoices.scheduledLines(c.businessId(), c.branchId(), from == null ? LocalDate.now().minusDays(30) : from,
+				to == null ? LocalDate.now() : to);
+	}
+
+	// ---------------------------------------------------------------- helpers
+
+	private SalesInvoiceLine line(Integer businessId, Integer branchId, int lineNo, ProductInfo p, InventoryBatch batch,
+			int quantity, BigDecimal unitPrice, BigDecimal discountPercent, String buyerState, LocalDate day) {
+		BigDecimal gross = unitPrice.multiply(BigDecimal.valueOf(quantity));
+		BigDecimal disc = discountOf(gross, discountPercent);
+		TaxSnapshot t = gst.forProduct(businessId, branchId, p.productId(), gross.subtract(disc),
+				GstCalculator.Mode.INCLUSIVE, buyerState, true, day);
+		SalesInvoiceLine l = new SalesInvoiceLine();
+		l.setBusinessId(businessId);
+		l.setProductId(p.productId());
+		l.setProductName(p.name());
+		l.setBatchId(batch.getId());
+		l.setBatchNo(batch.getBatchNo());
+		l.setExpiryDate(batch.getExpiryDate());
+		l.setDrugSchedule(p.drugSchedule());
+		l.setQuantity(quantity);
+		l.setMrp(batch.getMrp());
+		l.setUnitPrice(unitPrice);
+		l.setDiscountPercent(nz(discountPercent));
+		l.setTax(t);
+		l.setCostValue(PostingService.money(nz(batch.getPurchaseCost()).multiply(BigDecimal.valueOf(quantity))));
+		return l;
+	}
+
+	/** Sums the lines and rounds the bill to the rupee, as Indian counters do; the difference is round-off. */
+	private static void totals(SalesInvoice inv) {
+		BigDecimal taxable = BigDecimal.ZERO, tax = BigDecimal.ZERO, discount = BigDecimal.ZERO, total = BigDecimal.ZERO;
+		for (SalesInvoiceLine l : inv.getLines()) {
+			taxable = taxable.add(l.getTax().getTaxableValue());
+			tax = tax.add(l.getTax().tax());
+			total = total.add(l.getTax().total());
+			discount = discount.add(discountOf(l.getUnitPrice().multiply(BigDecimal.valueOf(l.getQuantity())),
+					l.getDiscountPercent()));
+		}
+		BigDecimal grand = total.setScale(0, RoundingMode.HALF_UP).setScale(2);
+		inv.setTaxableTotal(taxable);
+		inv.setTaxTotal(tax);
+		inv.setDiscountTotal(discount);
+		inv.setRoundOff(grand.subtract(total));
+		inv.setGrandTotal(grand);
+	}
+
+	/** Revenue and output GST on the credit side; what was paid, by method, on the debit side. */
+	private JournalEntry post(SalesInvoice inv, CustomerAccount customer) {
+		String text = "Sale " + inv.getNumber() + " to " + customer.getName();
+		List<Leg> legs = new ArrayList<>();
+		if (SalesInvoice.ONLINE.equals(inv.getChannel())) {
+			legs.add(new Leg(PostingRoles.RECEIVABLE, null, inv.getGrandTotal(), BigDecimal.ZERO, CustomerService.PARTY,
+					customer.getId(), text));
+		} else {
+			for (SalesPayment p : inv.getPayments()) {
+				legs.add(switch (p.getMethod()) {
+				case SalesPayment.CASH -> Leg.debit(PostingRoles.CASH, p.getAmount(), text + " (cash)");
+				case SalesPayment.UPI, SalesPayment.CARD -> Leg.debit(PostingRoles.CARD_UPI_CLEARING, p.getAmount(),
+						text + " (" + p.getMethod().toLowerCase() + ")");
+				default -> new Leg(PostingRoles.RECEIVABLE, null, p.getAmount(), BigDecimal.ZERO, CustomerService.PARTY,
+						customer.getId(), text + " (credit)");
+				});
+			}
+		}
+		legs.add(Leg.credit(PostingRoles.SALES, inv.getTaxableTotal(), text));
+		legs.addAll(GstPostingLegs.output(inv.getLines().stream().map(SalesInvoiceLine::getTax).toList(), text));
+		if (inv.getRoundOff().signum() > 0) {
+			legs.add(Leg.credit(PostingRoles.ROUND_OFF, inv.getRoundOff(), text));
+		} else if (inv.getRoundOff().signum() < 0) {
+			legs.add(Leg.debit(PostingRoles.ROUND_OFF, inv.getRoundOff().negate(), text));
+		}
+		return posting.post(new Posting(inv.getBranchId(), inv.getInvoiceDate(), SOURCE, inv.getId(),
+				"sales-invoice:" + inv.getId(), text, legs));
+	}
+
+	private void checkDiscount(ErpContext c, BusinessSettings s, BigDecimal pct) {
+		BigDecimal d = nz(pct);
+		if (d.signum() < 0 || d.compareTo(BigDecimal.valueOf(100)) > 0) {
+			throw ErpException.invalid("Discount must be between 0 and 100 percent");
+		}
+		if (d.compareTo(BigDecimal.valueOf(s.getMaxDiscountPercent())) > 0 && !c.has(ErpPermissions.SALES_DISCOUNT_OVERRIDE)) {
+			throw ErpException.forbidden("Discounts above " + s.getMaxDiscountPercent() + "% need a manager");
+		}
+	}
+
+	private void checkCredit(Integer businessId, BusinessSettings s, CustomerAccount customer, BigDecimal credit) {
+		if (!s.isCreditSalesEnabled()) {
+			throw ErpException.conflict("CREDIT_OFF", "Credit sales are turned off for this business");
+		}
+		if (customer.isWalkIn() || !customer.isCreditAllowed()) {
+			throw ErpException.conflict("CREDIT_NOT_ALLOWED", customer.getName() + " cannot buy on credit");
+		}
+		BigDecimal owed = customers.owed(businessId, customer.getId());
+		if (owed.add(credit).compareTo(nz(customer.getCreditLimit())) > 0) {
+			throw ErpException.conflict("CREDIT_LIMIT", customer.getName() + " owes " + owed + "; the credit limit is "
+					+ customer.getCreditLimit());
+		}
+	}
+
+	/** The batch's selling price (GST included), else the product's shop price. */
+	private static BigDecimal unitPrice(InventoryBatch batch, ProductInfo p) {
+		if (batch.getSellingPrice() != null && batch.getSellingPrice().signum() > 0) {
+			return batch.getSellingPrice();
+		}
+		if (p.price() != null && p.price().signum() > 0) {
+			return p.price();
+		}
+		throw ErpException.conflict("NO_PRICE", p.name() + " has no selling price");
+	}
+
+	static BigDecimal discountOf(BigDecimal gross, BigDecimal pct) {
+		return nz(pct).signum() == 0 ? BigDecimal.ZERO.setScale(2)
+				: gross.multiply(pct).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+	}
+
+	private static boolean prescriptionGiven(PrescriptionInput rx) {
+		return rx != null && trim(rx.prescriberName()) != null && trim(rx.patientName()) != null;
+	}
+
+	private static String trim(String s) {
+		return s == null || s.isBlank() ? null : s.trim();
+	}
+
+	private static BigDecimal nz(BigDecimal v) {
+		return v == null ? BigDecimal.ZERO : v;
+	}
+}

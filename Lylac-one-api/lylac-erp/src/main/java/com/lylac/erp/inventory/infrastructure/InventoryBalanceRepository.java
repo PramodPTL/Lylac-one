@@ -30,6 +30,10 @@ public interface InventoryBalanceRepository extends JpaRepository<InventoryBalan
 			+ "and b.productId = :productId order by b.batchId")
 	List<InventoryBalance> lockProduct(Integer businessId, Integer branchId, Long productId);
 
+	@Query("select b from InventoryBalance b where b.businessId = :businessId and b.branchId = :branchId "
+			+ "and b.productId = :productId order by b.batchId")
+	List<InventoryBalance> ofProduct(Integer businessId, Integer branchId, Long productId);
+
 	/** Available (on hand minus reserved) of sellable batches: active and not expired. */
 	@Query("select coalesce(sum(b.onHand - b.reserved), 0) from InventoryBalance b, InventoryBatch t "
 			+ "where t.id = b.batchId and b.businessId = :businessId and t.businessId = :businessId "
