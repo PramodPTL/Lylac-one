@@ -55,6 +55,7 @@ import com.salesmanager.shop.model.user.ReadableUserList;
 import com.salesmanager.shop.model.user.UserPassword;
 import com.salesmanager.shop.populator.user.PersistableUserPopulator;
 import com.salesmanager.shop.populator.user.ReadableUserPopulator;
+import com.salesmanager.shop.store.api.exception.ConflictException;
 import com.salesmanager.shop.store.api.exception.ForbiddenException;
 import com.salesmanager.shop.store.api.exception.ConversionRuntimeException;
 import com.salesmanager.shop.store.api.exception.GenericRuntimeException;
@@ -314,11 +315,11 @@ public class UserFacadeImpl implements UserFacade {
 
 		try {
 
-			// check if user exists
-			User tempUser = userService.getByUserName(user.getUserName(), store.getCode());
-			if (tempUser != null) {
-				throw new ServiceRuntimeException(
-						"User [" + user.getUserName() + "] already exists for store [" + store.getCode() + "]");
+			// Audit SEC-02: a sign-in name is unique on the whole platform, ignoring case, as at
+			// signup. Sign-in and the ERP look a user up by name alone, so a second store's user with
+			// the same name locked the first one (and the platform admin) out.
+			if (userService.existByUserNameIgnoreCase(user.getUserName())) {
+				throw new ConflictException("The user name [" + user.getUserName() + "] is already taken");
 			}
 			
 			/**
@@ -484,6 +485,11 @@ public class UserFacadeImpl implements UserFacade {
 					throw new ServiceRuntimeException(
 							"User id [" + userModel.getId() + "] does not match [" + user.getUserName() + "]");
 				}
+			}
+			// SEC-02: a rename cannot take a name another user has in any store, in any case.
+			if (StringUtils.isNotBlank(user.getUserName())
+					&& userService.existByUserNameIgnoreCase(user.getUserName(), userModel.getId())) {
+				throw new ConflictException("The user name [" + user.getUserName() + "] is already taken");
 			}
 			boolean isActive = userModel.isActive();
 			List<Group> originalGroups = userModel.getGroups();

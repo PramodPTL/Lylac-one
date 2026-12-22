@@ -63,7 +63,7 @@ ADR [0024](../decisions/0024-httponly-cookie-session-and-store-claim.md), plan m
 
 ## Admin authentication and roles
 - Admin token refresh is `GET /api/v1/auth/refresh` with the admin token as `Bearer`. It returns 401 for a missing, invalid or customer token. Before plan module 1.5, `canTokenBeRefreshedWithGrace` printed to standard output and always returned `true`; it now applies the real check (not issued before the last password reset; expired at most 200 seconds ago).
-- Admin login is `POST /api/v1/private/login`. It is global: `UserRepository.findByUserName(userName)` has no store filter, although `USERS` is unique per `(MERCHANT_ID, ADMIN_NAME)`.
+- Admin login is `POST /api/v1/private/login`. It is global: `UserRepository.findByUserName(userName)` has no store filter. Since audit SEC-02 (2026-12-22) an admin user name is unique on the whole platform, ignoring case: `POST /private/user/` and `PUT /private/user/{id}` answer 409 for a name used in any store, as signup does, and migration V22 adds a unique index on `lower(admin_name)` (it stops and lists the names if a database already holds duplicates; it renames or deletes nobody). Tests: `AdminUserNameUniquenessIntegrationTest`, `AdminUserNameMigrationTest` (PostgreSQL).
 - Model: `User` → `Group` (`SM_GROUP`, type `ADMIN` or `CUSTOMER`) → `Permission` ([data-model.md](../architecture/data-model.md#users-and-groups-modeluser)).
 - Group names are in `sm-shop/.../shop/constants/Constants.java`: `SUPERADMIN`, `ADMIN`, `ADMIN_CATALOGUE`, `ADMIN_ORDER`, `ADMIN_RETAILER`, `CUSTOMER`, `SHIPPING`.
 - `InitializationDatabaseImpl` seeds `SUPERADMIN`, `ADMIN`, `ADMIN_RETAILER`, `ADMIN_STORE`, `ADMIN_CATALOGUE`, `ADMIN_ORDER`, `ADMIN_CONTENT`, `CUSTOMER`. There is no seeded `SHIPPING` group.
