@@ -875,7 +875,8 @@
       "SALES": "Sales and counter",
       "MONEY": "Payments and expenses",
       "DOCUMENTS": "Documents",
-      "IMPORTS": "Data import"
+      "IMPORTS": "Data import",
+      "REPORTS": "Reports"
     },
     "COL": {
       "CODE": "Code",
@@ -994,7 +995,13 @@
     },
     "WIDGET": {
       "BRANCHES": "Branches",
-      "EMPLOYEES": "Employees"
+      "EMPLOYEES": "Employees",
+      "SALES_TODAY": "Net sales today",
+      "SALES_MONTH": "Net sales this month",
+      "STOCK_VALUE": "Stock at cost",
+      "LOW_STOCK": "Products below reorder level",
+      "RECEIVABLES": "Customers owe you",
+      "PAYABLES": "You owe suppliers"
     },
     "OPEN": "Open",
     "DELETE": "Delete",
@@ -1313,6 +1320,18 @@
         "SUPPLIERS": "Suppliers",
         "OPENING_BALANCES": "Opening balances (ledger)"
       }
+    },
+    "REP": {
+      "REPORT": "Report",
+      "RUN": "Show",
+      "TOTAL": "Total",
+      "AS_OF_NOW": "As of now",
+      "MATCHES": "Matches the books",
+      "DIFFERS": "Does not match",
+      "IN_BACKGROUND": "Make Excel in the background",
+      "QUEUED": "The file is being made; it will appear below",
+      "FILES": "Your report files",
+      "REFRESH": "Refresh"
     }
   }
 }
