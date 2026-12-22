@@ -5,7 +5,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
 
-type PurchasingTab = 'bills' | 'entry' | 'suppliers' | 'returns';
+type PurchasingTab = 'bills' | 'entry' | 'suppliers' | 'returns' | 'expiry';
 
 /**
  * Purchasing (plan V5.1, V5.2, V5.4 to V5.6): suppliers with balances, bill entry laid out like a
@@ -31,6 +31,22 @@ export class ErpPurchasingComponent implements OnInit {
   supplier = this.emptySupplier();
   returning: { [lineId: number]: number } = {};
   returnReason = '';
+  expiryReturns: any[] = [];
+  expired: any[] = [];
+  expirySupplier: number = null;
+  expirySend: { [batchId: number]: number } = {};
+  crediting: any = null;
+  credit = { creditNoteNo: '', taxable: null, tax: 0 };
+  expiryColumns: ErpColumn[] = [
+    { key: 'returnDate', title: 'ERP.COL.DATE', type: 'date' },
+    { key: 'number', title: 'ERP.COL.NUMBER' },
+    { key: 'supplierName', title: 'ERP.COL.SUPPLIER' },
+    { key: 'costValue', title: 'ERP.EXPIRY.VALUE', type: 'money' },
+    { key: 'status', title: 'ERP.COL.STATUS', type: 'badge' },
+    { key: 'creditNoteNo', title: 'ERP.COL.CREDIT_NOTE' },
+  ];
+  expiryActions: ErpRowAction[] = [{ id: 'credit', label: 'ERP.XR.RECORD_CREDIT', when: (r: any) => r.status === 'SENT' },
+    { id: 'reject', label: 'ERP.XR.REJECTED', when: (r: any) => r.status === 'SENT' }];
 
   billColumns: ErpColumn[] = [
     { key: 'invoiceDate', title: 'ERP.COL.DATE', type: 'date' },
@@ -105,6 +121,12 @@ export class ErpPurchasingComponent implements OnInit {
       this.erp.get('/purchasing/returns').subscribe(r => { this.returns = r; done(); }, done);
     } else if (this.tab === 'suppliers') {
       this.loadSuppliers(done);
+    } else if (this.tab === 'expiry') {
+      this.erp.get('/purchasing/expiry-returns').subscribe(r => {
+        this.expiryReturns = r.map(x => ({ ...x, supplierName: this.suppliers.find(s => s.id === x.supplierId)?.name }));
+        done();
+      }, done);
+      this.erp.get('/inventory/expiry', { days: 0 }).subscribe(e => this.expired = e.rows.filter(x => x.state === 'EXPIRED'));
     } else {
       done();
     }
@@ -141,6 +163,33 @@ export class ErpPurchasingComponent implements OnInit {
     this.erp.post('/purchasing/returns', { invoiceId: this.bill.id, reason: this.returnReason, lines }).subscribe(() => {
       this.toastr.success(this.translate.instant('ERP.PUR.RETURNED'));
       this.openBill({ action: 'open', row: this.bill });
+    }, e => this.error(e));
+  }
+
+  sendExpired() {
+    const lines = Object.keys(this.expirySend).filter(k => this.expirySend[k] > 0)
+      .map(k => ({ batchId: +k, quantity: this.expirySend[k] }));
+    this.erp.post('/purchasing/expiry-returns', { supplierId: this.expirySupplier, lines }).subscribe(() => {
+      this.toastr.success(this.translate.instant('ERP.XR.SENT'));
+      this.expirySend = {};
+      this.load();
+    }, e => this.error(e));
+  }
+
+  onExpiryAction(e: { action: string; row: any }) {
+    if (e.action === 'reject') {
+      this.erp.post(`/purchasing/expiry-returns/${e.row.id}/reject`, {}).subscribe(() => this.load(), x => this.error(x));
+    } else {
+      this.crediting = e.row;
+      this.credit = { creditNoteNo: '', taxable: e.row.costValue, tax: 0 };
+    }
+  }
+
+  saveCredit() {
+    this.erp.post(`/purchasing/expiry-returns/${this.crediting.id}/credit`, this.credit).subscribe(() => {
+      this.crediting = null;
+      this.toastr.success(this.translate.instant('ERP.SAVED'));
+      this.load();
     }, e => this.error(e));
   }
 

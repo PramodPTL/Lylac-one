@@ -37,6 +37,11 @@ export class ErpGstComponent implements OnInit {
     { key: 'stateCode', title: 'ERP.COL.STATE' },
   ];
 
+  returns: any = null;
+  retFrom = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().substring(0, 10);
+  retTo = new Date().toISOString().substring(0, 10);
+  sections = ['b2b', 'b2cl', 'b2cs', 'cdnr', 'cdnur', 'hsn', 'inward', 'debit-notes', 'expenses', 'supplier-credits'];
+
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
 
   ngOnInit() {
@@ -71,5 +76,23 @@ export class ErpGstComponent implements OnInit {
 
   private error(e: any) {
     this.toastr.error(e?.error?.message || this.translate.instant('ERP.FAILED'));
+  }
+
+  loadReturns() {
+    this.erp.get('/gst/returns', { from: this.retFrom, to: this.retTo }).subscribe(r => this.returns = r,
+      e => this.toastr.error(e?.error?.message || this.translate.instant('ERP.FAILED')));
+  }
+
+  download(format: string, section?: string) {
+    const params: any = { from: this.retFrom, to: this.retTo, format };
+    if (section) {
+      params.section = section;
+    }
+    this.erp.blob('/gst/returns/export', params).subscribe(b => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = `gst-${this.retFrom}-to-${this.retTo}${section ? '-' + section + '.csv' : '.json'}`;
+      a.click();
+    });
   }
 }

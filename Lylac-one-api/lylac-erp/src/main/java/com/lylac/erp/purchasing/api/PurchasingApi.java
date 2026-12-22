@@ -45,7 +45,11 @@ public class PurchasingApi {
 	private final PurchaseService purchases;
 	private final CatalogService catalog;
 
-	public PurchasingApi(SupplierService suppliers, PurchaseService purchases, CatalogService catalog) {
+	private final com.lylac.erp.purchasing.application.ExpiryReturnService expiryReturns;
+
+	public PurchasingApi(SupplierService suppliers, PurchaseService purchases, CatalogService catalog,
+			com.lylac.erp.purchasing.application.ExpiryReturnService expiryReturns) {
+		this.expiryReturns = expiryReturns;
 		this.suppliers = suppliers;
 		this.purchases = purchases;
 		this.catalog = catalog;
@@ -208,5 +212,49 @@ public class PurchasingApi {
 		return new InvoiceView(i.getId(), i.getNumber(), s.getId(), s.getName(), i.getSupplierInvoiceNo(),
 				i.getInvoiceDate(), i.getDueDate(), i.getStatus(), i.getTaxableTotal(), i.getTaxTotal(), i.getRoundOff(),
 				i.getGrandTotal(), i.getNotes(), i.getJournalEntryId(), i.getReceivedAt(), grns, lines);
+	}
+
+	public record ExpiryLineView(Long productId, Long batchId, String batchNo, int quantity, BigDecimal unitCost,
+			BigDecimal costValue) {
+	}
+
+	public record ExpiryReturnView(Long id, String number, Long supplierId, LocalDate returnDate, String note, String status,
+			BigDecimal costValue, String creditNoteNo, LocalDate creditDate, BigDecimal creditTaxable, BigDecimal creditTax,
+			Long journalEntryId, Long creditEntryId, List<ExpiryLineView> lines) {
+		static ExpiryReturnView of(com.lylac.erp.purchasing.domain.ExpiryReturn r) {
+			return new ExpiryReturnView(r.getId(), r.getNumber(), r.getSupplierId(), r.getReturnDate(), r.getNote(),
+					r.getStatus(), r.getCostValue(), r.getCreditNoteNo(), r.getCreditDate(), r.getCreditTaxable(),
+					r.getCreditTax(), r.getJournalEntryId(), r.getCreditEntryId(),
+					r.getLines().stream().map(l -> new ExpiryLineView(l.getProductId(), l.getBatchId(), l.getBatchNo(),
+							l.getQuantity(), l.getUnitCost(), l.getCostValue())).toList());
+		}
+	}
+
+	@GetMapping("/expiry-returns")
+	@Transactional(readOnly = true)
+	public List<ExpiryReturnView> expiryReturns() {
+		return expiryReturns.list().stream().map(ExpiryReturnView::of).toList();
+	}
+
+	@PostMapping("/expiry-returns")
+	@RequiresErpPermission(ErpPermissions.PURCHASING_MANAGE)
+	@Transactional
+	public ExpiryReturnView sendExpired(@RequestBody com.lylac.erp.purchasing.application.ExpiryReturnService.ReturnInput in) {
+		return ExpiryReturnView.of(expiryReturns.send(in));
+	}
+
+	@PostMapping("/expiry-returns/{id}/credit")
+	@RequiresErpPermission(ErpPermissions.PURCHASING_MANAGE)
+	@Transactional
+	public ExpiryReturnView creditExpired(@PathVariable Long id,
+			@RequestBody com.lylac.erp.purchasing.application.ExpiryReturnService.CreditInput in) {
+		return ExpiryReturnView.of(expiryReturns.credit(id, in));
+	}
+
+	@PostMapping("/expiry-returns/{id}/reject")
+	@RequiresErpPermission(ErpPermissions.PURCHASING_MANAGE)
+	@Transactional
+	public ExpiryReturnView rejectExpired(@PathVariable Long id) {
+		return ExpiryReturnView.of(expiryReturns.reject(id));
 	}
 }
