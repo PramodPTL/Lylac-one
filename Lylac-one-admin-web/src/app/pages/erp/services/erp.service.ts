@@ -76,6 +76,25 @@ export class ErpService {
     return this.http.get(`${this.crud.url}${this.base}${path}`, { responseType: 'blob', params });
   }
 
+  /** A file made by a POST, such as a document reprint. */
+  postBlob(path: string, body: any, params?: any): Observable<Blob> {
+    return this.http.post(`${this.crud.url}${this.base}${path}`, body, { responseType: 'blob', params });
+  }
+
+  /** Opens a file in a new tab (PDF) or downloads it under a name. */
+  open(b: Blob, fileName?: string) {
+    const url = URL.createObjectURL(b);
+    if (fileName) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+    } else {
+      window.open(url, '_blank');
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
   delete(path: string): Observable<any> {
     return this.crud.delete(`${this.base}${path}`);
   }

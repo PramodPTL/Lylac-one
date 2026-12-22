@@ -860,7 +860,7 @@
     "BRANCHES_NOTE": "A branch is a store under this business. Ask the platform admin to add the store, then sync branches here.",
     "PLAN_FEATURES": "Features in your plan",
     "INVENTORY_NOT_ACTIVE": "Batch inventory is not switched on yet. Until then the storefront keeps using the simple stock count.",
-    "EMPLOYEES_NOTE": "Employees are the admin users of this business's stores. Create the user first in user management, then give them a role here.",
+    "EMPLOYEES_NOTE": "Employees are the admin users of this business's stores. Add an employee here, or in user management, then give them a role in a branch.",
     "NAV": {
       "DASHBOARD": "Dashboard",
       "SETTINGS": "Settings",
@@ -873,7 +873,9 @@
       "GST": "GST",
       "PURCHASING": "Purchases",
       "SALES": "Sales and counter",
-      "MONEY": "Payments and expenses"
+      "MONEY": "Payments and expenses",
+      "DOCUMENTS": "Documents",
+      "IMPORTS": "Data import"
     },
     "COL": {
       "CODE": "Code",
@@ -969,7 +971,10 @@
       "OWED": "You owe",
       "CREDIT_NOTE": "Supplier's credit note",
       "ROUND_OFF": "Round off",
-      "DRUG_LICENCE": "Drug licence"
+      "DRUG_LICENCE": "Drug licence",
+      "PARTY": "Party",
+      "FILE": "File",
+      "SIGN_IN": "Sign-in"
     },
     "F": {
       "LEGAL_NAME": "Legal name",
@@ -1250,6 +1255,64 @@
       "RECORD_CREDIT": "Record supplier's credit note",
       "REJECTED": "Supplier refused",
       "NOTE": "Expired stock is written off when it goes back. The supplier's credit note, when it comes, reduces what you owe them."
+    },
+    "ALL": "All",
+    "FROM": "From",
+    "TO": "To",
+    "CLOSE": "Close",
+    "EMP": {
+      "NEW": "Add an employee",
+      "EMAIL": "E-mail (used to sign in)",
+      "FIRST_NAME": "First name",
+      "LAST_NAME": "Last name",
+      "PASSWORD": "First password",
+      "PASSWORD_NOTE": "6 to 12 characters with a lower-case letter, a capital and a digit. Pass it on to the employee yourself; nothing is e-mailed.",
+      "MADE": "Employee added",
+      "SIGN_IN_OFF": "Turn sign-in off",
+      "SIGN_IN_ON": "Turn sign-in on"
+    },
+    "DOC": {
+      "PDF": "PDF",
+      "REPRINTS": "Reprints",
+      "OPEN_PDF": "Open PDF",
+      "REPRINT": "Reprint",
+      "DETAILS": "Details",
+      "DOWNLOAD": "Download",
+      "BYTES": "Size (bytes)",
+      "SEARCH": "Number or party",
+      "ATTACHMENTS": "Attachments",
+      "ATTACH": "Attach a PDF, JPEG or PNG (up to 5 MB)",
+      "NOTE": "Invoices, credit notes and purchase bills are kept as they were issued. A reprint shows the same names, prices and tax, marked as a copy.",
+      "FROZEN": "Issued by {{by}}; content fingerprint {{hash}}.",
+      "TYPE": {
+        "SALES_INVOICE": "Sales invoice",
+        "CREDIT_NOTE": "Credit note",
+        "PURCHASE_BILL": "Purchase bill"
+      }
+    },
+    "IMP": {
+      "NOTE": "Bring in data from your old system as CSV files. Each file is checked first without changing anything; only a file with no errors can be imported, and it goes in whole or not at all. Import products before opening stock.",
+      "KIND": "What the file holds",
+      "FILE": "CSV file",
+      "TEMPLATE": "Download template",
+      "CHECK": "Check file",
+      "SUMMARY": "{{rows}} rows, {{errors}} errors",
+      "COMMIT": "Import {{rows}} rows",
+      "HISTORY": "Earlier files",
+      "ROWS": "Rows",
+      "ERRORS": "Errors",
+      "RESULT": "Result",
+      "ERROR_REPORT": "Error report",
+      "ROW": "Row",
+      "COLUMN": "Column",
+      "PROBLEM": "Problem",
+      "KINDS": {
+        "PRODUCTS": "Products",
+        "OPENING_STOCK": "Opening stock (batches)",
+        "CUSTOMERS": "Customers",
+        "SUPPLIERS": "Suppliers",
+        "OPENING_BALANCES": "Opening balances (ledger)"
+      }
     }
   }
 }

@@ -125,3 +125,34 @@
     text-align: right;
   }
 }
+
+.erp-kv {
+  font-size: 0.875rem;
+  margin: 0.125rem 0;
+}
+
+table.erp-mini {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: 0.8125rem;
+
+  th, td {
+    border: 1px solid var(--border-basic-color-3, #e4e9f2);
+    padding: 0.25rem 0.5rem;
+    text-align: left;
+  }
+
+  th {
+    background: var(--background-basic-color-2, #f7f9fc);
+  }
+}
+
+.erp-badge {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--background-basic-color-3, #edf1f7);
+  font-weight: 600;
+  margin-right: 0.5rem;
+}

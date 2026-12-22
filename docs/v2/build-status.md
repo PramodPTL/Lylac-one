@@ -133,3 +133,15 @@ Also fixed: listing batches by expiry date failed on PostgreSQL (phase 2 query).
 
 Tests: `ErpExpiryGstIntegrationTest` (5, PostgreSQL).
 
+## Phase 9: operational management
+
+| Module | Status | Notes |
+|---|---|---|
+| V9.1 Employee management | Built | add an employee (sign-in account in a branch with a role) and turn sign-in off or on from the ERP; off also ends tokens they hold; custom roles and assignments from phase 1 |
+| V9.2 Approval workflows | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
+| V9.3 Notifications (SMS, WhatsApp) | Not implemented | v2.x, no provider (D20); e-mail outbox from phase 1 stays a log-only stand-in |
+| V9.4 Documents | Built | sales invoices, credit notes and purchase bills frozen at issue with a content hash; PDF by background job; reprint marked as a copy; attachments; search |
+| V9.5 Data migration | Built | CSV import of products, opening stock with batches, customers, suppliers and ledger opening balances; dry run with error report, then all-or-nothing commit |
+| V9.6 Inter-branch transfers | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
+
+Tests: `ErpOperationsIntegrationTest` (4, PostgreSQL).
