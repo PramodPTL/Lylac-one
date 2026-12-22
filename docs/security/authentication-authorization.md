@@ -109,6 +109,6 @@ ADR [0024](../decisions/0024-httponly-cookie-session-and-store-claim.md), plan m
 
 ## Open questions and candidate decisions
 - Phone one-time-code and Google sign-in on the same customer account: proposed in [ADR 0023](../decisions/0023-phone-otp-then-social-sign-in.md).
-- Add a store or tenant claim to the JWT? [ADR 0024](../decisions/0024-httponly-cookie-session-and-store-claim.md) (Proposed): admin tokens only, as an extra check against the database.
+- Add a store or tenant claim to the JWT? [ADR 0024](../decisions/0024-httponly-cookie-session-and-store-claim.md) (Accepted): admin tokens only, as an extra check against the database.
 - Where should the storefront keep the token? ADR 0010 keeps `localStorage`, guarded by the storefront's Content Security Policy (`src/config/securityHeaders.ts`, set per request by `src/proxy.ts`, module 1.4).
 - Fix `authorizeStore` coverage ([tenant-isolation.md](tenant-isolation.md#hardening-backlog)).

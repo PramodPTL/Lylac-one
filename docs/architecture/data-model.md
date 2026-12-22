@@ -21,7 +21,7 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
 - Flyway is configured in `application-postgres.yml` for schemas `salesmanager` and `lylac_storefront`.
 - Migrations: `db/migration/V1__create_application_schemas.sql` (both databases) creates the two schemas. PostgreSQL-only migrations live in `db/migration-postgresql` and Flyway reads them through `locations: classpath:db/migration,classpath:db/migration-{vendor}`; the H2 test database gets V1 only and Hibernate builds its tables.
   - `V2__baseline_schema.sql`: the schema as Hibernate built it at the end of plan phase 2 ([ADR 0011](../decisions/0011-flyway-baseline-migration.md)). It does nothing on a database that already has `salesmanager.customer`.
-  - `V3__customer_accounts.sql`: one customer account per sign-in name and the `CUSTOMER_STORE` links ([ADR 0017](../decisions/0017-customer-store-links.md), Proposed). Stops without changing anything while duplicate sign-in names exist; [docs/operations/customer-duplicates.sql](../operations/customer-duplicates.sql) lists them.
+  - `V3__customer_accounts.sql`: one customer account per sign-in name and the `CUSTOMER_STORE` links ([ADR 0017](../decisions/0017-customer-store-links.md), Accepted). Stops without changing anything while duplicate sign-in names exist; [docs/operations/customer-duplicates.sql](../operations/customer-duplicates.sql) lists them.
   - `V4__store_slugs.sql`: one valid, unique `store_slug` per store (plan module 4.1).
   - `V5__order_delivery_steps.sql`: adds `OUT_FOR_DELIVERY` and `READY_FOR_PICKUP` to the CHECK constraints on `orders.order_status` and `order_status_history.status` ([ADR 0020](../decisions/0020-pharmacy-delivers-with-order-status-tracking.md), plan module 8.9).
   - `V6__store_stock_import.sql`: adds `lylac_storefront.store_stock_settings` (a store's low-stock level and the hash of its stock key) and `lylac_storefront.store_stock_count` (the time of the last count per store and SKU) ([ADR 0022](../decisions/0022-inventory-sync-by-store-stock-import.md), plan module 8.13).
@@ -63,13 +63,13 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
 | `ProductType` | `merchantStore` **nullable** (types can be shared) | — |
 | `Catalog` (`catalog/catalog`) | `merchantStore` NOT NULL | `(MERCHANT_ID, CODE)` |
 
-- **Stock** is the single integer `ProductAvailability.productQuantity` (`QUANTITY`). There are no batches, expiry dates or movement records. Inventory integration is out of v1 scope ([product brief](../product/product-brief.md)); [ADR 0022](../decisions/0022-inventory-sync-by-store-stock-import.md) (Proposed) recommends per-store stock imports by SKU.
+- **Stock** is the single integer `ProductAvailability.productQuantity` (`QUANTITY`). There are no batches, expiry dates or movement records. Inventory integration is out of v1 scope ([product brief](../product/product-brief.md)); [ADR 0022](../decisions/0022-inventory-sync-by-store-stock-import.md) (Accepted) sets per-store stock imports by SKU.
 - `catalog/product/inventory/ProductInventory.java` exists but is not where stock is stored (*not inspected in depth*).
 - `ProductAvailability.MERCHANT_ID` allows availability rows per store for one product. This is Shopizer's marketplace/retailer idea and the closest existing hook for a catalog shared across stores (*query usage not traced*).
 - **Open:** pharmacy product attributes (prescription required, composition, schedule, HSN/GST) do not exist on `Product`. Modelling them as a separate pharmacy extension is proposed in [ADR 0021](../decisions/0021-pharmacy-product-extension-and-prescriptions.md), with prescription upload and pharmacist verification.
 
 ## Customer (`customer/Customer.java`, table `CUSTOMER`)
-- **Unique `CUSTOMER_NICK`** across the platform (the sign-in name; the storefront sends the email). One account works at every store ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md), design in [ADR 0017](../decisions/0017-customer-store-links.md), Proposed).
+- **Unique `CUSTOMER_NICK`** across the platform (the sign-in name; the storefront sends the email). One account works at every store ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md), design in [ADR 0017](../decisions/0017-customer-store-links.md), Accepted).
 - `merchantStore` (`MERCHANT_ID`, NOT NULL) is the **home store**, where the account was created. It is set once; a profile update at another store does not move it.
 - Other fields: `emailAddress`, `password` (BCrypt), `groups` (through `CUSTOMER_GROUP`), billing and delivery addresses, `anonymous`.
 - `CustomerStore` (`CUSTOMER_STORE`, key `(CUSTOMER_ID, MERCHANT_ID)`, plus `LINK_SOURCE` `REGISTERED` / `SIGN_IN` / `ORDER` and `DATE_CREATED`): the stores the customer has used. Created once by `CustomerStoreService.link` on registration (or an admin creating the customer), sign-in and order at a store; deleted with the customer.

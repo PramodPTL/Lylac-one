@@ -1,8 +1,8 @@
 # 0018. The shared cart is a group of store carts, checked out as one order per store (design for 0005)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
-- **Decided by:**
+- **Decided by:** Pramod (owner), 2026-12-22, accepting the decision as built
 - **Related:** [0005](0005-shared-cart-split-into-store-orders.md) (this is its design, plan module 6.1), [0003](0003-merchantstore-is-the-tenant-boundary.md), [0008](0008-v1-payment-collected-offline.md), [backend-architecture.md](../architecture/backend-architecture.md#cart-and-checkout-flow), [storefront-architecture.md](../architecture/storefront-architecture.md#cart-and-checkout)
 
 ## Context and problem

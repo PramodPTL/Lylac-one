@@ -21,7 +21,7 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0004](0004-platform-wide-customer-accounts.md) | Customer accounts are platform-wide | Accepted | 2026-12-12 |
 | [0005](0005-shared-cart-split-into-store-orders.md) | One shared cart, split into one order per store at checkout | Accepted | 2026-12-12 |
 | [0006](0006-public-store-urls-use-store-slug.md) | Public store URLs use `storeSlug`; the store code stays the API identifier | Accepted | 2026-12-12 |
-| [0007](0007-modernize-stack-to-current-lts.md) | Modernize all three apps to current LTS versions (Java 25, Boot 4.2, Angular 21, Next 16); plan choices approved by the owner, ADR awaiting acceptance | Proposed | 2026-12-12 |
+| [0007](0007-modernize-stack-to-current-lts.md) | Modernize all three apps to current LTS versions (Java 25, Boot 4.2, Angular 21, Next 16) | Accepted | 2026-12-12 |
 | [0008](0008-v1-payment-collected-offline.md) | In v1, customers pay the pharmacy offline (cash on delivery or at the counter) | Accepted | 2026-12-18 |
 | [0009](0009-store-urls-at-site-root.md) | Store pages live at the site root: lylac-one/<store-slug> | Accepted | 2026-12-18 |
 | [0010](0010-storefront-token-storage-v1.md) | v1 keeps the customer token in localStorage, protected by a Content Security Policy | Accepted | 2026-12-18 |
@@ -31,15 +31,15 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0014](0014-marketplace-home-shows-real-data-only.md) | Keep the marketplace home, with real store data only | Accepted | 2026-12-18 |
 | [0015](0015-separate-customer-and-admin-token-secrets.md) | Customer and admin tokens use separate signing secrets, read from the environment | Accepted | 2026-12-18 |
 | [0016](0016-pull-request-per-phase.md) | One pull request per plan phase, one commit per module | Accepted | 2026-12-18 |
-| [0017](0017-customer-store-links.md) | One customer account, linked to each store the customer uses (design for 0004) | Proposed | 2026-12-18 |
-| [0018](0018-shared-cart-as-store-cart-group.md) | The shared cart is a group of store carts, checked out as one order per store (design for 0005) | Proposed | 2026-12-18 |
+| [0017](0017-customer-store-links.md) | One customer account, linked to each store the customer uses (design for 0004) | Accepted | 2026-12-18 |
+| [0018](0018-shared-cart-as-store-cart-group.md) | The shared cart is a group of store carts, checked out as one order per store (design for 0005) | Accepted | 2026-12-18 |
 | [0019](0019-online-payment-per-pharmacy.md) | Online payment, when it comes, is paid to each pharmacy separately | Proposed | 2026-12-18 |
-| [0020](0020-pharmacy-delivers-with-order-status-tracking.md) | Pharmacies deliver their own orders; customers follow the order by status, not live location | Proposed | 2026-12-18 |
+| [0020](0020-pharmacy-delivers-with-order-status-tracking.md) | Pharmacies deliver their own orders; customers follow the order by status, not live location | Accepted | 2026-12-18 |
 | [0021](0021-pharmacy-product-extension-and-prescriptions.md) | Pharmacy product details live in a separate extension; prescriptions are checked by the store's pharmacist | Proposed | 2026-12-18 |
-| [0022](0022-inventory-sync-by-store-stock-import.md) | Pharmacies update stock by import, not by a live link to their systems | Proposed | 2026-12-18 |
+| [0022](0022-inventory-sync-by-store-stock-import.md) | Pharmacies update stock by import, not by a live link to their systems | Accepted | 2026-12-18 |
 | [0023](0023-phone-otp-then-social-sign-in.md) | Add phone number sign-in with a one-time code first, then Google sign-in, all on one customer account | Proposed | 2026-12-18 |
-| [0024](0024-httponly-cookie-session-and-store-claim.md) | After v1, the customer token moves to an httpOnly cookie; only admin tokens carry a store claim | Proposed | 2026-12-18 |
-| [0025](0025-recently-visited-shops.md) | Recently visited shops: separate guest and account histories, private from pharmacies | Proposed | 2026-12-20 |
+| [0024](0024-httponly-cookie-session-and-store-claim.md) | After v1, the customer token moves to an httpOnly cookie; only admin tokens carry a store claim | Accepted | 2026-12-18 |
+| [0025](0025-recently-visited-shops.md) | Recently visited shops: separate guest and account histories, private from pharmacies | Accepted | 2026-12-20 |
 | [0026](0026-bring-erp-into-scope-for-v2.md) | Bring the pharmacy ERP into scope as Lylac-One v2 | Proposed | 2026-12-22 |
 
 ## Candidate decisions (not yet ADRs)
@@ -50,6 +50,6 @@ These came up during analysis. They are **not decided**. Do not implement any of
 | Central tenant filter | Replace per-facade store checks with a central mechanism (Hibernate filter, argument-resolver enforcement, ...)? | [tenant-isolation.md](../security/tenant-isolation.md#hardening-backlog) |
 | Flyway baseline | Accepted as [0011](0011-flyway-baseline-migration.md). | [data-model.md](../architecture/data-model.md#schema-and-migrations-current-state) |
 | Pharmacy product attributes | Proposed as [0021](0021-pharmacy-product-extension-and-prescriptions.md): a separate pharmacy extension, not `Product` columns. | [data-model.md](../architecture/data-model.md#catalog-modelcatalog) |
-| Tenant claim in JWT | Proposed in [0024](0024-httponly-cookie-session-and-store-claim.md): admin tokens only, checked against the database. | [authentication-authorization.md](../security/authentication-authorization.md#open-questions-and-candidate-decisions) |
+| Tenant claim in JWT | Accepted as [0024](0024-httponly-cookie-session-and-store-claim.md): admin tokens only, checked against the database. | [authentication-authorization.md](../security/authentication-authorization.md#open-questions-and-candidate-decisions) |
 | Storefront token storage | Accepted for v1 as [0010](0010-storefront-token-storage-v1.md); httpOnly cookies after v1 are proposed in [0024](0024-httponly-cookie-session-and-store-claim.md). | [storefront-architecture.md](../architecture/storefront-architecture.md#frontend-security-current-state) |
 | ERP scope | The batch, expiry, purchase and accounting vision was put out of scope on 2026-12-12. Bringing it back is proposed as [0026](0026-bring-erp-into-scope-for-v2.md) (v2); open v2 decisions are in [v2/open-decisions.md](../v2/open-decisions.md). | [archive](../archive/erp-vision-removed-2026-12-12.md), [v2](../v2/README.md) |

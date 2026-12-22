@@ -1,8 +1,8 @@
 # 0020. Pharmacies deliver their own orders; customers follow the order by status, not live location
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
-- **Decided by:**
+- **Decided by:** Pramod (owner), 2026-12-22, accepting the decision as built
 - **Related:** [0003](0003-merchantstore-is-the-tenant-boundary.md), [0005](0005-shared-cart-split-into-store-orders.md), [product-brief.md](../product/product-brief.md) (open question: who delivers), [data-model.md](../architecture/data-model.md#cart-and-order)
 
 ## Context and problem

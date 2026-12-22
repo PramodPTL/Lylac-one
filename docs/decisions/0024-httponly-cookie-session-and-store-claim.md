@@ -1,8 +1,8 @@
 # 0024. After v1, the customer token moves to an httpOnly cookie; only admin tokens carry a store claim
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
-- **Decided by:**
+- **Decided by:** Pramod (owner), 2026-12-22, accepting the decision as built
 - **Related:** [0010](0010-storefront-token-storage-v1.md) (v1 storage; it asks for this ADR), [0015](0015-separate-customer-and-admin-token-secrets.md), [0004](0004-platform-wide-customer-accounts.md), [0003](0003-merchantstore-is-the-tenant-boundary.md), [authentication-authorization.md](../security/authentication-authorization.md#open-questions-and-candidate-decisions), [tenant-isolation.md](../security/tenant-isolation.md), [storefront-architecture.md](../architecture/storefront-architecture.md#frontend-security-current-state)
 
 ## Context and problem
