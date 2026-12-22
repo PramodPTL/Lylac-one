@@ -2,8 +2,6 @@ package com.salesmanager.test.shop.integration.security;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.Date;
-
 import jakarta.inject.Inject;
 
 import org.junit.jupiter.api.Test;
@@ -20,10 +18,9 @@ import org.springframework.security.core.userdetails.User;
 
 import com.salesmanager.shop.application.ShopApplication;
 import com.salesmanager.shop.store.security.CustomerTokenUtil;
+import com.salesmanager.shop.store.security.HandSignedTokens;
 import com.salesmanager.test.shop.common.ServicesTestSupport;
 
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 
 /** Admin routes refuse forged and customer tokens with 401, not a server error (ADR 0015). */
 @SpringBootTest(classes = ShopApplication.class, webEnvironment = WebEnvironment.RANDOM_PORT)
@@ -45,9 +42,7 @@ public class TokenSecretsIntegrationTest extends ServicesTestSupport {
 
   @Test
   void aTokenSignedWithTheOldDefaultIsRefused() {
-    String forged = Jwts.builder().setSubject("admin@shopizer.com").setAudience("api")
-        .setIssuedAt(new Date()).setExpiration(new Date(System.currentTimeMillis() + 600_000))
-        .signWith(SignatureAlgorithm.HS512, "aSecret").compact();
+    String forged = HandSignedTokens.oldDefaultAdminToken();
     assertEquals(HttpStatus.UNAUTHORIZED, get(ADMIN_PROFILE, bearer(forged)).getStatusCode());
   }
 

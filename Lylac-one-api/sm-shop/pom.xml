@@ -22,7 +22,7 @@
 		<skipErpTests>${skipTests}</skipErpTests>
 		<coverage.lines>.04</coverage.lines>
 		<coverage.branches>.01</coverage.branches>
-		<commons-rng-simple.version>1.3</commons-rng-simple.version>
+		<commons-rng-simple.version>1.7</commons-rng-simple.version>
 	</properties>
 
 	<dependencies>
@@ -154,17 +154,6 @@
 			<artifactId>jjwt</artifactId>
 		</dependency>
 
-		<!-- jjwt 0.8 base64-decodes the secret with javax.xml.bind.DatatypeConverter. Up to Boot 2.7 that
-		     class came transitively (jakarta.xml.bind-api 2.3.x via Hibernate 5); Boot 3 / Hibernate 6 use
-		     jakarta.xml.bind 4.x, which no longer has the javax package. Temporary until jjwt is upgraded.
-		     The secrets now come from LYLAC_JWT_*_SECRET and must be >= 64 bytes (ADR 0015), which already meets
-		     the 512-bit HS512 key rule of jjwt 0.10+, so that upgrade no longer needs new secrets. -->
-		<dependency>
-			<groupId>javax.xml.bind</groupId>
-			<artifactId>jaxb-api</artifactId>
-			<version>${jaxb-api.version}</version>
-		</dependency>
-
 		<!-- OpenAPI 3 documentation (springdoc, replaces springfox) -->
 		<dependency>
 			<groupId>org.springdoc</groupId>
@@ -228,7 +217,7 @@
 		<dependency>
 			<groupId>org.owasp.antisamy</groupId>
 			<artifactId>antisamy</artifactId>
-			<version>1.6.7</version>
+			<version>1.7.8</version>
 		</dependency>
 
 		<!-- https://mvnrepository.com/artifact/org.passay/passay -->

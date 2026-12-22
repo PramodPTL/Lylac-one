@@ -5,6 +5,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -13,9 +14,11 @@ import org.springframework.security.core.userdetails.UserDetails;
 import com.salesmanager.shop.store.security.user.JWTUser;
 import com.salesmanager.shop.utils.DateUtil;
 
+import javax.crypto.SecretKey;
+
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
 
 /**
  * Used for managing token based authentication for customer and user.
@@ -49,7 +52,8 @@ public abstract class JWTTokenUtil implements Serializable {
 	    static final String AUDIENCE_TABLET = "tablet";
 
 
-	    private final transient byte[] secret;
+	    /** HS512 key made from the realm's secret, which must be at least 64 bytes (ADR 0015). */
+	    private final transient SecretKey key;
 
 	    private final String audience;
 
@@ -57,7 +61,7 @@ public abstract class JWTTokenUtil implements Serializable {
 	    private Long expiration;
 
 	    protected JWTTokenUtil(byte[] secret, String audience) {
-	        this.secret = secret.clone();
+	        this.key = Keys.hmacShaKeyFor(secret.clone());
 	        this.audience = audience;
 	    }
 
@@ -73,8 +77,12 @@ public abstract class JWTTokenUtil implements Serializable {
 	        return getClaimFromToken(token, Claims::getExpiration);
 	    }
 
+	    /** The token's audience. Our tokens carry exactly one (jjwt 0.12+ reads "aud" as a set). */
 	    public String getAudienceFromToken(String token) {
-	        return getClaimFromToken(token, Claims::getAudience);
+	        return getClaimFromToken(token, claims -> {
+	            Set<String> audiences = claims.getAudience();
+	            return audiences == null || audiences.isEmpty() ? null : audiences.iterator().next();
+	        });
 	    }
 
 	    public <T> T getClaimFromToken(String token, Function<Claims, T> claimsResolver) {
@@ -84,10 +92,11 @@ public abstract class JWTTokenUtil implements Serializable {
 
 	    private Claims getAllClaimsFromToken(String token) {
 	        return Jwts.parser()
-	                .setSigningKey(secret)
+	                .verifyWith(key)
 	                .requireAudience(audience)
-	                .parseClaimsJws(token)
-	                .getBody();
+	                .build()
+	                .parseSignedClaims(token)
+	                .getPayload();
 	    }
 
 	    private Boolean isTokenExpired(String token) {
@@ -141,12 +150,13 @@ public abstract class JWTTokenUtil implements Serializable {
 	        final Date expirationDate = calculateExpirationDate(createdDate);
 
 	        return Jwts.builder()
-	                .setClaims(claims)
-	                .setSubject(subject)
-	                .setAudience(audience)
-	                .setIssuedAt(createdDate)
-	                .setExpiration(expirationDate)
-	                .signWith(SignatureAlgorithm.HS512, secret)
+	                .claims(claims)
+	                .subject(subject)
+	                // single(): written as a plain string, as jjwt 0.8 did, so older clients read it the same way
+	                .audience().single(audience)
+	                .issuedAt(createdDate)
+	                .expiration(expirationDate)
+	                .signWith(key, Jwts.SIG.HS512)
 	                .compact();
 	    }
 	    
@@ -186,12 +196,14 @@ public abstract class JWTTokenUtil implements Serializable {
 	        final Date expirationDate = calculateExpirationDate(createdDate);
 
 	        final Claims claims = getAllClaimsFromToken(token);
-	        claims.setIssuedAt(createdDate);
-	        claims.setExpiration(expirationDate);
 
+	        // Claims are read-only since jjwt 0.12: copy them, then set the new dates.
 	        return Jwts.builder()
-	                .setClaims(claims)
-	                .signWith(SignatureAlgorithm.HS512, secret)
+	                .claims(claims)
+	                .audience().single(audience)
+	                .issuedAt(createdDate)
+	                .expiration(expirationDate)
+	                .signWith(key, Jwts.SIG.HS512)
 	                .compact();
 	    }
 
