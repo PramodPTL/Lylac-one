@@ -150,6 +150,8 @@ public class ServicesTestSupport {
 	protected PersistableProduct product(String code) {
 
 		PersistableProduct product = new PersistableProduct();
+		// The v2 product API reads the SKU at the top level; the inventory SKU is for v1 (QA-BUG-002).
+		product.setSku(code);
 
 		PersistableProductInventory inventory = new PersistableProductInventory();
 		inventory.setQuantity(5);
