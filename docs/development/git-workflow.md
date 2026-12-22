@@ -27,6 +27,9 @@
   ```
 - Agents commit or push only when the owner asks, and do not create branches on their own.
 
+## Dependency updates
+- Dependabot opens dependency update pull requests every Monday for the backend, both frontends and the CI workflows (`.github/dependabot.yml`, owner decision 2026-12-22). Minor and patch updates are grouped per app; major updates come one at a time. The owner merges each one after its checks pass.
+
 ## Legacy branches
 `develop`, `Development`, `feature/antigravity-integration` and `spike/ui-development` exist from earlier work. They are not part of the current workflow; do not base work on them. Cleaning them up is the owner's call.
 

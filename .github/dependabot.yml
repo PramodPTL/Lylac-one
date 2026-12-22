@@ -1,0 +1,46 @@
+# Weekly dependency update pull requests (owner decision, 2026-12-22).
+# Minor and patch updates are grouped into one pull request per app; major
+# updates come one at a time, because they can need code changes.
+# The owner merges each pull request after its checks pass.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /Lylac-one-api
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 5
+    groups:
+      backend-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /Lylac-One_Frontend
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 5
+    groups:
+      storefront-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /Lylac-one-admin-web
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 5
+    groups:
+      admin-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 2
