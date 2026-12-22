@@ -62,9 +62,20 @@ public class InitializationLoader {
 	protected MerchantStoreService merchantService;
 
 	
+	@Inject
+	private org.springframework.core.env.Environment environment;
+
 	@PostConstruct
 	public void init() {
-		
+
+		// QA-BUG-019: refuse to start rather than half-fill an empty database when the first
+		// admin password is missing outside the dev profile (the catch below would hide it).
+		if (this.initDefaultData && initializationDatabase.isEmpty()) {
+			com.salesmanager.shop.admin.security.InitialAdminPassword.resolve(
+					environment.getProperty("LYLAC_ADMIN_INITIAL_PASSWORD"),
+					environment.acceptsProfiles(org.springframework.core.env.Profiles.of("dev")));
+		}
+
 		try {
 			
 			//Check flag to populate or not the database
