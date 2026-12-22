@@ -1,0 +1,151 @@
+.erp-table-wrap {
+  overflow-x: auto;
+}
+
+.erp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  th,
+  td {
+    padding: 0.45rem 0.6rem;
+    border-bottom: 1px solid #edf1f7;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  th {
+    font-weight: 600;
+    color: #8f9bb3;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    letter-spacing: 0.03em;
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .actions button {
+    margin-left: 0.25rem;
+  }
+
+  .empty {
+    text-align: center;
+    color: #8f9bb3;
+    padding: 1.5rem;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 0.1rem 0.45rem;
+    border-radius: 0.25rem;
+    background: #edf1f7;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .badge[data-v='EXPIRED'],
+  .badge[data-v='FAILED'],
+  .badge[data-v='RECALLED'],
+  .badge[data-v='CANCELLED'] {
+    background: #ffd6d9;
+    color: #b00020;
+  }
+
+  .badge[data-v='NEAR_EXPIRY'],
+  .badge[data-v='QUARANTINED'],
+  .badge[data-v='PENDING_APPROVAL'],
+  .badge[data-v='PENDING'] {
+    background: #fff3cd;
+    color: #8a6100;
+  }
+
+  .badge[data-v='ACTIVE'],
+  .badge[data-v='POSTED'],
+  .badge[data-v='PAID'],
+  .badge[data-v='DONE'],
+  .badge[data-v='OPEN'] {
+    background: #d5f5e3;
+    color: #1b7a43;
+  }
+}
+
+// Phones: one card per row, each value with its column name, so nothing hides off the right edge
+@media (max-width: 768px) {
+  .erp-table-wrap {
+    overflow-x: visible;
+  }
+
+  .erp-table {
+    thead {
+      display: none;
+    }
+
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+
+    tr {
+      border: 1px solid #e4e9f2;
+      border-radius: 0.5rem;
+      padding: 0.35rem 0.75rem;
+      margin-bottom: 0.6rem;
+      background: #fff;
+    }
+
+    td {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      padding: 0.3rem 0;
+      border-bottom: 1px solid #f2f4f8;
+      white-space: normal;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    td:last-child {
+      border-bottom: 0;
+    }
+
+    td[data-label]::before {
+      content: attr(data-label);
+      flex: none;
+      max-width: 45%;
+      color: #8f9bb3;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      text-align: left;
+    }
+
+    td.num {
+      text-align: right;
+    }
+
+    td.actions {
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      padding-top: 0.5rem;
+    }
+
+    td.empty {
+      display: block;
+      text-align: center;
+      border: 0;
+    }
+
+    tr:has(td.empty) {
+      border: 0;
+      background: none;
+    }
+  }
+}

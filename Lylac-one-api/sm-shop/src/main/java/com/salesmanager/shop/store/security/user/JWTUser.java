@@ -23,6 +23,8 @@ public class JWTUser implements UserDetails {
     private final Collection<? extends GrantedAuthority> authorities;
     private final boolean enabled;
     private final Date lastPasswordResetDate;
+    /** Customers only (audit SEC-03): the version their tokens must carry; null for admins. */
+    private final Integer tokenVersion;
 
     public JWTUser(
           Long id,
@@ -34,6 +36,21 @@ public class JWTUser implements UserDetails {
           boolean enabled,
           Date lastPasswordResetDate
     ) {
+        this(id, username, firstname, lastname, email, password, authorities, enabled, lastPasswordResetDate, null);
+    }
+
+    public JWTUser(
+          Long id,
+          String username,
+          String firstname,
+          String lastname,
+          String email,
+          String password, Collection<? extends GrantedAuthority> authorities,
+          boolean enabled,
+          Date lastPasswordResetDate,
+          Integer tokenVersion
+    ) {
+        this.tokenVersion = tokenVersion;
         this.id = id;
         this.username = username;
         this.firstname = firstname;
@@ -43,6 +60,11 @@ public class JWTUser implements UserDetails {
         this.authorities = authorities;
         this.enabled = enabled;
         this.lastPasswordResetDate = lastPasswordResetDate;
+    }
+
+    @JsonIgnore
+    public Integer getTokenVersion() {
+        return tokenVersion;
     }
 
     @JsonIgnore

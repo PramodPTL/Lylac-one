@@ -1,0 +1,312 @@
+package com.lylac.erp.catalog.application;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.lylac.erp.audit.application.AuditService;
+import com.lylac.erp.catalog.domain.GlobalProduct;
+import com.lylac.erp.catalog.domain.ProductProfile;
+import com.lylac.erp.catalog.domain.ProductUnit;
+import com.lylac.erp.catalog.infrastructure.GlobalProductRepository;
+import com.lylac.erp.catalog.infrastructure.ProductProfileRepository;
+import com.lylac.erp.catalog.infrastructure.ProductUnitRepository;
+import com.lylac.erp.catalog.infrastructure.StoreProductQuery;
+import com.lylac.erp.catalog.infrastructure.StoreProductQuery.StoreProductRow;
+import com.lylac.erp.common.error.ErpException;
+import com.lylac.erp.organisation.application.OrganisationService;
+import com.lylac.erp.organisation.domain.Branch;
+
+/** Store products as the ERP sees them, the global master and units (plan V2.1 to V2.3). */
+@Service
+public class CatalogService {
+
+	private final StoreProductQuery products;
+	private final ProductProfileRepository profiles;
+	private final ProductUnitRepository units;
+	private final GlobalProductRepository globals;
+	private final OrganisationService organisation;
+	private final AuditService audit;
+
+	public CatalogService(StoreProductQuery products, ProductProfileRepository profiles, ProductUnitRepository units,
+			GlobalProductRepository globals, OrganisationService organisation, AuditService audit) {
+		this.products = products;
+		this.profiles = profiles;
+		this.units = units;
+		this.globals = globals;
+		this.organisation = organisation;
+		this.audit = audit;
+	}
+
+	/** The store ids (branches) of a business: product reads never leave them. */
+	@Transactional(readOnly = true)
+	public List<Integer> storesOf(Integer businessId) {
+		return organisation.branches(businessId).stream().map(Branch::getStoreId).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public ProductInfo product(Integer businessId, Long productId) {
+		StoreProductRow row = products.get(storesOf(businessId), productId)
+				.orElseThrow(() -> ErpException.notFound("Product"));
+		return info(businessId, row, profiles.findByBusinessIdAndProductId(businessId, productId).orElse(null));
+	}
+
+	@Transactional(readOnly = true)
+	public Optional<ProductInfo> bySku(Integer businessId, Integer storeId, String sku) {
+		return products.bySku(storeId, sku).filter(r -> storesOf(businessId).contains(r.storeId()))
+				.map(r -> info(businessId, r, profiles.findByBusinessIdAndProductId(businessId, r.productId()).orElse(null)));
+	}
+
+	@Transactional(readOnly = true)
+	public List<ProductInfo> search(Integer businessId, Collection<Integer> storeIds, String text, int limit) {
+		List<Integer> allowed = storesOf(businessId).stream().filter(storeIds::contains).toList();
+		if (allowed.isEmpty()) {
+			return List.of();
+		}
+		List<StoreProductRow> rows = products.search(allowed, text, Math.min(200, Math.max(1, limit)));
+		Map<Long, ProductProfile> byProduct = profiles
+				.findByBusinessIdAndProductIdIn(businessId, rows.stream().map(StoreProductRow::productId).toList())
+				.stream().collect(Collectors.toMap(ProductProfile::getProductId, Function.identity()));
+		return rows.stream().map(r -> info(businessId, r, byProduct.get(r.productId()))).toList();
+	}
+
+	/** Every product of the business's stores, with no paging (for one-off setup such as seeding GST rates). */
+	@Transactional(readOnly = true)
+	public List<ProductInfo> all(Integer businessId) {
+		List<Integer> stores = storesOf(businessId);
+		if (stores.isEmpty()) {
+			return List.of();
+		}
+		List<StoreProductRow> rows = products.search(stores, null, 100_000);
+		Map<Long, ProductProfile> byProduct = profiles
+				.findByBusinessIdAndProductIdIn(businessId, rows.stream().map(StoreProductRow::productId).toList())
+				.stream().collect(Collectors.toMap(ProductProfile::getProductId, Function.identity()));
+		return rows.stream().map(r -> info(businessId, r, byProduct.get(r.productId()))).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public List<StoreProductRow> v1Stock(Integer storeId) {
+		return products.withV1Stock(storeId);
+	}
+
+	@Transactional
+	public void writeV1Quantity(Integer storeId, Long productId, int available) {
+		products.writeV1Quantity(storeId, productId, available);
+	}
+
+	@Transactional
+	public ProductProfile profile(Integer businessId, Long productId) {
+		return profiles.findByBusinessIdAndProductId(businessId, productId).orElseGet(() -> {
+			StoreProductRow row = products.get(storesOf(businessId), productId)
+					.orElseThrow(() -> ErpException.notFound("Product"));
+			ProductProfile p = new ProductProfile();
+			p.setBusinessId(businessId);
+			p.setProductId(productId);
+			p.setStoreId(row.storeId());
+			return profiles.save(p);
+		});
+	}
+
+	@Transactional
+	public ProductInfo updateProfile(Integer businessId, Long productId, String baseUnit, Boolean looseSaleAllowed,
+			Integer reorderLevel) {
+		ProductProfile p = profile(businessId, productId);
+		if (baseUnit != null && !baseUnit.isBlank()) {
+			p.setBaseUnit(baseUnit.trim().toUpperCase());
+		}
+		if (looseSaleAllowed != null) {
+			p.setLooseSaleAllowed(looseSaleAllowed);
+		}
+		if (reorderLevel != null) {
+			if (reorderLevel < 0) {
+				throw ErpException.invalid("Reorder level cannot be negative");
+			}
+			p.setReorderLevel(reorderLevel);
+		}
+		audit.record("ProductProfile", productId, "UPDATE", null, Map.of("baseUnit", p.getBaseUnit(),
+				"looseSale", p.isLooseSaleAllowed(), "reorderLevel", p.getReorderLevel()));
+		return product(businessId, productId);
+	}
+
+	/** Links a store product to the global master (D6): the master's schedule and HSN apply from now on. */
+	@Transactional
+	public ProductInfo link(Integer businessId, Long productId, Long globalProductId) {
+		ProductProfile p = profile(businessId, productId);
+		if (globalProductId != null) {
+			GlobalProduct g = globals.findById(globalProductId).filter(x -> "ACTIVE".equals(x.getStatus()))
+					.orElseThrow(() -> ErpException.notFound("Global product"));
+			globalProductId = g.getId();
+		}
+		Long before = p.getGlobalProductId();
+		p.setGlobalProductId(globalProductId);
+		audit.record("ProductProfile", productId, "LINK", before, globalProductId);
+		return product(businessId, productId);
+	}
+
+	@Transactional(readOnly = true)
+	public List<GlobalProduct> searchGlobal(String q) {
+		return q == null || q.isBlank() ? globals.findByStatusOrderByNameAsc("ACTIVE", PageRequest.of(0, 50))
+				: globals.search(q.trim(), PageRequest.of(0, 50));
+	}
+
+	// units (V2.3)
+
+	@Transactional(readOnly = true)
+	public List<ProductUnit> units(Integer businessId, Long productId) {
+		product(businessId, productId);
+		return units.findByBusinessIdAndProductIdOrderByFactorAsc(businessId, productId);
+	}
+
+	@Transactional
+	public ProductUnit addUnit(Integer businessId, Long productId, String code, int factor, String barcode,
+			boolean sellable) {
+		product(businessId, productId);
+		if (code == null || !code.trim().toUpperCase().matches("[A-Z0-9_]{1,20}")) {
+			throw ErpException.invalid("Unit code must be 1 to 20 letters, digits or _");
+		}
+		if (factor < 1) {
+			throw ErpException.invalid("A unit holds at least one base unit");
+		}
+		String unitCode = code.trim().toUpperCase();
+		if (units.findByBusinessIdAndProductIdOrderByFactorAsc(businessId, productId).stream()
+				.anyMatch(u -> u.getUnitCode().equals(unitCode))) {
+			throw ErpException.conflict("DUPLICATE", "This unit exists for the product");
+		}
+		if (barcode != null && !barcode.isBlank() && units.findByBusinessIdAndBarcode(businessId, barcode.trim()).isPresent()) {
+			throw ErpException.conflict("DUPLICATE", "Another pack already has this barcode");
+		}
+		ProductUnit u = new ProductUnit();
+		u.setBusinessId(businessId);
+		u.setProductId(productId);
+		u.setUnitCode(unitCode);
+		u.setFactor(factor);
+		u.setBarcode(barcode == null || barcode.isBlank() ? null : barcode.trim());
+		u.setSellable(sellable);
+		u = units.save(u);
+		audit.record("ProductUnit", u.getId(), "CREATE", null, Map.of("unit", unitCode, "factor", factor));
+		return u;
+	}
+
+	@Transactional
+	public void deleteUnit(Integer businessId, Long unitId) {
+		ProductUnit u = units.findByBusinessIdAndId(businessId, unitId).orElseThrow(() -> ErpException.notFound("Unit"));
+		units.delete(u);
+		audit.record("ProductUnit", unitId, "DELETE", u.getUnitCode(), null);
+	}
+
+	/** Base units in {@code quantity} of the given pack unit; partial packs need loose sale allowed (D8). */
+	@Transactional(readOnly = true)
+	public int toBaseUnits(Integer businessId, Long productId, String unitCode, int quantity) {
+		if (quantity <= 0) {
+			throw ErpException.invalid("Quantity must be more than 0");
+		}
+		ProductInfo info = product(businessId, productId);
+		if (unitCode == null || unitCode.isBlank() || unitCode.equalsIgnoreCase(info.baseUnit())) {
+			return quantity;
+		}
+		ProductUnit unit = units.findByBusinessIdAndProductIdOrderByFactorAsc(businessId, productId).stream()
+				.filter(u -> u.getUnitCode().equalsIgnoreCase(unitCode)).findFirst()
+				.orElseThrow(() -> ErpException.invalid("Unknown unit " + unitCode));
+		return Math.multiplyExact(quantity, unit.getFactor());
+	}
+
+	/** A sale in base units of a product sold in packs needs loose sale allowed when it breaks a pack. */
+	@Transactional(readOnly = true)
+	public void checkLooseSale(Integer businessId, Long productId, String unitCode, int baseQuantity) {
+		ProductInfo info = product(businessId, productId);
+		List<ProductUnit> packs = units.findByBusinessIdAndProductIdOrderByFactorAsc(businessId, productId).stream()
+				.filter(u -> u.getFactor() > 1 && u.isSellable()).toList();
+		boolean baseSale = unitCode == null || unitCode.isBlank() || unitCode.equalsIgnoreCase(info.baseUnit());
+		if (baseSale && !packs.isEmpty() && !info.looseSaleAllowed()
+				&& packs.stream().noneMatch(p -> baseQuantity % p.getFactor() == 0)) {
+			throw ErpException.invalid("Loose sale of " + info.name() + " is not allowed; sell whole packs");
+		}
+	}
+
+	// platform master (V2.1, D5)
+
+	@Transactional
+	public GlobalProduct saveGlobal(Long id, GlobalProduct change) {
+		GlobalProduct g = id == null ? new GlobalProduct()
+				: globals.findById(id).orElseThrow(() -> ErpException.notFound("Global product"));
+		if (change.getName() == null || change.getName().isBlank()) {
+			throw ErpException.invalid("Name is required");
+		}
+		if (change.getHsnCode() != null && !change.getHsnCode().isBlank() && !change.getHsnCode().matches("\\d{4,8}")) {
+			throw ErpException.invalid("HSN code must be 4 to 8 digits");
+		}
+		g.setName(change.getName().trim());
+		g.setGenericName(change.getGenericName());
+		g.setBrand(change.getBrand());
+		g.setStrength(change.getStrength());
+		g.setDosageForm(change.getDosageForm());
+		g.setManufacturer(change.getManufacturer());
+		g.setHsnCode(blankToNull(change.getHsnCode()));
+		g.setDrugSchedule(blankToNull(change.getDrugSchedule()));
+		g.setComposition(change.getComposition());
+		g.setPrescriptionRequired(change.isPrescriptionRequired());
+		g.setGtin(blankToNull(change.getGtin()));
+		if (change.getStatus() != null) {
+			g.setStatus(change.getStatus());
+		}
+		g = globals.save(g);
+		audit.record("GlobalProduct", g.getId(), id == null ? "CREATE" : "UPDATE", null, Map.of("name", g.getName()));
+		return g;
+	}
+
+	/**
+	 * Seeds the master from one business's unlinked products (D5): a master entry per product, then
+	 * links them. Existing entries with the same name are reused, never overwritten.
+	 */
+	@Transactional
+	public int seedFrom(Integer businessId) {
+		int linked = 0;
+		for (Integer store : storesOf(businessId)) {
+			for (StoreProductRow r : products.withV1Stock(store)) {
+				ProductProfile p = profile(businessId, r.productId());
+				if (p.getGlobalProductId() != null || r.name() == null) {
+					continue;
+				}
+				GlobalProduct g = globals.findByNameIgnoreCaseAndStrengthIgnoreCase(r.name(), "").stream().findFirst()
+						.orElse(null);
+				if (g == null) {
+					g = new GlobalProduct();
+					g.setName(r.name());
+					g.setStrength("");
+					g.setHsnCode(r.hsnCode());
+					g.setDrugSchedule(r.drugSchedule());
+					g.setComposition(r.composition());
+					g.setPrescriptionRequired(Boolean.TRUE.equals(r.prescriptionRequired()));
+					g = globals.save(g);
+				}
+				p.setGlobalProductId(g.getId());
+				linked++;
+			}
+		}
+		return linked;
+	}
+
+	private ProductInfo info(Integer businessId, StoreProductRow r, ProductProfile profile) {
+		GlobalProduct g = profile == null || profile.getGlobalProductId() == null ? null
+				: globals.findById(profile.getGlobalProductId()).orElse(null);
+		String hsn = g != null && g.getHsnCode() != null ? g.getHsnCode() : r.hsnCode();
+		String schedule = g != null ? g.getDrugSchedule() : r.drugSchedule();
+		boolean rx = g != null ? g.isPrescriptionRequired() : Boolean.TRUE.equals(r.prescriptionRequired());
+		String composition = g != null && g.getComposition() != null ? g.getComposition() : r.composition();
+		return new ProductInfo(r.productId(), r.storeId(), r.sku(), r.name(), r.price(), r.v1Quantity(),
+				g == null ? null : g.getId(), hsn, r.gstRate(), schedule, rx, composition,
+				profile == null ? "UNIT" : profile.getBaseUnit(), profile != null && profile.isLooseSaleAllowed(),
+				profile == null ? 0 : profile.getReorderLevel());
+	}
+
+	private static String blankToNull(String s) {
+		return s == null || s.isBlank() ? null : s.trim();
+	}
+}

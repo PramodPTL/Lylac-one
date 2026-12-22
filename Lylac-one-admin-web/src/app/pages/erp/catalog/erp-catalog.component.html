@@ -1,0 +1,45 @@
+<div class="erp-section">
+  <h2>{{ 'ERP.NAV.PRODUCTS' | translate }}</h2>
+  <div class="erp-actions">
+    <input nbInput size="small" [(ngModel)]="query" (keyup.enter)="load()" [placeholder]="'ERP.SEARCH' | translate">
+    <button nbButton size="small" (click)="load()">{{ 'ERP.SEARCH' | translate }}</button>
+  </div>
+  <ngx-erp-table [columns]="columns" [rows]="products" [loading]="loading" [actions]="actions"
+    (action)="onAction($event)"></ngx-erp-table>
+</div>
+
+<ng-container *ngIf="selected">
+  <div class="erp-section">
+    <h2>{{ selected.sku }} · {{ selected.name }}</h2>
+    <div class="erp-form">
+      <div><label>{{ 'ERP.COL.BASE_UNIT' | translate }}</label><input nbInput [(ngModel)]="profile.baseUnit" [disabled]="!canManage"></div>
+      <div><label>{{ 'ERP.COL.REORDER' | translate }}</label><input nbInput type="number" [(ngModel)]="profile.reorderLevel" [disabled]="!canManage"></div>
+      <div><nb-checkbox [(ngModel)]="profile.looseSaleAllowed" [disabled]="!canManage">{{ 'ERP.F.LOOSE_SALE' | translate }}</nb-checkbox></div>
+    </div>
+    <div class="erp-actions" *ngIf="canManage">
+      <button nbButton status="primary" size="small" (click)="saveProfile()">{{ 'ERP.SAVE' | translate }}</button>
+    </div>
+  </div>
+
+  <div class="erp-section">
+    <h2>{{ 'ERP.CAT.UNITS' | translate }}</h2>
+    <p class="erp-note">{{ 'ERP.CAT.UNITS_NOTE' | translate }}</p>
+    <ngx-erp-table [columns]="unitColumns" [rows]="units" [actions]="unitActions" (action)="onUnitAction($event)"></ngx-erp-table>
+    <div class="erp-form" *ngIf="canManage">
+      <div><label>{{ 'ERP.COL.UNIT' | translate }}</label><input nbInput [(ngModel)]="unit.unitCode" placeholder="STRIP"></div>
+      <div><label>{{ 'ERP.COL.FACTOR' | translate }}</label><input nbInput type="number" min="1" [(ngModel)]="unit.factor"></div>
+      <div><label>{{ 'ERP.COL.BARCODE' | translate }}</label><input nbInput [(ngModel)]="unit.barcode"></div>
+      <div><button nbButton size="small" [disabled]="!unit.unitCode || unit.factor < 1" (click)="addUnit()">{{ 'ERP.CAT.ADD_UNIT' | translate }}</button></div>
+    </div>
+  </div>
+
+  <div class="erp-section">
+    <h2>{{ 'ERP.CAT.MASTER' | translate }}</h2>
+    <p class="erp-note">{{ 'ERP.CAT.MASTER_NOTE' | translate }}</p>
+    <div class="erp-actions">
+      <input nbInput size="small" [(ngModel)]="globalQuery" (keyup.enter)="searchGlobal()" [placeholder]="'ERP.SEARCH' | translate">
+      <button nbButton size="small" (click)="searchGlobal()">{{ 'ERP.SEARCH' | translate }}</button>
+    </div>
+    <ngx-erp-table [columns]="globalColumns" [rows]="globals" [actions]="globalActions" (action)="onGlobalAction($event)"></ngx-erp-table>
+  </div>
+</ng-container>

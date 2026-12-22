@@ -16,6 +16,13 @@ public class SchemaConstant {
 	@Deprecated
 	public static final String[] LANGUAGE_ISO_CODE = {"en", "fr", "es"}; //which descriptions will ve used for reference data
 	
+	/**
+	 * Ids come from one PostgreSQL sequence per table (audit PERF-01, migration V23), with pooled-lo
+	 * allocation: one nextval reserves this many ids. Each sequence's INCREMENT BY must be the same
+	 * value, or Hibernate refuses to start.
+	 */
+	public final static int ID_ALLOCATION_SIZE = 50;
+
 	public final static int DESCRIPTION_ID_ALLOCATION_SIZE = 1;
 	// Hibernate 5 (legacy table generator) ignored this value and started at 1. Hibernate 6 uses it: 0 keeps ids starting at 1.
 	public final static int DESCRIPTION_ID_START_VALUE = 0;
