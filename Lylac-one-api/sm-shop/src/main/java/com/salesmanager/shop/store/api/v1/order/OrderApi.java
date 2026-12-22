@@ -39,6 +39,7 @@ import com.salesmanager.core.business.services.customer.CustomerService;
 import com.salesmanager.core.business.services.shoppingcart.ShoppingCartService;
 import com.salesmanager.core.model.customer.Customer;
 import com.salesmanager.core.model.merchant.MerchantStore;
+import com.salesmanager.core.business.services.merchant.StoreAvailability;
 import com.salesmanager.core.model.order.Order;
 import com.salesmanager.core.model.order.OrderCriteria;
 import com.salesmanager.core.model.reference.language.Language;
@@ -412,6 +413,7 @@ public class OrderApi {
 			}
 
 			requireOpenCart(cart);
+			requireStoreTakingOrders(merchantStore);
 			order.setShoppingCartId(cart.getId());
 			order.setCustomerId(customer.getId());//That is an existing customer purchasing
 
@@ -434,6 +436,7 @@ public class OrderApi {
 				throw (ConflictException) e;
 			}
 			refuseSecondOrder(e);
+			refuseRequestProblem(e);
 			LOGGER.error("Error while processing checkout", e);
 			String delivery = deliveryProblem(e);
 			if (delivery != null) {
@@ -483,6 +486,7 @@ public class OrderApi {
 			}
 
 			requireOpenCart(cart);
+			requireStoreTakingOrders(merchantStore);
 
 			//security password validation
 			PersistableCustomer presistableCustomer = order.getCustomer();
@@ -525,6 +529,7 @@ public class OrderApi {
 				throw (ConflictException) e;
 			}
 			refuseSecondOrder(e);
+			refuseRequestProblem(e);
 			if(e instanceof CredentialsException) {
 				throw new GenericRuntimeException("412","Credentials creation Failed [" + e.getMessage() + "]");
 			}
@@ -665,6 +670,44 @@ public class OrderApi {
 			if (t instanceof ServiceException se
 					&& se.getExceptionType() == ServiceException.EXCEPTION_CART_ALREADY_ORDERED) {
 				throw new ConflictException("This cart has already been ordered");
+			}
+			if (t.getCause() == t) {
+				break;
+			}
+		}
+	}
+
+	/**
+	 * A pharmacy that has stopped taking orders (profile "accepting orders" off) or is not active
+	 * keeps its storefront, but no new order may be placed there (QA-BUG-001).
+	 */
+	static void requireStoreTakingOrders(MerchantStore store) {
+		boolean open = StoreAvailability.of(store)
+				.map(availability -> availability == StoreAvailability.Availability.ACTIVE)
+				.orElse(false);
+		if (!open) {
+			throw new ConflictException("This pharmacy is not taking orders right now");
+		}
+	}
+
+	/**
+	 * Mistakes in the checkout request answer 404 or 400 with a message for the customer, not 503
+	 * (QA-BUG-004): an unknown cart (or one of another store), a total that no longer matches the
+	 * cart, or a product removed since it was added.
+	 */
+	static void refuseRequestProblem(Throwable e) {
+		for (Throwable t = e; t != null; t = t.getCause()) {
+			if (t instanceof ResourceNotFoundException notFound) {
+				throw notFound;
+			}
+			String message = t.getMessage();
+			if (message != null && message.startsWith("Payment.amount does not match")) {
+				throw new ServiceRuntimeException("400",
+						"The order total has changed. Please review your cart and try again.");
+			}
+			if (message != null && message.startsWith("Cannot get product with sku")) {
+				throw new ServiceRuntimeException("400",
+						"An item in your cart is no longer available. Please remove it and try again.");
 			}
 			if (t.getCause() == t) {
 				break;

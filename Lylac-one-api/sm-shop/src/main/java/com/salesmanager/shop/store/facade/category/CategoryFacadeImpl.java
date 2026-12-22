@@ -155,9 +155,11 @@ public class CategoryFacadeImpl implements CategoryFacade {
 
 	@Override
 	public PersistableCategory saveCategory(MerchantStore store, PersistableCategory category) {
+		requireName(category);
 		try {
 
 			Long categoryId = category.getId();
+			refuseDuplicateCode(store, category.getCode(), categoryId);
 			Category target = new Category();
 			if (categoryId != null && categoryId > 0) {
 				// only a category of this store may be changed (SEC-06)
@@ -176,6 +178,30 @@ public class CategoryFacadeImpl implements CategoryFacade {
 			return category;
 		} catch (ServiceException e) {
 			throw new ServiceRuntimeException("Error while updating category", e);
+		}
+	}
+
+	/** A category is listed by its name, so it needs one (QA-BUG-006). */
+	private static void requireName(PersistableCategory category) {
+		boolean named = category.getDescriptions() != null && category.getDescriptions().stream()
+				.anyMatch(d -> d != null && org.apache.commons.lang3.StringUtils.isNotBlank(d.getName()));
+		if (!named) {
+			throw new com.salesmanager.shop.store.api.exception.RestApiException("400", "A category needs a name");
+		}
+	}
+
+	/**
+	 * A code names one category per store; a second one used to fail on the database constraint
+	 * with a 500 (QA-BUG-005).
+	 */
+	private void refuseDuplicateCode(MerchantStore store, String code, Long categoryId) throws ServiceException {
+		if (org.apache.commons.lang3.StringUtils.isBlank(code)) {
+			return;
+		}
+		Category existing = categoryService.getByCode(store, code);
+		if (existing != null && (categoryId == null || !existing.getId().equals(categoryId))) {
+			throw new com.salesmanager.shop.store.api.exception.ConflictException(
+					"A category with code [" + code + "] already exists in this store");
 		}
 	}
 

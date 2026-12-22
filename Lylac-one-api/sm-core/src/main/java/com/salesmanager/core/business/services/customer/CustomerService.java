@@ -21,6 +21,9 @@ public interface CustomerService  extends SalesManagerEntityService<Long, Custom
 
 	Customer getByNick(String nick);
 
+	/** True when an account signs in with this name in any letter case. */
+	boolean nickExistsIgnoreCase(String nick);
+
 	/** The account holding this password reset token, whatever its home store (ADR 0017). */
 	Customer getByPasswordResetToken(String token);
 

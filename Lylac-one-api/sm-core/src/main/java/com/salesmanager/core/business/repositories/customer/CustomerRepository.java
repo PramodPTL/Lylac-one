@@ -19,6 +19,10 @@ public interface CustomerRepository extends JpaRepository<Customer, Long>, JpaSp
 	
 	@Query("select c from Customer c join fetch c.merchantStore cm left join fetch c.defaultLanguage cl left join fetch c.attributes ca left join fetch ca.customerOption cao left join fetch ca.customerOptionValue cav left join fetch cao.descriptions caod left join fetch cav.descriptions left join fetch c.groups  where c.nick = ?1")
 	Customer findByNick(String nick);
+
+	/** Whether any account already signs in with this name, in any letter case (QA-BUG-007). */
+	@Query("select count(c) > 0 from Customer c where lower(c.nick) = lower(?1)")
+	boolean existsByNickIgnoreCase(String nick);
 	
 	@Query("select c from Customer c "
 			+ "join fetch c.merchantStore cm "

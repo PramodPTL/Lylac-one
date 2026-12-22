@@ -120,6 +120,14 @@ public class AuthenticateCustomerApi {
             if (customer.getUserName() == null) {
                 return registrationError(HttpStatus.BAD_REQUEST, "Email address is required");
             }
+            // QA-BUG-008: an address that is not an email, or a repeat password that differs,
+            // used to open the account anyway.
+            if (!EMAIL.matcher(customer.getUserName().trim()).matches()) {
+                return registrationError(HttpStatus.BAD_REQUEST, "Email address is not valid");
+            }
+            if (customer.getRepeatPassword() != null && !customer.getRepeatPassword().equals(customer.getPassword())) {
+                return registrationError(HttpStatus.BAD_REQUEST, "Passwords do not match");
+            }
             if (customer.getBilling() == null || customer.getBilling().getCountry() == null) {
                 return registrationError(HttpStatus.BAD_REQUEST, "Requires customer Country code");
             }
@@ -159,6 +167,8 @@ public class AuthenticateCustomerApi {
 
         
     }
+
+    private static final java.util.regex.Pattern EMAIL = java.util.regex.Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     private static ResponseEntity<ErrorEntity> registrationError(HttpStatus status, String message) {
         ErrorEntity error = new ErrorEntity();

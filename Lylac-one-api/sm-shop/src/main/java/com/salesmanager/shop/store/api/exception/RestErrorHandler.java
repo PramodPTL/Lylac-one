@@ -70,8 +70,24 @@ public class RestErrorHandler {
         if (reason != null) {
             return clientError(HttpStatus.BAD_REQUEST, reason, exception);
         }
+        if (isDataError(exception)) {
+            return clientError(HttpStatus.BAD_REQUEST, "A value is too long or not in the expected format", exception);
+        }
         log.error(exception.getMessage(), exception);
         return response(HttpStatus.INTERNAL_SERVER_ERROR, "500", UNEXPECTED);
+    }
+
+    /**
+     * The database refused a value the caller sent (SQL state class 22: too long for its column,
+     * out of range, wrong format). That is the caller's mistake, not a server failure (QA-BUG-010).
+     */
+    private static boolean isDataError(Throwable exception) {
+        for (Throwable t = exception; t != null && t != t.getCause(); t = t.getCause()) {
+            if (t instanceof org.hibernate.exception.DataException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A {@link GenericRuntimeException} with no handler of its own: its code is the status. */
