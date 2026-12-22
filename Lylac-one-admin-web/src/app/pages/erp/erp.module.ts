@@ -8,6 +8,9 @@ import { ErpDashboardComponent } from './dashboard/erp-dashboard.component';
 import { ErpSettingsComponent } from './settings/erp-settings.component';
 import { ErpEmployeesComponent } from './employees/erp-employees.component';
 import { ErpAuditComponent } from './audit/erp-audit.component';
+import { ErpInventoryComponent } from './inventory/erp-inventory.component';
+import { ErpCountsComponent } from './counts/erp-counts.component';
+import { ErpCatalogComponent } from './catalog/erp-catalog.component';
 
 /** v2 ERP workspace (docs/v2, plan V1.11): one lazy-loaded area, one route per module screen. */
 @NgModule({
@@ -18,6 +21,9 @@ import { ErpAuditComponent } from './audit/erp-audit.component';
     ErpSettingsComponent,
     ErpEmployeesComponent,
     ErpAuditComponent,
+    ErpCatalogComponent,
+    ErpInventoryComponent,
+    ErpCountsComponent,
   ],
   imports: [
     ErpRoutingModule,

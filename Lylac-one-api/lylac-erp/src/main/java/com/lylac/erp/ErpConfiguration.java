@@ -10,10 +10,10 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * ERP entities are scanned by the shared entity manager (DataConfiguration).
  */
 @Configuration
-@ComponentScan("com.lylac.erp")
+@ComponentScan(basePackages = "com.lylac.erp", nameGenerator = ErpBeanNameGenerator.class)
 @EnableScheduling
 @EnableJpaRepositories(basePackages = "com.lylac.erp", entityManagerFactoryRef = "entityManagerFactory",
-		transactionManagerRef = "transactionManager")
+		transactionManagerRef = "transactionManager", nameGenerator = ErpBeanNameGenerator.class)
 public class ErpConfiguration {
 
 	/** Package scanned for ERP entities, added to the shared entity manager. */

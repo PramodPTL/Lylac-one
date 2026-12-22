@@ -6,6 +6,9 @@ import { ErpDashboardComponent } from './dashboard/erp-dashboard.component';
 import { ErpSettingsComponent } from './settings/erp-settings.component';
 import { ErpEmployeesComponent } from './employees/erp-employees.component';
 import { ErpAuditComponent } from './audit/erp-audit.component';
+import { ErpInventoryComponent } from './inventory/erp-inventory.component';
+import { ErpCountsComponent } from './counts/erp-counts.component';
+import { ErpCatalogComponent } from './catalog/erp-catalog.component';
 
 const routes: Routes = [{
   path: '',
@@ -15,6 +18,9 @@ const routes: Routes = [{
     { path: 'settings', component: ErpSettingsComponent },
     { path: 'employees', component: ErpEmployeesComponent },
     { path: 'audit', component: ErpAuditComponent },
+    { path: 'products', component: ErpCatalogComponent },
+    { path: 'inventory', component: ErpInventoryComponent },
+    { path: 'counts', component: ErpCountsComponent },
     { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   ],
 }];

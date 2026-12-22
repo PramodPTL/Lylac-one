@@ -12,7 +12,7 @@
 | D4 | Entitlement mechanism with one plan, "ERP all features"; no prices | Recommended | — |
 | D5 | Global product master curated by platform admins, seeded from pharmacies' own products; no third-party drug list imported | Recommended; avoids data licence questions | Legal (only before importing an outside list) |
 | D6 | Composition, schedule and HSN live on the global product; a store may override price and visibility only; schedule never overridable | Recommended | — |
-| D7 | Reserve a FEFO batch at order placement; re-pick allowed at packing; per-branch timeout, default 24 hours for unconfirmed orders; deduct at `OUT_FOR_DELIVERY` / `READY_FOR_PICKUP`. ADR 0028 supersedes the stock part of ADR 0020 | Recommended | — |
+| D7 | Reserve a FEFO batch at order placement; re-pick allowed at packing; per-branch timeout, default 24 hours for unconfirmed orders; deduct at `OUT_FOR_DELIVERY` / `READY_FOR_PICKUP`. ADR 0029 supersedes the stock part of ADR 0020 | Recommended | — |
 | D8 | Stock unit = smallest sellable unit; free quantity spreads cost over paid + free units; selling price ≤ MRP; barcode per pack; loose sale per product flag | Recommended | Legal (loose sale of some schedules) |
 | D9 | (a) Store-scoped ERP roles; Shopizer groups stay for platform and v1 screens | Recommended | — |
 | D10 | Pharmacy-owned `CustomerAccount`, optionally linked to the platform customer; never shown to another pharmacy | Recommended; keeps ADR 0004 | — |
@@ -34,3 +34,11 @@
 | D26 | No pilot volumes given; load smoke tests use 3 times an assumed pilot of 2,000 products, 3 branches and 300 invoices a day per branch | Recommended method; volumes are an assumption to replace | — |
 | D27 | Each branch keeps its own store page; an online order goes to the branch whose page the customer used | Recommended | — |
 | D28 | Numbering per branch and document type, reset each financial year, prefix with branch code; row-locked allocation | Recommended | Tax |
+
+## Choices the owner made during the build
+
+| Date | Choice | Effect on the build |
+|---|---|---|
+| 2026-12-22 | "Only you, signup off": only the platform admin opens a pharmacy or a branch store; public signup stays off | Store creation is limited to the platform admin (QA-BUG-013 fixed, PR 60). Owners add branches by asking the platform admin; the ERP then picks the new child store up as a branch (ADR 0027). Tests that need a pharmacy turn signup on for their own test context only |
+| 2026-12-22 | Seven built designs accepted (delivery, stock import, shared cart, shared account, cookie sign-in, shop history, stack upgrade); online payment and phone sign-in stay proposed | v2 builds on those designs as accepted. Online payment stays behind the local stand-in and phone sign-in is not used by the ERP |
+| 2026-12-22 | Signed-in customers' shop history is kept for 12 months | Recorded as the owner's choice in place of any default; v2 does not change shop history, and any v2 code that reads it keeps to 12 months |

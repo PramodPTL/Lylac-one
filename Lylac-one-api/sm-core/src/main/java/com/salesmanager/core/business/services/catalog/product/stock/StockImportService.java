@@ -56,6 +56,10 @@ public class StockImportService {
     private final StoreStockCountRepository countRepository;
     private final StoreStockSettingsRepository settingsRepository;
 
+    /** v2 ERP batch inventory, when the store's business uses it; absent without lylac-erp. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.salesmanager.core.business.services.order.inventory.ErpInventoryHook erpInventory;
+
     public StockImportService(ProductService productService, OrderProductRepository orderProductRepository,
             StoreStockCountRepository countRepository, StoreStockSettingsRepository settingsRepository) {
         this.productService = productService;
@@ -115,8 +119,13 @@ public class StockImportService {
             long orderedSince = orderProductRepository.quantityOrderedSince(store.getId(), sku, countedAt,
                     STOCK_RETURNED);
             int quantity = (int) Math.max(0, count.quantity() - orderedSince);
-            row.setProductQuantity(quantity);
-            productService.update(product);
+            if (erpInventory != null && erpInventory.manages(store)) {
+                // ERP stores: the count becomes adjustment movements on batches (ADR 0029)
+                erpInventory.applyCount(store, product, quantity, countedAt);
+            } else {
+                row.setProductQuantity(quantity);
+                productService.update(product);
+            }
 
             StoreStockCount record = last.orElseGet(StoreStockCount::new);
             record.setMerchantStore(store);

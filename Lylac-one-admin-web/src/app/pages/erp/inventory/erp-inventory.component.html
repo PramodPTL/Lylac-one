@@ -1,0 +1,82 @@
+<div class="erp-section" *ngIf="!active">
+  <h2>{{ 'ERP.NAV.INVENTORY' | translate }}</h2>
+  <p class="erp-note">{{ 'ERP.INV.OFF_NOTE' | translate }}</p>
+  <div class="erp-actions" *ngIf="erp.context$.value?.owner">
+    <button nbButton status="primary" (click)="switchOn()">{{ 'ERP.INV.SWITCH_ON' | translate }}</button>
+  </div>
+</div>
+
+<ng-container *ngIf="active">
+  <nav class="erp-tabs">
+    <a [class.active]="tab === 'stock'" (click)="show('stock')">{{ 'ERP.INV.STOCK' | translate }}</a>
+    <a [class.active]="tab === 'batches'" (click)="show('batches')">{{ 'ERP.INV.BATCHES' | translate }}</a>
+    <a [class.active]="tab === 'movements'" (click)="show('movements')">{{ 'ERP.INV.MOVEMENTS' | translate }}</a>
+    <a [class.active]="tab === 'reservations'" (click)="show('reservations')">{{ 'ERP.INV.RESERVATIONS' | translate }}</a>
+  </nav>
+
+  <div class="erp-section" *ngIf="tab === 'stock'">
+    <div class="erp-actions">
+      <input nbInput size="small" [(ngModel)]="query" (keyup.enter)="load()" [placeholder]="'ERP.SEARCH' | translate">
+      <button nbButton size="small" (click)="load()">{{ 'ERP.SEARCH' | translate }}</button>
+    </div>
+    <ngx-erp-table [columns]="stockColumns" [rows]="stock" [loading]="loading" [actions]="stockActions"
+      (action)="onStockAction($event)"></ngx-erp-table>
+  </div>
+
+  <div class="erp-section" *ngIf="tab === 'batches'">
+    <div class="erp-actions" *ngIf="productId">
+      <span class="erp-note">{{ 'ERP.INV.FILTERED' | translate }}</span>
+      <button nbButton size="tiny" (click)="clearProduct()">{{ 'ERP.INV.ALL_PRODUCTS' | translate }}</button>
+    </div>
+    <ngx-erp-table [columns]="batchColumns" [rows]="batches" [loading]="loading" [actions]="batchActions"
+      (action)="onBatchAction($event)"></ngx-erp-table>
+
+    <div class="erp-section" *ngIf="adjusting">
+      <h2>{{ 'ERP.INV.ADJUST' | translate }}: {{ adjusting.productName }} · {{ adjusting.batchNo }}</h2>
+      <div class="erp-form">
+        <div><label>{{ 'ERP.F.QUANTITY_CHANGE' | translate }}</label>
+          <input nbInput type="number" [(ngModel)]="adjustment.quantity"></div>
+        <div><label>{{ 'ERP.F.REASON' | translate }}</label><input nbInput [(ngModel)]="adjustment.reason"></div>
+      </div>
+      <div class="erp-actions">
+        <button nbButton status="primary" size="small" [disabled]="!adjustment.quantity || !adjustment.reason"
+          (click)="saveAdjustment()">{{ 'ERP.SAVE' | translate }}</button>
+        <button nbButton size="small" (click)="adjusting = null">{{ 'ERP.CANCEL' | translate }}</button>
+      </div>
+    </div>
+
+    <div class="erp-section" *ngIf="canAdjust">
+      <h2>{{ 'ERP.INV.RECEIVE' | translate }}</h2>
+      <p class="erp-note">{{ 'ERP.INV.RECEIVE_NOTE' | translate }}</p>
+      <div class="erp-form">
+        <div>
+          <label>{{ 'ERP.COL.PRODUCT' | translate }}</label>
+          <nb-select size="small" [(selected)]="receipt.productId">
+            <nb-option *ngFor="let p of products" [value]="p.productId">{{ p.sku }} · {{ p.name }}</nb-option>
+          </nb-select>
+        </div>
+        <div><label>{{ 'ERP.COL.BATCH' | translate }}</label><input nbInput [(ngModel)]="receipt.batchNo"></div>
+        <div><label>{{ 'ERP.F.MFG_DATE' | translate }}</label><input nbInput type="date" [(ngModel)]="receipt.mfgDate"></div>
+        <div><label>{{ 'ERP.COL.EXPIRY' | translate }}</label><input nbInput type="date" [(ngModel)]="receipt.expiryDate"></div>
+        <div><label>{{ 'ERP.COL.QUANTITY' | translate }}</label><input nbInput type="number" [(ngModel)]="receipt.quantity"></div>
+        <div><label>{{ 'ERP.COL.COST' | translate }}</label><input nbInput type="number" [(ngModel)]="receipt.purchaseCost"></div>
+        <div><label>{{ 'ERP.COL.PRICE' | translate }}</label><input nbInput type="number" [(ngModel)]="receipt.sellingPrice"></div>
+        <div><label>{{ 'ERP.COL.MRP' | translate }}</label><input nbInput type="number" [(ngModel)]="receipt.mrp"></div>
+      </div>
+      <div class="erp-actions">
+        <button nbButton status="primary" size="small" [disabled]="!receipt.productId || !receipt.batchNo || receipt.quantity < 1"
+          (click)="receive()">{{ 'ERP.INV.RECEIVE' | translate }}</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="erp-section" *ngIf="tab === 'movements'">
+    <p class="erp-note">{{ 'ERP.INV.LEDGER_NOTE' | translate }}</p>
+    <ngx-erp-table [columns]="movementColumns" [rows]="movements" [loading]="loading"></ngx-erp-table>
+  </div>
+
+  <div class="erp-section" *ngIf="tab === 'reservations'">
+    <p class="erp-note">{{ 'ERP.INV.RESERVATION_NOTE' | translate }}</p>
+    <ngx-erp-table [columns]="reservationColumns" [rows]="reservations" [loading]="loading"></ngx-erp-table>
+  </div>
+</ng-container>
