@@ -42,7 +42,7 @@ jobs:
       - run: npm run test:e2e
       - name: Keep journey test report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: storefront-journey-report
           path: Lylac-One_Frontend/playwright-report/
@@ -86,7 +86,7 @@ jobs:
       - run: ./mvnw -B -ntp test
       - name: Keep test reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-test-reports
           path: Lylac-one-api/**/target/surefire-reports/
