@@ -868,7 +868,8 @@
       "AUDIT": "Audit trail",
       "PRODUCTS": "Products",
       "INVENTORY": "Stock and batches",
-      "COUNTS": "Stock counts"
+      "COUNTS": "Stock counts",
+      "ACCOUNTING": "Accounts"
     },
     "COL": {
       "CODE": "Code",
@@ -932,7 +933,22 @@
       "BARCODE": "Barcode",
       "SELLABLE": "Sellable",
       "GENERIC": "Generic name",
-      "STRENGTH": "Strength"
+      "STRENGTH": "Strength",
+      "ACCOUNT": "Account",
+      "DEBIT": "Debit",
+      "CREDIT": "Credit",
+      "DATE": "Date",
+      "SOURCE": "Source",
+      "NARRATION": "Narration",
+      "AMOUNT": "Amount",
+      "DESCRIPTION": "Description",
+      "BALANCE": "Balance",
+      "KEPT_BY": "Kept by documents",
+      "ACTIVE": "Active",
+      "YEAR": "Financial year",
+      "FROM": "From",
+      "TO": "To",
+      "CLOSED": "Closed"
     },
     "F": {
       "LEGAL_NAME": "Legal name",
@@ -992,6 +1008,31 @@
       "ADD_UNIT": "Add unit",
       "MASTER": "Shared medicine master",
       "MASTER_NOTE": "The platform admin keeps this list. Linking fills in composition, schedule and HSN; your price and name stay yours."
+    },
+    "BACK": "Back",
+    "ACC": {
+      "TRIAL": "Trial balance",
+      "JOURNALS": "Journals",
+      "LEDGER": "Ledger",
+      "CHART": "Chart of accounts",
+      "PERIODS": "Months",
+      "AS_OF": "As of",
+      "BALANCED": "Balanced",
+      "REVERSE": "Reverse",
+      "REVERSED": "Entry reversed",
+      "MANUAL": "Manual journal",
+      "MANUAL_NOTE": "For entries no document makes, such as capital brought in or rent paid. Stock, receivable, payable and GST accounts are kept by documents and cannot be used here.",
+      "ADD_LINE": "Add line",
+      "POST": "Post",
+      "POSTED": "Journal posted",
+      "OPENING": "opening",
+      "CLOSING": "closing",
+      "NEW_ACCOUNT": "New account",
+      "UNDER": "Under",
+      "ADD": "Add account",
+      "CLOSE": "Close",
+      "REOPEN": "Reopen",
+      "PERIODS_NOTE": "Close months in order once their figures are final. Nothing can be posted into a closed month; only the latest closed month can be reopened."
     }
   }
 }

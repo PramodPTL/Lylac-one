@@ -9,7 +9,7 @@
 | Module | Status | Notes |
 |---|---|---|
 | V0.1 ADR 0026 and the phase decisions | Built | Owner's go-ahead of 2026-12-22; [decisions-log.md](decisions-log.md) |
-| V0.2 ADRs for accepted decisions | Built | [0027](../decisions/0027-pharmacy-business-and-branch-are-merchant-stores.md), [0028](../decisions/0028-erp-module-schema-api-and-test-database.md), [0029](../decisions/0029-batch-inventory-and-online-order-reservations.md) |
+| V0.2 ADRs for accepted decisions | Built | [0027](../decisions/0027-pharmacy-business-and-branch-are-merchant-stores.md), [0028](../decisions/0028-erp-module-schema-api-and-test-database.md), [0029](../decisions/0029-batch-inventory-and-online-order-reservations.md), [0030](../decisions/0030-accounting-book-journals-and-stock-valuation.md) |
 | V0.3 Scope docs | Built | `AGENTS.md`, product brief, docs index, archive |
 | V0.4 v1 launch blockers | Partial | Lockout, unpublished products and default admin fixed in PR 56 (on `main`); token revocation (PR 54 risk 4) still open |
 | V0.5 Open v1 PRs | Built | PRs 50 to 53 merged into `main` and synced into `v2/erp` (PR 59) |
@@ -47,4 +47,19 @@
 | V2.11 Admin screens | Built | ERP > Products, Stock and batches (stock, batches, movements, online order holds, receive, adjust, quarantine), Stock counts; storefront unchanged |
 
 Tests: `ErpInventoryIntegrationTest` (11, PostgreSQL), `InventoryUnitTest` (4).
+
+## Phase 3: accounting core
+
+| Module | Status | Notes |
+|---|---|---|
+| V3.1 Book | Built | one per business, made at activation (or on first use) |
+| V3.2 Chart of accounts | Built | standard pharmacy chart per GST scheme (D22); owners add and rename accounts |
+| V3.3 Journal entries and lines | Built | posted when saved, never edited; database checks balance, book, business and period at commit; lines append-only |
+| V3.4 Periods | Built | months of the financial year; close in order, reopen the latest only; nothing posts into a closed month |
+| V3.5 Posting rules and posting service | Built | post by role, idempotent per source key; stock valuation posts every stock change at batch cost (D25) |
+| V3.6 Reversal, trial balance, ledger | Built | reversal once, never of a reversal |
+| V3.7 Branch dimension | Built | branch on every line; trial balance and ledger per branch or for the whole business |
+| V3.8 Admin | Built | ERP > Accounts: trial balance, journals with reversal, manual journal, ledger, chart, months |
+
+Tests: `ErpAccountingIntegrationTest` (9, PostgreSQL, including 120 random postings in two branches), `AccountingUnitTest` (4).
 

@@ -1,0 +1,105 @@
+<nav class="erp-tabs">
+  <a [class.active]="tab === 'trial'" (click)="show('trial')">{{ 'ERP.ACC.TRIAL' | translate }}</a>
+  <a [class.active]="tab === 'journals'" (click)="show('journals')">{{ 'ERP.ACC.JOURNALS' | translate }}</a>
+  <a [class.active]="tab === 'ledger'" (click)="show('ledger')">{{ 'ERP.ACC.LEDGER' | translate }}</a>
+  <a [class.active]="tab === 'accounts'" (click)="show('accounts')">{{ 'ERP.ACC.CHART' | translate }}</a>
+  <a [class.active]="tab === 'periods'" (click)="show('periods')">{{ 'ERP.ACC.PERIODS' | translate }}</a>
+</nav>
+
+<div class="erp-section" *ngIf="tab === 'trial'">
+  <div class="erp-actions">
+    <label>{{ 'ERP.ACC.AS_OF' | translate }}</label>
+    <input nbInput size="small" type="date" [(ngModel)]="asOf" (change)="load()">
+  </div>
+  <ngx-erp-table [columns]="trialColumns" [rows]="trial?.rows" [loading]="loading" [actions]="trialActions"
+    (action)="onTrialAction($event)"></ngx-erp-table>
+  <div class="erp-stats" *ngIf="trial">
+    <div class="stat"><div class="label">{{ 'ERP.COL.DEBIT' | translate }}</div><div class="value">{{ trial.totalDebit | number:'1.2-2' }}</div></div>
+    <div class="stat"><div class="label">{{ 'ERP.COL.CREDIT' | translate }}</div><div class="value">{{ trial.totalCredit | number:'1.2-2' }}</div></div>
+    <div class="stat"><div class="label">{{ 'ERP.ACC.BALANCED' | translate }}</div>
+      <div class="value">{{ (trial.totalDebit === trial.totalCredit ? 'ERP.YES' : 'ERP.NO') | translate }}</div></div>
+  </div>
+</div>
+
+<ng-container *ngIf="tab === 'journals'">
+  <div class="erp-section" *ngIf="!journal">
+    <ngx-erp-table [columns]="journalColumns" [rows]="journals" [loading]="loading" [actions]="journalActions"
+      (action)="onJournalAction($event)"></ngx-erp-table>
+  </div>
+  <div class="erp-section" *ngIf="journal">
+    <h2>{{ journal.number }} · {{ journal.date }} · {{ journal.status }}</h2>
+    <p class="erp-note">{{ journal.narration }}</p>
+    <ngx-erp-table [columns]="lineColumns" [rows]="journal.lines"></ngx-erp-table>
+    <div class="erp-actions" *ngIf="journal.status === 'POSTED' && !journal.reversalOfId && erp.can('accounting.journal')">
+      <input nbInput size="small" [(ngModel)]="reverseReason" [placeholder]="'ERP.F.REASON' | translate">
+      <button nbButton size="small" status="danger" [disabled]="!reverseReason" (click)="reverse()">{{ 'ERP.ACC.REVERSE' | translate }}</button>
+    </div>
+    <div class="erp-actions"><button nbButton size="small" (click)="journal = null">{{ 'ERP.BACK' | translate }}</button></div>
+  </div>
+  <div class="erp-section" *ngIf="!journal && erp.can('accounting.journal')">
+    <h2>{{ 'ERP.ACC.MANUAL' | translate }}</h2>
+    <p class="erp-note">{{ 'ERP.ACC.MANUAL_NOTE' | translate }}</p>
+    <div class="erp-form">
+      <div><label>{{ 'ERP.COL.DATE' | translate }}</label><input nbInput type="date" [(ngModel)]="manual.date"></div>
+      <div><label>{{ 'ERP.COL.NARRATION' | translate }}</label><input nbInput [(ngModel)]="manual.narration"></div>
+    </div>
+    <table class="erp-count-lines">
+      <thead><tr>
+        <th>{{ 'ERP.COL.ACCOUNT' | translate }}</th><th>{{ 'ERP.COL.DESCRIPTION' | translate }}</th>
+        <th class="num">{{ 'ERP.COL.DEBIT' | translate }}</th><th class="num">{{ 'ERP.COL.CREDIT' | translate }}</th><th></th>
+      </tr></thead>
+      <tbody>
+        <tr *ngFor="let l of manual.lines; let i = index">
+          <td><nb-select size="tiny" [(selected)]="l.accountId">
+            <nb-option *ngFor="let a of postable" [value]="a.id">{{ a.code }} · {{ a.name }}</nb-option>
+          </nb-select></td>
+          <td><input nbInput size="tiny" [(ngModel)]="l.description"></td>
+          <td class="num"><input nbInput size="tiny" type="number" min="0" [(ngModel)]="l.debit"></td>
+          <td class="num"><input nbInput size="tiny" type="number" min="0" [(ngModel)]="l.credit"></td>
+          <td><button nbButton size="tiny" ghost (click)="removeLine(i)" *ngIf="manual.lines.length > 2">×</button></td>
+        </tr>
+        <tr><td></td><td></td><td class="num">{{ manualDebit | number:'1.2-2' }}</td><td class="num">{{ manualCredit | number:'1.2-2' }}</td><td></td></tr>
+      </tbody>
+    </table>
+    <div class="erp-actions">
+      <button nbButton size="small" (click)="addLine()">{{ 'ERP.ACC.ADD_LINE' | translate }}</button>
+      <button nbButton size="small" status="primary" [disabled]="!manualBalanced" (click)="postManual()">{{ 'ERP.ACC.POST' | translate }}</button>
+    </div>
+  </div>
+</ng-container>
+
+<div class="erp-section" *ngIf="tab === 'ledger'">
+  <div class="erp-actions">
+    <nb-select size="small" [(selected)]="ledgerAccount" (selectedChange)="load()" [placeholder]="'ERP.COL.ACCOUNT' | translate">
+      <nb-option *ngFor="let a of accounts" [value]="a.id" [disabled]="a.group">{{ a.code }} · {{ a.name }}</nb-option>
+    </nb-select>
+  </div>
+  <ng-container *ngIf="ledger">
+    <p class="erp-note">{{ ledger.code }} · {{ ledger.name }}: {{ 'ERP.ACC.OPENING' | translate }} {{ ledger.opening | number:'1.2-2' }},
+      {{ 'ERP.ACC.CLOSING' | translate }} {{ ledger.closing | number:'1.2-2' }}</p>
+    <ngx-erp-table [columns]="ledgerColumns" [rows]="ledger.rows" [loading]="loading"></ngx-erp-table>
+  </ng-container>
+</div>
+
+<div class="erp-section" *ngIf="tab === 'accounts'">
+  <ngx-erp-table [columns]="accountColumns" [rows]="accounts"></ngx-erp-table>
+  <div *ngIf="erp.can('accounting.accounts')">
+    <h2>{{ 'ERP.ACC.NEW_ACCOUNT' | translate }}</h2>
+    <div class="erp-form">
+      <div><label>{{ 'ERP.COL.CODE' | translate }}</label><input nbInput [(ngModel)]="newAccount.code"></div>
+      <div><label>{{ 'ERP.COL.NAME' | translate }}</label><input nbInput [(ngModel)]="newAccount.name"></div>
+      <div><label>{{ 'ERP.ACC.UNDER' | translate }}</label>
+        <nb-select [(selected)]="newAccount.parentId">
+          <nb-option *ngFor="let g of groups" [value]="g.id">{{ g.code }} · {{ g.name }}</nb-option>
+        </nb-select></div>
+      <div><button nbButton size="small" [disabled]="!newAccount.code || !newAccount.name || !newAccount.parentId"
+        (click)="addAccount()">{{ 'ERP.ACC.ADD' | translate }}</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="erp-section" *ngIf="tab === 'periods'">
+  <p class="erp-note">{{ 'ERP.ACC.PERIODS_NOTE' | translate }}</p>
+  <ngx-erp-table [columns]="periodColumns" [rows]="periods" [loading]="loading" [actions]="periodActions"
+    (action)="onPeriodAction($event)"></ngx-erp-table>
+</div>
