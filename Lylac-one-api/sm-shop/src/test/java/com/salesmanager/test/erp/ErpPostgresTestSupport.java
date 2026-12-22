@@ -90,6 +90,20 @@ public abstract class ErpPostgresTestSupport {
 	@Autowired
 	protected PlatformTransactionManager transactionManager;
 
+	@Autowired
+	private com.lylac.erp.jobs.application.JobWorker jobWorker;
+
+	/**
+	 * Runs every background job that is due before the next test, so each test starts with an empty queue: a
+	 * test that runs the worker once (it takes 20 jobs at a time) then sees its own job, whatever ran before it.
+	 */
+	@org.junit.jupiter.api.AfterEach
+	void drainDueJobs() {
+		for (int i = 0; i < 100 && jobWorker.runOnce() > 0; i++) {
+			// keep going while jobs are due
+		}
+	}
+
 	/** An admin user of a store (an employee), with a v1 group that lets them sign in to the admin. */
 	public record Employee(Long userId, String userName, HttpHeaders headers) {
 	}
