@@ -31,4 +31,8 @@ public interface PurchaseInvoiceRepository extends JpaRepository<PurchaseInvoice
 
 	List<PurchaseInvoice> findByBusinessIdAndSupplierIdAndStatusOrderByInvoiceDateAsc(Integer businessId, Long supplierId,
 			String status);
+
+	@org.springframework.data.jpa.repository.Query("select i from PurchaseInvoice i where i.businessId = :businessId "
+			+ "and i.status = 'RECEIVED' and (:supplierId is null or i.supplierId = :supplierId) order by i.invoiceDate, i.id")
+	List<PurchaseInvoice> received(Integer businessId, Long supplierId);
 }

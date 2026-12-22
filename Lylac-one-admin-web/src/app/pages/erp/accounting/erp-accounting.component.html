@@ -1,5 +1,7 @@
 <nav class="erp-tabs">
   <a [class.active]="tab === 'trial'" (click)="show('trial')">{{ 'ERP.ACC.TRIAL' | translate }}</a>
+  <a [class.active]="tab === 'pl'" (click)="show('pl')">{{ 'ERP.ACC.PL' | translate }}</a>
+  <a [class.active]="tab === 'bs'" (click)="show('bs')">{{ 'ERP.ACC.BS' | translate }}</a>
   <a [class.active]="tab === 'journals'" (click)="show('journals')">{{ 'ERP.ACC.JOURNALS' | translate }}</a>
   <a [class.active]="tab === 'ledger'" (click)="show('ledger')">{{ 'ERP.ACC.LEDGER' | translate }}</a>
   <a [class.active]="tab === 'accounts'" (click)="show('accounts')">{{ 'ERP.ACC.CHART' | translate }}</a>
@@ -19,6 +21,51 @@
     <div class="stat"><div class="label">{{ 'ERP.ACC.BALANCED' | translate }}</div>
       <div class="value">{{ (trial.totalDebit === trial.totalCredit ? 'ERP.YES' : 'ERP.NO') | translate }}</div></div>
   </div>
+</div>
+
+<div class="erp-section" *ngIf="tab === 'pl'">
+  <div class="erp-actions">
+    <label>{{ 'ERP.COL.FROM' | translate }}</label><input nbInput size="small" type="date" [(ngModel)]="plFrom" (change)="load()">
+    <label>{{ 'ERP.COL.TO' | translate }}</label><input nbInput size="small" type="date" [(ngModel)]="plTo" (change)="load()">
+  </div>
+  <ng-container *ngIf="pl">
+    <table class="erp-count-lines">
+      <thead><tr><th>{{ 'ERP.ACC.INCOME' | translate }}</th><th class="num">{{ 'ERP.COL.AMOUNT' | translate }}</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let r of pl.income.rows"><td>{{ r.code }} {{ r.name }}</td><td class="num">{{ r.amount | number:'1.2-2' }}</td></tr>
+        <tr><td><b>{{ 'ERP.ACC.TOTAL_INCOME' | translate }}</b></td><td class="num"><b>{{ pl.income.total | number:'1.2-2' }}</b></td></tr>
+      </tbody>
+    </table>
+    <table class="erp-count-lines">
+      <thead><tr><th>{{ 'ERP.ACC.EXPENSES' | translate }}</th><th class="num">{{ 'ERP.COL.AMOUNT' | translate }}</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let r of pl.expenses.rows"><td>{{ r.code }} {{ r.name }}</td><td class="num">{{ r.amount | number:'1.2-2' }}</td></tr>
+        <tr><td><b>{{ 'ERP.ACC.TOTAL_EXPENSES' | translate }}</b></td><td class="num"><b>{{ pl.expenses.total | number:'1.2-2' }}</b></td></tr>
+      </tbody>
+    </table>
+    <div class="erp-stats"><div class="stat"><div class="label">{{ 'ERP.ACC.NET_PROFIT' | translate }}</div>
+      <div class="value" [class.neg]="pl.netProfit < 0">{{ pl.netProfit | number:'1.2-2' }}</div></div></div>
+  </ng-container>
+</div>
+
+<div class="erp-section" *ngIf="tab === 'bs'">
+  <div class="erp-actions">
+    <label>{{ 'ERP.ACC.AS_OF' | translate }}</label><input nbInput size="small" type="date" [(ngModel)]="asOf" (change)="load()">
+  </div>
+  <ng-container *ngIf="bs">
+    <table class="erp-count-lines" *ngFor="let sec of [bs.assets, bs.liabilities, bs.equity]">
+      <thead><tr><th>{{ ('ERP.ACC.TYPE_' + sec.type) | translate }}</th><th class="num">{{ 'ERP.COL.AMOUNT' | translate }}</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let r of sec.rows"><td>{{ r.code }} {{ r.name }}</td><td class="num">{{ r.amount | number:'1.2-2' }}</td></tr>
+        <tr><td><b>{{ 'ERP.ACC.TOTAL' | translate }}</b></td><td class="num"><b>{{ sec.total | number:'1.2-2' }}</b></td></tr>
+      </tbody>
+    </table>
+    <div class="erp-stats">
+      <div class="stat"><div class="label">{{ 'ERP.ACC.PROFIT_OPEN' | translate }}</div><div class="value">{{ bs.profitNotYetClosed | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.ACC.LIAB_EQUITY' | translate }}</div><div class="value">{{ bs.totalLiabilitiesAndEquity | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.ACC.BALANCED' | translate }}</div><div class="value">{{ (bs.balanced ? 'ERP.YES' : 'ERP.NO') | translate }}</div></div>
+    </div>
+  </ng-container>
 </div>
 
 <ng-container *ngIf="tab === 'journals'">

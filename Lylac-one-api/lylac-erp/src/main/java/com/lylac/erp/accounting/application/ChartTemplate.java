@@ -69,6 +69,7 @@ public final class ChartTemplate {
 		l.add(new Line("5200", "Expired and damaged stock", AccountType.EXPENSE, "5000", false, PostingRoles.STOCK_WRITE_OFF));
 		l.add(new Line("5210", "Stock count differences", AccountType.EXPENSE, "5000", false, PostingRoles.STOCK_ADJUSTMENT));
 		l.add(new Line("5300", "Discount allowed", AccountType.EXPENSE, "5000", false, PostingRoles.DISCOUNT_ALLOWED));
+		l.add(new Line("5310", "Cash shortage and excess", AccountType.EXPENSE, "5000", false, PostingRoles.CASH_OVER_SHORT));
 		l.add(new Line("5400", "Rent", AccountType.EXPENSE, "5000", false, null));
 		l.add(new Line("5410", "Salaries and wages", AccountType.EXPENSE, "5000", false, null));
 		l.add(new Line("5420", "Electricity", AccountType.EXPENSE, "5000", false, null));

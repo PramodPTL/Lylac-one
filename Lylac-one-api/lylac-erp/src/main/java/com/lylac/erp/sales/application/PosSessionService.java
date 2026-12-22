@@ -10,6 +10,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.lylac.erp.accounting.application.PostingService;
+import com.lylac.erp.accounting.application.PostingService.Leg;
+import com.lylac.erp.accounting.application.PostingService.Posting;
+import com.lylac.erp.accounting.domain.PostingRoles;
 import com.lylac.erp.audit.application.AuditService;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
@@ -29,9 +33,11 @@ public class PosSessionService {
 	private final SalesReturnRepository returns;
 	private final NumberingService numbering;
 	private final AuditService audit;
+	private final PostingService posting;
 
 	public PosSessionService(PosSessionRepository sessions, SalesInvoiceRepository invoices, SalesReturnRepository returns,
-			NumberingService numbering, AuditService audit) {
+			NumberingService numbering, AuditService audit, PostingService posting) {
+		this.posting = posting;
 		this.sessions = sessions;
 		this.invoices = invoices;
 		this.returns = returns;
@@ -98,14 +104,56 @@ public class PosSessionService {
 				.subtract(returns.cashRefundedIn(s.getBusinessId(), s.getId()));
 	}
 
+	/** Closes the cashier's session; with the counted cash, the difference from the expected cash posts at once. */
 	@Transactional
-	public PosSession close(Long sessionId) {
+	public PosSession close(Long sessionId, BigDecimal countedCash) {
 		PosSession s = requireOwnOpen(sessionId);
 		s.setExpectedCash(expectedCash(s));
 		s.setStatus(PosSession.CLOSED);
 		s.setClosedAt(Instant.now());
 		audit.record("PosSession", s.getId(), "CLOSE", null, Map.of("expectedCash", s.getExpectedCash()));
+		if (countedCash != null) {
+			recordCount(s, countedCash);
+		}
 		return s;
+	}
+
+	/**
+	 * Daily cash closing (plan V7.4): the cash counted in a closed session's drawer against what it should
+	 * hold. A shortage or excess posts once, to the cash shortage and excess account.
+	 */
+	@Transactional
+	public PosSession count(Long sessionId, BigDecimal countedCash) {
+		ErpContext c = ErpContextHolder.current();
+		PosSession s = sessions.lock(c.businessId(), sessionId).filter(x -> x.getBranchId().equals(c.branchId()))
+				.orElseThrow(() -> ErpException.notFound("Counter session"));
+		if (s.isOpen()) {
+			throw ErpException.conflict("SESSION_OPEN", "Close session " + s.getNumber() + " before counting its cash");
+		}
+		recordCount(s, countedCash);
+		return s;
+	}
+
+	private void recordCount(PosSession s, BigDecimal countedCash) {
+		if (s.getCountedCash() != null) {
+			throw ErpException.conflict("ALREADY_COUNTED", "The cash of session " + s.getNumber() + " is already counted");
+		}
+		if (countedCash == null || countedCash.signum() < 0) {
+			throw ErpException.invalid("Enter the cash counted in the drawer");
+		}
+		BigDecimal counted = PostingService.money(countedCash);
+		s.setCountedCash(counted);
+		BigDecimal variance = counted.subtract(s.getExpectedCash());
+		if (variance.signum() != 0) {
+			String text = "Cash " + (variance.signum() < 0 ? "short" : "over") + " in session " + s.getNumber();
+			BigDecimal amount = variance.abs();
+			List<Leg> legs = variance.signum() < 0
+					? List.of(Leg.debit(PostingRoles.CASH_OVER_SHORT, amount, text), Leg.credit(PostingRoles.CASH, amount, text))
+					: List.of(Leg.debit(PostingRoles.CASH, amount, text), Leg.credit(PostingRoles.CASH_OVER_SHORT, amount, text));
+			posting.post(new Posting(s.getBranchId(), LocalDate.now(), "CASH_CLOSING", s.getId(), "cash-close:" + s.getId(),
+					text, legs));
+		}
+		audit.record("PosSession", s.getId(), "COUNT", null, Map.of("expected", s.getExpectedCash(), "counted", counted));
 	}
 
 	@Transactional(readOnly = true)

@@ -18,4 +18,7 @@ public interface PurchaseReturnRepository extends JpaRepository<PurchaseReturn, 
 	List<PurchaseReturn> list(Integer businessId, Integer branchId, Pageable page);
 
 	List<PurchaseReturn> findByBusinessIdAndInvoiceIdOrderByIdAsc(Integer businessId, Long invoiceId);
+
+	@Query("select r.invoiceId, sum(r.total) from PurchaseReturn r where r.businessId = :businessId group by r.invoiceId")
+	List<Object[]> returnedByInvoice(Integer businessId);
 }

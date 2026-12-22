@@ -24,6 +24,7 @@ import com.lylac.erp.access.domain.ErpPermissions;
 import com.lylac.erp.accounting.application.BookService;
 import com.lylac.erp.accounting.application.LedgerService;
 import com.lylac.erp.accounting.application.PostingService;
+import com.lylac.erp.accounting.application.StatementService;
 import com.lylac.erp.accounting.application.PostingService.Leg;
 import com.lylac.erp.accounting.application.PostingService.Posting;
 import com.lylac.erp.accounting.domain.Account;
@@ -52,7 +53,11 @@ public class AccountingApi {
 	private final LedgerService ledger;
 	private final JournalEntryRepository entries;
 
-	public AccountingApi(BookService books, PostingService posting, LedgerService ledger, JournalEntryRepository entries) {
+	private final StatementService statements;
+
+	public AccountingApi(BookService books, PostingService posting, LedgerService ledger, JournalEntryRepository entries,
+			StatementService statements) {
+		this.statements = statements;
 		this.books = books;
 		this.posting = posting;
 		this.ledger = ledger;
@@ -220,6 +225,23 @@ public class AccountingApi {
 			@RequestParam(defaultValue = "false") boolean branchOnly) {
 		ErpContext c = ErpContextHolder.current();
 		return ledger.ledger(c.businessId(), accountId, from, to, branchFilter(c, branchOnly));
+	}
+
+	@GetMapping("/profit-and-loss")
+	public StatementService.ProfitAndLoss profitAndLoss(
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+			@RequestParam(defaultValue = "false") boolean branchOnly) {
+		ErpContext c = ErpContextHolder.current();
+		return statements.profitAndLoss(c.businessId(), from, to, branchFilter(c, branchOnly));
+	}
+
+	@GetMapping("/balance-sheet")
+	public StatementService.BalanceSheet balanceSheet(
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf,
+			@RequestParam(defaultValue = "false") boolean branchOnly) {
+		ErpContext c = ErpContextHolder.current();
+		return statements.balanceSheet(c.businessId(), asOf, branchFilter(c, branchOnly));
 	}
 
 	/** The owner sees the whole business unless asking for one branch; other staff see their branch only. */

@@ -13,6 +13,7 @@ import { ErpAccountingComponent } from './accounting/erp-accounting.component';
 import { ErpGstComponent } from './gst/erp-gst.component';
 import { ErpPurchasingComponent } from './purchasing/erp-purchasing.component';
 import { ErpSalesComponent } from './sales/erp-sales.component';
+import { ErpMoneyComponent } from './money/erp-money.component';
 
 const routes: Routes = [{
   path: '',
@@ -29,6 +30,7 @@ const routes: Routes = [{
     { path: 'gst', component: ErpGstComponent },
     { path: 'purchasing', component: ErpPurchasingComponent },
     { path: 'sales', component: ErpSalesComponent },
+    { path: 'money', component: ErpMoneyComponent },
     { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   ],
 }];

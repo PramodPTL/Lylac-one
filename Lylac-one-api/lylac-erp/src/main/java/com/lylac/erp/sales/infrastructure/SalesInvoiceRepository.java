@@ -34,6 +34,10 @@ public interface SalesInvoiceRepository extends JpaRepository<SalesInvoice, Long
 			+ "and p.method = 'CASH' and p.invoice.posSessionId = :sessionId")
 	BigDecimal cashTakenIn(Integer businessId, Long sessionId);
 
+	@Query("select i from SalesInvoice i where i.businessId = :businessId and i.creditAmount > 0 "
+			+ "and (:customerId is null or i.customerAccountId = :customerId) order by i.invoiceDate, i.id")
+	List<SalesInvoice> onCredit(Integer businessId, Long customerId);
+
 	/** Lines of Schedule H1 (and X) medicines sold, for the H1 register (D18). */
 	@Query("select l from SalesInvoiceLine l join fetch l.invoice i where l.businessId = :businessId and i.businessId = :businessId "
 			+ "and i.branchId = :branchId and upper(l.drugSchedule) in ('H1', 'X') and i.invoiceDate between :from and :to "

@@ -31,5 +31,10 @@ public interface SalesReturnRepository extends JpaRepository<SalesReturn, Long> 
 
 	boolean existsByBusinessIdAndInvoiceIdAndStockQuarantinedByOrderTrue(Integer businessId, Long invoiceId);
 
+	/** Credit notes to the customer's account, by invoice: they lower what the invoice still asks for. */
+	@Query("select r.invoiceId, sum(r.total) from SalesReturn r where r.businessId = :businessId "
+			+ "and r.refundMethod = 'CREDIT' group by r.invoiceId")
+	List<Object[]> creditedByInvoice(Integer businessId);
+
 	List<SalesReturn> findByBusinessIdAndInvoiceIdOrderByIdDesc(Integer businessId, Long invoiceId);
 }

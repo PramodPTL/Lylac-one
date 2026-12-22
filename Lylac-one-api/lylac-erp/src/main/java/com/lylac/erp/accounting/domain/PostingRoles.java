@@ -31,6 +31,7 @@ public final class PostingRoles {
 	public static final String STOCK_WRITE_OFF = "STOCK_WRITE_OFF";
 	public static final String STOCK_ADJUSTMENT = "STOCK_ADJUSTMENT";
 	public static final String DISCOUNT_ALLOWED = "DISCOUNT_ALLOWED";
+	public static final String CASH_OVER_SHORT = "CASH_OVER_SHORT";
 	public static final String GATEWAY_CHARGES = "GATEWAY_CHARGES";
 	public static final String COMPOSITION_TAX = "COMPOSITION_TAX";
 	public static final String GENERAL_EXPENSE = "GENERAL_EXPENSE";

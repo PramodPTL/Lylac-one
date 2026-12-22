@@ -21,6 +21,7 @@ import com.lylac.erp.accounting.domain.AccountingPeriod;
 import com.lylac.erp.accounting.domain.JournalEntry;
 import com.lylac.erp.accounting.domain.JournalLine;
 import com.lylac.erp.accounting.domain.PostingRoles;
+import com.lylac.erp.accounting.domain.PostingRule;
 import com.lylac.erp.accounting.infrastructure.AccountRepository;
 import com.lylac.erp.accounting.infrastructure.JournalEntryRepository;
 import com.lylac.erp.accounting.infrastructure.PostingRuleRepository;
@@ -193,8 +194,13 @@ public class PostingService {
 			if (l.accountId() != null) {
 				ids.add(l.accountId());
 			} else if (l.role() != null) {
-				ids.add(rules.findByBusinessIdAndBookIdAndRole(businessId, book.getId(), l.role())
-						.orElseThrow(() -> ErpException.conflict("NO_POSTING_RULE", "No account is set for " + l.role()))
+				Optional<PostingRule> rule = rules.findByBusinessIdAndBookIdAndRole(businessId, book.getId(), l.role());
+				if (rule.isEmpty()) {
+					// a role added to the standard chart after this book was made: add its account, then look again
+					books.onSettingsChanged(businessId);
+					rule = rules.findByBusinessIdAndBookIdAndRole(businessId, book.getId(), l.role());
+				}
+				ids.add(rule.orElseThrow(() -> ErpException.conflict("NO_POSTING_RULE", "No account is set for " + l.role()))
 						.getAccountId());
 			} else {
 				throw ErpException.invalid("Each line needs an account");
