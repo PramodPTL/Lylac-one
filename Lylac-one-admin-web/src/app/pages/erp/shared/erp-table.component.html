@@ -1,0 +1,30 @@
+<div class="erp-table-wrap" [nbSpinner]="loading" nbSpinnerStatus="primary">
+  <table class="erp-table">
+    <thead>
+      <tr>
+        <th *ngFor="let c of columns" [class.num]="c.type === 'number' || c.type === 'money'">{{ c.title | translate }}</th>
+        <th *ngIf="actions.length"></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let row of rows">
+        <td *ngFor="let c of columns" [class.num]="c.type === 'number' || c.type === 'money'" [ngSwitch]="c.type">
+          <span *ngSwitchCase="'money'">{{ value(row, c.key) | number:'1.2-2' }}</span>
+          <span *ngSwitchCase="'number'">{{ value(row, c.key) | number }}</span>
+          <span *ngSwitchCase="'date'">{{ value(row, c.key) | date:'dd MMM yyyy' }}</span>
+          <span *ngSwitchCase="'datetime'">{{ value(row, c.key) | date:'dd MMM yyyy, HH:mm' }}</span>
+          <span *ngSwitchCase="'badge'" class="badge" [attr.data-v]="value(row, c.key)">{{ value(row, c.key) }}</span>
+          <span *ngSwitchCase="'bool'">{{ value(row, c.key) ? ('ERP.YES' | translate) : ('ERP.NO' | translate) }}</span>
+          <span *ngSwitchDefault>{{ value(row, c.key) }}</span>
+        </td>
+        <td *ngIf="actions.length" class="actions">
+          <button *ngFor="let a of visibleActions(row)" nbButton size="tiny" status="basic"
+            (click)="action.emit({ action: a.id, row: row })">{{ a.label | translate }}</button>
+        </td>
+      </tr>
+      <tr *ngIf="!loading && (!rows || rows.length === 0)">
+        <td class="empty" [attr.colspan]="columns.length + (actions.length ? 1 : 0)">{{ emptyText | translate }}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>

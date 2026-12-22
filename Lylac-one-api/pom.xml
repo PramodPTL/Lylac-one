@@ -27,6 +27,7 @@
 		<module>sm-core-model</module>
 		<module>sm-core-modules</module>
 		<module>sm-core</module>
+		<module>lylac-erp</module>
 		<module>sm-shop-model</module>
 		<module>sm-shop</module>
 	</modules>
@@ -114,6 +115,28 @@
 				<groupId>com.shopizer</groupId>
 				<artifactId>sm-shop-model</artifactId>
 				<version>3.2.5</version>
+			</dependency>
+			<!-- Lylac-One v2 ERP module (decision D12) -->
+			<dependency>
+				<groupId>com.shopizer</groupId>
+				<artifactId>lylac-erp</artifactId>
+				<version>3.2.5</version>
+			</dependency>
+			<!-- v2 dependencies approved by decision D15 -->
+			<dependency>
+				<groupId>com.tngtech.archunit</groupId>
+				<artifactId>archunit-junit5</artifactId>
+				<version>1.4.1</version>
+			</dependency>
+			<dependency>
+				<groupId>com.github.librepdf</groupId>
+				<artifactId>openpdf</artifactId>
+				<version>2.0.3</version>
+			</dependency>
+			<dependency>
+				<groupId>org.apache.poi</groupId>
+				<artifactId>poi-ooxml</artifactId>
+				<version>5.4.1</version>
 			</dependency>
 
 			<dependency>

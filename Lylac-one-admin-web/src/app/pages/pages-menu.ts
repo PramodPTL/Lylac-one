@@ -88,6 +88,9 @@ const IsOrderManagementVisible = () => {
   }
 };
 
+/** Pharmacy users (not platform admins) can open the ERP; the backend decides what they see. */
+const IsPharmacyStaff = () => !IsSuperadmin();
+
 export const MENU_ITEMS: MenuItem[] = [
   {
     title: 'COMPONENTS.HOME',
@@ -95,6 +98,15 @@ export const MENU_ITEMS: MenuItem[] = [
     icon: 'home',
     link: '/pages/home',
     home: true,
+  },
+  {
+    // v2 ERP workspace; screens inside follow the user's ERP permissions and plan
+    title: 'COMPONENTS.ERP',
+    key: 'COMPONENTS.ERP',
+    icon: 'briefcase',
+    link: '/pages/erp/dashboard',
+    hidden: false,
+    guards: [IsPharmacyStaff],
   },
   {
     title: 'COMPONENTS.USER_MANAGEMENT',

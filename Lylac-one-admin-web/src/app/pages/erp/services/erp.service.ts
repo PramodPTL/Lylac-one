@@ -1,0 +1,76 @@
+import { Injectable } from '@angular/core';
+import { BehaviorSubject, Observable } from 'rxjs';
+import { tap } from 'rxjs/operators';
+
+import { CrudService } from '../../shared/services/crud.service';
+import { ERP_BRANCH_KEY } from '../../shared/interceptors/erp-branch.interceptor';
+
+export interface ErpBranch {
+  id: number;
+  code: string;
+  name: string;
+  head: boolean;
+  active: boolean;
+  stateCode: string;
+  reservationTimeoutHours: number;
+}
+
+export interface ErpContext {
+  businessId: number;
+  businessName: string;
+  activated: boolean;
+  owner: boolean;
+  branchId: number;
+  branchCode: string;
+  branches: ErpBranch[];
+  permissions: string[];
+  features: string[];
+  erpInventoryActive: boolean;
+}
+
+/** Calls the v2 ERP API (/v1/private/erp/...). The branch header is added by ErpBranchInterceptor. */
+@Injectable({ providedIn: 'root' })
+export class ErpService {
+  readonly base = '/v1/private/erp';
+  readonly context$ = new BehaviorSubject<ErpContext>(null);
+
+  constructor(private crud: CrudService) { }
+
+  loadContext(): Observable<ErpContext> {
+    return this.crud.get(`${this.base}/context`).pipe(tap((c: ErpContext) => this.context$.next(c)));
+  }
+
+  activate(): Observable<any> {
+    return this.crud.post(`${this.base}/activation`, {});
+  }
+
+  selectBranch(branchId: number) {
+    localStorage.setItem(ERP_BRANCH_KEY, String(branchId));
+  }
+
+  can(permission: string): boolean {
+    const c = this.context$.value;
+    return !!c && (c.owner || c.permissions.includes(permission));
+  }
+
+  hasFeature(feature: string): boolean {
+    const c = this.context$.value;
+    return !!c && c.features.includes(feature);
+  }
+
+  get(path: string, params?: any): Observable<any> {
+    return this.crud.get(`${this.base}${path}`, params);
+  }
+
+  post(path: string, body: any): Observable<any> {
+    return this.crud.post(`${this.base}${path}`, body);
+  }
+
+  put(path: string, body: any): Observable<any> {
+    return this.crud.put(`${this.base}${path}`, body);
+  }
+
+  delete(path: string): Observable<any> {
+    return this.crud.delete(`${this.base}${path}`);
+  }
+}
