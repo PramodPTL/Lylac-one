@@ -26,7 +26,10 @@ The platform keeps a private list of the shops a customer used: a product view, 
 
 ## Consequences and trade-offs
 - New table (migration V9), three endpoints (one public), no change to security or CORS rules.
-- Account history is kept until the account or store is deleted. A retention period should be decided before launch.
+- Account history is kept until the account or store is deleted, or for the retention period below, whichever comes first.
 - Anyone using a shared browser signed out sees that device's history.
 - A temporary suspension permanently erases guests' entries for that shop.
 - A signed-in customer's view or cart event is lost if its call fails.
+
+## Owner decisions
+- 2026-12-22: Pramod set the retention period for a signed-in customer's shop history to **12 months** since their last recorded interaction with that shop. Not built yet: nothing removes older rows today.
