@@ -48,6 +48,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/v1")
 @Tag(name = "User authentication Api")
 public class AuthenticateUserApi {
+
+	/** v2 ERP sign-in history (plan V1.7). */
+	@org.springframework.beans.factory.annotation.Autowired
+	private com.lylac.erp.audit.application.SignInRecorder signInRecorder;
+
 	
 	private static final Logger LOGGER = LoggerFactory.getLogger(AuthenticateUserApi.class);
 
@@ -113,6 +118,7 @@ public class AuthenticateUserApi {
     		// tell anyone which accounts exist.
     		if(e instanceof BadCredentialsException || e instanceof DisabledException) {
     			signInThrottle.failed(throttleKey);
+    			signInRecorder.failed(authenticationRequest.getUsername());
     			return new ResponseEntity<>("{\"message\":\"Bad credentials\"}",HttpStatus.UNAUTHORIZED);
     		}
     		LOGGER.error("Error during authentication " + e.getMessage());
@@ -137,6 +143,7 @@ public class AuthenticateUserApi {
                 return new ResponseEntity<>(HttpStatus.NOT_FOUND);
             }
             token = jwtTokenUtil.generateToken(userDetails, user.getMerchantStore().getCode());
+            signInRecorder.succeeded(user.getAdminName());
         } catch (ServiceException e) {
             LOGGER.error("Could not read the store of " + authenticationRequest.getUsername(), e);
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);

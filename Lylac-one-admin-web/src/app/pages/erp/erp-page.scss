@@ -1,0 +1,216 @@
+// Shared layout of ERP screens: section cards, forms and stat tiles.
+.erp-section {
+  margin-bottom: 1.5rem;
+
+  h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0 0 0.75rem;
+  }
+}
+
+.erp-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+
+  .stat {
+    border: 1px solid #edf1f7;
+    border-radius: 0.4rem;
+    padding: 0.75rem 1rem;
+
+    .label {
+      color: #8f9bb3;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+.erp-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.75rem 1rem;
+  align-items: end;
+
+  label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #8f9bb3;
+    margin-bottom: 0.2rem;
+  }
+
+  input,
+  nb-select {
+    width: 100%;
+  }
+}
+
+.erp-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.erp-note {
+  color: #8f9bb3;
+  font-size: 0.8rem;
+}
+
+.perm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.25rem 1rem;
+  margin: 0.75rem 0;
+
+  .perm-module {
+    color: #8f9bb3;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    margin-right: 0.25rem;
+  }
+}
+
+.erp-tabs {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid #edf1f7;
+  margin-bottom: 1rem;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  a {
+    flex: none;
+    white-space: nowrap;
+    cursor: pointer;
+    padding: 0.4rem 0;
+    font-weight: 600;
+    color: #8f9bb3;
+    border-bottom: 2px solid transparent;
+
+    &.active {
+      color: #3366ff;
+      border-bottom-color: #3366ff;
+    }
+  }
+}
+
+.erp-count-lines {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+
+  th, td {
+    padding: 0.35rem 0.5rem;
+    border-bottom: 1px solid #edf1f7;
+    text-align: left;
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .neg {
+    color: #ff3d71;
+  }
+
+  input {
+    width: 6rem;
+    text-align: right;
+  }
+}
+
+.erp-kv {
+  font-size: 0.875rem;
+  margin: 0.125rem 0;
+}
+
+table.erp-mini {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: 0.8125rem;
+
+  th, td {
+    border: 1px solid var(--border-basic-color-3, #e4e9f2);
+    padding: 0.25rem 0.5rem;
+    text-align: left;
+  }
+
+  th {
+    background: var(--background-basic-color-2, #f7f9fc);
+  }
+}
+
+.erp-badge {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--background-basic-color-3, #edf1f7);
+  font-weight: 600;
+  margin-right: 0.5rem;
+}
+
+// Phones: two stat tiles a row, one field a row, buttons that wrap, and wide tables that scroll inside the card
+@media (max-width: 768px) {
+  .erp-section h2 {
+    font-size: 0.9375rem;
+  }
+
+  .erp-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+
+    .stat {
+      padding: 0.6rem 0.75rem;
+
+      .value {
+        font-size: 1.125rem;
+        overflow-wrap: anywhere;
+      }
+    }
+  }
+
+  .erp-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .erp-actions {
+    flex-wrap: wrap;
+
+    input {
+      flex: 1 1 10rem;
+      min-width: 0;
+    }
+  }
+
+  .erp-tabs {
+    gap: 1.25rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .erp-count-lines,
+  table.erp-mini {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .perm-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
