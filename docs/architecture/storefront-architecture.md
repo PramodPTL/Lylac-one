@@ -59,6 +59,7 @@ Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/comp
 
 ## Customer authentication
 `src/modules/auth/services/auth.service.ts` (endpoints), `AuthProvider.tsx` (the session) and `session.ts` (pure helpers, tested in `session.test.ts`):
+- Store pages have Log in and Sign up in the header (`StoreAccountLinks`). Both open the marketplace login, `/?view=auth&mode=login|signup&next=<store page>`; after signing in or registering, or on Back, the shopper returns to `next` (only paths on this site, `src/lib/returnPath.ts`). Signed in, the header shows a My account link instead.
 - One session for the whole app: `AuthProvider` sits in `providers/Providers.tsx`, and every component reads it with `useAuth()`. There is no separate "signed in" flag; signed in means a live token.
 - Sign-out (`logout()`) first calls `POST /api/v1/customer/logout` with the bearer token or the session cookie, which ends every token issued to the customer so far, on every device (audit SEC-03); a failed call still signs out on this device. It then clears the token, every `lylac-*` item except the theme, the chosen location and the device's shop history, and the React Query cache, then reloads `/`, so no screen keeps the old customer's cart, wishlist or profile.
 - A wrong password shows "Invalid email or password."; an unreachable server says so. "Your session has ended" appears only when a signed-in call is refused.

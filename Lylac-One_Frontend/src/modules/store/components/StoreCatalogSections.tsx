@@ -1,5 +1,7 @@
 "use client";
 
+import { StoreImage } from "./StoreImage";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import {
   Award,
@@ -80,6 +82,8 @@ export function StoreCatalogSections({
   catalogueCovered = false,
   children,
 }: StoreCatalogSectionsProps) {
+  // A picture that cannot be loaded is treated as no picture, so the layout closes up.
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   // Real data only (plan module 4.6): sections show what the store's catalogue holds and
   // nothing else, so there are no sample categories, offers or made-up product groups.
   const featured = products.slice(0, 10);
@@ -94,6 +98,7 @@ export function StoreCatalogSections({
   );
   const visibleOffers = offers;
 
+  const heroImage = brand.heroImage === failedImage ? null : brand.heroImage;
   return (
     <>
       <section
@@ -104,7 +109,7 @@ export function StoreCatalogSections({
         {/* Without a picture the banner stays short, so products show sooner. */}
         <div
           className={`container relative z-10 gap-8 items-center ${
-            brand.heroImage ? "grid py-10 md:py-16 md:grid-cols-2" : "py-7 md:py-9"
+            heroImage ? "grid py-10 md:py-16 md:grid-cols-2" : "py-7 md:py-9"
           }`}
         >
           <motion.div
@@ -120,7 +125,7 @@ export function StoreCatalogSections({
                   : "Your neighborhood pharmacy"}
             </div>
             <h1
-              className={`text-3xl font-extrabold leading-tight text-balance ${brand.heroImage ? "md:text-5xl" : "md:text-4xl"}`}
+              className={`text-3xl font-extrabold leading-tight text-balance ${heroImage ? "md:text-5xl" : "md:text-4xl"}`}
             >
               {brand.slogan}
             </h1>
@@ -166,19 +171,17 @@ export function StoreCatalogSections({
               )}
             </div>
           </motion.div>
-          {brand.heroImage && (
+          {heroImage && (
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             className="hidden md:block"
           >
-            <img
-              src={brand.heroImage}
+            <StoreImage
+              src={heroImage}
               alt={store.name}
               className="rounded-3xl shadow-2xl w-full h-80 object-cover"
-              onError={(event) => {
-                event.currentTarget.style.display = "none";
-              }}
+              onFail={() => setFailedImage(heroImage)}
             />
           </motion.div>
           )}

@@ -14,6 +14,7 @@ import { useStoreCart } from "../hooks/useStoreCart";
 import { buildStoreExperience, type StoreExperience } from "../lib/storeExperience";
 import type { StoreWithConfiguration } from "../services/store.service";
 import { StoreHeader } from "./StoreHeader";
+import { StoreAccountLinks } from "./StoreAccountLinks";
 import { StoreFloatingActions, StoreSearchResults } from "./StoreOverlays";
 import {
   hasProduct,
@@ -171,6 +172,7 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
           onMarketplace={() => router.push("/")}
           onScroll={goToSection}
           navigation={store.content?.navigation}
+          account={<StoreAccountLinks theme={theme} />}
         />
         {searching && (
           <StoreSearchResults

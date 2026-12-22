@@ -18,6 +18,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { StoreImage } from "./StoreImage";
 import type { ConfigRecord, StoreBrand, StoreInfo, StoreTheme } from "../lib/storeExperience";
 
 export const STORE_NAV_ITEMS = [
@@ -48,6 +49,8 @@ interface StoreHeaderProps {
   onScroll: (id: string) => void;
   /** The store's own menu from its configuration; the default menu shows when it is empty. */
   navigation?: ConfigRecord[];
+  /** Log in and sign up, or the shopper's account. */
+  account?: React.ReactNode;
 }
 
 export function StoreHeader({
@@ -66,6 +69,7 @@ export function StoreHeader({
   onMarketplace,
   onScroll,
   navigation = [],
+  account,
 }: StoreHeaderProps) {
   const [mobileMenu, setMobileMenu] = useState(false);
   const navItems = navigation.length
@@ -84,6 +88,14 @@ export function StoreHeader({
           url: typeof item.url === "string" ? item.url : undefined,
         }))
     : STORE_NAV_ITEMS;
+  const initial = (
+    <div
+      className="w-11 h-11 rounded-2xl flex items-center justify-center text-white text-xl font-bold shadow-lg"
+      style={{ background: theme.hero, color: theme.onHero }}
+    >
+      {store.logo}
+    </div>
+  );
   // No link to the prescription upload section while there is none (plan module 7.1).
   const visibleNavItems = navItems.filter((item) => item.id !== "rx-upload" || isScreenAvailable("upload"));
 
@@ -138,21 +150,14 @@ export function StoreHeader({
             className="flex items-center gap-2.5 min-w-0 flex-1 md:flex-none md:shrink-0"
           >
             {store.logoUrl ? (
-              <img
+              <StoreImage
                 src={store.logoUrl}
                 alt={`${store.name} logo`}
                 className="w-11 h-11 rounded-2xl object-contain shadow-xs"
-                onError={(event) => {
-                  event.currentTarget.style.display = "none";
-                }}
+                fallback={initial}
               />
             ) : (
-              <div
-                className="w-11 h-11 rounded-2xl flex items-center justify-center text-white text-xl font-bold shadow-lg"
-                style={{ background: theme.hero, color: theme.onHero }}
-              >
-                {store.logo}
-              </div>
+              initial
             )}
             <div className="min-w-0">
               <div
@@ -220,6 +225,7 @@ export function StoreHeader({
                 </Badge>
               )}
             </button>
+            {account}
             <Sheet open={mobileMenu} onOpenChange={setMobileMenu}>
               <SheetTrigger asChild>
                 <button

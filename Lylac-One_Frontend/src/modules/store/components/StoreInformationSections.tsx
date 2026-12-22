@@ -1,5 +1,7 @@
 "use client";
 
+import { StoreImage } from "./StoreImage";
+import { useState } from "react";
 import {
   Clock,
   ExternalLink,
@@ -58,6 +60,8 @@ export function StoreInformationSections({
   onSearchAll,
   onNotify,
 }: StoreInformationSectionsProps) {
+  // A picture that cannot be loaded is treated as no picture, so the layout closes up.
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   const homepageSections = content.homepageSections || [];
   const featureSection = homepageSections.find(
     (section) => section.sectionType?.toUpperCase() === "FEATURES",
@@ -90,6 +94,7 @@ export function StoreInformationSections({
       ),
   );
 
+  const banner = brand.banner === failedImage ? null : brand.banner;
   return (
     <>
       {features.length > 0 && (
@@ -152,15 +157,13 @@ export function StoreInformationSections({
               theme={theme}
             />
           </div>
-          {brand.banner && (
+          {banner && (
           <div className="relative">
-            <img
-              src={brand.banner}
-              className="rounded-2xl w-full h-72 object-cover shadow-card"
+            <StoreImage
+              src={banner}
               alt={store.name}
-              onError={(event) => {
-                event.currentTarget.style.display = "none";
-              }}
+              className="rounded-2xl w-full h-72 object-cover shadow-card"
+              onFail={() => setFailedImage(banner)}
             />
             {details.verified && (
               <div className="absolute bottom-4 right-4 bg-background rounded-xl px-3 py-2 shadow-lg text-xs">

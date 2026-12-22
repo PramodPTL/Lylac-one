@@ -312,9 +312,15 @@ function InnerApp() {
       case "auth":
         return (
           <AuthView
-            onBack={back}
+            mode={searchParams.get("mode") === "signup" ? "signup" : "login"}
+            onBack={() => {
+              // Sign-in opened from a store page goes back there, not to the marketplace.
+              const next = safeReturnPath(searchParams.get("next"));
+              if (next) router.replace(next);
+              else back();
+            }}
             onSuccess={() => {
-              // Sign-in opened from checkout goes back there.
+              // Sign-in opened from a store page or checkout goes back there.
               const next = safeReturnPath(new URLSearchParams(window.location.search).get("next"));
               if (next) router.replace(next);
               else back();
