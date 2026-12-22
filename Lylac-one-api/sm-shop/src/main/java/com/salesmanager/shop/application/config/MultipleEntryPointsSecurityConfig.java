@@ -20,12 +20,12 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.www.BasicAuthenticationEntryPoint;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 
 import com.salesmanager.shop.admin.security.UserAuthenticationSuccessHandler;
-import com.salesmanager.shop.admin.security.WebUserServices;
 import com.salesmanager.shop.store.controller.customer.facade.CustomerFacade;
 import com.salesmanager.shop.store.security.AuthenticationTokenFilter;
 import com.salesmanager.shop.store.security.ServicesAuthenticationSuccessHandler;
@@ -44,6 +44,14 @@ import com.salesmanager.shop.store.security.services.CredentialsServiceImpl;
  * Paths use {@code PathPatternRequestMatcher}: Spring Security 7 removed {@code AntPathRequestMatcher},
  * the matcher the adapters used. The patterns are unchanged; they use only {@code *} inside a segment
  * and a trailing {@code **}, which both matchers treat the same way.
+ *
+ * <p>Lylac-One (audit SEC-01): no chain accepts HTTP Basic or a form sign-in. A password is checked
+ * only by {@code POST /api/v1/private/login} and {@code POST /api/v1/customer/login} (and the customer
+ * auth login), which call the authentication managers below after {@code SignInThrottle} has counted
+ * the attempt, so the throttle and the lockout cannot be bypassed. Every other request carries a token
+ * or the customer session cookie. A caller with neither still gets 401, without a
+ * {@code WWW-Authenticate: Basic} challenge. The deprecated {@code /services/**} v0 chain keeps only
+ * its public routes; its private routes answer 403 to everyone.
  *
  * @author dur9213
  *
@@ -99,6 +107,13 @@ public class MultipleEntryPointsSecurityConfig {
 	}
 
 	/**
+	 * 401 with no {@code WWW-Authenticate: Basic} challenge, for callers with no token (SEC-01).
+	 */
+	private static AuthenticationEntryPoint unauthorized() {
+		return new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
+	}
+
+	/**
 	 * DaoAuthenticationProvider as built by {@code AuthenticationManagerBuilder.userDetailsService(...)}
 	 * (password encoder = the PasswordEncoder bean).
 	 */
@@ -140,7 +155,7 @@ public class MultipleEntryPointsSecurityConfig {
 					.requestMatchers(pathPattern("/shop/customer/denied*")).permitAll()
 					.requestMatchers(pathPattern("/shop/customer/**")).hasRole("AUTH_CUSTOMER")
 					.anyRequest().authenticated())
-				.httpBasic(basic -> basic.authenticationEntryPoint(shopAuthenticationEntryPoint()))
+				.exceptionHandling(ex -> ex.authenticationEntryPoint(shopAuthenticationEntryPoint()))
 				.logout(logout -> logout
 					.logoutUrl("/shop/customer/logout")
 					.logoutSuccessUrl("/shop/")
@@ -153,9 +168,7 @@ public class MultipleEntryPointsSecurityConfig {
 
 		@Bean
 		public AuthenticationEntryPoint shopAuthenticationEntryPoint() {
-			BasicAuthenticationEntryPoint entryPoint = new BasicAuthenticationEntryPoint();
-			entryPoint.setRealmName("shop-realm");
-			return entryPoint;
+			return unauthorized();
 		}
 
 	}
@@ -169,30 +182,28 @@ public class MultipleEntryPointsSecurityConfig {
 	@Configuration
 	public static class ServicesApiConfiguration {
 
+		/**
+		 * SEC-01: the v0 private handlers (module and opt-in admin, which do nothing useful in
+		 * Lylac-One) took a password over HTTP Basic or a form with no throttle. They are refused with
+		 * 403 for everyone now; the public contact routes stay as they were.
+		 */
 		@Bean
 		@Order(2)
-		public SecurityFilterChain servicesSecurityFilterChain(HttpSecurity http,
-				WebUserServices userDetailsService,
-				PasswordEncoder passwordEncoder,
-				ServicesAuthenticationSuccessHandler servicesAuthenticationSuccessHandler) throws Exception {
+		public SecurityFilterChain servicesSecurityFilterChain(HttpSecurity http) throws Exception {
 			http
 				.securityMatcher(pathPattern("/services/**"))
-				.authenticationManager(new ProviderManager(daoProvider(userDetailsService, passwordEncoder)))
 				.csrf(csrf -> csrf.disable())
 				.authorizeHttpRequests(auth -> auth
 					.requestMatchers(pathPattern("/services/public/**")).permitAll()
-					.requestMatchers(pathPattern("/services/private/**")).hasRole("AUTH")
-					.anyRequest().authenticated())
-				.httpBasic(basic -> basic.authenticationEntryPoint(servicesAuthenticationEntryPoint()))
-				.formLogin(form -> form.successHandler(servicesAuthenticationSuccessHandler));
+					.anyRequest().denyAll())
+				.exceptionHandling(ex -> ex.authenticationEntryPoint(servicesAuthenticationEntryPoint()));
 			return http.build();
 		}
 
+		/** 403: these routes are closed to every caller, signed in or not. */
 		@Bean
 		public AuthenticationEntryPoint servicesAuthenticationEntryPoint() {
-			BasicAuthenticationEntryPoint entryPoint = new BasicAuthenticationEntryPoint();
-			entryPoint.setRealmName("rest-customer-realm");
-			return entryPoint;
+			return new HttpStatusEntryPoint(HttpStatus.FORBIDDEN);
 		}
 
 	}
@@ -207,6 +218,10 @@ public class MultipleEntryPointsSecurityConfig {
 	@Configuration
 	public static class UserApiConfiguration {
 
+		/**
+		 * Used only by {@code AuthenticateUserApi} after the sign-in throttle; no filter of this chain
+		 * reads a password (SEC-01).
+		 */
 		@Bean("jwtAdminAuthenticationManager")
 		public AuthenticationManager jwtAdminAuthenticationManager(JWTAdminServicesImpl jwtUserDetailsService,
 				PasswordEncoder passwordEncoder,
@@ -236,7 +251,7 @@ public class MultipleEntryPointsSecurityConfig {
 					.requestMatchers(pathPattern(API_VERSION + "/private/**")).hasRole("AUTH")
 					.requestMatchers(pathPattern(API_VERSION + "/sec/private/**")).hasRole("AUTH")
 					.anyRequest().authenticated())
-				.httpBasic(basic -> basic.authenticationEntryPoint(apiAdminAuthenticationEntryPoint()))
+				.exceptionHandling(ex -> ex.authenticationEntryPoint(apiAdminAuthenticationEntryPoint()))
 				.addFilterAfter(authenticationTokenFilter, BasicAuthenticationFilter.class)
 				.csrf(csrf -> csrf.disable());
 			return http.build();
@@ -256,9 +271,7 @@ public class MultipleEntryPointsSecurityConfig {
 
 		@Bean
 		public AuthenticationEntryPoint apiAdminAuthenticationEntryPoint() {
-			BasicAuthenticationEntryPoint entryPoint = new BasicAuthenticationEntryPoint();
-			entryPoint.setRealmName("api-admin-realm");
-			return entryPoint;
+			return unauthorized();
 		}
 
 	}
@@ -269,6 +282,10 @@ public class MultipleEntryPointsSecurityConfig {
 	@Configuration
 	public static class CustomeApiConfiguration {
 
+		/**
+		 * Used only by {@code AuthenticateCustomerApi} after the sign-in throttle; no filter of this
+		 * chain reads a password (SEC-01).
+		 */
 		@Bean("jwtCustomerAuthenticationManager")
 		public AuthenticationManager jwtCustomerAuthenticationManager(
 				@Qualifier("jwtCustomerDetailsService") UserDetailsService jwtCustomerDetailsService,
@@ -292,7 +309,7 @@ public class MultipleEntryPointsSecurityConfig {
 					.requestMatchers(pathPattern(HttpMethod.OPTIONS, API_VERSION + "/auth/**")).permitAll()
 					.requestMatchers(pathPattern(API_VERSION + "/auth/**")).hasRole("AUTH_CUSTOMER")
 					.anyRequest().authenticated())
-				.httpBasic(basic -> basic.authenticationEntryPoint(apiCustomerAuthenticationEntryPoint()))
+				.exceptionHandling(ex -> ex.authenticationEntryPoint(apiCustomerAuthenticationEntryPoint()))
 				.csrf(csrf -> csrf.disable())
 				.addFilterAfter(authenticationTokenFilter, BasicAuthenticationFilter.class);
 			return http.build();
@@ -300,9 +317,7 @@ public class MultipleEntryPointsSecurityConfig {
 
 		@Bean
 		public AuthenticationEntryPoint apiCustomerAuthenticationEntryPoint() {
-			BasicAuthenticationEntryPoint entryPoint = new BasicAuthenticationEntryPoint();
-			entryPoint.setRealmName("api-customer-realm");
-			return entryPoint;
+			return unauthorized();
 		}
 
 	}

@@ -8,7 +8,8 @@
     </thead>
     <tbody>
       <tr *ngFor="let row of rows">
-        <td *ngFor="let c of columns" [class.num]="c.type === 'number' || c.type === 'money'" [ngSwitch]="c.type">
+        <td *ngFor="let c of columns" [class.num]="c.type === 'number' || c.type === 'money'" [ngSwitch]="c.type"
+          [attr.data-label]="c.title | translate">
           <span *ngSwitchCase="'money'">{{ value(row, c.key) | number:'1.2-2' }}</span>
           <span *ngSwitchCase="'number'">{{ value(row, c.key) | number }}</span>
           <span *ngSwitchCase="'date'">{{ value(row, c.key) | date:'dd MMM yyyy' }}</span>

@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import com.salesmanager.core.model.customer.Customer;
@@ -86,4 +87,9 @@ public interface CustomerRepository extends JpaRepository<Customer, Long>, JpaSp
 	List<Customer> findByStore(int storeId);
 	
 
+
+	/** Audit SEC-03: ends every token issued to the customer so far. */
+	@Modifying(clearAutomatically = true)
+	@Query("update Customer c set c.tokenVersion = c.tokenVersion + 1 where c.id = ?1")
+	int incrementTokenVersion(Long customerId);
 }

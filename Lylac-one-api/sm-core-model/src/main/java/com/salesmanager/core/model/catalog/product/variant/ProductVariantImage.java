@@ -14,9 +14,10 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import jakarta.persistence.TableGenerator;
+import jakarta.persistence.SequenceGenerator;
 
 import com.salesmanager.core.model.generic.SalesManagerEntity;
+import com.salesmanager.core.constants.SchemaConstant;
 
 @Entity
 @Table(name = "PRODUCT_VAR_IMAGE")
@@ -27,12 +28,8 @@ public class ProductVariantImage extends SalesManagerEntity<Long, ProductVariant
 	
 	@Id
 	@Column(name = "PRODUCT_VAR_IMAGE_ID")
-	@TableGenerator(name = "TABLE_GEN", 
-	table = "SM_SEQUENCER", 
-	pkColumnName = "SEQ_NAME", 
-	valueColumnName = "SEQ_COUNT", 
-	pkColumnValue = "PRD_VAR_IMG_SEQ_NEXT_VAL")
-	@GeneratedValue(strategy = GenerationType.TABLE, generator = "TABLE_GEN")
+	@SequenceGenerator(name = "product_var_image_seq", sequenceName = "product_var_image_seq", allocationSize = SchemaConstant.ID_ALLOCATION_SIZE)
+	@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "product_var_image_seq")
 	private Long id;
 
 	@Column(name = "PRODUCT_IMAGE")
