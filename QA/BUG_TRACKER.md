@@ -75,14 +75,33 @@ No CRITICAL defect was found: every cross-store read and write the probe tried (
 - **Fix:** 400 "A value is too long or not in the expected format", with no table or column in the answer.
 - **Regression test:** `OverlongValueIntegrationTest`.
 
+## Fixed on `qa/security-fixes` (follow-up branch, stacked on `qa/full-pass`)
+
+Asked for on 2026-12-22 ("Fix security first"). Each bug was reproduced first (regression test red on `qa/full-pass`, and live where noted), then fixed in its own commit.
+
+| ID | Phase | Severity | Description | Status |
+|---|---|---|---|---|
+| QA-BUG-011 | 1 | MEDIUM | Unpublished product readable by direct link (id, SKU, friendly URL) and in public lists without `available=true` | FIXED |
+| QA-BUG-012 | 2 | MEDIUM | Cart accepts more than the stock (checkout refused it, so nothing was oversold) | FIXED |
+| QA-BUG-014 | 10 | LOW | Public API responses had no X-Content-Type-Options / X-Frame-Options | FIXED |
+| QA-BUG-018 | 6, 10 | HIGH | No limit on wrong passwords at admin or customer sign-in (P10-08) | FIXED |
+| QA-BUG-019 | 4, 10 | HIGH | A new database gets superadmin `admin@shopizer.com` / `password` in every profile (reproduced live on PostgreSQL with profile `postgres` only) | FIXED |
+| QA-BUG-020 | 10 | MEDIUM | `dev` was a default profile, so a server started with no profile ran with dev schema updates and dev JWT secret handling | FIXED |
+
+- **QA-BUG-011:** `ProductApi`, `ProductApiV2` answer 404 for an unpublished product and leave it out of public lists, unless the request carries an admin token for that store (`StoreStaffCheck`). The admin web keeps editing through the same endpoints, so no admin change was needed. Test: `UnpublishedProductVisibilityIntegrationTest`; probe P1-37, P1-44, P1-45.
+- **QA-BUG-012:** `ShoppingCartFacadeImpl.requireStock` refuses add, raise and bulk update past the stock row (same row rule as checkout) with 400. Checkout still checks again; `OfflinePaymentCheckoutIntegrationTest` now lowers the stock after filling the cart to keep that coverage. Test: `CartStockLimitIntegrationTest`; probe P2-29.
+- **QA-BUG-014:** `ApiSecurityHeadersFilter` sets both headers on every response. Test: `PublicSecurityHeadersIntegrationTest`; probe P10-06.
+- **QA-BUG-018:** `SignInThrottle`: 5 wrong passwords for one account from one address within 15 minutes give 429 with Retry-After for 15 minutes, even with the right password; success clears the count (`lylac.signin.max-failures`, `lylac.signin.lock-minutes`). Counts are in memory per instance (reset on restart, not shared between instances). Password reset and signup are not limited yet. Tests: `SignInThrottleIntegrationTest`, `SignInThrottleTest`; probe P10-08.
+- **QA-BUG-019:** outside `dev`, the first admin password comes from `LYLAC_ADMIN_INITIAL_PASSWORD` (at least 12 characters, not `password`); without it the server refuses to start before filling an empty database. Local `dev` keeps `password`. An existing database is not changed: change the password of any shared database created before this fix. Test: `InitialAdminPasswordTest`.
+- **QA-BUG-020:** `spring.profiles.default=postgres`; tests and the documented local commands name `dev` explicitly. Test: `DefaultProfileTest`.
+- **Audit, not a defect:** a default or short JWT secret is not usable outside `dev`: startup fails ("shorter than 64 bytes"), checked live with profile `postgres`.
+- **Correction to the first pass:** the earlier probe run gave the server JWT secrets shorter than 64 bytes, which `dev` replaces with random ones, so P6-06 (expired token) and P6-07 (token signed with the customer key) passed on a signature mismatch rather than on what they test. The rerun used 64+ byte secrets shared with the probe.
+
 ## Open (not fixed on this branch)
 
 | ID | Phase | Severity | Description | Status | Why not fixed |
 |---|---|---|---|---|---|
-| QA-BUG-011 | 1 | MEDIUM | An unpublished product (`visible=false`) is still returned by public product reads (GET /api/v1/product/{id}, /api/v2/product/{sku}, friendly URL) and by the public list when `available=true` is not sent. The storefront list sends it, and the cart refuses the product (P1-38), so customers do not see it in lists. | OPEN | The admin web reads products for editing through these public endpoints (product.service.ts). Hiding them breaks editing unpublished products. Fix: move the admin reads to GET /api/v2/private/product/{id}, then filter public reads. |
-| QA-BUG-012 | 2 | MEDIUM | The cart accepts more than the stock (5 in stock, 500 added, P2-29). Checkout refuses it with "Not enough stock" (P3-15), so nothing is oversold. | OPEN | UX only; the stock row a cart line would use depends on region rows (OrderServiceImpl.stockRow). Fix in the cart facade with the same row rule. |
 | QA-BUG-013 | 4 | HIGH | A pharmacy owner who signed up publicly (group ADMIN_RETAILER) can create more stores (POST /api/v1/private/store answers 200, P4-09); the new store becomes a child of the owner's store and the owner can manage it. | BLOCKED | Documented as intended in docs/security/authentication-authorization.md (retailer groups create stores, for pharmacy chains). Whether owners may create stores is a product decision. If not, signup should not give ADMIN_RETAILER, or store creation should need SUPERADMIN. |
-| QA-BUG-014 | 10 | LOW | Public API responses carry no X-Content-Type-Options or X-Frame-Options header (private and customer routes do, from Spring Security) (P10-06). | OPEN | Low risk for a JSON API; add a small header filter for public routes. |
 | QA-BUG-015 | 9 | HIGH | A product marked "prescription required" is ordered like any other; checkout never reads the flag (P9-04). | BLOCKED | ADR 0021 (Proposed) leaves prescription handling to legal advice; the QA plan says not to build pharmacy features. Needs a decision: block Rx products from checkout until prescriptions exist, or ship prescriptions. |
 | QA-BUG-016 | 0 | LOW | Admin web `ng lint` reports 2,027 errors (pre-existing, CI does not run it). | OPEN | Style rules over the whole upstream code base; not part of a functional QA pass. |
 | QA-BUG-017 | 8 | LOW | Registering through POST /api/v1/customer/register sends no welcome email (the facade that sends it is not on this path) (P8-01). Status-change and cancellation emails are never sent (template exists, no caller) (P8-04, P8-05). | NOT IMPLEMENTED | Recorded as missing notifications, not built (plan phase 8: no new notification work without approval). |
