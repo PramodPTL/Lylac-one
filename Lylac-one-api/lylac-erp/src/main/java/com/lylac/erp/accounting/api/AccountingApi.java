@@ -180,6 +180,10 @@ public class AccountingApi {
 	public EntryView journal(@PathVariable Long id) {
 		ErpContext c = ErpContextHolder.current();
 		JournalEntry e = entries.findByBusinessIdAndId(c.businessId(), id).orElseThrow(() -> ErpException.notFound("Journal entry"));
+		// an entry belongs to one branch; someone who cannot act there does not see it (found by the phase 12 sweep)
+		if (!c.owner() && !c.canActIn(e.getBranchId())) {
+			throw ErpException.notFound("Journal entry");
+		}
 		return view(e, accountsById(c.businessId()));
 	}
 

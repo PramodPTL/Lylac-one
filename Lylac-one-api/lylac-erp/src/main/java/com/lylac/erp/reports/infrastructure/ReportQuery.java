@@ -101,7 +101,7 @@ public class ReportQuery {
 				       sum(b.on_hand) as on_hand, sum(b.quarantined) as quarantined, sum(b.reserved) as reserved,
 				       sum(b.on_hand - b.reserved) as available, count(*) filter (where b.on_hand + b.quarantined > 0) as batches,
 				       min(t.expiry_date) filter (where b.on_hand > 0) as nearest_expiry,
-				       round(sum((b.on_hand + b.quarantined) * t.purchase_cost), 2) as value
+				       sum(round((b.on_hand + b.quarantined) * t.purchase_cost, 2)) as value
 				from lylac_erp.erp_inventory_balance b
 				join lylac_erp.erp_inventory_batch t on t.id = b.batch_id
 				join salesmanager.product p on p.product_id = b.product_id
@@ -143,7 +143,7 @@ public class ReportQuery {
 	/** Stock held at cost for the whole business, for the dashboard. */
 	public java.math.BigDecimal stockValue(Integer businessId, Integer branchId) {
 		return jdbc.queryForObject("""
-				select coalesce(round(sum((b.on_hand + b.quarantined) * t.purchase_cost), 2), 0)
+				select coalesce(sum(round((b.on_hand + b.quarantined) * t.purchase_cost, 2)), 0)
 				from lylac_erp.erp_inventory_balance b join lylac_erp.erp_inventory_batch t on t.id = b.batch_id
 				where b.business_id = ? and b.branch_id = ?
 				""", java.math.BigDecimal.class, businessId, branchId);

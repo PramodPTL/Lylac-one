@@ -83,14 +83,16 @@ public class InventoryService {
 		InventoryBalance balance = balances.lockByBatchIds(c.businessId(), List.of(batch.getId())).get(0);
 		BigDecimal cost = spec.purchaseCost() == null ? nz(batch.getPurchaseCost()) : spec.purchaseCost();
 		int heldBefore = balance.getOnHand() + balance.getQuarantined();
-		InventoryMovement m = apply(c, batch, balance, type, quantity, 0, 0, referenceType, referenceId,
-				idempotencyKey, null, cost);
-		if (cost.compareTo(nz(batch.getPurchaseCost())) != 0) {
+		BigDecimal costBefore = nz(batch.getPurchaseCost());
+		BigDecimal costAfter = costBefore;
+		if (cost.compareTo(costBefore) != 0) {
 			// the same batch bought again at another cost: the batch carries the weighted average (D25)
-			BigDecimal value = nz(batch.getPurchaseCost()).multiply(BigDecimal.valueOf(heldBefore))
-					.add(cost.multiply(BigDecimal.valueOf(quantity)));
-			batch.setPurchaseCost(value.divide(BigDecimal.valueOf(heldBefore + quantity), 4, java.math.RoundingMode.HALF_UP));
+			BigDecimal value = costBefore.multiply(BigDecimal.valueOf(heldBefore)).add(cost.multiply(BigDecimal.valueOf(quantity)));
+			costAfter = value.divide(BigDecimal.valueOf(heldBefore + quantity), 4, java.math.RoundingMode.HALF_UP);
 		}
+		InventoryMovement m = apply(c, batch, balance, type, quantity, 0, 0, referenceType, referenceId,
+				idempotencyKey, null, costBefore, costAfter);
+		batch.setPurchaseCost(costAfter);
 		refreshProjection(c.businessId(), batch.getBranchId(), batch.getProductId());
 		return m;
 	}
@@ -385,12 +387,21 @@ public class InventoryService {
 			int onHandDelta, int reservedDelta, int quarantinedDelta, String referenceType, Long referenceId,
 			String idempotencyKey, String reason) {
 		return apply(c, batch, balance, type, onHandDelta, reservedDelta, quarantinedDelta, referenceType, referenceId,
-				idempotencyKey, reason, batch.getPurchaseCost());
+				idempotencyKey, reason, nz(batch.getPurchaseCost()), nz(batch.getPurchaseCost()));
+	}
+
+	/**
+	 * The batch's carried stock value: units held (on hand and quarantined) times its unit cost, in paise.
+	 * Every movement moves the stock account by the change in this, so rounding never builds up (phase 12).
+	 */
+	public static BigDecimal carriedValue(int units, BigDecimal unitCost) {
+		return nz(unitCost).multiply(BigDecimal.valueOf(units)).setScale(2, java.math.RoundingMode.HALF_UP);
 	}
 
 	private InventoryMovement apply(ErpContext c, InventoryBatch batch, InventoryBalance balance, MovementType type,
 			int onHandDelta, int reservedDelta, int quarantinedDelta, String referenceType, Long referenceId,
-			String idempotencyKey, String reason, BigDecimal unitCost) {
+			String idempotencyKey, String reason, BigDecimal costBefore, BigDecimal unitCost) {
+		int heldBefore = balance.getOnHand() + balance.getQuarantined();
 		try {
 			balance.apply(onHandDelta, reservedDelta, quarantinedDelta);
 		} catch (IllegalStateException e) {
@@ -410,11 +421,13 @@ public class InventoryService {
 		m.setIdempotencyKey(idempotencyKey);
 		m.setReason(reason == null ? null : (reason.length() > 300 ? reason.substring(0, 300) : reason));
 		m.setActorUserId(c.userId());
-		m = movements.save(m);
 		int units = onHandDelta + quarantinedDelta;
-		if (units != 0) {
+		BigDecimal valueChange = carriedValue(heldBefore + units, unitCost).subtract(carriedValue(heldBefore, costBefore));
+		m.setValueChange(valueChange);
+		m = movements.save(m);
+		if (units != 0 || valueChange.signum() != 0) {
 			publish(new StockValueEvent(c.businessId(), batch.getBranchId(), m.getId(), batch.getId(),
-					batch.getProductId(), type, units, unitCost, null, referenceType, referenceId));
+					batch.getProductId(), type, units, unitCost, null, referenceType, referenceId, valueChange));
 		}
 		return m;
 	}
@@ -440,7 +453,7 @@ public class InventoryService {
 		if (units != 0) {
 			publish(new StockValueEvent(c.businessId(), batch.getBranchId(), null, batch.getId(),
 					batch.getProductId(), MovementType.OPENING, units, newCost, newCost.subtract(old), "COST_CORRECTION",
-					batch.getId()));
+					batch.getId(), carriedValue(units, newCost).subtract(carriedValue(units, old))));
 		}
 	}
 
