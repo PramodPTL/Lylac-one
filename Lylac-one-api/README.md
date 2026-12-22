@@ -123,6 +123,15 @@ Settings every non-`dev` environment must provide (the `dev` profile has safe lo
 
 Never commit these values. Changing a token secret signs everyone of that role out.
 
+Database pool (optional). The pool is read from `db.maxPoolSize` and `db.connectionTimeoutMs` in `sm-shop/src/main/resources/database.properties` (copied from `database.properties.example`, which reads the variables below); a copy made before 2026-12-22 has a fixed `db.maxPoolSize=8`, so update it:
+
+| Variable | Default | What |
+|---|---|---|
+| `DB_MAX_POOL_SIZE` | 20 | Connections per backend instance. Each request uses one; keep instances × pool size below PostgreSQL's `max_connections` (100 by default). |
+| `DB_CONNECTION_TIMEOUT_MS` | 5000 | How long a request waits for a free connection before it fails with 500. |
+
+Ids come from one PostgreSQL sequence per table (migration V23, audit PERF-01), not from the `SM_SEQUENCER` table, which is kept but no longer read. A build from before V23 must not run against a migrated database: it would hand out ids the sequences have already used.
+
 
 ### Documentation:
 -------------------

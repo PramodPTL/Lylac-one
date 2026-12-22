@@ -1,0 +1,38 @@
+<div class="erp-section">
+  <h2>{{ 'ERP.NAV.DOCUMENTS' | translate }}</h2>
+  <div class="erp-form">
+    <div><label>{{ 'ERP.DOC.SEARCH' | translate }}</label><input nbInput fullWidth [(ngModel)]="filter.q" (keyup.enter)="search()"></div>
+    <div>
+      <label>{{ 'ERP.COL.TYPE' | translate }}</label>
+      <nb-select fullWidth [(selected)]="filter.type">
+        <nb-option value="">{{ 'ERP.ALL' | translate }}</nb-option>
+        <nb-option *ngFor="let t of types" [value]="t">{{ 'ERP.DOC.TYPE.' + t | translate }}</nb-option>
+      </nb-select>
+    </div>
+    <div><label>{{ 'ERP.FROM' | translate }}</label><input nbInput fullWidth type="date" [(ngModel)]="filter.from"></div>
+    <div><label>{{ 'ERP.TO' | translate }}</label><input nbInput fullWidth type="date" [(ngModel)]="filter.to"></div>
+    <div><button nbButton status="primary" (click)="search()">{{ 'ERP.SEARCH' | translate }}</button></div>
+  </div>
+  <ngx-erp-table [columns]="columns" [rows]="rows" [actions]="actions" [loading]="loading"
+    (action)="onAction($event)"></ngx-erp-table>
+  <p class="erp-note">{{ 'ERP.DOC.NOTE' | translate }}</p>
+</div>
+
+<div class="erp-section" *ngIf="selected">
+  <h2>{{ selected.content.title }} {{ selected.number }}</h2>
+  <p class="erp-note">{{ 'ERP.DOC.FROZEN' | translate:{ by: selected.issuedBy, hash: selected.contentHash.substring(0, 12) } }}</p>
+  <div class="erp-kv" *ngFor="let f of selected.content.header"><b>{{ f.label }}:</b> {{ f.value }}</div>
+  <table class="erp-mini">
+    <tr><th *ngFor="let c of selected.content.columns">{{ c }}</th></tr>
+    <tr *ngFor="let r of selected.content.rows"><td *ngFor="let v of r">{{ v }}</td></tr>
+  </table>
+  <div class="erp-kv" *ngFor="let f of selected.content.totals"><b>{{ f.label }}:</b> {{ f.value }}</div>
+  <h3>{{ 'ERP.DOC.ATTACHMENTS' | translate }}</h3>
+  <ngx-erp-table [columns]="attachmentColumns" [rows]="selected.attachments" [actions]="attachmentActions"
+    (action)="onAttachmentAction($event)"></ngx-erp-table>
+  <div class="erp-actions">
+    <label>{{ 'ERP.DOC.ATTACH' | translate }}</label>
+    <input type="file" accept="application/pdf,image/jpeg,image/png" (change)="upload($event)">
+    <button nbButton size="small" (click)="selected = null">{{ 'ERP.CLOSE' | translate }}</button>
+  </div>
+</div>

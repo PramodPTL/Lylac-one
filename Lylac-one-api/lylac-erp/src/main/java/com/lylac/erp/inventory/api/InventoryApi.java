@@ -1,0 +1,417 @@
+package com.lylac.erp.inventory.api;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.lylac.erp.access.domain.ErpPermissions;
+import com.lylac.erp.audit.application.AuditService;
+import com.lylac.erp.catalog.application.CatalogService;
+import com.lylac.erp.catalog.application.ProductInfo;
+import com.lylac.erp.common.context.ErpContext;
+import com.lylac.erp.common.context.ErpContextHolder;
+import com.lylac.erp.common.error.ErpException;
+import com.lylac.erp.common.security.RequiresErpPermission;
+import com.lylac.erp.common.security.RequiresFeature;
+import com.lylac.erp.common.web.ErpWebConfiguration;
+import com.lylac.erp.entitlement.domain.ErpFeatures;
+import com.lylac.erp.inventory.application.InventoryActivationService;
+import com.lylac.erp.inventory.application.InventoryService;
+import com.lylac.erp.inventory.application.StockCountService;
+import com.lylac.erp.inventory.domain.BatchStatus;
+import com.lylac.erp.inventory.domain.InventoryBalance;
+import com.lylac.erp.inventory.domain.InventoryBatch;
+import com.lylac.erp.inventory.domain.InventoryMovement;
+import com.lylac.erp.inventory.domain.ReservationStatus;
+import com.lylac.erp.inventory.domain.StockCount;
+import com.lylac.erp.inventory.domain.StockReservation;
+import com.lylac.erp.inventory.infrastructure.InventoryBalanceRepository;
+import com.lylac.erp.inventory.infrastructure.InventoryBatchRepository;
+import com.lylac.erp.inventory.infrastructure.InventoryMovementRepository;
+import com.lylac.erp.inventory.infrastructure.StockReservationRepository;
+import com.lylac.erp.organisation.application.OrganisationService;
+
+/** Batch inventory of the request's branch (plan V2.4 to V2.11). */
+@RestController
+@RequestMapping(ErpWebConfiguration.BASE + "/inventory")
+@RequiresFeature(ErpFeatures.INVENTORY)
+@RequiresErpPermission(ErpPermissions.INVENTORY_VIEW)
+public class InventoryApi {
+
+	private final InventoryBatchRepository batches;
+	private final InventoryBalanceRepository balances;
+	private final InventoryMovementRepository movements;
+	private final StockReservationRepository reservations;
+	private final InventoryService inventory;
+	private final StockCountService counts;
+	private final InventoryActivationService activation;
+	private final CatalogService catalog;
+	private final OrganisationService organisation;
+	private final AuditService audit;
+	private final com.lylac.erp.inventory.application.ExpiryService expiry;
+
+	public InventoryApi(InventoryBatchRepository batches, InventoryBalanceRepository balances,
+			InventoryMovementRepository movements, StockReservationRepository reservations, InventoryService inventory,
+			StockCountService counts, InventoryActivationService activation, CatalogService catalog,
+			OrganisationService organisation, AuditService audit,
+			com.lylac.erp.inventory.application.ExpiryService expiry) {
+		this.expiry = expiry;
+		this.batches = batches;
+		this.balances = balances;
+		this.movements = movements;
+		this.reservations = reservations;
+		this.inventory = inventory;
+		this.counts = counts;
+		this.activation = activation;
+		this.catalog = catalog;
+		this.organisation = organisation;
+		this.audit = audit;
+	}
+
+	public record BatchView(Long id, Long productId, String productName, String batchNo, LocalDate mfgDate,
+			LocalDate expiryDate, BigDecimal purchaseCost, BigDecimal sellingPrice, BigDecimal mrp, String status,
+			String expiryState, boolean detailsIncomplete, int onHand, int reserved, int quarantined, int available) {
+	}
+
+	public record StockRow(Long productId, String sku, String name, int onHand, int reserved, int quarantined,
+			int available, int reorderLevel, boolean lowStock, String drugSchedule) {
+	}
+
+	public record MovementView(Long id, Instant at, Long batchId, Long productId, String type, int onHandChange,
+			int reservedChange, int quarantinedChange, int onHandAfter, String referenceType, Long referenceId,
+			String reason) {
+		static MovementView of(InventoryMovement m) {
+			return new MovementView(m.getId(), m.getCreatedAt(), m.getBatchId(), m.getProductId(), m.getType().name(),
+					m.getOnHandChange(), m.getReservedChange(), m.getQuarantinedChange(), m.getOnHandAfter(),
+					m.getReferenceType(), m.getReferenceId(), m.getReason());
+		}
+	}
+
+	public record ReceiptRequest(Long productId, String batchNo, LocalDate mfgDate, LocalDate expiryDate,
+			BigDecimal purchaseCost, BigDecimal sellingPrice, BigDecimal mrp, int quantity, String unit) {
+	}
+
+	public record AdjustmentRequest(Long batchId, int quantity, String reason) {
+	}
+
+	public record BatchChange(String batchNo, LocalDate mfgDate, LocalDate expiryDate, BigDecimal purchaseCost,
+			BigDecimal sellingPrice, BigDecimal mrp) {
+	}
+
+	public record CountView(Long id, String number, String status, String reason, Instant createdAt, Instant postedAt,
+			List<CountLineView> lines) {
+	}
+
+	public record CountLineView(Long id, Long productId, String productName, Long batchId, String batchNo,
+			int systemQuantity, Integer countedQuantity, int variance) {
+	}
+
+	public record ReservationView(Long id, Long orderId, Long productId, Long batchId, int quantity, String status,
+			Instant expiresAt) {
+		static ReservationView of(StockReservation r) {
+			return new ReservationView(r.getId(), r.getOrderId(), r.getProductId(), r.getBatchId(), r.getQuantity(),
+					r.getStatus().name(), r.getExpiresAt());
+		}
+	}
+
+	/** Stock per product in the branch: on hand, reserved, quarantined, sellable available. */
+	@GetMapping("/stock")
+	@Transactional(readOnly = true)
+	public List<StockRow> stock(@RequestParam(required = false) String q) {
+		ErpContext c = ErpContextHolder.current();
+		Map<Long, Object[]> totals = new HashMap<>();
+		for (Object[] t : balances.totalsByProduct(c.businessId(), c.branchId(), LocalDate.now())) {
+			totals.put((Long) t[0], t);
+		}
+		List<StockRow> rows = new ArrayList<>();
+		for (ProductInfo p : catalog.search(c.businessId(), List.of(c.branchId()), q, 200)) {
+			Object[] t = totals.get(p.productId());
+			int onHand = t == null ? 0 : ((Number) t[1]).intValue();
+			int reserved = t == null ? 0 : ((Number) t[2]).intValue();
+			int quarantined = t == null ? 0 : ((Number) t[3]).intValue();
+			int available = t == null ? 0 : ((Number) t[4]).intValue();
+			rows.add(new StockRow(p.productId(), p.sku(), p.name(), onHand, reserved, quarantined, available,
+					p.reorderLevel(), available <= p.reorderLevel(), p.drugSchedule()));
+		}
+		return rows;
+	}
+
+	@GetMapping("/batches")
+	@Transactional(readOnly = true)
+	public List<BatchView> batches(@RequestParam(required = false) Long productId,
+			@RequestParam(required = false) BatchStatus status, @RequestParam(required = false) Integer expiringInDays) {
+		ErpContext c = ErpContextHolder.current();
+		LocalDate before = expiringInDays == null ? null : LocalDate.now().plusDays(expiringInDays + 1L);
+		List<InventoryBatch> list = batches.list(c.businessId(), c.branchId(), productId, status, before,
+				PageRequest.of(0, 500));
+		return views(c, list);
+	}
+
+	@GetMapping("/movements")
+	@Transactional(readOnly = true)
+	public List<MovementView> movements(@RequestParam(required = false) Long productId,
+			@RequestParam(required = false) Long batchId, @RequestParam(defaultValue = "0") int page) {
+		ErpContext c = ErpContextHolder.current();
+		return movements.list(c.businessId(), c.branchId(), productId, batchId, PageRequest.of(Math.max(0, page), 100))
+				.stream().map(MovementView::of).toList();
+	}
+
+	@GetMapping("/reservations")
+	@Transactional(readOnly = true)
+	public List<ReservationView> reservations(@RequestParam(defaultValue = "ACTIVE") ReservationStatus status) {
+		ErpContext c = ErpContextHolder.current();
+		return reservations.findByBusinessIdAndBranchIdAndStatusOrderByIdDesc(c.businessId(), c.branchId(), status,
+				PageRequest.of(0, 200)).stream().map(ReservationView::of).toList();
+	}
+
+	/** Switches the business from v1 stock to batch inventory (plan V2.7). */
+	@PostMapping("/activation")
+	@RequiresErpPermission(ErpPermissions.CONFIG_MANAGE)
+	public InventoryActivationService.ActivationResult activate() {
+		return activation.activate();
+	}
+
+	/**
+	 * Receives stock into a batch outside a purchase (opening balances during setup). Purchases (phase 5)
+	 * receive through the purchase invoice instead.
+	 */
+	@PostMapping("/receipts")
+	@RequiresErpPermission(ErpPermissions.INVENTORY_ADJUST)
+	public BatchView receive(@RequestBody ReceiptRequest r,
+			@RequestHeader(value = "Idempotency-Key", required = false) String key) {
+		ErpContext c = ErpContextHolder.current();
+		requireErpInventory(c);
+		if (r.expiryDate() != null && r.expiryDate().isBefore(LocalDate.now())) {
+			throw ErpException.invalid("This batch has already expired; it cannot be received for sale");
+		}
+		int base = catalog.toBaseUnits(c.businessId(), r.productId(), r.unit(), r.quantity());
+		InventoryMovement m = inventory.receive(new InventoryService.BatchSpec(r.productId(), r.batchNo(), r.mfgDate(),
+				r.expiryDate(), r.purchaseCost(), r.sellingPrice(), r.mrp()), base,
+				com.lylac.erp.inventory.domain.MovementType.RECEIPT, "RECEIPT", null, key);
+		return views(c, List.of(inventory.requireBatch(c.businessId(), m.getBatchId()))).get(0);
+	}
+
+	@PostMapping("/adjustments")
+	@RequiresErpPermission(ErpPermissions.INVENTORY_ADJUST)
+	public MovementView adjust(@RequestBody AdjustmentRequest r,
+			@RequestHeader(value = "Idempotency-Key", required = false) String key) {
+		ErpContext c = ErpContextHolder.current();
+		requireErpInventory(c);
+		if (r.batchId() == null || r.quantity() == 0) {
+			throw ErpException.invalid("batchId and a quantity other than 0 are required");
+		}
+		counts.adjust(r.batchId(), r.quantity(), r.reason(), key);
+		return movements.list(c.businessId(), c.branchId(), null, r.batchId(), PageRequest.of(0, 1)).stream()
+				.map(MovementView::of).findFirst().orElseThrow();
+	}
+
+	/** Completes or corrects a batch's details (opening batches, plan V2.7). Quantities never change here. */
+	@PutMapping("/batches/{id}")
+	@RequiresErpPermission(ErpPermissions.INVENTORY_ADJUST)
+	@Transactional
+	public BatchView updateBatch(@PathVariable Long id, @RequestBody BatchChange change) {
+		ErpContext c = ErpContextHolder.current();
+		InventoryBatch b = inventory.requireBatch(c.businessId(), id);
+		if (!b.getBranchId().equals(c.branchId())) {
+			throw ErpException.notFound("Batch");
+		}
+		Map<String, Object> before = Map.of("batchNo", b.getBatchNo(), "mrp", b.getMrp(),
+				"expiry", String.valueOf(b.getExpiryDate()));
+		if (change.batchNo() != null && !change.batchNo().isBlank()) {
+			String no = change.batchNo().trim().toUpperCase();
+			if (!no.equals(b.getBatchNo()) && batches.findByBusinessIdAndBranchIdAndProductIdAndBatchNo(c.businessId(),
+					c.branchId(), b.getProductId(), no).isPresent()) {
+				throw ErpException.conflict("DUPLICATE", "This batch number exists for the product");
+			}
+			b.setBatchNo(no);
+		}
+		if (change.mfgDate() != null) {
+			b.setMfgDate(change.mfgDate());
+		}
+		if (change.expiryDate() != null) {
+			b.setExpiryDate(change.expiryDate());
+		}
+		if (change.purchaseCost() != null) {
+			if (change.purchaseCost().signum() < 0) {
+				throw ErpException.invalid("Cost cannot be negative");
+			}
+			inventory.correctCost(b, change.purchaseCost());
+		}
+		if (change.mrp() != null) {
+			b.setMrp(change.mrp());
+		}
+		if (change.sellingPrice() != null) {
+			b.setSellingPrice(change.sellingPrice());
+		}
+		if (b.getMrp().signum() > 0 && b.getSellingPrice().compareTo(b.getMrp()) > 0) {
+			throw ErpException.invalid("Selling price cannot be above MRP");
+		}
+		if (b.getMfgDate() != null && b.getExpiryDate() != null && !b.getExpiryDate().isAfter(b.getMfgDate())) {
+			throw ErpException.invalid("Expiry must be after the manufacturing date");
+		}
+		b.setDetailsIncomplete(b.getExpiryDate() == null || b.getBatchNo().startsWith("OPENING-"));
+		audit.record("InventoryBatch", id, "UPDATE", before, Map.of("batchNo", b.getBatchNo(), "mrp", b.getMrp(),
+				"expiry", String.valueOf(b.getExpiryDate())));
+		inventory.refreshProjection(c.businessId(), b.getBranchId(), b.getProductId());
+		return views(c, List.of(b)).get(0);
+	}
+
+	@PutMapping("/batches/{id}/status/{status}")
+	@RequiresErpPermission(ErpPermissions.INVENTORY_APPROVE)
+	@Transactional
+	public BatchView setStatus(@PathVariable Long id, @PathVariable BatchStatus status) {
+		if (status == BatchStatus.WRITTEN_OFF) {
+			throw ErpException.invalid("Write-offs go through the expiry write-off, not a status change");
+		}
+		ErpContext c = ErpContextHolder.current();
+		InventoryBatch b = inventory.setStatus(id, status);
+		audit.record("InventoryBatch", id, "STATUS", null, status.name());
+		return views(c, List.of(b)).get(0);
+	}
+
+	@GetMapping("/counts")
+	public List<CountView> counts() {
+		return counts.list().stream().map(c -> new CountView(c.getId(), c.getNumber(), c.getStatus(), c.getReason(),
+				c.getCreatedAt(), c.getPostedAt(), List.of())).toList();
+	}
+
+	@GetMapping("/counts/{id}")
+	@Transactional(readOnly = true)
+	public CountView count(@PathVariable Long id) {
+		return countView(counts.get(id));
+	}
+
+	@PostMapping("/counts")
+	@RequiresErpPermission(ErpPermissions.INVENTORY_COUNT)
+	@Transactional
+	public CountView startCount(@RequestBody Map<String, Object> body) {
+		requireErpInventory(ErpContextHolder.current());
+		@SuppressWarnings("unchecked")
+		List<Number> ids = (List<Number>) body.getOrDefault("productIds", List.of());
+		return countView(counts.start(ids.stream().map(Number::longValue).toList(), (String) body.get("reason")));
+	}
+
+	@PutMapping("/counts/{id}/lines")
+	@RequiresErpPermission(ErpPermissions.INVENTORY_COUNT)
+	@Transactional
+	public CountView enter(@PathVariable Long id, @RequestBody Map<String, Integer> countedByLine) {
+		Map<Long, Integer> parsed = countedByLine.entrySet().stream()
+				.collect(Collectors.toMap(e -> Long.valueOf(e.getKey()), Map.Entry::getValue));
+		return countView(counts.enter(id, parsed));
+	}
+
+	@PostMapping("/counts/{id}/post")
+	@RequiresErpPermission(ErpPermissions.INVENTORY_COUNT)
+	@Transactional
+	public CountView post(@PathVariable Long id) {
+		return countView(counts.post(id));
+	}
+
+	@PostMapping("/counts/{id}/cancel")
+	@RequiresErpPermission(ErpPermissions.INVENTORY_COUNT)
+	@Transactional
+	public CountView cancel(@PathVariable Long id) {
+		return countView(counts.cancel(id));
+	}
+
+	private void requireErpInventory(ErpContext c) {
+		if (!organisation.requireSettings(c.businessId()).isErpInventoryActive()) {
+			throw ErpException.conflict("ERP_INVENTORY_OFF", "Switch on batch inventory first");
+		}
+	}
+
+	private CountView countView(StockCount count) {
+		ErpContext c = ErpContextHolder.current();
+		Map<Long, InventoryBatch> byId = batches.findByBusinessIdAndIdIn(c.businessId(),
+				count.getLines().stream().map(l -> l.getBatchId()).toList()).stream()
+				.collect(Collectors.toMap(InventoryBatch::getId, Function.identity()));
+		Map<Long, String> names = names(c, count.getLines().stream().map(l -> l.getProductId()).distinct().toList());
+		return new CountView(count.getId(), count.getNumber(), count.getStatus(), count.getReason(),
+				count.getCreatedAt(), count.getPostedAt(),
+				count.getLines().stream().map(l -> new CountLineView(l.getId(), l.getProductId(),
+						names.get(l.getProductId()), l.getBatchId(),
+						byId.containsKey(l.getBatchId()) ? byId.get(l.getBatchId()).getBatchNo() : null,
+						l.getSystemQuantity(), l.getCountedQuantity(), l.variance())).toList());
+	}
+
+	private List<BatchView> views(ErpContext c, List<InventoryBatch> list) {
+		Map<Long, InventoryBalance> byBatch = balances
+				.findByBusinessIdAndBatchIdIn(c.businessId(), list.stream().map(InventoryBatch::getId).toList()).stream()
+				.collect(Collectors.toMap(InventoryBalance::getBatchId, Function.identity()));
+		Map<Long, String> names = names(c, list.stream().map(InventoryBatch::getProductId).distinct().toList());
+		int alertDays = organisation.requireSettings(c.businessId()).getExpiryAlertDays();
+		LocalDate today = LocalDate.now();
+		List<BatchView> views = new ArrayList<>();
+		for (InventoryBatch b : list) {
+			InventoryBalance bal = byBatch.get(b.getId());
+			String state = b.getExpiryDate() == null ? "UNKNOWN"
+					: b.isExpiredOn(today) ? "EXPIRED"
+							: b.getExpiryDate().isBefore(today.plusDays(alertDays)) ? "NEAR_EXPIRY" : "OK";
+			views.add(new BatchView(b.getId(), b.getProductId(), names.get(b.getProductId()), b.getBatchNo(),
+					b.getMfgDate(), b.getExpiryDate(), b.getPurchaseCost(), b.getSellingPrice(), b.getMrp(),
+					b.getStatus().name(), state, b.isDetailsIncomplete(), bal.getOnHand(), bal.getReserved(),
+					bal.getQuarantined(), b.isSellableOn(today) ? bal.available() : 0));
+		}
+		return views;
+	}
+
+	private Map<Long, String> names(ErpContext c, List<Long> productIds) {
+		Map<Long, String> names = new HashMap<>();
+		for (Long id : productIds) {
+			try {
+				names.put(id, catalog.product(c.businessId(), id).name());
+			} catch (ErpException e) {
+				names.put(id, "#" + id);
+			}
+		}
+		return names;
+	}
+
+	public record WriteOffRequest(Long batchId, String reason) {
+	}
+
+	public record AlertView(LocalDate scanDate, int windowDays, int nearBatches, int nearUnits, BigDecimal nearValue,
+			int expiredBatches, int expiredUnits, BigDecimal expiredValue) {
+	}
+
+	/** Near-expiry and expired stock of the branch at cost (plan V8.1); the window defaults to the business's setting. */
+	@GetMapping("/expiry")
+	public com.lylac.erp.inventory.application.ExpiryService.ExpiryReport expiry(@RequestParam(required = false) Integer days,
+			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate asOf) {
+		return expiry.report(days, asOf);
+	}
+
+	/** The daily scan's results for the branch, newest first. */
+	@GetMapping("/expiry/alerts")
+	public List<AlertView> expiryAlerts() {
+		return expiry.alerts().stream().map(a -> new AlertView(a.getScanDate(), a.getWindowDays(), a.getNearBatches(),
+				a.getNearUnits(), a.getNearValue(), a.getExpiredBatches(), a.getExpiredUnits(), a.getExpiredValue())).toList();
+	}
+
+	/** Writes an expired batch off (plan V8.2): stock to zero, cost to expired and damaged stock. */
+	@PostMapping("/expiry/write-off")
+	@RequiresErpPermission(ErpPermissions.INVENTORY_ADJUST)
+	public BatchView writeOff(@RequestBody WriteOffRequest r) {
+		ErpContext c = ErpContextHolder.current();
+		requireErpInventory(c);
+		return views(c, List.of(expiry.writeOff(r.batchId(), r.reason()))).get(0);
+	}
+}

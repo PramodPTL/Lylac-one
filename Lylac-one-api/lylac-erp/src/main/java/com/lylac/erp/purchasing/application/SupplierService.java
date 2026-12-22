@@ -1,0 +1,134 @@
+package com.lylac.erp.purchasing.application;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.lylac.erp.accounting.application.LedgerService;
+import com.lylac.erp.accounting.application.PostingService;
+import com.lylac.erp.accounting.application.PostingService.Leg;
+import com.lylac.erp.accounting.application.PostingService.Posting;
+import com.lylac.erp.accounting.domain.PostingRoles;
+import com.lylac.erp.audit.application.AuditService;
+import com.lylac.erp.common.context.ErpContext;
+import com.lylac.erp.common.context.ErpContextHolder;
+import com.lylac.erp.common.error.ErpException;
+import com.lylac.erp.organisation.application.GstinValidator;
+import com.lylac.erp.purchasing.domain.Supplier;
+import com.lylac.erp.purchasing.infrastructure.SupplierRepository;
+
+/** Suppliers (plan V5.1) and their balances from the ledger (V5.5). */
+@Service
+public class SupplierService {
+
+	public static final String PARTY = "SUPPLIER";
+
+	private final SupplierRepository suppliers;
+	private final PostingService posting;
+	private final LedgerService ledger;
+	private final AuditService audit;
+
+	public SupplierService(SupplierRepository suppliers, PostingService posting, LedgerService ledger,
+			AuditService audit) {
+		this.suppliers = suppliers;
+		this.posting = posting;
+		this.ledger = ledger;
+		this.audit = audit;
+	}
+
+	@Transactional(readOnly = true)
+	public List<Supplier> list(Integer businessId) {
+		return suppliers.findByBusinessIdOrderByNameAsc(businessId);
+	}
+
+	@Transactional(readOnly = true)
+	public Supplier get(Integer businessId, Long id) {
+		return suppliers.findByBusinessIdAndId(businessId, id).orElseThrow(() -> ErpException.notFound("Supplier"));
+	}
+
+	/** Adds a supplier; an opening balance owed to it is posted once, against opening balances. */
+	@Transactional
+	public Supplier create(Supplier in) {
+		ErpContext c = ErpContextHolder.current();
+		Supplier s = new Supplier();
+		s.setBusinessId(c.businessId());
+		apply(c, s, in);
+		BigDecimal opening = in.getOpeningBalance() == null ? BigDecimal.ZERO : PostingService.money(in.getOpeningBalance());
+		if (opening.signum() < 0) {
+			throw ErpException.invalid("An opening balance is what you owe the supplier; it cannot be negative");
+		}
+		s.setOpeningBalance(opening);
+		s = suppliers.save(s);
+		if (opening.signum() > 0) {
+			String text = "Opening balance owed to " + s.getName();
+			posting.post(new Posting(c.branchId(), LocalDate.now(), "SUPPLIER_OPENING", s.getId(),
+					"supplier-opening:" + s.getId(), text, List.of(
+							Leg.debit(PostingRoles.OPENING_BALANCE, opening, text),
+							new Leg(PostingRoles.PAYABLE, null, java.math.BigDecimal.ZERO, opening, PARTY, s.getId(), text))));
+		}
+		audit.record("Supplier", s.getId(), "CREATE", null, Map.of("name", s.getName()));
+		return s;
+	}
+
+	@Transactional
+	public Supplier update(Long id, Supplier in) {
+		ErpContext c = ErpContextHolder.current();
+		Supplier s = get(c.businessId(), id);
+		String before = s.getName();
+		apply(c, s, in);
+		s.setActive(in.isActive());
+		audit.record("Supplier", s.getId(), "UPDATE", before, s.getName());
+		return s;
+	}
+
+	private void apply(ErpContext c, Supplier s, Supplier in) {
+		if (in.getName() == null || in.getName().isBlank()) {
+			throw ErpException.invalid("A supplier needs a name");
+		}
+		s.setName(in.getName().trim());
+		String gstin = in.getGstin() == null ? "" : in.getGstin().trim().toUpperCase();
+		if (!gstin.isEmpty()) {
+			if (!GstinValidator.isValid(gstin)) {
+				throw ErpException.invalid("GSTIN is not valid");
+			}
+			suppliers.findByBusinessIdAndGstin(c.businessId(), gstin).filter(x -> !x.getId().equals(s.getId()))
+					.ifPresent(x -> {
+						throw ErpException.conflict("DUPLICATE_GSTIN", "Supplier " + x.getName() + " has this GSTIN");
+					});
+			s.setGstin(gstin);
+			s.setStateCode(gstin.substring(0, 2));
+		} else {
+			s.setGstin(null);
+			if (in.getStateCode() != null && !in.getStateCode().isBlank()) {
+				if (!in.getStateCode().matches("\\d{2}")) {
+					throw ErpException.invalid("A state code has two digits");
+				}
+				s.setStateCode(in.getStateCode());
+			}
+		}
+		s.setPhone(in.getPhone());
+		s.setEmail(in.getEmail());
+		s.setAddress(in.getAddress());
+		s.setDrugLicence(in.getDrugLicence());
+		if (in.getPaymentTermsDays() < 0 || in.getPaymentTermsDays() > 365) {
+			throw ErpException.invalid("Payment terms are 0 to 365 days");
+		}
+		s.setPaymentTermsDays(in.getPaymentTermsDays());
+	}
+
+	/** What the business owes each supplier, from the payables lines (V5.5). */
+	@Transactional
+	public Map<Long, BigDecimal> balances(Integer businessId) {
+		return ledger.partyBalances(businessId, PostingRoles.PAYABLE, PARTY);
+	}
+
+	@Transactional
+	public LedgerService.Ledger statement(Integer businessId, Long supplierId) {
+		get(businessId, supplierId);
+		return ledger.partyLedger(businessId, PostingRoles.PAYABLE, PARTY, supplierId);
+	}
+}

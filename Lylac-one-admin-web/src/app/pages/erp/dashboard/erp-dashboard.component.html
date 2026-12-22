@@ -1,0 +1,29 @@
+<div *ngIf="context && !context.activated" class="erp-section">
+  <h2>{{ 'ERP.ACTIVATE_TITLE' | translate }}</h2>
+  <p>{{ 'ERP.ACTIVATE_TEXT' | translate }}</p>
+  <button nbButton status="primary" [disabled]="!context.owner || activating" (click)="activate()">
+    {{ 'ERP.ACTIVATE' | translate }}
+  </button>
+  <p class="erp-note" *ngIf="!context.owner">{{ 'ERP.ACTIVATE_OWNER_ONLY' | translate }}</p>
+</div>
+
+<ng-container *ngIf="context?.activated">
+  <div class="erp-stats" *ngIf="dashboard">
+    <div class="stat" *ngFor="let w of dashboard.widgets">
+      <div class="label">{{ ('ERP.WIDGET.' + w.key) | translate }}</div>
+      <div class="value">{{ w.money ? (w.value | number:'1.2-2') : (w.value | number) }}</div>
+    </div>
+  </div>
+
+  <div class="erp-section">
+    <h2>{{ 'ERP.BRANCHES' | translate }}</h2>
+    <ngx-erp-table [columns]="branchColumns" [rows]="context.branches"></ngx-erp-table>
+    <p class="erp-note">{{ 'ERP.BRANCHES_NOTE' | translate }}</p>
+  </div>
+
+  <div class="erp-section">
+    <h2>{{ 'ERP.PLAN_FEATURES' | translate }}</h2>
+    <p>{{ context.features.join(', ') }}</p>
+    <p class="erp-note" *ngIf="!context.erpInventoryActive">{{ 'ERP.INVENTORY_NOT_ACTIVE' | translate }}</p>
+  </div>
+</ng-container>
