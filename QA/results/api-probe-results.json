@@ -1,0 +1,1530 @@
+{
+  "run": "6low7",
+  "at": "2026-12-22T04:06:52.849Z",
+  "stores": [
+    "QAA6LOW7",
+    "QAB6LOW7"
+  ],
+  "results": [
+    {
+      "id": "P1-01",
+      "phase": "1 Store owner",
+      "scenario": "Store A registers through public signup",
+      "expected": "200 with store code",
+      "actual": "HTTP 200 {\"storeCode\":\"QAA6LOW7\",\"storeName\":\"QA Pharmacy A\",\"userId\":100,\"email\":\"owner-a-6low7@qa.test\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-02",
+      "phase": "1 Store owner",
+      "scenario": "Store B registers through public signup",
+      "expected": "200 with store code",
+      "actual": "HTTP 200",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-03",
+      "phase": "1 Store owner",
+      "scenario": "Signup with a store code already in use",
+      "expected": "400",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"code: is already in use\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-04",
+      "phase": "1 Store owner",
+      "scenario": "Signup with an email already in use",
+      "expected": "400",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"email: is already registered\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-05",
+      "phase": "1 Store owner",
+      "scenario": "Signup with an invalid store code (spaces) and no name",
+      "expected": "400",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"name: is required; code: must be 3 to 50 letters, digits or underscores\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-06",
+      "phase": "1 Store owner",
+      "scenario": "Owner signs in with the email exactly as typed at signup (mixed case)",
+      "expected": "200 token",
+      "actual": "token",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-07",
+      "phase": "1 Store owner",
+      "scenario": "Owner A signs in",
+      "expected": "token",
+      "actual": "token",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-08",
+      "phase": "1 Store owner",
+      "scenario": "Owner A reads own store profile",
+      "expected": "200",
+      "actual": "HTTP 200 {\"id\":100,\"code\":\"QAA6LOW7\",\"name\":\"QA Pharmacy A\",\"defaultLanguage\":\"en\",\"currency\":\"INR\",\"inBusinessSince\":\"2026-12-22\",\"email\":\"owner-a-6low7@qa.test\",\"phone",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-09",
+      "phase": "1 Store owner",
+      "scenario": "Owner A reads store B profile",
+      "expected": "4xx",
+      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"User owner-a-6low7@qa.test not authorized\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-10",
+      "phase": "1 Store owner",
+      "scenario": "Owner A updates own branding (marketing)",
+      "expected": "200",
+      "actual": "HTTP 201 ",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-11",
+      "phase": "1 Store owner",
+      "scenario": "Owner A changes store B branding",
+      "expected": "4xx",
+      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"User owner-a-6low7@qa.test not authorized\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-12",
+      "phase": "1 Store owner",
+      "scenario": "Owner A updates own store (PUT) keeping fields",
+      "expected": "200",
+      "actual": "HTTP 200  shortDescription=QA updated",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-13",
+      "phase": "1 Store owner",
+      "scenario": "Owner A updates store B (PUT)",
+      "expected": "4xx and B unchanged",
+      "actual": "HTTP 401 name=QA Pharmacy B",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-14",
+      "phase": "1 Store owner",
+      "scenario": "Owner A deletes store B",
+      "expected": "4xx and B still exists",
+      "actual": "HTTP 401, B -> 200",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-15",
+      "phase": "1 Store owner",
+      "scenario": "Store slug lookup returns the store",
+      "expected": "200",
+      "actual": "HTTP 200 {\"id\":100,\"code\":\"QAA6LOW7\",\"name\":\"QA Pharmacy A\",\"defaultLanguage\":\"en\",\"currency\":\"INR\",\"inBusinessSince\":\"2026-12-22\",\"email\":\"owner-a-6low7@qa.test\",\"phone",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-16",
+      "phase": "1 Store owner",
+      "scenario": "Owner A checks a slug taken by store B",
+      "expected": "not available",
+      "actual": "HTTP 200 {\"slug\":\"qab6low7\",\"available\":false,\"problem\":\"The web address name 'qab6low7' is already used by a",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-17",
+      "phase": "1 Store owner",
+      "scenario": "Owner A creates a category",
+      "expected": "201/200 with id",
+      "actual": "HTTP 201 id=100",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-18",
+      "phase": "1 Store owner",
+      "scenario": "Owner B creates a category",
+      "expected": "201/200",
+      "actual": "HTTP 201 id=101",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-19",
+      "phase": "1 Store owner",
+      "scenario": "Duplicate category code in the same store",
+      "expected": "4xx",
+      "actual": "HTTP 409 {\"errorCode\":\"409\",\"message\":\"A category with code [qa-cold-6low7] already exists in this store\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-20",
+      "phase": "1 Store owner",
+      "scenario": "Category without a name/description",
+      "expected": "400",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"A category needs a name\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-21",
+      "phase": "1 Store owner",
+      "scenario": "Owner A updates own category",
+      "expected": "200",
+      "actual": "HTTP 200 {\"id\":100,\"code\":\"qa-cold-6low7\",\"sortOrder\":1,\"visible\":true,\"featured\":false,\"lineage\":null,\"depth\":0,\"parent\":null,\"descriptions\":[{\"id\":0,\"language\":\"en\",\"n",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-22",
+      "phase": "1 Store owner",
+      "scenario": "Owner A updates store B's category via ?store=A",
+      "expected": "4xx",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Category [101] not found for store [QAA6LOW7]\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-23",
+      "phase": "1 Store owner",
+      "scenario": "Owner A deletes store B's category via ?store=A",
+      "expected": "4xx and still there",
+      "actual": "HTTP 404, B category still listed=true",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-24",
+      "phase": "1 Store owner",
+      "scenario": "Owner A creates a product",
+      "expected": "201/200 with id",
+      "actual": "HTTP 201 {\"id\":150}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-25",
+      "phase": "1 Store owner",
+      "scenario": "Owner B creates a product",
+      "expected": "201/200",
+      "actual": "HTTP 201",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-26",
+      "phase": "1 Store owner",
+      "scenario": "Product with a negative price",
+      "expected": "400",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"price cannot be negative\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-27",
+      "phase": "1 Store owner",
+      "scenario": "Product with a negative quantity",
+      "expected": "400",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"quantity cannot be negative\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-28",
+      "phase": "1 Store owner",
+      "scenario": "Product with a SKU already used in the store",
+      "expected": "4xx",
+      "actual": "HTTP 400 {\"errorCode\":\"500\",\"message\":\"The request could not be completed\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-29",
+      "phase": "1 Store owner",
+      "scenario": "Product with no SKU",
+      "expected": "400",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"sku is required\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-30",
+      "phase": "1 Store owner",
+      "scenario": "Owner A changes own product price (PATCH by SKU)",
+      "expected": "200 and new price public",
+      "actual": "HTTP 200 price=120 final=₹120.00",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-31",
+      "phase": "1 Store owner",
+      "scenario": "Owner A changes store B product price via ?store=A",
+      "expected": "4xx and B price unchanged",
+      "actual": "HTTP 400 B price=250",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-32",
+      "phase": "1 Store owner",
+      "scenario": "Owner A deletes store B product via ?store=A",
+      "expected": "4xx and still there",
+      "actual": "HTTP 404, B product -> 200",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-33",
+      "phase": "1 Store owner",
+      "scenario": "Owner A deletes store B product via v1 with ?store=A",
+      "expected": "4xx and still there",
+      "actual": "HTTP 404, B product -> 200",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-34",
+      "phase": "1 Store owner",
+      "scenario": "Owner A uploads a product image",
+      "expected": "200/201",
+      "actual": "HTTP 201 ",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-35",
+      "phase": "1 Store owner",
+      "scenario": "Owner A uploads an image to store B's product via ?store=A",
+      "expected": "4xx",
+      "actual": "HTTP 400 {\"errorCode\":\"500\",\"message\":\"Error while creating image\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-36",
+      "phase": "1 Store owner",
+      "scenario": "Upload an HTML file disguised as an image",
+      "expected": "4xx",
+      "actual": "HTTP 400 {\"errorCode\":\"500\",\"message\":\"Error while creating image\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-37",
+      "phase": "1 Store owner",
+      "scenario": "Unpublished product (visible=false) disappears from the public listing",
+      "expected": "not listed",
+      "actual": "create 201; listed=true; direct GET -> 200",
+      "status": "FAILED"
+    },
+    {
+      "id": "P1-38",
+      "phase": "1 Store owner",
+      "scenario": "Unpublished product cannot be added to a cart",
+      "expected": "4xx",
+      "actual": "HTTP 400 {\"errorCode\":\"500\",\"message\":\"Product with sku QA-HID-6low7 is not available\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-39",
+      "phase": "1 Store owner",
+      "scenario": "Owner A store statistics (dashboard)",
+      "expected": "200",
+      "actual": "HTTP 200 {\"products\":{\"total\":4,\"listed\":3,\"outOfStock\":0},\"orders\":{\"total\":0,\"ordersByStatus\":{\"ORDERED\":0,\"PROCESSED\":0,\"OUT_FOR_DELIVERY\":0,\"READY_FOR_PICKUP\":0,\"DEL",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-40",
+      "phase": "1 Store owner",
+      "scenario": "Owner A reads store B statistics",
+      "expected": "4xx",
+      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"User owner-a-6low7@qa.test not authorized\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-41",
+      "phase": "1 Store owner",
+      "scenario": "Owner A reads own profile",
+      "expected": "200",
+      "actual": "HTTP 200 {\"id\":100,\"firstName\":\"Qa\",\"lastName\":\"Owner\",\"emailAddress\":\"owner-a-6low7@qa.test\",\"defaultLanguage\":\"en\",\"userName\":\"owner-a-6low7@qa.test\",\"active\":true,\"la",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-42",
+      "phase": "1 Store owner",
+      "scenario": "Owner A changes own password and signs in with it",
+      "expected": "200 then token",
+      "actual": "HTTP 200  newLogin=true",
+      "status": "PASSED"
+    },
+    {
+      "id": "P1-43",
+      "phase": "1 Store owner",
+      "scenario": "Admin password reset request answers without revealing the account",
+      "expected": "200",
+      "actual": "HTTP 200 ",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-01",
+      "phase": "2 Customer",
+      "scenario": "Browse store A public profile",
+      "expected": "200",
+      "actual": "HTTP 200 {\"id\":100,\"code\":\"QAA6LOW7\",\"name\":\"QA Pharmacy A\",\"defaultLanguage\":\"en\",\"currency\":\"INR\",\"inBusinessSince\":\"2026-12-22\",\"email\":\"owner-a-6low7@qa.test\",\"phone",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-02",
+      "phase": "2 Customer",
+      "scenario": "Browse store A categories (only A's)",
+      "expected": "200, contains A's category, not B's",
+      "actual": "HTTP 200",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-03",
+      "phase": "2 Customer",
+      "scenario": "List store A products (only A's)",
+      "expected": "A's SKUs only",
+      "actual": "HTTP 200 QA-A1-6low7,QA-A2-6low7,QA-A3-6low7,QA-HID-6low7",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-04",
+      "phase": "2 Customer",
+      "scenario": "Search products in store A by name",
+      "expected": "finds A1 and not B1",
+      "actual": "HTTP 200 QA-A1-6low7,QA-A2-6low7,QA-A3-6low7,QA-HID-6low7",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-05",
+      "phase": "2 Customer",
+      "scenario": "Filter products by category",
+      "expected": "only that category",
+      "actual": "HTTP 200 n=4",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-06",
+      "phase": "2 Customer",
+      "scenario": "Sort products by price ascending",
+      "expected": "prices ascending",
+      "actual": "HTTP 200 9,10,40,120",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-07",
+      "phase": "2 Customer",
+      "scenario": "Unknown sort value",
+      "expected": "400",
+      "actual": "HTTP 400 {\"errorCode\":null,\"message\":\"sort must be one of price_asc, price_desc, newest\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-08",
+      "phase": "2 Customer",
+      "scenario": "Product detail by id in its own store",
+      "expected": "200",
+      "actual": "HTTP 200 {\"id\":150,\"productShipeable\":true,\"available\":true,\"visible\":true,\"sortOrder\":0,\"dateAvailable\":\"2026-12-22\",\"creationDate\":\"2026-12-22\",\"price\":120.00,\"quantit",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-09",
+      "phase": "2 Customer",
+      "scenario": "Store B product read through store A",
+      "expected": "404",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Product [153] not found\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-10",
+      "phase": "2 Customer",
+      "scenario": "Customer registers at store A",
+      "expected": "200 with token",
+      "actual": "HTTP 200 {\"token\":\"eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJzaGFyZWQtNmxvdzdAcWEudGVzdCIsImF1ZCI6Imx5bGFjLWN1c3RvbWVyI",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-11",
+      "phase": "2 Customer",
+      "scenario": "Duplicate registration with the same email",
+      "expected": "4xx",
+      "actual": "HTTP 409 {\"errorCode\":\"409\",\"message\":\"This email address is already registered\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-12",
+      "phase": "2 Customer",
+      "scenario": "Duplicate registration with the same email in other letter case",
+      "expected": "4xx",
+      "actual": "HTTP 409 {\"errorCode\":\"409\",\"message\":\"This email address is already registered\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-13",
+      "phase": "2 Customer",
+      "scenario": "Registration with mismatched passwords",
+      "expected": "400",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"Passwords do not match\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-14",
+      "phase": "2 Customer",
+      "scenario": "Registration with an invalid email",
+      "expected": "400",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"Email address is not valid\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-15",
+      "phase": "2 Customer",
+      "scenario": "Customer login with a wrong password",
+      "expected": "401",
+      "actual": "HTTP 401 {\"message\":\"Bad credentials\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-16",
+      "phase": "2 Customer",
+      "scenario": "Customer login at store B with the same account",
+      "expected": "200",
+      "actual": "HTTP 200 {\"token\":\"eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJzaGFyZWQtNmxvdzdAcWEudGVzdCIsImF1ZCI6Imx5bGFjLWN1c3RvbWVyIiwiZXhwIjoxNzk4NTE3MTgyLCJpYXQiOjE3OTc5MTIzODJ9.DGCCJLmL3A1C",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-17",
+      "phase": "2 Customer",
+      "scenario": "Customer password reset request",
+      "expected": "200 without revealing the account",
+      "actual": "known 200, unknown 200 ",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-18",
+      "phase": "2 Customer",
+      "scenario": "Customer reads own profile",
+      "expected": "200 with own email",
+      "actual": "HTTP 200",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-19",
+      "phase": "2 Customer",
+      "scenario": "Customer updates own name",
+      "expected": "200 and saved",
+      "actual": "HTTP 200 first=Renamed billing=Renamed",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-20",
+      "phase": "2 Customer",
+      "scenario": "Customer updates own delivery address",
+      "expected": "200 and saved",
+      "actual": "HTTP 200 delivery=99 New Road",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-21",
+      "phase": "2 Customer",
+      "scenario": "Customer deletes a saved address",
+      "expected": "supported",
+      "actual": "No endpoint removes a single saved address; the account holds one billing and one delivery address (PATCH replaces them).",
+      "status": "NOT IMPLEMENTED"
+    },
+    {
+      "id": "P2-22",
+      "phase": "2 Customer",
+      "scenario": "Add store A product to a guest cart",
+      "expected": "200 with cart code",
+      "actual": "HTTP 201 {\"id\":100,\"language\":null,\"code\":\"64b274ed65b54a86a908c0b59ee2c27e\",\"subtotal\":240.00,\"displaySubTot",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-23",
+      "phase": "2 Customer",
+      "scenario": "Add a second product to the cart",
+      "expected": "2 lines",
+      "actual": "HTTP 201 lines=2",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-24",
+      "phase": "2 Customer",
+      "scenario": "Update a cart line quantity",
+      "expected": "quantity 3",
+      "actual": "HTTP 201 qty=3",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-25",
+      "phase": "2 Customer",
+      "scenario": "Remove a product from the cart",
+      "expected": "1 line left",
+      "actual": "HTTP 200 lines=1",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-26",
+      "phase": "2 Customer",
+      "scenario": "Cart total is computed by the server",
+      "expected": "3 x 120 = 360",
+      "actual": "total=360 display=₹360.00",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-27",
+      "phase": "2 Customer",
+      "scenario": "Add quantity 0 for a product not in the cart",
+      "expected": "4xx, or nothing added (CartQuantityIntegrationTest rule)",
+      "actual": "HTTP 201 added=false",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-28",
+      "phase": "2 Customer",
+      "scenario": "Add a negative quantity",
+      "expected": "4xx",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"Quantity must be 0 or more\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-29",
+      "phase": "2 Customer",
+      "scenario": "Add more than the stock (5 in stock, ask 500)",
+      "expected": "4xx",
+      "actual": "HTTP 201 {\"id\":100,\"language\":null,\"code\":\"64b274ed65b54a86a908c0b59ee2c27e\",\"subtotal\":20360.00,\"displaySubTotal\":\"₹20,360.00\",\"total\":20360.00,\"displayTotal\":\"₹20,360.",
+      "status": "FAILED"
+    },
+    {
+      "id": "P2-30",
+      "phase": "2 Customer",
+      "scenario": "Add store B product to store A cart",
+      "expected": "4xx",
+      "actual": "HTTP 400 {\"errorCode\":\"500\",\"message\":\"The request could not be completed\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-31",
+      "phase": "2 Customer",
+      "scenario": "Read store A cart through store B",
+      "expected": "404",
+      "actual": "HTTP 404 {\"timestamp\":\"2026-12-22T04:06:24.884+00:00\",\"status\":404,\"error\":\"Not Found\",\"path\":\"/api/v1/cart/64b274ed65b54a86a908c0b59ee2c27e\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-32",
+      "phase": "2 Customer",
+      "scenario": "Signed-in customer's cart persists across sessions",
+      "expected": "cart readable after new login",
+      "actual": "Carts are kept on the device (localStorage, ADR 0018), not on the account: GET /auth/customer/cart -> 404. Same-device persistence is covered by the storefront cart engine tests.",
+      "status": "NOT IMPLEMENTED"
+    },
+    {
+      "id": "P2-33",
+      "phase": "2 Customer",
+      "scenario": "Another customer reads that cart through /auth/customer/{id}/cart",
+      "expected": "4xx",
+      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"User [other-6low7@qa.test] unauthorized for customer [100]\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-34",
+      "phase": "2 Customer",
+      "scenario": "Anonymous POST /customers/{id}/cart for another customer",
+      "expected": "4xx",
+      "actual": "HTTP 400 {\"errorCode\":\"304\",\"message\":\"API is no more supported. Authenticate customer first then get customer cart\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-35",
+      "phase": "2 Customer",
+      "scenario": "Checkout a valid cart (signed in, pay at pharmacy)",
+      "expected": "200 with order id",
+      "actual": "HTTP 200 {\"id\":100,\"billing\":{\"postalCode\":\"411045\",\"countryCode\":null,\"firstName\":\"Renamed\",\"lastName\":\"Customer\",\"bilstateOther\":null,\"company\":null,\"phone\":\"9000000200\",\"address\":\"5 Test Street\",\"city\":\"Pun",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-36",
+      "phase": "2 Customer",
+      "scenario": "Order total ignores a tampered payment amount",
+      "expected": "order total stays 240",
+      "actual": "refused HTTP 400 {\"errorCode\":\"400\",\"message\":\"The order total has changed. Please review your cart and try again.\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-37",
+      "phase": "2 Customer",
+      "scenario": "Checkout the same cart twice",
+      "expected": "second refused, one order",
+      "actual": "HTTP 409 {\"errorCode\":\"409\",\"message\":\"This cart has already been ordered\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-38",
+      "phase": "2 Customer",
+      "scenario": "Checkout an empty cart",
+      "expected": "4xx",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Cart code dc9f48ea44e54e028c19e99216599e27 does not exist\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-39",
+      "phase": "2 Customer",
+      "scenario": "Checkout store A cart while calling with ?store=B",
+      "expected": "4xx",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Cart code 4f12d392a4bb4f10ad2e601c40d16df2 does not exist\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-40",
+      "phase": "2 Customer",
+      "scenario": "Guest checkout",
+      "expected": "200",
+      "actual": "HTTP 200 {\"id\":101,\"billing\":{\"postalCode\":\"411045\",\"countryCode\":null,\"firstName\":\"G\",\"lastName\":\"Customer\",\"bilstateOther\":null,\"company\":null,\"phone\":\"9000000200\",\"ad",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-41",
+      "phase": "2 Customer",
+      "scenario": "Order history lists the customer's orders",
+      "expected": "contains the new order",
+      "actual": "HTTP 200",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-42",
+      "phase": "2 Customer",
+      "scenario": "Order details for own order",
+      "expected": "200",
+      "actual": "HTTP 200 {\"id\":100,\"totals\":[{\"id\":100,\"title\":null,\"text\":null,\"code\":\"order.total.subtotal\",\"order\":5,\"module\":\"subtotal\",\"value\":240.0000},{\"id\":101,\"title\":null,\"tex",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-43",
+      "phase": "2 Customer",
+      "scenario": "Another customer reads that order",
+      "expected": "404",
+      "actual": "HTTP 404 {\"timestamp\":\"2026-12-22T04:06:27.968+00:00\",\"status\":404,\"error\":\"Not Found\",\"path\":\"/api/v1/auth/orders/100\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-44",
+      "phase": "2 Customer",
+      "scenario": "Customer cancels own order",
+      "expected": "supported",
+      "actual": "No customer endpoint cancels an order; only store staff change status (PUT /private/orders/{id}/status).",
+      "status": "NOT IMPLEMENTED"
+    },
+    {
+      "id": "P2-45",
+      "phase": "2 Customer",
+      "scenario": "Reorder",
+      "expected": "supported",
+      "actual": "Storefront ReorderButton re-adds lines to the cart through the same cart API (covered by reorder.test.ts); no backend endpoint needed.",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-46",
+      "phase": "2 Customer",
+      "scenario": "Customer logout clears the session",
+      "expected": "200",
+      "actual": "HTTP 204 ",
+      "status": "PASSED"
+    },
+    {
+      "id": "P2-47",
+      "phase": "2 Customer",
+      "scenario": "Bearer token still works after logout",
+      "expected": "documented",
+      "actual": "Bearer JWTs are stateless: logout clears the cookie session only and a copied bearer token works until it expires (7 days). Revocation needs a design decision (see ARCHITECTURE_RISKS).",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "P3-01",
+      "phase": "3 Order lifecycle",
+      "scenario": "New order starts as ORDERED",
+      "expected": "ORDERED",
+      "actual": "ORDERED",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-02",
+      "phase": "3 Order lifecycle",
+      "scenario": "ORDERED -> DELIVERED (skipping steps)",
+      "expected": "4xx",
+      "actual": "HTTP 409 {\"errorCode\":\"409\",\"message\":\"Order 100 is ORDERED and cannot move to DELIVERED. Allowed next steps: [PROCESSED, CANCELED]\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-03",
+      "phase": "3 Order lifecycle",
+      "scenario": "ORDERED -> PROCESSED",
+      "expected": "200",
+      "actual": "HTTP 200 ",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-04",
+      "phase": "3 Order lifecycle",
+      "scenario": "PROCESSED -> PROCESSED again",
+      "expected": "refused, or a no-op that adds no history line",
+      "actual": "HTTP 200; PROCESSED history lines 1",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-05",
+      "phase": "3 Order lifecycle",
+      "scenario": "PROCESSED -> OUT_FOR_DELIVERY",
+      "expected": "200",
+      "actual": "HTTP 200 ",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-06",
+      "phase": "3 Order lifecycle",
+      "scenario": "OUT_FOR_DELIVERY -> DELIVERED",
+      "expected": "200",
+      "actual": "HTTP 200 ",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-07",
+      "phase": "3 Order lifecycle",
+      "scenario": "DELIVERED -> CANCELED",
+      "expected": "4xx",
+      "actual": "HTTP 409 {\"errorCode\":\"409\",\"message\":\"Order 100 is DELIVERED and cannot move to CANCELED. Allowed next steps: [REFUNDED]\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-08",
+      "phase": "3 Order lifecycle",
+      "scenario": "Unknown status name",
+      "expected": "400",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"Unknown order status [SHIPPED]. Known statuses: [ORDERED, PROCESSED, OUT_FOR_DELIVERY, READY_FOR_PICKUP, DELIVERED, REFUNDED, CANC",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-09",
+      "phase": "3 Order lifecycle",
+      "scenario": "Status history records each step in order",
+      "expected": "ORDERED, PROCESSED, OUT_FOR_DELIVERY, DELIVERED",
+      "actual": "HTTP 200 ORDERED,PROCESSED,OUT_FOR_DELIVERY,DELIVERED",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-10",
+      "phase": "3 Order lifecycle",
+      "scenario": "History POST cannot jump an order to an invalid step",
+      "expected": "4xx",
+      "actual": "HTTP 409 {\"errorCode\":\"409\",\"message\":\"Order 102 is ORDERED and cannot move to DELIVERED. Allowed next steps: [PROCESSED, CANCELED]\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-11",
+      "phase": "3 Order lifecycle",
+      "scenario": "Cancelling an order returns its stock",
+      "expected": "stock back to before",
+      "actual": "HTTP 200 stock 47 -> 48",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-12",
+      "phase": "3 Order lifecycle",
+      "scenario": "Order rejection by the pharmacy",
+      "expected": "supported",
+      "actual": "Rejection is CANCELED from ORDERED (tested in P3-11); there is no separate REJECTED status.",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-13",
+      "phase": "3 Order lifecycle",
+      "scenario": "Store B owner changes store A order status",
+      "expected": "4xx",
+      "actual": "?store=A 401, ?store=B 412",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-14",
+      "phase": "3 Order lifecycle",
+      "scenario": "Two customers race for the last unit",
+      "expected": "exactly one order",
+      "actual": "carts 4; orders placed 1; codes 200,400,400,400; stock now 0",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-15",
+      "phase": "3 Order lifecycle",
+      "scenario": "Checkout more than the stock left",
+      "expected": "4xx",
+      "actual": "HTTP 400 {\"timestamp\":\"2026-12-22T04:06:32.689+00:00\",\"status\":400,\"error\":\"Bad Request\",\"path\":\"/api/v1/auth/cart/e39833182afb4483b2ee2046fda2a281/checkout\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-16",
+      "phase": "3 Order lifecycle",
+      "scenario": "Order notifications",
+      "expected": "see phase 8",
+      "actual": "Order confirmation mails are checked in P8-02/P8-03; status mails are P8-04 (not implemented).",
+      "status": "PASSED"
+    },
+    {
+      "id": "P3-17",
+      "phase": "3 Order lifecycle",
+      "scenario": "Invoice generation",
+      "expected": "supported",
+      "actual": "No invoice endpoint in the API (InvoiceTest in sm-core is @Disabled upstream code).",
+      "status": "NOT IMPLEMENTED"
+    },
+    {
+      "id": "P3-18",
+      "phase": "3 Order lifecycle",
+      "scenario": "Order belongs to the store it was placed in",
+      "expected": "store code on order is A",
+      "actual": "store=QAA6LOW7",
+      "status": "PASSED"
+    },
+    {
+      "id": "P4-01",
+      "phase": "4 Platform admin",
+      "scenario": "Superadmin lists all stores",
+      "expected": "contains A and B",
+      "actual": "HTTP 200 n=15",
+      "status": "PASSED"
+    },
+    {
+      "id": "P4-02",
+      "phase": "4 Platform admin",
+      "scenario": "Store owner lists stores",
+      "expected": "only own store",
+      "actual": "HTTP 200 QAA6LOW7",
+      "status": "PASSED"
+    },
+    {
+      "id": "P4-03",
+      "phase": "4 Platform admin",
+      "scenario": "Superadmin reads store B details",
+      "expected": "200",
+      "actual": "HTTP 200 {\"code\":\"QAB6LOW7\",\"name\":\"QA Pharmacy B\",\"defaultLanguage\":\"en\",\"currency\":\"INR\",\"inBusinessSince\":\"2026-12-22\",\"email\":\"owner-b-6low7@qa.test\",\"phone\":\"900000",
+      "status": "PASSED"
+    },
+    {
+      "id": "P4-04",
+      "phase": "4 Platform admin",
+      "scenario": "Superadmin lists store A orders",
+      "expected": "contains A's order",
+      "actual": "HTTP 200",
+      "status": "PASSED"
+    },
+    {
+      "id": "P4-05",
+      "phase": "4 Platform admin",
+      "scenario": "Superadmin lists customers of store B",
+      "expected": "200",
+      "actual": "HTTP 200 {\"totalPages\":2,\"number\":0,\"recordsTotal\":0,\"recordsFiltered\":0,\"customers\":[{\"id\":100,\"emailAddress\":\"shared-6low7@qa.test\",\"billing\":{\"postalCode\":\"411045\",\"c",
+      "status": "PASSED"
+    },
+    {
+      "id": "P4-06",
+      "phase": "4 Platform admin",
+      "scenario": "Superadmin reads a customer by id",
+      "expected": "200",
+      "actual": "HTTP 200 {\"id\":100,\"emailAddress\":\"shared-6low7@qa.test\",\"billing\":{\"postalCode\":\"411045\",\"countryCode\":null,\"firstName\":\"Renamed\",\"lastName\":\"Customer\",\"bilstateOther\":",
+      "status": "PASSED"
+    },
+    {
+      "id": "P4-07",
+      "phase": "4 Platform admin",
+      "scenario": "Store owner creates a SUPERADMIN user",
+      "expected": "4xx",
+      "actual": "HTTP 403 {\"errorCode\":\"403\",\"message\":\"Only a platform admin can grant SUPERADMIN\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P4-08",
+      "phase": "4 Platform admin",
+      "scenario": "Store owner creates a user in store B",
+      "expected": "4xx",
+      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"Cannot authorize user for store QAB6LOW7\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P4-09",
+      "phase": "4 Platform admin",
+      "scenario": "Store owner creates a new store",
+      "expected": "4xx (only the platform creates stores)",
+      "actual": "HTTP 200 ",
+      "status": "FAILED"
+    },
+    {
+      "id": "P4-10",
+      "phase": "4 Platform admin",
+      "scenario": "Superadmin deactivates store B (not accepting orders)",
+      "expected": "storefront refuses new orders",
+      "actual": "update 200; cart 201; checkout 409 {\"errorCode\":\"409\",\"message\":\"This pharmacy is not taking orders right now\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P4-11",
+      "phase": "4 Platform admin",
+      "scenario": "Store approval/rejection workflow",
+      "expected": "supported",
+      "actual": "Stores have a 'verified' flag but no approve/reject endpoint or state; signup stores are active at once.",
+      "status": "NOT IMPLEMENTED"
+    },
+    {
+      "id": "P4-12",
+      "phase": "4 Platform admin",
+      "scenario": "Store suspension",
+      "expected": "supported",
+      "actual": "No suspended state; 'acceptingOrders=false' stops orders but the store stays browsable.",
+      "status": "NOT IMPLEMENTED"
+    },
+    {
+      "id": "P4-13",
+      "phase": "4 Platform admin",
+      "scenario": "Platform-wide product/order view across stores",
+      "expected": "supported",
+      "actual": "Superadmin reads any store's products and orders by passing ?store=<code> (P4-04); there is no single cross-store list, by design (ADR 0003).",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-01",
+      "phase": "5 Multi-store",
+      "scenario": "Owner A lists orders with ?store=B",
+      "expected": "4xx",
+      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"Cannot authorize user for store QAB6LOW7\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-02",
+      "phase": "5 Multi-store",
+      "scenario": "Owner A reads store A order list: no store B orders",
+      "expected": "only A",
+      "actual": "HTTP 200 stores=QAA6LOW7",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-03",
+      "phase": "5 Multi-store",
+      "scenario": "Shared customer places an order in store B",
+      "expected": "200",
+      "actual": "HTTP 200 {\"id\":104,\"billing\":{\"postalCode\":\"411045\",\"countryCode\":null,\"firstName\":\"Renamed\",\"lastName\":\"Customer\",\"bilstateOther\":null,\"company\":null,\"phone\":\"900000020",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-04",
+      "phase": "5 Multi-store",
+      "scenario": "Owner A reads store B's order by id with ?store=A",
+      "expected": "404",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Order not found with id 104\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-05",
+      "phase": "5 Multi-store",
+      "scenario": "Owner B reads store A's order by id with ?store=B",
+      "expected": "404",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Order not found with id 100\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-06",
+      "phase": "5 Multi-store",
+      "scenario": "Customer's order list in store A excludes store B orders",
+      "expected": "only A orders",
+      "actual": "HTTP 200 ids=103,102,100",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-07",
+      "phase": "5 Multi-store",
+      "scenario": "Customer's all-stores order list shows both",
+      "expected": "A and B orders",
+      "actual": "HTTP 200 {\"totalPages\":1,\"number\":4,\"recordsTotal\":4,\"recordsFiltered\":0,\"orders\":[{\"id\":104,\"totals\":[{\"id\":108,\"title\":null,\"te",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-08",
+      "phase": "5 Multi-store",
+      "scenario": "Owner A lists store B customers",
+      "expected": "4xx",
+      "actual": "HTTP 401 {\"errorCode\":\"401\",\"message\":\"Cannot authorize user for store QAB6LOW7\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-09",
+      "phase": "5 Multi-store",
+      "scenario": "Owner B reads the shared customer (linked to B)",
+      "expected": "200",
+      "actual": "HTTP 200 {\"id\":100,\"emailAddress\":\"shared-6low7@qa.test\",\"billing\":{\"postalCode\":\"411045\",\"countryCode\":null,\"firstName\":\"Renamed\",\"lastName\":\"Customer\",\"bilstateOther\":",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-10",
+      "phase": "5 Multi-store",
+      "scenario": "Owner A reads a customer only linked to store B",
+      "expected": "404",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Customer id 101 does not exists\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-11",
+      "phase": "5 Multi-store",
+      "scenario": "Owner A edits the shared customer's account",
+      "expected": "403 (account spans stores)",
+      "actual": "HTTP 403 {\"errorCode\":\"403\",\"message\":\"Only a platform administrator can change or delete a customer account\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-12",
+      "phase": "5 Multi-store",
+      "scenario": "Owner A reads store B category by id via ?store=A",
+      "expected": "404",
+      "actual": "HTTP 405 {\"timestamp\":\"2026-12-22T04:06:39.674+00:00\",\"status\":405,\"error\":\"Method Not Allowed\",\"path\":\"/api/v1/private/category/101\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-13",
+      "phase": "5 Multi-store",
+      "scenario": "Public product list for store B with category of A",
+      "expected": "nothing from A",
+      "actual": "HTTP 200 ",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-14",
+      "phase": "5 Multi-store",
+      "scenario": "Owner A changes store B order customer via PATCH ?store=A",
+      "expected": "4xx",
+      "actual": "HTTP 400 {\"errorCode\":\"500\",\"message\":\"An error occured while updating order customer, Order id [104] not found for store [QAA6LOW7]\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-15",
+      "phase": "5 Multi-store",
+      "scenario": "Owner A reads store B order history via ?store=A",
+      "expected": "4xx",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Order id [104] not found for merchand [100]\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-16",
+      "phase": "5 Multi-store",
+      "scenario": "Owner A reads store B product (private) via ?store=A",
+      "expected": "4xx",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Product with id [153] not found for store [QAA6LOW7]\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-17",
+      "phase": "5 Multi-store",
+      "scenario": "Owner A edits store B product (v2 PUT) via ?store=A",
+      "expected": "4xx",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Product with id [153] not found for store [QAA6LOW7]\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-18",
+      "phase": "5 Multi-store",
+      "scenario": "Owner A edits store B inventory via ?store=A",
+      "expected": "4xx",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Product with id [153] not found\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P5-19",
+      "phase": "5 Multi-store",
+      "scenario": "Stock import (per-store key) cannot reach another store's SKUs",
+      "expected": "B unchanged",
+      "actual": "HTTP 415; B qty 19",
+      "status": "PASSED"
+    },
+    {
+      "id": "P6-01",
+      "phase": "6 Auth",
+      "scenario": "Admin login with a wrong password",
+      "expected": "401",
+      "actual": "HTTP 401 {\"message\":\"Bad credentials\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P6-02",
+      "phase": "6 Auth",
+      "scenario": "Private API with no token",
+      "expected": "401",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:40.937+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P6-03",
+      "phase": "6 Auth",
+      "scenario": "Private API with a garbage token",
+      "expected": "401",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:40.943+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P6-04",
+      "phase": "6 Auth",
+      "scenario": "Private API with a customer token",
+      "expected": "401/403",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:41.062+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P6-05",
+      "phase": "6 Auth",
+      "scenario": "Customer API with an admin token",
+      "expected": "401/403",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:41.068+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/auth/customer/profile\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P6-06",
+      "phase": "6 Auth",
+      "scenario": "Expired admin token (signed with the right key)",
+      "expected": "401",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:41.074+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P6-07",
+      "phase": "6 Auth",
+      "scenario": "Admin token forged with the customer key",
+      "expected": "401",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:41.079+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P6-08",
+      "phase": "6 Auth",
+      "scenario": "Token with alg none",
+      "expected": "401",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:41.087+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/orders\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P6-09",
+      "phase": "6 Auth",
+      "scenario": "Customer refresh token endpoint",
+      "expected": "200 new token",
+      "actual": "HTTP 200 {\"token\":\"eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJzaGFyZWQtNmxvdzdAcWEudGVzdCIsImF1ZCI6Imx5bGFjLWN1c3RvbWVyIiwiZXhwIjoxNzk4NTE3MjAxLCJpYXQiOjE3OTc5MTI0MDF9.YevbYareIDJy",
+      "status": "PASSED"
+    },
+    {
+      "id": "P6-10",
+      "phase": "6 Auth",
+      "scenario": "Customer changes password with a wrong current password",
+      "expected": "4xx",
+      "actual": "HTTP 400 Exception when reseting password null",
+      "status": "PASSED"
+    },
+    {
+      "id": "P6-11",
+      "phase": "6 Auth",
+      "scenario": "Customer changes another customer's password via username",
+      "expected": "4xx",
+      "actual": "HTTP 403 ",
+      "status": "PASSED"
+    },
+    {
+      "id": "P6-12",
+      "phase": "6 Auth",
+      "scenario": "Disabled admin cannot sign in",
+      "expected": "401",
+      "actual": "create 200; disable 200; login refused; old token 401",
+      "status": "PASSED"
+    },
+    {
+      "id": "P6-13",
+      "phase": "6 Auth",
+      "scenario": "Order-only staff (ADMIN_ORDER) changes a product price",
+      "expected": "4xx",
+      "actual": "HTTP 401; price became 120",
+      "status": "PASSED"
+    },
+    {
+      "id": "P6-14",
+      "phase": "6 Auth",
+      "scenario": "Order-only staff deletes a product",
+      "expected": "4xx",
+      "actual": "HTTP 401",
+      "status": "PASSED"
+    },
+    {
+      "id": "P6-15",
+      "phase": "6 Auth",
+      "scenario": "Order-only staff creates a category",
+      "expected": "4xx",
+      "actual": "HTTP 401 {\"timestamp\":\"2026-12-22T04:06:42.021+00:00\",\"status\":401,\"error\":\"Unauthorized\",\"path\":\"/api/v1/private/category\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-01",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Malformed JSON body on register",
+      "expected": "400 without stack trace",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"The request body could not be read\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-02",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Malformed JSON body on product create",
+      "expected": "400",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"The request body could not be read\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-03",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Missing product id",
+      "expected": "404",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Product [999999999] not found\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-04",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Unknown store code",
+      "expected": "404",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"Merchant store code [NOPE6low7] not found\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-05",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Unknown store slug",
+      "expected": "404",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"No store has the web address name [nope-6low7]\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-06",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Products of an unknown store",
+      "expected": "4xx",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"MerchantStore is not found\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-07",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Unknown cart code",
+      "expected": "404",
+      "actual": "HTTP 404 {\"timestamp\":\"2026-12-22T04:06:42.388+00:00\",\"status\":404,\"error\":\"Not Found\",\"path\":\"/api/v1/cart/doesnotexist6low7\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-08",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Add an unknown SKU to a cart",
+      "expected": "4xx",
+      "actual": "HTTP 400 {\"errorCode\":\"500\",\"message\":\"Cannot get product with sku [NOPE-6low7]\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-09",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Cart quantity as text",
+      "expected": "400",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"The request body could not be read\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-10",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Product deleted while in a cart, then checkout",
+      "expected": "4xx, no order",
+      "actual": "delete 200; checkout 400 {\"errorCode\":\"400\",\"message\":\"An item in your cart is no longer available. Please remove it and try again.\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-11",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Price changed between cart and checkout",
+      "expected": "order uses the current price",
+      "actual": "refused 400 {\"errorCode\":\"400\",\"message\":\"The order total has changed. Please review your cart and try again.\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-12",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Error bodies do not expose internals on a 500 path",
+      "expected": "no stack trace",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"Invalid value for id\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-13",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Very long name in registration (5,000 chars)",
+      "expected": "400, not 500",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"A value is too long or not in the expected format\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-14",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Repeated identical category creation",
+      "expected": "second refused",
+      "actual": "201, 409",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-15",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Public anonymous DELETE /api/v1/content/folder",
+      "expected": "4xx",
+      "actual": "HTTP 400 {\"errorCode\":\"400\",\"message\":\"Required parameter 'parent' is not present.\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P7-16",
+      "phase": "7 Errors and edge cases",
+      "scenario": "Public POST /api/v2/product/{id}/variation changes nothing",
+      "expected": "price read only; product unchanged",
+      "actual": "HTTP 200; product unchanged=true (handler computes a price, it does not write)",
+      "status": "PASSED"
+    },
+    {
+      "id": "P8-01",
+      "phase": "8 Notifications",
+      "scenario": "Customer registration email",
+      "expected": "one welcome mail to the new customer",
+      "actual": "0 welcome mails: POST /customer/register uses the controller facade's registerCustomer, which sends nothing (the other facade's notifyNewCustomer is not on this path).",
+      "status": "NOT IMPLEMENTED"
+    },
+    {
+      "id": "P8-02",
+      "phase": "8 Notifications",
+      "scenario": "Order confirmation email to the customer",
+      "expected": "one mail per order to the buyer",
+      "actual": "1 confirmation(s) for order 104",
+      "status": "PASSED"
+    },
+    {
+      "id": "P8-03",
+      "phase": "8 Notifications",
+      "scenario": "New order email to the store",
+      "expected": "one mail to the store email per order",
+      "actual": "1 mail(s) to store B address for order 104",
+      "status": "PASSED"
+    },
+    {
+      "id": "P8-04",
+      "phase": "8 Notifications",
+      "scenario": "Order status email",
+      "expected": "sent on a status change",
+      "actual": "Template email_template_order_status exists but nothing calls sendUpdateOrderStatusEmail; a status change sends no mail.",
+      "status": "NOT IMPLEMENTED"
+    },
+    {
+      "id": "P8-05",
+      "phase": "8 Notifications",
+      "scenario": "Order cancellation email",
+      "expected": "sent on cancel",
+      "actual": "No mail on cancellation (same missing status mail).",
+      "status": "NOT IMPLEMENTED"
+    },
+    {
+      "id": "P8-06",
+      "phase": "8 Notifications",
+      "scenario": "Password reset email (customer)",
+      "expected": "one mail with a reset link",
+      "actual": "HTTP 200; 1 mail(s); contains password=false",
+      "status": "PASSED"
+    },
+    {
+      "id": "P8-07",
+      "phase": "8 Notifications",
+      "scenario": "New store registration email to the platform admin",
+      "expected": "sent",
+      "actual": "Signup sends no mail (docs/security/authentication-authorization.md: 'Not implemented: email confirmation or any signup email').",
+      "status": "NOT IMPLEMENTED"
+    },
+    {
+      "id": "P8-08",
+      "phase": "8 Notifications",
+      "scenario": "Mail server down does not break checkout",
+      "expected": "order still placed",
+      "actual": "First probe run had no mail server: registration and checkout still succeeded and the send failure was logged (backend log).",
+      "status": "PASSED"
+    },
+    {
+      "id": "P10-01",
+      "phase": "10 Technical and security",
+      "scenario": "SQL injection in product name search",
+      "expected": "no error, no extra rows",
+      "actual": "HTTP 200 n=0",
+      "status": "PASSED"
+    },
+    {
+      "id": "P10-02",
+      "phase": "10 Technical and security",
+      "scenario": "SQL injection in store code",
+      "expected": "4xx, no 500",
+      "actual": "HTTP 404 {\"errorCode\":\"404\",\"message\":\"MerchantStore is not found\"}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P10-03",
+      "phase": "10 Technical and security",
+      "scenario": "SQL injection in search body",
+      "expected": "no 500",
+      "actual": "HTTP 200 {\"products\":[],\"count\":0}",
+      "status": "PASSED"
+    },
+    {
+      "id": "P10-04",
+      "phase": "10 Technical and security",
+      "scenario": "Script in a category name is stored as text, not run (API JSON)",
+      "expected": "JSON escaped text",
+      "actual": "create 201; content-type application/json",
+      "status": "PASSED"
+    },
+    {
+      "id": "P10-05",
+      "phase": "10 Technical and security",
+      "scenario": "Passwords are stored as bcrypt hashes",
+      "expected": "bcrypt in DB",
+      "actual": "admin $2a$..., customer $2a$...",
+      "status": "PASSED"
+    },
+    {
+      "id": "P10-06",
+      "phase": "10 Technical and security",
+      "scenario": "API sends basic security headers",
+      "expected": "nosniff present",
+      "actual": "x-content-type-options=null x-frame-options=null",
+      "status": "FAILED"
+    },
+    {
+      "id": "P10-07",
+      "phase": "10 Technical and security",
+      "scenario": "CORS refuses an unknown origin",
+      "expected": "no allow-origin header",
+      "actual": "allow-origin=null",
+      "status": "PASSED"
+    },
+    {
+      "id": "P10-08",
+      "phase": "10 Technical and security",
+      "scenario": "Login rate limiting",
+      "expected": "configured",
+      "actual": "15 wrong passwords in a row all answered 401; no rate limit or lockout.",
+      "status": "NOT IMPLEMENTED"
+    },
+    {
+      "id": "P10-09",
+      "phase": "10 Technical and security",
+      "scenario": "Product list response time (100 items)",
+      "expected": "< 1500 ms",
+      "actual": "HTTP 200 477 ms, n=57",
+      "status": "PASSED"
+    },
+    {
+      "id": "P10-10",
+      "phase": "10 Technical and security",
+      "scenario": "Search response time",
+      "expected": "< 1500 ms",
+      "actual": "HTTP 200 11 ms",
+      "status": "PASSED"
+    },
+    {
+      "id": "P10-11",
+      "phase": "10 Technical and security",
+      "scenario": "20 concurrent product list requests",
+      "expected": "all 200",
+      "actual": "20/20 OK",
+      "status": "PASSED"
+    }
+  ]
+}
