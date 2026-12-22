@@ -1,4 +1,4 @@
-import api, { sessionStore, usesCookieSession } from '@/lib/api';
+import api, { sessionStore, tokenStore, usesCookieSession } from '@/lib/api';
 import type { Address, AuthenticationResponse, PersistableCustomer, ReadableCustomer } from '@/types/api';
 
 export interface LoginRequest {
@@ -95,12 +95,15 @@ export async function deleteAccount(): Promise<void> {
   await api.delete('/api/v1/auth/customer/');
 }
 
-// POST /api/v1/customer/logout removes the session cookie (ADR 0024); a bearer token is just forgotten.
+// POST /api/v1/customer/logout ends the session on the backend: every token issued to the customer
+// so far stops working, on every device (audit SEC-03), and a cookie session's cookie is removed
+// (ADR 0024). The request carries the bearer token or the session cookie, so it is sent before the
+// session is cleared here.
 export async function logout(): Promise<void> {
   try {
-    if (usesCookieSession()) await api.post('/api/v1/customer/logout');
+    if (usesCookieSession() || tokenStore.get()) await api.post('/api/v1/customer/logout');
   } catch {
-    // Signed out on this device either way; the cookie ends with the session.
+    // Signed out on this device either way; the backend's copy ends when the token expires.
   } finally {
     sessionStore.clear();
   }

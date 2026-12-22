@@ -31,12 +31,30 @@ describe("sign in and register", () => {
 });
 
 describe("logout", () => {
-  it("forgets a bearer token without calling the API", async () => {
+  it("ends a bearer token on the API before forgetting it (audit SEC-03)", async () => {
     tokenStore.set("t-1");
+    let tokenDuringCall: string | null = null;
+    const post = vi.spyOn(api, "post").mockImplementation(async () => {
+      tokenDuringCall = tokenStore.get();
+      return { data: null };
+    });
+    await logout();
+    expect(post.mock.calls[0][0]).toBe("/api/v1/customer/logout");
+    expect(tokenDuringCall).toBe("t-1");
+    expect(sessionStore.current()).toBeNull();
+  });
+
+  it("forgets a bearer token even if the API call fails", async () => {
+    tokenStore.set("t-1");
+    vi.spyOn(api, "post").mockRejectedValue(new Error("offline"));
+    await logout();
+    expect(sessionStore.current()).toBeNull();
+  });
+
+  it("does not call the API when nobody is signed in", async () => {
     const post = vi.spyOn(api, "post");
     await logout();
     expect(post).not.toHaveBeenCalled();
-    expect(sessionStore.current()).toBeNull();
   });
 
   it("ends a cookie session on the API, and signs out here even if that fails", async () => {

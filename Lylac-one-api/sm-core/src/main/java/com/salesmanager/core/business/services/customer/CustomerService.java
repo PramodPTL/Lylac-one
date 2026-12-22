@@ -21,6 +21,12 @@ public interface CustomerService  extends SalesManagerEntityService<Long, Custom
 
 	Customer getByNick(String nick);
 
+	/**
+	 * Audit SEC-03: every customer token issued so far stops working (password change, sign-out).
+	 * Read-write transaction by method name (shopizer-core-config.xml).
+	 */
+	void revokeTokens(Long customerId);
+
 	/** True when an account signs in with this name in any letter case. */
 	boolean nickExistsIgnoreCase(String nick);
 

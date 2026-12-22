@@ -3,7 +3,7 @@
 **Read when:** working on, reviewing or planning anything in the v2 ERP.
 **Skip when:** working on v1 storefront, admin or backend features; v1 scope is still set by [product/product-brief.md](../product/product-brief.md).
 
-**Status:** Proposed. ERP is out of scope until [ADR 0026](../decisions/0026-bring-erp-into-scope-for-v2.md) is accepted by the owner. No v2 code is approved yet.
+**Status:** In build. The owner accepted [ADR 0026](../decisions/0026-bring-erp-into-scope-for-v2.md) on 2026-12-22 and asked for every phase to be built without stopping for approval. The open decisions were taken with the plan's recommendations ([decisions-log.md](decisions-log.md)). Work lands on the long-lived branch `v2/erp`, one pull request per phase; nothing is merged into `main` and nothing is deployed.
 
 | Document | What it holds |
 |---|---|
@@ -11,8 +11,9 @@
 | [gap-analysis.md](gap-analysis.md) | What the repository has today against each v2 requirement: reuse map, gap table (area, requirement, current state, gap, effort, risk), conflicts with ADRs, gaps in the baseline itself |
 | [implementation-plan.md](implementation-plan.md) | Phase-wise plan (phases 0 to 12): modules, migrations, APIs, dependencies, deliverables, acceptance criteria, risks, tests; mapping from the baseline's phases; recommended v2.0 cut |
 | [open-decisions.md](open-decisions.md) | Decisions the owner needs to take (D1 to D28), with options, a recommendation and which adviser to ask |
+| [decisions-log.md](decisions-log.md) | What the build chose for each of D1 to D28, why, and which still need an adviser's review |
 
-Rules while v2 is Proposed:
-- Do not build anything here without the owner's go-ahead for the phase.
+Rules while v2 is in build:
+- Build phases in plan order; each phase is one pull request into `v2/erp`, merged only when its CI and tests pass.
 - Accepted decisions become ADRs in [decisions/](../decisions/README.md); update these files in the same change.
 - The v1 docs in `architecture/`, `security/` and `development/` describe the code as it is. When v2 work changes that code, update those docs too.

@@ -463,10 +463,10 @@ Source: `v0/store/StoreContactRESTController`, `v0/system/SystemRESTController`.
 |---|---|---|---|
 | GET | `/services/public/{store}` | Public | Store information. |
 | POST | `/services/public/{store}/contact` | Public | Store contact message. |
-| POST | `/services/private/system/module` | Admin | Upload a system module definition (text/plain). |
-| POST | `/services/private/system/optin` | Admin | Create an opt-in. |
-| DELETE | `/services/private/system/optin/{code}` | Admin | Delete an opt-in. |
-| POST | `/services/private/system/optin/{code}/customer` | Admin | Add a customer to an opt-in. |
+| POST | `/services/private/system/module` | Refused (SEC-01) | Upload a system module definition (text/plain). |
+| POST | `/services/private/system/optin` | Refused (SEC-01) | Create an opt-in. |
+| DELETE | `/services/private/system/optin/{code}` | Refused (SEC-01) | Delete an opt-in. |
+| POST | `/services/private/system/optin/{code}/customer` | Refused (SEC-01) | Add a customer to an opt-in. |
 
 ---
 
