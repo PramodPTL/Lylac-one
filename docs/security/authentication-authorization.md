@@ -18,10 +18,12 @@ Defined in `sm-shop/.../application/config/MultipleEntryPointsSecurityConfig.jav
 | Order | Matcher | Auth |
 |---|---|---|
 | 1 | `/shop/**` | permitAll (legacy) |
-| 2 | `/services/**` | basic auth, `ROLE_AUTH` (deprecated v0) |
+| 2 | `/services/**` | `/services/public/**` open; every other v0 route answers 403 to everyone (deprecated v0, audit SEC-01) |
 | 5 | `/api/v*/private/**` | admin JWT (`JWTAdminServicesImpl`, `JWTAdminAuthenticationProvider`), `ROLE_AUTH`; `/private/login` and `/private/refresh` are open |
 | 6 | `/api/v*/auth/**` | customer JWT, `ROLE_AUTH_CUSTOMER`; `/auth/login`, `/register` and `/refresh` are open |
 | — | everything else (`/api/v1/products`, `/cart`, `/store`, `/customer/register`, ...) | **no chain matches, so the endpoint is unauthenticated** |
+
+No chain accepts HTTP Basic or a form sign-in (audit SEC-01, 2026-12-22). A password is checked only by `POST /api/v1/private/login` and `POST /api/v1/customer/login` (and customer registration's own sign-in), after `SignInThrottle` has counted the attempt, so the five-tries lock cannot be bypassed. Every other request needs a token or the customer session cookie; without one the answer is 401 with no `WWW-Authenticate: Basic` challenge. Tests: `BasicAuthRefusedIntegrationTest`.
 
 `sm-shop/.../store/security/AuthenticationTokenFilter.java` picks the customer manager for `/api/v1/auth` and the admin manager for `/api/v1|v2/private`. It also adds CORS headers through `sm-shop/.../filter/CorsOriginPolicy.java`, as does the `CorsFilter` interceptor on `/api/**` and `/services/**`: only origins listed in `lylac.cors.allowed-origins` (env `LYLAC_CORS_ALLOWED_ORIGINS`, comma separated, no trailing slash; default `http://localhost:3000,http://localhost:4200` for local work) get `Access-Control-Allow-Origin` with credentials, and every response carries `Vary: Origin`. Any other origin gets no CORS headers. Set the variable in each environment to the storefront and admin URLs. Until module 1.2 of the storefront plan, the filter echoed any `Origin` with credentials.
 
@@ -61,7 +63,7 @@ ADR [0024](../decisions/0024-httponly-cookie-session-and-store-claim.md), plan m
 
 ## Admin authentication and roles
 - Admin token refresh is `GET /api/v1/auth/refresh` with the admin token as `Bearer`. It returns 401 for a missing, invalid or customer token. Before plan module 1.5, `canTokenBeRefreshedWithGrace` printed to standard output and always returned `true`; it now applies the real check (not issued before the last password reset; expired at most 200 seconds ago).
-- Admin login is `POST /api/v1/private/login`. It is global: `UserRepository.findByUserName(userName)` has no store filter, although `USERS` is unique per `(MERCHANT_ID, ADMIN_NAME)`.
+- Admin login is `POST /api/v1/private/login`. It is global: `UserRepository.findByUserName(userName)` has no store filter. Since audit SEC-02 (2026-12-22) an admin user name is unique on the whole platform, ignoring case: `POST /private/user/` and `PUT /private/user/{id}` answer 409 for a name used in any store, as signup does, and migration V22 adds a unique index on `lower(admin_name)` (it stops and lists the names if a database already holds duplicates; it renames or deletes nobody). Tests: `AdminUserNameUniquenessIntegrationTest`, `AdminUserNameMigrationTest` (PostgreSQL).
 - Model: `User` → `Group` (`SM_GROUP`, type `ADMIN` or `CUSTOMER`) → `Permission` ([data-model.md](../architecture/data-model.md#users-and-groups-modeluser)).
 - Group names are in `sm-shop/.../shop/constants/Constants.java`: `SUPERADMIN`, `ADMIN`, `ADMIN_CATALOGUE`, `ADMIN_ORDER`, `ADMIN_RETAILER`, `CUSTOMER`, `SHIPPING`.
 - `InitializationDatabaseImpl` seeds `SUPERADMIN`, `ADMIN`, `ADMIN_RETAILER`, `ADMIN_STORE`, `ADMIN_CATALOGUE`, `ADMIN_ORDER`, `ADMIN_CONTENT`, `CUSTOMER`. There is no seeded `SHIPPING` group.
