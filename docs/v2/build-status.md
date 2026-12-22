@@ -158,3 +158,13 @@ Tests: `ErpOperationsIntegrationTest` (4, PostgreSQL).
 Also changed: commons-io raised from 2.7 to 2.22.0, which Apache POI needs.
 
 Tests: `ErpReportsIntegrationTest` (3, PostgreSQL).
+
+## Phase 11: platform ERP
+
+| Module | Status | Notes |
+|---|---|---|
+| V11.1 Platform book | Built | business 0, owner type PLATFORM, platform chart; manual entries and reversals by platform users; the posting service and the database keep it apart from every pharmacy book |
+| V11.2 Platform income, expenses and subscription invoices | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
+| V11.3 Platform permissions and reports | Built | platform permission set separate from pharmacy roles; owner-granted, time-limited support access with every read audited in the pharmacy's trail; pharmacies report without their figures |
+
+Tests: `ErpPlatformIntegrationTest` (2, PostgreSQL).

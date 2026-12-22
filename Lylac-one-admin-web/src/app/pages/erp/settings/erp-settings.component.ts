@@ -17,6 +17,9 @@ export class ErpSettingsComponent implements OnInit {
   canEdit = false;
   loading = true;
   readonly schemes = ['REGULAR', 'COMPOSITION', 'UNREGISTERED'];
+  isOwner = false;
+  grants: any[] = [];
+  support = { hours: 24, reason: '' };
 
   constructor(private fb: FormBuilder, private erp: ErpService, private toastr: ToastrService,
     private translate: TranslateService) { }
@@ -34,6 +37,10 @@ export class ErpSettingsComponent implements OnInit {
       expiryAlertDays: [90, Validators.min(1)],
       countVarianceLimit: [50, Validators.min(1)],
     });
+    this.isOwner = !!this.erp.context$.value?.owner;
+    if (this.isOwner) {
+      this.loadGrants();
+    }
     this.erp.get('/configuration').subscribe(s => {
       this.form.patchValue(s);
       this.loading = false;
@@ -51,5 +58,21 @@ export class ErpSettingsComponent implements OnInit {
       this.form.patchValue(s);
       this.toastr.success(this.translate.instant('ERP.SAVED'));
     });
+  }
+
+  loadGrants() {
+    this.erp.get('/support-access').subscribe(g => this.grants = g);
+  }
+
+  grantSupport() {
+    this.erp.post('/support-access', this.support).subscribe(() => {
+      this.toastr.success(this.translate.instant('ERP.SUPPORT.GRANTED'));
+      this.support = { hours: 24, reason: '' };
+      this.loadGrants();
+    });
+  }
+
+  revoke(id: number) {
+    this.erp.delete(`/support-access/${id}`).subscribe(() => this.loadGrants());
   }
 }

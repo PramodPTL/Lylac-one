@@ -111,6 +111,9 @@ public class BookService implements BusinessSetup {
 	}
 
 	private AccountingBook create(Integer businessId) {
+		if (businessId == ErpContext.PLATFORM_BUSINESS) {
+			return createPlatform();
+		}
 		BusinessSettings settings = organisation.lockBusiness(businessId);
 		return books.findByBusinessId(businessId).orElseGet(() -> {
 			AccountingBook book = new AccountingBook();
@@ -131,11 +134,33 @@ public class BookService implements BusinessSetup {
 		});
 	}
 
+	/** Lylac-One's own book (plan V11.1): owner type PLATFORM, business id 0, the platform chart. */
+	private AccountingBook createPlatform() {
+		AccountingBook book = new AccountingBook();
+		book.setBusinessId(ErpContext.PLATFORM_BUSINESS);
+		book.setOwnerType(AccountingBook.PLATFORM);
+		book.setCurrency("INR");
+		book.setChartTemplate("PLATFORM");
+		book = books.saveAndFlush(book);
+		Map<String, Long> idByCode = new HashMap<>();
+		for (ChartTemplate.Line line : ChartTemplate.platform()) {
+			Account a = templateAccount(book, line, idByCode);
+			idByCode.put(line.code(), a.getId());
+			if (line.role() != null) {
+				rule(book, line.role(), a.getId());
+			}
+		}
+		createYear(book, LocalDate.now());
+		return book;
+	}
+
 	/** The open or closed period covering the day, creating that financial year's months when missing. */
 	@Transactional
 	public AccountingPeriod period(AccountingBook book, LocalDate day) {
 		return periods.covering(book.getBusinessId(), book.getId(), day).orElseGet(() -> {
-			organisation.lockBusiness(book.getBusinessId());
+			if (book.getBusinessId() != ErpContext.PLATFORM_BUSINESS) {
+				organisation.lockBusiness(book.getBusinessId());
+			}
 			return periods.covering(book.getBusinessId(), book.getId(), day).orElseGet(() -> {
 				createYear(book, day);
 				return periods.covering(book.getBusinessId(), book.getId(), day)

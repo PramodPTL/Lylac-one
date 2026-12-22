@@ -47,6 +47,10 @@ public class PostingService {
 
 	public static final String MANUAL = "MANUAL";
 	public static final String REVERSAL = "REVERSAL";
+	/** Source types of the platform book (V11.1) start with this; no pharmacy document uses it. */
+	public static final String PLATFORM_PREFIX = "PLATFORM_";
+	public static final String PLATFORM_MANUAL = "PLATFORM_MANUAL";
+	public static final String PLATFORM_REVERSAL = "PLATFORM_REVERSAL";
 
 	/** One side of a posting: by role (documents) or by account id (manual journal). */
 	public record Leg(String role, Long accountId, BigDecimal debit, BigDecimal credit, String partyType, Long partyId,
@@ -87,6 +91,12 @@ public class PostingService {
 	public JournalEntry post(Posting posting) {
 		ErpContext c = ErpContextHolder.current();
 		Integer businessId = c.businessId();
+		boolean platformSource = posting.sourceType() != null && posting.sourceType().startsWith(PLATFORM_PREFIX);
+		if ((businessId == ErpContext.PLATFORM_BUSINESS) != c.platform() || platformSource != c.platform()) {
+			// a pharmacy's documents never post into the platform book, nor the platform into a pharmacy's
+			// (baseline 13.10); the database checks the same rule
+			throw ErpException.forbidden("This entry does not belong in this book");
+		}
 		if (posting.sourceKey() != null) {
 			Optional<JournalEntry> done = entries.findByBusinessIdAndSourceKey(businessId, posting.sourceKey());
 			if (done.isPresent()) {
@@ -120,7 +130,8 @@ public class PostingService {
 		if (debits.compareTo(credits) != 0) {
 			throw ErpException.invalid("Debits (" + debits + ") and credits (" + credits + ") must be equal");
 		}
-		List<Long> accountIds = resolve(businessId, book, legs, MANUAL.equals(posting.sourceType()));
+		List<Long> accountIds = resolve(businessId, book, legs,
+				MANUAL.equals(posting.sourceType()) || PLATFORM_MANUAL.equals(posting.sourceType()));
 
 		JournalEntry e = new JournalEntry();
 		e.setBusinessId(businessId);
@@ -135,7 +146,7 @@ public class PostingService {
 		e.setNarration(posting.narration() == null ? null : truncate(posting.narration(), 300));
 		e.setTotal(debits);
 		e.setPostedBy(c.userId());
-		if (REVERSAL.equals(posting.sourceType())) {
+		if (REVERSAL.equals(posting.sourceType()) || PLATFORM_REVERSAL.equals(posting.sourceType())) {
 			e.setReversalOfId(posting.sourceId());
 		}
 		for (int i = 0; i < legs.size(); i++) {
@@ -152,10 +163,20 @@ public class PostingService {
 			e.addLine(line);
 		}
 		e = entries.save(e);
-		if (MANUAL.equals(posting.sourceType()) || REVERSAL.equals(posting.sourceType())) {
+		if (MANUAL.equals(posting.sourceType()) || REVERSAL.equals(posting.sourceType())
+				|| posting.sourceType().startsWith(PLATFORM_PREFIX)) {
 			audit.record("JournalEntry", e.getId(), "POST", null, Map.of("number", e.getNumber(), "total", debits));
 		}
 		return e;
+	}
+
+	/** Entries of a book, newest first (used by the platform book; the pharmacy screens read them directly). */
+	@Transactional(readOnly = true)
+	public List<JournalEntry> list(Integer businessId, Integer branchId, LocalDate from, LocalDate to, int page) {
+		List<JournalEntry> list = entries.list(businessId, branchId, null, from, to,
+				org.springframework.data.domain.PageRequest.of(Math.max(0, page), 100));
+		list.forEach(e -> e.getLines().size());
+		return list;
 	}
 
 	/** Reverses a posted entry with its mirror image on the given date; the original is marked reversed. */
@@ -183,7 +204,8 @@ public class PostingService {
 	}
 
 	private JournalEntry postReversal(JournalEntry original, LocalDate date, String reason, List<Leg> legs) {
-		return post(new Posting(original.getBranchId(), date, REVERSAL, original.getId(), "reverse:" + original.getId(),
+		return post(new Posting(original.getBranchId(), date,
+				ErpContextHolder.current().platform() ? PLATFORM_REVERSAL : REVERSAL, original.getId(), "reverse:" + original.getId(),
 				"Reversal of " + original.getNumber() + ": " + reason, legs));
 	}
 

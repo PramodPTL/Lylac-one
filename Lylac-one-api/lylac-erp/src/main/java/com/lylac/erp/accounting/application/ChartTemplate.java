@@ -21,6 +21,37 @@ public final class ChartTemplate {
 	private ChartTemplate() {
 	}
 
+	/**
+	 * Lylac-One's own chart (plan V11.1): a small company that sells software subscriptions. GST on
+	 * subscription invoices (V11.2) is not built, so the chart has no GST accounts yet.
+	 */
+	public static List<Line> platform() {
+		List<Line> l = new ArrayList<>();
+		l.add(new Line("1000", "Assets", AccountType.ASSET, null, true, null));
+		l.add(new Line("1100", "Cash in hand", AccountType.ASSET, "1000", false, PostingRoles.CASH));
+		l.add(new Line("1110", "Bank account", AccountType.ASSET, "1000", false, PostingRoles.BANK));
+		l.add(new Line("1200", "Receivable from pharmacies", AccountType.ASSET, "1000", false, PostingRoles.RECEIVABLE));
+		l.add(new Line("1600", "Computer equipment", AccountType.ASSET, "1000", false, null));
+		l.add(new Line("2000", "Liabilities", AccountType.LIABILITY, null, true, null));
+		l.add(new Line("2100", "Payable to vendors", AccountType.LIABILITY, "2000", false, PostingRoles.PAYABLE));
+		l.add(new Line("2400", "Expenses payable", AccountType.LIABILITY, "2000", false, PostingRoles.EXPENSES_PAYABLE));
+		l.add(new Line("3000", "Equity", AccountType.EQUITY, null, true, null));
+		l.add(new Line("3100", "Founders' capital", AccountType.EQUITY, "3000", false, PostingRoles.CAPITAL));
+		l.add(new Line("3200", "Retained earnings", AccountType.EQUITY, "3000", false, PostingRoles.RETAINED_EARNINGS));
+		l.add(new Line("3300", "Opening balances", AccountType.EQUITY, "3000", false, PostingRoles.OPENING_BALANCE));
+		l.add(new Line("4000", "Income", AccountType.INCOME, null, true, null));
+		l.add(new Line("4100", "Subscription income", AccountType.INCOME, "4000", false, null));
+		l.add(new Line("4400", "Other income", AccountType.INCOME, "4000", false, PostingRoles.OTHER_INCOME));
+		l.add(new Line("4500", "Rounding", AccountType.INCOME, "4000", false, PostingRoles.ROUND_OFF));
+		l.add(new Line("5000", "Expenses", AccountType.EXPENSE, null, true, null));
+		l.add(new Line("5400", "Hosting and infrastructure", AccountType.EXPENSE, "5000", false, null));
+		l.add(new Line("5410", "Salaries", AccountType.EXPENSE, "5000", false, null));
+		l.add(new Line("5420", "Software and services", AccountType.EXPENSE, "5000", false, null));
+		l.add(new Line("5430", "Other expenses", AccountType.EXPENSE, "5000", false, PostingRoles.GENERAL_EXPENSE));
+		l.add(new Line("5500", "Payment gateway charges", AccountType.EXPENSE, "5000", false, PostingRoles.GATEWAY_CHARGES));
+		return l;
+	}
+
 	public static List<Line> forScheme(String gstScheme) {
 		boolean composition = "COMPOSITION".equals(gstScheme);
 		boolean registered = !"UNREGISTERED".equals(gstScheme);
