@@ -5,8 +5,6 @@ import { useState } from "react";
 import {
   Clock,
   ExternalLink,
-  Facebook,
-  Instagram,
   MapPin,
   MessageCircle,
   Phone,
@@ -14,10 +12,9 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
-  Twitter,
-  Youtube,
 } from "lucide-react";
 import { NamedIcon } from "@/shared/components/NamedIcon";
+import { SOCIAL_ICONS } from "@/lib/socialIcons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -635,12 +632,6 @@ function StoreFooter({
   const socialLinks =
     content.socialLinks?.filter((link) => link.active !== false && link.url) ||
     [];
-  const socialIcons: Record<string, LucideIcon> = {
-    facebook: Facebook,
-    instagram: Instagram,
-    twitter: Twitter,
-    youtube: Youtube,
-  };
   return (
     <footer className="mt-14 text-white" style={{ background: theme.dark, color: theme.onDark }}>
       <div className="container py-10 grid md:grid-cols-4 gap-8">
@@ -657,7 +648,7 @@ function StoreFooter({
                 return (
                   <SocialIcon
                     key={link.id || link.url}
-                    icon={socialIcons[platform] || ExternalLink}
+                    icon={Object.prototype.hasOwnProperty.call(SOCIAL_ICONS, platform) ? SOCIAL_ICONS[platform] : ExternalLink}
                     href={link.url!}
                     label={link.platform ? `${store.name} on ${link.platform}` : `${store.name} online`}
                   />
