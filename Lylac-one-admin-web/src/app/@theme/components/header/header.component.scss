@@ -68,6 +68,42 @@
     }
   }
 
+  .language-short {
+    display: none;
+  }
+
+  // Phones: a smaller logo and the language name alone, so the account button fits.
+  @media (max-width: 575.98px) {
+    .logo-container {
+      width: auto;
+    }
+
+    .header-container .sidebar-toggle {
+      @include nb-ltr(padding-right, 0.75rem);
+      @include nb-rtl(padding-left, 0.75rem);
+    }
+
+    .header-container .logo {
+      padding: 0 0.75rem;
+
+      img {
+        height: 36px;
+      }
+    }
+
+    .language-full {
+      display: none;
+    }
+
+    .language-short {
+      display: inline;
+    }
+
+    ::ng-deep nb-user .info-container {
+      display: none;
+    }
+  }
+
   @include media-breakpoint-down(is) {
     nb-select {
       display: none;

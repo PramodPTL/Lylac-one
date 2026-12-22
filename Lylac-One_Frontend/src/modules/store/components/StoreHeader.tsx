@@ -135,7 +135,7 @@ export function StoreHeader({
         <div className="container flex items-center gap-3 h-16">
           <Link
             href={storePaths.home(store.slug)}
-            className="flex items-center gap-2.5 shrink-0"
+            className="flex items-center gap-2.5 min-w-0 flex-1 md:flex-none md:shrink-0"
           >
             {store.logoUrl ? (
               <img
@@ -184,7 +184,7 @@ export function StoreHeader({
             </div>
           </div>
 
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-1 shrink-0">
             <button
               onClick={onToggleSave}
               className="hidden sm:flex p-2 rounded-full hover:bg-muted"
