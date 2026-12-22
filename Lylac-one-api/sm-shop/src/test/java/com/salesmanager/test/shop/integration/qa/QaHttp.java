@@ -28,6 +28,30 @@ final class QaHttp {
     return rest.exchange(url, method, new HttpEntity<>(body, headers), String.class);
   }
 
+  /**
+   * Sends one request with no automatic retry. The test client's HttpClient retries a 429 after
+   * its Retry-After, which would make a sign-in lock look like a hang.
+   */
+  static ResponseEntity<String> sendOnce(TestRestTemplate rest, HttpMethod method, String url, String body) {
+    try {
+      java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder(
+              java.net.URI.create(rest.getRootUri() + url))
+          .header("Content-Type", "application/json")
+          .method(method.name(), java.net.http.HttpRequest.BodyPublishers.ofString(body))
+          .build();
+      java.net.http.HttpResponse<String> response = java.net.http.HttpClient.newHttpClient()
+          .send(request, java.net.http.HttpResponse.BodyHandlers.ofString());
+      HttpHeaders headers = new HttpHeaders();
+      response.headers().map().forEach(headers::addAll);
+      return ResponseEntity.status(response.statusCode()).headers(headers).body(response.body());
+    } catch (java.io.IOException e) {
+      throw new java.io.UncheckedIOException(e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(e);
+    }
+  }
+
   static HttpHeaders bearer(String token) {
     HttpHeaders headers = new HttpHeaders();
     headers.setBearerAuth(token);

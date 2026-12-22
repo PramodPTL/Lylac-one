@@ -66,6 +66,9 @@ public class AuthenticateUserApi {
     @Inject
     private UserService userService;
 
+    @Inject
+    private com.salesmanager.shop.store.security.SignInThrottle signInThrottle;
+
 	/**
 	 * Authenticate a user using username & password
 	 * @param authenticationRequest
@@ -80,7 +83,16 @@ public class AuthenticateUserApi {
         @ApiResponse(responseCode = "404", description = "User not found or authentication failed")
     })
     @RequestMapping(value = "/private/login", method = RequestMethod.POST)
-    public ResponseEntity<?> authenticate(@RequestBody @Valid AuthenticationRequest authenticationRequest) throws AuthenticationException {
+    public ResponseEntity<?> authenticate(@RequestBody @Valid AuthenticationRequest authenticationRequest,
+            HttpServletRequest request) throws AuthenticationException {
+
+        // QA-BUG-018: too many wrong passwords lock the account from this address for a while.
+        String throttleKey = com.salesmanager.shop.store.security.SignInThrottle.key("admin",
+                authenticationRequest.getUsername(), request);
+        ResponseEntity<String> locked = signInThrottle.refusal(throttleKey);
+        if (locked != null) {
+            return locked;
+        }
 
     	//TODO SET STORE in flow
         // Perform the security
@@ -100,6 +112,7 @@ public class AuthenticateUserApi {
     		// A disabled account gets the same answer as a wrong password, so the answer does not
     		// tell anyone which accounts exist.
     		if(e instanceof BadCredentialsException || e instanceof DisabledException) {
+    			signInThrottle.failed(throttleKey);
     			return new ResponseEntity<>("{\"message\":\"Bad credentials\"}",HttpStatus.UNAUTHORIZED);
     		}
     		LOGGER.error("Error during authentication " + e.getMessage());
@@ -129,6 +142,7 @@ public class AuthenticateUserApi {
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
 
+        signInThrottle.succeeded(throttleKey);
         // Return the token
         return ResponseEntity.ok(new AuthenticationResponse(userDetails.getId(),token));
 
