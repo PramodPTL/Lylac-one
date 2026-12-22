@@ -1,0 +1,60 @@
+<nb-card class="page-card inner_pages erp-shell">
+  <nb-card-header class="erp-header">
+    <div class="erp-title"><h1 class="page_title">{{ 'ERP.PLAT.TITLE' | translate }}</h1></div>
+  </nb-card-header>
+  <nb-card-body>
+    <div *ngIf="failed" class="erp-error">{{ 'ERP.PLAT.NOT_PLATFORM' | translate }}</div>
+    <ng-container *ngIf="me">
+      <p class="erp-note">{{ 'ERP.PLAT.NOTE' | translate }}</p>
+
+      <div class="erp-section" *ngIf="trialBalance">
+        <h2>{{ 'ERP.PLAT.BOOK' | translate }}</h2>
+        <ngx-erp-table [columns]="tbColumns" [rows]="trialBalance.rows"></ngx-erp-table>
+        <p class="erp-kv"><b>{{ 'ERP.REP.TOTAL' | translate }}:</b> {{ trialBalance.totalDebit | number:'1.2-2' }} / {{ trialBalance.totalCredit | number:'1.2-2' }}</p>
+      </div>
+
+      <div class="erp-section" *ngIf="has('platform.books.post')">
+        <h2>{{ 'ERP.PLAT.NEW_ENTRY' | translate }}</h2>
+        <div class="erp-form">
+          <div><label>{{ 'ERP.COL.NARRATION' | translate }}</label><input nbInput fullWidth [(ngModel)]="entry.narration"></div>
+          <div>
+            <label>{{ 'ERP.COL.DEBIT' | translate }}</label>
+            <nb-select fullWidth [(selected)]="entry.debitAccount">
+              <nb-option *ngFor="let a of accounts" [value]="a.id">{{ a.code }} · {{ a.name }}</nb-option>
+            </nb-select>
+          </div>
+          <div>
+            <label>{{ 'ERP.COL.CREDIT' | translate }}</label>
+            <nb-select fullWidth [(selected)]="entry.creditAccount">
+              <nb-option *ngFor="let a of accounts" [value]="a.id">{{ a.code }} · {{ a.name }}</nb-option>
+            </nb-select>
+          </div>
+          <div><label>{{ 'ERP.COL.AMOUNT' | translate }}</label><input nbInput fullWidth type="number" [(ngModel)]="entry.amount"></div>
+          <div><button nbButton status="primary" [disabled]="!entry.narration || !entry.debitAccount || !entry.creditAccount || !entry.amount"
+            (click)="postEntry()">{{ 'ERP.PLAT.POST' | translate }}</button></div>
+        </div>
+      </div>
+
+      <div class="erp-section" *ngIf="journals.length">
+        <h2>{{ 'ERP.PLAT.JOURNALS' | translate }}</h2>
+        <ngx-erp-table [columns]="journalColumns" [rows]="journals"></ngx-erp-table>
+      </div>
+
+      <div class="erp-section" *ngIf="has('platform.reports.view')">
+        <h2>{{ 'ERP.PLAT.BUSINESSES' | translate }}</h2>
+        <ngx-erp-table [columns]="businessColumns" [rows]="businesses"></ngx-erp-table>
+      </div>
+
+      <div class="erp-section" *ngIf="has('platform.support.read')">
+        <h2>{{ 'ERP.PLAT.GRANTS' | translate }}</h2>
+        <ngx-erp-table [columns]="grantColumns" [rows]="grants"></ngx-erp-table>
+        <p class="erp-note">{{ 'ERP.PLAT.GRANTS_NOTE' | translate }}</p>
+      </div>
+
+      <div class="erp-section" *ngIf="has('platform.permissions.manage')">
+        <h2>{{ 'ERP.PLAT.USERS' | translate }}</h2>
+        <ngx-erp-table [columns]="userColumns" [rows]="users"></ngx-erp-table>
+      </div>
+    </ng-container>
+  </nb-card-body>
+</nb-card>

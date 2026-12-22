@@ -884,6 +884,8 @@ public class CustomerFacadeImpl implements CustomerFacade {
     
     try {
     	customerService.saveOrUpdate(customer);
+    	// audit SEC-03: tokens issued with the old password stop working
+    	customerService.revokeTokens(customer.getId());
     } catch (Exception e) {
         throw new ServiceRuntimeException(e);
     }
@@ -1160,6 +1162,8 @@ public class CustomerFacadeImpl implements CustomerFacade {
     customer.setPassword(encoded);
     try {
       customerService.update(customer);
+      // audit SEC-03: tokens issued before the change stop working, on every device
+      customerService.revokeTokens(customer.getId());
     } catch (ServiceException e) {
       throw new ServiceRuntimeException("Exception while changing password", e);
     }
