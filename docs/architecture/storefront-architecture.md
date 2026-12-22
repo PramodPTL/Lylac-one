@@ -100,7 +100,7 @@ The product brief makes the pharmacy brand primary.
 - **Order detail** (5.4): `/?view=tracking&id=<order>&store=<code>` loads `GET /api/v1/auth/orders/{id}` at that store (`modules/order/lib/orderDetail.ts`). A Progress list shows the order's steps from `statusHistory` (plan module 8.10, [ADR 0020](../decisions/0020-pharmacy-delivers-with-order-status-tracking.md)): the delivery path (placed, being prepared, out for delivery, delivered), or the pickup path once the order was ready for pickup; done steps carry their time, the current one has `aria-current="step"`. A cancelled or refunded order ends at that step. There is no map or rider location.
 
 ## Frontend security (current state)
-- JWT in `localStorage` (readable by any script on the page), accepted for v1 in [ADR 0010](../decisions/0010-storefront-token-storage-v1.md). [ADR 0024](../decisions/0024-httponly-cookie-session-and-store-claim.md) (Proposed) moves it to an httpOnly cookie after v1.
+- JWT in `localStorage` (readable by any script on the page), accepted for v1 in [ADR 0010](../decisions/0010-storefront-token-storage-v1.md). [ADR 0024](../decisions/0024-httponly-cookie-session-and-store-claim.md) (Accepted) moves it to an httpOnly cookie after v1.
 - Framing is limited to the storefront itself and a nonce-based Content Security Policy is sent on every page (module 1.4); the smoke journey checks both.
 - Never put secrets in `NEXT_PUBLIC_*` variables; they are shipped to the browser.
 - The backend must authorize every call. UI checks are cosmetic. See [tenant-isolation.md](../security/tenant-isolation.md).

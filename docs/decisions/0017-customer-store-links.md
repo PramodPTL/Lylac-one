@@ -1,8 +1,8 @@
 # 0017. One customer account, linked to each store the customer uses
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
-- **Decided by:** (awaiting the owner; on 2026-12-18 Pramod asked for each phase to be built on the plan's recommendations and reviewed later, so phase 3 is built on this proposal)
+- **Decided by:** Pramod (owner), 2026-12-22, accepting the decision as built
 - **Related:** [0004](0004-platform-wide-customer-accounts.md) (this is the design it asked for), [0003](0003-merchantstore-is-the-tenant-boundary.md), [0011](0011-flyway-baseline-migration.md), [data-model.md](../architecture/data-model.md), [tenant-isolation.md](../security/tenant-isolation.md), [authentication-authorization.md](../security/authentication-authorization.md#customer-authentication)
 
 ## Context and problem
