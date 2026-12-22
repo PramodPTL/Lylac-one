@@ -105,3 +105,18 @@ Tests: `ErpPurchasingIntegrationTest` (7, PostgreSQL).
 
 Tests: `ErpSalesIntegrationTest` (8, PostgreSQL), including twelve counter sales racing a shop order for ten units.
 
+## Phase 7: payments, cash and bank, expenses
+
+| Module | Status | Notes |
+|---|---|---|
+| V7.1 Payments and allocations | Partial | in and out, partial allocations, advances, refunds, reversals, idempotency key; not linked to Shopizer transactions because online payment is still the local stand-in (ADR 0008, 0019) |
+| V7.2 Ledgers, outstanding, ageing | Built | party statements; open invoices and bills; ageing by days past due |
+| V7.3 Cash and bank accounts | Built | own ledger account each; opening balance once; transfers; card and UPI settlements with charges; last four digits only |
+| V7.4 Daily cash closing | Built | counted against expected per counter session; difference posts once to cash shortage and excess |
+| V7.5 Expenses | Built | categories, input GST when the bill has the supplier's GSTIN, paid now or later, private receipt files, monthly recurring job, approval hook (default approves) |
+| V7.6 Bank statement import and reconciliation | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
+| V7.7 Cash-flow forecast | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
+| V7.8 P&L, balance sheet, cash and bank | Built | from journal lines, business or one branch; admin tabs under Accounting and Payments |
+
+Tests: `ErpPaymentsIntegrationTest` (8, PostgreSQL).
+

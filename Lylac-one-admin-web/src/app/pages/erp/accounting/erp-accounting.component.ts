@@ -5,7 +5,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
 
-type AccountingTab = 'trial' | 'journals' | 'ledger' | 'accounts' | 'periods';
+type AccountingTab = 'trial' | 'pl' | 'bs' | 'journals' | 'ledger' | 'accounts' | 'periods';
 
 /** The business's books (plan V3.8): trial balance, journals, ledger, chart of accounts and periods. */
 @Component({
@@ -16,6 +16,10 @@ type AccountingTab = 'trial' | 'journals' | 'ledger' | 'accounts' | 'periods';
 })
 export class ErpAccountingComponent implements OnInit {
   tab: AccountingTab = 'trial';
+  pl: any = null;
+  bs: any = null;
+  plFrom = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().substring(0, 10);
+  plTo = new Date().toISOString().substring(0, 10);
   loading = false;
   accounts: any[] = [];
   postable: any[] = [];
@@ -105,6 +109,13 @@ export class ErpAccountingComponent implements OnInit {
     switch (this.tab) {
       case 'trial':
         this.erp.get('/accounting/trial-balance', { asOf: this.asOf }).subscribe(t => { this.trial = t; done(); }, done);
+        break;
+      case 'pl':
+        this.erp.get('/accounting/profit-and-loss', { from: this.plFrom, to: this.plTo })
+          .subscribe(r => { this.pl = r; done(); }, done);
+        break;
+      case 'bs':
+        this.erp.get('/accounting/balance-sheet', { asOf: this.asOf }).subscribe(r => { this.bs = r; done(); }, done);
         break;
       case 'journals':
         this.erp.get('/accounting/journals', { allBranches: true }).subscribe(j => { this.journals = j; done(); }, done);

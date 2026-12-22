@@ -76,7 +76,13 @@ public class SalesService {
 			BigDecimal discountPercent, BigDecimal amount, BigDecimal tax, String drugSchedule, boolean prescriptionRequired) {
 	}
 
+	/** A sales invoice as the payments module sees it: what was sold on credit and what credit notes took off. */
+	public record CreditInvoice(Long id, String number, Integer branchId, Long customerId, LocalDate invoiceDate,
+			LocalDate dueDate, BigDecimal creditAmount, BigDecimal credited) {
+	}
+
 	private final SalesInvoiceRepository invoices;
+	private final com.lylac.erp.sales.infrastructure.SalesReturnRepository returnsRepo;
 	private final PosSessionService sessions;
 	private final CustomerService customers;
 	private final InventoryService inventory;
@@ -89,7 +95,9 @@ public class SalesService {
 
 	public SalesService(SalesInvoiceRepository invoices, PosSessionService sessions, CustomerService customers,
 			InventoryService inventory, CatalogService catalog, GstService gst, PostingService posting,
-			NumberingService numbering, OrganisationService organisation, AuditService audit) {
+			NumberingService numbering, OrganisationService organisation, AuditService audit,
+			com.lylac.erp.sales.infrastructure.SalesReturnRepository returnsRepo) {
+		this.returnsRepo = returnsRepo;
 		this.invoices = invoices;
 		this.sessions = sessions;
 		this.customers = customers;
@@ -314,6 +322,37 @@ public class SalesService {
 		ErpContext c = ErpContextHolder.current();
 		return invoices.scheduledLines(c.businessId(), c.branchId(), from == null ? LocalDate.now().minusDays(30) : from,
 				to == null ? LocalDate.now() : to);
+	}
+
+	// ---------------------------------------------------------------- for payments
+
+	/** Locks an invoice for allocating a payment to it, so two payments cannot take the same open amount. */
+	@Transactional
+	public CreditInvoice lockForPayment(Integer businessId, Long invoiceId) {
+		SalesInvoice i = invoices.lock(businessId, invoiceId).orElseThrow(() -> ErpException.notFound("Invoice"));
+		BigDecimal credited = BigDecimal.ZERO;
+		for (Object[] row : returnsRepo.creditedByInvoice(businessId)) {
+			if (invoiceId.equals(row[0])) {
+				credited = (BigDecimal) row[1];
+			}
+		}
+		return credit(i, credited);
+	}
+
+	/** Invoices sold on credit, oldest first, for one customer or all. */
+	@Transactional(readOnly = true)
+	public List<CreditInvoice> creditInvoices(Integer businessId, Long customerId) {
+		Map<Long, BigDecimal> credited = new java.util.HashMap<>();
+		for (Object[] row : returnsRepo.creditedByInvoice(businessId)) {
+			credited.put((Long) row[0], (BigDecimal) row[1]);
+		}
+		return invoices.onCredit(businessId, customerId).stream()
+				.map(i -> credit(i, credited.getOrDefault(i.getId(), BigDecimal.ZERO))).toList();
+	}
+
+	private static CreditInvoice credit(SalesInvoice i, BigDecimal credited) {
+		return new CreditInvoice(i.getId(), i.getNumber(), i.getBranchId(), i.getCustomerAccountId(), i.getInvoiceDate(),
+				i.getDueDate(), i.getCreditAmount(), credited);
 	}
 
 	// ---------------------------------------------------------------- helpers

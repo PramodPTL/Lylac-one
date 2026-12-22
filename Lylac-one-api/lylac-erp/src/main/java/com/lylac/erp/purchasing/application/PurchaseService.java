@@ -69,6 +69,11 @@ public class PurchaseService {
 
 	private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
+	/** A received bill as the payments module sees it: its total and what returns took off. */
+	public record OpenBill(Long id, String number, String supplierInvoiceNo, Integer branchId, Long supplierId,
+			LocalDate invoiceDate, LocalDate dueDate, BigDecimal total, BigDecimal returned) {
+	}
+
 	private final PurchaseInvoiceRepository invoices;
 	private final GoodsReceiptRepository receipts;
 	private final PurchaseReturnRepository returns;
@@ -437,5 +442,35 @@ public class PurchaseService {
 
 	private static BigDecimal money(BigDecimal v) {
 		return (v == null ? BigDecimal.ZERO : v).setScale(2, RoundingMode.HALF_UP);
+	}
+
+	/** Locks a received bill for allocating a payment to it. */
+	@Transactional
+	public OpenBill lockForPayment(Integer businessId, Long billId) {
+		PurchaseInvoice i = invoices.lock(businessId, billId).filter(b -> PurchaseInvoice.RECEIVED.equals(b.getStatus()))
+				.orElseThrow(() -> ErpException.notFound("Bill"));
+		BigDecimal returned = BigDecimal.ZERO;
+		for (Object[] row : returns.returnedByInvoice(businessId)) {
+			if (billId.equals(row[0])) {
+				returned = (BigDecimal) row[1];
+			}
+		}
+		return open(i, returned);
+	}
+
+	/** Received bills, oldest first, for one supplier or all. */
+	@Transactional(readOnly = true)
+	public List<OpenBill> receivedBills(Integer businessId, Long supplierId) {
+		Map<Long, BigDecimal> returned = new java.util.HashMap<>();
+		for (Object[] row : returns.returnedByInvoice(businessId)) {
+			returned.put((Long) row[0], (BigDecimal) row[1]);
+		}
+		return invoices.received(businessId, supplierId).stream()
+				.map(i -> open(i, returned.getOrDefault(i.getId(), BigDecimal.ZERO))).toList();
+	}
+
+	private static OpenBill open(PurchaseInvoice i, BigDecimal returned) {
+		return new OpenBill(i.getId(), i.getNumber(), i.getSupplierInvoiceNo(), i.getBranchId(), i.getSupplierId(),
+				i.getInvoiceDate(), i.getDueDate(), i.getGrandTotal(), returned);
 	}
 }

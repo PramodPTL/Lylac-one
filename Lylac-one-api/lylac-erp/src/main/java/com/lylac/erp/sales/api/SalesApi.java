@@ -71,7 +71,8 @@ public class SalesApi {
 	// ---------------------------------------------------------------- views
 
 	public record SessionView(Long id, String number, String counterName, String cashierName, BigDecimal openingFloat,
-			String status, Instant openedAt, Instant closedAt, BigDecimal expectedCash) {
+			String status, Instant openedAt, Instant closedAt, BigDecimal expectedCash, BigDecimal countedCash,
+			BigDecimal variance) {
 	}
 
 	public record TaxView(String hsnCode, String category, BigDecimal taxableValue, BigDecimal rate, BigDecimal cgst,
@@ -148,6 +149,9 @@ public class SalesApi {
 	public record SessionInput(String counterName, BigDecimal openingFloat) {
 	}
 
+	public record CountInput(BigDecimal countedCash) {
+	}
+
 	public record QuoteInput(Long customerId, List<SalesService.LineInput> lines) {
 	}
 
@@ -181,8 +185,14 @@ public class SalesApi {
 
 	@PostMapping("/pos/sessions/{id}/close")
 	@RequiresErpPermission(ErpPermissions.POS_SELL)
-	public SessionView close(@PathVariable Long id) {
-		return view(sessions.close(id));
+	public SessionView close(@PathVariable Long id, @RequestBody(required = false) CountInput in) {
+		return view(sessions.close(id, in == null ? null : in.countedCash()));
+	}
+
+	@PostMapping("/pos/sessions/{id}/count")
+	@RequiresErpPermission(ErpPermissions.CASH_CLOSE)
+	public SessionView count(@PathVariable Long id, @RequestBody CountInput in) {
+		return view(sessions.count(id, in.countedCash()));
 	}
 
 	@GetMapping("/pos/products")
@@ -306,8 +316,9 @@ public class SalesApi {
 
 	private SessionView view(PosSession s) {
 		BigDecimal expected = s.isOpen() ? sessions.expectedCash(s) : s.getExpectedCash();
+		BigDecimal variance = s.getCountedCash() == null || expected == null ? null : s.getCountedCash().subtract(expected);
 		return new SessionView(s.getId(), s.getNumber(), s.getCounterName(), s.getCashierName(), s.getOpeningFloat(),
-				s.getStatus(), s.getCreatedAt(), s.getClosedAt(), expected);
+				s.getStatus(), s.getCreatedAt(), s.getClosedAt(), expected, s.getCountedCash(), variance);
 	}
 
 	private InvoiceView view(SalesInvoice i) {
