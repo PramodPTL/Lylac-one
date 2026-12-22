@@ -223,6 +223,8 @@ public class CustomerFacadeImpl implements CustomerFacade {
 		customer.getCredentialsResetRequest().setCredentialsRequestExpiry(null);
 		try {
 			customerService.save(customer);
+			// audit SEC-03: tokens issued before the reset stop working
+			customerService.revokeTokens(customer.getId());
 		} catch (ServiceException e) {
 			throw new ServiceRuntimeException("Error while saving customer",e);
 		}

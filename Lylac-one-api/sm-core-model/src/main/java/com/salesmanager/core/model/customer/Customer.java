@@ -104,6 +104,15 @@ public class Customer extends SalesManagerEntity<Long, Customer> implements Audi
 	
 	@Column(name="PROVIDER")
 	private String provider;
+
+	/**
+	 * Audit SEC-03: the version of the customer's sign-in tokens. Every customer token carries it, and
+	 * one with another version is refused. Raised on a password change and on sign-out
+	 * ({@code CustomerService.revokeTokens}); never written by a save, so a stale copy of the customer
+	 * cannot bring old tokens back.
+	 */
+	@Column(name="TOKEN_VERSION", nullable=false, updatable=false)
+	private int tokenVersion;
 	
 
 	@ManyToOne(fetch = FetchType.LAZY, targetEntity = Language.class)
@@ -340,6 +349,10 @@ public class Customer extends SalesManagerEntity<Long, Customer> implements Audi
 		this.auditSection = auditSection;
 	}
 	
+	public int getTokenVersion() {
+		return tokenVersion;
+	}
+
 	public String getProvider() {
 		return provider;
 	}
