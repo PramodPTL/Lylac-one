@@ -87,7 +87,7 @@ ADR [0024](../decisions/0024-httponly-cookie-session-and-store-claim.md), plan m
 ## Public store signup
 `POST /api/v1/store/signup` → `MarketPlaceApi.signup` → `StoreSignupFacade` (`sm-shop/.../store/facade/signup/`). It reuses `StoreFacade.create` and `UserFacade.create` in one transaction.
 
-- **Off by default.** `lylac.signup.enabled=false` in every profile; enable with `LYLAC_SIGNUP_ENABLED=true`. It is deliberately not on in `dev`, because `postgres,dev` are the default profiles. Do not enable it on a publicly reachable server until the [authorization holes](tenant-isolation.md#holes-that-block-public-signup) are fixed.
+- **Off by default.** `lylac.signup.enabled=false` in every profile; enable with `LYLAC_SIGNUP_ENABLED=true`. It is deliberately not on in `dev`, because local runs turn `dev` on (the default profile is `postgres` only, so a server started with no profile is not in `dev`). Do not enable it on a publicly reachable server until the [authorization holes](tenant-isolation.md#holes-that-block-public-signup) are fixed.
 - **Request:** `firstName`, `lastName`, `email` (at most 60), `password`, `repeatPassword`, `name`, `code` (3 to 50 letters, digits or `_`), `phone`, `address`, `city`, `postalCode`, `stateProvince` (a zone code when the country has zones), `country`. `returnUrl` is optional and unused.
 - **Response:** `{storeCode, storeName, userId, email}`. No token; the owner signs in through the admin login.
 - **Errors** (`{errorCode, message}`): 400 invalid request or email or store code already in use; 403 signup off; 500 generic failure.
