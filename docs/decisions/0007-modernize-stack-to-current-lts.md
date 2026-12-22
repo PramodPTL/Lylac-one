@@ -1,8 +1,8 @@
 # 0007. Modernize all three apps to current LTS versions
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-12
-- **Decided by:** (blank while Proposed.) The owner asked for "the latest JDK, Java, Spring, everything, Angular too" and answered the plan's questions on 2026-12-13 (see "Owner decisions" in the plan). Those answers are approved **plan choices**; they do not by themselves make this ADR Accepted. **Owner action needed:** set Status to Accepted, fill in this line, and change the 0007 row in [decisions/README.md](README.md) to Accepted.
+- **Decided by:** Pramod (owner), 2026-12-22, accepting the decision as built
 - **Related:** [0001](0001-shopizer-as-backend-foundation.md) (names Java 11), [0002](0002-application-split-admin-storefront.md), [stack-modernization-plan.md](../development/stack-modernization-plan.md) (the execution plan)
 
 ## Context and problem

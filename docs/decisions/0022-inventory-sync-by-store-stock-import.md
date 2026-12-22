@@ -1,8 +1,8 @@
 # 0022. Pharmacies update stock by import, not by a live link to their systems
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-18
-- **Decided by:**
+- **Decided by:** Pramod (owner), 2026-12-22, accepting the decision as built
 - **Related:** [0003](0003-merchantstore-is-the-tenant-boundary.md), [0018](0018-shared-cart-as-store-cart-group.md) (stock check at order), [data-model.md](../architecture/data-model.md#catalog-modelcatalog), [product-brief.md](../product/product-brief.md) (open question: how stock stays current), [archive](../archive/erp-vision-removed-2026-12-12.md) (batches and expiry are out of scope)
 
 ## Context and problem

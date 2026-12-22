@@ -1,8 +1,8 @@
 # 0025. Recently visited shops: separate guest and account histories, private from pharmacies
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-20
-- **Decided by:**
+- **Decided by:** Pramod (owner), 2026-12-22, accepting the decision as built
 - **Related:** [0004](0004-platform-wide-customer-accounts.md), [0017](0017-customer-store-links.md), [plan](../development/recently-visited-shops-plan.md), [data-model.md](../architecture/data-model.md), [api-endpoint-catalog.md](../architecture/api-endpoint-catalog.md), [storefront-architecture.md](../architecture/storefront-architecture.md), [tenant-isolation.md](../security/tenant-isolation.md)
 
 ## Context and problem
