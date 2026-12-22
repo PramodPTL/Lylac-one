@@ -145,3 +145,16 @@ Tests: `ErpExpiryGstIntegrationTest` (5, PostgreSQL).
 | V9.6 Inter-branch transfers | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
 
 Tests: `ErpOperationsIntegrationTest` (4, PostgreSQL).
+
+## Phase 10: reports and analytics
+
+| Module | Status | Notes |
+|---|---|---|
+| V10.1 Operational reports | Built | sales by day and product, purchases by supplier, current and low stock, stock valuation, customer and supplier outstanding; each carries its check against the ledger or stock ledger |
+| V10.2 Exports | Built | CSV, Excel (POI) and PDF (OpenPDF); at once up to 5,000 rows, any size as a background job for the requester only |
+| V10.3 Analytics | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
+| V10.4 Dashboard widgets | Built | sales, stock, low stock, receivables and payables, by permission and plan feature |
+
+Also changed: commons-io raised from 2.7 to 2.22.0, which Apache POI needs.
+
+Tests: `ErpReportsIntegrationTest` (3, PostgreSQL).
