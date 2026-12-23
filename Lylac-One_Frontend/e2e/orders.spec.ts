@@ -59,3 +59,26 @@ test("the order detail shows prices, the delivery method and how to reach the ph
   await expect(page.getByRole("link", { name: "Visit the pharmacy's page" })).toHaveAttribute("href", "/city-care");
   await expect(page.getByRole("button", { name: "Print order summary" })).toBeVisible();
 });
+
+test("the customer downloads the invoice and, for a cancelled order, the credit note", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/?view=tracking&id=4001&store=CITYCARE");
+  const invoice = page.getByRole("button", { name: "Download tax invoice SI/2026-27/04001" });
+  await expect(invoice).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent("download"), invoice.click()]);
+  expect(file.suggestedFilename()).toBe("invoice-SI-2026-27-04001.pdf");
+
+  // A cancelled order that was invoiced offers both documents, labelled.
+  await page.goto("/?view=tracking&id=3997&store=CITYCARE");
+  await expect(page.getByText(/cancelled after it was invoiced/)).toBeVisible();
+  const [note] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download credit note CN/2026-27/03997" }).click(),
+  ]);
+  expect(note.suggestedFilename()).toBe("credit-note-CN-2026-27-03997.pdf");
+
+  // A pharmacy that is not on the ERP issues no invoice online.
+  await page.goto("/?view=tracking&id=3999&store=GREENLEAF");
+  await expect(page.getByText("Green Leaf Chemists does not issue invoices online. Ask the pharmacy for a bill.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Download tax invoice/ })).toHaveCount(0);
+});

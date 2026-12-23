@@ -74,6 +74,15 @@ const customerOrders = Array.from({ length: 24 }, (_, index) => {
   };
 });
 
+// The invoice and credit note fields of an order's detail (customer frontend 4.2, N3).
+function orderDocuments(order) {
+  if (order.store.code !== "CITYCARE") return { invoice: null, creditNote: null };
+  const number = `SI/2026-27/${String(order.id).padStart(5, "0")}`;
+  const invoice = { available: true, number, date: order.datePurchased.slice(0, 10) };
+  const creditNote = order.orderStatus === "CANCELED" ? { available: true, number: number.replace("SI/", "CN/"), date: invoice.date } : null;
+  return { invoice, creditNote };
+}
+
 // GET /api/v1/auth/customer/orders with status (comma list) and pharmacy (store code) filters.
 function listCustomerOrders(params) {
   const statusParam = params.get("status");
@@ -465,6 +474,28 @@ function route(method, url, body, authed, session) {
     }
     if (method === "GET" && path === "/api/v1/auth/customer/profile") return { status: 200, body: profile };
     if (method === "GET" && path === "/api/v1/auth/customer/orders") return listCustomerOrders(url.searchParams);
+    // Tax documents (customer frontend 4.2, N3): City Care is on the ERP and issues invoices once an
+    // order leaves the shop; Green Leaf is not and issues none. A cancelled City Care order that was
+    // invoiced also has a credit note. The PDF is a tiny stand-in file.
+    const docMatch = method === "GET" && path.match(/^\/api\/v1\/auth\/orders\/(\d+)\/(invoice|credit-note)$/);
+    if (docMatch) {
+      const order = customerOrders.find((entry) => String(entry.id) === docMatch[1]);
+      const docs = order ? orderDocuments(order) : {};
+      const doc = docMatch[2] === "invoice" ? docs.invoice : docs.creditNote;
+      if (!order || order.store.code !== String(url.searchParams.get("store")).toUpperCase() || !doc?.available) {
+        return { status: 404, body: { message: "Not found" } };
+      }
+      return { status: 200, pdf: true, body: `%PDF-1.4 stand-in ${doc.number}` };
+    }
+    // Every order of the history has a detail; 4001 below has more.
+    const detailMatch = method === "GET" && path.match(/^\/api\/v1\/auth\/orders\/(\d+)$/);
+    if (detailMatch && detailMatch[1] !== "4001") {
+      const order = customerOrders.find((entry) => String(entry.id) === detailMatch[1]);
+      if (!order || order.store.code !== String(url.searchParams.get("store")).toUpperCase()) {
+        return { status: 404, body: { message: "Not found" } };
+      }
+      return { status: 200, body: { ...order, totals: [{ code: "order.total.total", value: order.total.value }], ...orderDocuments(order) } };
+    }
     // One placed order that is out for delivery (ADR 0020), for the order page journey.
     if (method === "GET" && path === "/api/v1/auth/orders/4001") {
       const store = stores.CITYCARE;
@@ -495,6 +526,7 @@ function route(method, url, body, authed, session) {
             { status: "OUT_FOR_DELIVERY", date: "2026-12-18T09:15:00Z" },
           ],
           nextStatuses: ["PROCESSED", "DELIVERED", "CANCELED"],
+          ...orderDocuments(customerOrders[0]),
         },
       };
     }
@@ -522,6 +554,17 @@ createServer(async (request, response) => {
   const body = await readBody(request);
   const authed = /^Bearer .+\.journey$/.test(request.headers.authorization ?? "");
   const answer = route(request.method ?? "GET", url, body, authed, request.headers.authorization);
+  if (answer.pdf) {
+    response.setHeader("Access-Control-Expose-Headers", "Content-Disposition");
+    response.writeHead(answer.status, {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": "attachment",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    });
+    response.end(answer.body);
+    return;
+  }
   response.writeHead(answer.status, { "Content-Type": "application/json" });
   response.end(JSON.stringify(answer.body));
 }).listen(port, () => {
