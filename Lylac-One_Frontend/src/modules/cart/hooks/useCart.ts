@@ -21,6 +21,8 @@ export const cart = createCartEngine(
     getCart: (code, store) => cartService.getCart(code, store),
     removeCartItem: (args) => cartService.removeCartItem(args),
     applyPromo: (args) => cartService.applyPromo(args),
+    claimCart: (code, store) => cartService.claimCart(code, store),
+    listAccountCarts: () => cartService.listAccountCarts(),
   },
   browserStorage(),
   (storeCode) => trackShopInteraction(storeCode, "ADD_TO_CART"),

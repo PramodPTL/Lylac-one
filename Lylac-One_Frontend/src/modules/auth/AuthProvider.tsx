@@ -3,14 +3,14 @@
 // sign-in, sign-up, sign-out, silent refresh and the reaction to an expired session.
 // Components read it with useAuth(); nothing else listens for lylac:unauthorized.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { authApi } from '@/services';
 import { sessionStore, type ApiError } from '@/lib/api';
 import type { AuthenticationResponse, PersistableCustomer, ReadableCustomer } from '@/types/api';
 import type { LoginRequest } from './services/auth.service';
-import { clearSessionData, refreshDelayAt, signInErrorMessage } from './session';
+import { accountSyncMessage, clearSessionData, refreshDelayAt, signInErrorMessage } from './session';
 import { cart } from '@/modules/cart/hooks/useCart';
 
 export interface AuthState {
@@ -72,6 +72,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);
+
+  // Carts follow the account (ADR 0042). When a session starts (here or in another tab), this
+  // device's carts are claimed for it and the account's other carts are shown; when another tab
+  // signs out, the carts held in memory are dropped so their codes are not written back.
+  const syncedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!token) {
+      if (syncedFor.current) cart.reset();
+      syncedFor.current = null;
+      return;
+    }
+    if (syncedFor.current === token) return;
+    syncedFor.current = token;
+    cart
+      .syncAccount()
+      .then((result) => {
+        const message = accountSyncMessage(result);
+        if (message) toast.message(message);
+      })
+      .catch(() => undefined); // the cart shows its own error
+  }, [token]);
 
   // The API answered 401 to a call that carried the token (see lib/api.ts).
   useEffect(() => {

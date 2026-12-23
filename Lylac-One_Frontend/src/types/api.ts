@@ -414,6 +414,26 @@ export interface ReadableShoppingCartItem extends ReadableProduct {
   displaySubTotal?: string | null;
 }
 
+/** GET /api/v1/auth/customer/carts: one of the signed-in customer's open carts (ADR 0042). */
+export interface ReadableAccountCart {
+  code: string;
+  storeCode: string;
+  storeName?: string | null;
+  storeSlug?: string | null;
+  currency?: string | null;
+  itemCount: number;
+  updated?: string | null;
+}
+
+/** POST /api/v1/auth/cart/{code}/claim: the account's cart after a device cart was claimed. */
+export interface ReadableClaimedCart {
+  cart: ReadableShoppingCart | null;
+  /** True when the device cart was merged into the account's open cart and removed. */
+  merged: boolean;
+  /** SKUs whose quantity was lowered to the stock on hand while merging. */
+  reduced: string[];
+}
+
 /** com.salesmanager.shop.model.shoppingcart.ReadableShoppingCart */
 export interface ReadableShoppingCart {
   id?: number | null;

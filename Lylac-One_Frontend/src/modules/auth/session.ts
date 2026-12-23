@@ -80,3 +80,14 @@ export function signInErrorMessage(error: { status?: number; isNetwork?: boolean
   if (error?.status === 401) return "Invalid email or password.";
   return error?.message || "Sign-in failed. Please try again.";
 }
+
+/** The message after sign-in when the account's carts changed what this device shows, or null. */
+export function accountSyncMessage(result: { merged: number; reduced: string[]; added: number }): string | null {
+  if (result.reduced.length) {
+    return "Some quantities in your cart were lowered to what the pharmacy has in stock.";
+  }
+  if (result.merged || result.added) {
+    return "Your cart now includes items saved on your account.";
+  }
+  return null;
+}

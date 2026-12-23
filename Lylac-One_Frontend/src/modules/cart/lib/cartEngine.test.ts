@@ -315,3 +315,68 @@ describe("cart engine onAdded (recently visited shops)", () => {
     expect(carts.get("cart-1")!.get("PARA")).toBe(1);
   });
 });
+
+describe("syncAccount (ADR 0042)", () => {
+  const store = (code: string) => ({ code, name: code.toUpperCase() });
+
+  it("claims the device's carts, takes merged answers and shows the account's other carts", async () => {
+    const { api, carts } = fakeBackend();
+    carts.set("device-a", new Map([["PARA", 1]]));
+    carts.set("account-a", new Map([["PARA", 2], ["CROCIN", 1]]));
+    carts.set("account-b", new Map([["CROCIN", 3]]));
+    const storage = memoryStorage({
+      [CARTS_KEY]: JSON.stringify([{ code: "device-a", store: store("a") }]),
+    });
+    api.claimCart = vi.fn(async (code: string) => {
+      expect(code).toBe("device-a");
+      const merged = carts.get("account-a")!;
+      merged.set("PARA", 3);
+      carts.delete("device-a");
+      return { cart: await api.getCart("account-a"), merged: true, reduced: ["CROCIN"] };
+    });
+    api.listAccountCarts = vi.fn(async () => [
+      { code: "account-a", storeCode: "a", itemCount: 4 },
+      { code: "account-b", storeCode: "b", storeName: "B Pharmacy", itemCount: 3 },
+    ]);
+    const engine = createCartEngine(api, storage);
+
+    const result = await engine.syncAccount();
+
+    expect(result).toEqual({ merged: 1, reduced: ["CROCIN"], added: 1 });
+    expect(engine.getState().carts.map((c) => c.code)).toEqual(["account-a", "account-b"]);
+    expect(engine.cartFor("a")?.lines.find((l) => l.sku === "PARA")?.quantity).toBe(3);
+    expect(engine.cartFor("b")?.store.name).toBe("B Pharmacy");
+    expect(JSON.parse(storage.data[CARTS_KEY]).map((c: { code: string }) => c.code)).toEqual(["account-a", "account-b"]);
+  });
+
+  it("forgets a device cart that is gone, ordered or another account's", async () => {
+    const { api, carts } = fakeBackend();
+    carts.set("theirs", new Map([["PARA", 1]]));
+    const storage = memoryStorage({ [CARTS_KEY]: JSON.stringify([{ code: "theirs", store: store("a") }]) });
+    api.claimCart = vi.fn(async () => {
+      throw { status: 404, message: "Cart not found", isNetwork: false };
+    });
+    api.listAccountCarts = vi.fn(async () => []);
+    const engine = createCartEngine(api, storage);
+
+    expect(await engine.syncAccount()).toEqual({ merged: 0, reduced: [], added: 0 });
+    expect(engine.getState().carts).toEqual([]);
+    expect(storage.data[CARTS_KEY]).toBeUndefined();
+  });
+
+  it("starts a new cart when the old one was ordered elsewhere (409)", async () => {
+    const { api } = fakeBackend();
+    const engine = createCartEngine(api, memoryStorage());
+    await engine.add({ id: 11, sku: "PARA" }, store("a"), 1);
+    (api.updateCartItem as ReturnType<typeof vi.fn>).mockRejectedValueOnce({ status: 409, message: "ordered" });
+    await engine.add({ id: 11, sku: "PARA" }, store("a"), 1);
+    expect(api.createCart).toHaveBeenCalledTimes(2);
+    expect(engine.cartFor("a")?.code).toBe("cart-2");
+  });
+
+  it("does nothing for a guest engine without the account calls", async () => {
+    const { api } = fakeBackend();
+    const engine = createCartEngine(api, memoryStorage());
+    expect(await engine.syncAccount()).toEqual({ merged: 0, reduced: [], added: 0 });
+  });
+});

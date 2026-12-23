@@ -28,7 +28,7 @@ test("a signed-in customer's wishlist is on the account, grouped by pharmacy, an
   await page.reload();
   await expect(page.getByRole("region", { name: "Saved from Green Leaf Chemists" }).getByText("ORS sachets, pack of 10")).toBeVisible();
 
-  const added = page.waitForResponse((r) => ["POST", "PUT"].includes(r.request().method()) && /\/api\/v1\/cart/.test(r.url()) && r.ok());
+  const added = page.waitForResponse((r) => ["POST", "PUT"].includes(r.request().method()) && /\/api\/v1\/(auth\/)?cart/.test(r.url()) && r.ok());
   await page.getByRole("region", { name: "Saved from Green Leaf Chemists" }).getByRole("button", { name: "Add all to cart" }).click();
   await expect(page.getByText("1 added to your Green Leaf Chemists cart.")).toBeVisible();
   await added;

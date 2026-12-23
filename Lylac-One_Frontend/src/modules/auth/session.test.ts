@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  accountSyncMessage,
   clearSessionData,
   isCredentialsCall,
   parseCookieSession,
@@ -85,5 +86,14 @@ describe("cookie session (ADR 0024)", () => {
     expect(parseCookieSession(JSON.stringify({ csrf: "c" }))).toBeNull();
     expect(parseCookieSession("not json")).toBeNull();
     expect(parseCookieSession(null)).toBeNull();
+  });
+});
+
+describe("accountSyncMessage", () => {
+  it("names lowered quantities first, then account carts that were added", () => {
+    expect(accountSyncMessage({ merged: 1, reduced: ["X"], added: 0 })).toMatch(/lowered/);
+    expect(accountSyncMessage({ merged: 1, reduced: [], added: 0 })).toMatch(/saved on your account/);
+    expect(accountSyncMessage({ merged: 0, reduced: [], added: 2 })).toMatch(/saved on your account/);
+    expect(accountSyncMessage({ merged: 0, reduced: [], added: 0 })).toBeNull();
   });
 });

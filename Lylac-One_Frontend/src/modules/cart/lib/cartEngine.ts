@@ -8,11 +8,16 @@
 // straight away (the optimistic quantity) and the backend's figures once the calls finish.
 //
 // PUT /api/v1/cart/{code} sets a line's quantity (0 removes it); POST /api/v1/cart creates
-// a store's cart with its first line. A cart that was checked out (it has an order) or that the
-// backend no longer knows (404) is forgotten and a new one starts on the next add.
+// a store's cart with its first line. A cart that was checked out (it has an order, or the
+// backend answers 409) or that the backend no longer knows (404) is forgotten and a new one
+// starts on the next add.
+//
+// Signed in, the carts belong to the account (ADR 0042): at sign-in, syncAccount claims each
+// cart this device holds (the backend merges it into the account's cart for that pharmacy) and
+// then takes the account's open carts, so a cart started on another device shows here too.
 
 import { fixImageUrl } from "@/lib/api";
-import type { ReadableOrderTotal, ReadableShoppingCart } from "@/types/api";
+import type { ReadableAccountCart, ReadableClaimedCart, ReadableOrderTotal, ReadableShoppingCart } from "@/types/api";
 
 export interface CartStoreRef {
   code: string;
@@ -127,6 +132,20 @@ export interface CartApi {
   getCart(code: string, store?: string): Promise<ReadableShoppingCart | null>;
   removeCartItem(args: { code: string; sku: string; store?: string }): Promise<ReadableShoppingCart | null>;
   applyPromo(args: { code: string; promo: string; store?: string }): Promise<ReadableShoppingCart | null>;
+  /** Signed in only: makes a device cart the account's (or merges it into the account's cart). */
+  claimCart?(code: string, store: string): Promise<ReadableClaimedCart>;
+  /** Signed in only: the account's open carts. */
+  listAccountCarts?(): Promise<ReadableAccountCart[]>;
+}
+
+/** What syncAccount changed, for a message to the customer. */
+export interface AccountSyncResult {
+  /** Device carts that were merged into the account's cart of the same pharmacy. */
+  merged: number;
+  /** Products whose quantity was lowered to the stock on hand while merging. */
+  reduced: string[];
+  /** Account carts (started on another device) that this device did not hold. */
+  added: number;
 }
 
 export interface CartStorage {
@@ -150,6 +169,8 @@ export interface CartEngine {
   forget(storeCode: string): void;
   /** Forgets every cart (on sign-out). */
   reset(): void;
+  /** Signed in: claims this device's carts for the account, then shows the account's open carts. */
+  syncAccount(): Promise<AccountSyncResult>;
   /** The store's cart, if it has one. */
   cartFor(storeCode: string): StoreCart | undefined;
   /** The quantity to show for a product in a store: the one asked for, else the backend's. */
@@ -338,8 +359,9 @@ export function createCartEngine(
             const cart = await api.updateCartItem({ code: current.code, productSku: sku, quantity: next, store: store.code });
             apply(store, cart ?? (await api.getCart(current.code, store.code)));
           } catch (error) {
-            if (errorStatus(error) !== 404 || next === 0) throw error;
-            // The backend forgot the cart (checked out elsewhere, or expired): start a new one.
+            const status = errorStatus(error);
+            if ((status !== 404 && status !== 409) || next === 0) throw error;
+            // The backend forgot the cart, or it was ordered elsewhere (409): start a new one.
             apply(store, await api.createCart({ productSku: sku, quantity: next, store: store.code }));
           }
         } catch (error) {
@@ -405,6 +427,54 @@ export function createCartEngine(
       persist([]);
       inFlight.clear();
       emit({ carts: [], pending: {}, error: null, ready: true });
+    },
+    syncAccount() {
+      return enqueue(async () => {
+        const result: AccountSyncResult = { merged: 0, reduced: [], added: 0 };
+        if (!api.claimCart || !api.listAccountCarts) return result;
+        const saved: SavedCart[] = state.carts.length
+          ? state.carts.map(({ code, store }) => ({ code, store }))
+          : readSaved();
+        emit({ loading: true, error: null });
+        try {
+          for (const item of saved) {
+            try {
+              const claimed = await api.claimCart(item.code, item.store.code);
+              if (claimed?.merged) result.merged += 1;
+              result.reduced.push(...(claimed?.reduced || []));
+              apply(item.store, claimed?.cart ?? null);
+            } catch (error) {
+              const status = errorStatus(error);
+              // Gone, ordered, or another account's: this device forgets it.
+              if (status === 404 || status === 409) apply(item.store, null);
+              else throw error;
+            }
+          }
+          for (const account of await api.listAccountCarts()) {
+            const storeRef: CartStoreRef = {
+              code: account.storeCode,
+              name: account.storeName ?? null,
+              slug: account.storeSlug ?? null,
+              currency: account.currency ?? null,
+            };
+            const known = cartOf(account.storeCode);
+            if (known?.code === account.code) continue;
+            try {
+              const before = !!known;
+              apply(storeRef, await api.getCart(account.code, account.storeCode));
+              if (!before && cartOf(account.storeCode)) result.added += 1;
+            } catch (error) {
+              if (errorStatus(error) !== 404) throw error;
+            }
+          }
+          return result;
+        } catch (error) {
+          emit({ error: errorMessage(error, "Could not load your cart") });
+          throw error;
+        } finally {
+          emit({ loading: false, ready: true });
+        }
+      });
     },
     cartFor: cartOf,
     quantityOf(productId, storeCode) {
