@@ -97,6 +97,26 @@ export async function getOrder(id: number | string, storeCode?: string | null): 
   return normalizeOrder(data);
 }
 
+export type OrderDocumentKind = "invoice" | "credit-note";
+
+/**
+ * GET /api/v1/auth/orders/{id}/invoice or /credit-note at the order's store (customer frontend
+ * Phase 4, 4.2): the PDF as issued, owner only. Returns the file and the name to save it under.
+ */
+export async function downloadOrderDocument(
+  id: number | string,
+  storeCode: string,
+  kind: OrderDocumentKind,
+  number: string,
+): Promise<{ blob: Blob; fileName: string }> {
+  const { data } = await api.get<Blob>(`/api/v1/auth/orders/${id}/${kind}`, {
+    params: { store: storeCode },
+    responseType: "blob",
+  });
+  const safe = number.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || String(id);
+  return { blob: data, fileName: `${kind}-${safe}.pdf` };
+}
+
 // Signed in: GET /api/v1/auth/cart/{code}/shipping (the customer's saved address).
 // Guest: POST /api/v1/cart/{code}/shipping with the delivery address (AddressLocation) as the
 // body. The guest call used GET, which the backend does not serve (plan module 2.9).

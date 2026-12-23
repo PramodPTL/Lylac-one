@@ -176,4 +176,17 @@ describe("helpers", () => {
     expect(addressLines({ address: " ", city: "Pune" })).toEqual(["Pune"]);
     expect(addressLines(null)).toEqual([]);
   });
+
+  it("knows the state of the invoice and the credit note (Phase 4, 4.2 and N3)", () => {
+    expect(orderDetailView({ ...ORDER }).invoice).toEqual({ state: "none", number: "" });
+    expect(orderDetailView({ ...ORDER, invoice: { available: false } }).invoice).toEqual({ state: "pending", number: "" });
+    const issued = orderDetailView({
+      ...ORDER,
+      invoice: { available: true, number: " SI/2026/7 ", date: "2026-12-23" },
+      creditNote: { available: true, number: "CN/2026/1", date: "2026-12-24" },
+    });
+    expect(issued.invoice).toEqual({ state: "ready", number: "SI/2026/7" });
+    expect(issued.creditNote).toEqual({ state: "ready", number: "CN/2026/1" });
+    expect(orderDetailView({ ...ORDER, creditNote: { available: false } }).creditNote).toEqual({ state: "none", number: "" });
+  });
 });

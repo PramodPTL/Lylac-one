@@ -129,6 +129,25 @@ export interface OrderDetailView {
   delivery: string[];
   comments: string;
   timeline: TimelineStep[];
+  /**
+   * The GST invoice (4.2): "none" when the store does not issue invoices online (not on the ERP),
+   * "pending" until the pharmacy sends or hands over the order, "ready" with its number.
+   */
+  invoice: OrderDocumentView;
+  /** The credit note of an invoiced order that was cancelled (N3); "none" when there is none. */
+  creditNote: OrderDocumentView;
+}
+
+export interface OrderDocumentView {
+  state: "none" | "pending" | "ready";
+  number: string;
+}
+
+/** The state of one tax document on the order detail. */
+export function orderDocumentView(document: ReadableOrder["invoice"]): OrderDocumentView {
+  if (!document) return { state: "none", number: "" };
+  if (!document.available) return { state: "pending", number: "" };
+  return { state: "ready", number: document.number?.trim() || "" };
 }
 
 const ACTIVE = new Set(["ORDERED", "PROCESSED", "OUT_FOR_DELIVERY", "READY_FOR_PICKUP"]);
@@ -176,6 +195,9 @@ export function orderDetailView(order: ReadableOrder, timeZone?: string): OrderD
     storeWhatsapp: order.store?.profile?.whatsappNumber?.trim() || "",
     storeSlug: order.store?.profile?.slug || null,
     active: isActiveOrder(order.orderStatus),
+    invoice: orderDocumentView(order.invoice),
+    // A credit note is only ever "ready" or absent.
+    creditNote: order.creditNote?.available ? orderDocumentView(order.creditNote) : { state: "none", number: "" },
     totals: totalLines(
       {
         totals: totals.map((line) => ({ ...line, text: null })),

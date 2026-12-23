@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import api from '@/lib/api';
-import { getOrder, getShippingQuote, listOrders } from './order.service';
+import { downloadOrderDocument, getOrder, getShippingQuote, listOrders } from './order.service';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -63,5 +63,16 @@ describe('order history across stores (plan module 3.5)', () => {
     const get = vi.spyOn(api, 'get').mockResolvedValue({ data: { id: 7 } });
     await getOrder(7, 'STOREB');
     expect(get.mock.calls[0][1]).toEqual({ params: { store: 'STOREB' } });
+  });
+});
+
+describe('order documents (Phase 4, 4.2)', () => {
+  it('downloads a document of the order at its own store as a file', async () => {
+    const blob = new Blob(['%PDF']);
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ data: blob });
+    const file = await downloadOrderDocument(7, 'CITYCARE', 'credit-note', 'CN/2026-27/../1');
+    expect(get).toHaveBeenCalledWith('/api/v1/auth/orders/7/credit-note', { params: { store: 'CITYCARE' }, responseType: 'blob' });
+    expect(file).toEqual({ blob, fileName: 'credit-note-CN-2026-27-1.pdf' });
+    get.mockRestore();
   });
 });
