@@ -29,12 +29,30 @@ const stores = {
     delivery: { charge: 20, freeAbove: 500, etaMin: 30, etaMax: 60 },
     // Brands (manufacturers) and stock for the filters and quick add (customer frontend Phase 1).
     brands: [
-      { id: 301, code: "acme", name: "Acme Pharma" },
+      { id: 301, code: "acme", name: "Acme Pharma", about: "Acme Pharma makes everyday medicines in Pune." },
       { id: 302, code: "vitawell", name: "VitaWell" },
     ],
     products: [
-      { id: 101, sku: "CC-PARA", name: "Paracetamol 500 mg tablets", slug: "paracetamol-500", price: 30, brand: 301, stock: 50 },
-      { id: 102, sku: "CC-VITC", name: "Vitamin C 1000 mg tablets", slug: "vitamin-c-1000", price: 120, brand: 302, stock: 50 },
+      {
+        id: 101,
+        sku: "CC-PARA",
+        name: "Paracetamol 500 mg tablets",
+        slug: "paracetamol-500",
+        price: 30,
+        brand: 301,
+        stock: 50,
+        // Full product details for the product page (customer frontend 5.5 to 5.8).
+        details: {
+          description: "Relieves pain and fever.",
+          highlights: "- Gentle on the stomach\n- Strip of 10 tablets",
+          title: "Strip of 10 tablets",
+          pharmacy: { prescriptionRequired: false, drugSchedule: "OTC", composition: "Paracetamol IP 500 mg" },
+          productSpecifications: { length: 10, width: 5, height: 1, weight: 0.02, dimensionUnitOfMeasure: "cm", weightUnitOfMeasure: "kg" },
+          properties: [{ code: "form", property: { name: "Form" }, propertyValue: { name: "Tablet" } }],
+          images: ["para-front.png", "para-back.png"],
+        },
+      },
+      { id: 102, sku: "CC-VITC", name: "Vitamin C 1000 mg tablets", slug: "vitamin-c-1000", price: 120, brand: 302, stock: 50, details: { pharmacy: { drugSchedule: "G" } } },
       { id: 103, sku: "CC-ZINC", name: "Zinc 50 mg tablets", slug: "zinc-50", price: 80, brand: 302, stock: 0 },
     ],
   },
@@ -180,8 +198,40 @@ function productDto(product) {
     canBePurchased: stock > 0,
     ratingCount: 0,
     manufacturer: brand ? { id: brand.id, code: brand.code, description: { name: brand.name } } : null,
+    ...productDetails(product),
   };
 }
+
+// The optional details a product carries in this stand-in, in the backend's shapes.
+function productDetails(product) {
+  const details = product.details;
+  if (!details) return {};
+  const images = (details.images || []).map((name, index) => ({
+    id: index + 1,
+    imageUrl: `http://localhost:${port}/static/products/${name}`,
+    defaultImage: index === 0,
+    order: index,
+  }));
+  return {
+    description: {
+      id: product.id,
+      language: "en",
+      name: product.name,
+      friendlyUrl: product.slug,
+      description: details.description ?? null,
+      highlights: details.highlights ?? null,
+      title: details.title ?? null,
+    },
+    pharmacy: details.pharmacy ? { productId: product.id, ...details.pharmacy } : undefined,
+    productSpecifications: details.productSpecifications,
+    properties: details.properties,
+    image: images[0],
+    images,
+  };
+}
+
+// A 1 x 1 transparent PNG for the stand-in product pictures.
+const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
 
 // The product list's filters, sort and paging, as GET /api/v1/products applies them (ProductApi).
 function listProducts(store, params) {
@@ -579,6 +629,12 @@ function route(method, url, body, authed, session) {
     const featured = (storeOf(url)?.products || []).filter((product) => product.sku === "CC-VITC");
     return { status: 200, body: { products: featured.map(productDto), recordsTotal: featured.length, totalPages: 1 } };
   }
+  // One manufacturer at the store (customer frontend 5.7); another store's answers 404.
+  if (method === "GET" && (match = path.match(/^\/api\/v1\/manufacturer\/(\d+)$/))) {
+    const brand = (storeOf(url)?.brands || []).find((item) => String(item.id) === match[1]);
+    if (!brand) return { status: 404, body: { message: "Manufacturer not found" } };
+    return { status: 200, body: { id: brand.id, code: brand.code, description: { name: brand.name, description: brand.about ?? null } } };
+  }
   if (method === "GET" && path === "/api/v1/manufacturers") {
     const brands = storeOf(url)?.brands || [];
     return {
@@ -820,6 +876,10 @@ createServer(async (request, response) => {
   response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
   if (request.method === "OPTIONS") {
     response.writeHead(204).end();
+    return;
+  }
+  if (request.method === "GET" && url.pathname.startsWith("/static/products/")) {
+    response.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store" }).end(PIXEL);
     return;
   }
   const body = await readBody(request);

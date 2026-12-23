@@ -106,6 +106,22 @@ export interface ReadableProduct {
   categories?: ReadableCategory[] | null;
   /** Pharmacy details (ADR 0021); left out when the store has saved none for the product. */
   pharmacy?: ReadablePharmacyProduct | null;
+  /** Size and weight; zero when the store set none. Units follow the store's settings. */
+  productSpecifications?: {
+    height?: number | null;
+    weight?: number | null;
+    length?: number | null;
+    width?: number | null;
+    model?: string | null;
+    dimensionUnitOfMeasure?: string | null;
+    weightUnitOfMeasure?: string | null;
+  } | null;
+  /** The store's product properties (name and value). */
+  properties?: {
+    code?: string | null;
+    property?: { name?: string | null; code?: string | null } | null;
+    propertyValue?: { name?: string | null; code?: string | null; values?: { name?: string | null }[] | null } | null;
+  }[] | null;
 }
 
 /** com.salesmanager.shop.model.catalog.product.pharmacy.ReadablePharmacyProduct (ADR 0021) */

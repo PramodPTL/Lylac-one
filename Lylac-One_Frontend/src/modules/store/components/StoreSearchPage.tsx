@@ -36,7 +36,8 @@ export function StoreSearchPage({ query, list = EMPTY_LIST_QUERY }: { query: str
         name: term,
         count: SEARCH_PAGE_SIZE,
       }),
-    enabled: term.length > 0,
+    // A brand alone (from "More from <brand>" on a product page, 5.7) lists that brand's products.
+    enabled: term.length > 0 || Boolean(list.brand),
     staleTime: 60_000,
   });
   const hrefFor = (next: number) => listQueryHref(base, withListQuery(list, { page: next }));
@@ -44,7 +45,7 @@ export function StoreSearchPage({ query, list = EMPTY_LIST_QUERY }: { query: str
   return (
     <main className="container py-8">
       <h1 className="text-2xl md:text-3xl font-extrabold mb-1">
-        {term ? `Results for "${term}"` : `Search ${store.name}`}
+        {term ? `Results for "${term}"` : list.brand ? `Products by brand at ${store.name}` : `Search ${store.name}`}
       </h1>
       {recent.length > 0 && (
         <div className="my-3 flex flex-wrap items-center gap-2 text-sm">
@@ -59,8 +60,8 @@ export function StoreSearchPage({ query, list = EMPTY_LIST_QUERY }: { query: str
           </button>
         </div>
       )}
-      {term && <FilterBar query={list} base={base} showCategory total={results.data?.total} />}
-      {!term ? (
+      {(term || list.brand) && <FilterBar query={list} base={base} showCategory total={results.data?.total} />}
+      {!term && !list.brand ? (
         <p className="text-sm text-muted-foreground">Type a medicine or product name in the search box above.</p>
       ) : results.isError ? (
         <StoreState kind="error" theme={theme} title="Search is not available right now." onRetry={() => results.refetch()} />
@@ -70,7 +71,11 @@ export function StoreSearchPage({ query, list = EMPTY_LIST_QUERY }: { query: str
         <StoreState
           kind="empty"
           theme={theme}
-          title={`No products at ${store.name} match "${term}"${hasFilters(list) ? " with these filters" : ""}.`}
+          title={
+            term
+              ? `No products at ${store.name} match "${term}"${hasFilters(list) ? " with these filters" : ""}.`
+              : `No products at ${store.name} match these filters.`
+          }
           action={
             hasFilters(list)
               ? {
