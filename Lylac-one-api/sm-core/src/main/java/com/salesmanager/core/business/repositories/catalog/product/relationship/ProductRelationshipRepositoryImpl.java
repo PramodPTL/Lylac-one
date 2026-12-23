@@ -49,7 +49,11 @@ public class ProductRelationshipRepositoryImpl implements ProductRelationshipRep
           + "left join fetch manuf.descriptions manufd "
           + "left join fetch rp.type type "
           + "where pr.code=:code "
+          + "and pr.store.id=:storeId "
+          + "and p.merchantStore.id=:storeId "
+          + "and rpm.id=:storeId "
           + "and rp.available=:available "
+          + "and rp.dateAvailable<=:dt "
           + "and p.id=:pId";
   private static final String HQL_GET_PRODUCTS_BY_PRODUCT_ID =
       "select distinct pr from ProductRelationship as pr "
@@ -200,9 +204,14 @@ public class ProductRelationshipRepositoryImpl implements ProductRelationshipRep
   @Override
   @SuppressWarnings("unchecked")
   public List<ProductRelationship> getByType(MerchantStore store, String type, Product product) {
+    // Store-scoped and published only: the relation, the source product and every related product
+    // belong to the request store, and a related product is listed only while it is published
+    // (customer frontend release 0).
     return entityManager.createQuery(HQL_GET_BY_PRODUCT_ID_AND_CODE_AVAILABLE)
         .setParameter("code", type)
+        .setParameter("storeId", store.getId())
         .setParameter("available", true)
+        .setParameter("dt", new java.util.Date())
         .setParameter("pId", product.getId())
         .getResultList();
   }
