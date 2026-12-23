@@ -1,0 +1,60 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Customer frontend Phase 4a (order history, order detail, order again), run against
+// e2e/stub-api/server.mjs. The stub holds 24 orders at two pharmacies, newest first.
+
+const CUSTOMER = { email: "asha@example.test", password: "Journey1pass" };
+
+async function signIn(page: Page) {
+  await page.goto("/?view=auth");
+  await page.getByPlaceholder("you@email.com").fill(CUSTOMER.email);
+  await page.getByPlaceholder("Enter password").fill(CUSTOMER.password);
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await expect(page.getByText("Welcome back!")).toBeVisible();
+}
+
+test("the order history pages through every order", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/?view=orders");
+  await expect(page.getByText("20 of 24 orders")).toBeVisible();
+  await page.getByRole("button", { name: "Load more orders" }).click();
+  await expect(page.getByText("24 of 24 orders")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Load more orders" })).toHaveCount(0);
+  await expect(page.getByText("#3978")).toBeVisible();
+});
+
+test("the order history filters by status and pharmacy, and the address keeps them", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/?view=orders");
+  await expect(page.getByText("20 of 24 orders")).toBeVisible();
+
+  const filters = page.getByRole("group", { name: "Filter orders" });
+  await filters.getByRole("button", { name: "Active" }).click();
+  await expect(page).toHaveURL(/status=active/);
+  await expect(page.getByText("1 of 1 order")).toBeVisible();
+  await expect(page.getByText("#4001")).toBeVisible();
+
+  await filters.getByRole("button", { name: "Cancelled" }).click();
+  await expect(page.getByText(/of 4 orders/)).toBeVisible();
+
+  await filters.getByRole("button", { name: "All" }).click();
+  await filters.getByLabel("Pharmacy").selectOption("GREENLEAF");
+  await expect(page).toHaveURL(/pharmacy=GREENLEAF/);
+  await expect(page.getByText("8 of 8 orders")).toBeVisible();
+
+  // A reload keeps the filter, because it lives in the address.
+  await page.reload();
+  await expect(page.getByText("8 of 8 orders")).toBeVisible();
+});
+
+test("the order detail shows prices, the delivery method and how to reach the pharmacy", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/?view=orders&status=active");
+  await page.getByText("#4001").click();
+  await expect(page).toHaveURL(/view=tracking&id=4001/);
+  await expect(page.getByText("Qty 2 × ₹25.00")).toBeVisible();
+  await expect(page.getByText("Delivery", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Call \+91 20 5550 1234/ })).toHaveAttribute("href", "tel:+912055501234");
+  await expect(page.getByRole("link", { name: "Visit the pharmacy's page" })).toHaveAttribute("href", "/city-care");
+  await expect(page.getByRole("button", { name: "Print order summary" })).toBeVisible();
+});
