@@ -285,9 +285,9 @@ None.
 - [x] Wishlist and save for later server-backed when signed in; device lists for guests.
 - [x] Move to cart with per-item results. ("Add all to cart" per pharmacy; one message names what was not added.)
 - [x] Recently viewed per-store limits.
-- [ ] Route inventory re-run; R15 to R17 fixed or retired; merge rewritten.
-- [ ] Owned carts: create, read, change, claim, list; every route of §B.1 checked and tested (owner, other customer, guest, wrong store, ordered); concurrency cases tested.
-- [ ] Stub API, Playwright, regression; docs updated.
+- [x] Route inventory re-run; R15 to R17 fixed or retired; merge rewritten. (Re-run from the code on 2026-12-23: R1 to R18 as listed, no other route touches carts; R15 loads by store; R16 and R17 were retired in release 0; the claim route replaces the merge.)
+- [x] Owned carts: create, read, change, claim, list; every route of §B.1 checked and tested (owner, other customer, guest, wrong store, ordered); concurrency cases tested. (`CartOwnershipIntegrationTest` on H2; parallel claims and the V28 index on PostgreSQL.)
+- [x] Stub API, Playwright, regression; docs updated. (`e2e/carts.spec.ts`, two browser contexts as two devices.)
 
 ## H. Implementation notes (release 2a)
 - ADR 0042 covers both 2a and 2b and is Accepted on Pramod's delegation. Flyway V27 (`customer_saved_product`) follows the proposed shape; the primary key is named `customer_saved_product_id`.
@@ -299,3 +299,12 @@ None.
 - The device lists are imported once per sign-in by the first screen that uses them, then cleared; a failed import keeps them on the device and is tried again at the next sign-in.
 - Adding from the wishlist names the new cart after its pharmacy; before, a cart started from the marketplace with a product of another pharmacy showed the pharmacy's code (seen while testing).
 
+
+## I. Implementation notes (release 2b)
+- One helper, `CartAccess` (`sm-shop/.../facade/shoppingCart/CartAccess.java`), runs first on R2 to R15, with `ShoppingCartRepository.findByCode`, which changes nothing; `ShoppingCartService.getByCode` deletes empty carts and reprices, so it is no longer the first read of any route. R14 answers 401 without a customer and returns after each refusal.
+- New routes in `AccountCartApi`: `GET /auth/customer/carts`, `POST /auth/cart`, `GET` and `PUT /auth/cart/{code}`, `DELETE .../product/{sku}`, `POST .../promo/{promo}`, `GET .../delivery`, `POST .../claim`. They accept the caller's carts and carts with no owner, so a device cart still works between sign-in and its claim.
+- Claim (`AccountCartFacade`), in one transaction under the customer-row lock: with no open account cart at the store the device cart takes the caller as owner (a conditional update, so two accounts cannot both take it); otherwise the device cart's row is locked, each line is added to the account cart capped at the stock on hand (named in `reduced`), and the device cart is deleted. The device cart is not given an owner during the merge, because the customer would then briefly have two open carts at the store, which the PostgreSQL index refuses; the parallel-claims test found that.
+- Cart lines hold only the product id (`ShoppingCartItem.product` is transient), so the merge looks each product up at the store by id.
+- `V28__one_open_cart_per_customer_and_store.sql` releases (sets no owner on) every open owned cart but the most recently changed per customer and store, then adds the partial unique index. No cart is deleted.
+- Storefront: `cartBase()` picks `/api/v1/auth/cart` while signed in; `cart.syncAccount()` claims the device's carts and adds the account's other carts each time a session starts (also on a reload while signed in, which is harmless: claiming your own cart changes nothing). Another tab's sign-out resets the engine. A cart ordered elsewhere (409) is replaced like a forgotten one.
+- Not built: a cart's line quantity is capped at stock only, not at the product's order maximum (C7 applies).
