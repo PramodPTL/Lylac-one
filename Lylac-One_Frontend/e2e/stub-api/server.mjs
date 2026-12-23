@@ -310,7 +310,15 @@ function route(method, url, body, authed, session) {
     const products = (store ? store.products : []).filter((product) => product.name.toLowerCase().includes(query));
     return { status: 200, body: { products: products.map(productDto), count: products.length } };
   }
-  if (method === "POST" && path === "/api/v1/search/autocomplete") return { status: 200, body: { values: [] } };
+  // Names of the store's products that contain the query (the backend answers up to 15).
+  if (method === "POST" && path === "/api/v1/search/autocomplete") {
+    const store = storeOf(url);
+    const query = String(body?.query ?? "").trim().toLowerCase();
+    if (!store) return { status: 404, body: { message: "Store not found" } };
+    if (!query) return { status: 400, body: { message: "query must not be empty" } };
+    const values = store.products.filter((product) => product.name.toLowerCase().includes(query)).map((product) => product.name);
+    return { status: 200, body: { values: values.slice(0, 15) } };
+  }
 
   // Cart (ReadableShoppingCart). A cart belongs to the store in ?store=.
   if (method === "POST" && path === "/api/v1/cart") {
