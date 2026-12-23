@@ -30,6 +30,12 @@ public interface CustomerService  extends SalesManagerEntityService<Long, Custom
 	/** True when an account signs in with this name in any letter case. */
 	boolean nickExistsIgnoreCase(String nick);
 
+	/**
+	 * True when another account already uses this address as its email or sign-in name, in any
+	 * letter case. Guest checkout records do not count (audit SEC-04).
+	 */
+	boolean emailTakenByAnotherAccount(String email, Long customerId);
+
 	/** The account holding this password reset token, whatever its home store (ADR 0017). */
 	Customer getByPasswordResetToken(String token);
 
