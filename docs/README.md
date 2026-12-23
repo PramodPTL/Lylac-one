@@ -25,6 +25,8 @@ This is the entry point for humans and AI agents. **Do not read every document.*
 | [archive/README.md](archive/README.md) | Original analysis and original instruction files | Nothing; historical evidence only |
 | [api-development/API_MASTER_PLAN.md](api-development/API_MASTER_PLAN.md) | Backend API inventory, requirements, security and status; start here for API work | API coverage and gaps |
 | [customer-frontend/FEATURE_EXPANSION_PLAN.md](customer-frontend/FEATURE_EXPANSION_PLAN.md) | Customer storefront feature gaps, what was added, and what needs backend work | Customer storefront features |
+| [customer-frontend/customer-frontend-enhancement-master-plan.md](customer-frontend/customer-frontend-enhancement-master-plan.md) | Six-phase customer storefront enhancement plan, decisions table, §11 access tests | Planning or building the customer frontend enhancements |
+| [customer-frontend/implementation-progress.md](customer-frontend/implementation-progress.md) | Release-by-release build log: branches, pull requests, checks, decisions taken | Resuming or reviewing that build (read first) |
 | [system-audit/ANTIGRAVITY_AUDIT.md](system-audit/ANTIGRAVITY_AUDIT.md) | Independent full-system audit, evidence limits, production readiness and remediation order | Audit snapshot |
 | [system-audit/ANTIGRAVITY_FINDINGS.md](system-audit/ANTIGRAVITY_FINDINGS.md) | Consolidated actionable findings with severity, evidence and required tests | Open audit findings |
 | [system-audit/REQUIREMENTS_TRACEABILITY.md](system-audit/REQUIREMENTS_TRACEABILITY.md) | Cross-project business requirement status and evidence gaps | Audit traceability |
