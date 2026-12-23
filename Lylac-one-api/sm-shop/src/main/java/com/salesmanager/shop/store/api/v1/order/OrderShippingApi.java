@@ -49,6 +49,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Shipping Quotes and Calculation resource (Shipping Api)")
 public class OrderShippingApi {
 
+  @Inject private com.salesmanager.shop.store.facade.shoppingCart.CartAccess cartAccess;
+
   private static final Logger LOGGER = LoggerFactory.getLogger(OrderShippingApi.class);
 
   @Inject private CustomerService customerService;
@@ -85,31 +87,17 @@ public class OrderShippingApi {
       HttpServletRequest request,
       HttpServletResponse response) {
 
+    Principal principal = request.getUserPrincipal();
+    Customer customer = principal == null ? null : customerService.getByNick(principal.getName());
+    if (customer == null) {
+      throw new com.salesmanager.shop.store.api.exception.UnauthorizedException("Customer not authorized");
+    }
+    // An unowned cart or the caller's own, open (ADR 0042); refused before anything else runs.
+    cartAccess.require(merchantStore, code, customer, true);
+
     try {
       Locale locale = request.getLocale();
-      Principal principal = request.getUserPrincipal();
-      String userName = principal.getName();
-
-      // get customer id
-      Customer customer = customerService.getByNick(userName);
-
-      if (customer == null) {
-        response.sendError(503, "Error while getting user details to calculate shipping quote");
-      }
-
       ShoppingCart cart = shoppingCartFacade.getShoppingCartModel(code, merchantStore);
-
-      if (cart == null) {
-        response.sendError(404, "Cart code " + code + " does not exist");
-      }
-
-      if (cart.getCustomerId() == null) {
-        response.sendError(404, "Cart code " + code + " does not exist for exist for user " + userName);
-      }
-
-      if (cart.getCustomerId().longValue() != customer.getId().longValue()) {
-        response.sendError(404, "Cart code " + code + " does not exist for exist for user " + userName);
-      }
 
       ShippingQuote quote = orderFacade.getShippingQuote(customer, cart, merchantStore, language);
 
@@ -196,14 +184,11 @@ public class OrderShippingApi {
       HttpServletResponse response)
       throws Exception {
 
+    cartAccess.publicCart(merchantStore, code, true);
     try {
       Locale locale = request.getLocale();
 
       ShoppingCart cart = shoppingCartFacade.getShoppingCartModel(code, merchantStore);
-
-      if (cart == null) {
-        response.sendError(404, "Cart id " + code + " does not exist");
-      }
 
       
       Delivery addr = new Delivery();

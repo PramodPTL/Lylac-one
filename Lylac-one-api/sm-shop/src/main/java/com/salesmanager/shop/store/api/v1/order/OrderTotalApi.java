@@ -60,6 +60,8 @@ public class OrderTotalApi {
 
   @Inject private StoreDeliveryFacade storeDeliveryFacade;
 
+  @Inject private com.salesmanager.shop.store.facade.shoppingCart.CartAccess cartAccess;
+
   private static final Logger LOGGER = LoggerFactory.getLogger(OrderTotalApi.class);
 
   /**
@@ -87,34 +89,16 @@ public class OrderTotalApi {
       HttpServletRequest request,
       HttpServletResponse response) {
 
+    Principal principal = request.getUserPrincipal();
+    Customer customer = principal == null ? null : customerService.getByNick(principal.getName());
+    if (customer == null) {
+      throw new com.salesmanager.shop.store.api.exception.UnauthorizedException("Customer not authorized");
+    }
+    // Loaded at the request's store; an unowned cart or the caller's own, open (ADR 0042).
+    cartAccess.requireById(merchantStore, id, customer, true);
+
     try {
-      Principal principal = request.getUserPrincipal();
-      String userName = principal.getName();
-
-      Customer customer = customerService.getByNick(userName);
-
-      if (customer == null) {
-        response.sendError(503, "Error while getting user details to calculate shipping quote");
-      }
-
       ShoppingCart shoppingCart = shoppingCartFacade.getShoppingCartModel(id, merchantStore);
-
-      if (shoppingCart == null) {
-        response.sendError(404, "Cart id " + id + " does not exist");
-        return null;
-      }
-
-      if (shoppingCart.getCustomerId() == null) {
-        response.sendError(
-            404, "Cart id " + id + " does not exist for exist for user " + userName);
-        return null;
-      }
-
-      if (shoppingCart.getCustomerId().longValue() != customer.getId().longValue()) {
-        response.sendError(
-            404, "Cart id " + id + " does not exist for exist for user " + userName);
-        return null;
-      }
 
       ShippingSummary shippingSummary = null;
 
@@ -174,15 +158,9 @@ public class OrderTotalApi {
       @Parameter(hidden = true) Language language,//possible postal code, province and country
       HttpServletResponse response) {
 
+    cartAccess.publicCart(merchantStore, code, true);
     try {
       ShoppingCart shoppingCart = shoppingCartFacade.getShoppingCartModel(code, merchantStore);
-
-      if (shoppingCart == null) {
-
-        response.sendError(404, "Cart code " + code + " does not exist");
-
-        return null;
-      }
 
       ShippingSummary shippingSummary = null;
 
@@ -233,6 +211,32 @@ public class OrderTotalApi {
       @RequestParam(value = "postalCode", required = false) String postalCode,
       @Parameter(hidden = true) MerchantStore merchantStore,
       @Parameter(hidden = true) Language language) throws Exception {
+    cartAccess.publicCart(merchantStore, code, true);
+    return deliveryOptionsFor(code, postalCode, merchantStore, language);
+  }
+
+  /** The same for the signed-in customer's own cart, or an unowned one (ADR 0042, Phase 2b). */
+  @RequestMapping(value = {"/auth/cart/{code}/delivery"}, method = RequestMethod.GET)
+  @ResponseBody
+  @Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
+			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
+  public ReadableDeliveryOptions authDeliveryOptions(
+      @PathVariable final String code,
+      @RequestParam(value = "postalCode", required = false) String postalCode,
+      @Parameter(hidden = true) MerchantStore merchantStore,
+      @Parameter(hidden = true) Language language,
+      HttpServletRequest request) throws Exception {
+    Principal principal = request.getUserPrincipal();
+    Customer customer = principal == null ? null : customerService.getByNick(principal.getName());
+    if (customer == null) {
+      throw new com.salesmanager.shop.store.api.exception.UnauthorizedException("Customer not authorized");
+    }
+    cartAccess.require(merchantStore, code, customer, true);
+    return deliveryOptionsFor(code, postalCode, merchantStore, language);
+  }
+
+  private ReadableDeliveryOptions deliveryOptionsFor(String code, String postalCode, MerchantStore merchantStore,
+      Language language) throws Exception {
     ShoppingCart cart = shoppingCartFacade.getShoppingCartModel(code, merchantStore);
     if (cart == null) {
       throw new ResourceNotFoundException("Cart code " + code + " does not exist");

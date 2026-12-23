@@ -83,6 +83,9 @@ public class OrderPaymentApi {
 	@Inject
 	private AuthorizationUtils authorizationUtils;
 
+	@Inject
+	private com.salesmanager.shop.store.facade.shoppingCart.CartAccess cartAccess;
+
 	@RequestMapping(value = { "/cart/{code}/payment/init" }, method = RequestMethod.POST)
 	@ResponseBody
 	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
@@ -90,10 +93,8 @@ public class OrderPaymentApi {
 	public ReadableTransaction init(@Valid @RequestBody PersistablePayment payment, @PathVariable String code,
 			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language) throws Exception {
 
-		ShoppingCart cart = shoppingCartService.getByCode(code, merchantStore);
-		if (cart == null) {
-			throw new ResourceNotFoundException("Cart code " + code + " does not exist");
-		}
+		// Public: unowned open carts only (ADR 0042), checked before the cart is read.
+		cartAccess.publicCart(merchantStore, code, true);
 
 		PersistablePaymentPopulator populator = new PersistablePaymentPopulator();
 		populator.setPricingService(pricingService);
@@ -123,32 +124,15 @@ public class OrderPaymentApi {
 			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language, HttpServletRequest request,
 			HttpServletResponse response) throws Exception {
 
+		Principal principal = request.getUserPrincipal();
+		Customer customer = principal == null ? null : customerService.getByNick(principal.getName());
+		if (customer == null) {
+			throw new com.salesmanager.shop.store.api.exception.UnauthorizedException("Customer not authorized");
+		}
+		// An unowned cart or the caller's own, open (ADR 0042).
+		cartAccess.require(merchantStore, code, customer, true);
+
 		try {
-			Principal principal = request.getUserPrincipal();
-			String userName = principal.getName();
-
-			Customer customer = customerService.getByNick(userName);
-
-			if (customer == null) {
-				response.sendError(401, "Error while initializing the payment customer not authorized");
-				return null;
-			}
-
-			ShoppingCart cart = shoppingCartService.getByCode(code, merchantStore);
-			if (cart == null) {
-
-				throw new ResourceNotFoundException("Cart code " + code + " does not exist");
-			}
-
-			if (cart.getCustomerId() == null) {
-				response.sendError(404, "Cart code " + code + " does not exist for exist for user " + userName);
-				return null;
-			}
-
-			if (cart.getCustomerId().longValue() != customer.getId().longValue()) {
-				response.sendError(404, "Cart code " + code + " does not exist for exist for user " + userName);
-				return null;
-			}
 
 			PersistablePaymentPopulator populator = new PersistablePaymentPopulator();
 			populator.setPricingService(pricingService);

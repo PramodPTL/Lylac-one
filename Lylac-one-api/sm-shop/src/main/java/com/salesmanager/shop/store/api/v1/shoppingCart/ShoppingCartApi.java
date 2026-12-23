@@ -58,6 +58,10 @@ public class ShoppingCartApi {
 	@Inject
 	private ShoppingCartFacade shoppingCartFacade;
 
+	/** Public routes reach unowned carts only (ADR 0042, Phase 2 plan section B.1). */
+	@Inject
+	private com.salesmanager.shop.store.facade.shoppingCart.CartAccess cartAccess;
+
 	private static final Logger LOGGER = LoggerFactory.getLogger(ShoppingCartApi.class);
 
 	/**
@@ -104,6 +108,7 @@ public class ShoppingCartApi {
 			HttpServletResponse response) {
 
 		requireQuantity(shoppingCartItem, 0); // 0 removes the line
+		cartAccess.publicCart(merchantStore, code, true);
 		try {
 			ReadableShoppingCart cart = shoppingCartFacade.modifyCart(code, shoppingCartItem, merchantStore, language);
 
@@ -135,6 +140,7 @@ public class ShoppingCartApi {
 			@Parameter(hidden = true) Language language, 
 			HttpServletResponse response) {
 
+		cartAccess.publicCart(merchantStore, code, true);
 		try {
 			ReadableShoppingCart cart = shoppingCartFacade.modifyCart(code, promo, merchantStore, language);
 
@@ -166,6 +172,7 @@ public class ShoppingCartApi {
 			@Parameter(hidden = true) Language language) {
 
 		Arrays.stream(shoppingCartItems).forEach(item -> requireQuantity(item, 0));
+		cartAccess.publicCart(merchantStore, code, true);
 		try {
 			ReadableShoppingCart cart = shoppingCartFacade.modifyCartMulti(code, Arrays.asList(shoppingCartItems),
 					merchantStore, language);
@@ -190,6 +197,8 @@ public class ShoppingCartApi {
 	public @ResponseBody ReadableShoppingCart getByCode(@PathVariable String code,
 			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language, HttpServletResponse response) {
 
+		// An ordered cart may still be read, so the client can forget it.
+		cartAccess.publicCart(merchantStore, code, false);
 		try {
 	
 			ReadableShoppingCart cart = shoppingCartFacade.getByCode(code, merchantStore, language);
@@ -243,6 +252,7 @@ public class ShoppingCartApi {
 			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language,
 			@RequestParam(defaultValue = "false") boolean body) throws Exception {
 
+		cartAccess.publicCart(merchantStore, cartCode, true);
 		ReadableShoppingCart updatedCart = shoppingCartFacade.removeShoppingCartItem(cartCode, sku, merchantStore,
 				language, body);
 		if (body) {

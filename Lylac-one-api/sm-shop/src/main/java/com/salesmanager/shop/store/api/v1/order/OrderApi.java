@@ -108,6 +108,9 @@ public class OrderApi {
 	private com.salesmanager.core.business.services.customer.CustomerAddressService customerAddressService;
 
 	@Inject
+	private com.salesmanager.shop.store.facade.shoppingCart.CartAccess cartAccess;
+
+	@Inject
 	private CustomerStoreService customerStoreService;
 
 	@Inject
@@ -565,6 +568,8 @@ public class OrderApi {
 				return null;
 			}
 
+			// An unowned cart or the caller's own, open (ADR 0042); checked before the cart is read.
+			cartAccess.require(merchantStore, code, customer, true);
 			ShoppingCart cart = shoppingCartService.getByCode(code, merchantStore);
 			if (cart == null) {
 				throw new ResourceNotFoundException("Cart code " + code + " does not exist");
@@ -643,6 +648,8 @@ public class OrderApi {
 
 		ShoppingCart cart;
 		try {
+			// A guest reaches unowned open carts only (ADR 0042).
+			cartAccess.publicCart(merchantStore, code, true);
 			cart = shoppingCartService.getByCode(code, merchantStore);
 
 			if (cart == null) {
