@@ -100,7 +100,7 @@ ADR [0024](../decisions/0024-httponly-cookie-session-and-store-claim.md), plan m
 - **Owner groups:** `ADMIN_RETAILER`, `ADMIN_STORE`, `ADMIN_CATALOGUE`, `ADMIN_ORDER`. Since the retailer group fix, `ADMIN_RETAILER` also opens shipping configuration, customer management and user management for the owner's own store. `GET /private/stores` and `/private/stores/names` explicitly accept `ADMIN_RETAILER` (`Constants.GROUP_ADMIN_RETAILER`), because the admin web calls them on every product, order and catalogue list; before this, the owner got 401 there and the admin web logged out. Store isolation holds: for a non-superadmin the store argument must be the user's own store and the result is filtered to it.
 - **Uniqueness:** `USERS` has no platform-wide unique username. Signup locks the `DEFAULT` store row (`SELECT ... FOR UPDATE`) before checking, so signups are serialized across instances. `POST /api/v1/private/user` does not take the lock and can still create a duplicate username. The behaviour is tested on H2, not on PostgreSQL.
 - **Validation** is explicit code: no Bean Validation provider is on the classpath, so `@Valid` does nothing.
-- **Rate limit:** since audit GAP-10 (2026-12-23), signup shares the registration limit described under [Public form rate limits](#public-form-rate-limits).
+- **Rate limit:** signup is limited per address by `PublicWriteThrottle` (ADR 0040), see [Authorization style](#authorization-style).
 - Not implemented: email confirmation or any signup email, CAPTCHA, store verification, choosing the store web address name (it is made from the store code).
 
 ## Authorization style
@@ -119,15 +119,3 @@ ADR [0024](../decisions/0024-httponly-cookie-session-and-store-claim.md), plan m
 - Add a store or tenant claim to the JWT? [ADR 0024](../decisions/0024-httponly-cookie-session-and-store-claim.md) (Accepted): admin tokens only, as an extra check against the database.
 - Where should the storefront keep the token? ADR 0010 keeps `localStorage`, guarded by the storefront's Content Security Policy (`src/config/securityHeaders.ts`, set per request by `src/proxy.ts`, module 1.4).
 - Fix `authorizeStore` coverage ([tenant-isolation.md](tenant-isolation.md#hardening-backlog)).
-
-## Public form rate limits
-
-Since audit GAP-10 (2026-12-23), `PublicFormRateLimitFilter` limits how often one address (the request's remote address) can use the public forms that send e-mail or create accounts. Over the limit the answer is 429 with `Retry-After` and `{errorCode: "429", message}`, before the handler runs; the refusal carries the CORS headers of an allowed origin, so the storefront can read it. Counts are kept by `RequestRateLimiter` in fixed windows:
-
-| Limit | Requests | Default | Properties |
-|---|---|---|---|
-| Password reset | `POST /api/v*/customer/password/reset/request`, `POST /api/v*/user/password/reset/request` (one count for both) | 5 per 15 minutes per address | `lylac.ratelimit.password-reset.max-requests`, `.window-minutes` |
-| Signup | `POST /api/v*/customer/register`, `POST /api/v*/store/signup` (one count for both) | 10 per hour per address | `lylac.ratelimit.signup.max-requests`, `.window-minutes` |
-| Contact | `POST /api/v*/contact`, `POST /services/public/{store}/contact` | 5 per hour per address and store | `lylac.ratelimit.contact.max-requests`, `.window-minutes` |
-
-Like `SignInThrottle`, the counts live in each server's memory: they reset on restart and are not shared between instances, and behind a proxy that does not pass the client address every client shares one count. A per-account limit on reset e-mails is not implemented. The test JVM raises the limits (`sm-shop/pom.xml`); `PublicFormRateLimitIntegrationTest` lowers them for its own run. Tests: `PublicFormRateLimitIntegrationTest`, `RequestRateLimiterTest`.
