@@ -725,3 +725,37 @@ export interface SavedProductImportResult {
   alreadySaved: number;
   skipped: number;
 }
+
+/** GET /api/v1/auth/customer/order-events: one status change of one of the customer's orders (5.2). */
+export interface ReadableOrderEvent {
+  id: number;
+  orderId: number;
+  store?: { code?: string | null; name?: string | null; slug?: string | null } | null;
+  status: string;
+  /** ISO-8601 instant. */
+  at: string;
+}
+
+export interface ReadableOrderEventList extends ReadableList {
+  items?: ReadableOrderEvent[] | null;
+}
+
+/** GET /api/v1/auth/customer/preferences: promotional e-mail choices (5.4, D11). */
+export interface ReadableCommunicationPreferences {
+  consentTextVersion: string;
+  consentText: string;
+  /** True while the consent wording is a placeholder that has not been approved. */
+  consentTextPlaceholder: boolean;
+  preferences: {
+    store: { code?: string | null; name?: string | null; slug?: string | null } | null;
+    channel: string;
+    category: string;
+    optedIn: boolean;
+    updatedAt?: string | null;
+  }[];
+}
+
+export interface PersistableCommunicationPreferences {
+  consentTextVersion: string;
+  preferences: { store: string | null; channel: string; category: string; optedIn: boolean }[];
+}

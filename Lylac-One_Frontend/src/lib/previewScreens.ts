@@ -6,7 +6,6 @@ export const PREVIEW_SCREENS: ReadonlySet<string> = new Set([
   "prescription-history",
   "uploaded-prescriptions",
   "saved-pharmacies",
-  "notifications",
   "payment-methods",
   "wallet",
   "loyalty",

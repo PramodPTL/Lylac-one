@@ -95,6 +95,18 @@ const customerOrders = Array.from({ length: 24 }, (_, index) => {
   };
 });
 
+// Order updates (customer frontend 5.2): the latest status changes of the first three orders,
+// newest first, as GET /api/v1/auth/customer/order-events derives them from the status history.
+const orderEvents = customerOrders.slice(0, 3).flatMap((order, index) => [
+  { id: 900 - index * 2, orderId: order.id, store: { code: order.store.code, name: order.store.name, slug: stores[order.store.code].slug }, status: order.orderStatus, at: new Date(Date.UTC(2026, 11, 23 - index, 6, 0)).toISOString() },
+  { id: 899 - index * 2, orderId: order.id, store: { code: order.store.code, name: order.store.name, slug: stores[order.store.code].slug }, status: "ORDERED", at: new Date(Date.UTC(2026, 11, 22 - index, 6, 0)).toISOString() },
+]);
+
+// Promotional e-mail choices (5.4, D11), one set per sign-in like the address books. The wording is
+// the backend's placeholder.
+const CONSENT = { version: "placeholder-2026-12", text: "[Placeholder wording, not yet approved] Send me offers and news by e-mail from the senders I turn on below." };
+const preferenceSets = new Map();
+
 // Placed orders for the cancel journey (customer frontend 4.3), changed by POST .../cancel.
 const placedOrders = new Map([
   [5001, { status: "ORDERED" }],
@@ -771,6 +783,40 @@ function route(method, url, body, authed, session) {
       };
     }
     if (method === "GET" && path === "/api/v1/auth/customer/profile") return { status: 200, body: profile };
+    if (method === "GET" && path === "/api/v1/auth/customer/order-events") {
+      const page = Number(url.searchParams.get("page") ?? 0);
+      const count = Number(url.searchParams.get("count") ?? 20);
+      if (!(count >= 1 && count <= 100)) return { status: 400, body: { message: "count must be between 1 and 100" } };
+      const items = orderEvents.slice(page * count, (page + 1) * count);
+      return { status: 200, body: { items, number: items.length, recordsTotal: orderEvents.length, totalPages: Math.ceil(orderEvents.length / count) } };
+    }
+    if (path === "/api/v1/auth/customer/preferences") {
+      const senders = [null, stores.CITYCARE];
+      const saved = preferenceSets.get(session) ?? new Map();
+      const view = () => ({
+        consentTextVersion: CONSENT.version,
+        consentText: CONSENT.text,
+        consentTextPlaceholder: true,
+        preferences: senders.map((store) => ({
+          store: store ? { code: store.code, name: store.name, slug: store.slug } : null,
+          channel: "EMAIL",
+          category: "PROMOTIONS",
+          optedIn: saved.get(store ? store.code : "") ?? false,
+          updatedAt: saved.has(store ? store.code : "") ? new Date().toISOString() : null,
+        })),
+      });
+      if (method === "GET") return { status: 200, body: view() };
+      if (method === "PUT") {
+        if (body?.consentTextVersion !== CONSENT.version) return { status: 400, body: { message: "The consent wording has changed; please review it again" } };
+        const next = new Map();
+        for (const choice of body?.preferences ?? []) {
+          if (choice.store && choice.store !== stores.CITYCARE.code) return { status: 400, body: { message: "You can only choose for pharmacies you have used" } };
+          next.set(choice.store || "", Boolean(choice.optedIn));
+        }
+        preferenceSets.set(session, next);
+        return { status: 200, body: view() };
+      }
+    }
     if (method === "GET" && path === "/api/v1/auth/customer/orders") return listCustomerOrders(url.searchParams);
     // Tax documents (customer frontend 4.2, N3): City Care is on the ERP and issues invoices once an
     // order leaves the shop; Green Leaf is not and issues none. A cancelled City Care order that was
