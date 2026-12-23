@@ -1,8 +1,6 @@
 import { Component } from '@angular/core';
-import { LocalDataSource } from 'angular2-smart-table';
 import { CrudService } from '../../shared/services/crud.service';
 import { NbDialogService } from '@nebular/theme';
-import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
 import {
   ImagePreviewDialogComponent,
 } from '../../shared/components/image-preview-dialog/image-preview-dialog.component';
@@ -16,7 +14,7 @@ import {
 export class FilesComponent {
   name: string;
   copyText(val: string) {
-    let selBox = document.createElement('textarea');
+    const selBox = document.createElement('textarea');
     selBox.style.position = 'fixed';
     selBox.style.left = '0';
     selBox.style.top = '0';
@@ -93,8 +91,8 @@ export class FilesComponent {
           const caption = this.data[i].name;
           // const thumb = this.uploadedFiles[i].path + this.uploadedFiles[i].name;
           const album = {
-            src: src,
-            caption: caption,
+            src,
+            caption,
             // thumb: thumb
           };
           this._albums.push(album);
@@ -112,7 +110,7 @@ export class FilesComponent {
     console.log(files);
     this.loadingList = true;
     files.addedFiles.forEach(element => {
-      let reader = new FileReader();
+      const reader = new FileReader();
       reader.onload = (e: any) => {
         this.data.push({
           name: element.name,
@@ -122,9 +120,9 @@ export class FilesComponent {
       };
       reader.readAsDataURL(element);
     });
-    for (var i = 0; i < files.addedFiles.length; i++) {
+    for (let i = 0; i < files.addedFiles.length; i++) {
 
-      let formData = new FormData();
+      const formData = new FormData();
       formData.append('file', files.addedFiles[i]);
       this.crudService.post('/v1/private/file', formData)
         .subscribe(data => {

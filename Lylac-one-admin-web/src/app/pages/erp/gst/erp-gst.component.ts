@@ -52,7 +52,9 @@ export class ErpGstComponent implements OnInit {
 
   load() {
     this.loading = true;
-    this.erp.get('/gst/rates').subscribe(r => { this.rates = r; this.loading = false; }, () => this.loading = false);
+    this.erp.get('/gst/rates').subscribe(r => {
+ this.rates = r; this.loading = false;
+}, () => this.loading = false);
   }
 
   seed() {

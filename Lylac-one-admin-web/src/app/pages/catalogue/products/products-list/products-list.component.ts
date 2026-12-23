@@ -10,7 +10,8 @@ import { StorageService } from '../../../shared/services/storage.service';
 import { ToastrService } from 'ngx-toastr';
 import { Router } from '@angular/router';
 import { ListingService } from '../../../shared/services/listing.service';
-
+import { asList } from '../../../shared/utils/as-list';
+import { regularPrice } from '../price/amount';
 
 @Component({
     selector: 'ngx-products-list',
@@ -23,13 +24,13 @@ export class ProductsListComponent implements OnInit {
   source: LocalDataSource = new LocalDataSource();
   listingService: ListingService;
   loadingList = false;
-  loading: boolean = false;
+  loading = false;
   isSuperadmin: boolean;
   selectedStore: string | null = '';
   // paginator
   perPage = 20;
   currentPage = 1;
-  totalCount: number = 0;
+  totalCount = 0;
   merchant: any;
 
   // server params
@@ -81,10 +82,11 @@ export class ProductsListComponent implements OnInit {
     this.loadingList = true;
     this.productService.getListOfProducts(this.params)
       .subscribe(res => {
-        const products = res.products;
+        const products = asList(res?.products);
         this.totalCount = res.recordsTotal;
         products.forEach((el: any) => {
           el.name = el.description.name;
+          el.price = regularPrice(el);
         });
         this.products = [...products];
         this.source.load(products);

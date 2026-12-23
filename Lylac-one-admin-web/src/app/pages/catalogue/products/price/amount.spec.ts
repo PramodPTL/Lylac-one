@@ -1,4 +1,4 @@
-import { amountOf } from './amount';
+import { regularPrice, amountOf } from './amount';
 
 describe('amountOf', () => {
   it('keeps every digit whatever the currency prefix', () => {
@@ -8,5 +8,12 @@ describe('amountOf', () => {
     expect(amountOf('$5.00')).toBe('5.00');
     expect(amountOf('250.00')).toBe('250.00');
     expect(amountOf(undefined)).toBe('');
+  });
+});
+
+describe('regularPrice', () => {
+  it('is the regular price while the product is on sale', () => {
+    expect(regularPrice({ price: 80, discounted: true, originalPrice: '₹1,100.00' })).toBe('1100.00');
+    expect(regularPrice({ price: 100, discounted: false, originalPrice: '₹100.00' })).toBe(100);
   });
 });

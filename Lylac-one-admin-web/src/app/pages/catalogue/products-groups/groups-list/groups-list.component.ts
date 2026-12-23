@@ -8,6 +8,7 @@ import { ProductGroupsService } from '../services/product-groups.service';
 import { ActiveButtonComponent } from './active-button.component';
 import { StorageService } from '../../../shared/services/storage.service';
 import { Router } from '@angular/router';
+import { asList } from '../../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-groups-list',
@@ -41,7 +42,7 @@ export class GroupsListComponent implements OnInit {
     getList() {
         this.loadingList = true;
         this.productGroupsService.getListOfProductGroups(this.params).subscribe(res => {
-            this.source.load(res);
+            this.source.load(asList(res));
             this.loadingList = false;
         });
         this.setSettings();

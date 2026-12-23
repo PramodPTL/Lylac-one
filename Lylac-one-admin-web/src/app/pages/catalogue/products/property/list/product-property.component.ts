@@ -1,4 +1,4 @@
-import { Component, OnInit, Input, EventEmitter, Output } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { PropertiesService } from '../../services/product-properties';
 import { ProductAttributesService } from '../../services/product-attributes.service';
@@ -70,8 +70,8 @@ export class ProductProperties implements OnInit {
 
 
     //specify add image url to image component
-    let el = document.getElementById('tabs');
-    el.scrollIntoView();
+    const el = document.getElementById('tabs');
+    el?.scrollIntoView();
     this.getList();
 
 
@@ -98,9 +98,7 @@ export class ProductProperties implements OnInit {
     .subscribe(([productRes, attrRes]) => {
 
 
-      var tempArray = attrRes.attributes.filter((value) => {
-        return value.attributeDisplayOnly === true;
-      });
+      const tempArray = attrRes.attributes.filter((value) => value.attributeDisplayOnly === true);
       if (tempArray.length !== 0) {
         this.source.load(tempArray);
       } else {
@@ -144,18 +142,14 @@ export class ProductProperties implements OnInit {
           type: 'string',
           isEditable: false,
           isFilterable: false,
-          valuePrepareFunction: (name) => {
-            return name.code;
-          },
+          valuePrepareFunction: (name) => name.code,
         },
         optionValue: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.PRODUCT_OPTION'),
           type: 'string',
           isEditable: false,
           isFilterable: false,
-          valuePrepareFunction: (name) => {
-            return name.description.name;
-          },
+          valuePrepareFunction: (name) => name.description.name,
         },
         // productAttributePrice: {
         //   title: this.translate.instant('PRODUCT_ATTRIBUTES.PRICE'),

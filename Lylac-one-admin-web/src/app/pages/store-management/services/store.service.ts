@@ -3,8 +3,6 @@ import { HttpHeaders } from '@angular/common/http';
 
 import { CrudService } from '../../shared/services/crud.service';
 import { Observable } from 'rxjs';
-import { BehaviorSubject } from 'rxjs';
-import { Store } from '../models/store';
 
 @Injectable({
   providedIn: 'root',
@@ -26,13 +24,14 @@ export class StoreService {
     return this.crudService.get(`/v1/private/stores`, params);
   }
 
-  getListOfMerchantStoreNames(params): Observable<any> {
-    return this.crudService.get(`/v1/private/stores/names`, params);
+  getListOfMerchantStoreNames({ store, ...params }: any): Observable<any> {
+    // an empty store reads as DEFAULT, which a pharmacy's admin may not use: the interceptor names their own
+    return this.crudService.get(`/v1/private/stores/names`, store ? { ...params, store } : params);
   }
 
   checkIfStoreExist(code): Observable<any> {
     const params = {
-      'code': code,
+      code,
     };
     return this.crudService.get(`/v1/private/store/unique`, params);
   }
@@ -93,6 +92,14 @@ export class StoreService {
   // end BRANDING
 
   // start DELIVERY SETTINGS
+
+  getStorefrontSettings(code: string): Observable<any> {
+    return this.crudService.get(`/v1/private/store/${code}/storefront`);
+  }
+
+  updateStorefrontSettings(code: string, body: any): Observable<any> {
+    return this.crudService.put(`/v1/private/store/${code}/storefront`, body);
+  }
 
   getDeliverySettings(code: string): Observable<any> {
     return this.crudService.get(`/v1/private/store/${code}/delivery`);

@@ -21,7 +21,7 @@ export class StoreDetailsComponent implements OnInit {
     },
     {
       id: '1',
-      title: 'Store home page',
+      title: 'Storefront',
       key: 'COMPONENTS.STORE_LANDING',
       link: 'store-landing',
     },

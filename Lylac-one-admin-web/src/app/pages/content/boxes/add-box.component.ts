@@ -1,6 +1,5 @@
 import { Component, OnInit } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
-import { LocalDataSource } from 'angular2-smart-table';
 import { CrudService } from '../../shared/services/crud.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
@@ -9,9 +8,8 @@ import { NbDialogService } from '@nebular/theme';
 import { validators } from '../../shared/validation/validators';
 import { TranslateService } from '@ngx-translate/core';
 import { ConfigService } from '../../shared/services/config.service';
-import { forkJoin } from 'rxjs';
-import { Description } from '../../shared/models/description';
 import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
+import { asList } from '../../shared/utils/as-list';
 
 @Component({
     selector: 'add-box',
@@ -71,7 +69,7 @@ export class AddBoxComponent implements OnInit {
 
     const languages = this.configService.getListOfSupportedLanguages(localStorage.getItem('merchant'))
       .subscribe((languages) => {
-        this.languages = [...languages];
+        this.languages = [...asList(languages)];
         this.addFormArray();//create array
         if (this.uniqueCode != null) {
           this.action = 'edit';
@@ -169,7 +167,7 @@ export class AddBoxComponent implements OnInit {
     this.loader = true;
 
     //manouver resulting object
-    var object = this.form.value;
+    const object = this.form.value;
 
     //remove un necessary
     delete object.selectedLanguage;

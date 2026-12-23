@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output, ViewChild } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CrudService } from '../../../pages/shared/services/crud.service';
 import { NbDialogRef } from '@nebular/theme';
 @Component({

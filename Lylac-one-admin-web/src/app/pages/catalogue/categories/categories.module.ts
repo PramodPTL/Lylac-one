@@ -31,7 +31,7 @@ import { TreeModule, TreeDraggedElement } from '@ali-hm/angular-tree-component';
         NbDialogModule.forChild(),
         TreeModule,
     ],
-    providers: [TreeDraggedElement]
+    providers: [TreeDraggedElement],
 })
 
 export class CategoriesModule {

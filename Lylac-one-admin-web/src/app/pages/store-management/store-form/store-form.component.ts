@@ -7,11 +7,11 @@ import { environment } from '../../../../environments/environment';
 import { StoreService } from '../services/store.service';
 import { UserService } from '../../shared/services/user.service';
 import { SecurityService } from '../../shared/services/security.service';
-import * as moment from 'moment';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { validators } from '../../shared/validation/validators';
 import { forkJoin } from 'rxjs';
+import { asList } from '../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-store-form',
@@ -111,10 +111,10 @@ export class StoreFormComponent implements OnInit {
       this.storeService.getListOfStores({ start: 0, length: 1500, retailers: true, store: this.merchant }),
       this.configService.getListOfSupportedLanguages(localStorage.getItem('merchant')))
       .subscribe(([countries, currencies, measures, stores, languages]) => {
-        this.countries = [...countries];
-        this.supportedCurrency = [...currencies];
-        this.weightList = [...measures.weights];
-        this.sizeList = [...measures.measures];
+        this.countries = [...asList(countries)];
+        this.supportedCurrency = [...asList(currencies)];
+        this.weightList = [...asList(measures?.weights)];
+        this.sizeList = [...asList(measures?.measures)];
 
         this.supportedLanguages = this.configService.getListOfGlobalLanguages();
 
@@ -133,7 +133,7 @@ export class StoreFormComponent implements OnInit {
           this.isRetailerRole = true;
         }
 
-        stores.data.forEach(el => {
+        asList<any>(stores?.data).forEach(el => {
           if (el.retailer) {
             this.retailerArray.push(el);
           }
@@ -495,7 +495,7 @@ export class StoreFormComponent implements OnInit {
   }
 
   addSupportedLanguage(languageCode) {
-    let newLanguages = this.form.value.supportedLanguages ? [...this.form.value.supportedLanguages] : [];
+    const newLanguages = this.form.value.supportedLanguages ? [...this.form.value.supportedLanguages] : [];
     // check if element is exist in array
     const index = newLanguages.indexOf(languageCode);
     const selectedIndex = this.supportedLanguagesSelected.indexOf(languageCode);
@@ -507,7 +507,7 @@ export class StoreFormComponent implements OnInit {
       this.supportedLanguagesSelected.push(languageCode);
     }
 
-    this.form.patchValue({ 'supportedLanguages': this.supportedLanguagesSelected }); // rewrite form
+    this.form.patchValue({ supportedLanguages: this.supportedLanguagesSelected }); // rewrite form
 
   }
 
@@ -523,8 +523,9 @@ export class StoreFormComponent implements OnInit {
   }
 
   userHasSupportedLanguage(language) {
-    if (!this.store || !this.store.supportedLanguages)
-      return false;
+    if (!this.store || !this.store.supportedLanguages) {
+return false;
+}
     return this.store.supportedLanguages.find((l: any) => l.code === language.code);
   }
 

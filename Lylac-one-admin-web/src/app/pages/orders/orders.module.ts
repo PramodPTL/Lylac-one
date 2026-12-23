@@ -24,6 +24,6 @@ import { CustomModule } from '../custom-component/custom.module';
         SharedModule,
         NbDialogModule.forChild(),
         CustomModule,
-    ]
+    ],
 })
 export class OrdersModule { }

@@ -1,4 +1,4 @@
-import { Component, OnInit, Input, EventEmitter, Output } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { CategoryService } from '../../categories/services/category.service';
@@ -7,6 +7,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { StorageService } from '../../../shared/services/storage.service';
 import { forkJoin } from 'rxjs';
 import { Location } from '@angular/common';
+import { asList } from '../../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-product-to-category',
@@ -20,8 +21,8 @@ export class ProductToCategoryComponent implements OnInit {
     loaded = false;
     loading = false;
 
-    perPage: number = 50;//ideally display all category
-    currentPage: number = 1;
+    perPage = 50;//ideally display all category
+    currentPage = 1;
 
     dropdownList = [];
     categories = [];
@@ -67,8 +68,8 @@ export class ProductToCategoryComponent implements OnInit {
         this.load();
 
         //specify add image url to image component
-        let el = document.getElementById('tabs');
-        el.scrollIntoView();
+        const el = document.getElementById('tabs');
+        el?.scrollIntoView();
     }
 
     compareById(a: any, b: any): boolean {
@@ -97,10 +98,10 @@ export class ProductToCategoryComponent implements OnInit {
 
         forkJoin([p$, c$])
             .subscribe(([p$, c$]) => {
-                p$.categories.forEach((data) => {
-                    this.selectedItems.push({ 'id': data.id, 'name': data.code });
+                asList(p$?.categories).forEach((data) => {
+                    this.selectedItems.push({ id: data.id, name: data.code });
                 });
-                c$.categories.forEach((value) => {
+                asList(c$?.categories).forEach((value) => {
                     this.getChildren(value);
 
                 });
@@ -121,12 +122,12 @@ export class ProductToCategoryComponent implements OnInit {
     getChildren(node) {
 
         if (node.children && node.children.length !== 0) {
-            this.categories.push({ 'id': node.id, 'name': node.description.name });
+            this.categories.push({ id: node.id, name: node.description.name });
             node.children.forEach((el) => {
                 this.getChildren(el);
             });
         } else {
-            this.categories.push({ 'id': node.id, 'name': node.description.name });
+            this.categories.push({ id: node.id, name: node.description.name });
         }
     }
 

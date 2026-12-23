@@ -9,6 +9,7 @@ import { NbDialogService } from '@nebular/theme';
 import { ToastrService } from 'ngx-toastr';
 import { StorageService } from '../../../shared/services/storage.service';
 import { StoreService } from '../../../store-management/services/store.service';
+import { asList } from '../../../shared/utils/as-list';
 @Component({
     selector: 'ngx-options-values-list',
     templateUrl: './options-values-list.component.html',
@@ -25,7 +26,7 @@ export class OptionsValuesListComponent implements OnInit {
   currentPage = 1;
   totalCount;
   params = this.loadParams();
-  searchValue: string = '';
+  searchValue = '';
   stores: Array<any> = [];
   selectedStore: String = '';
   settings = {};
@@ -53,9 +54,9 @@ export class OptionsValuesListComponent implements OnInit {
     this.getList();
   }
   getStoreList() {
-    this.storeService.getListOfMerchantStoreNames({ 'store': '' })
+    this.storeService.getListOfMerchantStoreNames({ store: '' })
       .subscribe(res => {
-        res.forEach((store) => {
+        asList(res).forEach((store) => {
           this.stores.push({ value: store.code, label: store.code });
         });
       });
@@ -67,7 +68,7 @@ export class OptionsValuesListComponent implements OnInit {
     this.optionValuesService.getListOfOptionValues(this.params)
       .subscribe(res => {
         this.totalCount = res.recordsTotal;
-        this.optionValues = [...res.optionValues];
+        this.optionValues = [...asList(res?.optionValues)];
         this.optionValues.forEach(element => {
           element.descriptions.forEach(description => {
             description.parent_id = element.id;

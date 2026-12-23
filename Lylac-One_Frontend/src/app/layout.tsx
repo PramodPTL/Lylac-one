@@ -8,7 +8,7 @@ import { connection } from "next/server";
 export const metadata = {
   title: "Lylac One — Your Neighbourhood Pharmacy, Delivered",
   description:
-    "Order medicines from nearby pharmacies. Fast delivery, verified stores, and trusted healthcare — all in one app.",
+    "Order medicines online from your local pharmacy.",
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

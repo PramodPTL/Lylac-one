@@ -1,8 +1,7 @@
 import { Injectable } from '@angular/core';
-import { Observable, timer } from 'rxjs';
-import { CrudService } from './crud.service';
+import { Observable, of, timer } from 'rxjs';
 import { Health } from '../../../@core/data/health';
-import { switchMap } from 'rxjs/operators';
+import { catchError, switchMap } from 'rxjs/operators';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
 
@@ -19,7 +18,10 @@ export class ConnectionStatusService {
         const url = this.url.substring(0, this.url.length - 3);
         return timer(0, 30000)
             .pipe(
-                switchMap(_ => this.http.get<Health>(`${url}actuator/health/ping`)),
+                // a failed check is an answer too: it must not end the polling
+                switchMap(_ => this.http.get<Health>(`${url}actuator/health/liveness`).pipe(
+                    catchError(() => of({ status: 'DOWN' } as Health)),
+                )),
             );
     }
 }

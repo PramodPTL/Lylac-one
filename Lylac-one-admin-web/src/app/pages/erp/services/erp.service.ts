@@ -5,6 +5,7 @@ import { tap } from 'rxjs/operators';
 
 import { CrudService } from '../../shared/services/crud.service';
 import { ERP_BRANCH_KEY } from '../../shared/interceptors/erp-branch.interceptor';
+import { asList } from '../../shared/utils/as-list';
 
 export interface ErpBranch {
   id: number;
@@ -51,12 +52,12 @@ export class ErpService {
 
   can(permission: string): boolean {
     const c = this.context$.value;
-    return !!c && (c.owner || c.permissions.includes(permission));
+    return !!c && (c.owner || asList(c.permissions).includes(permission));
   }
 
   hasFeature(feature: string): boolean {
     const c = this.context$.value;
-    return !!c && c.features.includes(feature);
+    return !!c && asList(c.features).includes(feature);
   }
 
   get(path: string, params?: any): Observable<any> {

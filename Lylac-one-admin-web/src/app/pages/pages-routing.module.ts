@@ -5,7 +5,7 @@ import { NgModule } from '@angular/core';
 import { PagesComponent } from './pages.component';
 import { NotFoundComponent } from './shared/components/not-found/not-found.component';
 import { FiveHundredComponent } from './shared/components/five-hundred/five-hundred.component';
-import { OrdersGuard } from './shared/guards/orders.guard';
+import { RoleGuard } from './shared/guards/role.guard';
 import { SuperadminStoreRetailCatalogueGuard } from './shared/guards/superadmin-store-retail-catalogue.guard';
 
 const routes: Routes = [{
@@ -18,7 +18,8 @@ const routes: Routes = [{
     },
     {
       path: 'orders',
-      // canActivate: [OrdersGuard],
+      canActivate: [RoleGuard],
+      data: { roles: ['isAdminOrder'] },
       loadChildren: () => import('./orders/orders.module').then((m) => m.OrdersModule),
     },
     {
@@ -36,22 +37,32 @@ const routes: Routes = [{
     },
     {
       path: 'content',
+      canActivate: [RoleGuard],
+      data: { roles: ['isAdminContent'] },
       loadChildren: () => import('./content/content.module').then((m) => m.ContentModule),
     },
     {
       path: 'shipping',
+      canActivate: [RoleGuard],
+      data: { roles: ['isAdminStore'] },
       loadChildren: () => import('./shipping/shipping.module').then((m) => m.ShippingModule),
     },
     {
       path: 'payment',
+      canActivate: [RoleGuard],
+      data: { roles: ['isAdminStore'] },
       loadChildren: () => import('./payment/payment.module').then((m) => m.PaymentModule),
     },
     {
       path: 'tax-management',
+      canActivate: [RoleGuard],
+      data: { roles: ['isAdminStore'] },
       loadChildren: () => import('./tax-management/tax-management.module').then((m) => m.TaxManagementModule),
     },
     {
       path: 'customer',
+      canActivate: [RoleGuard],
+      data: { roles: ['isAdminOrder'] },
       loadChildren: () => import('./customers/customer.module').then((m) => m.CustomersModule),
     },
     {

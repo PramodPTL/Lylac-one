@@ -9,13 +9,9 @@ import { environment } from '../../environments/environment';
  * other admins
  */
 
-const IsAccessToOrder = () => {
-  return (JSON.parse(localStorage.getItem('roles'))).canAccessToOrder;
-};
+const IsAccessToOrder = () => (JSON.parse(localStorage.getItem('roles'))).canAccessToOrder;
 
-const IsSuperadmin = () => {
-  return (JSON.parse(localStorage.getItem('roles'))).isSuperadmin;
-};
+const IsSuperadmin = () => (JSON.parse(localStorage.getItem('roles'))).isSuperadmin;
 
 const IsAdmin = () => {
   if (
@@ -28,25 +24,15 @@ const IsAdmin = () => {
   }
 };
 
-const IsAdminCatalogue = () => {
-  return (JSON.parse(localStorage.getItem('roles'))).isAdminCatalogue;
-};
+const IsAdminCatalogue = () => (JSON.parse(localStorage.getItem('roles'))).isAdminCatalogue;
 
-const IsAdminStore = () => {
-  return (JSON.parse(localStorage.getItem('roles'))).isAdminStore;
-};
+const IsAdminStore = () => (JSON.parse(localStorage.getItem('roles'))).isAdminStore;
 
-const IsAdminOrder = () => {
-  return (JSON.parse(localStorage.getItem('roles'))).isAdminOrder;
-};
+const IsAdminOrder = () => (JSON.parse(localStorage.getItem('roles'))).isAdminOrder;
 
-const IsAdminContent = () => {
-  return (JSON.parse(localStorage.getItem('roles'))).isAdminContent;
-};
+const IsAdminContent = () => (JSON.parse(localStorage.getItem('roles'))).isAdminContent;
 
-const IsCustomer = () => {
-  return (JSON.parse(localStorage.getItem('roles'))).isCustomer;
-};
+const IsCustomer = () => (JSON.parse(localStorage.getItem('roles'))).isCustomer;
 
 const isCategoryManagementVisible = () => {
   if ('MARKETPLACE' === environment.mode) {
@@ -357,6 +343,7 @@ export const MENU_ITEMS: MenuItem[] = [
   {
     title: 'COMPONENTS.CONTENT_MANAGEMENT',
     key: 'COMPONENTS.CONTENT_MANAGEMENT',
+    guards: [IsSuperadmin, IsAdmin, IsAdminContent],
     icon: 'edit-2',
     children: [
       {
@@ -390,6 +377,7 @@ export const MENU_ITEMS: MenuItem[] = [
   {
     title: 'COMPONENTS.SHIPPING_MANAGEMENT',
     key: 'COMPONENTS.SHIPPING_MANAGEMENT',
+    guards: [IsSuperadmin, IsAdmin, IsAdminStore],
     icon: 'car',
     children: [
       {
@@ -435,12 +423,14 @@ export const MENU_ITEMS: MenuItem[] = [
   {
     title: 'COMPONENTS.PAYMENT',
     key: 'COMPONENTS.PAYMENT',
+    guards: [IsSuperadmin, IsAdmin, IsAdminStore],
     icon: 'credit-card',
     link: '/pages/payment/methods',
   },
   {
     title: 'COMPONENTS.TAX_MANAGEMENT',
     key: 'COMPONENTS.TAX_MANAGEMENT',
+    guards: [IsSuperadmin, IsAdmin, IsAdminStore],
     icon: 'file-text',
     children: [
       {
@@ -463,6 +453,7 @@ export const MENU_ITEMS: MenuItem[] = [
   {
     title: 'COMPONENTS.CUSTOMER_MANAGEMENT',
     key: 'COMPONENTS.CUSTOMER_MANAGEMENT',
+    guards: [IsSuperadmin, IsAdmin, IsAdminOrder],
     icon: 'people',
     children: [
       {

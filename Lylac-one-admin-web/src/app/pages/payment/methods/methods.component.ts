@@ -1,9 +1,10 @@
-import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { PaymentService } from '../services/payment.service';
 import { Router } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 
 import { TranslateService } from '@ngx-translate/core';
+import { asList } from '../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-payment-methods',
@@ -33,7 +34,7 @@ export class PaymentMethodsComponent implements OnInit {
       .subscribe(data => {
         console.log(data);
         this.loadingList = false;
-        this.paymentData = data;
+        this.paymentData = asList(data);
       }, error => {
         this.loadingList = false;
       });
@@ -43,7 +44,7 @@ export class PaymentMethodsComponent implements OnInit {
   }
 
   transformImage(img){
-    let encoded = 'data:image/png;base64,'+ img;
+    const encoded = 'data:image/png;base64,'+ img;
     return this.sanitizer.bypassSecurityTrustResourceUrl(encoded);
   }
 

@@ -1,23 +1,10 @@
-import {
-  Component,
-  EventEmitter,
-  Input,
-  OnChanges,
-  OnInit,
-  Output,
-  SimpleChanges,
-  ViewChild,
-} from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, ViewChild } from '@angular/core';
 
-import { CdkDropListGroup, CdkDragEnter, CdkDropList, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+import { CdkDropListGroup, CdkDragEnter, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
-import { HttpClient, HttpErrorResponse, HttpEventType, HttpRequest } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
-import { delay, map } from 'rxjs/operators';
-import { Image } from '../../../shared/models/image';
-import { StoreService } from '../../../store-management/services/store.service';
+import { HttpClient, HttpEventType, HttpRequest } from '@angular/common/http';
 import { ViewportRuler } from '@angular/cdk/overlay';
 import { UserService } from '../../../../@core/mock/users.service';
 
@@ -206,7 +193,7 @@ export class ImageUploadingComponent implements OnInit {
     );
 
     console.log('drag::', dragIndex, dropIndex);
-    let newObj = { 'id': this.images[dragIndex].id, 'position': dropIndex + 1 };
+    const newObj = { id: this.images[dragIndex].id, position: dropIndex + 1 };
     this.update.emit(newObj);
 
 
@@ -275,7 +262,7 @@ export class ImageUploadingComponent implements OnInit {
   }
 
   public onUploadSuccess(e: FilePreviewModel): void {
-    var me = this;
+    const me = this;
     this.timer = setTimeout(() => {
       me.success.emit(e.fileName);
       me.details = false;

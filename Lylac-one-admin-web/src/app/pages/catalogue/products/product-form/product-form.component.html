@@ -39,7 +39,7 @@
                           {{ 'PRODUCT.ID_REQUIRED' | translate }}
                         </span>
                         <span *ngIf="sku.errors.pattern">
-                          {{ 'COMMON.ALPHA_DECIMAL_RULE' | translate}}
+                          {{ 'PRODUCT.SKU_RULE' | translate}}
                         </span>
                         <span *ngIf="!isCodeUnique" class="err-message">
                           {{ 'COMMON.SKU_EXISTS' | translate}}
@@ -301,6 +301,14 @@
                     </span>
                   </span>
                 </div>
+              </div>
+              <div class="form-group" *ngIf="product.id">
+                <button type="button" nbButton outline status="primary" size="small" (click)="route('sale-price')">
+                  {{ 'SALE_PRICE.TITLE' | translate }}
+                </button>
+                <span *ngIf="product.discounted" class="sale-note">
+                  {{ 'SALE_PRICE.ON_SALE' | translate }} {{ product.finalPrice }}
+                </span>
               </div>
               <div class="form-group">
                 <label class="col-form-label inputLabel">{{ 'Quantity' | translate}}<span

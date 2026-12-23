@@ -1,5 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, OnInit } from '@angular/core';
 import { StorageService } from '../../shared/services/storage.service';
 import { StoreService } from '../../store-management/services/store.service';
 import { LocalDataSource } from 'angular2-smart-table';
@@ -7,6 +6,7 @@ import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { SharedService } from '../services/shared.service';
 import { ToastrService } from 'ngx-toastr';
+import { asList } from '../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-rules-list',
@@ -17,7 +17,7 @@ import { ToastrService } from 'ngx-toastr';
 export class RulesListComponent implements OnInit {
 
   source: LocalDataSource = new LocalDataSource();
-  loadingList: boolean = false;
+  loadingList = false;
   settings = {};
   perPage = 10;
   currentPage = 1;
@@ -47,9 +47,9 @@ export class RulesListComponent implements OnInit {
     this.getStoreList();
   }
   getStoreList() {
-    this.storeService.getListOfMerchantStoreNames({ 'store': '' })
+    this.storeService.getListOfMerchantStoreNames({ store: '' })
       .subscribe(res => {
-        res.forEach((store) => {
+        asList(res).forEach((store) => {
           this.stores.push({ value: store.code, label: store.code });
         });
         // this.stores = res;
@@ -62,7 +62,7 @@ export class RulesListComponent implements OnInit {
       .subscribe(data => {
         console.log(data);
         this.loadingList = false;
-        this.source.load(data.rules);
+        this.source.load(asList(data?.rules));
       }, error => {
 
       });
@@ -72,7 +72,7 @@ export class RulesListComponent implements OnInit {
   }
 
   setSettings() {
-    var me = this;
+    const me = this;
     this.settings = {
       mode: 'external',
       hideSubHeader: true,

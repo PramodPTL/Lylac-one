@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+import { asList } from '../../shared/utils/as-list';
 
 /**
  * Product master (plan V2.1 to V2.3): each product's ERP details, pack units, and its link to the
@@ -63,7 +64,7 @@ export class ErpCatalogComponent implements OnInit {
   load() {
     this.loading = true;
     this.erp.get('/catalog/products', this.query ? { q: this.query } : {}).subscribe(p => {
-      this.products = p.map(x => ({ ...x, linked: !!x.globalProductId }));
+      this.products = asList(p).map(x => ({ ...x, linked: !!x.globalProductId }));
       this.loading = false;
     }, () => this.loading = false);
   }

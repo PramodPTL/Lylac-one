@@ -1,0 +1,85 @@
+.storefront-form {
+  margin-top: 1rem;
+}
+
+.hint {
+  display: block;
+  color: #6b7280;
+  font-size: 0.875rem;
+  margin-bottom: 0.75rem;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: 1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.color {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  input[type='color'] {
+    flex: 0 0 2.5rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 0;
+  }
+}
+
+.day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+
+  .form-control {
+    width: 10rem;
+    max-width: 100%;
+  }
+}
+
+.day-name {
+  width: 6rem;
+  font-weight: 600;
+}
+
+.section {
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  min-width: 0;
+
+  legend {
+    width: auto;
+    padding: 0 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}
+
+.section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.empty {
+  font-style: italic;
+}
+
+.load-failed {
+  padding: 2rem;
+  text-align: center;
+}

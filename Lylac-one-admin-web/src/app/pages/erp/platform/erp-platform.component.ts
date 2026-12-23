@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn } from '../shared/erp-table.component';
+import { asList } from '../../shared/utils/as-list';
 
 /** Lylac-One's own books, platform permissions, pharmacies on the ERP and support access (plan V11.1, V11.3). */
 @Component({
@@ -59,16 +60,18 @@ export class ErpPlatformComponent implements OnInit {
   constructor(private erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
 
   has(p: string): boolean {
-    return !!this.me && this.me.permissions.includes(p);
+    return !!this.me && asList(this.me.permissions).includes(p);
   }
 
   ngOnInit() {
-    this.erp.get('/platform/me').subscribe({ next: me => { this.me = me; this.load(); }, error: () => this.failed = true });
+    this.erp.get('/platform/me').subscribe({ next: me => {
+ this.me = me; this.load();
+}, error: () => this.failed = true });
   }
 
   load() {
     if (this.has('platform.books.view')) {
-      this.erp.get('/platform/books/accounts').subscribe(a => this.accounts = a.filter(x => !x.group));
+      this.erp.get('/platform/books/accounts').subscribe(a => this.accounts = asList(a).filter(x => !x.group));
       this.erp.get('/platform/books/trial-balance').subscribe(t => this.trialBalance = t);
       this.erp.get('/platform/books/journals').subscribe(j => this.journals = j);
     }
@@ -79,7 +82,7 @@ export class ErpPlatformComponent implements OnInit {
       this.erp.get('/platform/support/grants').subscribe(g => this.grants = g);
     }
     if (this.has('platform.permissions.manage')) {
-      this.erp.get('/platform/users').subscribe(u => this.users = u.map(x => ({ ...x, perms: x.permissions.join(', ') })));
+      this.erp.get('/platform/users').subscribe(u => this.users = asList(u).map(x => ({ ...x, perms: asList(x.permissions).join(', ') })));
     }
   }
 

@@ -23,7 +23,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.salesmanager.shop.application.ShopApplication;
 import com.salesmanager.shop.model.references.PersistableAddress;
@@ -56,25 +55,24 @@ public abstract class ErpPostgresTestSupport {
 	protected static final String PASSWORD = "Secret12";
 	private static final AtomicInteger SEQ = new AtomicInteger();
 
-	static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
+	static final ErpTestDatabase POSTGRES = ErpTestDatabase.start();
 
 	static {
-		POSTGRES.start();
-		String url = POSTGRES.getJdbcUrl() + (POSTGRES.getJdbcUrl().contains("?") ? "&" : "?")
+		String url = POSTGRES.url() + (POSTGRES.url().contains("?") ? "&" : "?")
 				+ "currentSchema=salesmanager,lylac_storefront,lylac_erp";
 		// read by the test database.properties (its placeholders fall back to system properties);
 		// this JVM runs only the ERP PostgreSQL tests, so nothing else sees them
 		System.setProperty("lylac.test.db.url", url);
-		System.setProperty("lylac.test.db.user", POSTGRES.getUsername());
-		System.setProperty("lylac.test.db.password", POSTGRES.getPassword());
+		System.setProperty("lylac.test.db.user", POSTGRES.username());
+		System.setProperty("lylac.test.db.password", POSTGRES.password());
 		System.setProperty("lylac.test.db.driver", "org.postgresql.Driver");
 		System.setProperty("lylac.test.db.dialect", "org.hibernate.dialect.PostgreSQLDialect");
 		System.setProperty("lylac.test.db.schema", "salesmanager");
 		System.setProperty("lylac.test.db.ddl", "validate");
 		System.setProperty("lylac.test.db.maxPoolSize", "40");
 		System.setProperty("DB_URL", url);
-		System.setProperty("DB_USER", POSTGRES.getUsername());
-		System.setProperty("DB_PASSWORD", POSTGRES.getPassword());
+		System.setProperty("DB_USER", POSTGRES.username());
+		System.setProperty("DB_PASSWORD", POSTGRES.password());
 		System.setProperty("DB_MAX_POOL_SIZE", "40");
 	}
 

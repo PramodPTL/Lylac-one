@@ -30,7 +30,7 @@ import { CustomModule } from '../custom-component/custom.module';
         NbDialogModule.forChild(),
         SharedModule,
         CustomModule,
-    ]
+    ],
 })
 export class UserManagementModule {
 }

@@ -8,7 +8,7 @@ import { OrderHistoryComponent } from '../order-history/order-history';
 import { OrderTransactionComponent } from '../order-transaction/order-transaction';
 
 import { Router } from '@angular/router';
-import { parsePhoneNumberFromString, format, AsYouType } from 'libphonenumber-js';
+import { AsYouType } from 'libphonenumber-js';
 
 @Component({
     selector: 'ngx-order-details',
@@ -28,7 +28,7 @@ export class OrderDetailsComponent implements OnInit {
   historyListData: Array<any> = [];
   transactionListData: Array<any> = [];
   // The order steps (ADR 0020). The server only allows the next step; a refusal names the allowed ones.
-  statusList: Array<any> = [{ 'name': 'ORDERED', 'id': 'ORDERED' }, { 'name': 'PROCESSED', 'id': 'PROCESSED' }, { 'name': 'OUT_FOR_DELIVERY', 'id': 'OUT_FOR_DELIVERY' }, { 'name': 'READY_FOR_PICKUP', 'id': 'READY_FOR_PICKUP' }, { 'name': 'DELIVERED', 'id': 'DELIVERED' }, { 'name': 'REFUNDED', 'id': 'REFUNDED' }, { 'name': 'CANCELED', 'id': 'CANCELED' }];
+  statusList: Array<any> = [{ name: 'ORDERED', id: 'ORDERED' }, { name: 'PROCESSED', id: 'PROCESSED' }, { name: 'OUT_FOR_DELIVERY', id: 'OUT_FOR_DELIVERY' }, { name: 'READY_FOR_PICKUP', id: 'READY_FOR_PICKUP' }, { name: 'DELIVERED', id: 'DELIVERED' }, { name: 'REFUNDED', id: 'REFUNDED' }, { name: 'CANCELED', id: 'CANCELED' }];
   public scrollbarOptions = { axis: 'y', theme: 'minimal-dark' };
   info = {
     userName: '',
@@ -67,11 +67,11 @@ export class OrderDetailsComponent implements OnInit {
     postalCode: '',
     phone: '',
   };
-  transactionType: string = '';
+  transactionType = '';
   orderID: any;
   defaultCountry: any;
   buttonText: any = 'Update Order';
-  languages: Array<any> = [{ 'code': 'en', 'name': 'English' }, { 'code': 'fr', 'name': 'French' }];
+  languages: Array<any> = [{ code: 'en', name: 'English' }, { code: 'fr', name: 'French' }];
   constructor(private ordersService: OrdersService, private toastr: ToastrService,
     private dialogService: NbDialogService, private router: Router) {
     // console.log(this.router.getCurrentNavigation());
@@ -209,7 +209,7 @@ export class OrderDetailsComponent implements OnInit {
   }
   updateHistory() {
     this.loadingList = true;
-    let param = {
+    const param = {
       comments: this.statusFields.comments,
       date: moment().format('yyyy-MM-DD'),
       status: this.statusFields.status,
@@ -234,31 +234,31 @@ export class OrderDetailsComponent implements OnInit {
   }
   updateOrder() {
     this.loadingList = true;
-    let param = {
-      'emailAddress': this.info.emailAddress,
-      'billing': {
-        'postalCode': this.billing.postalCode,
-        'firstName': this.billing.firstName,
-        'lastName': this.billing.lastName,
-        'company': '',
-        'phone': this.billing.phone,
-        'address': this.billing.address,
-        'city': this.billing.city,
-        'billingAddress': false,
-        'zone': this.billing.zone,
-        'country': this.billing.country,
+    const param = {
+      emailAddress: this.info.emailAddress,
+      billing: {
+        postalCode: this.billing.postalCode,
+        firstName: this.billing.firstName,
+        lastName: this.billing.lastName,
+        company: '',
+        phone: this.billing.phone,
+        address: this.billing.address,
+        city: this.billing.city,
+        billingAddress: false,
+        zone: this.billing.zone,
+        country: this.billing.country,
       },
-      'delivery': {
-        'postalCode': this.shipping.postalCode,
-        'firstName': this.shipping.firstName,
-        'lastName': this.shipping.lastName,
-        'company': '',
-        'phone': this.shipping.phone,
-        'address': this.shipping.address,
-        'city': this.shipping.city,
-        'billingAddress': false,
-        'zone': this.shipping.zone,
-        'country': this.shipping.country,
+      delivery: {
+        postalCode: this.shipping.postalCode,
+        firstName: this.shipping.firstName,
+        lastName: this.shipping.lastName,
+        company: '',
+        phone: this.shipping.phone,
+        address: this.shipping.address,
+        city: this.shipping.city,
+        billingAddress: false,
+        zone: this.shipping.zone,
+        country: this.shipping.country,
       },
     };
     this.ordersService.updateOrder(this.orderID, param)

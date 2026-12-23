@@ -12,7 +12,7 @@ Status: Open / Fixed (test named) / Owner decision. "Read" means found by readin
 | SEC-06 | API, catalog/tax/product-type/variation/price writes | The body's `id` is saved as is, so a create or update can take over another store's record. | High | Fixed | ProductAttributeOwnershipTest; other resource types: no test yet |
 | SEC-07 | API, `PUT`/`DELETE /private/store/{code}` | Any admin role of a store could delete it, or set a parent store (which widens product access). | High | Fixed | no test yet |
 | SEC-08 | API, `/api/v1/sec/private/*` | Path matches no security chain, so it is public. | Medium | Fixed | …groupsAndPermissionsNeedASignIn (returned 200 anonymously before the fix) |
-| SEC-09 | API, store-scoped `/private` writes (catalog, tax, config, content, payment, shipping) | Store is checked but not the role: an `ADMIN_ORDER` user can change catalog or payment settings. | Medium | Owner decision: no role-to-endpoint matrix exists | — |
+| SEC-09 | API, store-scoped `/private` writes (catalog, tax, config, content, payment, shipping) | Store is checked but not the role: an `ADMIN_ORDER` user can change catalog or payment settings. | Medium | Fixed for writes and for payment and shipping settings reads (ADR 0040, 2026-12-23); other reads open | PrivateWriteRolesIntegrationTest |
 | FUNC-01 | API + admin | Retailer role is `ADMIN_RETAILER` in the database and store APIs, but `ADMIN_RETAIL` in `Constants.GROUP_ADMIN_RETAIL` and the Angular app, so retailers are not recognised there. Fixing it turns on privileges that are inactive today. | Medium | Fixed (`ADMIN_RETAILER` everywhere) | `RetailerGroupIntegrationTest` |
 | TEST-01 | Admin | 29 of 42 Karma specs failed at the last recorded run (scaffold specs without providers). | Medium | Open | — |
 | SEC-10 | API, product reviews | A customer could delete or take over another customer's review; review update always failed (path variable mismatch). | High | Fixed | none yet |
@@ -59,7 +59,7 @@ Backend follow-ups it raised: 403 instead of 401 for role refusals; no GET for o
 |---|---|---|---|---|---|
 | SEC-14 | API, inventory and price by SKU | `a or b and store` queries returned another store's rows; one inventory read ignored the store | High | Fixed | StoreScopedDataIsolationIntegrationTest |
 | SEC-15 | API, content, review, price, option and tax writes | Ids in the request body chose the record written | High | Fixed | …creatingAContent…; the others have no test yet |
-| SEC-16 | API, uploads | Names with paths; uploaded markup ran on the API origin | High | Fixed. Type allow-list is an owner decision (BE-5) | UploadedFileSafetyIntegrationTest |
+| SEC-16 | API, uploads | Names with paths; uploaded markup ran on the API origin | High | Fixed. Type allow-list added 2026-12-23 (ADR 0040) | UploadedFileSafetyIntegrationTest |
 | SEC-17 | Repository | A vault token was committed in two `vault.properties` files | Medium | Files removed; value remains in history, so rotate it if it was ever real | — |
 | SEC-19 | API, inventory by id | `getById(id, store)` ignored the store: a store admin could delete another store's inventory entry, or price against it | High | Fixed | StoreScopedDataIsolationIntegrationTest.oneInventoryEntry… (read and delete) |
 | SEC-18 | API, `/services/private/system/module` | Any store admin can write platform-wide integration modules | High | Fixed: platform admin only | StoreDashboardApiIntegrationTest.onlyThePlatformAdmin… |

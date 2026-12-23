@@ -1,7 +1,8 @@
-import { Component, forwardRef, OnInit, Input, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit, Output, EventEmitter } from '@angular/core';
 import { StoreService } from '../../store-management/services/store.service';
 import { TranslateService } from '@ngx-translate/core';
 import { StorageService } from '../../shared/services/storage.service';
+import { asList } from '../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-store-autocomplete',
@@ -34,8 +35,8 @@ export class storeAutoCompleteComponent implements OnInit {
         }
         this.storeService.getListOfStores({ code: 'DEFAULT' })
             .subscribe(res => {
-                let storeData = [];
-                res.data.forEach((store) => {
+                const storeData = [];
+                asList(res?.data).forEach((store) => {
                     storeData.push(store.code);
                 });
                 this._stores = storeData;

@@ -84,7 +84,8 @@ ADR [0024](../decisions/0024-httponly-cookie-session-and-store-claim.md), plan m
 
 ## Uploaded files and public writes (2026-12-19)
 - An uploaded file name may not contain a path (`FileNameUtils.requireSafeName`).
-- `/static/**` sits outside the security chains, so `StaticContentHeadersFilter` sets the type from the file name, `nosniff`, `Content-Security-Policy: sandbox`, and `Content-Disposition: attachment` for anything but a raster image. S3, GCP and web-server serving do not pass through it. No type allow-list yet.
+- `/static/**` sits outside the security chains, so `StaticContentHeadersFilter` sets the type from the file name, `nosniff`, `Content-Security-Policy: sandbox`, and `Content-Disposition: attachment` for anything but a raster image. S3, GCP and web-server serving do not pass through it.
+- Only PNG, JPEG, GIF and WebP (and PDF for content files) are stored, judged by the first bytes, with a matching extension ([ADR 0040](../decisions/0040-admin-roles-upload-types-encryption-key-and-public-limits.md), `UploadContentPolicy`, called by `ContentServiceImpl` and `ProductImageServiceImpl`). A WebP product photo still fails at resizing, which cannot read it. The ERP document uploads have their own check.
 - `EndpointAuthorizationInventoryIntegrationTest` lists every write a visitor may call; a new public write fails the test until it is added there.
 
 ## Public store signup
@@ -98,7 +99,7 @@ ADR [0024](../decisions/0024-httponly-cookie-session-and-store-claim.md), plan m
 - **Owner groups:** `ADMIN_RETAILER`, `ADMIN_STORE`, `ADMIN_CATALOGUE`, `ADMIN_ORDER`. Since the retailer group fix, `ADMIN_RETAILER` also opens shipping configuration, customer management and user management for the owner's own store. `GET /private/stores` and `/private/stores/names` explicitly accept `ADMIN_RETAILER` (`Constants.GROUP_ADMIN_RETAILER`), because the admin web calls them on every product, order and catalogue list; before this, the owner got 401 there and the admin web logged out. Store isolation holds: for a non-superadmin the store argument must be the user's own store and the result is filtered to it.
 - **Uniqueness:** `USERS` has no platform-wide unique username. Signup locks the `DEFAULT` store row (`SELECT ... FOR UPDATE`) before checking, so signups are serialized across instances. `POST /api/v1/private/user` does not take the lock and can still create a duplicate username. The behaviour is tested on H2, not on PostgreSQL.
 - **Validation** is explicit code: no Bean Validation provider is on the classpath, so `@Valid` does nothing.
-- Not implemented: email confirmation or any signup email, rate limiting, CAPTCHA, store verification, choosing the store web address name (it is made from the store code).
+- Not implemented: email confirmation or any signup email, CAPTCHA, store verification, choosing the store web address name (it is made from the store code).
 
 ## Authorization style
 - Checks are imperative, in controllers and facades:
@@ -107,7 +108,8 @@ ADR [0024](../decisions/0024-httponly-cookie-session-and-store-claim.md), plan m
   - `authorizeStore(store, uri)` (through the argument resolver);
   - `userInRoles`.
 - `MethodSecurityConfig` enables `@PreAuthorize`, but it is used only once (`FilesController`).
-- There is no permission-to-endpoint matrix. Fine-grained `Permission` rows are loaded as authorities but rarely checked (*not every API audited*).
+- Writes under `/api/v*/private/**` (ERP excepted) need a role from the matrix in `PrivateWriteRoles` ([ADR 0040](../decisions/0040-admin-roles-upload-types-encryption-key-and-public-limits.md)), enforced by `PrivateWriteRoleInterceptor`; a refusal is 403. Reads of payment and shipping settings (`/private/modules`, `/private/shipping`, `/private/configurations`) need the same roles (handlers may be stricter: the shipping origin, package and expedition handlers have an older, stricter check that admits only `SUPERADMIN`, `ADMIN` and `ADMIN_RETAILER`, so `ADMIN_STORE` can neither read nor change those); **other private reads are not covered** and most still check only the store. Fine-grained `Permission` rows are loaded as authorities but rarely checked.
+- Public routes that create accounts or send mail are limited per address (`PublicWriteThrottle`, 429; `lylac.public-writes.max`, `lylac.public-writes.window-minutes`). Behind a proxy set `server.forward-headers-strategy`.
 - **For new endpoints:** follow the existing imperative pattern (`authorizedGroup` plus `authorizedStore`) unless an ADR introduces another mechanism.
 
 ## Open questions and candidate decisions

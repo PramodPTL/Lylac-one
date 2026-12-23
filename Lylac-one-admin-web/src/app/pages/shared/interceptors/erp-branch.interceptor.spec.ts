@@ -5,7 +5,9 @@ import { ERP_BRANCH_HEADER, ERP_BRANCH_KEY, ErpBranchInterceptor } from './erp-b
 
 describe('ErpBranchInterceptor', () => {
   let seen: HttpRequest<any>;
-  const next: HttpHandler = { handle: (r: HttpRequest<any>) => { seen = r; return of(null); } };
+  const next: HttpHandler = { handle: (r: HttpRequest<any>) => {
+ seen = r; return of(null);
+} };
 
   afterEach(() => localStorage.removeItem(ERP_BRANCH_KEY));
 

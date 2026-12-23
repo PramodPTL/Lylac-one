@@ -10,6 +10,7 @@ import { InventoryService } from '../../services/inventory.service';
 import { ShowcaseDialogComponent } from '../../../../shared/components/showcase-dialog/showcase-dialog.component';
 import { StorageService } from '../../../../shared/services/storage.service';
 import { ToastrService } from 'ngx-toastr';
+import { asList } from '../../../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-manage-inventory',
@@ -73,7 +74,7 @@ export class ManageInventoryComponent implements OnInit {
     this.inventoryService.getListOfInventories(id, this.params)
       .subscribe(res => {
         this.totalCount = res.recordsTotal;
-        this.source.load(res.items);
+        this.source.load(asList(res?.items));
         this.loadingList = false;
       });
     this.setSettings();
@@ -102,17 +103,13 @@ export class ManageInventoryComponent implements OnInit {
           title: this.translate.instant('INVENTORY.INVENTORY_STORE'),
           type: 'string',
           isEditable: false,
-          valuePrepareFunction: (store) => {
-            return store.code;
-          },
+          valuePrepareFunction: (store) => store.code,
         },
         owner: {
           title: this.translate.instant('INVENTORY.INVENTORY_OWNER'),
           type: 'string',
           isEditable: false,
-          valuePrepareFunction: (owner) => {
-            return owner ? owner : 'null';
-          },
+          valuePrepareFunction: (owner) => owner ? owner : 'null',
         },
         quantity: {
           title: this.translate.instant('PRODUCT.QTY'),
@@ -123,9 +120,7 @@ export class ManageInventoryComponent implements OnInit {
           title: this.translate.instant('PRODUCT.PRICE'),
           type: 'string',
           isEditable: true,
-          valuePrepareFunction: (prices) => {
-            return (prices.length && prices[0].originalPrice) ? prices[0].originalPrice : 'null';
-          },
+          valuePrepareFunction: (prices) => (prices.length && prices[0].originalPrice) ? prices[0].originalPrice : 'null',
         },
         creationDate: {
           title: this.translate.instant('PRODUCT.CREATION_DATE'),

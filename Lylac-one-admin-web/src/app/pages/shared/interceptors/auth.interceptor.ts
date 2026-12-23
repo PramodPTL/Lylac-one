@@ -1,7 +1,7 @@
 import { HttpEvent, HttpHandler, HttpInterceptor, HttpRequest, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 
-import { BehaviorSubject, from, Observable, throwError } from 'rxjs';
+import { BehaviorSubject, from, Observable } from 'rxjs';
 import { TokenService } from '../../auth/services/token.service';
 import { catchError, finalize, switchMap, take, filter, map } from 'rxjs/operators';
 import { AuthService } from '../../auth/services/auth.service';
@@ -9,7 +9,7 @@ import { AuthService } from '../../auth/services/auth.service';
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
 
-  isRefreshingToken: boolean = false;
+  isRefreshingToken = false;
   tokenSubject: BehaviorSubject<string> = new BehaviorSubject<string>(null);
 
   constructor(
@@ -62,9 +62,7 @@ export class AuthInterceptor implements HttpInterceptor {
             this.tokenService.saveToken(res.token);
             return next.handle(this.addTokenToRequest(request, tokenObj));
           }),
-          catchError(err => {
-            return from(<any>this.authService.logout());
-          }),
+          catchError(err => from(<any>this.authService.logout())),
           finalize(() => {
             this.isRefreshingToken = false;
           }),
@@ -75,9 +73,7 @@ export class AuthInterceptor implements HttpInterceptor {
       return this.tokenSubject
         .pipe(filter(token => token != null),
           take(1),
-          switchMap(token => {
-            return next.handle(this.addTokenToRequest(request, token));
-          }));
+          switchMap(token => next.handle(this.addTokenToRequest(request, token))));
     }
   }
 

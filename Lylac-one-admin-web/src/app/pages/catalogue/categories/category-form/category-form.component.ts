@@ -13,6 +13,7 @@ import { validators } from '../../../shared/validation/validators';
 import { slugify } from '../../../shared/utils/slugifying';
 import { ImageBrowserComponent } from '../../../../@theme/components/image-browser/image-browser.component';
 import { buildQuillModules, quillHtmlValueGetter } from '../../../shared/editor/quill-config';
+import { asList } from '../../../shared/utils/as-list';
 @Component({
     selector: 'ngx-category-form',
     templateUrl: './category-form.component.html',
@@ -88,13 +89,17 @@ export class CategoryFormComponent implements OnInit {
 
     //for selecting parent category - root or child of a parent
     this.categoryService.getListOfCategories(this.params).subscribe((res) => {
-      res.categories.push({ id: 0, code: 'root', children: [] });
-      res.categories.forEach((el: any) => {
+      const categories = [...asList(res?.categories), { id: 0, code: 'root', children: [] }];
+      categories.forEach((el: any) => {
         this.getChildren(el);
       });
       this.roots.sort((a, b) => {
-        if (a.code < b.code) return -1;
-        if (a.code > b.code) return 1;
+        if (a.code < b.code) {
+return -1;
+}
+        if (a.code > b.code) {
+return 1;
+}
         return 0;
       });
       //this.roots = [...res.categories];
@@ -106,7 +111,7 @@ export class CategoryFormComponent implements OnInit {
     this.configService
       .getListOfSupportedLanguages(localStorage.getItem('merchant') || '')
       .subscribe((res) => {
-        this.languages = [...res];
+        this.languages = [...asList(res)];
         this.createForm();
         this.addFormArray();
         this.fillEmptyForm();
@@ -118,7 +123,9 @@ export class CategoryFormComponent implements OnInit {
   }
 
   getChildren(node: { id: any; children: any[] }) {
-    if (node.id === this.category.id) return;
+    if (node.id === this.category.id) {
+return;
+}
     if (node.children && node.children.length !== 0) {
       this.roots.push(node);
       node.children.forEach((el) => {
@@ -355,7 +362,7 @@ export class CategoryFormComponent implements OnInit {
         return;
       }
 
-      let errors = this.findInvalidControls();
+      const errors = this.findInvalidControls();
       if (errors.length > 0) {
         this.toastr.error(
           this.translate.instant('COMMON.FILL_REQUIRED_FIELDS'),
@@ -389,11 +396,13 @@ export class CategoryFormComponent implements OnInit {
   }
 
   public findInvalidControls(): string[] {
-    var invalidControls: string[] = [];
-    let recursiveFunc = (form: UntypedFormGroup | UntypedFormArray) => {
+    const invalidControls: string[] = [];
+    const recursiveFunc = (form: UntypedFormGroup | UntypedFormArray) => {
       Object.keys(form.controls).forEach((field) => {
         const control = form.get(field);
-        if (control?.invalid) invalidControls.push(field);
+        if (control?.invalid) {
+invalidControls.push(field);
+}
         if (control instanceof UntypedFormGroup) {
           recursiveFunc(control);
         } else if (control instanceof UntypedFormArray) {

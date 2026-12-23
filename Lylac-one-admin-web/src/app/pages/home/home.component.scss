@@ -7,7 +7,7 @@
   margin-top: 20px;
 }
 
-#draft {
+.draft {
     position:absolute;
     z-index:1000;
     background:white;
@@ -18,7 +18,7 @@
     margin-top:50px;
 }
 
-#bg-text {
+.draft-text {
     color:lightgrey;
     font-size:120px;
 }

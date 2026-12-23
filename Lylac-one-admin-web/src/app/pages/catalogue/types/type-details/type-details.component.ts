@@ -6,11 +6,11 @@ import { validators } from '../../../shared/validation/validators';
 import { TypesService } from '../services/types.service';
 import { StorageService } from '../../../shared/services/storage.service';
 import { NbDialogService } from '@nebular/theme';
-import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
 import { forkJoin } from 'rxjs';
 import { Router, ActivatedRoute } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ConfigService } from '../../../shared/services/config.service';
+import { asList } from '../../../shared/utils/as-list';
 @Component({
     selector: 'ngx-types',
     templateUrl: './type-details.component.html',
@@ -20,8 +20,8 @@ import { ConfigService } from '../../../shared/services/config.service';
 export class TypeDetailsComponent implements OnInit {
 
   form: UntypedFormGroup;
-  loading: boolean = false;
-  loaded: boolean = false;
+  loading = false;
+  loaded = false;
   isReadonlyCode = false;
   isCodeExist = false;
   isValidCode = true;
@@ -53,7 +53,7 @@ export class TypeDetailsComponent implements OnInit {
 
     this.loading = true;
 
-    let param = {
+    const param = {
       //lang: this.storageService.getLanguage(),
       lang: '_all',
       store: this.storageService.getMerchant(),
@@ -73,7 +73,7 @@ export class TypeDetailsComponent implements OnInit {
         this.type.descriptions = productType.descriptions;
 
         this.isReadonlyCode = true;
-        this.languages = [...languages];
+        this.languages = [...asList(languages)];
         this.createForm();
         this.addFormArray();
         if(this.type) {
@@ -88,7 +88,7 @@ export class TypeDetailsComponent implements OnInit {
   } else {
     const config$ = this.configService.getListOfSupportedLanguages(localStorage.getItem('merchant'))
       .subscribe((languages) => {
-        this.languages = [...languages];
+        this.languages = [...asList(languages)];
         this.createForm();
         this.addFormArray();
         this.loading = false;
@@ -164,7 +164,7 @@ export class TypeDetailsComponent implements OnInit {
       return;
     }
 
-    let obj = this.form.value;
+    const obj = this.form.value;
 
     if (this.type.id) {
 

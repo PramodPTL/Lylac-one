@@ -13,8 +13,8 @@ Admin user create/update/password, public and admin customer create, admin passw
 Since 2026-12-19: by-SKU price and inventory reads, ids in content, review and nested description bodies, upload names and how uploaded files are served (SEC-14 to SEC-17), and an anonymous-access test over every mapped `/private` and `/auth` route.
 
 ## Not covered yet
-- Role checks on most `/private` writes (SEC-09): needs an owner decision on who may do what.
+- Role checks on `/private` reads other than payment and shipping settings (those and all writes were done 2026-12-23, ADR 0040).
 - Admin password reset does not apply the password policy.
-- Rate limiting, the committed encryption key (`secretKey`), upload type allow-list (BACKEND_AUDIT.md).
+- Limits shared between server instances. Sign-in and public-route limits, the upload allow-list and the encryption key were done by 2026-12-23 (ADR 0040).
 - Platform-wide module writes by store admins (SEC-18).
 - No penetration test or dependency vulnerability scan has been run.

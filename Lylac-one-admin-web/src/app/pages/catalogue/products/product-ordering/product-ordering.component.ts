@@ -1,10 +1,11 @@
-import { Component, OnInit, ViewChild, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { ProductService } from '../services/product.service';
 import { TranslateService } from '@ngx-translate/core';
 import { Router } from '@angular/router';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { CategoryService } from '../../categories/services/category.service';
 import { StorageService } from '../../../shared/services/storage.service';
+import { asList } from '../../../shared/utils/as-list';
 @Component({
     selector: 'ngx-product-ordering',
     templateUrl: './product-ordering.component.html',
@@ -15,7 +16,7 @@ export class ProductOrderingComponent implements OnInit {
 
   products = [];
   loadingList = false;
-  loading: boolean = false;
+  loading = false;
   stores = [];
   isSuperadmin: boolean;
   selectedStore: String = '';
@@ -63,7 +64,7 @@ export class ProductOrderingComponent implements OnInit {
         this.productService.getProductOrderById(item.id).subscribe(res => {
           this.data = [];
           if (res.products.length !== 0) {
-            res.products.map((item) => {
+            asList(res?.products).map((item) => {
               this.data.push({
                 id: item.id,
                 name: item.name,
@@ -89,7 +90,7 @@ export class ProductOrderingComponent implements OnInit {
       .subscribe(res => {
         this.loadingList = false;
         this.data = [];
-        res.products.map((item) => {
+        asList(res?.products).map((item) => {
           this.data.push({
             id: item.id,
             name: item.name,
@@ -105,10 +106,10 @@ export class ProductOrderingComponent implements OnInit {
     this.categoryService.getListOfCategories(this.params)
       .subscribe(categories => {
         console.log(categories);
-        let tempValue = [];
-        categories.categories.forEach((value) => {
+        const tempValue = [];
+        asList(categories?.categories).forEach((value) => {
           tempValue.push(value.code);
-          this.categoryTemp.push({ 'id': value.id, 'name': value.description.name.toLowerCase() });
+          this.categoryTemp.push({ id: value.id, name: value.description.name.toLowerCase() });
         });
         this.categoryData = tempValue;
       });

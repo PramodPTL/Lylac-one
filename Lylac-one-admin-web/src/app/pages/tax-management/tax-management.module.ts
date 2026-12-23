@@ -22,6 +22,6 @@ import { CustomModule } from '../custom-component/custom.module';
         SharedModule,
         CustomModule,
         NbDialogModule.forChild(),
-    ]
+    ],
 })
 export class TaxManagementModule { }

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { StorageService } from '../../shared/services/storage.service';
 import { StoreService } from '../../store-management/services/store.service';
@@ -10,6 +10,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
 import { NbDialogService } from '@nebular/theme';
 import { ToastrService } from 'ngx-toastr';
+import { asList } from '../../shared/utils/as-list';
 @Component({
     selector: 'ngx-tax-rate-list',
     templateUrl: './list.component.html',
@@ -28,11 +29,11 @@ export class TaxRateListComponent implements OnInit {
   currentPage = 1;
   totalCount;
   // roles;
-  searchValue: string = '';
+  searchValue = '';
   isSuperAdmin: boolean;
 
   params = this.loadParams();
-  public input: string = '<input type="checkbox"></input>';
+  public input = '<input type="checkbox"></input>';
   constructor(
     private taxService: TaxService,
     private router: Router,
@@ -49,9 +50,9 @@ export class TaxRateListComponent implements OnInit {
     this.selectedStore = this.storageService.getMerchant();
   }
   getStoreList() {
-    this.storeService.getListOfMerchantStoreNames({ 'store': '' })
+    this.storeService.getListOfMerchantStoreNames({ store: '' })
       .subscribe(res => {
-        res.forEach((store) => {
+        asList(res).forEach((store) => {
           this.stores.push({ value: store.code, label: store.code });
         });
       });
@@ -80,7 +81,7 @@ export class TaxRateListComponent implements OnInit {
       .subscribe(data => {
         this.loadingList = false;
         if (data.items && data.items.length !== 0) {
-          this.source.load(data.items);
+          this.source.load(asList(data?.items));
         } else {
           this.source.load([]);
         }
@@ -93,7 +94,7 @@ export class TaxRateListComponent implements OnInit {
   }
 
   setSettings() {
-    var me = this;
+    const me = this;
     this.settings = {
       // mode: 'external',
       hideSubHeader: true,
@@ -158,9 +159,7 @@ export class TaxRateListComponent implements OnInit {
         checkbox: {
           title: 'Compound',
           type: 'html',
-          valuePrepareFunction: (value) => {
- return this._sanitizer.bypassSecurityTrustHtml(this.input);
-},
+          valuePrepareFunction: (value) => this._sanitizer.bypassSecurityTrustHtml(this.input),
           isFilterable: false,
         },
         taxClass: {

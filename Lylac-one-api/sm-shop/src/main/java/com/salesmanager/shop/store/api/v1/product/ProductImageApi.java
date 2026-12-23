@@ -147,6 +147,11 @@ public class ProductImageApi {
 			}
 
 		} catch (Exception e) {
+			// a refused file type says why
+			if (e instanceof ServiceException refused
+					&& refused.getExceptionType() == ServiceException.EXCEPTION_VALIDATION) {
+				throw new ServiceRuntimeException(refused.getMessage());
+			}
 			LOGGER.error("Error while creating ProductImage", e);
 			throw new ServiceRuntimeException("Error while creating image");
 		}

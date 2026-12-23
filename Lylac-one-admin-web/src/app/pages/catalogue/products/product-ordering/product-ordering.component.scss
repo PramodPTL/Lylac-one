@@ -20,6 +20,7 @@
     }
     .sub_header {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       margin-right: 20px;
@@ -37,7 +38,6 @@
     padding: 0;
     display: flex;
     background: #ffffff !important;
-    background: #ffffff !important;
     -ms-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
     -o-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
     box-shadow: 0 0.5rem 1rem 0 rgb(44 51 73 / 10%);
@@ -47,9 +47,10 @@
         list-style: none;
         margin-top: 15px;
         margin-bottom: 15px;
-        width: 258px;
+        flex: 1 1 0;
+        min-width: 0;
         padding-left: 20px;
-        max-width: 100%;
+        overflow-wrap: anywhere;
       }
   }
   .example-list {
@@ -68,6 +69,8 @@
           display: flex;
           cursor: move;
           width: 100%;
+          min-width: 0;
+          overflow-wrap: anywhere;
           list-style: none;
           // padding: 20px 20px;
           align-items: center;
@@ -92,6 +95,22 @@
       .example-list .cdk-drop-list-dragging .product-order-list:not(.cdk-drag-placeholder) {
       transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
       }
+    @media (max-width: 575px) {
+      .sub_header input {
+        margin: 12px 0 0 20px;
+      }
+
+      .list-header,
+      .example-list .product-order-list > span {
+        flex-wrap: wrap;
+      }
+
+      .list-header li,
+      .example-list .product-order-list label {
+        flex: 1 1 33%;
+      }
+    }
+
     .pointer {
       height: 18px;
       width: 18px;

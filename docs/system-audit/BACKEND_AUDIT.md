@@ -1,5 +1,7 @@
 # Backend API stability audit (phase 2)
 
+Follow-up, 2026-12-23 ([ADR 0040](../decisions/0040-admin-roles-upload-types-encryption-key-and-public-limits.md)): BE-5 and BE-11 are fixed (upload allow-list; `secretKey` removed from the repository, still in git history), and BE-12 is covered for sign-in, registration, reset, signup and contact.
+
 Follow-up, 2026-12-19: BE-5 is partly fixed (safe file names, `nosniff` and sandbox headers on `/static/**`; allowed types still need the owner). BE-11: both `vault.properties` files are removed, but the token stays in git history and `secretKey` is still committed. BE-15 is fixed. See [ANTIGRAVITY_FINDINGS.md](ANTIGRAVITY_FINDINGS.md).
 
 2026-12-18. Found by reading code (nothing run); line numbers are from `2911646` and may drift. Not covered: stock import, shipping and tax internals, N+1 behaviour on public lists. Security issues SEC-01 to SEC-10 are in [ISSUES_LOG.md](ISSUES_LOG.md). S = `sm-shop/src/main/java/com/salesmanager/shop`, C = `sm-core/src/main/java/com/salesmanager/core/business`.

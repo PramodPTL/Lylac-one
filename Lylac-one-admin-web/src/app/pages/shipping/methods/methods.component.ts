@@ -1,7 +1,8 @@
-import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { SharedService } from '../services/shared.service';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
+import { asList } from '../../shared/utils/as-list';
 @Component({
     selector: 'ngx-shipping-methods',
     templateUrl: './methods.component.html',
@@ -34,7 +35,7 @@ export class ShippingMethodsComponent implements OnInit {
       .subscribe(data => {
         console.log(data);
         this.loadingList = false;
-        this.shippingData = data;
+        this.shippingData = asList(data);
       }, error => {
         this.loadingList = false;
       });

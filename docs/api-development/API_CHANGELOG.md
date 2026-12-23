@@ -1,5 +1,11 @@
 # API changelog
 
+## 2026-12-23
+Additive. No existing request or response changed.
+
+- `GET`/`PUT /api/v1/private/store/{code}/storefront`: new. Reads and saves a store's theme (`themeConfig`), business hours (`businessHours`) and homepage sections (`homepageSections`) for a signed-in admin of that store.
+- `GET /api/v1/private/product/{sku}/prices`, `.../price/{priceId}` and `.../inventory/{inventoryId}/price`: each price also returns `price`, `discountedPrice`, `discountStartDate`, `discountEndDate` (`yyyy-MM-dd`) and `inventoryId`, so it can be edited and sent back.
+
 ## 2026-12-19
 Additive unless marked. No existing request or response field changed.
 

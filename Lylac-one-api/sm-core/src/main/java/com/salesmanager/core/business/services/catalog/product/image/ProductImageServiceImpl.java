@@ -8,6 +8,7 @@ import java.util.Optional;
 import jakarta.inject.Inject;
 
 import org.apache.commons.lang3.StringUtils;
+import com.salesmanager.core.business.utils.UploadContentPolicy;
 import com.salesmanager.core.business.utils.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -55,6 +56,12 @@ public class ProductImageServiceImpl extends SalesManagerEntityServiceImpl<Long,
 	@Override
 	public void addProductImages(Product product, List<ProductImage> productImages) throws ServiceException {
 
+		// all are checked before any is stored
+		for (ProductImage productImage : productImages) {
+			productImage.setImage(UploadContentPolicy.requireAllowed(productImage.getImage(),
+					productImage.getProductImage(), false));
+		}
+
 		try {
 			for (ProductImage productImage : productImages) {
 
@@ -80,6 +87,10 @@ public class ProductImageServiceImpl extends SalesManagerEntityServiceImpl<Long,
 			throws ServiceException {
 
 		productImage.setProduct(product);
+
+		if (productImage.getImageType() == 0 && inputImage.getFile() != null) {
+			inputImage.setFile(UploadContentPolicy.requireAllowed(inputImage.getFile(), inputImage.getFileName(), false));
+		}
 
 		try {
 			if (productImage.getImageType() == 0) {

@@ -10,6 +10,10 @@ const routes: Routes = [
     component: ProductsComponent,
     children: [
       {
+        path: ':productId/sale-price',
+        component: PriceFormComponent,
+      },
+      {
         path: ':productId/inventory/:inventoryId/create-price',
         component: PriceFormComponent,
       },

@@ -1,5 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { StorageService } from '../../shared/services/storage.service';
 import { StoreService } from '../../store-management/services/store.service';
 import { OrdersService } from '../services/orders.service';
@@ -7,6 +6,7 @@ import { LocalDataSource } from 'angular2-smart-table';
 import { Router } from '@angular/router';
 // import { MalihuScrollbarService } from 'ngx-malihu-scrollbar';
 import { TranslateService } from '@ngx-translate/core';
+import { asList } from '../../shared/utils/as-list';
 @Component({
     selector: 'ngx-order-list',
     templateUrl: './order-list.component.html',
@@ -44,10 +44,10 @@ export class OrderListComponent implements OnInit {
     this.selectedStore = this.storageService.getMerchant();
   }
   getStoreList() {
-    this.storeService.getListOfMerchantStoreNames({ 'store': '' })
+    this.storeService.getListOfMerchantStoreNames({ store: '' })
       .subscribe(res => {
 
-        res.forEach((store) => {
+        asList(res).forEach((store) => {
           this.stores.push({ value: store.code, label: store.code });
         });
       });
@@ -106,7 +106,7 @@ export class OrderListComponent implements OnInit {
       .subscribe(orders => {
         this.loadingList = false;
         if (orders.orders && orders.orders.length !== 0) {
-          this.source.load(orders.orders);
+          this.source.load(asList(orders?.orders));
         } else {
           this.source.load([]);
         }
@@ -119,7 +119,7 @@ export class OrderListComponent implements OnInit {
   }
 
   setSettings() {
-    var me = this;
+    const me = this;
     this.settings = {
       // mode: 'external',
       // hideSubHeader: false,
@@ -188,9 +188,7 @@ export class OrderListComponent implements OnInit {
           title: this.translate.instant('ORDER.TOTAL'),
           type: 'string',
           isFilterable: false,
-          valuePrepareFunction: (total) => {
-            return total.value;
-          },
+          valuePrepareFunction: (total) => total.value,
         },
         datePurchased: {
           title: this.translate.instant('ORDER.ORDER_DATE'),
@@ -257,7 +255,7 @@ export class OrderListComponent implements OnInit {
   }
 
   onSelectStore(e) {
-    this.params['store'] = e.value;
+    this.params['store'] = e?.value ?? this.storageService.getMerchant();
     this.getOrderList();
   }
 
