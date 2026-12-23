@@ -23,7 +23,7 @@
 | 9 | 2b cart ownership and recovery | `phase/2b-cart-ownership` | [#114](https://github.com/PramodPTL/Lylac-one/pull/114) | 2a | Done; waiting for review |
 | 10 | 5a product page, related, compare | `phase/5a-product-page` | [#115](https://github.com/PramodPTL/Lylac-one/pull/115) | 2b | Done; waiting for review |
 | 11 | 5b notifications and preferences | `phase/5b-notifications` | [#116](https://github.com/PramodPTL/Lylac-one/pull/116) | 5a | Done; waiting for review |
-| 12 | 6a store information, availability, buy again | `phase/6a-pharmacy-info` | (opening) | 5b | Done; waiting for review |
+| 12 | 6a store information, availability, buy again | `phase/6a-pharmacy-info` | [#117](https://github.com/PramodPTL/Lylac-one/pull/117) | 5b | Done; waiting for review |
 
 ## Release 0: security fixes
 Tasks (one commit each):
