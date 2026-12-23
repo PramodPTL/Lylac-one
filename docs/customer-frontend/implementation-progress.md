@@ -17,7 +17,7 @@
 | 3 | 4a order history and detail | `phase/4a-orders` | [#108](https://github.com/PramodPTL/Lylac-one/pull/108) | 1b | Done; waiting for review |
 | 4 | 4c invoice download | `phase/4c-invoice` | [#109](https://github.com/PramodPTL/Lylac-one/pull/109) | 4a | Done; waiting for review |
 | 5 | 4b customer cancel | `phase/4b-cancel` | (opening) | 4c | Done; waiting for review |
-| 6 | 3a dashboard and profile | `phase/3a-account` | — | 4b | Not started |
+| 6 | 3a dashboard and profile | `phase/3a-account` | (opening) | 4b | Done; waiting for review |
 | 7 | 3b address book | `phase/3b-addresses` | — | 3a | Not started |
 | 8 | 2a server wishlist and saved for later | `phase/2a-saved-lists` | — | 3b | Not started |
 | 9 | 2b cart ownership and recovery | `phase/2b-cart-ownership` | — | 2a | Not started |
@@ -84,6 +84,9 @@ Checks: backend full suite with the local test-only rate-limit setting: sm-core 
 
 Migration: `V25__order_status_history_reason_code.sql` (V25 was the next free number on `main` and every branch on 2026-12-23).
 
+## Release 3a: account home
+Tasks: **3a.1** `AccountDashboard` on the profile screen (orders, device wishlist, delivery address, profile; per-card loading and errors; signed-out prompt) and the Logout row contrast fix; **3a.2** `account.spec.ts` with axe; **3a.3** docs and the Phase 3 checklist. No backend change, so no new §11 row; the order list it reads is covered by release 4a's tests.
+
 ## Found while building, not fixed (outside these releases)
 - **F1, order confirmation e-mail on another thread.** `OrderFacadeImpl.notify` calls `EmailTemplatesUtils.sendOrderEmail` (`@Async`) with the request's own `Order` and `Customer` entities while the request goes on using the same Hibernate session. Now and then this breaks the rest of the checkout after the order is saved (`Illegal pop() with non-matching JdbcValuesSourceProcessingState`), the request answers 503 although the order exists, and a client that retries gets 409 "This cart has already been ordered". Seen twice in the H2 suite while building 4b (once in `CustomerOrderOwnerAndPagingIntegrationTest`), only with `ORDER_EMAIL_API=true`. The new cancel tests turn order e-mails off around their checkouts for that reason; the store e-mail test turns them on around the cancel only. Suggested fix: send the confirmation after commit from a fresh read of the order, as `OrderStatusEmails` does.
 
@@ -110,6 +113,8 @@ Choices with no recorded recommendation (most restrictive, smallest, reversible)
 | C15 | 4b | The short list of cancel reasons (D8) | Ordered by mistake, changed my mind, would take too long, found it elsewhere, another reason; a note (200 at most) only with another reason |
 | C16 | 4b | How to lock the order for a cancel | A compare-and-set status update on every status change instead of `select ... for update` (the order loads many associations eagerly) |
 | C17 | 4b | Whether to fix F1 (confirmation e-mail on another thread) | Not fixed here: outside these releases; logged with a suggested fix |
+| C18 | 3a | Email change (verification by password or by e-mail; no recommendation) | Not built: the email stays read-only |
+| C19 | 3a | How many recent orders the account home lists | Three |
 
 ## Blocked or waiting
 - Nothing blocked. Pramod approved installing the build tools on 2026-12-23 (JDK 25 from Ubuntu packages, the project's npm and Maven libraries, the Playwright container).

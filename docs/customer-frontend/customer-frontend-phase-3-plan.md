@@ -260,10 +260,18 @@ None.
 - **Open decisions:** ADR for the address book (D19), email verification, address limit. D9 decided: account stays at `/`.
 
 ## G. Completion checklist
-- [ ] Dashboard with orders, saved items, default address and links.
-- [ ] Profile edits; email change after the verification decision.
+- [x] Dashboard with orders, saved items, default address and links. (Release 3a; saved items are the device wishlist until Phase 2a.)
+- [x] Profile edits; email change after the verification decision. (Release 3a: name, phone and gender edits as before; no email change, decision C18.)
 - [ ] ADR accepted; `customer_address` migration with data copy.
 - [ ] Address CRUD, default, labels; mirror kept in step; tests.
 - [ ] Checkout picks a saved address and does not overwrite the account address; tests.
 - [ ] Cross-customer tests on every address verb and on checkout; account deletion removes the addresses.
 - [ ] Stub API, Playwright, regression; docs updated.
+
+## H. Implementation notes (release 3a)
+- No backend change: the dashboard composes `GET /api/v1/auth/customer/profile` and `GET /api/v1/auth/customer/orders?page=0&count=3` (three recent orders, not five, to keep the phone card short; decision C19).
+- Saved items come from the device wishlist (`lylac-wishlist`) until Phase 2a's account list exists; the card says "on this device".
+- The default address card shows the delivery address, else the billing address, from the profile (3.7 arrives with 3b's address book).
+- Email change (3.4) has no recorded recommendation (verification by password or by e-mail), so it is not built: the most restrictive and smallest choice (decision C18). The email stays read-only, as before.
+- The hidden `edit-profile` preview screen is left as it is (hidden unless `NEXT_PUBLIC_SHOW_PREVIEW_SCREENS=true`): removing it is not needed for the dashboard.
+- Running axe on the account home found a contrast failure on the Logout row (existing code); its text is now a darker red.
