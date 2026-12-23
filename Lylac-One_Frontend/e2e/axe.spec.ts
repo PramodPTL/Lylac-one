@@ -10,6 +10,7 @@ const pages: { name: string; path: string; ready: RegExp | string }[] = [
   { name: "pharmacy home", path: "/city-care", ready: "City Care Pharmacy" },
   { name: "product page", path: "/city-care/product/paracetamol-500", ready: "Paracetamol 500 mg tablets" },
   { name: "pharmacy search", path: "/city-care/search?q=vitamin", ready: "Vitamin C 1000 mg tablets" },
+  { name: "pharmacy category with filters", path: "/city-care/category/110?brand=302&inStock=true&sort=price_asc", ready: "Vitamin C 1000 mg tablets" },
   { name: "empty cart", path: "/city-care/cart", ready: /cart/i },
   { name: "sign-in form", path: "/?view=auth", ready: /sign in/i },
 ];

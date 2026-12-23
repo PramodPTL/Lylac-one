@@ -24,9 +24,15 @@ const stores = {
     methods: [{ code: "cod", paymentType: "COD", defaultSelected: true }],
     // Delivery settings (ADR 0020): a flat charge, free from 500, pickup too. Green Leaf has none.
     delivery: { charge: 20, freeAbove: 500, etaMin: 30, etaMax: 60 },
+    // Brands (manufacturers) and stock for the filters and quick add (customer frontend Phase 1).
+    brands: [
+      { id: 301, code: "acme", name: "Acme Pharma" },
+      { id: 302, code: "vitawell", name: "VitaWell" },
+    ],
     products: [
-      { id: 101, sku: "CC-PARA", name: "Paracetamol 500 mg tablets", slug: "paracetamol-500", price: 30 },
-      { id: 102, sku: "CC-VITC", name: "Vitamin C 1000 mg tablets", slug: "vitamin-c-1000", price: 120 },
+      { id: 101, sku: "CC-PARA", name: "Paracetamol 500 mg tablets", slug: "paracetamol-500", price: 30, brand: 301, stock: 50 },
+      { id: 102, sku: "CC-VITC", name: "Vitamin C 1000 mg tablets", slug: "vitamin-c-1000", price: 120, brand: 302, stock: 50 },
+      { id: 103, sku: "CC-ZINC", name: "Zinc 50 mg tablets", slug: "zinc-50", price: 80, brand: 302, stock: 0 },
     ],
   },
   GREENLEAF: {
@@ -66,18 +72,62 @@ function storeDto(store) {
   };
 }
 
+function brandOf(product) {
+  for (const store of Object.values(stores)) {
+    const brand = (store.brands || []).find((entry) => entry.id === product.brand);
+    if (brand) return brand;
+  }
+  return null;
+}
+
 function productDto(product) {
+  const stock = product.stock ?? 50;
+  const brand = brandOf(product);
   return {
     id: product.id,
     sku: product.sku,
     description: { id: product.id, language: "en", name: product.name, friendlyUrl: product.slug },
     finalPrice: money(product.price),
     price: product.price,
-    quantity: 50,
+    quantity: stock,
     available: true,
     visible: true,
-    canBePurchased: true,
+    canBePurchased: stock > 0,
     ratingCount: 0,
+    manufacturer: brand ? { id: brand.id, code: brand.code, description: { name: brand.name } } : null,
+  };
+}
+
+// The product list's filters, sort and paging, as GET /api/v1/products applies them (ProductApi).
+function listProducts(store, params) {
+  const name = (params.get("name") ?? "").toLowerCase();
+  const brand = params.get("manufacturer");
+  const category = params.get("category");
+  const min = params.has("minPrice") ? Number(params.get("minPrice")) : null;
+  const max = params.has("maxPrice") ? Number(params.get("maxPrice")) : null;
+  const sort = params.get("sort");
+  if ((min !== null && (!Number.isFinite(min) || min < 0)) || (max !== null && (!Number.isFinite(max) || max < 0))) {
+    return { status: 400, body: { message: "minPrice and maxPrice must be 0 or more" } };
+  }
+  if (min !== null && max !== null && min > max) return { status: 400, body: { message: "minPrice is above maxPrice" } };
+  if (sort && !["price_asc", "price_desc", "newest"].includes(sort)) {
+    return { status: 400, body: { message: "sort must be one of price_asc, price_desc, newest" } };
+  }
+  let products = (store ? store.products : []).filter((product) => product.name.toLowerCase().includes(name));
+  if (brand) products = products.filter((product) => String(product.brand) === brand);
+  if (category && store && category !== String(store.id * 10)) products = [];
+  if (min !== null) products = products.filter((product) => product.price >= min);
+  if (max !== null) products = products.filter((product) => product.price <= max);
+  if (params.get("inStock") === "true") products = products.filter((product) => (product.stock ?? 50) > 0);
+  if (sort === "price_asc") products = [...products].sort((a, b) => a.price - b.price);
+  if (sort === "price_desc") products = [...products].sort((a, b) => b.price - a.price);
+  if (sort === "newest") products = [...products].sort((a, b) => b.id - a.id);
+  const count = Math.max(1, Math.min(Number(params.get("count") ?? 100) || 100, 200));
+  const page = Math.max(0, Number(params.get("page") ?? 0) || 0);
+  const slice = products.slice(page * count, page * count + count);
+  return {
+    status: 200,
+    body: { products: slice.map(productDto), recordsTotal: products.length, totalPages: Math.max(1, Math.ceil(products.length / count)), number: slice.length },
   };
 }
 
@@ -223,12 +273,7 @@ function route(method, url, body, authed, session) {
   }
 
   // Catalogue
-  if (method === "GET" && path === "/api/v1/products") {
-    const store = storeOf(url);
-    const name = (url.searchParams.get("name") ?? "").toLowerCase();
-    const products = (store ? store.products : []).filter((product) => product.name.toLowerCase().includes(name));
-    return { status: 200, body: { products: products.map(productDto), recordsTotal: products.length, totalPages: 1, number: products.length } };
-  }
+  if (method === "GET" && path === "/api/v1/products") return listProducts(storeOf(url), url.searchParams);
   if (method === "GET" && (match = path.match(/^\/api\/v1\/product\/(friendly\/)?([^/]+)$/))) {
     const key = decodeURIComponent(match[2]);
     const store = storeOf(url);
@@ -248,7 +293,17 @@ function route(method, url, body, authed, session) {
     const featured = (storeOf(url)?.products || []).filter((product) => product.sku === "CC-VITC");
     return { status: 200, body: { products: featured.map(productDto), recordsTotal: featured.length, totalPages: 1 } };
   }
-  if (method === "GET" && path === "/api/v1/manufacturers") return { status: 200, body: { manufacturers: [] } };
+  if (method === "GET" && path === "/api/v1/manufacturers") {
+    const brands = storeOf(url)?.brands || [];
+    return {
+      status: 200,
+      body: {
+        manufacturers: brands.map((brand) => ({ id: brand.id, code: brand.code, description: { name: brand.name } })),
+        recordsTotal: brands.length,
+        totalPages: 1,
+      },
+    };
+  }
   if (method === "POST" && path === "/api/v1/search") {
     const store = storeOf(url);
     const query = String(body?.query ?? "").toLowerCase();
