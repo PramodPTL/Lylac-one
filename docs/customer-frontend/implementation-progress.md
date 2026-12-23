@@ -11,8 +11,8 @@
 ## Releases (merge in this order)
 | # | Release | Branch | Pull request | Depends on | State |
 |---|---|---|---|---|---|
-| 0 | Security fixes | `phase/0-security-fixes` | (opening) | `main` | Code and tests written; checks below |
-| 1 | 1a filters, sort, quick add | `phase/1a-discovery` | — | 0 | Not started |
+| 0 | Security fixes | `phase/0-security-fixes` | [#104](https://github.com/PramodPTL/Lylac-one/pull/104) | `main` | Done; waiting for review |
+| 1 | 1a filters, sort, quick add | `phase/1a-discovery` | (opening) | 0 | Done; waiting for review |
 | 2 | 1b search and autocomplete | `phase/1b-search` | — | 1a | Not started |
 | 3 | 4a order history and detail | `phase/4a-orders` | — | 1b | Not started |
 | 4 | 4c invoice download | `phase/4c-invoice` | — | 4a | Not started |
@@ -39,7 +39,18 @@ Plan corrections found in the code (logged here and in the plans where they matt
 - `POST /search` with `count` 0 or less meant "every match"; now one row.
 - `SearchApiIntegrationTest.searchItem` searched for a product it had not published; the test now publishes it (the fix leaves unpublished products out).
 
-Checks: see the pull request; recorded here when they have run.
+Checks (run in this session on JDK 25 and Node 22; see "How checks are run" below):
+- Backend full suite on the release branch: sm-core 109 run, 0 failed (6 skipped); lylac-erp 36, 0 failed; sm-shop H2 378 run, 3 failed, all three new tests of this release (missing id on related products answered 500; order owner test needed real checkouts; search test hid its product through the wrong field). Fixed in commit `8a08024`; those classes and their neighbours re-run green (CustomerOrderOwnerAndPaging, ShopHistoryCheckout, OrderDeliverySteps, CustomerOrdersAllStores, SearchApi, RelatedProductsIsolation, CustomerCartMergeRetired, SearchPageSize). ERP PostgreSQL suite 81 run, 0 failed (1 skipped).
+- Storefront: no storefront change in this release; baseline on it: lint 0 errors (7 warnings, as on main), typecheck clean, Vitest 54 files / 287 tests passed.
+
+## How checks are run
+- Backend: `mvn -B -ntp test -Dmaven.test.failure.ignore=true` from `Lylac-one-api/` with JDK 25 and Docker (Testcontainers PostgreSQL for the ERP suite). `main` currently loses the test-only `lylac.public-writes.max` setting (PR 100's merge dropped it; the fix is commit `2d11ed8` on PR 100's branch, not in `main`), so registrations past the limit get 429 and some tests wait it out. Local runs apply that two-line setting to `sm-shop/pom.xml` **in the working copy only**; it is not committed on any release branch. CI on these pull requests runs without it, so expect the same 429 failures there as on `main`.
+- Storefront: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` with Node 22 (as CI). Playwright runs in the official `mcr.microsoft.com/playwright:v1.66.1-noble` container against the build and the stand-in API, since this session cannot download browsers.
+
+## Release 1a: filters, sort, quick add
+Tasks: **1a.1** combined-filter regression test (backend, both query paths, cross-store and unpublished); **1a.2** `listQuery` helper and `listProducts` sort, price and stock parameters; **1a.3** `FilterBar` and `SortSelect` on category and search pages (address state, chips, phone sheet); **1a.4** `canAddToCart` on cards, product page and `useStoreCart`; **1a.5** stand-in API filters and journeys (`discovery.spec.ts`), axe on a filtered category page; **1a.6** docs and the Phase 1 checklist.
+
+Checks: storefront lint 0 errors (7 warnings, the same as main), typecheck clean, Vitest 57 files / 306 tests passed, build passed, Playwright 41 passed (all journeys incl. axe, on the final code). Backend: `ProductListOrderingIntegrationTest` 3 run, 0 failed.
 
 ## Decisions taken for Pramod
 From his message (master plan §7 recommendations): D2 100 each; D3 stay on device; D5 measure first; D8 optional reason from a short list plus store email; D10 derived, no feed table; D11 both levels, default off, placeholder wording, no promotional sends; D12 not now; D16 defer; D17 same store; D18 keep out; D19 write the ADRs (Accepted, "accepted on Pramod's delegation to Claude's recommendation"); N1 every status change; N2 import; N3 offer invoice and credit note, labelled.
@@ -52,9 +63,13 @@ Choices with no recorded recommendation (most restrictive, smallest, reversible)
 | C3 | 0 | Related products for staff previewing an unpublished product | Published only for everyone (public route; the storefront shows no related section on a 404) |
 | C4 | 0 | `/auth/orders` default page size | Kept at 100 (as before), capped at 100 |
 | C5 | 0 | Plan step "commit the uncommitted plan changes and open a pull request" | Nothing to do: the plan branch has no difference from `main` (merged through PR 102 and commit `6aa8734`) |
+| C6 | 1a | Composition (salt) matching in search | Not built (optional in the plan, no recommendation) |
+| C7 | 1a | Bound the card stepper by the product's order minimum and maximum | No: the backend never enforces them and the mappers default both to 1; the stepper stops at the stock, which the cart enforces |
+| C8 | 1a | Brands on a category page: the store's or the category's | The store's, as before (smaller change) |
+| C9 | 1a | Phone filters | Bottom sheet with immediate changes and a "Show N products" button, not a separate apply step |
 
 ## Blocked or waiting
-- Local runs (backend suite, storefront checks, running app): the build needs JDK 25 and Node 24 plus the project's libraries; this session has JDK 21 and Node 22. Installing them waits for Pramod's answer. Until then the pull request CI (GitHub Actions: backend Maven suite on JDK 25 incl. ERP PostgreSQL tests, storefront lint/typecheck/Vitest/build/Playwright, admin build and unit tests) is the check that runs.
+- Nothing blocked. Pramod approved installing the build tools on 2026-12-23 (JDK 25 from Ubuntu packages, the project's npm and Maven libraries, the Playwright container).
 
 ## What is left
-Releases 1 to 12 above, in order.
+Releases 2 to 12 above, in order.
