@@ -1,6 +1,6 @@
 # Phase 5: advanced shopping experience
 
-**Status:** Proposed (planning only). Base: `main` at `6f0ba0f`. Master plan: [customer-frontend-enhancement-master-plan.md](customer-frontend-enhancement-master-plan.md) (decisions D10, D11, D17).
+**Status:** Proposed (planning only). Base: `main` at `6f0ba0f`. Master plan: [customer-frontend-enhancement-master-plan.md](customer-frontend-enhancement-master-plan.md) (decisions D10, D17 open; D11 decided in part: consent for both platform and each pharmacy).
 Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. **Depends on open PR 101** for order status emails.
 
 ## A. Phase overview
@@ -131,7 +131,7 @@ None for email. SMS, WhatsApp or push would need a provider (D20), not planned.
 2. **Current status:** New (newsletter opt-in by email only; toggles local-only).
 3. **Reuse:** `CustomerStore` links (to list the pharmacies the customer used), outbox for any future campaign sending, `CUSTOMER_OPTIN` only for guest newsletter sign-ups (unchanged).
 4. **Frontend:** `PreferencesView`: platform row and one row per linked pharmacy; switches default **off**; consent text shown with a version; save button; remove local-only toggles from `SettingsView`.
-5. **Backend:** entity, service and API for preferences; the API records `consent_text_version`, `source`, time; a read service for future senders (`isOptedIn(customer, store, channel, category)`); no sending in this phase. Pharmacies must not get a list of opted-in customers in this phase (decision D11).
+5. **Backend:** entity, service and API for preferences; the API records `consent_text_version`, `source`, time; a read service for future senders (`isOptedIn(customer, store, channel, category)`); no sending in this phase. Pharmacies must not get a list of opted-in customers in this phase (how pharmacies may use the consent is still open under D11).
 6. **Database:** `customer_communication_preference` (above).
 7. **Endpoints:** `GET /api/v1/auth/customer/preferences`, `PUT /api/v1/auth/customer/preferences`.
 8. **Request (Proposed):** `{"consentTextVersion":"2027-01","preferences":[{"store":null,"channel":"EMAIL","category":"PROMOTIONS","optedIn":false},{"store":"citycare","channel":"EMAIL","category":"PROMOTIONS","optedIn":true}]}`. Response: the same with `updatedAt`.
@@ -139,7 +139,7 @@ None for email. SMS, WhatsApp or push would need a provider (D20), not planned.
 10. **Isolation:** rows per customer; store rows allowed only for stores the customer is linked to (`CUSTOMER_STORE`), else 400; no admin read.
 11. **Errors:** unknown store or category 400; missing consent version 400.
 12. **UI/UX:** clear wording on what each switch means; order emails labelled as always on.
-13. **Dependencies:** D11 and legal wording (DPDP Act 2023).
+13. **Dependencies:** D11 decided in part (platform and per pharmacy, both); default and legal wording (DPDP Act 2023) still open.
 14. **Testing:** save and read; store not linked refused; another customer cannot read; defaults off; consent version stored.
 15. **Acceptance:** preferences saved with consent records; nothing is sent by this phase.
 
@@ -250,7 +250,7 @@ None for email. SMS, WhatsApp or push would need a provider (D20), not planned.
 2. Storefront 5a: product page sections, schedule labels, specifications, highlights, JSON-LD; gallery swipe and zoom; manufacturer card (after the additive `image` field, or without it); related fallback; store-scoped compare with tray and page.
 3. Admin dependency (separate admin task): related-product curation endpoints and form section.
 4. Stub API and Playwright 5a; regression; docs.
-5. PR 101 merged; decisions D10, D11 and consent wording.
+5. PR 101 merged; decision D10, the D11 default, and consent wording.
 6. Backend 5b: preferences migration, entity, service, API, tests (H2 and PostgreSQL); optional `include=history` on the orders list.
 7. Storefront 5b: notifications view (derived), preferences view; remove hidden placeholders and local-only toggles.
 8. Email template checks (pharmacy name, order link).
@@ -273,14 +273,14 @@ None for email. SMS, WhatsApp or push would need a provider (D20), not planned.
 - **Performance:** product page extra calls (manufacturer, related, fallback) are lazy and cached by React Query.
 - **Security:** related-products fix; external links only `https`; preferences are personal data with consent records.
 - **Legal:** promotional consent (DPDP Act 2023); no medical recommendations or substitutes (owner requirement).
-- **Open decisions:** D10, D11, D17, D18, 5.10 go or no go, related fallback yes or no.
+- **Open decisions:** D10, D11 default and wording (both levels decided), D17, D18, 5.10 go or no go, related fallback yes or no.
 
 ## G. Completion checklist
 - [ ] Related-products fix with cross-store tests.
 - [ ] Product page sections, gallery, manufacturer, specifications, schedule labels; no invented rows.
 - [ ] Store-scoped compare.
 - [ ] Admin curation of related products (admin task) or fallback approved.
-- [ ] PR 101 merged; D10, D11 decided; consent wording ready.
+- [ ] PR 101 merged; D10 and the D11 default decided; consent wording ready.
 - [ ] Preferences table and API with tests; preferences screen.
 - [ ] Notifications screen from order data.
 - [ ] Stub API, Playwright, regression; docs updated.

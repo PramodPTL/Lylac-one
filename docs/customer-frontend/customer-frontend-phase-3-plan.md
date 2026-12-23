@@ -1,6 +1,6 @@
 # Phase 3: customer account improvements
 
-**Status:** Proposed (planning only). Base: `main` at `6f0ba0f`. Master plan: [customer-frontend-enhancement-master-plan.md](customer-frontend-enhancement-master-plan.md) (decisions D9, D19).
+**Status:** Proposed (planning only). Base: `main` at `6f0ba0f`. Master plan: [customer-frontend-enhancement-master-plan.md](customer-frontend-enhancement-master-plan.md) (D9 decided 2026-12-23: keep the account at `/`; D19 open).
 Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. **Overlaps open PR 99** (email change check in `CustomerFacadeImpl` and `CustomerServiceImpl`).
 
 ## A. Phase overview
@@ -27,7 +27,7 @@ Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. *
 - `ProfileView` becomes a dashboard composed from existing hooks (`useProfile`, `useOrders({count: 5})`) and Phase 2's `useSavedList` (or the device list until Phase 2 ships).
 - New `modules/customer/components/AddressBook.tsx`, `AddressForm.tsx`, hooks `useAddresses()`, `useSaveAddress()`, `useDeleteAddress()`, `useSetDefaultAddress()`; service `addresses.service.ts`; types in `src/types/api.ts`.
 - Checkout: address picker (saved addresses + "Use a new address", with an option to save it); signed-in checkout sends the chosen `addressId` instead of overwriting the account's address.
-- The account stays in the marketplace app at `/` (decision D9); every account screen keeps a link back to the store the customer came from (`?next=`, checked by `returnPath.ts`).
+- The account stays in the marketplace app at `/` (decided by Pramod, D9); every account screen keeps a link back to the store the customer came from (`?next=`, checked by `returnPath.ts`).
 
 ### Backend architecture changes
 - Address book slice (entity, repository, service, facade, API).
@@ -257,7 +257,7 @@ None.
 - **Performance:** negligible.
 - **Security:** owner checks on every address id, including at checkout; email change checks; addresses are personal data under the DPDP Act (retention follows the account; deleted with it by cascade).
 - **Architectural limits:** account screens stay platform-branded at `/` (D9).
-- **Open decisions:** ADR for the address book (D19), email verification, address limit, D9.
+- **Open decisions:** ADR for the address book (D19), email verification, address limit. D9 decided: account stays at `/`.
 
 ## G. Completion checklist
 - [ ] Dashboard with orders, saved items, default address and links.

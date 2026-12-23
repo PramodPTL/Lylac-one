@@ -1,6 +1,6 @@
 # Phase 2: wishlist and shopping convenience
 
-**Status:** Proposed (planning only). Base: `main` at `6f0ba0f`. Master plan: [customer-frontend-enhancement-master-plan.md](customer-frontend-enhancement-master-plan.md) (decisions D1 to D4, D19).
+**Status:** Proposed (planning only). Base: `main` at `6f0ba0f`. Master plan: [customer-frontend-enhancement-master-plan.md](customer-frontend-enhancement-master-plan.md) (D1 and D4 decided 2026-12-23; D2, D3, D19 open).
 Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`.
 
 ## A. Phase overview
@@ -25,7 +25,7 @@ Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`.
 
 ### Frontend architecture changes
 - New `modules/saved/services/savedProducts.service.ts` and hooks `useSavedList(listType, storeCode?)`, `useToggleSaved()`, `useMoveToCart()`; signed in they use the server, signed out the device list (one hook API, two back ends).
-- Saved screens grouped by pharmacy (account view) or filtered to one store (store page view, decision D1).
+- Saved screens grouped by pharmacy (account view) or filtered to one store (store page view); one list for the account (decided, D1).
 - Store pages get a "Saved" entry in the header menu showing this store's saved items (page `/<slug>?view=` is not used today; Proposed route `/<slug>/saved`, a new route under `[storeSlug]`, client component).
 - `cartEngine` gains `adoptAccountCarts()` (signed in: read the account's open carts, add missing ones to `lylac-carts`, claim device carts) and stops forgetting owned carts at sign-out (it only clears the device list).
 
@@ -79,7 +79,7 @@ None.
 1. **Description:** a signed-in customer's wishlist is kept on the server and shown on every device; guests keep the device list.
 2. **Current status:** Partly built (device only).
 3. **Reuse:** `SavedRef`, `SavedItemsViews.WishlistView`, card hearts, `ShopHistory` layering, `getByNick(principal)`.
-4. **Frontend:** `useSavedList('WISHLIST')`; heart state from it; account view at `/?view=wishlist` grouped by pharmacy (pharmacy name and logo per group, link to the store); store view `/<slug>/saved` shows this store's items with the store theme.
+4. **Frontend:** `useSavedList('WISHLIST')`; heart state from it; account view at `/?view=wishlist` grouped by pharmacy (pharmacy name and logo per group, link to the store); store view `/<slug>/saved` shows this store's items with the store theme (one list for the account, decided D1).
 5. **Backend:** `CustomerSavedProduct` entity (`sm-core-model/.../customer/` or `model/storefront/`), `CustomerSavedProductRepository`, `CustomerSavedProductService` (read methods `get*`/`list*` for read-only transactions per the AOP naming rule), `SavedProductFacade` (maps to `ReadableSavedProduct`), `SavedProductApi` controller (constructor injection, thin).
 6. **Database:** `customer_saved_product` (above).
 7. **Endpoints:** `GET /api/v1/auth/customer/saved-products?list=WISHLIST&count=50`.
@@ -95,7 +95,7 @@ None.
 10. **Isolation:** rows carry the product's store; no admin endpoint reads the table; reading never creates a `CUSTOMER_STORE` link; a store filter only narrows the caller's own rows. Hidden or deleted stores are left out (same rule as shop history's `StoreAvailability`).
 11. **Errors:** 404 for an unknown or unpublished product, or a product id that is not in the named store; 409 when the list is full (D2, suggested 100); 401 without a token.
 12. **UI/UX:** heart toggles instantly (optimistic) with rollback on error; empty state "Nothing saved yet"; items no longer sold shown greyed with "Remove".
-13. **Dependencies:** ADR approval; D1, D2.
+13. **Dependencies:** ADR approval; D2 (D1 decided: one list for the account).
 14. **Testing:** backend: add, list, remove; customer B cannot see or remove customer A's rows; a product of store B saved with `?store=` A is refused; product delete cascades; customer delete cascades; list limit. Storefront: hook switches between device and server by session; grouping by pharmacy.
 15. **Acceptance:** an item saved on one device appears on another after sign-in; only the owner sees it; no pharmacy-facing endpoint exposes it.
 
@@ -173,7 +173,7 @@ None.
 10. **Isolation:** every cart query stays by store (existing); the owner check compares `customer_id` with the caller (boxed `equals`); listing returns only the caller's carts, each with its own store; no admin read added.
 11. **Errors:** 404 for a cart that is not yours or not in the named store; 409 for a cart already ordered (existing `requireOpenCart`); merge conflicts (same SKU in both) add quantities up to stock and `quantityOrderMax`.
 12. **UI/UX:** after sign-in, a toast "Your saved cart from another device is here" when account carts were added; cart page unchanged (grouped by pharmacy).
-13. **Dependencies:** ADR for cart ownership (D19), decision D4; Phase 3's address book is independent.
+13. **Dependencies:** ADR for cart ownership (D19); D4 decided (claim and merge device carts at sign-in); Phase 3's address book is independent.
 14. **Testing:** backend: owner can use own cart; another customer gets 404 on every route; public route gets 404 on an owned cart; claim of an unowned cart works once; claim of an owned cart by another customer fails; merge on claim; checkout of an owned cart by the owner works and by others fails; cart of store A with `?store=B` fails. Storefront: sign in with a device cart, sign out, sign in on a "second device" (fresh storage) and see the cart; Playwright with the stub.
 15. **Acceptance:** carts follow the account; no route lets a non-owner read or change an owned cart; guest flow unchanged; existing two-pharmacy checkout journey still passes.
 
@@ -181,7 +181,7 @@ None.
 1. **Description:** move a cart line out of the cart into "Saved for later" (same pharmacy), and back.
 2. **Current status:** New.
 3. **Reuse:** `customer_saved_product` with `list_type = SAVED_FOR_LATER` and `quantity`; `cartEngine` set-quantity-to-0 removal.
-4. **Frontend:** on the cart page, "Save for later" per line; a "Saved for later" section under each pharmacy's group; "Move to cart" puts it back with the saved quantity. Guests: device list `lylac-saved-for-later` (or offer sign-in; decision D4 scope).
+4. **Frontend:** on the cart page, "Save for later" per line; a "Saved for later" section under each pharmacy's group; "Move to cart" puts it back with the saved quantity. Guests: device list `lylac-saved-for-later`, merged into the account at sign-in like the wishlist (D4).
 5. **Backend:** saved-products API with `list=SAVED_FOR_LATER`, storing `quantity`.
 6. **Database:** same table.
 7. **Endpoints:** `PUT /api/v1/auth/customer/saved-products/SAVED_FOR_LATER/{productId}?store=&quantity=2`; cart `PUT` with 0 to remove the line.
@@ -195,9 +195,9 @@ None.
 15. **Acceptance:** an item is never in both places and never lost.
 
 ## D. Implementation sequence
-1. ADR (Proposed) for saved lists and cart ownership; owner decisions D1 to D4.
+1. ADR (Proposed) for saved lists and cart ownership; owner decisions D2 and D3 (decided 2026-12-23: D1 one list for the account, D4 merge at sign-in).
 2. Backend 2a: migration and entity for `customer_saved_product`; repository, service, facade, API; integration tests (owner, cross-customer, cross-store, cascade, limits).
-3. Storefront 2a: service, hooks, device fallback; wishlist screens (account grouped, store filtered); move to cart; save for later on the cart page; import of device wishlist on sign-in (D4).
+3. Storefront 2a: service, hooks, device fallback; wishlist screens (account grouped, store filtered); move to cart; save for later on the cart page; automatic import of the device wishlist on sign-in, then clear the device copy (D4, decided).
 4. Storefront: recently viewed per-store limits.
 5. Stub API and Playwright for 2a; regression; docs.
 6. Backend 2b: owned-cart routes, public-route refusal, checkout owner check, claim and merge, open-carts list; integration tests for every route.
@@ -220,10 +220,10 @@ None.
 - **Performance:** list reads in one call (fixes today's one-request-per-item pattern).
 - **Security:** owned carts protected by token; claim only for unowned carts; health-revealing lists private from pharmacies.
 - **Architectural limits:** no unified multi-store cart (ADR 0018 stands).
-- **Open decisions:** D1 to D4, ADR approval.
+- **Open decisions:** D2, D3, ADR approval. D1 decided: one wishlist for the account. D4 decided: merge device wishlist and carts into the account at sign-in.
 
 ## G. Completion checklist
-- [ ] ADR accepted; D1 to D4 decided.
+- [ ] ADR accepted; D2, D3 decided (D1, D4 decided 2026-12-23).
 - [ ] `customer_saved_product` migration and entity; API with tests.
 - [ ] Wishlist and save for later server-backed when signed in; device lists for guests.
 - [ ] Move to cart with per-item results.

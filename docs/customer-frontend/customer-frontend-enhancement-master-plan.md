@@ -69,7 +69,7 @@ Not run: no build, test or app was started for this plan. Findings come from rea
 | Phase | Objective | Mostly | Backend changes | Database changes | Main dependency |
 |---|---|---|---|---|---|
 | 1 Discovery and shopping | Make finding and adding products fast on a store page | Frontend on existing APIs, plus two backend fixes | Fix search visibility; optional composition match; optional popularity (decision) | Optional trigram index; none otherwise | None |
-| 2 Wishlist and convenience | Saved items and carts that follow the account | Backend + frontend | Saved-product API; cart ownership and recovery | New `customer_saved_product` table | Decisions D1 to D4 |
+| 2 Wishlist and convenience | Saved items and carts that follow the account | Backend + frontend | Saved-product API; cart ownership and recovery | New `customer_saved_product` table | Decisions D2, D3 (D1, D4 decided) |
 | 3 Account | Dashboard, profile and an address book | Backend + frontend | Address book API; keep embedded address in step | New `customer_address` table; needs an ADR | PR 99 (email change); Phase 2 for wishlist count |
 | 4 Orders | Cancel, invoice, better history and detail | Backend + frontend | Customer cancel; customer invoice download; paging fix | None (a cancel reason column is optional) | PR 101 (cancel email); decision on cancel window and non-ERP invoices |
 | 5 Advanced experience | Compare, notifications, richer product pages | Backend + frontend | Notification preferences; related-product store check and curation; manufacturer details | New `customer_communication_preference` table | PR 101; Phase 2 for saved lists; legal consent wording |
@@ -78,7 +78,7 @@ Not run: no build, test or app was started for this plan. Findings come from rea
 ## 5. Cross-phase architecture
 ### 5.1 Store context (applies to every phase)
 - A product belongs to exactly one store (`PRODUCT.MERCHANT_ID` NOT NULL, unique `(MERCHANT_ID, SKU)`). Every saved reference (wishlist, saved for later, recently viewed, compare, frequent purchases) stores **product id and store** together, as the device lists already do (`SavedRef {id, storeCode}`).
-- Customer lists are **account-wide** (ADR 0004/0017): one wishlist per customer that holds products from many pharmacies, grouped by pharmacy when shown. On a store page the default view shows **only that store's items** so the pharmacy stays the hero; the account screen shows every pharmacy's group. (Proposed; decision D1.)
+- Customer lists are **account-wide** (ADR 0004/0017): one wishlist per customer that holds products from many pharmacies, grouped by pharmacy when shown. On a store page the default view shows **only that store's items** so the pharmacy stays the hero; the account screen shows every pharmacy's group. (Pramod decided one list for the account on 2026-12-23, D1; filtering to the current store on store pages is the plan's proposal.)
 - **Private from pharmacies** by default, like shop history (ADR 0025): no `/private/**` endpoint reads wishlists, saved items, recently viewed or preferences, and none of them creates a `CUSTOMER_STORE` link. Staff see only orders (and, in Phase 6, prescriptions attached to their store's orders).
 - Customer routes stay under `/api/v1/auth/**`, find the customer from the token (`getByNick(principal)`), and act only on the caller's rows. Where a request names a product or order, the backend loads it with its store and checks both the store and the owner; an id from another store or another customer answers 404, never 403 (no existence leak).
 - Public catalog calls keep sending `?store=` (enforced by `StorefrontStoreParamInterceptor`).
@@ -108,7 +108,7 @@ One rule across phases: one source of truth per list. A signed-in customer's wis
 ### 5.5 Customer account architecture
 - One account across stores (ADR 0004/0017). Home store never moves.
 - Addresses: Phase 3 adds an address book table **and keeps `Customer.billing/delivery` as the mirror of the default address**, so checkout, admin customer screens, guest flows and existing tests keep working unchanged (backward compatibility). Orders already copy the address into the order, so editing or deleting a saved address never changes past orders.
-- The account screens live in the marketplace single-page app at `/?view=...` with Lylac-One branding. Decision D9 asks whether store-branded account pages are wanted; the plans assume "no" for these phases and keep a `?next=` return to the store.
+- The account screens live in the marketplace single-page app at `/?view=...` with Lylac-One branding. Pramod decided on 2026-12-23 (D9) to keep the platform account at `/` for these phases; every account screen keeps a `?next=` return to the store.
 
 ### 5.6 Database and indexing
 All schema changes are Flyway migrations in `sm-shop/src/main/resources/db/migration-postgresql/` (next free number after `V24__customer_token_version.sql`; the number is fixed when the work starts because other branches may take numbers), in the same pull request as the entity. New customer tables go in schema `lylac_storefront` (Lylac additions; Shopizer tables stay unchanged, ADR 0001). Proposed tables and indexes:
@@ -136,7 +136,7 @@ H2 test database: Hibernate builds the tables from entities (`V1` only), so enti
 ### 5.8 Notification architecture
 - Channel today: email only. Confirmation email at checkout; status emails come with PR 101 through the ERP outbox (`erp_outbox_message`, retried by the job worker). No SMS, WhatsApp or push provider (D20).
 - Phase 5 builds on the PR 101 event (`OrderStatusChangedEvent`) instead of adding a second mechanism. The in-app "notifications" screen is derived from order status history (no new feed table) unless decision D10 asks for a stored feed.
-- Promotional messages need recorded consent per customer, channel and (if pharmacies send them) per store. India's Digital Personal Data Protection Act 2023 applies; the consent wording and default come from the owner's legal advice (decision D11). Order emails are transactional and are not switched off by marketing preferences.
+- Promotional messages need recorded consent per customer and channel, both for Lylac-One and for each pharmacy (Pramod decided "both" on 2026-12-23, D11). India's Digital Personal Data Protection Act 2023 applies; the default and the consent wording still come from the owner's legal advice. Order emails are transactional and are not switched off by marketing preferences.
 
 ### 5.9 File and prescription storage security
 - Shopizer's file managers (Infinispan, S3, GCS) serve **public** files. They must never hold prescriptions.
@@ -145,7 +145,7 @@ H2 test database: Hibernate builds the tables from entities (`V1` only), so enti
 
 ### 5.10 Backward compatibility
 - No existing endpoint changes its contract. New fields on existing DTOs are additive. The `/auth/orders` paging fix (Phase 4) changes behaviour only for a broken parameter no client uses correctly (the storefront uses `/auth/customer/orders`); the admin web does not call it.
-- Device lists keep their `localStorage` keys; Phase 2 reads them once to offer or perform the merge (decision D4) and keeps them for guests.
+- Device lists keep their `localStorage` keys; Phase 2 reads them once at sign-in and merges them into the account (decided, D4), and keeps them for guests.
 - The embedded customer address stays the default address (Phase 3).
 - The search visibility fix (Phase 1) removes unpublished products from public search results; this is a bug fix but it changes results.
 
@@ -157,9 +157,9 @@ H2 test database: Hibernate builds the tables from entities (`V1` only), so enti
 ## 6. Development strategy
 ### Recommended order
 1. **Phase 1 first.** It is almost all frontend on APIs that already exist (sort, price, stock, brand), carries the least risk, and fixes a real search bug (unpublished products in public search) that every later discovery feature depends on.
-2. **Phase 4 next, split as 4a and 4b.** 4a (better history and detail, paging fix, reorder checks) is frontend plus one small backend fix and needs no decision. 4b (cancel, invoice) needs decisions D6 to D8 and ideally PR 101 merged first so a customer cancel also emails.
+2. **Phase 4 next, split as 4a and 4b.** 4a (better history and detail, paging fix, reorder checks) is frontend plus one small backend fix and needs no decision. 4b (cancel, invoice) needs decision D8 (D6 and D7 decided) and ideally PR 101 merged first so a customer cancel also emails.
 3. **Phase 3** (account and address book) after its ADR is accepted. Address book before Phase 2's cart recovery, because checkout will pick from saved addresses.
-4. **Phase 2** (saved lists and cart ownership) after decisions D1 to D4. Cart ownership changes cart security and needs the most review.
+4. **Phase 2** (saved lists and cart ownership) after decisions D2 and D3 (D1, D4 decided). Cart ownership changes cart security and needs the most review.
 5. **Phase 5**, split: 5a product page and compare (frontend plus related-products fix), 5b notification preferences (after PR 101 and legal wording).
 6. **Phase 6**, split: 6a store information, availability and frequent purchases (can start any time after Phase 1); 6b prescriptions only after legal advice and ADR 0021 acceptance.
 
@@ -187,7 +187,7 @@ Each release is one branch and one pull request (`phase/<n>-<name>`, ADR 0016), 
 Phase 1, Phase 4a, Phase 5a (product page display parts), Phase 6a (store info, hours) touch different files and need no new tables.
 
 ### Need decisions before development
-Phase 2 (D1 to D4), Phase 3b (address ADR), Phase 4b (D6 to D8), Phase 5b (D10, D11), Phase 6b (legal advice, ADR 0021, D13 to D15).
+Phase 2 (D2, D3), Phase 3b (address ADR), Phase 4b (D8), Phase 5b (D10, the rest of D11), Phase 6b (legal advice, ADR 0021, D13 to D15).
 
 ### Minimising regressions
 - Keep existing endpoints and DTOs; add, do not change.
@@ -199,27 +199,27 @@ Phase 2 (D1 to D4), Phase 3b (address ADR), Phase 4b (D6 to D8), Phase 5b (D10, 
 Timelines are not estimated: several phases depend on decisions whose answers change the size of the work.
 
 ## 7. Decisions needed before implementation
-| # | Phase | Question | Recommendation |
-|---|---|---|---|
-| D1 | 2 | Is the wishlist one account-wide list (grouped by pharmacy) or one list per store? | One account-wide list, filtered to the current store on store pages |
-| D2 | 2 | Limits: wishlist and saved-for-later size? | 100 each |
-| D3 | 2 | Do recently viewed (and compare) stay on the device, or sync to the account? | Stay on the device (already built); sync later only if asked |
-| D4 | 2 | On sign-in, merge the device wishlist and the device's carts into the account automatically? | Merge wishlist automatically and clear the device copy; adopt device carts that have no owner, merging per store |
-| D5 | 1 | Add a `pg_trgm` index for search now, or measure first? | Measure first with pilot-sized data |
-| D6 | 4 | Which statuses may a customer cancel from? | `ORDERED` only (before the pharmacy starts preparing) |
-| D7 | 4 | Invoice for stores not on the ERP: none, or a non-tax "order summary" PDF? | Show the ERP GST invoice only; for other stores, no download, with a note |
-| D8 | 4 | Does a customer cancel need a reason, and does the pharmacy get notified (email)? | Optional reason from a short list; store email via the PR 101 mechanism |
-| D9 | 3 | Store-branded account pages under `/<store-slug>/account`, or keep the platform account at `/`? | Keep `/` for these phases |
-| D10 | 5 | In-app notifications: derived from order history, or a stored feed? | Derived (no new table) |
-| D11 | 5 | Promotional consent: platform-level, per pharmacy, or both? Default off? Wording? | Per pharmacy and platform, default off; wording from legal advice |
-| D12 | 6 | Show stock at the same business's other branches? | Not in these phases |
-| D13 | 6 | Private prescription storage: database or private S3 bucket? | Database `bytea` for the pilot |
-| D14 | 6 | Prescription retention period and the restricted schedule list | From legal advice (ADR 0021) |
-| D15 | 6 | Can one prescription cover several orders? Valid for how long? | One prescription, several orders at the same store, until the date the pharmacist sets |
-| D16 | 1 | Popularity sort: needed now? From which data (orders in the last 90 days per store)? | Defer; offer it later from order lines |
-| D17 | 5 | Product comparison: same store only, or across pharmacies? | Same store only on store pages |
-| D18 | 6 | Dosage and side-effect text: add pharmacist-entered fields, or keep leaving them out? | Keep out until a content and liability decision |
-| D19 | all | ADR needs: address book (Phase 3), cart ownership (Phase 2), prescription storage (Phase 6) | Draft each ADR as Proposed with its phase |
+| # | Phase | Question | Recommendation | Status |
+|---|---|---|---|---|
+| D1 | 2 | Is the wishlist one account-wide list (grouped by pharmacy) or one list per store? | One account-wide list, filtered to the current store on store pages | **Decided 2026-12-23 (Pramod): one list for the account** |
+| D2 | 2 | Limits: wishlist and saved-for-later size? | 100 each | Open |
+| D3 | 2 | Do recently viewed (and compare) stay on the device, or sync to the account? | Stay on the device (already built); sync later only if asked | Open |
+| D4 | 2 | On sign-in, merge the device wishlist and the device's carts into the account automatically? | Merge wishlist automatically and clear the device copy; adopt device carts that have no owner, merging per store | **Decided 2026-12-23 (Pramod): yes**, as recommended |
+| D5 | 1 | Add a `pg_trgm` index for search now, or measure first? | Measure first with pilot-sized data | Open |
+| D6 | 4 | Which statuses may a customer cancel from? | `ORDERED` only (before the pharmacy starts preparing) | **Decided 2026-12-23 (Pramod): yes**, `ORDERED` only |
+| D7 | 4 | Invoice for stores not on the ERP: none, or a non-tax "order summary" PDF? | Show the ERP GST invoice only; for other stores, no download, with a note | **Decided 2026-12-23 (Pramod): the recommendation** |
+| D8 | 4 | Does a customer cancel need a reason, and does the pharmacy get notified (email)? | Optional reason from a short list; store email via the PR 101 mechanism | Open |
+| D9 | 3 | Store-branded account pages under `/<store-slug>/account`, or keep the platform account at `/`? | Keep `/` for these phases | **Decided 2026-12-23 (Pramod): yes**, keep `/` |
+| D10 | 5 | In-app notifications: derived from order history, or a stored feed? | Derived (no new table) | Open |
+| D11 | 5 | Promotional consent: platform-level, per pharmacy, or both? Default off? Wording? | Per pharmacy and platform, default off; wording from legal advice | **Decided in part 2026-12-23 (Pramod): both** platform and per pharmacy; default and wording still open |
+| D12 | 6 | Show stock at the same business's other branches? | Not in these phases | Open |
+| D13 | 6 | Private prescription storage: database or private S3 bucket? | Database `bytea` for the pilot | Open |
+| D14 | 6 | Prescription retention period and the restricted schedule list | From legal advice (ADR 0021) | Open |
+| D15 | 6 | Can one prescription cover several orders? Valid for how long? | One prescription, several orders at the same store, until the date the pharmacist sets | Open |
+| D16 | 1 | Popularity sort: needed now? From which data (orders in the last 90 days per store)? | Defer; offer it later from order lines | Open |
+| D17 | 5 | Product comparison: same store only, or across pharmacies? | Same store only on store pages | Open |
+| D18 | 6 | Dosage and side-effect text: add pharmacist-entered fields, or keep leaving them out? | Keep out until a content and liability decision | Open |
+| D19 | all | ADR needs: address book (Phase 3), cart ownership (Phase 2), prescription storage (Phase 6) | Draft each ADR as Proposed with its phase | Open |
 
 ## 8. Critical risks
 1. **Prescription-only medicines are orderable without a prescription** today (owner's choice pending legal advice, ADR 0021 implementation notes). Phase 6b cannot ship until legal advice sets the rules; until then the storefront must not claim pharmacist verification.
@@ -232,7 +232,7 @@ Timelines are not estimated: several phases depend on decisions whose answers ch
 8. **Cancellation races**: `Order` has no optimistic lock; a customer cancel and a pharmacy status change can interleave. Phase 4 adds a locked re-check.
 
 ## 9. Completion checklist for the whole programme
-- [ ] Owner decisions D1 to D19 recorded (decisions log or ADRs).
+- [ ] Owner decisions D1 to D19 recorded (decisions log or ADRs). Decided on 2026-12-23: D1, D4, D6, D7, D9, and D11 in part.
 - [ ] Prep fixes merged: search visibility and count cap, related-products store check, `/auth/orders` paging.
 - [ ] PRs 99, 100, 101 merged or closed.
 - [ ] Each phase plan approved before its branch starts.

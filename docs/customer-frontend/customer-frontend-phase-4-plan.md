@@ -1,6 +1,6 @@
 # Phase 4: order management improvements
 
-**Status:** Proposed (planning only). Base: `main` at `6f0ba0f`. Master plan: [customer-frontend-enhancement-master-plan.md](customer-frontend-enhancement-master-plan.md) (decisions D6, D7, D8).
+**Status:** Proposed (planning only). Base: `main` at `6f0ba0f`. Master plan: [customer-frontend-enhancement-master-plan.md](customer-frontend-enhancement-master-plan.md) (D6 and D7 decided 2026-12-23; D8 open).
 Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. **Overlaps open PR 101** (order status emails through `OrderStatusChangedEvent`, changes `OrderServiceImpl` and `EmailTemplatesUtils`).
 
 ## A. Phase overview
@@ -8,7 +8,7 @@ Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. *
 - **Business value:** fewer calls to the pharmacy about order status; customers can fix mistakes early by cancelling; tax invoices on hand.
 - **Features:** 4.1 reorder; 4.2 invoice download; 4.3 cancellation for eligible orders; 4.4 improved history; 4.5 detailed order information; 4.6 status and timeline; 4.7 validation and error handling.
 - **Expected outcome:** an orders screen with paging and filters, an order page with line prices and pictures, a timeline, reorder that reports price and stock changes, a cancel button within the allowed window, and an invoice download where the pharmacy's ERP issued one.
-- **Releases:** 4a (4.1, 4.4, 4.5, 4.6, 4.7 parts; no decision needed), 4b (4.2, 4.3; decisions D6 to D8, PR 101 merged first).
+- **Releases:** 4a (4.1, 4.4, 4.5, 4.6, 4.7 parts; no decision needed), 4b (4.2, 4.3; decision D8, PR 101 merged first).
 
 ## B. Technical analysis
 ### Existing code involved
@@ -33,7 +33,7 @@ Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. *
 - `normalizeOrder` stops calling the order id an invoice.
 
 ### Backend architecture changes
-- Customer cancel endpoint reusing `OrderServiceImpl.changeStatus` with an actor-aware rule (customer may cancel only from statuses in decision D6).
+- Customer cancel endpoint reusing `OrderServiceImpl.changeStatus` with an actor-aware rule (customer may cancel only from `ORDERED`, decided D6).
 - Customer invoice endpoint through a new sm-core port (`OnlineOrderInvoiceLookup`, Proposed), implemented in `lylac-erp` with the business scope set from the order's store, returning the issued PDF from the ERP documents store.
 - Harden `GET /auth/orders/{id}` owner check (refuse when the order has no customer id instead of skipping the check).
 - Fix `/auth/orders` paging (row offset).
@@ -79,9 +79,9 @@ None (OpenPDF is already used by `InvoicePdf`).
 
 ### 4.2 Download order invoices
 1. **Description:** download the pharmacy's GST sales invoice for an order as a PDF.
-2. **Current status:** Partly built (ERP invoices and PDF exist for ERP-managed stores, issued at fulfilment; staff-only routes). **Needs decision** D7 for stores not on the ERP.
+2. **Current status:** Partly built (ERP invoices and PDF exist for ERP-managed stores, issued at fulfilment; staff-only routes). D7 decided: only ERP-managed stores offer a download; other stores show a note and no file.
 3. **Reuse:** `SalesInvoiceRepository.findByBusinessIdAndOrderId`, `InvoicePdf.render` (or the frozen PDF in `erp_document`, preferred, so the customer gets the document as issued), the `ErpInventoryHook` port pattern.
-4. **Frontend:** "Download invoice" on the order page when `invoice.available`; otherwise a note ("The invoice is issued when the pharmacy sends or hands over your order" for ERP stores; "Ask the pharmacy for a bill" for others, wording per D7). Download through the axios instance as a blob (bearer token), saved as `invoice-<number>.pdf`; with the cookie session, the same call works with credentials.
+4. **Frontend:** "Download invoice" on the order page when `invoice.available`; otherwise a note ("The invoice is issued when the pharmacy sends or hands over your order" for ERP stores; "Ask the pharmacy for a bill" for stores not on the ERP, as decided in D7). Download through the axios instance as a blob (bearer token), saved as `invoice-<number>.pdf`; with the cookie session, the same call works with credentials.
 5. **Backend:**
    - Port in sm-core: `OnlineOrderInvoiceLookup { Optional<InvoiceSummary> find(Order order, MerchantStore store); Optional<byte[]> pdf(Order order, MerchantStore store, String format); }`.
    - lylac-erp implementation: resolve the business and branch from the store, set the ERP scope for the call, find the invoice by order id, return the frozen document PDF (fallback render).
@@ -94,7 +94,7 @@ None (OpenPDF is already used by `InvoicePdf`).
 10. **Isolation:** order loaded with the store; invoice looked up only in the business of that store; customer ownership checked; no other customer's or store's invoice reachable by id (the route takes the order id, not the invoice id).
 11. **Errors:** 404 not found or not yours; 409 none issued yet (or 404 with a clear message: choose one; Proposed 404 + `invoice.available=false` on detail so the UI never calls it in vain); 503 if the ERP is unavailable (mapped by `RestErrorHandler`, not hand-written).
 12. **UI/UX:** button with file size unknown; works on phones (opens or downloads the PDF).
-13. **Dependencies:** decision D7; ERP store setup (only ERP-managed stores issue invoices).
+13. **Dependencies:** ERP store setup (only ERP-managed stores issue invoices; D7 decided).
 14. **Testing:** backend (PostgreSQL ERP suite): fulfilled ERP order → owner downloads PDF; other customer 404; same order id with another store 404; unfulfilled order → not available; non-ERP store → not available. Storefront: button visibility by flag; blob download (Vitest with mocked api).
 15. **Acceptance:** the PDF matches the one staff download for that invoice; only the order's customer can get it.
 
@@ -102,9 +102,9 @@ None (OpenPDF is already used by `InvoicePdf`).
 1. **Description:** the customer cancels an order before the pharmacy has started preparing it.
 2. **Current status:** New (admin-only status change exists and handles stock).
 3. **Reuse:** `OrderServiceImpl.changeStatus`, `OrderStatusFlow`, ERP release of reservations, `returnStock()`, status history, PR 101 status email (sent on cancel once merged).
-4. **Frontend:** "Cancel order" on the order page when allowed (from `nextStatuses` containing `CANCELED` **and** the order status in the customer window, see D6); confirmation dialog with optional reason (short list + "Other"); after success the timeline ends at "Cancelled" and the button disappears.
+4. **Frontend:** "Cancel order" on the order page when allowed (from `nextStatuses` containing `CANCELED` **and** the order status `ORDERED`, decided D6); confirmation dialog with optional reason (short list + "Other"); after success the timeline ends at "Cancelled" and the button disappears.
 5. **Backend:**
-   - `POST /auth/orders/{id}/cancel`: load the order with `getOrder(id, store)` under a row lock (`select ... for update` through a repository method, since `Order` has no `@Version`), check owner, check status is in the customer window (D6: `ORDERED` only, recommended), then `changeStatus(order, CANCELED, "Cancelled by customer" + reason, store)`.
+   - `POST /auth/orders/{id}/cancel`: load the order with `getOrder(id, store)` under a row lock (`select ... for update` through a repository method, since `Order` has no `@Version`), check owner, check the status is `ORDERED` (D6, decided by Pramod), then `changeStatus(order, CANCELED, "Cancelled by customer" + reason, store)`.
    - Put the customer-window rule in a small policy class (`CustomerCancelPolicy`, Proposed) in sm-core next to `OrderStatusFlow`, not inside the controller.
    - Store notification: rely on PR 101 for the customer email; add a store-staff email for customer cancellations (decision D8) through the same outbox.
    - Offline payment (ADR 0008): nothing to refund. If online payment arrives (ADR 0019), cancellation must add refunds; out of scope here.
@@ -115,8 +115,8 @@ None (OpenPDF is already used by `InvoicePdf`).
 10. **Isolation:** order loaded by id and store; customer ownership checked; stock returned only to that store (existing per-store logic).
 11. **Errors:** 404 not found or not yours; 409 not cancellable now (status moved on, with the current status in the message); 409 already cancelled; 400 bad reason.
 12. **UI/UX:** explain what cancelling does ("The pharmacy will not prepare this order"); disabled while the request runs; on 409 refresh the order and say "The pharmacy has already started this order. Please contact them." with the store's phone or WhatsApp.
-13. **Dependencies:** decisions D6, D8; PR 101 for the email.
-14. **Testing:** owner cancels ORDERED → CANCELED, stock back (non-ERP: `ProductAvailability` quantity restored; ERP: reservations released) in both suites; PROCESSED refused (with D6 = ORDERED only); other customer 404; wrong store 404; concurrent admin move to PROCESSED and customer cancel: exactly one wins, no double stock return; cancel twice: second 409.
+13. **Dependencies:** decision D8 (D6 decided); PR 101 for the email.
+14. **Testing:** owner cancels ORDERED → CANCELED, stock back (non-ERP: `ProductAvailability` quantity restored; ERP: reservations released) in both suites; PROCESSED refused (D6: `ORDERED` only); other customer 404; wrong store 404; concurrent admin move to PROCESSED and customer cancel: exactly one wins, no double stock return; cancel twice: second 409.
 15. **Acceptance:** an eligible order is cancelled once, stock returns once, the timeline shows it, emails go out (after PR 101), and ineligible orders cannot be cancelled by any request.
 
 ### 4.4 Improved order history
@@ -191,7 +191,7 @@ None (OpenPDF is already used by `InvoicePdf`).
 1. 4a backend: harden `GET /auth/orders/{id}` owner check; fix `/auth/orders` paging; optional filters on `/auth/customer/orders`; tests.
 2. 4a storefront: history paging and filters; detail page lines, contact, print summary; timeline cleanup and refresh; reorder confirmation sheet; error helper.
 3. Stub API and Playwright for 4a; regression; docs.
-4. Decisions D6, D7, D8; PR 101 merged.
+4. Decision D8; PR 101 merged (D6 and D7 decided).
 5. 4b backend: `CustomerCancelPolicy`, locked load, cancel endpoint, store email (if D8), tests in H2 and ERP PostgreSQL suites.
 6. 4b backend: `OnlineOrderInvoiceLookup` port, ERP implementation with scope, invoice endpoint and `invoice` field, tests in the ERP PostgreSQL suite (and `ErpArchitectureTest` still green).
 7. 4b storefront: cancel dialog, invoice download, availability notes.
@@ -214,13 +214,13 @@ None (OpenPDF is already used by `InvoicePdf`).
 - **Performance:** invoice PDFs served from the stored document, not re-rendered.
 - **Security:** owner checks on every route; PDFs `no-store`; invoices contain personal and tax data.
 - **Architectural limits:** only ERP-managed stores issue GST invoices (D23); offline payment means cancel has nothing to refund.
-- **Open decisions:** D6 (cancel window), D7 (non-ERP invoice), D8 (reason and store notification).
+- **Open decisions:** D8 (reason and store notification). Decided 2026-12-23: D6 (cancel only while `ORDERED`), D7 (ERP invoices only).
 
 ## G. Completion checklist
 - [ ] Owner check hardened; `/auth/orders` paging fixed; tests.
 - [ ] History with paging and filters; detail with lines, contact, print summary; timeline polish.
 - [ ] Reorder confirmation with price and stock changes.
-- [ ] D6 to D8 decided; PR 101 merged.
+- [ ] D8 decided (D6, D7 decided 2026-12-23); PR 101 merged.
 - [ ] Customer cancel with policy, lock, stock return, emails; tests incl. concurrency.
 - [ ] Invoice port, endpoint, `invoice` field, download; tests in the ERP suite.
 - [ ] Stub API, Playwright, regression; docs updated.
