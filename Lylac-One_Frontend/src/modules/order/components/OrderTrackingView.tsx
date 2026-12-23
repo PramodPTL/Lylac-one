@@ -172,7 +172,12 @@ export function OrderTrackingView({
             </Card>
             {order.storeCode && order.items.some((item) => item.sku) && (
               <div className="print:hidden">
-                <ReorderButton storeCode={order.storeCode} storeName={order.storeName} lines={order.items} />
+                <ReorderButton
+                  storeCode={order.storeCode}
+                  storeName={order.storeName}
+                  lines={order.items}
+                  acceptingOrders={orderQuery.data?.raw.store?.profile?.acceptingOrders}
+                />
               </div>
             )}
             <Card className="p-5 print:hidden">
