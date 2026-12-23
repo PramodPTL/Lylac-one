@@ -16,7 +16,7 @@
 | 2 | 1b search and autocomplete | `phase/1b-search` | [#107](https://github.com/PramodPTL/Lylac-one/pull/107) | 1a | Done; waiting for review |
 | 3 | 4a order history and detail | `phase/4a-orders` | [#108](https://github.com/PramodPTL/Lylac-one/pull/108) | 1b | Done; waiting for review |
 | 4 | 4c invoice download | `phase/4c-invoice` | [#109](https://github.com/PramodPTL/Lylac-one/pull/109) | 4a | Done; waiting for review |
-| 5 | 4b customer cancel | `phase/4b-cancel` | (opening) | 4c | Done; waiting for review |
+| 5 | 4b customer cancel | `phase/4b-cancel` | [#110](https://github.com/PramodPTL/Lylac-one/pull/110) | 4c | Done; waiting for review |
 | 6 | 3a dashboard and profile | `phase/3a-account` | (opening) | 4b | Done; waiting for review |
 | 7 | 3b address book | `phase/3b-addresses` | — | 3a | Not started |
 | 8 | 2a server wishlist and saved for later | `phase/2a-saved-lists` | — | 3b | Not started |
@@ -86,6 +86,8 @@ Migration: `V25__order_status_history_reason_code.sql` (V25 was the next free nu
 
 ## Release 3a: account home
 Tasks: **3a.1** `AccountDashboard` on the profile screen (orders, device wishlist, delivery address, profile; per-card loading and errors; signed-out prompt) and the Logout row contrast fix; **3a.2** `account.spec.ts` with axe; **3a.3** docs and the Phase 3 checklist. No backend change, so no new §11 row; the order list it reads is covered by release 4a's tests.
+
+Checks: storefront lint 0 errors (7 warnings, as main), typecheck clean, Vitest 65 files / 349 tests passed, build passed, Playwright 52 passed (incl. axe on the account home). Backend: no change in this release, so not re-run (release 4b's full run is the latest). Not done: trying the account home in a running app against the real backend.
 
 ## Found while building, not fixed (outside these releases)
 - **F1, order confirmation e-mail on another thread.** `OrderFacadeImpl.notify` calls `EmailTemplatesUtils.sendOrderEmail` (`@Async`) with the request's own `Order` and `Customer` entities while the request goes on using the same Hibernate session. Now and then this breaks the rest of the checkout after the order is saved (`Illegal pop() with non-matching JdbcValuesSourceProcessingState`), the request answers 503 although the order exists, and a client that retries gets 409 "This cart has already been ordered". Seen twice in the H2 suite while building 4b (once in `CustomerOrderOwnerAndPagingIntegrationTest`), only with `ORDER_EMAIL_API=true`. The new cancel tests turn order e-mails off around their checkouts for that reason; the store e-mail test turns them on around the cancel only. Suggested fix: send the confirmation after commit from a fresh read of the order, as `OrderStatusEmails` does.
