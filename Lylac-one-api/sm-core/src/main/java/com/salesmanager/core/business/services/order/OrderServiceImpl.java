@@ -137,6 +137,33 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
 
     @Override
     public void changeStatus(Order order, OrderStatus newStatus, String comments, MerchantStore store) throws ServiceException {
+        move(order, newStatus, comments, null, store);
+    }
+
+    @Override
+    public void cancelByCustomer(Order order, java.util.Optional<CustomerCancelPolicy.Reason> reason, String note,
+            MerchantStore store) throws ServiceException {
+        Validate.notNull(order, "Order cannot be null");
+        Validate.notNull(store, "MerchantStore cannot be null");
+        if (!CustomerCancelPolicy.canCancel(order.getStatus())) {
+            throw new ServiceException(ServiceException.EXCEPTION_VALIDATION, "Order " + order.getId() + " is "
+                    + (order.getStatus() == null ? "without a status" : order.getStatus().name())
+                    + " and can no longer be cancelled by the customer");
+        }
+        Date at = move(order, OrderStatus.CANCELED, CustomerCancelPolicy.comment(reason, note),
+                CustomerCancelPolicy.reasonCode(reason), store);
+        events.publishEvent(new OrderCancelledByCustomerEvent(order.getId(), store.getId(),
+                reason.map(CustomerCancelPolicy.Reason::label).orElse(null), note, at));
+    }
+
+    /**
+     * Moves the order to a new status. The status is first moved in the database only if it is
+     * still the one this order shows (customer frontend 4.3): a customer's cancel and a pharmacy's
+     * move that race each other cannot both happen, and the stock is returned once. The losing call
+     * gets EXCEPTION_VALIDATION and changes nothing.
+     */
+    private Date move(Order order, OrderStatus newStatus, String comments, String reasonCode, MerchantStore store)
+            throws ServiceException {
         Validate.notNull(order, "Order cannot be null");
         Validate.notNull(newStatus, "The new status cannot be null");
         Validate.notNull(store, "MerchantStore cannot be null");
@@ -146,6 +173,11 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
                     "Order " + order.getId() + " is " + (current == null ? "without a status" : current.name())
                     + " and cannot move to " + newStatus.name() + ". Allowed next steps: "
                     + OrderStatusFlow.next(current));
+        }
+        if (order.getId() != null && orderRepository.moveStatus(order.getId(), current, newStatus) != 1) {
+            throw new ServiceException(ServiceException.EXCEPTION_VALIDATION,
+                    "Order " + order.getId() + " is no longer " + current.name()
+                    + "; it changed in the meantime. Reload it and try again.");
         }
         if (erpManaged(store)) {
             // ERP stores: reservations are confirmed, consumed or released instead (ADR 0029)
@@ -157,12 +189,14 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
         OrderStatusHistory history = new OrderStatusHistory();
         history.setStatus(newStatus);
         history.setComments(StringUtils.isBlank(comments) ? null : comments.trim());
+        history.setReasonCode(reasonCode);
         history.setCustomerNotified(0);
         history.setDateAdded(new Date());
         addOrderStatusHistory(order, history);
         // audit GAP-03: the shop e-mails the customer about the new status
         events.publishEvent(new OrderStatusChangedEvent(order.getId(), store.getId(), current, newStatus,
                 history.getDateAdded()));
+        return history.getDateAdded();
     }
 
     /**

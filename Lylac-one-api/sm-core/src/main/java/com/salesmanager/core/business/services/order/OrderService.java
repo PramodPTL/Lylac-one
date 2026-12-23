@@ -38,6 +38,16 @@ public interface OrderService extends SalesManagerEntityService<Long, Order> {
                     throws ServiceException;
 
     /**
+     * The customer cancels their own order (customer frontend 4.3): only while it is placed
+     * ({@link CustomerCancelPolicy#canCancel}), otherwise a ServiceException of type
+     * EXCEPTION_VALIDATION and nothing changes. Stock comes back as for any cancel, the step carries
+     * the customer's reason code, and the store is told ({@link OrderCancelledByCustomerEvent}).
+     * The caller has checked that the order is the customer's and the reason and note are valid.
+     */
+    void cancelByCustomer(Order order, java.util.Optional<CustomerCancelPolicy.Reason> reason, String note,
+            MerchantStore store) throws ServiceException;
+
+    /**
      * Can be used to calculates the final prices of all items contained in checkout page
      * @param orderSummary
      * @param customer

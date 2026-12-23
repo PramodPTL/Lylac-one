@@ -53,6 +53,21 @@ public class OrderStatusHistory implements Serializable {
 	// Hibernate 6: replaces @Type(TextType); Length.LONG32 = "text" on PostgreSQL
 	@Column(name = "COMMENTS", length = Length.LONG32)
 	private String comments;
+
+	/**
+	 * Why the step was taken, as a code: set only when the customer cancelled their own order
+	 * (CUSTOMER_ followed by the reason, customer frontend 4.3); null otherwise.
+	 */
+	@Column(name = "REASON_CODE", length = 40)
+	private String reasonCode;
+
+	public String getReasonCode() {
+		return reasonCode;
+	}
+
+	public void setReasonCode(String reasonCode) {
+		this.reasonCode = reasonCode;
+	}
 	
 	public OrderStatusHistory() {
 	}

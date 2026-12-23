@@ -13,6 +13,16 @@ public class ReadableOrderStep implements Serializable {
 
 	private String status;
 	private String date;
+	/** True on the step of a cancel the customer made themselves (customer frontend 4.3); null otherwise. */
+	private Boolean byCustomer;
+
+	public Boolean getByCustomer() {
+		return byCustomer;
+	}
+
+	public void setByCustomer(Boolean byCustomer) {
+		this.byCustomer = byCustomer;
+	}
 
 	public ReadableOrderStep() {
 	}
