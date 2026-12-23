@@ -108,6 +108,10 @@ public interface OrderService extends SalesManagerEntityService<Long, Order> {
 	/** A customer's orders from every store, newest first (plan module 3.5, ADR 0017). */
 	OrderList listByCustomer(Customer customer, int startIndex, int maxCount);
 
+	/** The customer's orders narrowed to these statuses and this store (either may be null). */
+	OrderList listByCustomer(Customer customer, int startIndex, int maxCount,
+			java.util.Collection<com.salesmanager.core.model.order.orderstatus.OrderStatus> statuses, MerchantStore store);
+
     void saveOrUpdate(Order order) throws ServiceException;
 
 	Order processOrder(Order order, Customer customer,

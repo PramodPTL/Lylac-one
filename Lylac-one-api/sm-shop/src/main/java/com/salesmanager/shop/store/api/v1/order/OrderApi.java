@@ -18,6 +18,8 @@ import jakarta.validation.Valid;
 
 import com.salesmanager.core.business.services.order.OrderService;
 import com.salesmanager.core.model.order.orderstatus.OrderStatus;
+import com.salesmanager.core.business.services.merchant.MerchantStoreService;
+import com.salesmanager.shop.store.api.exception.RestApiException;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import com.salesmanager.core.business.utils.Validate;
@@ -102,6 +104,9 @@ public class OrderApi {
 
 	@Inject
 	private OrderService orderService;
+
+	@Inject
+	private MerchantStoreService merchantStoreService;
 
 	@Inject
 	private com.salesmanager.shop.store.controller.order.facade.v1.OrderFacade orderFacadeV1;
@@ -322,12 +327,48 @@ public class OrderApi {
 	@Parameters({ @Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
 	public ReadableOrderList listAllStores(@RequestParam(value = "page", required = false, defaultValue = "0") int page,
 			@RequestParam(value = "count", required = false, defaultValue = "20") int count,
+			@Parameter(description = "Comma-separated order statuses to keep, e.g. ORDERED,PROCESSED")
+			@RequestParam(value = "status", required = false) String status,
+			@Parameter(description = "A store code: only the caller's orders at that pharmacy. Named pharmacy, not store, because every storefront call carries ?store=.")
+			@RequestParam(value = "pharmacy", required = false) String pharmacy,
 			@Parameter(hidden = true) Language language, Principal principal) throws Exception {
 		Customer customer = principal == null ? null : customerService.getByNick(principal.getName());
 		if (customer == null) {
 			throw new UnauthorizedException("Customer not authorized");
 		}
-		return orderFacade.getReadableOrderListOfCustomer(customer, page, count, language);
+		// Filters only narrow the caller's own orders (customer frontend 4a); an unknown pharmacy
+		// code is an empty list, never an error, so it says nothing about which stores exist.
+		java.util.Set<OrderStatus> statuses = parseStatuses(status);
+		MerchantStore pharmacyStore = null;
+		if (StringUtils.isNotBlank(pharmacy)) {
+			pharmacyStore = merchantStoreService.getByCode(pharmacy.trim());
+			if (pharmacyStore == null) {
+				ReadableOrderList empty = new ReadableOrderList();
+				empty.setRecordsTotal(0);
+				empty.setTotalPages(0);
+				return empty;
+			}
+		}
+		return orderFacade.getReadableOrderListOfCustomer(customer, page, count, statuses, pharmacyStore, language);
+	}
+
+	private static java.util.Set<OrderStatus> parseStatuses(String status) {
+		java.util.Set<OrderStatus> statuses = java.util.EnumSet.noneOf(OrderStatus.class);
+		if (StringUtils.isBlank(status)) {
+			return statuses;
+		}
+		for (String part : status.split(",")) {
+			String value = part.trim().toUpperCase(java.util.Locale.ROOT);
+			if (value.isEmpty()) {
+				continue;
+			}
+			try {
+				statuses.add(OrderStatus.valueOf(value));
+			} catch (IllegalArgumentException e) {
+				throw new RestApiException("Unknown order status: " + value);
+			}
+		}
+		return statuses;
 	}
 
 	@RequestMapping(value = { "/auth/orders/{id}" }, method = RequestMethod.GET)
