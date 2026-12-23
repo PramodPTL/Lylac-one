@@ -499,6 +499,8 @@ export interface ReadableOrder {
   statusHistory?: ReadableOrderStep[] | null;
   /** The statuses the pharmacy may move the order to next; empty once it is finished. */
   nextStatuses?: string[] | null;
+  /** Order attributes (OrderEntity.attributes); deliveryMethod is DELIVERY or PICKUP (ADR 0020). */
+  attributes?: { key?: string | null; value?: string | null }[] | null;
 }
 
 /** com.salesmanager.shop.model.order.history.ReadableOrderStep */
