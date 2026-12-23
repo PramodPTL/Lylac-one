@@ -80,6 +80,9 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
     private InvoiceModule invoiceModule;
 
     @Inject
+    private org.springframework.context.ApplicationEventPublisher events;
+
+    @Inject
     private ShippingService shippingService;
 
     @Inject
@@ -157,6 +160,9 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
         history.setCustomerNotified(0);
         history.setDateAdded(new Date());
         addOrderStatusHistory(order, history);
+        // audit GAP-03: the shop e-mails the customer about the new status
+        events.publishEvent(new OrderStatusChangedEvent(order.getId(), store.getId(), current, newStatus,
+                history.getDateAdded()));
     }
 
     /**
