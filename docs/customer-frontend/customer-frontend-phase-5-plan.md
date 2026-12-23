@@ -288,11 +288,17 @@ None for email. SMS, WhatsApp or push would need a provider (D20), not planned.
 - **Open decisions:** N1 (every status change or latest only), D10, D11 default and wording (both levels decided), D17, D18, 5.10 go or no go, related fallback yes or no.
 
 ## G. Completion checklist
-- [ ] Related-products fix with cross-store tests.
-- [ ] Product page sections, gallery, manufacturer, specifications, schedule labels; no invented rows.
-- [ ] Store-scoped compare.
+- [x] Related-products fix with cross-store tests. (Built in customer frontend release 0, `RelatedProductsIsolationIntegrationTest`; checked again for 5a.)
+- [x] Product page sections, gallery, manufacturer, specifications, schedule labels; no invented rows.
+- [x] Store-scoped compare.
 - [ ] Admin curation of related products (admin task) or fallback approved.
 - [ ] N1, D10 and the D11 default decided; consent wording ready.
 - [ ] Preferences table and API with tests; preferences screen.
 - [ ] Notifications screen; order-events endpoint with cross-customer tests (if N1 = every change).
 - [ ] Stub API, Playwright, regression; docs updated.
+
+## H. Implementation notes (release 5a)
+- No backend change. The related-products fix of 5.9 shipped in release 0 with the cross-store tests the plan lists (another store's source 404, unpublished or future source 404, relations to another store's product or written under another store left out, unpublished and future related products left out, `[]` when none).
+- `Manufacturer.image` is not added to `ReadableManufacturer`: no code writes that field, so it would always be empty. The manufacturer has no website field, so the card has no external link.
+- Not built, each with no recorded recommendation (most restrictive and smallest option taken): the "More in <category>" fallback for related products, the admin curation endpoints, 5.10 recommendations, compare buttons on product cards, a sticky compare tray (the product page shows an inline "n products to compare" line instead) and a phone bottom add bar.
+- The schedule explanations are fixed text for the provisional list (OTC, G, H, H1, X); an unknown code is shown as "Schedule <code>" with no explanation.
