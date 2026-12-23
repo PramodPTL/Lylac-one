@@ -21,6 +21,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 import com.salesmanager.core.business.services.customer.CustomerService;
@@ -36,6 +37,7 @@ import com.salesmanager.core.model.order.Order;
 import com.salesmanager.core.model.order.orderstatus.OrderStatus;
 import com.salesmanager.core.model.payments.PaymentType;
 import com.salesmanager.shop.application.ShopApplication;
+import com.salesmanager.shop.model.catalog.product.ReadableProduct;
 import com.salesmanager.shop.model.customer.PersistableCustomer;
 import com.salesmanager.shop.model.customer.address.Address;
 import com.salesmanager.shop.store.security.AuthenticationRequest;
@@ -90,14 +92,15 @@ class CustomerOrderOwnerAndPagingIntegrationTest extends ServicesTestSupport {
   @Test
   void anOrderIsShownToItsOwnCustomerOnly() throws Exception {
     ensureStoreB();
+    cashOnDelivery();
     String buyerEmail = register();
     String otherEmail = register();
-    Customer buyer = customerService.getByNick(buyerEmail);
-    MerchantStore storeA = merchantStoreService.getByCode(STORE_A);
-    Long mine = placeOrder(buyer.getId(), storeA);
-    Long guest = placeOrder(null, storeA);
     HttpHeaders buyerAuth = bearer(buyerEmail);
     HttpHeaders otherAuth = bearer(otherEmail);
+    ReadableProduct product = sampleProduct("ownercheck" + UUID.randomUUID().toString().substring(0, 6));
+    // Real checkouts, so the orders have their lines and totals (the detail read needs them).
+    Long mine = checkout(product.getSku(), buyerAuth);
+    Long guest = checkout(product.getSku(), null);
 
     assertEquals(HttpStatus.OK, read(mine, STORE_A, buyerAuth).getStatusCode());
     // another customer, another store's code, an order with no customer, a missing order: one 404
@@ -110,6 +113,47 @@ class CustomerOrderOwnerAndPagingIntegrationTest extends ServicesTestSupport {
     assertEquals(HttpStatus.NOT_FOUND, noCustomer.getStatusCode(), noCustomer.getBody());
     assertEquals(HttpStatus.NOT_FOUND, missing.getStatusCode(), missing.getBody());
     assertFalse(otherCustomer.getBody() != null && otherCustomer.getBody().contains(buyerEmail));
+  }
+
+  private void cashOnDelivery() {
+    HttpHeaders headers = getHeader();
+    headers.setContentType(MediaType.APPLICATION_JSON);
+    String body = "{\"code\":\"cod\",\"active\":true,\"defaultSelected\":true,\"integrationKeys\":{}}";
+    ResponseEntity<String> response = testRestTemplate.exchange("/api/v1/private/modules/payment?store=" + STORE_A,
+        HttpMethod.POST, new HttpEntity<>(body, headers), String.class);
+    assertEquals(HttpStatus.OK, response.getStatusCode(), response.getBody());
+  }
+
+  /** A signed-in checkout with {@code auth}, or a guest checkout when it is null; the order id. */
+  private Long checkout(String sku, HttpHeaders auth) throws Exception {
+    ResponseEntity<String> cart = post("/api/v1/cart?store=" + STORE_A,
+        "{\"product\":\"" + sku + "\",\"quantity\":1}", new HttpHeaders());
+    assertTrue(cart.getStatusCode().is2xxSuccessful(), cart.getBody());
+    String code = JSON.readTree(cart.getBody()).get("code").asText();
+    String amount = JSON.readTree(testRestTemplate.getForEntity("/api/v1/cart/" + code + "?store=" + STORE_A,
+        String.class).getBody()).get("total").asText();
+    String payment = "\"payment\":{\"paymentModule\":\"cod\",\"paymentType\":\"COD\","
+        + "\"transactionType\":\"AUTHORIZECAPTURE\",\"amount\":\"" + amount + "\"}";
+    ResponseEntity<String> placed;
+    if (auth != null) {
+      placed = post("/api/v1/auth/cart/" + code + "/checkout?store=" + STORE_A,
+          "{\"currency\":\"CAD\"," + payment + "}", auth);
+    } else {
+      String address = "{\"firstName\":\"Guest\",\"lastName\":\"Buyer\",\"address\":\"1 Main road\",\"city\":\"Pune\","
+          + "\"postalCode\":\"411001\",\"country\":\"CA\",\"stateProvince\":\"QC\",\"phone\":\"9000000001\"}";
+      String order = "{\"customer\":{\"emailAddress\":\"owner.guest@orders.test\",\"firstName\":\"Guest\","
+          + "\"lastName\":\"Buyer\",\"billing\":" + address + "},\"currency\":\"CAD\"," + payment + "}";
+      placed = post("/api/v1/cart/" + code + "/checkout?store=" + STORE_A, order, new HttpHeaders());
+    }
+    assertEquals(HttpStatus.OK, placed.getStatusCode(), placed.getBody());
+    return JSON.readTree(placed.getBody()).get("id").asLong();
+  }
+
+  private ResponseEntity<String> post(String url, String body, HttpHeaders headers) {
+    HttpHeaders all = new HttpHeaders();
+    all.addAll(headers);
+    all.setContentType(MediaType.APPLICATION_JSON);
+    return testRestTemplate.exchange(url, HttpMethod.POST, new HttpEntity<>(body, all), String.class);
   }
 
   private ResponseEntity<String> read(Long id, String store, HttpHeaders auth) {

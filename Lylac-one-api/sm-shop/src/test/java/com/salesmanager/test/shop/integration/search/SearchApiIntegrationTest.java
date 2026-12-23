@@ -47,7 +47,8 @@ public class SearchApiIntegrationTest extends ServicesTestSupport {
         PersistableProduct product = super.product("SEARCHAPIPRODUCT");
         product.setSku("SEARCHAPIPRODUCT");
         // Public search lists published products only (release 0); this product is published.
-        product.setAvailable(true);
+        // (The v1 product API takes "published" from the visible field.)
+        product.setVisible(true);
 
         final HttpEntity<PersistableProduct> entity = new HttpEntity<>(product, getHeader());
         final ResponseEntity<PersistableProduct> response = testRestTemplate.postForEntity(
@@ -91,7 +92,8 @@ public class SearchApiIntegrationTest extends ServicesTestSupport {
     public void searchLeavesOutUnpublishedProducts() throws Exception {
         PersistableProduct product = super.product("SEARCHHIDDENPRODUCT");
         product.setSku("SEARCHHIDDENPRODUCT");
-        product.setAvailable(false);
+        // The v1 product API takes "published" from the visible field.
+        product.setVisible(false);
         final ResponseEntity<PersistableProduct> created = testRestTemplate.postForEntity(
                 "/api/v1/private/product?store=" + Constants.DEFAULT_STORE, new HttpEntity<>(product, getHeader()),
                 PersistableProduct.class);

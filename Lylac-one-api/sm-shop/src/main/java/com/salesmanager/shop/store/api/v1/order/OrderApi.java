@@ -350,12 +350,12 @@ public class OrderApi {
 		// The order must be the caller's: one 404 for "no such order", "another store's" and "another
 		// customer's", and an order with no customer id is never shown (customer frontend release 0:
 		// the check used to be skipped when the order's customer had no id).
-		ReadableOrder order = orderFacade.getReadableOrder(id, merchantStore, language);
-		if (order == null || order.getCustomer() == null || order.getCustomer().getId() == null
-				|| !order.getCustomer().getId().equals(customer.getId())) {
+		// The check reads the order row itself (store-scoped), before the order is read out.
+		com.salesmanager.core.model.order.Order model = orderService.getOrder(id, merchantStore);
+		if (model == null || model.getCustomerId() == null || !model.getCustomerId().equals(customer.getId())) {
 			throw new ResourceNotFoundException("Order not found with id " + id);
 		}
-		return order;
+		return orderFacade.getReadableOrder(id, merchantStore, language);
 	}
 
 	/**

@@ -59,7 +59,9 @@ public class ProductRelationshipApi {
       @Parameter(hidden = true) Language language)
       throws Exception {
 
-    Product product = productService.getById(id);
+    // Store-scoped lookup: a missing id or another store's product is not found (getById returns a
+    // lazy reference that fails later for a missing id).
+    Product product = productService.retrieveById(id, merchantStore).orElse(null);
     if (!ProductVisibility.isPublishedIn(product, merchantStore, new Date())) {
       throw new ResourceNotFoundException("Product id " + id + " does not exist");
     }
