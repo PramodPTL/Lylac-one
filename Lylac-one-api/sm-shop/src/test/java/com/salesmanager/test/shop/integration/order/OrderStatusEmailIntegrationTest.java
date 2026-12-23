@@ -39,6 +39,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @SpringBootTest(classes = ShopApplication.class, webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
+@org.springframework.test.context.TestPropertySource(properties = "lylac.storefront.url=https://shop.example.test/")
 class OrderStatusEmailIntegrationTest extends ServicesTestSupport {
 
   private static final String PASSWORD = "Status1pass";
@@ -59,6 +60,11 @@ class OrderStatusEmailIntegrationTest extends ServicesTestSupport {
     List<OutboxMessage> afterProcessed = queuedFor(email);
     assertEquals(1, afterProcessed.size());
     assertTrue(afterProcessed.get(0).getSubject().contains(String.valueOf(orderId)), afterProcessed.get(0).getSubject());
+    // A link to the order page on the configured storefront (customer frontend 5.3).
+    // The queued message holds the template's values as JSON, so the link's quotes are escaped there.
+    String body = afterProcessed.get(0).getBody();
+    assertTrue(body.contains("https://shop.example.test/?view=tracking&amp;id=" + orderId + "&amp;store=DEFAULT")
+        && body.contains("See your order</a>"), body);
 
     ResponseEntity<String> cancelled = postHistory(orderId, "CANCELED", "Pharmacist on leave, call Ravi");
     assertEquals(HttpStatus.CREATED, cancelled.getStatusCode(), cancelled.getBody());

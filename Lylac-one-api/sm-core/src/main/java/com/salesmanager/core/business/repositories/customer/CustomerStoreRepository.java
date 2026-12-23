@@ -12,4 +12,8 @@ public interface CustomerStoreRepository extends JpaRepository<CustomerStore, Cu
 	@Modifying
 	@Query("delete from CustomerStore l where l.id.customerId = ?1")
 	void deleteByCustomerId(Long customerId);
+
+	/** The stores a customer is linked to (signed up or ordered there, ADR 0017). */
+	@Query("select l.id.merchantId from CustomerStore l where l.id.customerId = ?1 order by l.dateCreated asc")
+	java.util.List<Integer> merchantIdsOf(Long customerId);
 }

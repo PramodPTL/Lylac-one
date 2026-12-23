@@ -5,6 +5,7 @@ import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -40,10 +41,15 @@ public class OrderStatusEmails {
 	private final MerchantStoreService stores;
 	private final CoreConfiguration configuration;
 	private final TransactionTemplate newTransaction;
+	private final Environment environment;
 
 	public OrderStatusEmails(QueuedEmails queuedEmails, EmailTemplatesUtils templates, OrderService orders,
 			MerchantStoreService stores, CoreConfiguration configuration,
-			@Qualifier("transactionManager") PlatformTransactionManager transactionManager) {
+			@Qualifier("transactionManager") PlatformTransactionManager transactionManager,
+			Environment environment) {
+		// From the Environment, not @Value: the legacy PropertyPlaceholderConfigurer of
+		// shopizer-core-config.xml resolves @Value without the Spring Boot property sources.
+		this.environment = environment;
 		this.queuedEmails = queuedEmails;
 		this.templates = templates;
 		this.orders = orders;
@@ -72,7 +78,9 @@ public class OrderStatusEmails {
 			return;
 		}
 		Locale locale = LocaleUtils.getLocale(store);
-		Email email = templates.orderStatusEmail(order, store, locale, configuration.getProperty("CONTEXT_PATH"));
+		Email email = templates.orderStatusEmail(order, store, locale, configuration.getProperty("CONTEXT_PATH"),
+				// The storefront's address for the order link (customer frontend 5.3); empty sends no link.
+				environment.getProperty("lylac.storefront.url", ""));
 		if (email == null) {
 			return;
 		}

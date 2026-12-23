@@ -353,6 +353,15 @@ public class EmailTemplatesUtils {
 	 * change stay private, as on the customer's order page. The caller queues it.
 	 */
 	public Email orderStatusEmail(Order order, MerchantStore merchantStore, Locale customerLocale, String contextPath) {
+		return orderStatusEmail(order, merchantStore, customerLocale, contextPath, null);
+	}
+
+	/**
+	 * The status e-mail, with a link to the order on the storefront when {@code storefrontUrl} is an
+	 * http(s) address from configuration (customer frontend 5.3). Never built from a request header.
+	 */
+	public Email orderStatusEmail(Order order, MerchantStore merchantStore, Locale customerLocale, String contextPath,
+			String storefrontUrl) {
 		if (order == null || StringUtils.isBlank(order.getCustomerEmailAddress()) || order.getStatus() == null) {
 			return null;
 		}
@@ -368,6 +377,7 @@ public class EmailTemplatesUtils {
 		templateTokens.put(EmailConstants.EMAIL_ORDER_STATUS_TEXT, messages.getMessage("email.order.statustext", statusMessageText, customerLocale));
 		templateTokens.put(EmailConstants.EMAIL_ORDER_STATUS, messages.getMessage("email.order.status", new String[] {status}, customerLocale));
 		templateTokens.put(EmailConstants.EMAIL_TEXT_STATUS_COMMENTS, status);
+		templateTokens.put(EmailConstants.EMAIL_ORDER_LINK, orderLinkHtml(storefrontUrl, order, merchantStore));
 
 		Email email = new Email();
 		email.setFrom(merchantStore.getStorename());
@@ -377,6 +387,31 @@ public class EmailTemplatesUtils {
 		email.setTemplateName(EmailConstants.ORDER_STATUS_TMPL);
 		email.setTemplateTokens(templateTokens);
 		return email;
+	}
+
+	/** The order page on the storefront, or null when the configured address is not http(s). */
+	public static String orderPageUrl(String storefrontUrl, Long orderId, String storeCode) {
+		if (StringUtils.isBlank(storefrontUrl) || orderId == null) {
+			return null;
+		}
+		String base = storefrontUrl.trim().replaceAll("/+$", "");
+		if (!base.matches("(?i)https?://[^\\s\"'<>]+")) {
+			return null;
+		}
+		String url = base + "/?view=tracking&id=" + orderId;
+		if (StringUtils.isNotBlank(storeCode)) {
+			url += "&store=" + java.net.URLEncoder.encode(storeCode, java.nio.charset.StandardCharsets.UTF_8);
+		}
+		return url;
+	}
+
+	private static String orderLinkHtml(String storefrontUrl, Order order, MerchantStore store) {
+		String url = orderPageUrl(storefrontUrl, order.getId(), store == null ? null : store.getCode());
+		if (url == null) {
+			return "";
+		}
+		String safe = url.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;");
+		return "<a href=\"" + safe + "\">See your order</a>";
 	}
 
 	/**

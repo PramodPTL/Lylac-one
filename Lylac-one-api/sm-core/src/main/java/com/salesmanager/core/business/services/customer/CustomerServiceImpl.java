@@ -13,6 +13,7 @@ import com.salesmanager.core.business.repositories.customer.CustomerRepository;
 import com.salesmanager.core.business.repositories.customer.CustomerStoreRepository;
 import com.salesmanager.core.business.repositories.customer.CustomerAddressRepository;
 import com.salesmanager.core.business.repositories.customer.CustomerSavedProductRepository;
+import com.salesmanager.core.business.repositories.customer.CustomerCommunicationPreferenceRepository;
 import com.salesmanager.core.business.repositories.customer.ShopHistoryRepository;
 import com.salesmanager.core.business.services.common.generic.SalesManagerEntityServiceImpl;
 import com.salesmanager.core.business.services.customer.attribute.CustomerAttributeService;
@@ -50,6 +51,9 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 
 	@Inject
 	private CustomerSavedProductRepository customerSavedProductRepository;
+
+	@Inject
+	private CustomerCommunicationPreferenceRepository customerCommunicationPreferenceRepository;
 
 	
 	@Inject
@@ -149,6 +153,8 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 		customerAddressRepository.deleteByCustomerId(customer.getId());
 		// Saved lists go with the account too (ADR 0042).
 		customerSavedProductRepository.deleteByCustomerId(customer.getId());
+		// So do the promotional e-mail choices (customer frontend 5b).
+		customerCommunicationPreferenceRepository.deleteByCustomerId(customer.getId());
 		customerRepository.delete(customer);
 
 	}

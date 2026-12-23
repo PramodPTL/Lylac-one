@@ -283,6 +283,9 @@ ul.sidebar li a h1,ul.sidebar li a h2,ul.sidebar li a h3,ul.sidebar li a h4,ul.s
 						<!-- Callout Panel -->
 						<p class="callout">
 							${EMAIL_TEXT_STATUS_COMMENTS}
+						</p>
+						<p>
+							${EMAIL_ORDER_LINK!""}
 						</p><!-- /Callout Panel -->					
 												
 
