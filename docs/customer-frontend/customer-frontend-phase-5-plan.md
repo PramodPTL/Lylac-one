@@ -1,14 +1,14 @@
 # Phase 5: advanced shopping experience
 
-**Status:** Proposed (planning only). Base: `main` at `6f0ba0f`. Master plan: [customer-frontend-enhancement-master-plan.md](customer-frontend-enhancement-master-plan.md) (decisions D10, D17 open; D11 decided in part: consent for both platform and each pharmacy).
-Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. **Depends on open PR 101** for order status emails.
+**Status:** Proposed (planning only). Re-verified 2026-12-24 against `main` at `eeca08a0` by reading source (not run). **[Verified]** = read in code; **[Proposed]** = does not exist yet. Master plan: [customer-frontend-enhancement-master-plan.md](customer-frontend-enhancement-master-plan.md) (decisions D10, D17 open; D11 decided in part: consent for both platform and each pharmacy).
+Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. Pull requests 100 (review limits) and 101 (status emails) are merged.
 
 ## A. Phase overview
 - **Objective:** richer product pages, side-by-side comparison, and honest notifications the customer controls.
 - **Business value:** better-informed choices (brand, pack, composition, price) at the customer's own pharmacy; customers hear about their orders without calling; marketing only with consent.
 - **Features:** 5.1 product comparison; 5.2 customer notification system; 5.3 order-related notifications; 5.4 promotional notification preferences; 5.5 improved product detail pages; 5.6 product image gallery; 5.7 manufacturer and brand information; 5.8 product specifications; 5.9 related products; 5.10 recommendations where reliable data exists.
 - **Expected outcome:** store-scoped compare with pharmacy-relevant rows; a notifications screen built from order events; email preferences stored with consent records; product pages that show every real field the backend has and nothing invented; related products that are store-safe and never empty when the store has similar items.
-- **Releases:** 5a (5.1, 5.5 to 5.10), 5b (5.2 to 5.4, after PR 101 and legal wording).
+- **Releases:** 5a (5.1, 5.5 to 5.10; the related-products fix and its tests come first), 5b (5.2 to 5.4; needs N1, D10, the D11 default and legal wording).
 
 ## B. Technical analysis
 ### Existing code involved
@@ -17,11 +17,11 @@ Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. *
 | Compare | `src/modules/saved/lib/savedItems.ts` (`COMPARE_KEY`, max 4, `addToCompareList`), `SavedItemsViews.CompareView`, `src/app/page.tsx` (~180-184) | Device only; reachable from the marketplace app; store pages have no compare button. |
 | Product page | `src/modules/store/components/StoreProductPage.tsx`, `ProductGallery.tsx`, `src/modules/medicine/components/MedicineDetailView.tsx`, `src/modules/medicine/services/medicine.service.ts` (`normalizeProduct`) | Gallery (main image + thumbnails), name, Rx badge, brand and pack (`description.title`), price, MRP, discount, stock labels (`lowStockThreshold`), Rx notice, wishlist, share; rows Composition (pharmacy composition, else description) and Uses (`metaDescription` or description); dosage and side effects always empty; related (max 10); read-only reviews. Not shown: drug schedule, HSN, GST rate, manufacturer details, specifications. |
 | Product DTO | `sm-shop-model/.../catalog/product/ReadableProduct.java`, `ReadableProductPopulator` | `images[]` (url, order, default), `manufacturer` (id, code, order, name only), `description` (name, description, title, highlights, keyWords, metaDescription, friendlyUrl), `attributes`, `options`, `properties`, `variants`, height, weight, length, width, `pharmacy` (prescriptionRequired, drugSchedule, composition, hsnCode, gstRate), price fields, `rating`, `ratingCount`. |
-| Manufacturer | `Manufacturer` + `MANUFACTURER_DESCRIPTION` (name, description, url per language), `ReadableManufacturer` (id, code, order, description with name, description, friendlyUrl = url; image **not** exposed), `GET /api/v1/manufacturer/{id}?store=` | Store-checked in `ManufacturerFacadeImpl`. |
-| Related | `ProductRelationshipApi` `GET /api/v1/product/{id}/related`, `ProductFacadeImpl.relatedItems`, `ProductRelationshipRepositoryImpl` (~33-54, ~202-209) | Reads `RELATED_ITEM` relationships, only `rp.available=true`; empty result returns `null`. **No store filter and no check that the product belongs to the store.** No API or admin screen creates `RELATED_ITEM` rows, so the storefront's related section is always empty. |
+| Manufacturer | `Manufacturer` + `MANUFACTURER_DESCRIPTION`, `ReadableManufacturer` (id, code, order, description with name, description, friendlyUrl; `Manufacturer.image` exists on the entity but is **not** exposed), `GET /api/v1/manufacturer/{id}?store=`, `GET /api/v1/manufacturers` | [Verified] Store check in `ManufacturerFacadeImpl.getManufacturer`. |
+| Related | `ProductRelationshipApi.getAll` (`GET /api/v1/product/{id}/related`), `ProductFacadeImpl.relatedItems`, `ProductRelationshipRepositoryImpl.getByType` | [Verified] The source is loaded with `productService.getById(id)`: **no store or visibility check**. The query filters relation code, `rp.available` and source id only: **no store, no `dateAvailable`**. Empty returns `null`; every exception becomes 503. `product_relationship.merchant_id` exists (NOT NULL, V2) and is unused by the query. `ProductFacadeV2Impl.relatedItems` uses the same query (no controller found that calls it). No code creates `RELATED_ITEM` rows. |
 | Groups | `ProductGroupApi` `GET /api/v1/products/group/{code}` (e.g. `FEATURED_ITEM`), admin group routes | Admin-curated, store-scoped. |
-| Reviews | `GET /api/v1/product/{id}/reviews`, customer `POST|PUT|DELETE /api/v1/auth/products/{id}/reviews` | PR 100 changes review edits (`CustomerReviewServiceImpl`, `CustomerReviewApi`). Storefront shows reviews read-only. |
-| Emails | `OrderFacadeImpl.notify` (checkout email to customer and store, gated by `ORDER_EMAIL_API`), outbox (`erp_outbox_message`, `OutboxSender`, `ShopEmailSender`), FreeMarker templates in `sm-core/src/main/resources/templates/email/` | PR 101 adds `OrderStatusChangedEvent` and `OrderStatusEmails` (status email to the customer on every change, through the outbox). |
+| Reviews | `GET /api/v1/product/{id}/reviews`, customer `POST,PUT,DELETE /api/v1/auth/products/{id}/reviews` | Review edit limits merged (PR 100). Storefront shows reviews read-only. |
+| Emails | `OrderFacadeImpl.notify` (checkout), outbox (`erp_outbox_message`, `OutboxSender`, `ShopEmailSender`), `OrderStatusChangedEvent` → `OrderStatusEmails` | [Verified] Status email on every change, gated by `ORDER_EMAIL_API`; no order link, no staff comments. |
 | Opt-in | `CustomerNewsletterApi` (`POST /api/v1/newsletter`; PUT and DELETE throw), `CUSTOMER_OPTIN` (email + optin, store; no customer link), `OPTIN`, `OptinApi` (`POST /private/optin`) | Not a usable preference store for accounts. |
 | Settings UI | `src/modules/customer/components/SettingsView.tsx` (~128-137 notification toggles, local state, hidden) | Hidden preview screen `notifications` in `previewScreens.ts`. |
 | SMS, WhatsApp, push | none (decision log D20) | Email only. |
@@ -32,10 +32,10 @@ Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. *
 - Notifications screen (`/?view=notifications`, replacing the hidden preview screen) built from order data; preferences screen replacing the local-only toggles.
 
 ### Backend architecture changes
-- Related products: add the store check (product must belong to the request store and be visible; related items filtered to the same store and published), return `[]` instead of `null`; add a same-store fallback (same category, then same manufacturer) when no curated relations exist (decision); admin curation endpoints (`POST|DELETE /api/v1/private/product/{id}/related/{relatedId}`, Proposed) for the Angular product form.
+- Related products: the isolation fix in 5.9; a same-store fallback (same category, then same manufacturer) when no curated relations exist (decision); admin curation endpoints (`POST,DELETE /api/v1/private/product/{id}/related/{relatedId}`, Proposed) for the Angular product form.
 - Manufacturer: expose the manufacturer image and description on `ReadableManufacturer` (additive) and the manufacturer description on the product read only if cheap (or let the storefront call `/manufacturer/{id}`).
 - Communication preferences slice (entity, repository, service, facade, API).
-- Notification feed (only if D10 asks for a stored feed; otherwise none).
+- Order-events query for the notifications screen (5.2). A stored feed only if D10 asks for one.
 
 ### Database changes
 - 5b: `lylac_storefront.customer_communication_preference` (Proposed):
@@ -61,14 +61,14 @@ Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. *
 ### API changes (Proposed unless marked Built)
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/api/v1/product/{id}/related?store=` | Public | Built; store and visibility checks added; `[]` when empty; optional fallback |
-| POST, DELETE | `/api/v1/private/product/{id}/related/{relatedId}` | Admin (store roles) | New; both products in the admin's store |
+| GET | `/api/v1/product/{id}/related?store=` | Public | Exists; store and visibility checks to add (5.9); `[]` when empty; optional fallback |
+| POST, DELETE | `/api/v1/private/product/{id}/related/{relatedId}` | Admin with a catalogue role (`PrivateWriteRoles`) | New; both products in the admin's store |
 | GET | `/api/v1/manufacturer/{id}?store=` | Public | Built; additive image field |
 | GET | `/api/v1/auth/customer/preferences` | Customer | New |
 | PUT | `/api/v1/auth/customer/preferences` | Customer | New; full set replace with consent version |
-| GET | `/api/v1/auth/customer/notifications?page=&count=` | Customer | Only if D10 = stored feed; otherwise the storefront derives the feed from orders |
+| GET | `/api/v1/auth/customer/order-events?page=&count=` | Customer (own orders) | New (5.2); a stored feed only if D10 asks |
 
-No conflicts with existing routes (`/auth/customer/preferences` and `/notifications` are free; verify `CustomerApi`).
+No conflicts with existing routes found for `/auth/customer/preferences` and `/auth/customer/order-events` (checked against [api-endpoint-catalog.md](../architecture/api-endpoint-catalog.md) and `CustomerApi`).
 
 ### External dependencies
 None for email. SMS, WhatsApp or push would need a provider (D20), not planned.
@@ -94,36 +94,36 @@ None for email. SMS, WhatsApp or push would need a provider (D20), not planned.
 
 ### 5.2 Customer notification system
 1. **Description:** one place in the account where customers see their recent order updates, plus the delivery channels (email now).
-2. **Current status:** New (hidden placeholder screen with invented data).
-3. **Reuse:** `GET /auth/customer/orders` and order `statusHistory`; PR 101 emails.
-4. **Frontend:** `NotificationsView`: list of recent status changes across orders (from the latest 20 orders' `statusHistory`, newest first), each linking to the order; "unread" kept on the device (last seen timestamp per account in `localStorage`) when D10 = derived. Remove `notifications` from `PREVIEW_SCREENS`.
-5. **Backend:** none for derived (D10 recommendation). A stored feed (`customer_notification` table written from `OrderStatusChangedEvent`, with read flags and retention) only if D10 says so.
-6. **Database:** none for derived.
-7. **Endpoints:** orders list and detail.
-8. **Response:** existing. Note: the list endpoint does not fill `statusHistory` (only the detail route does); for a derived feed, either add `statusHistory` to list items behind a flag (additive, Proposed `?include=history`) or show order-level status and date only. Decide during design; prefer the flag to avoid N detail calls.
-9. **Auth:** customer.
-10. **Isolation:** the caller's orders only.
-11. **Errors:** standard.
-12. **UI/UX:** badge on the account icon for unseen updates (device-local).
-13. **Dependencies:** D10; PR 101 for emails.
-14. **Testing:** feed ordering; unseen logic; backend test for the `include=history` flag if added.
-15. **Acceptance:** every status change of the customer's orders appears; no invented items.
+2. **Current status:** New [Verified] (hidden placeholder screen with invented data).
+3. **Requirement (open, N1):** the product brief and ADR 0020 define no notification requirement. This plan proposes: **every status change** of the customer's orders appears, within a stated history window. The alternative is "each recent order shows its latest status", which is the existing order list and needs no new endpoint. The owner chooses.
+4. **Why the existing reads are not enough** [Verified]: the order list does not fill `statusHistory` (only the detail route does, `OrderFacadeImpl.getReadableOrder` with `OrderTimeline.steps`), so a feed would need one detail call per order; and "latest 20 orders" is by purchase date, so a change on an older order is missed.
+5. **Backend** [Proposed, if N1 = every change]: `GET /api/v1/auth/customer/order-events?page=&count=` (`count` default 20, at most 100; history window 90 days, a proposed figure). One paged query over `order_status_history` joined to `orders` with `orders.customer_id` = the caller, newest first by history id (not `date_added`: staff notes carry only the day). Include only rows whose status differs from the previous row of that order, because notes and the checkout comment add rows with the same status. Return `orderId`, store code, name and slug, status, time; never staff comments. History ids are pooled sequences (V23), so order by id is reliable for one API instance only; revisit before running several.
+6. **Database:** none required; `orders.customer_id` has no index in the V2 baseline (add by migration if the query needs it).
+7. **Frontend:** `NotificationsView`: the events, each linking to its order; "unread" = newer than the last event id seen on this device (per account, D10 = derived). Remove `notifications` from `PREVIEW_SCREENS`.
+8. **Response:** `{items:[{id, orderId, store:{code,name,slug}, status, at}], recordsTotal, totalPages, number}`.
+9. **Auth:** customer JWT.
+10. **Isolation:** the customer comes from the token; no customer or order id parameter. Events may span pharmacies because the account is shared, and each names its pharmacy.
+11. **Errors:** 401 without a token; empty list when there is nothing.
+12. **UI/UX:** badge on the account icon for unseen events (device-local).
+13. **Dependencies:** N1, D10.
+14. **Testing:** only the caller's events (another customer's never appear, including at the same store); several stores labelled correctly; a note that keeps the status adds no event; a change on an old order appears; paging and `count` cap; no token 401; vitest for unseen logic.
+15. **Acceptance (N1 = every change):** every status change of the caller's orders inside the window appears exactly once; nothing invented. **(N1 = latest only):** each of the caller's recent orders shows its current status.
 
 ### 5.3 Order-related notifications
-1. **Description:** customers get an email for order placed (exists) and for every status change including cancellation (PR 101), and see the same in 5.2.
-2. **Current status:** Partly built (confirmation email built; status emails in open PR 101).
-3. **Reuse:** PR 101 `OrderStatusChangedEvent`, `OrderStatusEmails`, outbox retry.
+1. **Description:** customers get an email for order placed (exists) and for every status change including cancellation, and see the same in 5.2.
+2. **Current status:** Built [Verified]: confirmation email at checkout and a status email on every change (`OrderStatusEmails`, when enabled). Missing: an order link.
+3. **Reuse:** `OrderStatusChangedEvent`, `OrderStatusEmails`, outbox retry.
 4. **Frontend:** none beyond 5.2 (and a line in the order page "We email you at <address> when this order changes").
-5. **Backend:** after PR 101: verify emails name the pharmacy as sender identity in the content (the pharmacy is the brand), include a link to the order page (storefront URL from configuration, not a request header), and never include staff comments or prescription details. Customer-cancel wording (Phase 4).
+5. **Backend:** check the content names the pharmacy as the sender identity (the pharmacy is the brand); add a link to the order page (storefront URL from configuration, not a request header); keep staff comments and prescription details out. Customer-cancel wording (Phase 4).
 6. **Database:** none.
 7. **Endpoints:** none.
 8. **Payload:** email templates (`email_template_order_status.ftl` and the checkout template).
 9. **Auth:** n/a.
 10. **Isolation:** each email describes one order of one store; store branding from that store.
-11. **Errors:** outbox retries; a failed email never blocks a status change (PR 101 design).
+11. **Errors:** outbox retries; a failed email never blocks a status change.
 12. **UI/UX:** plain, readable emails; Indian English; rupee amounts.
-13. **Dependencies:** PR 101 merged.
-14. **Testing:** PR 101 tests; add template tests for pharmacy name and order link.
+13. **Dependencies:** none.
+14. **Testing:** keep `OrderStatusEmailIntegrationTest`; add template checks for pharmacy name and order link.
 15. **Acceptance:** every status change sends exactly one email (when enabled) with the right pharmacy and link.
 
 ### 5.4 Promotional notification preferences
@@ -132,7 +132,7 @@ None for email. SMS, WhatsApp or push would need a provider (D20), not planned.
 3. **Reuse:** `CustomerStore` links (to list the pharmacies the customer used), outbox for any future campaign sending, `CUSTOMER_OPTIN` only for guest newsletter sign-ups (unchanged).
 4. **Frontend:** `PreferencesView`: platform row and one row per linked pharmacy; switches default **off**; consent text shown with a version; save button; remove local-only toggles from `SettingsView`.
 5. **Backend:** entity, service and API for preferences; the API records `consent_text_version`, `source`, time; a read service for future senders (`isOptedIn(customer, store, channel, category)`); no sending in this phase. Pharmacies must not get a list of opted-in customers in this phase (how pharmacies may use the consent is still open under D11).
-6. **Database:** `customer_communication_preference` (above).
+6. **Database:** `customer_communication_preference` (above). Delete the rows in `CustomerServiceImpl.delete`, as it does for store links and shop history (H2 tests have no database cascade).
 7. **Endpoints:** `GET /api/v1/auth/customer/preferences`, `PUT /api/v1/auth/customer/preferences`.
 8. **Request (Proposed):** `{"consentTextVersion":"2027-01","preferences":[{"store":null,"channel":"EMAIL","category":"PROMOTIONS","optedIn":false},{"store":"citycare","channel":"EMAIL","category":"PROMOTIONS","optedIn":true}]}`. Response: the same with `updatedAt`.
 9. **Auth:** customer.
@@ -179,7 +179,14 @@ None for email. SMS, WhatsApp or push would need a provider (D20), not planned.
 
 ### 5.7 Manufacturer and brand information
 1. **Description:** show the brand (manufacturer) name with its description, website and logo when present, and a link to the store's other products of that brand.
-2. **Current status:** Partly built (name shown; brand filter exists).
+2. **Current status:** Partly built [Verified]:
+
+| Capability | Backend support | Storefront implementation | Storefront wiring |
+|---|---|---|---|
+| Brand name | `ReadableProduct.manufacturer` | Yes | Wired (product page) |
+| Brand filter | `GET /api/v1/products?manufacturer=`, manufacturer lists | `useManufacturers`, `BrandFilter` | Wired (category and search pages) |
+| Brand details | `GET /api/v1/manufacturer/{id}?store=` | No `getManufacturer` call | Not wired |
+| Brand logo | Entity field only; not in the response | None | None |
 3. **Reuse:** `GET /api/v1/manufacturer/{id}?store=`, `BrandFilter` URL (`?brand=`).
 4. **Frontend:** manufacturer card on the product page (lazy-loaded); "More from <brand>" links to the search page filtered by brand.
 5. **Backend:** expose `image` on `ReadableManufacturer` (additive); confirm the description is returned for the request language.
@@ -213,20 +220,25 @@ None for email. SMS, WhatsApp or push would need a provider (D20), not planned.
 
 ### 5.9 Related products
 1. **Description:** show products of the same pharmacy related to the one viewed.
-2. **Current status:** Partly built (endpoint and section exist; no store check; no curation; always empty).
-3. **Reuse:** `PRODUCT_RELATIONSHIP` with `RELATED_ITEM`, `ProductFacadeImpl.relatedItems`, `GET /api/v1/products?category=` and `?manufacturer=` for the fallback.
-4. **Frontend:** "Related products" from the endpoint; when empty, "More in <category>" from the list API (same store, excluding the current product); never show alternatives framed as substitutes (no "instead of" wording).
-5. **Backend:** store check (product in the request store, visible), related items filtered to the request store and published, `[]` instead of `null`; admin curation endpoints and an Angular product-form section (admin work outside the customer frontend, listed as a dependency).
-6. **Database:** none (existing table; check its store column and add the filter on it).
+2. **Current status:** Partly built [Verified]: endpoint and section exist; **no store check on the source or the related products** (see B); no curation, so the list is empty.
+3. **Reuse:** `product_relationship` with `RELATED_ITEM`, `ProductFacadeImpl.relatedItems`, `GET /api/v1/products?category=` and `?manufacturer=` for the fallback.
+4. **Frontend:** "Related products" from the endpoint; when empty, "More in <category>" from the list API (same store, excluding the current product); never framed as substitutes.
+5. **Backend** [Proposed]. "Visible" means `available` and `dateAvailable <= now`, for every caller. (`ProductApi.hiddenFrom` lets store staff see unpublished products; copy that here only if a staff preview is wanted.)
+   - **Source:** load by id **and request store**; not found, another store's, or not visible → **404**.
+   - **Each related product:** the relation's `merchant_id` is the request store, the related product belongs to that store, and it is visible. Anything else is left out.
+   - **No valid related product:** `200` with `[]`, never `null`.
+   - Unexpected errors are not turned into 503 for a missing product.
+   - Admin curation endpoints (later): both products checked against the admin's store; Angular product-form section is separate work.
+6. **Database:** none.
 7. **Endpoint:** `GET /api/v1/product/{id}/related?store=citycare`.
 8. **Response:** `ReadableProduct[]`.
-9. **Auth:** public (read), admin (curation).
-10. **Isolation:** the fix ensures store A's page cannot list store B's products, and a store B product id at store A answers 404.
-11. **Errors:** section hidden on error.
+9. **Auth:** public read. `?store=` is required (`StorefrontStoreParamInterceptor`) but does not itself authorize anything.
+10. **Isolation:** store A's page never lists a store B or unpublished product.
+11. **Errors:** section hidden on 404 or error.
 12. **UI/UX:** horizontal row with quick add (Phase 1 rules).
-13. **Dependencies:** backend fix first; admin curation for curated lists.
-14. **Testing:** backend cross-store test (relation pointing across stores is filtered; foreign product id 404); fallback test in the storefront.
-15. **Acceptance:** related lists never cross stores and are never framed as medical substitutes.
+13. **Dependencies:** none for the fix. **Prerequisite:** the cross-store tests below are written before the fix and before any curation or storefront work.
+14. **Testing** (backend integration, beside `shop/isolation/CatalogStoreIsolationTest`): store B product id at store A → 404; unpublished or future-dated source → 404; a relation pointing at a store B product is filtered; a relation row of another store is ignored; an unpublished related product is filtered; all filtered → `[]`; no relations → `[]`. Storefront: fallback test.
+15. **Acceptance:** related lists never cross stores, never show unpublished products and are never framed as medical substitutes.
 
 ### 5.10 Improved product recommendations (where reliable data exists)
 1. **Description:** "Customers also bought" style suggestions only from real order data at the same pharmacy, with thresholds; never medical recommendations.
@@ -246,13 +258,13 @@ None for email. SMS, WhatsApp or push would need a provider (D20), not planned.
 15. **Acceptance:** shown only when data meets the threshold; never suggests prescription medicines.
 
 ## D. Implementation sequence
-1. Backend: related-products store and visibility fix, `[]` result, tests (prep, can ship early).
+1. Backend: related-products cross-store tests, then the store and visibility fix and `[]` result (prep, can ship early).
 2. Storefront 5a: product page sections, schedule labels, specifications, highlights, JSON-LD; gallery swipe and zoom; manufacturer card (after the additive `image` field, or without it); related fallback; store-scoped compare with tray and page.
 3. Admin dependency (separate admin task): related-product curation endpoints and form section.
 4. Stub API and Playwright 5a; regression; docs.
-5. PR 101 merged; decision D10, the D11 default, and consent wording.
-6. Backend 5b: preferences migration, entity, service, API, tests (H2 and PostgreSQL); optional `include=history` on the orders list.
-7. Storefront 5b: notifications view (derived), preferences view; remove hidden placeholders and local-only toggles.
+5. Decisions N1 and D10, the D11 default, and consent wording.
+6. Backend 5b: preferences migration, entity, service, API, tests (H2 and PostgreSQL); the order-events endpoint with its tests (if N1 = every change).
+7. Storefront 5b: notifications view, preferences view; remove hidden placeholders and local-only toggles.
 8. Email template checks (pharmacy name, order link).
 9. Stub API, Playwright, regression; docs (storefront-architecture, API catalog, data-model).
 10. 5.10 only after its decision and enough data.
@@ -263,24 +275,24 @@ None for email. SMS, WhatsApp or push would need a provider (D20), not planned.
 - **Edge cases:** product with one image or none; manufacturer `DEFAULT`; empty attributes; very long composition text (2,000 characters max on save); order with many status steps.
 - **Authorization:** preferences and feed are customer-only and owner-only; curation is admin-only and store-checked.
 - **Multi-store isolation:** related never crosses stores; compare page per store; preferences per linked store only; no admin read of preferences.
-- **Regression:** product page journeys, checkout email, PR 101 emails, reviews (PR 100).
+- **Regression:** product page journeys, checkout and status emails, reviews.
 - **UI responsiveness:** compare table and product sections at 360, 768, 1280 px; dark mode; reduced motion; axe.
 
 ## F. Dependencies and risks
-- **Previous phases:** Phase 1 (card add rules), Phase 4 (cancel wording in emails).
-- **Open PRs:** PR 101 (status emails) before 5.3; PR 100 (reviews) before any review UI change.
+- **Previous phases:** Phase 1 (card add rules), Phase 4 (cancel wording in emails). Nothing here needs Phase 2: compare stays a device list. The related-products fix needs no earlier phase.
+- **Merged since the first draft:** status emails (PR 101), review limits (PR 100).
 - **Technical risks:** JSON-LD and CSP (use the nonce from `proxy.ts`); compare table layout on phones.
 - **Performance:** product page extra calls (manufacturer, related, fallback) are lazy and cached by React Query.
 - **Security:** related-products fix; external links only `https`; preferences are personal data with consent records.
 - **Legal:** promotional consent (DPDP Act 2023); no medical recommendations or substitutes (owner requirement).
-- **Open decisions:** D10, D11 default and wording (both levels decided), D17, D18, 5.10 go or no go, related fallback yes or no.
+- **Open decisions:** N1 (every status change or latest only), D10, D11 default and wording (both levels decided), D17, D18, 5.10 go or no go, related fallback yes or no.
 
 ## G. Completion checklist
 - [ ] Related-products fix with cross-store tests.
 - [ ] Product page sections, gallery, manufacturer, specifications, schedule labels; no invented rows.
 - [ ] Store-scoped compare.
 - [ ] Admin curation of related products (admin task) or fallback approved.
-- [ ] PR 101 merged; D10 and the D11 default decided; consent wording ready.
+- [ ] N1, D10 and the D11 default decided; consent wording ready.
 - [ ] Preferences table and API with tests; preferences screen.
-- [ ] Notifications screen from order data.
+- [ ] Notifications screen; order-events endpoint with cross-customer tests (if N1 = every change).
 - [ ] Stub API, Playwright, regression; docs updated.

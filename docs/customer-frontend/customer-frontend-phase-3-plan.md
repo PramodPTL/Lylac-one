@@ -1,13 +1,13 @@
 # Phase 3: customer account improvements
 
-**Status:** Proposed (planning only). Base: `main` at `6f0ba0f`. Master plan: [customer-frontend-enhancement-master-plan.md](customer-frontend-enhancement-master-plan.md) (D9 decided 2026-12-23: keep the account at `/`; D19 open).
-Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. **Overlaps open PR 99** (email change check in `CustomerFacadeImpl` and `CustomerServiceImpl`).
+**Status:** Proposed (planning only). Re-verified 2026-12-24 against `main` at `eeca08a0` by reading source (not run). Master plan: [customer-frontend-enhancement-master-plan.md](customer-frontend-enhancement-master-plan.md) (D9 decided 2026-12-23: keep the account at `/`; D19 open). **[Verified]** = read in code; **[Proposed]** = does not exist yet.
+Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. The email-change check of pull request 99 is merged.
 
 ## A. Phase overview
 - **Objective:** a customer has one clear account home: a dashboard with their orders and saved items, a profile they can manage, and an address book with labelled addresses and a default.
 - **Business value:** faster repeat checkout (pick a saved address); fewer wrong deliveries; trust that the account is theirs and under control.
 - **Features:** 3.1 dashboard; 3.2 total and recent orders; 3.3 wishlist overview; 3.4 profile management; 3.5 multiple saved addresses; 3.6 add, edit, delete addresses; 3.7 default address; 3.8 labels such as Home and Work.
-- **Expected outcome:** `/?view=profile` becomes a dashboard; profile edits cover name, phone, gender and (after PR 99) a checked email change; an address book with up to N addresses; checkout offers saved addresses and orders take the chosen one.
+- **Expected outcome:** `/?view=profile` becomes a dashboard; profile edits cover name, phone, gender and a checked email change; an address book with up to N addresses; checkout offers saved addresses and orders take the chosen one.
 - **Releases:** 3a (3.1 to 3.4, no schema change), 3b (3.5 to 3.8, new table and ADR).
 
 ## B. Technical analysis
@@ -16,11 +16,11 @@ Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. *
 |---|---|---|
 | Customer entity | `sm-core-model/.../customer/Customer.java` | One `@Embedded Billing billing` and one `@Embedded Delivery delivery` (lines ~132-137; columns on `CUSTOMER`); fields in `model/common/Billing.java`, `Delivery.java` (names, company, street, city, postcode, state, telephone, latitude, longitude, country, zone). No phone column (phone is `BILLING_TELEPHONE`). `gender`, `dateOfBirth`, `nick` (unique), `emailAddress`, `merchantStore` (home store, never moves), `tokenVersion`. |
 | Profile endpoints | `CustomerApi`, `AuthenticateCustomerApi`, `store/controller/customer/facade/CustomerFacadeImpl.java` | `GET /api/v1/auth/customer/profile` (`ReadableCustomer`), `PATCH /api/v1/auth/customer/` (`PersistableCustomer`; password refused; rating and provider overwritten by the server; populator writes email, gender, billing names, addresses, attributes, language), `PATCH /api/v1/auth/customer/address` (billing needs street, city, postcode, country; delivery copied from billing when missing), `POST /auth/customer/password`, `DELETE /auth/customer/`, `POST /customer/logout`. Customer found with `getByNick(principal)`; `?store=` only supplies language and country lookups. |
-| Email change | `CustomerFacadeImpl` | Today the email can change with no uniqueness check or verification; **PR 99 (open)** adds a check (SEC-04). The sign-in name (`nick`) does not change with the email. |
+| Email change | `CustomerFacadeImpl.refuseEmailOfAnotherAccount` (SEC-04), test `CustomerEmailChangeIntegrationTest` | [Verified] An address that another account uses as email or sign-in name is refused, in any letter case. There is no verification email or password check. The sign-in name (`nick`) does not change with the email. |
 | Storefront account | `src/modules/customer/components/AccountForms.tsx` (`AccountSummary`, `PersonalInfoForm`, `SavedAddressForm`, `ChangePasswordForm`, `DeleteAccountCard`), `ProfileView.tsx`, `ProfileSubViews.tsx`, `SettingsView.tsx`, `lib/savedAddress.ts`, `src/modules/auth/validation.ts` | Email read-only in the form; one-address screen at `?view=profile-sub&id=addresses`. Hidden preview screens in `src/lib/previewScreens.ts` include `edit-profile` (invented data). |
 | Orders count | `GET /api/v1/auth/customer/orders?page=0&count=5` | Returns `recordsTotal` (all stores) and the newest orders first. |
 | Checkout address | `src/modules/order/lib/checkout.ts` (`checkoutAddress`, form from `profile.delivery` else `billing`), `SharedCheckoutPage.tsx` (~211-217: signed in, `updateAddress({billing, delivery})` before ordering) | Signed-in orders take the address **from the customer record** (`OrderFacadeImpl` ~362-363 `modelOrder.setBilling(customer.getBilling())`, `setDelivery(customer.getDelivery())`), which is why checkout saves the form address first. |
-| Signed-in shipping quote | `GET /api/v1/auth/cart/{code}/shipping` | Uses the customer's saved delivery address (verify in `OrderShippingApi` when building). |
+| Delivery options at checkout | `GET /api/v1/cart/{code}/delivery?postalCode=` (`OrderTotalApi.deliveryOptions`), called by `modules/cart/components/SharedCheckoutPage.tsx` | [Verified] Signed in or out, the storefront prices delivery from the PIN code typed in the form. `GET /auth/cart/{code}/shipping` exists but the checkout screen does not call it. |
 | Admin customer screens | Angular admin customer pages; `PATCH /private/customer/{id}/address` (superadmin) | Read and write the embedded address. |
 
 ### Frontend architecture changes
@@ -33,7 +33,7 @@ Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. *
 - Address book slice (entity, repository, service, facade, API).
 - Keep `Customer.billing` and `Customer.delivery` as the **mirror of the default address**: setting or editing the default updates the embedded fields in the same transaction. Admin screens, guest flows and older clients keep working.
 - Signed-in checkout accepts an optional `deliveryAddressId`; when present, the order's delivery (and billing, unless a separate billing address is chosen) is copied from that address after an owner check. Without it, today's behaviour stays.
-- Signed-in shipping quote accepts an optional `addressId` the same way.
+- Delivery options already take a PIN code, so a saved address needs no new quote parameter. An `addressId` on `GET /auth/cart/{code}/shipping` is not needed unless that route gets a caller.
 
 ### Database changes (3b)
 - New table `lylac_storefront.customer_address` (Proposed; check `customer` key name and type, and `country`/`zone` reference tables, in `V2__baseline_schema.sql`):
@@ -74,7 +74,7 @@ Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`. *
 | DELETE | `/api/v1/auth/customer/addresses/{id}` | Delete (204) |
 | PUT | `/api/v1/auth/customer/addresses/{id}/default` | Make it the default (204) |
 | (additive) | `POST /api/v1/auth/cart/{code}/checkout` body field `deliveryAddressId` | Use a saved address for this order |
-| (additive) | `GET /api/v1/auth/cart/{code}/shipping?addressId=` | Quote for a saved address |
+| (none) | Delivery options keep using `?postalCode=` | The chosen address's PIN code |
 
 Existing `PATCH /api/v1/auth/customer/address` stays and edits the default address (and its mirror), so older clients keep working. No path conflicts: `/auth/customer/address` (singular, existing) and `/auth/customer/addresses` (plural, new) are distinct; check `CustomerApi` mappings for a catch-all before building.
 
@@ -136,19 +136,19 @@ None.
 
 ### 3.4 Customer profile management
 1. **Description:** view and edit name, phone, gender and date of birth (if wanted), and change email with a check; password change and account deletion stay.
-2. **Current status:** Partly built (`PersonalInfoForm`: name, phone in `billing.phone`, gender; email read-only; password change; delete account). Email change: backend allows it without checks today; PR 99 adds a uniqueness check.
+2. **Current status:** Partly built [Verified] (`PersonalInfoForm`: name, phone in `billing.phone`, gender; email read-only in the form; password change; delete account). The backend already refuses another account's email (`refuseEmailOfAnotherAccount`).
 3. **Reuse:** `PATCH /api/v1/auth/customer/`, `validation.ts`, `ChangePasswordForm`, `DeleteAccountCard`.
-4. **Frontend:** keep `PersonalInfoForm`; add "Change email" flow only after PR 99 is merged and decision on verification (asking for the current password before an email change is the minimum; a verification email is better and needs a token and template: Proposed, decision); remove the hidden `edit-profile` preview screen from `PREVIEW_SCREENS` once the real one covers it.
-5. **Backend:** after PR 99: confirm the email check covers case and whitespace (`lower(trim)`); if verification is chosen, a pending-email token flow reusing the password-reset token pattern (`credentialsResetRequest`) and outbox email. Phone: the profile phone lives in `billing.telephone`; once 3b exists, the default address phone and the profile phone are separate fields (keep the billing phone as the account phone).
+4. **Frontend:** keep `PersonalInfoForm`; add a "Change email" flow after the decision on verification (asking for the current password first is the minimum; a verification email is better and needs a token and template: Proposed, decision); remove the hidden `edit-profile` preview screen from `PREVIEW_SCREENS` once the real one covers it.
+5. **Backend:** the uniqueness check exists; if verification is chosen, a pending-email token flow reusing the password-reset token pattern (`credentialsResetRequest`) and outbox email. Phone: the profile phone lives in `billing.telephone`; once 3b exists, the default address phone and the profile phone are separate fields (keep the billing phone as the account phone).
 6. **Database:** none for 3a (verification flow may add a pending-email column or table: decision).
 7. **Endpoint:** `PATCH /api/v1/auth/customer/` body (existing `PersistableCustomer`), e.g. `{"firstName":"Asha","lastName":"Rao","gender":"F","billing":{"phone":"9876543210", ...}}`.
 8. **Response:** 200/204 with the updated `ReadableCustomer` on re-read.
 9. **Auth:** customer; email change also requires the current password (Proposed).
 10. **Isolation:** account-wide; never moves the home store.
-11. **Errors:** 409 email taken (PR 99); 400 invalid phone or email; password errors as today.
+11. **Errors:** email taken (existing refusal); 400 invalid phone or email; password errors as today.
 12. **UI/UX:** inline field errors; success toast; sign-out of other devices after an email change (reuse `revokeTokens`; decision).
-13. **Dependencies:** PR 99.
-14. **Testing:** backend: email change to a taken email refused, to own email with different case allowed; tokens revoked if decided. Storefront: form validation; flow tests.
+13. **Dependencies:** the verification decision for an email change.
+14. **Testing:** backend: keep `CustomerEmailChangeIntegrationTest`; tokens revoked if decided. Storefront: form validation; flow tests.
 15. **Acceptance:** every editable field saves and re-reads correctly; an email cannot collide with another account.
 
 ### 3.5 Multiple saved addresses
@@ -156,7 +156,7 @@ None.
 2. **Current status:** New (one embedded address only).
 3. **Reuse:** `Billing`/`Delivery` field set and the country and zone lookups used by `PATCH /auth/customer/address`; `savedAddress.ts` mapping; checkout `checkoutAddress`.
 4. **Frontend:** `AddressBook` at `?view=profile-sub&id=addresses` (replaces the single-address screen); checkout picker.
-5. **Backend:** `CustomerAddress` entity in `sm-core-model/.../customer/` (Lylac schema), `CustomerAddressRepository`, `CustomerAddressService` (owner checks, default rules, mirror update), `CustomerAddressFacade` (`PersistableCustomerAddress`, `ReadableCustomerAddress` in `sm-shop-model`), `CustomerAddressApi`. Limit 10 per customer (Proposed).
+5. **Backend:** `CustomerAddress` entity in `sm-core-model/.../customer/` (Lylac schema), `CustomerAddressRepository`, `CustomerAddressService` (owner checks, default rules, mirror update), `CustomerAddressFacade` (`PersistableCustomerAddress`, `ReadableCustomerAddress` in `sm-shop-model`), `CustomerAddressApi`. Limit 10 per customer (Proposed). Delete the rows in `CustomerServiceImpl.delete`, as it does for store links and shop history.
 6. **Database:** `customer_address` with data migration (above).
 7. **Endpoint:** `GET /api/v1/auth/customer/addresses`.
 8. **Response (Proposed):**
@@ -232,7 +232,7 @@ None.
 
 ## D. Implementation sequence
 1. 3a storefront: dashboard cards from existing endpoints; profile form polish; remove the `edit-profile` preview entry.
-2. Wait for PR 99; then email change flow (after the verification decision).
+2. Email change flow (after the verification decision).
 3. 3b: ADR (Proposed) and owner approval.
 4. Backend: migration with data copy; entity; repository; service with default and mirror rules; facade and DTOs; API; tests (owner, cross-customer, default invariants, mirror, migration on PostgreSQL).
 5. Backend: checkout `deliveryAddressId` and shipping `addressId`; tests.
@@ -252,7 +252,7 @@ None.
 
 ## F. Dependencies and risks
 - **Previous phases:** none required; Phase 2 improves the wishlist card.
-- **Open PRs:** PR 99 changes `CustomerFacadeImpl` and `CustomerServiceImpl`; merge it first.
+- **Shared code:** this phase and Phase 2b both change signed-in checkout (`OrderApi`, `OrderFacadeImpl`); do not build them in parallel.
 - **Technical risks:** keeping the mirror in step (do it only in the address service, inside one transaction); the order address source change in `OrderFacadeImpl` (guarded by the new optional field).
 - **Performance:** negligible.
 - **Security:** owner checks on every address id, including at checkout; email change checks; addresses are personal data under the DPDP Act (retention follows the account; deleted with it by cascade).
@@ -261,8 +261,9 @@ None.
 
 ## G. Completion checklist
 - [ ] Dashboard with orders, saved items, default address and links.
-- [ ] Profile edits; email change after PR 99 and the verification decision.
+- [ ] Profile edits; email change after the verification decision.
 - [ ] ADR accepted; `customer_address` migration with data copy.
 - [ ] Address CRUD, default, labels; mirror kept in step; tests.
 - [ ] Checkout picks a saved address and does not overwrite the account address; tests.
+- [ ] Cross-customer tests on every address verb and on checkout; account deletion removes the addresses.
 - [ ] Stub API, Playwright, regression; docs updated.
