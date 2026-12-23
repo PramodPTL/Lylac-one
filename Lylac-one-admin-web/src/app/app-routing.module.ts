@@ -20,7 +20,7 @@ const routes: Routes = [
 
 const config: ExtraOptions = {
     useHash: true,
-    anchorScrolling: 'enabled'
+    anchorScrolling: 'enabled',
 };
 
 @NgModule({

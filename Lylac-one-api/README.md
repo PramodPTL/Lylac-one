@@ -120,6 +120,7 @@ Settings every non-`dev` environment must provide (the `dev` profile has safe lo
 | `LYLAC_JWT_CUSTOMER_SECRET` | Signs customer tokens. At least 64 bytes, random, different from the admin secret. Startup fails outside `dev` if it is missing or weak. |
 | `LYLAC_JWT_ADMIN_SECRET` | Signs admin tokens, same rules. Generate each with `openssl rand -base64 64`. |
 | `LYLAC_CORS_ALLOWED_ORIGINS` | Comma-separated storefront and admin URLs allowed to call the API from a browser. |
+| `LYLAC_ENCRYPTION_KEY` | Encrypts stored payment and shipping settings: 16, 24 or 32 random ASCII characters (`openssl rand -hex 16`). Startup fails outside `dev` without it. Changing it makes saved settings unreadable. |
 
 Never commit these values. Changing a token secret signs everyone of that role out.
 

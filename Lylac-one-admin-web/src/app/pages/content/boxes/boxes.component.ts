@@ -8,6 +8,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { NbDialogService } from '@nebular/theme';
 import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
+import { asList } from '../../shared/utils/as-list';
 @Component({
     selector: 'boxes-table',
     templateUrl: './boxes.component.html',
@@ -54,9 +55,9 @@ export class BoxesComponent {
   }
 
   getStoreList() {
-    this.storeService.getListOfMerchantStoreNames({ 'store': '' })
+    this.storeService.getListOfMerchantStoreNames({ store: '' })
       .subscribe(res => {
-        res.forEach((store) => {
+        asList(res).forEach((store) => {
           this.stores.push({ value: store.code, label: store.code });
         });
       });
@@ -111,7 +112,7 @@ export class BoxesComponent {
             if (this.params.lang == '_all') {
               return row.descriptions[0].name;
             } else {
-              let value = row.descriptions.find((a) => a.language == this.params.lang);
+              const value = row.descriptions.find((a) => a.language == this.params.lang);
               return value.name;
             }
           },

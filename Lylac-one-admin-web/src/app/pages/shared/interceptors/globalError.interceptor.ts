@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
+import { HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
 
 import { Observable, throwError } from 'rxjs';
 import { catchError, retry } from 'rxjs/operators';
@@ -7,7 +7,9 @@ import { UserService } from '../services/user.service';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../auth/services/auth.service';
-import { Router } from '@angular/router';
+
+/** The longest server message shown to the user; anything longer is not written for people. */
+const MAX_SERVER_MESSAGE = 300;
 
 @Injectable()
 export class GlobalHttpInterceptorService implements HttpInterceptor {
@@ -15,47 +17,73 @@ export class GlobalHttpInterceptorService implements HttpInterceptor {
     private toastr: ToastrService,
     private translate: TranslateService,
     private authService: AuthService,
-    private router: Router,
     private userService: UserService,
   ) {
   }
 
-  intercept(req: HttpRequest<any>, next: HttpHandler):
-    Observable<HttpEvent<any>> {
-
+  intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
     return next.handle(req).pipe(
       // only reads are repeated: retrying a write can create it twice
       retry(req.method === 'GET' ? 1 : 0),
-      catchError((error) => {
-        let errorMessage = '';
-        console.log('In error ** ' + error.status);
-        if (error.status == 0) {
-          this.router.navigate(['errorPage']);
-        }
-        if (error.status === 404 && req.url.search(/login/gi) !== -1) {
-        } else if (error.status !== 401) {
-          if (error.error instanceof ErrorEvent) {
-            // client-side error
-            errorMessage = `${this.translate.instant('COMMON.ERROR')}: ${error.error.message}`;
-          } else {
-            // server-side error
-            errorMessage = this.translate.instant('COMMON.ERROR_CODE') + `: ${error.status}\n
-            ${this.translate.instant('COMMON.MESSAGE')}: ${error.message}`;
-          }
-          if (error.status !== 404) {
-            // this.toastr.error(errorMessage, this.translate.instant('COMMON.ERROR'));
-            if (error.status === 500)
-              this.router.navigate(['/pages/error-500']);
-          }
-        } else if (error.status === 401) {
+      // A failed call never leaves the current screen: the user would lose what they were doing.
+      // Only the start-up connection check (pages.component) may show the full error page.
+      catchError((error: HttpErrorResponse) => {
+        if (error.status === 401) {
           this.handleUnauthorized(req);
-        }
-        if (error.status === 403) {
+        } else if (error.status === 403) {
           this.toastr.error(this.translate.instant('COMMON.NOT_ALLOWED'));
+        } else if (this.shouldReport(req, error)) {
+          this.report(error);
         }
-        return throwError(error);
+        return throwError(() => error);
       }),
     );
+  }
+
+  private shouldReport(req: HttpRequest<any>, error: HttpErrorResponse): boolean {
+    // the connection check reports for itself, and the sign-in screen shows its own message
+    if (/\/actuator\/health|\/v1\/private\/login/.test(req.url)) {
+      return false;
+    }
+    // "not found" on a read is often a normal answer (nothing saved yet)
+    return !(req.method === 'GET' && error.status === 404);
+  }
+
+  /**
+   * Shows one message for a failed call, unless the screen that made the call shows its own:
+   * its error handler runs right after this interceptor, so wait and look.
+   */
+  private report(error: HttpErrorResponse) {
+    const before = this.shown();
+    setTimeout(() => {
+      if (this.shown() === before) {
+        this.toastr.error(this.messageFor(error));
+      }
+    });
+  }
+
+  private shown(): number {
+    return this.toastr.toasts ? this.toastr.toasts.length : 0;
+  }
+
+  private messageFor(error: HttpErrorResponse): string {
+    if (error.status === 0) {
+      return this.translate.instant('COMMON.NETWORK_ERROR');
+    }
+    // server errors can carry internal details, so only rejected requests are quoted
+    const message = error.status < 500 ? error.error?.message : null;
+    if (typeof message === 'string' && message.trim() && message.length <= MAX_SERVER_MESSAGE) {
+      return message;
+    }
+    return this.translate.instant(this.fallbackKey(error.status));
+  }
+
+  private fallbackKey(status: number): string {
+    switch (status) {
+      case 404: return 'COMMON.NOT_FOUND';
+      case 409: return 'COMMON.CONFLICT';
+      default: return status < 500 ? 'COMMON.REQUEST_REJECTED' : 'COMMON.SERVER_ERROR';
+    }
   }
 
   /**

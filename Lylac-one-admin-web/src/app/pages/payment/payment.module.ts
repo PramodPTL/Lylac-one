@@ -20,6 +20,6 @@ import { ConfigureComponent } from './configure-form/configure.component';
         CustomModule,
         NbDialogModule.forChild(),
         QuillModule,
-    ]
+    ],
 })
 export class PaymentModule { }

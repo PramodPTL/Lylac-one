@@ -24,7 +24,7 @@ import { CustomModule } from '../../custom-component/custom.module';
         ProductsGroupsRoutingModule,
         SharedModule,
         CustomModule,
-    ]
+    ],
 })
 export class ProductsGroupsModule {
 }

@@ -1,4 +1,4 @@
-import { Component, OnInit, Input, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LocalDataSource } from 'angular2-smart-table';
 import { ProductAttributesService } from '../../services/product-attributes.service';
@@ -14,6 +14,7 @@ import { NbDialogService } from '@nebular/theme';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Location } from '@angular/common';
 import { ListingService } from '../../../../shared/services/listing.service';
+import { asList } from '../../../../shared/utils/as-list';
 
 export interface TreeNode {
   data?: Attribute;
@@ -49,7 +50,7 @@ export class ProductAttributesComponent implements OnInit {
   totalCount;
 
   params = this.loadParams();
-  public input: string = '<input type="checkbox"></input>';
+  public input = '<input type="checkbox"></input>';
   constructor(
     private productAttributesService: ProductAttributesService,
     private productService: ProductService,
@@ -65,7 +66,7 @@ export class ProductAttributesComponent implements OnInit {
   ) {
     this.optionService.getListOfOptions({ count: 1000 })
       .subscribe(res => {
-        this.options = [...res.options];
+        this.options = [...asList(res?.options)];
       });
   }
   loadParams() {
@@ -104,14 +105,12 @@ export class ProductAttributesComponent implements OnInit {
 
 
   getList() {
-    var page = this.currentPage -1;
+    const page = this.currentPage -1;
     this.params.page = page;
     this.loading = true;
     this.productAttributesService.getListOfProductsAttributes(this.id, this.params)
       .subscribe(res => {
-        var tempArray = res.attributes.filter((value) => {
-          return value.attributeDisplayOnly === false;
-        });
+        const tempArray = asList(res?.attributes).filter((value) => value.attributeDisplayOnly === false);
         if (tempArray.length !== 0) {
           this.source.load(tempArray);
         } else {
@@ -153,18 +152,14 @@ export class ProductAttributesComponent implements OnInit {
           type: 'string',
           isEditable: false,
           isFilterable: false,
-          valuePrepareFunction: (name) => {
-            return name.code;
-          },
+          valuePrepareFunction: (name) => name.code,
         },
         optionValue: {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.PRODUCT_OPTION'),
           type: 'string',
           isEditable: false,
           isFilterable: false,
-          valuePrepareFunction: (name) => {
-            return name.code;
-          },
+          valuePrepareFunction: (name) => name.code,
         },
         /**
         attributeDisplayOnly: {

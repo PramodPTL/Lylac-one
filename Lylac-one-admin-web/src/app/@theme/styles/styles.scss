@@ -359,20 +359,6 @@
     margin: 0 auto;
   }
 
-  #side-view {
-    display: inline-block;
-    overflow: hidden;
-    @include effects(width, 1s);
-    width: 0;
-
-    &.selected {
-      overflow: visible;
-      width: 30vw;
-      max-width: 300px;
-      @include effects(width, 1s);
-    }
-  }
-
   ///////////////////
   // fine-uploader //
   ///////////////////

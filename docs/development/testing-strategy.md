@@ -25,6 +25,8 @@
 - **Populator and mapper unit tests:** `sm-shop/src/test/.../populator/store/`.
 - Database: H2 2.x (test scope).
 
+The ERP PostgreSQL tests use Testcontainers (Docker). Without Docker, set `ERP_TEST_DB_URL` (with `ERP_TEST_DB_USER` and `ERP_TEST_DB_PASSWORD`) to a throwaway PostgreSQL server's `postgres` database; each test class creates a new database there (`ErpTestDatabase`). Never point it at a server holding data you keep.
+
 ## Admin (Lylac-one-admin-web) — existing setup (Verified)
 - Karma + Jasmine (`karma.conf.js`). Run with `npm test -- --watch=false` (headless: add `--browsers=ChromeHeadless`); coverage with `npm run test:coverage`.
 - 37 `*.spec.ts` files next to their components and services (quality *not reviewed*). At A-final (Angular 21.2) 42 specs run and 29 fail; they are scaffold specs without test providers that have failed since A1 (30 then; see [upgrade-progress/admin.md](upgrade-progress/admin.md)).

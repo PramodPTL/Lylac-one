@@ -9,6 +9,7 @@ import { StorageService } from '../../../shared/services/storage.service';
 import { CatalogService } from '../services/catalog.service';
 import { StoreService } from '../../../store-management/services/store.service';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
+import { asList } from '../../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-catalogues-list',
@@ -64,16 +65,16 @@ export class CataloguesListComponent implements OnInit {
       .subscribe(res => {
         this.totalCount = res.recordsTotal;
         console.log(res);
-        this.source.load(res.items);
+        this.source.load(asList(res?.items));
         this.loadingList = false;
       });
     this.setSettings();
   }
 
   getStoreList() {
-    this.storeService.getListOfMerchantStoreNames({ 'store': '' })
+    this.storeService.getListOfMerchantStoreNames({ store: '' })
       .subscribe(res => {
-        res.forEach((store) => {
+        asList(res).forEach((store) => {
           this.stores.push({ value: store.code, label: store.code });
         });
       });

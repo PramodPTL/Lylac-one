@@ -21,13 +21,13 @@ export class ListingService {
         return;
     }
 
-    var params = this.filter(source);
+    const params = this.filter(source);
 
     if(params === null) {
         return;
     }
 
-    var filterValues = '';
+    let filterValues = '';
 
     //if empty array and filer values reset list
     if (params.length != 0) {
@@ -82,13 +82,13 @@ export class ListingService {
      * @param change returns parameters and values
      */
   private filter(change) {
-    let filters = change.filter;
+    const filters = change.filter;
 
     if(filters != null) {
-      let requestParam = null;
-      let params = [];
+      const requestParam = null;
+      const params = [];
 
-      var self = this;
+      const self = this;
 
       // angular2-smart-table 3.x passes the filter list directly (ng2-smart-table used { filters: [...] }).
       if(!Array.isArray(filters)) {

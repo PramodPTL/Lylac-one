@@ -53,7 +53,9 @@ function InnerApp() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [view, setView] = useState("home");
+  // Read the address for the first render too: starting on "home" would mount the home screen,
+  // and ask for the store's data, on the sign-in and other screens.
+  const [view, setView] = useState(() => viewFromParams(searchParams).view);
   // How many screens this tab has opened inside the app, so Back never leaves the site.
   const inAppSteps = useRef(0);
   // The area or device position used for nearby pharmacies (plan module 2.8). Nothing is

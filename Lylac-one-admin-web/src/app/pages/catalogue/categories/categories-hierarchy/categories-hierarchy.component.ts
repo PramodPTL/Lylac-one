@@ -3,6 +3,7 @@ import { CategoryService } from '../services/category.service';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { StorageService } from '../../../shared/services/storage.service';
+import { asList } from '../../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-categories-hierarchy',
@@ -17,7 +18,7 @@ export class CategoriesHierarchyComponent implements OnInit {
     allowDrag: true,
   };
   loader = false;
-  loading: boolean = false;
+  loading = false;
   params = this.loadParams();
 
   constructor(
@@ -45,15 +46,15 @@ export class CategoriesHierarchyComponent implements OnInit {
     this.loader = true;
     this.categoryService.getListOfCategories(this.params)
       .subscribe(res => {
-        res.categories.forEach((el: any) => {
+        asList(res?.categories).forEach((el: any) => {
           this.transformList(el);
         });
-        this.nodes = res.categories;
+        this.nodes = asList(res?.categories);
         this.loader = false;
       });
   }
 
-  transformList(node: { name: any; description: { name: any; title: any; description: any; }; title: any; children: any[]; }) {
+  transformList(node: { name: any; description: { name: any; title: any; description: any }; title: any; children: any[] }) {
     node.name = node.description.name;
     node.title = node.description.title;
     node.description = node.description.description;
@@ -64,11 +65,11 @@ export class CategoriesHierarchyComponent implements OnInit {
     }
   }
 
-  onMoveNode(event: { to: { parent: { id: any; name: undefined; }; }; node: { id: any; }; }) {
+  onMoveNode(event: { to: { parent: { id: any; name: undefined } }; node: { id: any } }) {
     //console.log(event);
     // const someNode = this.tree.treeModel.getNodeById(event.to.parent.id);
     // someNode.expand();
-    var parentId = event.to.parent.id;
+    let parentId = event.to.parent.id;
 
     if (event.to.parent.name === undefined) {
       parentId = -1;

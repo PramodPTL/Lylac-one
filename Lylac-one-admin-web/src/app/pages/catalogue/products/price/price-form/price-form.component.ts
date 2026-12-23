@@ -1,223 +1,128 @@
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
-import { ProductService } from '../../services/product.service';
-import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
-import { ConfigService } from '../../../../shared/services/config.service';
-import * as moment from 'moment';
-import { InventoryService } from '../../services/inventory.service';
-import { formatMoney } from '../../../../shared/validation/price-validation';
-import { slugify } from '../../../../shared/utils/slugifying';
-import { Location } from '@angular/common';
-import { buildQuillModules, quillHtmlValueGetter } from '../../../../shared/editor/quill-config';
+import { ToastrService } from 'ngx-toastr';
+import { finalize, switchMap } from 'rxjs/operators';
 
-import { amountOf } from '../amount';
+import { ProductService } from '../../services/product.service';
 
+const isSet = (value: unknown): boolean => value !== null && value !== undefined && value !== '';
+
+/** The sale fields depend on each other and on the regular price. */
+export const saleRules = (form: AbstractControl): ValidationErrors | null => {
+  const { price, discountedPrice, discountStartDate, discountEndDate } = form.value;
+  if (!isSet(discountedPrice)) {
+    return null;
+  }
+  if (Number(discountedPrice) >= Number(price)) {
+    return { saleTooHigh: true };
+  }
+  if (discountStartDate && !discountEndDate) {
+    return { endRequired: true };
+  }
+  if (discountStartDate && discountEndDate <= discountStartDate) {
+    return { endBeforeStart: true };
+  }
+  return null;
+};
+
+/** The product's default price: its regular price and an optional sale price with dates. */
 @Component({
-    selector: 'ngx-price-form',
-    templateUrl: './price-form.component.html',
-    styleUrls: ['./price-form.component.scss'],
-    standalone: false,
+  selector: 'ngx-price-form',
+  templateUrl: './price-form.component.html',
+  styleUrls: ['./price-form.component.scss'],
+  standalone: false,
 })
 export class PriceFormComponent implements OnInit {
-  price;
-  priceId;
-  id: any;
-  form: UntypedFormGroup;
-  loader = false;
-  languages = [];
-  prices = [];
-  config = buildQuillModules();
-  htmlValueGetter = quillHtmlValueGetter;
-  inventory;
-  params = {
-    productId: '',
-    inventoryId: '',
-  };
+  readonly form = this.fb.group(
+    {
+      price: [null as number | null, [Validators.required, Validators.min(0.01)]],
+      discountedPrice: [null as number | null, [Validators.min(0.01)]],
+      discountStartDate: [''],
+      discountEndDate: [''],
+    },
+    { validators: saleRules },
+  );
+  loading = true;
+  saving = false;
+  productName = '';
+  private sku = '';
+  private price: any;
 
   constructor(
     private activatedRoute: ActivatedRoute,
-    private fb: UntypedFormBuilder,
-    private router: Router,
+    private fb: FormBuilder,
     private toastr: ToastrService,
-    private location: Location,
     private translate: TranslateService,
     private productService: ProductService,
-    private configService: ConfigService,
-    private inventoryService: InventoryService,
-  ) {
+  ) {}
+
+  /** False until the stored price is loaded, so a failed load cannot be saved over it. */
+  get loaded(): boolean {
+    return !!this.price;
   }
 
   ngOnInit() {
-
-
-
-    this.params.productId = this.activatedRoute.snapshot.paramMap.get('productId');
-    this.params.inventoryId = this.activatedRoute.snapshot.paramMap.get('inventoryId');
-    this.priceId = +this.activatedRoute.snapshot.paramMap.get('priceId');
-    this.createForm();
-    this.loader = true;
-    this.inventoryService.getInventoryById(this.params.productId, this.params.inventoryId)
-      .subscribe(res => {
-        this.inventory = res;
-        this.configService.getListOfSupportedLanguages(localStorage.getItem('merchant'))
-          .subscribe(ln => {
-            this.languages = [...ln];
-            this.addFormArray();
-            if (this.priceId) {
-              this.price = this.inventory.prices.find((r) => r.id && r.id === this.priceId);
-              this.fillForm();
-            }
-            this.loader = false;
-          });
-      });
-  }
-
-  transformTotal() {
-    const value = '' + this.form.controls.productAttributePrice.value;
-    if (value !== '') {
-      this.form.controls.productAttributePrice.setValue(
-        formatMoney(value.replace(/,/g, '')),
-        { emitEvent: false },
-      );
-    }
-  }
-
-  private createForm() {
-    this.form = this.fb.group({
-      finalPrice: ['', [Validators.required]],
-      originalPrice: ['', [Validators.required]],
-      discountedPrice: [''],
-      discounted: ['', [Validators.required]],
-      selectedLanguage: ['', [Validators.required]],
-      descriptions: this.fb.array([]),
-    });
-  }
-
-  addFormArray() {
-    const control = <UntypedFormArray>this.form.controls.descriptions;
-    this.languages.forEach(lang => {
-      control.push(
-        this.fb.group({
-          language: [lang.code, [Validators.required]],
-          name: ['', [Validators.required]],
-          highlights: [''],
-          friendlyUrl: ['', [Validators.required]],
-          description: [''],
-          title: [''],
-          keyWords: [''],
-          metaDescription: [''],
+    const productId = this.activatedRoute.snapshot.paramMap.get('productId');
+    this.productService
+      .getProductById(productId)
+      .pipe(
+        switchMap((product) => {
+          this.sku = product.sku;
+          this.productName = product.description?.name || product.sku;
+          return this.productService.getPrices(this.sku);
         }),
-      );
-    });
-  }
-
-  fillForm() {
-    this.form.patchValue({
-      finalPrice: amountOf(this.price.finalPrice),
-      originalPrice: amountOf(this.price.originalPrice),
-      discountedPrice: amountOf(this.price.discountedPrice),
-      discounted: this.price.discounted,
-      descriptions: [],
-      selectedLanguage: 'en',
-    });
-    this.fillFormArray();
-  }
-
-  fillFormArray() {
-    this.form.value.descriptions.forEach((desc, index) => {
-      this.price.descriptions.forEach((description) => {
-        if (desc.language === description.language) {
-          (<UntypedFormArray>this.form.get('descriptions')).at(index).patchValue({
-            language: description.language,
-            name: description.name,
-            highlights: description.highlights,
-            friendlyUrl: description.friendlyUrl,
-            description: description.description,
-            title: description.title,
-            keyWords: description.keyWords,
-            metaDescription: description.metaDescription,
-          });
-        }
+        finalize(() => (this.loading = false)),
+      )
+      .subscribe({
+        next: (prices) => this.show(prices),
+        error: () => this.toastr.error(this.translate.instant('SALE_PRICE.LOAD_FAILED')),
       });
-    });
-  }
-
-  get selectedLanguage() {
-    return this.form.get('selectedLanguage');
-  }
-
-  get descriptions(): UntypedFormArray {
-    return <UntypedFormArray>this.form.get('descriptions');
-  }
-
-  changeName(event, index) {
-    (<UntypedFormArray>this.form.get('descriptions')).at(index).patchValue({
-      friendlyUrl: slugify(event),
-    });
   }
 
   save() {
-    const priceObject = this.form.value;
-    priceObject.dateAvailable = moment(priceObject.dateAvailable).format('yyyy-MM-DD');
-    // save important values for filling empty field in result object
-    const tmpObj = {
-      name: '',
-      friendlyUrl: '',
-    };
-    priceObject.descriptions.forEach((el) => {
-      if (tmpObj.name === '' && el.name !== '') {
-        tmpObj.name = el.name;
-      }
-      if (tmpObj.friendlyUrl === '' && el.friendlyUrl !== '') {
-        tmpObj.friendlyUrl = el.friendlyUrl;
-      }
-      for (const elKey in el) {
-        if (el.hasOwnProperty(elKey)) {
-          if (!tmpObj.hasOwnProperty(elKey) && el[elKey] !== '') {
-            tmpObj[elKey] = el[elKey];
-          }
-        }
-      }
-    });
-
-    if (tmpObj.name === '' || tmpObj.friendlyUrl === '' || priceObject.sku === '') {
-      this.toastr.error(this.translate.instant('COMMON.FILL_REQUIRED_FIELDS'));
-    } else {
-      priceObject.descriptions.forEach((el) => {
-        // fill empty fields
-        for (const elKey in el) {
-          if (el.hasOwnProperty(elKey)) {
-            if (el[elKey] === '' && tmpObj[elKey] !== '') {
-              el[elKey] = tmpObj[elKey];
-            }
-          }
-        }
-      });
-      // check for undefined
-      priceObject.descriptions.forEach(el => {
-        for (const elKey in el) {
-          if (el.hasOwnProperty(elKey)) {
-            if (typeof el[elKey] === 'undefined') {
-              el[elKey] = '';
-            }
-          }
-        }
-      });
-
-      this.inventory.store = this.inventory.store.code;
-      this.inventory.prices.forEach((el) => {
-        el.originalPrice = amountOf(el.originalPrice);
-        el.finalPrice = amountOf(el.finalPrice);
-      });
-      this.inventory.prices = [...this.inventory.prices, priceObject];
-      // save as inventory updating
-      this.inventoryService.updateInventory(this.params.productId, this.inventory.id, this.inventory)
-        .subscribe((res) => {
-        });
+    this.form.markAllAsTouched();
+    if (!this.loaded || this.saving || this.form.invalid) {
+      return;
     }
+    const value = this.form.getRawValue();
+    const onSale = isSet(value.discountedPrice);
+    // Descriptions come in one field for the request's language and one for the others.
+    const descriptions = [this.price.description, ...(this.price.descriptions || [])].filter(Boolean);
+    this.saving = true;
+    this.productService
+      .updatePrice(this.sku, this.price.inventoryId, this.price.id, {
+        price: value.price,
+        discountedPrice: onSale ? value.discountedPrice : null,
+        discountStartDate: (onSale && value.discountStartDate) || null,
+        discountEndDate: (onSale && value.discountEndDate) || null,
+        defaultPrice: true,
+        descriptions,
+      })
+      .pipe(finalize(() => (this.saving = false)))
+      .subscribe({
+        next: () => {
+          if (!onSale) {
+            this.form.patchValue({ discountStartDate: '', discountEndDate: '' });
+          }
+          this.toastr.success(this.translate.instant('SALE_PRICE.SAVED'));
+        },
+        error: () => this.toastr.error(this.translate.instant('SALE_PRICE.SAVE_FAILED')),
+      });
   }
 
+  private show(prices: any[]) {
+    this.price = prices.find((price) => price.defaultPrice);
+    if (!this.price) {
+      this.toastr.error(this.translate.instant('SALE_PRICE.LOAD_FAILED'));
+      return;
+    }
+    this.form.patchValue({
+      price: this.price.price,
+      discountedPrice: this.price.discountedPrice ?? null,
+      discountStartDate: this.price.discountStartDate || '',
+      discountEndDate: this.price.discountEndDate || '',
+    });
+  }
 }

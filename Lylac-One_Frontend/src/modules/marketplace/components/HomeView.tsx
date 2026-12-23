@@ -60,8 +60,7 @@ export function HomeView({
   }, []);
   const getQty = (id: ProductId) => cart.find((c) => String(c.id) === String(id))?.qty || 0;
 
-  // LIVE backend data: fetch the real store + its products
-  const liveStoreQ = useLiveStore(STORE_CODE);
+  // LIVE backend data: the configured store's products
   const showSearch = useCallback(() => onNavigate("search"), [onNavigate]);
   const openCategory = useOpenCategory(showSearch);
   const liveProductsQ = useProducts({ count: 12 });
@@ -72,6 +71,8 @@ export function HomeView({
   const pharmacies = nearbyStoresQ.data ?? [];
 
   const liveProducts = liveProductsQ.data?.products || [];
+  // The store is named above its products, so it is asked for only when there are some.
+  const liveStoreQ = useLiveStore(liveProducts.length ? STORE_CODE : null);
   const featuredMeds = liveProducts;
   const displayedCategories = (categoriesQ.data || []).slice(0, 8);
 

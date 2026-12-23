@@ -41,7 +41,9 @@ export class ErpAuditComponent implements OnInit {
 
   load() {
     this.loading = true;
-    this.erp.get('/audit', { page: this.page, size: 50 }).subscribe(e => { this.events = e; this.loading = false; });
+    this.erp.get('/audit', { page: this.page, size: 50 }).subscribe(e => {
+ this.events = e; this.loading = false;
+});
   }
 
   next(delta: number) {

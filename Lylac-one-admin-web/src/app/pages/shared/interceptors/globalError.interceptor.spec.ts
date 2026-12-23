@@ -1,7 +1,7 @@
 import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 
@@ -20,7 +20,7 @@ describe('GlobalHttpInterceptorService', () => {
 
   beforeEach(() => {
     auth = jasmine.createSpyObj('AuthService', ['logout']);
-    toastr = jasmine.createSpyObj('ToastrService', ['error']);
+    toastr = jasmine.createSpyObj('ToastrService', ['error'], { toasts: [] });
     TestBed.configureTestingModule({
       imports: [TranslateModule.forRoot()],
       providers: [
@@ -78,5 +78,55 @@ describe('GlobalHttpInterceptorService', () => {
 
     expect(toastr.error).toHaveBeenCalled();
     expect(auth.logout).not.toHaveBeenCalled();
+  });
+
+  const failWith = (url: string, status: number, body: object = {}) =>
+    backend.expectOne(url).flush(body, { status, statusText: 'error' });
+  const settle = () => new Promise(resolve => setTimeout(resolve, 5));
+
+  it('shows the server message when a write is rejected', async () => {
+    http.post(`${api}/v1/private/category`, {}).subscribe(ignore);
+    failWith(`${api}/v1/private/category`, 409, { message: 'Code already used' });
+    await settle();
+
+    expect(toastr.error).toHaveBeenCalledOnceWith('Code already used');
+  });
+
+  it('does not quote a server error to the user', async () => {
+    http.put(`${api}/v1/private/category/1`, {}).subscribe(ignore);
+    failWith(`${api}/v1/private/category/1`, 500, { message: 'NullPointerException at Foo' });
+    await settle();
+
+    expect(toastr.error).toHaveBeenCalledOnceWith('COMMON.SERVER_ERROR');
+  });
+
+  it('stays on the page and reports an unreachable server', async () => {
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate');
+    http.post(`${api}/v1/private/category`, {}).subscribe(ignore);
+    backend.expectOne(`${api}/v1/private/category`).error(new ProgressEvent('error'), { status: 0 });
+    await settle();
+
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(toastr.error).toHaveBeenCalledOnceWith('COMMON.NETWORK_ERROR');
+  });
+
+  it('adds no second message when the screen shows its own', async () => {
+    http.post(`${api}/v1/private/category`, {}).subscribe({
+      error: () => (toastr.toasts as unknown[]).push({}),
+    });
+    failWith(`${api}/v1/private/category`, 400);
+    await settle();
+
+    expect(toastr.error).not.toHaveBeenCalled();
+  });
+
+  it('keeps quiet when a read finds nothing', async () => {
+    http.get(`${api}/v1/private/content/boxes/X`).subscribe(ignore);
+    failWith(`${api}/v1/private/content/boxes/X`, 404);
+    failWith(`${api}/v1/private/content/boxes/X`, 404);
+    await settle();
+
+    expect(toastr.error).not.toHaveBeenCalled();
   });
 });

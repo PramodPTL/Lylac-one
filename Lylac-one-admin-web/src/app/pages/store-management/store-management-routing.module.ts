@@ -10,7 +10,7 @@ import { SuperuserAdminRetailStoreGuard } from '../shared/guards/superuser-admin
 import { StoreDetailsComponent } from './store-details/store-details.component';
 import { StoreCreationComponent } from './store-creation/store-creation.component';
 import { StoresListComponent } from './stores-list/stores-list.component';
-import { StoreLandingPageComponent } from './store-landing-page/store-landing-page.component';
+import { StoreStorefrontComponent } from './store-storefront/store-storefront.component';
 import { StoreDetailInfoComponent } from './store-detail-info/store-detail-info.component';
 import { StoreBrandingComponent } from './store-branding/store-branding.component';
 import { RetailerStoresComponent } from './retailer-stores/retailer-stores.component';
@@ -37,7 +37,7 @@ const routes: Routes = [
       },
       {
         path: 'store-landing/:code',
-        component: StoreLandingPageComponent,
+        component: StoreStorefrontComponent,
         canActivate: [SuperuserAdminRetailStoreGuard],
       },
       {

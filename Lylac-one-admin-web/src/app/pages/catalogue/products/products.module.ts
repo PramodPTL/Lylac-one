@@ -68,7 +68,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
         QuillModule,
         NbDialogModule.forChild(),
         DragDropModule,
-    ]
+    ],
 })
 
 export class ProductsModule {

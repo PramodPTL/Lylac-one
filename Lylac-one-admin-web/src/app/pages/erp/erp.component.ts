@@ -32,8 +32,12 @@ export class ErpComponent implements OnInit, OnDestroy {
   reload() {
     this.loading = true;
     this.erp.loadContext().subscribe({
-      next: () => { this.loading = false; this.failed = false; },
-      error: () => { this.loading = false; this.failed = true; },
+      next: () => {
+ this.loading = false; this.failed = false;
+},
+      error: () => {
+ this.loading = false; this.failed = true;
+},
     });
   }
 

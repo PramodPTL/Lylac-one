@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+import { asList } from '../../shared/utils/as-list';
 
 type PurchasingTab = 'bills' | 'entry' | 'suppliers' | 'returns' | 'expiry';
 
@@ -116,9 +117,13 @@ export class ErpPurchasingComponent implements OnInit {
     const done = () => this.loading = false;
     this.loading = true;
     if (this.tab === 'bills') {
-      this.erp.get('/purchasing/invoices').subscribe(b => { this.bills = b; done(); }, done);
+      this.erp.get('/purchasing/invoices').subscribe(b => {
+ this.bills = b; done();
+}, done);
     } else if (this.tab === 'returns') {
-      this.erp.get('/purchasing/returns').subscribe(r => { this.returns = r; done(); }, done);
+      this.erp.get('/purchasing/returns').subscribe(r => {
+ this.returns = r; done();
+}, done);
     } else if (this.tab === 'suppliers') {
       this.loadSuppliers(done);
     } else if (this.tab === 'expiry') {
@@ -126,14 +131,18 @@ export class ErpPurchasingComponent implements OnInit {
         this.expiryReturns = r.map(x => ({ ...x, supplierName: this.suppliers.find(s => s.id === x.supplierId)?.name }));
         done();
       }, done);
-      this.erp.get('/inventory/expiry', { days: 0 }).subscribe(e => this.expired = e.rows.filter(x => x.state === 'EXPIRED'));
+      this.erp.get('/inventory/expiry', { days: 0 }).subscribe(e => this.expired = asList(e?.rows).filter(x => x.state === 'EXPIRED'));
     } else {
       done();
     }
   }
 
   loadSuppliers(then?: () => void) {
-    this.erp.get('/purchasing/suppliers').subscribe(s => { this.suppliers = s; if (then) { then(); } });
+    this.erp.get('/purchasing/suppliers').subscribe(s => {
+ this.suppliers = s; if (then) {
+ then();
+}
+});
   }
 
   openBill(e: { action: string; row: any }) {
@@ -153,7 +162,9 @@ export class ErpPurchasingComponent implements OnInit {
   }
 
   cancelBill() {
-    this.erp.post(`/purchasing/invoices/${this.bill.id}/cancel`, {}).subscribe(b => { this.bill = b; this.load(); },
+    this.erp.post(`/purchasing/invoices/${this.bill.id}/cancel`, {}).subscribe(b => {
+ this.bill = b; this.load();
+},
       e => this.error(e));
   }
 

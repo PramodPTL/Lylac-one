@@ -8,6 +8,7 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { validators } from '../../../shared/validation/validators';
 import { StorageService } from '../../../shared/services/storage.service';
+import { asList } from '../../../shared/utils/as-list';
 // import { TypesService } from '../../types/services/types.service';
 @Component({
     selector: 'ngx-variation-add',
@@ -31,7 +32,7 @@ export class AddVariationsComponent implements OnInit {
     option: '',
     optionValue: '',
   };
-  loading: boolean = false;
+  loading = false;
   form: UntypedFormGroup;
   productOption: Array<any> = [];
   productOptionValue: Array<any> = [];
@@ -51,8 +52,8 @@ export class AddVariationsComponent implements OnInit {
 
   loadDefaultParam() {
     this.defaultParam = {
-      'lang': this.storageService.getLanguage,
-      'store': this.storageService.getMerchant,
+      lang: this.storageService.getLanguage,
+      store: this.storageService.getMerchant,
     };
   }
   ngOnInit() {
@@ -128,12 +129,10 @@ export class AddVariationsComponent implements OnInit {
     this.loading = true;
     this.optionService.getListOfOptions({})
       .subscribe((res) => {
-        res.options.map((value) => {
-          const description = value.descriptions.find(el => {
-            return el.language === this.storageService.getLanguage();
-          });
+        asList(res?.options).map((value) => {
+          const description = value.descriptions.find(el => el.language === this.storageService.getLanguage());
           const name = description && description.name ? description.name : '';
-          this.productOption.push({ id: value.id, code: value.code, name: name });
+          this.productOption.push({ id: value.id, code: value.code, name });
         });
       }, error => {
         //TODO error
@@ -147,12 +146,10 @@ export class AddVariationsComponent implements OnInit {
     this.optionValuesService.getListOfOptionValues({})
       .subscribe(res => {
         // console.log(res);
-        res.optionValues.map((value) => {
-          const description = value.descriptions.find(el => {
-            return el.language === this.storageService.getLanguage();
-          });
+        asList(res?.optionValues).map((value) => {
+          const description = value.descriptions.find(el => el.language === this.storageService.getLanguage());
           const name = description && description.name ? description.name : '';
-          this.productOptionValue.push({ id: value.id, code: value.code, name: name });
+          this.productOptionValue.push({ id: value.id, code: value.code, name });
         });
       }, error => {
         //TODO error

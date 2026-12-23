@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+import { asList } from '../../shared/utils/as-list';
 
 /** Employees, their branch roles, and custom roles (plan V1.5, V9.1). */
 @Component({
@@ -61,9 +62,9 @@ export class ErpEmployeesComponent implements OnInit {
   load() {
     this.loading = true;
     this.erp.get('/roles').subscribe(roles => {
-      this.roles = roles.map(r => ({ ...r, count: r.permissions.length }));
+      this.roles = asList(roles).map(r => ({ ...r, count: asList(r.permissions).length }));
       this.erp.get('/employees').subscribe(list => {
-        this.employees = list;
+        this.employees = asList(list);
         this.rows = this.toRows(list);
         this.loading = false;
       });
@@ -75,7 +76,7 @@ export class ErpEmployeesComponent implements OnInit {
     const branchName = (id: number) => (branches.find(b => b.id === id) || { code: id }).code;
     const roleName = (id: number) => (this.roles.find(r => r.id === id) || { name: id }).name;
     const rows = [];
-    for (const e of list) {
+    for (const e of asList(list)) {
       const start = rows.length;
       if (e.owner) {
         rows.push({ ...e, branch: '*', role: this.translate.instant('ERP.OWNER'), status: 'ACTIVE' });

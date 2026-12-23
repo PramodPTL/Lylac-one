@@ -8,7 +8,6 @@ import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dia
 import { NbDialogService } from '@nebular/theme';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
-import { Description } from '../../../shared/models/description';
 
 interface CatalogueCategory {
   [key: string]: unknown;
@@ -39,8 +38,8 @@ interface CatalogueFormValue {
 export class CatalogueFormComponent implements OnInit {
   @ViewChild('tree', { static: false }) tree: unknown;
   form: UntypedFormGroup | undefined;
-  loader: boolean = false;
-  isCodeUnique: boolean = true;
+  loader = false;
+  isCodeUnique = true;
   nodes: CatalogueCategory[] = [];
   category: CatalogueCategory[] = [];
   catalog: Catalogue | undefined;
@@ -92,8 +91,8 @@ export class CatalogueFormComponent implements OnInit {
   }
 
   filterEntry(): void {
-    let productsArray: CatalogueCategory[] = [];
-    let categoryArray: CatalogueCategory[] = [];
+    const productsArray: CatalogueCategory[] = [];
+    const categoryArray: CatalogueCategory[] = [];
     if (this.nodes.length > 0) {
       this.nodes.forEach(function(entry: CatalogueCategory): void {
         console.log(JSON.stringify(entry));

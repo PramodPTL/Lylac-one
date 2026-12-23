@@ -15,10 +15,6 @@ interface ResetPasswordParams {
   repeatPassword: string;
 }
 
-interface RegisterParams {
-  [key: string]: unknown;
-}
-
 @Injectable({
   providedIn: 'root',
 })
@@ -79,8 +75,5 @@ export class AuthService {
     return this.crudService.get(`/v1/store/signup/email/unique`, {
       email,
     });
-  }
-  register(param: RegisterParams): Observable<any> {
-    return this.crudService.post('/v1/store/signup', param);
   }
 }

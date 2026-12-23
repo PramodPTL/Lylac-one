@@ -32,35 +32,36 @@ import com.salesmanager.test.shop.common.ServicesTestSupport;
 class UploadedFileSafetyIntegrationTest extends ServicesTestSupport {
 
   private static final String SCRIPT = "<html><script>alert(1)</script></html>";
+  private static final String PNG = "\u0089PNG\r\n\u001a\n" + SCRIPT;
+  private static final String PDF = "%PDF-1.4\n%%EOF";
 
   @Test
   void aFileNameThatIsAPathIsRefused() {
     for (String name : List.of("../escape.txt", "folder/escape.txt", "folder\\escape.txt")) {
-      ResponseEntity<String> response = upload("/api/v1/private/file", "file", name, MediaType.TEXT_PLAIN);
+      ResponseEntity<String> response = upload("/api/v1/private/file", "file", name, PDF, MediaType.APPLICATION_PDF);
       assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode(), name + ": " + response.getBody());
     }
   }
 
   @Test
-  void anUploadedPageIsServedSandboxedAndAsADownload() {
-    ResponseEntity<String> uploaded = upload("/api/v1/private/file", "file", "active.html", MediaType.TEXT_HTML);
-    assertEquals(HttpStatus.CREATED, uploaded.getStatusCode(), uploaded.getBody());
-
-    ResponseEntity<String> served = browse("/static/files/DEFAULT/active.html");
-
-    assertEquals(HttpStatus.OK, served.getStatusCode(), served.getBody());
-    assertEquals("sandbox", served.getHeaders().getFirst("Content-Security-Policy"));
-    assertEquals("nosniff", served.getHeaders().getFirst("X-Content-Type-Options"));
-    assertEquals("attachment", served.getHeaders().getFirst("Content-Disposition"));
+  void onlyImagesAndPdfAreAccepted() {
+    // markup, under its own name or an image name, is refused whatever type the caller claims
+    assertRefused("active.html", SCRIPT, MediaType.TEXT_HTML);
+    assertRefused("picture.png", SCRIPT, MediaType.IMAGE_PNG);
+    assertRefused("drawing.svg", "<svg xmlns='http://www.w3.org/2000/svg'/>", MediaType.valueOf("image/svg+xml"));
+    assertRefused("notes.txt", "plain text", MediaType.TEXT_PLAIN);
+    // real image bytes under a name that would be served as something else
+    assertRefused("picture.html", PNG, MediaType.IMAGE_PNG);
+    // a PDF is a content file, not an image
+    assertRefused("paper.pdf", PDF, MediaType.IMAGE_PNG);
   }
 
   @Test
   void anImageKeepsItsOwnTypeWhateverTheBrowserAsksFor() {
-    // markup under an image name must still be answered as an image
-    ResponseEntity<String> uploaded = upload("/api/v1/private/file", "file", "picture.png", MediaType.IMAGE_PNG);
+    ResponseEntity<String> uploaded = upload("/api/v1/private/file", "file", "safety.png", PNG, MediaType.IMAGE_PNG);
     assertEquals(HttpStatus.CREATED, uploaded.getStatusCode(), uploaded.getBody());
 
-    ResponseEntity<String> served = browse("/static/files/DEFAULT/IMAGE/picture.png");
+    ResponseEntity<String> served = browse("/static/files/DEFAULT/IMAGE/safety.png");
 
     assertEquals(HttpStatus.OK, served.getStatusCode(), served.getBody());
     assertEquals(MediaType.IMAGE_PNG, served.getHeaders().getContentType());
@@ -69,15 +70,22 @@ class UploadedFileSafetyIntegrationTest extends ServicesTestSupport {
   }
 
   @Test
-  void severalFilesKeepTheirOwnNames() {
-    ResponseEntity<String> uploaded = upload("/api/v1/private/files", "file[]", "kept-name.txt",
-        MediaType.TEXT_PLAIN);
+  void severalFilesKeepTheirOwnNamesAndAreServedSandboxed() {
+    ResponseEntity<String> uploaded = upload("/api/v1/private/files", "file[]", "kept-name.pdf", PDF,
+        MediaType.APPLICATION_PDF);
     assertEquals(HttpStatus.CREATED, uploaded.getStatusCode(), uploaded.getBody());
 
-    ResponseEntity<String> served = browse("/static/files/DEFAULT/kept-name.txt");
+    ResponseEntity<String> served = browse("/static/files/DEFAULT/kept-name.pdf");
 
     assertEquals(HttpStatus.OK, served.getStatusCode(), served.getBody());
-    assertTrue(served.getBody().contains("alert(1)"), served.getBody());
+    assertEquals("sandbox", served.getHeaders().getFirst("Content-Security-Policy"));
+    assertEquals("attachment", served.getHeaders().getFirst("Content-Disposition"));
+  }
+
+  private void assertRefused(String name, String content, MediaType type) {
+    ResponseEntity<String> response = upload("/api/v1/private/file", "file", name, content, type);
+    assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode(), name + ": " + response.getBody());
+    assertTrue(response.getBody().contains("can be uploaded"), name + ": " + response.getBody());
   }
 
   private ResponseEntity<String> browse(String url) {
@@ -86,10 +94,10 @@ class UploadedFileSafetyIntegrationTest extends ServicesTestSupport {
     return testRestTemplate.exchange(url, HttpMethod.GET, new HttpEntity<>(headers), String.class);
   }
 
-  private ResponseEntity<String> upload(String url, String part, String name, MediaType type) {
+  private ResponseEntity<String> upload(String url, String part, String name, String text, MediaType type) {
     HttpHeaders partHeaders = new HttpHeaders();
     partHeaders.setContentType(type);
-    ByteArrayResource content = new ByteArrayResource(SCRIPT.getBytes(StandardCharsets.UTF_8)) {
+    ByteArrayResource content = new ByteArrayResource(text.getBytes(StandardCharsets.ISO_8859_1)) {
       @Override
       public String getFilename() {
         return name;

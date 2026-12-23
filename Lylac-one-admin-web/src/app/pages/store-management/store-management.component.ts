@@ -1,4 +1,4 @@
-import { Component, DoCheck, OnInit, Input } from '@angular/core';
+import { Component, DoCheck, OnInit } from '@angular/core';
 
 import { TranslateService } from '@ngx-translate/core';
 import { StorageService } from '../shared/services/storage.service';
@@ -22,7 +22,7 @@ export class StoreManagementComponent implements OnInit, DoCheck {
       link: 'store-branding'
     },
     {
-      title: 'Store home page',
+      title: 'Storefront',
       key: 'COMPONENTS.STORE_LANDING',
       link: 'store-landing'
     },

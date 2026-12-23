@@ -43,8 +43,9 @@
 		<beans:property name="properties" ref="shopizer-properties" />
 	</beans:bean>
 
-	<beans:bean id="secretKey" class="java.lang.String">
-		<beans:constructor-arg value="${secretKey}" />
+	<!-- LYLAC_ENCRYPTION_KEY comes first; only test properties set secretKey (ADR 0040) -->
+	<beans:bean id="secretKey" class="com.salesmanager.core.business.modules.utils.EncryptionKey">
+		<beans:property name="configured" value="${secretKey:}" />
 	</beans:bean>
 
 	<!--Get the secret key from JNDI -->

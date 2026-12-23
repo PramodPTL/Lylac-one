@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+import { asList } from '../../shared/utils/as-list';
 
 type MoneyTab = 'payments' | 'cash' | 'expenses' | 'ageing';
 
@@ -94,9 +95,9 @@ export class ErpMoneyComponent implements OnInit {
     this.canManage = this.erp.can('payments.manage');
     this.canExpense = this.erp.can('expenses.manage');
     this.loadAccounts();
-    this.erp.get('/sales/customers').subscribe(c => this.customers = c.filter(x => !x.walkIn), () => this.customers = []);
-    this.erp.get('/purchasing/suppliers').subscribe(s => this.suppliers = s, () => this.suppliers = []);
-    this.erp.get('/expenses/categories').subscribe(c => this.categories = c, () => this.categories = []);
+    this.erp.get('/sales/customers').subscribe(c => this.customers = asList(c).filter(x => !x.walkIn), () => this.customers = []);
+    this.erp.get('/purchasing/suppliers').subscribe(s => this.suppliers = asList(s), () => this.suppliers = []);
+    this.erp.get('/expenses/categories').subscribe(c => this.categories = asList(c), () => this.categories = []);
     this.load();
   }
 
@@ -109,20 +110,28 @@ export class ErpMoneyComponent implements OnInit {
     const done = () => this.loading = false;
     this.loading = true;
     if (this.tab === 'payments') {
-      this.erp.get('/payments').subscribe(p => { this.payments = p.map(x => this.withParty(x)); done(); }, done);
+      this.erp.get('/payments').subscribe(p => {
+ this.payments = asList(p).map(x => this.withParty(x)); done();
+}, done);
     } else if (this.tab === 'cash') {
-      this.erp.get('/payments/cash-book').subscribe(c => { this.cashBook = c; done(); }, done);
-      this.erp.get('/payments/transfers').subscribe(t => this.transfers = t.map(x => ({ ...x,
+      this.erp.get('/payments/cash-book').subscribe(c => {
+ this.cashBook = c; done();
+}, done);
+      this.erp.get('/payments/transfers').subscribe(t => this.transfers = asList(t).map(x => ({ ...x,
         fromName: this.accountName(x.fromAccountId), toName: this.accountName(x.toAccountId) })));
     } else if (this.tab === 'expenses') {
-      this.erp.get('/expenses').subscribe(e => { this.expenses = e.map(x => this.expenseRow(x)); done(); }, done);
+      this.erp.get('/expenses').subscribe(e => {
+ this.expenses = asList(e).map(x => this.expenseRow(x)); done();
+}, done);
     } else {
-      this.erp.get('/payments/ageing', { partyType: this.ageingType }).subscribe(a => { this.ageing = a; done(); }, done);
+      this.erp.get('/payments/ageing', { partyType: this.ageingType }).subscribe(a => {
+ this.ageing = a; done();
+}, done);
     }
   }
 
   loadAccounts() {
-    this.erp.get('/payments/accounts').subscribe(a => this.accounts = a);
+    this.erp.get('/payments/accounts').subscribe(a => this.accounts = asList(a));
   }
 
   // payments
@@ -138,7 +147,7 @@ export class ErpMoneyComponent implements OnInit {
       return;
     }
     this.erp.get('/payments/open', { partyType: this.payment.partyType, partyId: this.payment.partyId })
-      .subscribe(d => this.openDocs = d);
+      .subscribe(d => this.openDocs = asList(d));
   }
 
   get allocatedTotal(): number {

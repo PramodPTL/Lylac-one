@@ -86,3 +86,14 @@ test.describe("on a phone screen", () => {
     });
   }
 });
+
+// The marketplace and sign-in pages name no pharmacy, so they must not ask for the default one (audit FE-13).
+for (const path of ["/", "/?view=auth"]) {
+  test(`${path} does not request the default store's details`, async ({ page }) => {
+    const requested: string[] = [];
+    page.on("request", (request) => requested.push(request.url()));
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    expect(requested.filter((url) => url.includes("/merchant/store/DEFAULT/details"))).toEqual([]);
+  });
+}

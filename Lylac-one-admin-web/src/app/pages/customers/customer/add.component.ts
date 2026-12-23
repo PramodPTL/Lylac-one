@@ -2,12 +2,11 @@ import { Component, OnInit } from '@angular/core';
 import { CustomersService } from '../services/customer.service';
 import { ToastrService } from 'ngx-toastr';
 import { NbDialogService } from '@nebular/theme';
-import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
 import { PasswordPromptComponent } from '../../shared/components/password-prompt/password-prompt';
 import { ConfigService } from '../../shared/services/config.service';
 import { Router } from '@angular/router';
 import { ErrorService } from '../../shared/services/error.service';
-import { forkJoin } from 'rxjs';
+import { asList } from '../../shared/utils/as-list';
 @Component({
     selector: 'ngx-add',
     templateUrl: './add.component.html',
@@ -148,7 +147,7 @@ export class AddComponent implements OnInit {
     this.loading=true;
     this.configService.getListOfSupportedLanguages(localStorage.getItem('merchant'))
     .subscribe(langs => {
-      this.languages = [...langs];
+      this.languages = [...asList(langs)];
       this.loading=false;
     });
 
@@ -159,7 +158,7 @@ export class AddComponent implements OnInit {
     this.customersService.getGroup()
       .subscribe(data => {
         console.log('GROUPS ' + JSON.stringify(data));
-        this.groups = data.filter(t => t.type === 'CUSTOMER');
+        this.groups = asList(data).filter((t: any) => t.type === 'CUSTOMER');
         //this.groups = data;
 
         this.loading=false;
@@ -206,7 +205,7 @@ export class AddComponent implements OnInit {
     const index = this.selectedGroups.findIndex(el => el.id === group.id);
     // if exist
     if (index === -1) {
-      this.selectedGroups.push({ 'name': group.name });
+      this.selectedGroups.push({ name: group.name });
     } else {
       this.selectedGroups.splice(index, 1); // remove
     }
@@ -214,34 +213,34 @@ export class AddComponent implements OnInit {
   onAddCustomer() {
     if (this.buttonText == 'Save') {
       this.loading = true;
-      let param = {
-        'billing': {
-          'company': this.billing.company,
-          'address': this.billing.address,
-          'city': this.billing.city,
-          'postalCode': this.billing.postalCode,
-          'stateProvince': this.billing.zone,
-          'country': this.billing.country,
-          'zone': this.billing.zone,
-          'firstName': this.billing.firstName,
-          'lastName': this.billing.lastName,
-          'phone': this.billing.phone,
+      const param = {
+        billing: {
+          company: this.billing.company,
+          address: this.billing.address,
+          city: this.billing.city,
+          postalCode: this.billing.postalCode,
+          stateProvince: this.billing.zone,
+          country: this.billing.country,
+          zone: this.billing.zone,
+          firstName: this.billing.firstName,
+          lastName: this.billing.lastName,
+          phone: this.billing.phone,
         },
-        'delivery': {
-          'company': this.shipping.company,
-          'address': this.shipping.address,
-          'city': this.shipping.city,
-          'postalCode': this.shipping.postalCode,
-          'stateProvince': this.shipping.zone,
-          'country': this.shipping.country,
-          'zone': this.shipping.zone,
-          'firstName': this.shipping.firstName,
-          'lastName': this.shipping.lastName,
+        delivery: {
+          company: this.shipping.company,
+          address: this.shipping.address,
+          city: this.shipping.city,
+          postalCode: this.shipping.postalCode,
+          stateProvince: this.shipping.zone,
+          country: this.shipping.country,
+          zone: this.shipping.zone,
+          firstName: this.shipping.firstName,
+          lastName: this.shipping.lastName,
         },
-        'emailAddress': this.info.emailAddress,
-        'groups': this.selectedGroups,
-        'language': this.info.language,
-        'userName': this.info.userName,
+        emailAddress: this.info.emailAddress,
+        groups: this.selectedGroups,
+        language: this.info.language,
+        userName: this.info.userName,
 
       };
       this.customersService.addCustomers(param)
@@ -256,32 +255,32 @@ export class AddComponent implements OnInit {
         });
     } else {
       this.loading = true;
-      let param = {
-        'id': this.customerID,
-        'billing': {
-          'company': this.billing.company,
-          'address': this.billing.address,
-          'city': this.billing.city,
-          'postalCode': this.billing.postalCode,
+      const param = {
+        id: this.customerID,
+        billing: {
+          company: this.billing.company,
+          address: this.billing.address,
+          city: this.billing.city,
+          postalCode: this.billing.postalCode,
           // "stateProvince": this.billing.stateProvince,
-          'country': this.billing.country,
-          'zone': this.billing.zone,
-          'firstName': this.billing.firstName,
-          'lastName': this.billing.lastName,
-          'phone': this.billing.phone,
+          country: this.billing.country,
+          zone: this.billing.zone,
+          firstName: this.billing.firstName,
+          lastName: this.billing.lastName,
+          phone: this.billing.phone,
         },
-        'delivery': {
-          'company': this.shipping.company,
-          'address': this.shipping.address,
-          'city': this.shipping.city,
-          'postalCode': this.shipping.postalCode,
+        delivery: {
+          company: this.shipping.company,
+          address: this.shipping.address,
+          city: this.shipping.city,
+          postalCode: this.shipping.postalCode,
           // "stateProvince": this.shipping.stateProvince,
-          'country': this.shipping.country,
-          'zone': this.shipping.zone,
-          'firstName': this.shipping.firstName,
-          'lastName': this.shipping.lastName,
+          country: this.shipping.country,
+          zone: this.shipping.zone,
+          firstName: this.shipping.firstName,
+          lastName: this.shipping.lastName,
         },
-        'emailAddress': this.info.emailAddress,
+        emailAddress: this.info.emailAddress,
         // "groups": this.selectedGroups,
         // "language": this.info.language,
         // "userName": this.info.userName,

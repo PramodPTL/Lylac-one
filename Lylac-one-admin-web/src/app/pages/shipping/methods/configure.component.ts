@@ -3,11 +3,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 // import { ConfigService } from '../../shared/services/config.service';
 import { ToastrService } from 'ngx-toastr';
 // import { TaxService } from '../services/tax.service';
-let upsData = require('../services/ups.json');
-let shiprocketData = require('../services/shiprocket.json');
-let customRulesData = require('../services/customrules.json');
-let storePickUpData = require('../services/storepickup.json');
-let weightBased = require('../services/weightbased.json');
+const upsData = require('../services/ups.json');
+const shiprocketData = require('../services/shiprocket.json');
+const customRulesData = require('../services/customrules.json');
+const storePickUpData = require('../services/storepickup.json');
+const weightBased = require('../services/weightbased.json');
 import { SharedService } from '../services/shared.service';
 import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
 
@@ -21,7 +21,7 @@ export class ShippingConfigureComponent implements OnInit {
 
   active = '';
   formData: Array<any> = [];
-  loadingList: boolean = false;
+  loadingList = false;
   shippingType: any;
   shippingData: any;
   editorConfig = buildQuillModules();
@@ -35,7 +35,7 @@ export class ShippingConfigureComponent implements OnInit {
 
   }
   ngOnInit() {
-    let type = this.activatedRoute.snapshot.paramMap.get('id');
+    const type = this.activatedRoute.snapshot.paramMap.get('id');
     console.log(type);
     if (type == 'ups') {
       this.formData = upsData;
@@ -83,7 +83,7 @@ export class ShippingConfigureComponent implements OnInit {
 
         } else {
           this.shippingData[value.objectKey][value.name].map((option) => {
-            let a = value.optionData.findIndex((a) => a.value === option);
+            const a = value.optionData.findIndex((a) => a.value === option);
             // console.log(a)
             value.optionData[a].checked = true;
           });
@@ -96,17 +96,15 @@ export class ShippingConfigureComponent implements OnInit {
   }
   save() {
     // console.log(this.formData)
-    let type = this.activatedRoute.snapshot.paramMap.get('id');
-    let param: any = {};
+    const type = this.activatedRoute.snapshot.paramMap.get('id');
+    const param: any = {};
     this.formData.map((value) => {
       // console.log(value.value)
       if (value.objectKey === 'integrationOptions') {
         if (value.type == 'radio') {
           param[value.name] = value.value;
         } else {
-          let a = value.optionData.filter((a) => {
- return a.checked === true;
-}).map(function(obj) {
+          const a = value.optionData.filter((a) => a.checked === true).map(function(obj) {
             return obj.value;
           });
           param[value.name] = a;
@@ -118,17 +116,17 @@ export class ShippingConfigureComponent implements OnInit {
     // console.log(param)
     let body: any = {};
     if (type == 'ups') {
-      body = { 'code': type, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'accessKey': param.accessKey, 'password': param.password, 'userId': param.userId }, 'integrationOptions': { 'packages': [param['packages']], 'selectservice': [param['selectservice']] } };
+      body = { code: type, active: param.active, defaultSelected: param.defaultSelected, integrationKeys: { accessKey: param.accessKey, password: param.password, userId: param.userId }, integrationOptions: { packages: [param['packages']], selectservice: [param['selectservice']] } };
     }  else if (type == 'shiprocket') {
-      body = { 'code': type, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': {'password': param.password, 'userId': param.userId } };
+      body = { code: type, active: param.active, defaultSelected: param.defaultSelected, integrationKeys: {password: param.password, userId: param.userId } };
     } else if (type == 'weightBased') {
-      body = { 'code': type, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': {}, 'integrationOptions': {} };
+      body = { code: type, active: param.active, defaultSelected: param.defaultSelected, integrationKeys: {}, integrationOptions: {} };
     } else if (type == 'customQuotesRules') {
-      body = { 'code': type, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': {}, 'integrationOptions': {} };
+      body = { code: type, active: param.active, defaultSelected: param.defaultSelected, integrationKeys: {}, integrationOptions: {} };
     } else if (type == 'priceByDistance') {
-      body = { 'code': type, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': {}, 'integrationOptions': {} };
+      body = { code: type, active: param.active, defaultSelected: param.defaultSelected, integrationKeys: {}, integrationOptions: {} };
     } else if (type == 'storePickUp') {
-      body = { 'code': type, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'note': param.note, 'price': param.price }, 'integrationOptions': {} };
+      body = { code: type, active: param.active, defaultSelected: param.defaultSelected, integrationKeys: { note: param.note, price: param.price }, integrationOptions: {} };
     }
     this.saveShippingData(body);
   }

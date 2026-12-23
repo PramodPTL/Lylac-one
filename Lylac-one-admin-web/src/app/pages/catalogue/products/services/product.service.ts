@@ -3,14 +3,7 @@ import { Injectable } from '@angular/core';
 import { CrudService } from '../../../shared/services/crud.service';
 import { Observable } from 'rxjs';
 import { StorageService } from '../../../shared/services/storage.service';
-import {
-  UrlTree,
-  UrlSegment,
-  UrlSegmentGroup,
-  ActivatedRoute,
-  Router,
-  PRIMARY_OUTLET,
-} from '@angular/router';
+import { UrlTree, UrlSegment, UrlSegmentGroup, Router, PRIMARY_OUTLET } from '@angular/router';
 import { Location } from '@angular/common';
 
 @Injectable({
@@ -22,17 +15,27 @@ export class ProductService {
     private storageService: StorageService,
   ) {}
 
-  /** Admin (/private) calls must name the store, otherwise the backend resolves DEFAULT and refuses a store owner. */
-  private storeParams(extra: { [param: string]: string } = {}) {
-    return { store: this.storageService.getMerchant(), ...extra };
-  }
-
-  getListOfProducts(params: { store: string | null; lang: string; count: number; page?: number; origin?: string; start?: number; }): Observable<any> {
+  getListOfProducts(
+    params: { store: string | null; lang: string; count: number; page?: number; origin?: string; start?: number },
+  ): Observable<any> {
     //release 3.2.1 use V2
     return this.crudService.get(`/v2/products`, params);
   }
 
-  updateProductFromTable(id: any, product: { available: any; price: any; quantity: any; }): Observable<any> {
+  /** Every price of the product, with the stored amounts and sale dates. */
+  getPrices(sku: string): Observable<any> {
+    return this.crudService.get(`/v1/private/product/${encodeURIComponent(sku)}/prices`, this.storeParams());
+  }
+
+  updatePrice(sku: string, inventoryId: number, priceId: number, price: any): Observable<any> {
+    return this.crudService.put(
+      `/v1/private/product/${encodeURIComponent(sku)}/inventory/${inventoryId}/price/${priceId}`,
+      price,
+      { params: this.storeParams() },
+    );
+  }
+
+  updateProductFromTable(id: any, product: { available: any; price: any; quantity: any }): Observable<any> {
     return this.crudService.patch(`/v1/private/product/${id}`, product, { params: this.storeParams() });
   }
 
@@ -95,7 +98,7 @@ export class ProductService {
   }
 
   checkProductSku(code: any): Observable<any> {
-    const params = this.storeParams({ code: code });
+    const params = this.storeParams({ code });
     return this.crudService.get(`/v1/private/product/unique`, params);
   }
 
@@ -126,5 +129,10 @@ export class ProductService {
     const g: UrlSegmentGroup = tree.root.children[PRIMARY_OUTLET];
     const s: UrlSegment[] = g.segments; // returns 2 segments
     return s[4].path;
+  }
+
+  /** Admin (/private) calls must name the store, otherwise the backend resolves DEFAULT and refuses a store owner. */
+  private storeParams(extra: { [param: string]: string } = {}) {
+    return { store: this.storageService.getMerchant(), ...extra };
   }
 }

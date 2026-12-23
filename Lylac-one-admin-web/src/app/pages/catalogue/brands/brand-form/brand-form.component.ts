@@ -9,6 +9,7 @@ import { Router } from '@angular/router';
 import { validators } from '../../../shared/validation/validators';
 import { slugify } from '../../../shared/utils/slugifying';
 import { buildQuillModules, quillHtmlValueGetter } from '../../../shared/editor/quill-config';
+import { asList } from '../../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-brand-form',
@@ -18,7 +19,7 @@ import { buildQuillModules, quillHtmlValueGetter } from '../../../shared/editor/
 })
 export class BrandFormComponent implements OnInit {
   @Input() brand: any = {};
-  @Input() title: string = '';
+  @Input() title = '';
   form: UntypedFormGroup | undefined;
   loader = false;
   defaultLanguage = localStorage.getItem('lang');
@@ -42,7 +43,7 @@ export class BrandFormComponent implements OnInit {
     this.loader = true;
     this.configService.getListOfSupportedLanguages(localStorage.getItem('merchant'))
       .subscribe(res => {
-        this.languages = [...res];
+        this.languages = [...asList(res)];
         this.createForm();
         this.addFormArray();
         if (this.brand.id) {

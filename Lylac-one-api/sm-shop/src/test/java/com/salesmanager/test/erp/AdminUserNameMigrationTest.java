@@ -15,7 +15,6 @@ import org.flywaydb.core.api.FlywayException;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Audit SEC-02, the migration: V22 reports admin user names that are already used more than once
@@ -27,11 +26,11 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 class AdminUserNameMigrationTest {
 
-	private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
+	private static ErpTestDatabase POSTGRES;
 
 	@BeforeAll
 	static void start() {
-		POSTGRES.start();
+		POSTGRES = ErpTestDatabase.start();
 	}
 
 	@AfterAll
@@ -41,7 +40,7 @@ class AdminUserNameMigrationTest {
 
 	private static Flyway flyway(String target) {
 		return Flyway.configure()
-				.dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
+				.dataSource(POSTGRES.url(), POSTGRES.username(), POSTGRES.password())
 				.locations("classpath:db/migration", "classpath:db/migration-postgresql")
 				.schemas("salesmanager", "lylac_storefront", "lylac_erp")
 				.defaultSchema("salesmanager")
@@ -84,7 +83,7 @@ class AdminUserNameMigrationTest {
 	}
 
 	private static Connection connect() throws SQLException {
-		return DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+		return DriverManager.getConnection(POSTGRES.url(), POSTGRES.username(), POSTGRES.password());
 	}
 
 	private static long count(Statement s, String sql) throws SQLException {

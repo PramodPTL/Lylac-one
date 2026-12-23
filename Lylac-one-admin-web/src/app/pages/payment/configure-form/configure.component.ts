@@ -3,16 +3,15 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ErrorService } from '../../shared/services/error.service';
 // import { ConfigService } from '../../shared/services/config.service';
 import { ToastrService } from 'ngx-toastr';
-let moneyorder = require('../services/moneyorder.json');
-let beanStreamData = require('../services/beanstream.json');
-let stripeData = require('../services/stripe.json');
-let paytmData = require('../services/paytm.json');
+const moneyorder = require('../services/moneyorder.json');
+const beanStreamData = require('../services/beanstream.json');
+const stripeData = require('../services/stripe.json');
+const paytmData = require('../services/paytm.json');
 // Offline payment to the pharmacy (ADR 0008): only Enabled and Default.
-let codData = require('../services/cod.json');
-let payAtPharmacyData = require('../services/payatpharmacy.json');
+const codData = require('../services/cod.json');
+const payAtPharmacyData = require('../services/payatpharmacy.json');
 
 import { PaymentService } from '../services/payment.service';
-import { NbDateAdapterService } from '@nebular/theme';
 import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
 @Component({
     selector: 'ngx-payment-configure',
@@ -25,7 +24,7 @@ export class ConfigureComponent implements OnInit {
   active = '';
   error: any;
   formData: Array<any> = [];
-  loadingList: boolean = false;
+  loadingList = false;
   paymentType: any;
   paymentData: any;
   editorConfig = buildQuillModules();
@@ -43,7 +42,7 @@ export class ConfigureComponent implements OnInit {
   }
   ngOnInit() {
     this.error = null;
-    let paymenttype = this.activatedRoute.snapshot.paramMap.get('id');
+    const paymenttype = this.activatedRoute.snapshot.paramMap.get('id');
      this.paymentType=paymenttype;
 
     this.formData = [];
@@ -97,13 +96,13 @@ export class ConfigureComponent implements OnInit {
       console.log('Value of i ' + i);
       console.log('Value of value ' + value);
       if (value.type == 'radio') {
-        let varType = Array.isArray(this.paymentData[value.objectKey][value.name]);
+        const varType = Array.isArray(this.paymentData[value.objectKey][value.name]);
         this.formData[i].value = varType ? this.paymentData[value.objectKey][value.name][0] : this.paymentData[value.objectKey][value.name];
       } else if (value.type == 'groupcheckbox') {
         if (value.objectKey == '') {
         } else {
           this.paymentData[value.objectKey][value.name].map((option) => {
-            let a = value.optionData.findIndex((a) => a.value === option);
+            const a = value.optionData.findIndex((a) => a.value === option);
             value.optionData[a].checked = true;
           });
         }
@@ -113,22 +112,22 @@ export class ConfigureComponent implements OnInit {
     });
   }
   save() {
-    let paymenttype = this.activatedRoute.snapshot.paramMap.get('id');
+    const paymenttype = this.activatedRoute.snapshot.paramMap.get('id');
     console.log(this.formData);
-    let param: any = {};
+    const param: any = {};
     this.formData.map((value) => {
       param[value.name] = value.value;
     });
     // console.log(param)
     let body: any = {};
     if (paymenttype == 'stripe') {
-      body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'publishableKey': param.publishableKey, 'secretKey': param.secretKey, 'transaction': param.transaction }, 'integrationOptions': null };
+      body = { code: paymenttype, active: param.active, defaultSelected: param.defaultSelected, integrationKeys: { publishableKey: param.publishableKey, secretKey: param.secretKey, transaction: param.transaction }, integrationOptions: null };
     } else if (paymenttype == 'moneyorder') {
-      body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'address': param.address }, 'integrationOptions': null };
+      body = { code: paymenttype, active: param.active, defaultSelected: param.defaultSelected, integrationKeys: { address: param.address }, integrationOptions: null };
     } else if (paymenttype == 'beanstream') {
-      body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': { 'merchantid': param.merchantid, 'username': param.username, 'password': param.password, 'transaction': param.transaction }, 'integrationOptions': null };
+      body = { code: paymenttype, active: param.active, defaultSelected: param.defaultSelected, integrationKeys: { merchantid: param.merchantid, username: param.username, password: param.password, transaction: param.transaction }, integrationOptions: null };
     } else if (paymenttype == 'cod' || paymenttype == 'payatpharmacy') {
-      body = { 'code': paymenttype, 'active': param.active, 'defaultSelected': param.defaultSelected, 'integrationKeys': {}, 'integrationOptions': null };
+      body = { code: paymenttype, active: param.active, defaultSelected: param.defaultSelected, integrationKeys: {}, integrationOptions: null };
     }
     this.savePayment(body);
   }

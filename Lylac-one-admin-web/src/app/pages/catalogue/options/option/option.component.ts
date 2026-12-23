@@ -8,6 +8,7 @@ import { OptionService } from '../services/option.service';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { validators } from '../../../shared/validation/validators';
+import { asList } from '../../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-option',
@@ -18,7 +19,7 @@ import { validators } from '../../../shared/validation/validators';
 export class OptionComponent implements OnInit {
   form: UntypedFormGroup;
   loader = false;
-  loadingInfo: boolean = false;
+  loadingInfo = false;
   option = new Option();
   languages = [];
   defaultLanguage = localStorage.getItem('lang');
@@ -48,7 +49,7 @@ export class OptionComponent implements OnInit {
 
     this.configService.getListOfSupportedLanguages(localStorage.getItem('merchant'))
        .subscribe(res => {
-        this.languages = [...res];
+        this.languages = [...asList(res)];
         this.addFormArray();
         if (optionId) {
           this.optionService.getOptionById(optionId).subscribe(res => {

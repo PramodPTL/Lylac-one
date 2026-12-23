@@ -31,7 +31,7 @@ export class StoreStockComponent implements OnInit {
   maxLines = MAX_LINES;
   sidemenuLinks = [
     { id: '0', title: 'Store branding', key: 'COMPONENTS.STORE_BRANDING', link: 'store-branding' },
-    { id: '1', title: 'Store home page', key: 'COMPONENTS.STORE_LANDING', link: 'store-landing' },
+    { id: '1', title: 'Storefront', key: 'COMPONENTS.STORE_LANDING', link: 'store-landing' },
     { id: '2', title: 'Store details', key: 'COMPONENTS.STORE_DETAILS', link: 'store' },
     { id: '3', title: 'Delivery settings', key: 'COMPONENTS.STORE_DELIVERY', link: 'store-delivery' },
     { id: '4', title: 'Stock import', key: 'COMPONENTS.STORE_STOCK', link: 'store-stock' },

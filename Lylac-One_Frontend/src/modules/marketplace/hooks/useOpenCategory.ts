@@ -1,23 +1,28 @@
 "use client";
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useLiveStore } from "@/hooks/useCatalog";
+import { useQueryClient } from "@tanstack/react-query";
+import { storeApi } from "@/services";
 import { STORE_CODE } from "@/lib/api";
 import { storePaths } from "@/lib/storeSlug";
 
 /**
  * The marketplace's categories are the configured store's, so a category opens that store's
- * category page (plan module 7.1: it used to open an unfiltered search). Until the store has
- * loaded, the search screen opens instead.
+ * category page (plan module 7.1: it used to open an unfiltered search). The store's address is
+ * asked for only when a category is opened; without one, the search screen opens instead.
  */
 export function useOpenCategory(onFallback: () => void) {
   const router = useRouter();
-  const slug = useLiveStore(STORE_CODE).data?.slug;
+  const queryClient = useQueryClient();
   return useCallback(
-    (categoryId: string | number | null | undefined) => {
-      if (slug && categoryId != null) router.push(storePaths.category(slug, categoryId));
+    async (categoryId: string | number | null | undefined) => {
+      if (categoryId == null) return onFallback();
+      const store = await queryClient
+        .fetchQuery({ queryKey: ["store", STORE_CODE], queryFn: () => storeApi.getStore(STORE_CODE) })
+        .catch(() => null);
+      if (store?.slug) router.push(storePaths.category(store.slug, categoryId));
       else onFallback();
     },
-    [slug, router, onFallback],
+    [queryClient, router, onFallback],
   );
 }

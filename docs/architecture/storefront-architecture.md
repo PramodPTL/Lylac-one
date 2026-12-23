@@ -81,6 +81,7 @@ The product brief makes the pharmacy brand primary.
 - Text colours on the store's colours are picked for contrast (`onPrimary`, `onHero`, module 7.4); colours, focus rings and motion respect dark mode and a request for reduced motion.
 - Store configuration comes embedded in `GET /api/v1/merchant/store/{code}/details`.
 - Homepage sections are ordered by `displayOrder`. `HERO` sections drive the hero.
+- The pharmacy sets theme, hours and sections on the admin's Storefront screen (`PUT /api/v1/private/store/{code}/storefront`). The header shows today's hours (day 1 is Monday, India time).
 - **Rule:** new store-facing UI takes colours, fonts and logos from the theme variables, not hard-coded Lylac branding.
 
 ## Products and categories

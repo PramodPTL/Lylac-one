@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { ConfigService } from '../../shared/services/config.service';
 import { ToastrService } from 'ngx-toastr';
 import { TaxService } from '../services/tax.service';
+import { asList } from '../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-tax-rate-add',
@@ -21,12 +22,12 @@ export class TaxRateAddComponent implements OnInit {
     priority: 0,
     taxClass: '',
   };
-  loadingList: boolean = false;
-  codeExits: boolean = false;
-  isUpdated: boolean = false;
+  loadingList = false;
+  codeExits = false;
+  isUpdated = false;
   taxRateID: any;
-  language: string = 'en';
-  isUpdate: boolean = false;
+  language = 'en';
+  isUpdate = false;
   countryData: Array<any> = [];
   stateData: Array<any> = [];
   taxClassData: Array<any> = [];
@@ -44,7 +45,7 @@ export class TaxRateAddComponent implements OnInit {
     this.configService.getListOfSupportedLanguages(localStorage.getItem('merchant'))
       .subscribe(data => {
         console.log(data);
-        this.langData = data;
+        this.langData = asList(data);
       }, error => {
 
       });
@@ -52,7 +53,7 @@ export class TaxRateAddComponent implements OnInit {
   getCountry() {
     this.configService.getListOfCountries()
       .subscribe(data => {
-        this.countryData = data;
+        this.countryData = asList(data);
       }, error => {
 
       });
@@ -60,7 +61,7 @@ export class TaxRateAddComponent implements OnInit {
   onCountryChange(event) {
     this.configService.getListOfZonesProvincesByCountry(event)
       .subscribe(data => {
-        this.stateData = data;
+        this.stateData = asList(data);
       }, error => {
 
       });
@@ -80,7 +81,7 @@ export class TaxRateAddComponent implements OnInit {
     this.taxService.getTaxClass({})
       .subscribe(data => {
         // console.log(data);
-        this.taxClassData = data.items;
+        this.taxClassData = asList(data?.items);
       }, error => {
 
       });
@@ -112,7 +113,7 @@ export class TaxRateAddComponent implements OnInit {
   save() {
     this.loadingList = true;
     console.log(this.formValue);
-    let param = {
+    const param = {
       code: this.formValue.code,
       country: this.formValue.country,
       descriptions: [
@@ -137,7 +138,7 @@ export class TaxRateAddComponent implements OnInit {
   update() {
     this.loadingList = true;
     console.log(this.formValue);
-    let param = {
+    const param = {
       code: this.formValue.code,
       country: this.formValue.country,
       descriptions: [

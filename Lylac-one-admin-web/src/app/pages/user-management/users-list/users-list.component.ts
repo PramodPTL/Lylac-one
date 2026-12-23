@@ -11,6 +11,7 @@ import { ToastrService } from 'ngx-toastr';
 import { ButtonRenderUserComponent } from './button-render-user.component';
 import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
 import { ListingService } from '../../shared/services/listing.service';
+import { asList } from '../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-users-list',
@@ -73,7 +74,7 @@ export class UsersListComponent implements OnInit {
     this.userService
       .getUsersList(this.storageService.getMerchant()!, this.params)
       .subscribe((res) => {
-        const usersArray = [...res.data];
+        const usersArray = [...asList(res?.data)];
         this.totalCount = res.recordsTotal;
         this.totalPages = res.totalPages;
 
@@ -114,7 +115,7 @@ export class UsersListComponent implements OnInit {
     this.isSuperadmin = this.securityService.isSuperAdmin();
     if (this.isSuperadmin) {
       this.storeService.getListOfStores({ start: 0 }).subscribe((res) => {
-        res.data.forEach((store: { code: any }) => {
+        asList(res?.data).forEach((store: { code: any }) => {
           this.stores.push({ value: store.code, label: store.code });
         });
       });
