@@ -17,8 +17,8 @@
 | 3 | 4a order history and detail | `phase/4a-orders` | [#108](https://github.com/PramodPTL/Lylac-one/pull/108) | 1b | Done; waiting for review |
 | 4 | 4c invoice download | `phase/4c-invoice` | [#109](https://github.com/PramodPTL/Lylac-one/pull/109) | 4a | Done; waiting for review |
 | 5 | 4b customer cancel | `phase/4b-cancel` | [#110](https://github.com/PramodPTL/Lylac-one/pull/110) | 4c | Done; waiting for review |
-| 6 | 3a dashboard and profile | `phase/3a-account` | (opening) | 4b | Done; waiting for review |
-| 7 | 3b address book | `phase/3b-addresses` | — | 3a | Not started |
+| 6 | 3a dashboard and profile | `phase/3a-account` | [#111](https://github.com/PramodPTL/Lylac-one/pull/111) | 4b | Done; waiting for review |
+| 7 | 3b address book | `phase/3b-addresses` | (opening) | 3a | Done; waiting for review |
 | 8 | 2a server wishlist and saved for later | `phase/2a-saved-lists` | — | 3b | Not started |
 | 9 | 2b cart ownership and recovery | `phase/2b-cart-ownership` | — | 2a | Not started |
 | 10 | 5a product page, related, compare | `phase/5a-product-page` | — | 2b | Not started |
@@ -89,8 +89,19 @@ Tasks: **3a.1** `AccountDashboard` on the profile screen (orders, device wishlis
 
 Checks: storefront lint 0 errors (7 warnings, as main), typecheck clean, Vitest 65 files / 349 tests passed, build passed, Playwright 52 passed (incl. axe on the account home). Backend: no change in this release, so not re-run (release 4b's full run is the latest). Not done: trying the account home in a running app against the real backend.
 
+## Release 3b: address book
+Tasks: **3b.1** ADR 0041 (Accepted on Pramod's delegation), Flyway V26 `lylac_storefront.customer_address` with the data copy, `CustomerAddress` entity, repository and service (limit 10, one default, default promotion on delete, mirror into the account address under a customer-row lock), `/api/v1/auth/customer/addresses` (GET, POST, PUT, DELETE, PUT default), the old `PATCH /auth/customer/address` keeping the default in step, account deletion removing the book, signed-in checkout `deliveryAddressId` with an owner check in `OrderApi` and again in `OrderFacadeImpl`; H2 and PostgreSQL tests; **3b.2** address book screen, checkout picker, stand-in API, Playwright; **3b.3** docs and the Phase 3 checklist.
+
+§11 rows covered: address book (owner list, add, edit, delete, default; another customer's id 404 on PUT, DELETE and default, and absent from their list; unknown id 404; no token 401; 11th address 409; bad label, custom name with HOME or over 40, bad PIN, missing street or phone, unknown country 400 with nothing saved; one default only; deleting the default promotes the other; account address follows the default; old PATCH creates or updates the default; account deletion removes the book) and checkout (order goes to the chosen non-default address, account address unchanged; another customer's address id 404 and no order made). Migration on PostgreSQL: delivery address copied, else billing, none when no street; second default refused; label check; rows go with the customer.
+
+Migration: `V26__customer_address_book.sql` (V26 was the next free number on this branch stack on 2026-12-23).
+
+Checks: backend full suite with the local test-only rate-limit setting: sm-core 113 run, 0 failed (6 skipped); lylac-erp 36, 0 failed; ERP PostgreSQL 87 run, 0 failed (1 skipped), incl. the new V26 migration test; sm-shop H2 391 run, 1 failed (6 skipped), in two full runs. The one failure both times was `CustomerOrderOwnerAndPagingIntegrationTest.anOrderIsShownToItsOwnCustomerOnly` getting 409 after its checkout was answered 503 and retried: found defect F1 (the order confirmation e-mail thread sharing the request's Hibernate session; the second run showed it as `ArrayIndexOutOfBoundsException` inside Hibernate's flush). That class passes when run alone (2 run, 0 failed), and the new `CustomerAddressBookIntegrationTest` (6) passes. Storefront: typecheck clean, lint 0 errors (7 warnings, as main), Vitest 67 files / 360 tests passed, build passed, Playwright 54 run: 53 passed and 1 flaky (`discovery.spec.ts` price sort, passed on its retry and 3 of 3 runs alone; not touched by 3b). Not done: trying the address book in a running app against the real backend, and a hand check of the admin customer address screen.
+
 ## Found while building, not fixed (outside these releases)
-- **F1, order confirmation e-mail on another thread.** `OrderFacadeImpl.notify` calls `EmailTemplatesUtils.sendOrderEmail` (`@Async`) with the request's own `Order` and `Customer` entities while the request goes on using the same Hibernate session. Now and then this breaks the rest of the checkout after the order is saved (`Illegal pop() with non-matching JdbcValuesSourceProcessingState`), the request answers 503 although the order exists, and a client that retries gets 409 "This cart has already been ordered". Seen twice in the H2 suite while building 4b (once in `CustomerOrderOwnerAndPagingIntegrationTest`), only with `ORDER_EMAIL_API=true`. The new cancel tests turn order e-mails off around their checkouts for that reason; the store e-mail test turns them on around the cancel only. Suggested fix: send the confirmation after commit from a fresh read of the order, as `OrderStatusEmails` does.
+- **F1, order confirmation e-mail on another thread.** `OrderFacadeImpl.notify` calls `EmailTemplatesUtils.sendOrderEmail` (`@Async`) with the request's own `Order` and `Customer` entities while the request goes on using the same Hibernate session. Now and then this breaks the rest of the checkout after the order is saved (`Illegal pop() with non-matching JdbcValuesSourceProcessingState`), the request answers 503 although the order exists, and a client that retries gets 409 "This cart has already been ordered". Seen twice in the H2 suite while building 4b and in both full H2 runs of 3b (each time in `CustomerOrderOwnerAndPagingIntegrationTest`, once as `ArrayIndexOutOfBoundsException` inside Hibernate's flush), only with `ORDER_EMAIL_API=true`. The new cancel tests turn order e-mails off around their checkouts for that reason; the store e-mail test turns them on around the cancel only. Suggested fix: send the confirmation after commit from a fresh read of the order, as `OrderStatusEmails` does.
+
+- **F2, green success message colour.** The storefront's `Toaster` uses `richColors`, and axe reports the success message's green text on its pale green background as too low in contrast (WCAG 2 AA). Existing code, seen while building 3b; the address book's axe check runs once the message has gone. Suggested fix: drop `richColors` or set darker success colours in `src/shared/components/ui/sonner.tsx`.
 
 ## Decisions taken for Pramod
 From his message (master plan §7 recommendations): D2 100 each; D3 stay on device; D5 measure first; D8 optional reason from a short list plus store email; D10 derived, no feed table; D11 both levels, default off, placeholder wording, no promotional sends; D12 not now; D16 defer; D17 same store; D18 keep out; D19 write the ADRs (Accepted, "accepted on Pramod's delegation to Claude's recommendation"); N1 every status change; N2 import; N3 offer invoice and credit note, labelled.
@@ -117,9 +128,15 @@ Choices with no recorded recommendation (most restrictive, smallest, reversible)
 | C17 | 4b | Whether to fix F1 (confirmation e-mail on another thread) | Not fixed here: outside these releases; logged with a suggested fix |
 | C18 | 3a | Email change (verification by password or by e-mail; no recommendation) | Not built: the email stays read-only |
 | C19 | 3a | How many recent orders the account home lists | Three |
+| C20 | 3b | Country and state in `customer_address` | Two-letter country code and free-text state (no `country_id` / `zone_id`); the order copy looks the country up by code |
+| C21 | 3b | Phone in the table | Nullable, so the migration can copy old addresses without a phone; the API requires it |
+| C22 | 3b | Latitude and longitude on an address | Not stored |
+| C23 | 3b | Phone and postal-code checks | Optional `+` then 7 to 20 digits, spaces, brackets or hyphens; Indian PIN 6 digits not starting with 0; others 2 to 20 letters, digits, spaces or hyphens |
+| C24 | 3b | "Save this address" box for a new address at checkout | No box: a new address at a signed-in checkout is always added to the book (the default when it is the first) and the orders name it; a full book refuses the order with the backend's message. The backend has no one-off signed-in address, and the old PATCH would overwrite the default |
+| C25 | 3b | Signed-in shipping quote `addressId` (plan) | Not added: the storefront prices delivery with `GET /cart/{code}/delivery?postalCode=` using the chosen address's PIN code, and the order is priced with that PIN code |
 
 ## Blocked or waiting
 - Nothing blocked. Pramod approved installing the build tools on 2026-12-23 (JDK 25 from Ubuntu packages, the project's npm and Maven libraries, the Playwright container).
 
 ## What is left
-Releases 2 to 12 above, in order.
+Releases 8 to 12 above, in order.
