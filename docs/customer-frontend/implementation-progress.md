@@ -15,8 +15,8 @@
 | 1 | 1a filters, sort, quick add | `phase/1a-discovery` | [#106](https://github.com/PramodPTL/Lylac-one/pull/106) | 0 | Done; waiting for review |
 | 2 | 1b search and autocomplete | `phase/1b-search` | [#107](https://github.com/PramodPTL/Lylac-one/pull/107) | 1a | Done; waiting for review |
 | 3 | 4a order history and detail | `phase/4a-orders` | [#108](https://github.com/PramodPTL/Lylac-one/pull/108) | 1b | Done; waiting for review |
-| 4 | 4c invoice download | `phase/4c-invoice` | (opening) | 4a | Done; waiting for review |
-| 5 | 4b customer cancel | `phase/4b-cancel` | — | 4c | Not started |
+| 4 | 4c invoice download | `phase/4c-invoice` | [#109](https://github.com/PramodPTL/Lylac-one/pull/109) | 4a | Done; waiting for review |
+| 5 | 4b customer cancel | `phase/4b-cancel` | (opening) | 4c | Done; waiting for review |
 | 6 | 3a dashboard and profile | `phase/3a-account` | — | 4b | Not started |
 | 7 | 3b address book | `phase/3b-addresses` | — | 3a | Not started |
 | 8 | 2a server wishlist and saved for later | `phase/2a-saved-lists` | — | 3b | Not started |
@@ -75,6 +75,16 @@ Tasks: **4c.1** sm-core port `OnlineOrderInvoiceLookup`, ERP implementation `Onl
 
 Checks: ERP PostgreSQL `ErpCustomerInvoiceIntegrationTest` 3 run, 0 failed; H2 `OrderDocumentFileNameTest`, `ErpArchitectureTest`, order and endpoint-inventory classes 13 run, 0 failed. Storefront: typecheck clean, lint 0 errors, order module Vitest 11 files / 71 tests passed, build passed, Playwright 49 passed. Full backend suite on the branch, with the local test-only rate-limit setting: sm-core 109 run, 0 failed (6 skipped); lylac-erp 36, 0 failed; sm-shop H2 381 run, 0 failed (6 skipped); ERP PostgreSQL 84 run, 0 failed (1 skipped). Storefront full: lint 0 errors (7 warnings, as main), Vitest 63 files / 338 tests passed. Not done: trying the download in a running app with a real ERP pharmacy.
 
+## Release 4b: customer cancel
+Tasks: **4b.1** `CustomerCancelPolicy`, `OrderService.cancelByCustomer`, compare-and-set status move for every status change, `POST /auth/orders/{id}/cancel`, migration V25 (`order_status_history.reason_code`), `byCustomer` on the timeline step, store e-mail through the outbox, H2 and ERP PostgreSQL tests; **4b.2** Cancel order sheet on the order page; **4b.3** stand-in API and the cancel journey; **4b.4** docs and the Phase 4 checklist.
+
+§11 rows covered: customer cancel (owner only, other customer 404, other store's code 404, guest order 404, missing order 404, no token 401, moved-on order 409, cancel twice 409, bad reason or note 400, race with the pharmacy: exactly one wins, stock returned once; ERP reservations released once).
+
+Migration: `V25__order_status_history_reason_code.sql` (V25 was the next free number on `main` and every branch on 2026-12-23).
+
+## Found while building, not fixed (outside these releases)
+- **F1, order confirmation e-mail on another thread.** `OrderFacadeImpl.notify` calls `EmailTemplatesUtils.sendOrderEmail` (`@Async`) with the request's own `Order` and `Customer` entities while the request goes on using the same Hibernate session. Now and then this breaks the rest of the checkout after the order is saved (`Illegal pop() with non-matching JdbcValuesSourceProcessingState`), the request answers 503 although the order exists, and a client that retries gets 409 "This cart has already been ordered". Seen twice in the H2 suite while building 4b (once in `CustomerOrderOwnerAndPagingIntegrationTest`), only with `ORDER_EMAIL_API=true`. The new cancel tests turn order e-mails off around their checkouts for that reason; the store e-mail test turns them on around the cancel only. Suggested fix: send the confirmation after commit from a fresh read of the order, as `OrderStatusEmails` does.
+
 ## Decisions taken for Pramod
 From his message (master plan §7 recommendations): D2 100 each; D3 stay on device; D5 measure first; D8 optional reason from a short list plus store email; D10 derived, no feed table; D11 both levels, default off, placeholder wording, no promotional sends; D12 not now; D16 defer; D17 same store; D18 keep out; D19 write the ADRs (Accepted, "accepted on Pramod's delegation to Claude's recommendation"); N1 every status change; N2 import; N3 offer invoice and credit note, labelled.
 
@@ -95,6 +105,9 @@ Choices with no recorded recommendation (most restrictive, smallest, reversible)
 | C12 | 1b | Top products inside the suggestion list | Not repeated there: they already show in the results panel under the header; the list holds recent searches, suggestions and See all |
 | C13 | 4c | Which credit notes a customer sees | Only the one raised when their invoiced order was cancelled; counter returns are not offered |
 | C14 | 4c | Invoice file name | `invoice-<number>.pdf` with the number cleaned to letters, digits, dashes and underscores (at most 60) |
+| C15 | 4b | The short list of cancel reasons (D8) | Ordered by mistake, changed my mind, would take too long, found it elsewhere, another reason; a note (200 at most) only with another reason |
+| C16 | 4b | How to lock the order for a cancel | A compare-and-set status update on every status change instead of `select ... for update` (the order loads many associations eagerly) |
+| C17 | 4b | Whether to fix F1 (confirmation e-mail on another thread) | Not fixed here: outside these releases; logged with a suggested fix |
 
 ## Blocked or waiting
 - Nothing blocked. Pramod approved installing the build tools on 2026-12-23 (JDK 25 from Ubuntu packages, the project's npm and Maven libraries, the Playwright container).
