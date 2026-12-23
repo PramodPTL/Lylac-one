@@ -47,3 +47,22 @@ export const REFUSAL_MESSAGES: Record<AddRefusal, string> = {
   store_closed: "This pharmacy is not accepting orders right now",
   not_orderable: "This item cannot be ordered online yet",
 };
+
+export type AvailabilityKind = "in_stock" | "few_left" | "out_of_stock" | "not_sold_online";
+
+/**
+ * One availability label for a product at its pharmacy, the same on cards, the product page and
+ * the compare page (customer frontend 6.9). A snapshot: the cart and checkout still decide.
+ * "Only a few left" needs the store's low-stock threshold; without it the label is "In stock".
+ */
+export function availabilityLabel(
+  product: AddableProduct,
+  lowStockThreshold?: number | null,
+): { kind: AvailabilityKind; text: string } {
+  if (product.sku !== undefined && !product.sku?.trim()) return { kind: "not_sold_online", text: "Not sold online" };
+  if (!product.inStock) return { kind: "out_of_stock", text: "Out of stock" };
+  if (typeof product.stock === "number" && lowStockThreshold != null && product.stock > 0 && product.stock <= lowStockThreshold) {
+    return { kind: "few_left", text: "Only a few left" };
+  }
+  return { kind: "in_stock", text: "In stock" };
+}

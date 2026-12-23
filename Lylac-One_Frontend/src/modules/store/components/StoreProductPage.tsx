@@ -12,7 +12,8 @@ import { productKey, storePaths } from "@/lib/storeSlug";
 import { shareLink } from "@/lib/share";
 import { recordRecent } from "@/modules/saved/lib/savedItems";
 import { trackShopInteraction } from "@/modules/shop-history/lib/track";
-import { getProduct, getRelated, isLowStock, listReviews } from "@/modules/medicine/services/medicine.service";
+import { getProduct, getRelated, listReviews } from "@/modules/medicine/services/medicine.service";
+import { availabilityLabel } from "@/modules/cart/lib/canAddToCart";
 import { useStoreShell } from "./StoreShell";
 import { StoreProductGrid } from "./StoreProductGrid";
 import { StoreState } from "./StoreState";
@@ -86,6 +87,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
   const quantity = cart.cartQty(medicine.id);
   const wished = wishlist.includes(medicine.id);
   const compared = compare.has(medicine.id);
+  const availability = availabilityLabel(medicine, store.lowStockThreshold);
   const schedule = scheduleInfo(medicine.drugSchedule);
   // Rows of real values only (5.5): composition only when the store saved one apart from the
   // description; dosage and side effects stay out until the shop has real fields for them (D18).
@@ -136,14 +138,16 @@ export function StoreProductPage({ segment }: { segment: string }) {
           </div>
           {medicine.rx && (
             <p className="mt-3 text-sm flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4" style={{ color: theme.primary }} />A valid prescription is needed for
-              this medicine.
+              <ShieldCheck className="w-4 h-4" style={{ color: theme.primary }} />
+              This medicine needs a prescription. {store.name} may ask you for it.
             </p>
           )}
-          {!medicine.inStock && <p className="mt-3 text-sm font-semibold text-destructive">Out of stock</p>}
-          {medicine.inStock && isLowStock(medicine.stock, store.lowStockThreshold) && (
-            <p className="mt-3 text-sm font-semibold text-amber-800">Only a few left</p>
-          )}
+          {/* One label for the same data everywhere (6.9); "In stock" is not repeated here. */}
+          {availability.kind === "out_of_stock" || availability.kind === "not_sold_online" ? (
+            <p className="mt-3 text-sm font-semibold text-destructive">{availability.text}</p>
+          ) : availability.kind === "few_left" ? (
+            <p className="mt-3 text-sm font-semibold text-amber-800">{availability.text}</p>
+          ) : null}
           <div className="mt-6 flex flex-wrap items-center gap-3">
             {quantity > 0 ? (
               <div className="flex items-center gap-2 rounded-full text-white" style={{ background: theme.primary, color: theme.onPrimary }}>
@@ -224,7 +228,8 @@ export function StoreProductPage({ segment }: { segment: string }) {
               )}
             </p>
           )}
-          {!medicine.rx && (
+          {/* No pharmacy details saved: no claim either way (6.3). */}
+          {!medicine.pharmacySaved && (
             <p className="mt-4 text-sm text-muted-foreground">
               Ask {store.name} whether this medicine needs a prescription.
             </p>
@@ -233,16 +238,18 @@ export function StoreProductPage({ segment }: { segment: string }) {
       </div>
 
       <div className="mt-12 grid gap-8 md:grid-cols-2">
-        {(medicineInfo.length > 0 || medicine.rx) && (
+        {(medicineInfo.length > 0 || medicine.pharmacySaved) && (
           <section aria-labelledby="medicine-information">
             <h2 id="medicine-information" className="text-xl font-bold mb-3">
               Medicine information
             </h2>
             <dl className="space-y-4">
-              {medicine.rx && (
+              {medicine.pharmacySaved && (
                 <div>
-                  <dt className="text-sm font-semibold">Prescription</dt>
-                  <dd className="text-sm text-muted-foreground mt-1">{store.name} needs a valid prescription for this medicine.</dd>
+                  <dt className="text-sm font-semibold">Prescription needed</dt>
+                  <dd className="text-sm text-muted-foreground mt-1">
+                    {medicine.rx ? `Yes. ${store.name} may ask you for the prescription.` : "No"}
+                  </dd>
                 </div>
               )}
               {medicineInfo.map(([label, value]) => (

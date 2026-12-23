@@ -327,6 +327,8 @@ export function buildStoreExperience(store: StoreWithConfiguration) {
       ...(store as NormalizedStore & { raw?: NormalizedStore["raw"] }),
       name: (merchant.name || store.name) as string,
       hours,
+      /** Every saved day of the week, for open-now and the weekly table (customer frontend 6.7). */
+      hoursList: configuration.hours || [],
       logoUrl,
       content,
       minOrder: details.minimumOrder ?? null,

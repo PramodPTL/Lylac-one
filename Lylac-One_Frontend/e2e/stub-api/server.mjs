@@ -25,6 +25,11 @@ const stores = {
     slug: "city-care",
     city: "Pune",
     methods: [{ code: "cod", paymentType: "COD", defaultSelected: true }],
+    // Opening hours and licences for the store information page (customer frontend 6.7, 6.8):
+    // 8 AM to 10 PM Monday to Saturday, closed on Sunday. Green Leaf has none.
+    hours: [1, 2, 3, 4, 5, 6].map((day) => ({ dayOfWeek: day, openingTime: "08:00", closingTime: "22:00", closed: false, twentyFourHours: false }))
+      .concat([{ dayOfWeek: 7, openingTime: null, closingTime: null, closed: true, twentyFourHours: false }]),
+    licences: { pharmacyLicenseNumber: "MH-PUN-20B-1234", drugLicenseNumber: "DL-21-5678", gstNumber: "27ABCDE1234F1Z5", licenseExpiryDate: "2028-03-31" },
     // Delivery settings (ADR 0020): a flat charge, free from 500, pickup too. Green Leaf has none.
     delivery: { charge: 20, freeAbove: 500, etaMin: 30, etaMax: 60 },
     // Brands (manufacturers) and stock for the filters and quick add (customer frontend Phase 1).
@@ -613,7 +618,16 @@ function route(method, url, body, authed, session) {
     if (!store) return { status: 404, body: { message: "Store not found" } };
     return {
       status: 200,
-      body: { ...storeDto(store), businessHours: [], homepageSections: [], navigations: [], pages: [], policies: [], socialLinks: [] },
+      body: {
+        ...storeDto(store),
+        ...(store.licences ? { profile: { ...storeDto(store).profile, ...store.licences } } : {}),
+        businessHours: store.hours ?? [],
+        homepageSections: [],
+        navigations: [],
+        pages: [],
+        policies: [],
+        socialLinks: [],
+      },
     };
   }
   if (method === "GET" && path === "/api/v1/nearbyStore") {
@@ -783,6 +797,15 @@ function route(method, url, body, authed, session) {
       };
     }
     if (method === "GET" && path === "/api/v1/auth/customer/profile") return { status: 200, body: profile };
+    // Buy again (customer frontend 6.5): at City Care the customer ordered Paracetamol most, then Vitamin C.
+    if (method === "GET" && path === "/api/v1/auth/customer/frequent-products") {
+      const store = storeOf(url);
+      if (!store) return { status: 400, body: { message: "No store" } };
+      const count = Number(url.searchParams.get("count") ?? 8);
+      if (!(count >= 1 && count <= 20)) return { status: 400, body: { message: "count must be between 1 and 20" } };
+      const ordered = store.code === "CITYCARE" ? [[store.products[0], 3], [store.products[1], 1]] : [];
+      return { status: 200, body: ordered.slice(0, count).map(([product, times]) => ({ product: productDto(product), timesOrdered: times, lastOrdered: "2026-12-18" })) };
+    }
     if (method === "GET" && path === "/api/v1/auth/customer/order-events") {
       const page = Number(url.searchParams.get("page") ?? 0);
       const count = Number(url.searchParams.get("count") ?? 20);

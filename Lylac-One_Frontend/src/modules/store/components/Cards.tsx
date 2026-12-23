@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { NamedIcon } from "@/shared/components/NamedIcon";
 import type { NormalizedStore } from "@/modules/store/services/store.service";
 import type { NormalizedProduct } from "@/modules/medicine/services/medicine.service";
-import { canAddOneMore, canAddToCart } from "@/modules/cart/lib/canAddToCart";
+import { availabilityLabel, canAddOneMore, canAddToCart } from "@/modules/cart/lib/canAddToCart";
 
 // A store as the marketplace lists it. Sample stores (behind the preview flag) carry only some
 // of the fields, so every one is optional here.
@@ -160,7 +160,7 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
             </Button>
           ) : (
             <Button disabled variant="outline" size="sm" className="rounded-full">
-              Out of stock
+              {availabilityLabel(medicine).text}
             </Button>
           )}
         </div>
@@ -226,7 +226,7 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
           </Button>
         ) : (
           <Button disabled variant="outline" size="sm" className="w-full rounded-full font-semibold">
-            Out of stock
+            {availabilityLabel(medicine).text}
           </Button>
         )}
       </div>
