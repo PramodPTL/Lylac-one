@@ -127,6 +127,20 @@ describe('list calls (plan module 2.9)', () => {
     get.mockRestore();
   });
 
+  it('asks the store for suggestions and reports a failure (Phase 1, 1.1)', async () => {
+    const { vi } = await import('vitest');
+    const { default: api } = await import('@/lib/api');
+    const { autocomplete } = await import('./medicine.service');
+    const post = vi.spyOn(api, 'post').mockResolvedValueOnce({ data: { values: ['Paracetamol 500'] } });
+    await expect(autocomplete('para', 'CITYCARE')).resolves.toEqual(['Paracetamol 500']);
+    expect(post.mock.calls[0][0]).toBe('/api/v1/search/autocomplete');
+    expect(post.mock.calls[0][1]).toEqual({ query: 'para' });
+    expect(post.mock.calls[0][2]?.params).toEqual({ store: 'CITYCARE' });
+    post.mockRejectedValueOnce(new Error('down'));
+    await expect(autocomplete('para', 'CITYCARE')).rejects.toThrow('down');
+    post.mockRestore();
+  });
+
   it('reads every page of categories', async () => {
     const { vi } = await import('vitest');
     const { default: api } = await import('@/lib/api');
