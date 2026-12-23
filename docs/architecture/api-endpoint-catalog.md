@@ -301,8 +301,8 @@ Source: `v1/order/OrderApi`, `OrderShippingApi`, `OrderTotalApi`, `OrderStatusHi
 |---|---|---|---|
 | POST | `/api/v1/cart/{code}/checkout` | Public | Guest checkout of a cart; creates an order. |
 | POST | `/api/v1/auth/cart/{code}/checkout` | Customer | Checkout as a logged-in customer. |
-| GET | `/api/v1/auth/orders` | Customer | Customer's orders. |
-| GET | `/api/v1/auth/orders/{id}` | Customer | One of the customer's orders. |
+| GET | `/api/v1/auth/orders` | Customer | Customer's orders at `?store=`; `page` (from 0) and `count` (1 to 100, default 100). |
+| GET | `/api/v1/auth/orders/{id}` | Customer | One of the customer's orders; 404 for another customer's, another store's or an order with no customer. |
 | GET | `/api/v1/private/orders` | Admin | List store orders (paged, filterable). |
 | GET | `/api/v1/private/orders/{id}` | Admin | Get an order. |
 | GET | `/api/v1/private/orders/customers/{id}` | Admin | Orders of a customer. |

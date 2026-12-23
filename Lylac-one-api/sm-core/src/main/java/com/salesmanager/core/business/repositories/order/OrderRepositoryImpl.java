@@ -127,9 +127,9 @@ public class OrderRepositoryImpl implements OrderRepositoryCustom {
         
         
     	if(max>0) {
-    			int maxCount = first + max;
-
-			objectQ.setMaxResults(Math.min(maxCount, count.intValue()));
+			// max is the page size, not the last row: first + max returned rows past the page
+			// (customer frontend release 0).
+			objectQ.setMaxResults(max);
     	}
 		
     	orderList.setOrders(objectQ.getResultList());

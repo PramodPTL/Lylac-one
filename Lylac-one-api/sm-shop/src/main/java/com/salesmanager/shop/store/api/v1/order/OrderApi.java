@@ -205,18 +205,16 @@ public class OrderApi {
 			return null;
 		}
 
-		if (page == null) {
-			page = new Integer(0);
-		}
-		if (count == null) {
-			count = new Integer(100);
-		}
+		// page is a page number (from 0) and count its size, 1 to 100 (default 100); the facade takes
+		// a row offset (customer frontend release 0: page used to be taken as the offset).
+		int size = count == null || count <= 0 ? 100 : Math.min(count, 100);
+		int start = Math.max(page == null ? 0 : page, 0) * size;
 
 		ReadableCustomer readableCustomer = new ReadableCustomer();
 		ReadableCustomerPopulator customerPopulator = new ReadableCustomerPopulator();
 		customerPopulator.populate(customer, readableCustomer, merchantStore, language);
 
-		ReadableOrderList returnList = orderFacade.getReadableOrderList(merchantStore, customer, page, count, language);
+		ReadableOrderList returnList = orderFacade.getReadableOrderList(merchantStore, customer, start, size, language);
 
 		if (returnList == null) {
 			returnList = new ReadableOrderList();
@@ -349,27 +347,14 @@ public class OrderApi {
 			return null;
 		}
 
+		// The order must be the caller's: one 404 for "no such order", "another store's" and "another
+		// customer's", and an order with no customer id is never shown (customer frontend release 0:
+		// the check used to be skipped when the order's customer had no id).
 		ReadableOrder order = orderFacade.getReadableOrder(id, merchantStore, language);
-
-		if (order == null) {
-			LOGGER.error("Order is null for id " + id);
-			response.sendError(404, "Order is null for id " + id);
-			return null;
+		if (order == null || order.getCustomer() == null || order.getCustomer().getId() == null
+				|| !order.getCustomer().getId().equals(customer.getId())) {
+			throw new ResourceNotFoundException("Order not found with id " + id);
 		}
-
-		if (order.getCustomer() == null) {
-			LOGGER.error("Order is null for customer " + principal);
-			response.sendError(404, "Order is null for customer " + principal);
-			return null;
-		}
-
-		if (order.getCustomer().getId() != null
-				&& order.getCustomer().getId().longValue() != customer.getId().longValue()) {
-			LOGGER.error("Order is null for customer " + principal);
-			response.sendError(404, "Order is null for customer " + principal);
-			return null;
-		}
-
 		return order;
 	}
 
