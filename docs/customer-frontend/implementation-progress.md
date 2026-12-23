@@ -13,7 +13,7 @@
 |---|---|---|---|---|---|
 | 0 | Security fixes | `phase/0-security-fixes` | [#104](https://github.com/PramodPTL/Lylac-one/pull/104) | `main` | Done; waiting for review |
 | 1 | 1a filters, sort, quick add | `phase/1a-discovery` | (opening) | 0 | Done; waiting for review |
-| 2 | 1b search and autocomplete | `phase/1b-search` | — | 1a | Not started |
+| 2 | 1b search and autocomplete | `phase/1b-search` | (opening) | 1a | Done; waiting for review |
 | 3 | 4a order history and detail | `phase/4a-orders` | — | 1b | Not started |
 | 4 | 4c invoice download | `phase/4c-invoice` | — | 4a | Not started |
 | 5 | 4b customer cancel | `phase/4b-cancel` | — | 4c | Not started |
@@ -52,6 +52,13 @@ Tasks: **1a.1** combined-filter regression test (backend, both query paths, cros
 
 Checks: storefront lint 0 errors (7 warnings, the same as main), typecheck clean, Vitest 57 files / 306 tests passed, build passed, Playwright 41 passed (all journeys incl. axe, on the final code). Backend: `ProductListOrderingIntegrationTest` 3 run, 0 failed.
 
+## Release 1b: header search with suggestions
+Tasks: **1b.1** `autocomplete(query, store)` that reports failures, and `storeSearch.ts` helpers (per-store recent searches key, 6 suggestions, plain-text highlighting, arrow-key movement); **1b.2** `StoreSearchBox` combobox in the store header (both widths), recent searches recorded on search, See all and opening a product from the header results; **1b.3** stand-in API autocomplete and `search.spec.ts` (suggestions, keyboard, Escape, recent searches per store, axe on the open list, 360 px); **1b.4** docs and the Phase 1 checklist.
+
+Checks: storefront lint 0 errors (7 warnings, as main), typecheck clean, Vitest 59 files / 316 tests passed, build passed, Playwright 45 passed (incl. axe on the open list). No backend change, so the backend suite was not re-run for this release.
+
+No backend change: release 0 already made autocomplete published-only and tested other stores and unpublished products. This release was built after 4a by mistake in order; 4a's branch is rebased onto it before its pull request, so the merge order stays 0, 1a, 1b, 4a.
+
 ## Decisions taken for Pramod
 From his message (master plan §7 recommendations): D2 100 each; D3 stay on device; D5 measure first; D8 optional reason from a short list plus store email; D10 derived, no feed table; D11 both levels, default off, placeholder wording, no promotional sends; D12 not now; D16 defer; D17 same store; D18 keep out; D19 write the ADRs (Accepted, "accepted on Pramod's delegation to Claude's recommendation"); N1 every status change; N2 import; N3 offer invoice and credit note, labelled.
 
@@ -67,6 +74,7 @@ Choices with no recorded recommendation (most restrictive, smallest, reversible)
 | C7 | 1a | Bound the card stepper by the product's order minimum and maximum | No: the backend never enforces them and the mappers default both to 1; the stepper stops at the stock, which the cart enforces |
 | C8 | 1a | Brands on a category page: the store's or the category's | The store's, as before (smaller change) |
 | C9 | 1a | Phone filters | Bottom sheet with immediate changes and a "Show N products" button, not a separate apply step |
+| C12 | 1b | Top products inside the suggestion list | Not repeated there: they already show in the results panel under the header; the list holds recent searches, suggestions and See all |
 
 ## Blocked or waiting
 - Nothing blocked. Pramod approved installing the build tools on 2026-12-23 (JDK 25 from Ubuntu packages, the project's npm and Maven libraries, the Playwright container).
