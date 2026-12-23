@@ -12,6 +12,7 @@ import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { listProducts } from "@/modules/medicine/services/medicine.service";
 import { useStoreCart } from "../hooks/useStoreCart";
 import { buildStoreExperience, type StoreExperience } from "../lib/storeExperience";
+import { readRecentSearches, recentSearchesKey, rememberSearch } from "../lib/storeSearch";
 import type { StoreWithConfiguration } from "../services/store.service";
 import { StoreHeader } from "./StoreHeader";
 import { StoreAccountLinks } from "./StoreAccountLinks";
@@ -69,6 +70,17 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
   const wishlist = savedIds(wishlistRefs);
   const [savedStores, setSavedStores] = usePersistedState<string[]>("lylac-saved-stores", []);
   const [query, setQuery] = useState("");
+  // This store's recent searches, kept on this device only (customer frontend Phase 1, 1.1).
+  const [savedRecent, setRecent] = usePersistedState<unknown>(recentSearchesKey(store.code), []);
+  const recentSearches = readRecentSearches(savedRecent);
+  const remember = (term: string) => setRecent((current: unknown) => rememberSearch(current, term));
+  const searchFor = (term: string) => {
+    const q = term.trim();
+    if (!q) return;
+    remember(q);
+    setQuery("");
+    router.push(storePaths.search(store.slug, q));
+  };
   // The shell stays mounted between the store's pages, and the results cover the page, so a
   // new address (cart, logo, Back) closes the search.
   const [queryPath, setQueryPath] = useState(pathname);
@@ -107,6 +119,8 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
     else router.push(storePaths.section(store.slug, id));
   };
   const openMedicine = (medicine: { id: string | number; slug?: string | null }) => {
+    // Opening a product from the header results counts as a search for the typed text.
+    if (query.trim()) remember(query);
     setQuery("");
     router.push(storePaths.product(store.slug, productSegment(medicine)));
   };
@@ -157,12 +171,8 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
           theme={theme}
           query={query}
           onQueryChange={setQuery}
-          onSubmitSearch={() => {
-            const q = query.trim();
-            if (!q) return;
-            setQuery("");
-            router.push(storePaths.search(store.slug, q));
-          }}
+          onSubmitSearch={searchFor}
+          recentSearches={recentSearches}
           cartCount={cart.cartCount}
           saved={saved}
           onToggleSave={toggleSave}
@@ -190,11 +200,7 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
             wishlist={wishlist}
             onToggleWishlist={toggleWishlist}
             onClear={() => setQuery("")}
-            onSeeAll={() => {
-              const q = query;
-              setQuery("");
-              router.push(storePaths.search(store.slug, q));
-            }}
+            onSeeAll={() => searchFor(query)}
             onSearchAll={() => router.push("/?view=search")}
             onNotify={notify}
           />
