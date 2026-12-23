@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useRef } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -52,7 +53,17 @@ export function OrdersView({
   for (const order of orders) if (order.storeCode) pharmacies.set(order.storeCode, order.pharmacy || order.storeCode);
   if (filters.pharmacy && !pharmacies.has(filters.pharmacy)) pharmacies.set(filters.pharmacy, filters.pharmacy);
   const filtered = Boolean(filters.group || filters.pharmacy);
-  const change = (patch: Partial<OrderFilters>) => onFiltersChange?.({ ...filters, ...patch });
+  // The filters prop changes only once the address has, which can be after the next click, so a
+  // change builds on the last filters asked for, not on the ones this render was given.
+  const requested = useRef(filters);
+  useEffect(() => {
+    requested.current = filters;
+  }, [filters]);
+  const change = (patch: Partial<OrderFilters>) => {
+    const next = { ...requested.current, ...patch };
+    requested.current = next;
+    onFiltersChange?.(next);
+  };
 
   return (
     <div className="pb-24 md:pb-8">
