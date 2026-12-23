@@ -24,6 +24,14 @@ public interface CustomerRepository extends JpaRepository<Customer, Long>, JpaSp
 	/** Whether any account already signs in with this name, in any letter case (QA-BUG-007). */
 	@Query("select count(c) > 0 from Customer c where lower(c.nick) = lower(?1)")
 	boolean existsByNickIgnoreCase(String nick);
+
+	/**
+	 * Whether another account (one with a sign-in name, so not a guest checkout record) already
+	 * uses this address as its email or its sign-in name, in any letter case (audit SEC-04).
+	 */
+	@Query("select count(c) > 0 from Customer c where c.id <> ?2 and c.nick is not null"
+			+ " and (lower(c.emailAddress) = lower(?1) or lower(c.nick) = lower(?1))")
+	boolean existsOtherAccountWithEmail(String email, Long customerId);
 	
 	@Query("select c from Customer c "
 			+ "join fetch c.merchantStore cm "
