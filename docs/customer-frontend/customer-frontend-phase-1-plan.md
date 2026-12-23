@@ -1,6 +1,6 @@
 # Phase 1: product discovery and shopping
 
-**Status:** Proposed (planning only). Base: `main` at `6f0ba0f`. Master plan: [customer-frontend-enhancement-master-plan.md](customer-frontend-enhancement-master-plan.md) (status labels, cross-phase rules, decisions D5 and D16).
+**Status:** Proposed (planning only). Re-verified 2026-12-24 against `main` at `eeca08a0` by reading source (not run). **[Verified]** = read in code; **[Proposed]** = does not exist yet. Master plan: [customer-frontend-enhancement-master-plan.md](customer-frontend-enhancement-master-plan.md) (status labels, cross-phase rules, decisions D5 and D16).
 Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`.
 
 ## A. Phase overview
@@ -10,6 +10,21 @@ Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`.
 - **Expected outcome:** store category and search pages have a filter bar and sort control backed by the existing `GET /api/v1/products` parameters; the header search shows suggestions and top products with keyboard support; product cards respect stock and order limits.
 - **Mostly frontend.** The backend already supports almost everything. Two backend fixes come first (search visibility, search `count` cap).
 
+### Capability status (filters, autocomplete, search) [Verified]
+"Backend" means the API can do it. "Implemented" means storefront code exists for it. "Wired" means a screen actually uses it.
+
+| Capability | Backend support | Storefront implementation | Storefront wiring |
+|---|---|---|---|
+| Autocomplete | `SearchApi` → `SearchFacadeImpl.autocompleteRequest` → `SearchServiceImpl.searchKeywords`; returns unpublished names; fixed limit of 15 (`AUTOCOMPLETE_ENTRIES_COUNT`), the request's `count` is ignored | `autocomplete()` in `medicine.service.ts` | **Not wired** (no caller) |
+| Full search (`POST /api/v1/search`) | Yes; returns unpublished; `count` not capped | None | Not wired |
+| Header search | `GET /api/v1/products?name=` | `listProducts` | Wired (`StoreShell.tsx`) |
+| Filter: category | `category` | `listProducts({category})` | Wired as the category route; no filter control on search |
+| Filter: brand | `manufacturer` | `listProducts({manufacturer})`, `useManufacturers`, `BrandFilter` | Wired (`StoreCategoryPage`, `StoreSearchPage`) |
+| Filter: price, in stock | `minPrice`, `maxPrice`, `inStock` | Parameters not sent | Not wired. The marketplace `SearchView` filters in the browser |
+| Sort | `sort=price_asc,price_desc,newest` | Parameter not sent | Not wired |
+
+Every row is store-scoped by `?store=`; that limits results to the store but is not an authorization check.
+
 ## B. Technical analysis
 ### Existing code involved
 | Item | File | Notes |
@@ -17,7 +32,7 @@ Paths: backend under `Lylac-one-api/`, storefront under `Lylac-One_Frontend/`.
 | Product list API | `sm-shop/.../api/v1/product/ProductApi.java` (`list`, ~lines 220-354), `sm-core/.../repositories/catalog/product/ProductRepositoryImpl.java` (`listByStore` ~586, `listOrderedByStore` ~1003-1104), `ProductCriteria.needsOrderedQuery()`, enum `ProductSort` | Params: `category`, `slug`, `name`, `sku`, `manufacturer`, `optionValues`, `available`, `sort` (`price_asc`, `price_desc`, `newest`; anything else 400), `minPrice`, `maxPrice` (negative or min > max is 400), `inStock`, `page`, `count` (capped by `PageSize.cap`). The ordered path also applies name, category and manufacturer, so all combine. Store-scoped by `p.merchantStore.id`; unpublished products hidden for non-staff. |
 | Effective price | `listOrderedByStore` `EFFECTIVE_PRICE` subquery | Default price, or the special price while it runs, on the all-regions row without variant. Price filter and sort use the same value. |
 | Newest | `listOrderedByStore` | Orders by `p.auditSection.dateCreated desc, id desc` (not `dateAvailable`). |
-| Search API | `SearchApi.java`, `SearchFacadeImpl.java`, `sm-core/.../services/search/SearchServiceImpl.java` | `POST /search` returns `ReadableSearchProductList`; `POST /search/autocomplete` returns `ValueList {values}` with up to 15 distinct names. Matches `lower(name) like %q%`, then SKU only when no name matched. **Bug:** `criteria()` never sets `available=true`, so unpublished products are returned to anyone. **`count` is not capped.** |
+| Search API | `SearchApi.java`, `SearchFacadeImpl.java`, `sm-core/.../services/search/SearchServiceImpl.java` | [Verified] `POST /search` returns `ReadableSearchProductList`; `POST /search/autocomplete` returns `ValueList {values}` with up to 15 distinct names (request `count` ignored). Matches `lower(name) like %q%`, then SKU only when no name matched. **Bug:** `criteria()` never sets `available=true`, so unpublished products are returned to anyone. **`/search` `count` is not capped.** |
 | Manufacturers (brands) | `ProductManufacturerApi`: `GET /api/v1/manufacturers`, `GET /api/v1/category/{id}/manufacturer` | Store-checked in `ManufacturerFacadeImpl`. |
 | Categories | `CategoryApi`: `GET /api/v1/category` | Store-scoped. |
 | Storefront list call | `src/modules/medicine/services/medicine.service.ts` `listProducts` | Sends `page`, `count`, `available=true`, `store`, `category`, `manufacturer`, `name`. **No** `sort`, `minPrice`, `maxPrice`, `inStock`. `autocomplete()` exists (line ~95) but nothing calls it. |
@@ -59,13 +74,13 @@ None. No new npm or Maven dependency.
 3. **Reuse:** `StoreShell` search state and `StoreSearchResults`, `useDebouncedValue`, `listProducts({name, count})`, `POST /api/v1/search/autocomplete`, `recentSearches.ts` helpers (`rememberSearch`, `readRecentSearches`).
 4. **Frontend changes:**
    - `StoreSearchBox` combobox (WAI-ARIA combobox pattern: `role="combobox"`, `aria-expanded`, `aria-activedescendant`, listbox options), arrow keys, Enter, Escape.
-   - Sections: "Suggestions" (autocomplete names, max 6), "Products" (top 5 from `listProducts({name, count: 5})`, with price and stock label), "Recent searches" when the box is empty (this store only, key `lylac-recent-searches:<storeCode>` or one key with store-tagged entries).
+   - Sections: "Suggestions" (autocomplete names; the client shows the first 6, since the API ignores `count`), "Products" (top 5 from `listProducts({name, count: 5})`, with price and stock label), "Recent searches" when the box is empty (this store only, key `lylac-recent-searches:<storeCode>` or one key with store-tagged entries).
    - Minimum 2 characters; 300 ms debounce (keep); cancel stale requests (React Query keys per term).
    - Highlight the typed text in names (text only, no HTML injection).
    - `medicine.service.ts`: type `autocomplete()` as `ValueList` and pass `?store=`.
-5. **Backend changes:** fix visibility and cap `count` in `SearchServiceImpl` (prerequisite). Optional composition matching (decision).
+5. **Backend changes** [Proposed]: `SearchServiceImpl.criteria()` calls `setAvailable(true)` (which also applies `dateAvailable <= now`) for both search and autocomplete, and caps the `/search` `count`. Optional composition matching (decision).
 6. **Database changes:** none (optional trigram index, D5).
-7. **Endpoints:** `POST /api/v1/search/autocomplete?store=&lang=` body `{"query": "para", "count": 6}` → `{"values": ["Paracetamol 500 mg", ...]}`; `GET /api/v1/products?store=&name=para&count=5&available=true`.
+7. **Endpoints:** `POST /api/v1/search/autocomplete?store=&lang=` body `{"query": "para"}` → `{"values": ["Paracetamol 500 mg", ...]}`; `GET /api/v1/products?store=&name=para&count=5&available=true`.
 8. **Request/response:** as above; product items are `ReadableProduct` normalised by `normalizeProduct`.
 9. **Auth:** public. Same results signed in or out.
 10. **Multi-store isolation:** both calls take `?store=` (interceptor rejects a missing one); repository filters `merchantStore.id`. Recent searches are kept per store on the device and never sent to the server.
@@ -77,7 +92,7 @@ None. No new npm or Maven dependency.
 
 ### 1.2 Advanced product filters
 1. **Description:** filter a store's category or search results by category, brand, price range and availability, combinable, reflected in the URL.
-2. **Current status:** Partly built. Category (route) and brand (select) built on store pages. Price and availability exist in the API but not on store pages; the marketplace search filters on the client only.
+2. **Current status:** Partly built [Verified]: see the capability table in B. Category and brand are wired on store pages; price and availability exist in the API but the storefront does not send them.
 3. **Reuse:** `GET /api/v1/products` (`category`, `manufacturer`, `minPrice`, `maxPrice`, `inStock`, `name`); `BrandFilter.tsx`; `GET /api/v1/category/{id}/manufacturer` (brands present in a category); `GET /api/v1/category` for the category list on the search page; `storePaging.ts`.
 4. **Frontend changes:**
    - `FilterBar`: category select on the search page (on a category page the route is the category), brand select (brands of the current category when on a category page), price range (two numeric inputs with presets; a slider only as a helper), "In stock only" switch, "Clear all".
@@ -90,10 +105,12 @@ None. No new npm or Maven dependency.
 8. **Response:** `ReadableProductList {products, recordsTotal, totalPages, number}`.
 9. **Auth:** public.
 10. **Isolation:** `?store=` on every call; brand and category ids from another store simply match nothing (filters are inside the store's query). Brand list for a category comes from the store-checked endpoint.
+Known limit [Verified]: `inStock` matches any availability row with stock, while checkout uses the store's all-regions row (`ProductStock.row`); a product with regional rows can pass the filter and still be refused (see Phase 6 §6.9).
+
 11. **Errors and validation:** client rejects negative numbers and min > max before calling (the API returns 400 for both); non-numeric URL values are dropped when reading the URL; 400 from the API shows "Check the price range"; empty result offers "Clear filters".
 12. **UI/UX:** desktop: filter row above the grid; phone (360 px): "Filters" button opening a bottom sheet with an "Apply" button and the result count; no sideways scrolling (the 360 px check in `features.spec.ts` covers this); prices in rupees from the store currency.
 13. **Dependencies:** none.
-14. **Testing:** Vitest for `listQuery` (parse, serialise, reset page, drop bad values); Playwright: apply brand + price + stock, reload, back button restores, clear all; stub API must honour the parameters (extend `server.mjs`); backend already has list tests, add one combining `category + manufacturer + minPrice + maxPrice + inStock` if none exists (`sm-shop/src/test/.../integration/product/`).
+14. **Testing:** Vitest for `listQuery` (parse, serialise, reset page, drop bad values); Playwright: apply brand + price + stock, reload, back button restores, clear all; stub API must honour the parameters (extend `server.mjs`). **Combined-filter regression (backend):** `sm-shop/src/test/.../integration/catalog/ProductListOrderingIntegrationTest.java` covers price sort with min/max and `inStock`; add `name + category + manufacturer + minPrice + maxPrice + inStock + sort + paging`, on both query paths (default and ordered), with a matching product in a second store and an unpublished one both excluded, and a foreign category or brand id returning nothing.
 15. **Acceptance:** every filter combination returns only matching published products of the current store; URL reflects the state and restores it; result count shown; works at 360 px and 1280 px; axe passes.
 
 ### 1.3 Product sorting
@@ -123,7 +140,7 @@ None. No new npm or Maven dependency.
    - When `pharmacy.prescriptionRequired`, keep the add (owner chose to keep Rx medicines orderable pending legal advice) and keep the existing Rx badge and product-page notice; no claim of verification.
    - On a backend error (400 "Not enough stock", 404 product gone), roll back the optimistic quantity (the engine replaces with backend figures) and show the message.
    - Announce changes with an `aria-live` region.
-5. **Backend changes:** none. (The backend refuses over-stock at checkout, and cart add should already check availability; verify in `ShoppingCartFacadeImpl` during the work and add a test if it does not.)
+5. **Backend changes:** none. [Verified] Cart add and change already check stock (`ShoppingCartFacadeImpl.requireStock`); keep `CartQuantityIntegrationTest` green.
 6. **Database:** none.
 7. **Endpoints:** `POST /api/v1/cart?store=` (first add), `PUT /api/v1/cart/{code}?store=` body `{product: sku, quantity: n}`.
 8. **Response:** `ReadableShoppingCart`.
@@ -137,7 +154,7 @@ None. No new npm or Maven dependency.
 
 ## D. Implementation sequence
 1. Backend: `SearchServiceImpl` visibility fix and `count` cap, with integration tests (cross-store, unpublished, cap).
-2. Backend tests: combined filter test on `GET /api/v1/products` if missing.
+2. Backend tests: the combined-filter regression test (1.2).
 3. Storefront: extend `listProducts`, types and `useProducts` keys; `listQuery` helper with unit tests.
 4. Storefront: `FilterBar`, `SortSelect`, chips, mobile sheet on category and search pages.
 5. Storefront: `canAddToCart`, stepper limits, error rollback on cards and product page.
@@ -158,7 +175,7 @@ None. No new npm or Maven dependency.
 - **UI responsiveness:** 360, 390, 768, 1280 px; no sideways scroll; filter sheet usable one-handed; dark mode; reduced motion.
 
 ## F. Dependencies and risks
-- **Previous phases:** none.
+- **Previous phases:** none. The search visibility fix is step 0 of the master plan and can ship on its own. `canAddToCart` is reused by Phase 4 reorder and Phase 6a.
 - **Technical risks:** URL state drift between components (one helper owns it); combobox accessibility (follow the WAI-ARIA pattern, test with axe and keyboard).
 - **Performance:** each keystroke after debounce makes two calls (autocomplete and products); acceptable at pilot size; measure; trigram index if slow (D5).
 - **Security:** search visibility bug fixed first; uncapped `count` capped.
@@ -166,7 +183,8 @@ None. No new npm or Maven dependency.
 - **Open decisions:** D5 (index), D16 (popularity), composition search (yes or no).
 
 ## G. Completion checklist
-- [ ] Search no longer returns unpublished products; `count` capped; tests pass.
+- [ ] Search no longer returns unpublished products; `/search` `count` capped; cross-store tests pass.
+- [ ] Combined-filter regression test added.
 - [ ] Filter bar (category, brand, price, in stock) and sort on category and search pages, in the URL.
 - [ ] Header combobox with suggestions, products, recent searches.
 - [ ] Quick add respects stock, limits and errors everywhere.
