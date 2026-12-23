@@ -80,6 +80,8 @@ Tasks: **4b.1** `CustomerCancelPolicy`, `OrderService.cancelByCustomer`, compare
 
 §11 rows covered: customer cancel (owner only, other customer 404, other store's code 404, guest order 404, missing order 404, no token 401, moved-on order 409, cancel twice 409, bad reason or note 400, race with the pharmacy: exactly one wins, stock returned once; ERP reservations released once).
 
+Checks: backend full suite with the local test-only rate-limit setting: sm-core 113 run, 0 failed (6 skipped); lylac-erp 36, 0 failed; sm-shop H2 385 run, 0 failed (6 skipped); ERP PostgreSQL 86 run, 0 failed (1 skipped), incl. Flyway V25 and the ERP race test. Storefront: typecheck clean, lint 0 errors, order module Vitest 12 files / 77 tests passed, build passed, Playwright 50 passed. Not done: trying the cancel in a running app against the real backend.
+
 Migration: `V25__order_status_history_reason_code.sql` (V25 was the next free number on `main` and every branch on 2026-12-23).
 
 ## Found while building, not fixed (outside these releases)
