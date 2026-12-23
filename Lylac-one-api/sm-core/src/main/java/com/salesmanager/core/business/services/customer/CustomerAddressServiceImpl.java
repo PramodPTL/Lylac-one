@@ -177,7 +177,7 @@ public class CustomerAddressServiceImpl implements CustomerAddressService {
 	 * run one after the other and the "one default" rule holds.
 	 */
 	private Customer lockCustomer(Long customerId) {
-		if (customers.lockForAddressChange(customerId).isEmpty()) {
+		if (customers.lockById(customerId).isEmpty()) {
 			throw new NotFound(customerId);
 		}
 		return customers.findById(customerId).orElseThrow(() -> new NotFound(customerId));
