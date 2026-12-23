@@ -293,6 +293,8 @@
 						<lylac.ratelimit.password-reset.max-requests>100000</lylac.ratelimit.password-reset.max-requests>
 						<lylac.ratelimit.signup.max-requests>100000</lylac.ratelimit.signup.max-requests>
 						<lylac.ratelimit.contact.max-requests>100000</lylac.ratelimit.contact.max-requests>
+						<!-- the suite registers far more accounts from one address than the limit allows (ADR 0040) -->
+						<lylac.public-writes.max>100000</lylac.public-writes.max>
 					</systemPropertyVariables>
 					<!-- the v2 ERP PostgreSQL tests run in their own JVM (execution erp-postgresql).
 					     -DskipH2Tests or -DskipErpTests runs only one of the two. -->
