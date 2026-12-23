@@ -48,6 +48,7 @@ import com.salesmanager.core.model.customer.Customer;
 import com.salesmanager.core.model.customer.CustomerCriteria;
 import com.salesmanager.core.model.customer.CustomerList;
 import com.salesmanager.core.model.customer.review.CustomerReview;
+import com.salesmanager.core.model.customer.review.CustomerReviewDescription;
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.country.Country;
 import com.salesmanager.core.model.reference.language.Language;
@@ -1054,13 +1055,45 @@ public class CustomerFacadeImpl implements CustomerFacade {
       throw new ResourceNotFoundException("Customer review with id " + reviewId + " does not exist for this customer");
     }
 
-    //rating maximum 5
-    if(review.getRating()>Constants.MAX_REVIEW_RATING_SCORE) {
-      throw new ServiceRuntimeException("Maximum rating score is " + Constants.MAX_REVIEW_RATING_SCORE);
+    // Audit BUG-01: the edit is saved. Before, the endpoint never ran (500), and this method
+    // returned the request without saving anything. A missing rating or text keeps the current one
+    // (no Bean Validation provider is on the classpath, so @Valid checks nothing).
+    if (review.getRating() != null) {
+      if (review.getRating() < 1 || review.getRating() > Constants.MAX_REVIEW_RATING_SCORE) {
+        throw new ServiceRuntimeException("The rating must be between 1 and " + Constants.MAX_REVIEW_RATING_SCORE);
+      }
+      customerReview.setReviewRating(review.getRating());
+    }
+    if (review.getDescription() != null) {
+      setReviewText(customerReview, review.getDescription(), language);
+    }
+    try {
+      customerReviewService.update(customerReview);
+    } catch (ServiceException e) {
+      throw new ServiceRuntimeException(e);
     }
 
+    review.setId(reviewId);
     review.setReviewedCustomer(id);
     return review;
+  }
+
+  /** The review's text in this language: the existing description is changed, or one is added. */
+  private void setReviewText(CustomerReview customerReview, String text, Language language) {
+    Language lang = language;
+    for (CustomerReviewDescription description : customerReview.getDescriptions()) {
+      if (description.getLanguage() != null && lang != null
+          && lang.getId().equals(description.getLanguage().getId())) {
+        description.setDescription(text);
+        return;
+      }
+    }
+    CustomerReviewDescription description = new CustomerReviewDescription();
+    description.setDescription(text);
+    description.setLanguage(lang);
+    description.setName("-");
+    description.setCustomerReview(customerReview);
+    customerReview.getDescriptions().add(description);
   }
 
 

@@ -76,7 +76,7 @@ Source: `v1/customer/CustomerApi`, `CustomerNewsletterApi`, `CustomerReviewApi`,
 | DELETE | `/api/v1/newsletter/{email}` | Public | Unsubscribe. |
 | GET | `/api/v1/customers/{id}/reviews` | Public | Reviews written by a customer. |
 | POST | `/api/v1/private/customers/{id}/reviews` | Admin | Add a customer review. |
-| PUT | `/api/v1/private/customers/{id}/reviews/{reviewid}` | Admin | Update a customer review. |
+| PUT | `/api/v1/private/customers/{id}/reviews/{reviewId}` | Admin | Update a customer review (rating and text; answered 500 before audit BUG-01). |
 | DELETE | `/api/v1/private/customers/{id}/reviews/{reviewId}` | Admin | Delete a customer review. |
 
 ## 4. Stores and marketplace

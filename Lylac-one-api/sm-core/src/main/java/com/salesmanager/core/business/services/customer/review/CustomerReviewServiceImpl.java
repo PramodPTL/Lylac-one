@@ -76,8 +76,29 @@ public class CustomerReviewServiceImpl extends
 		
 	}
 	
+	/**
+	 * Saves an edited review and recomputes the reviewed customer's average and count from all
+	 * their reviews (audit BUG-01). Going through saveOrUpdate counted an edit as one more review.
+	 */
 	public void update(CustomerReview review) throws ServiceException {
-		this.saveOrUpdate(review);
+		Validate.notNull(review, "CustomerReview cannot be null");
+		Validate.notNull(review.getId(), "CustomerReview.id cannot be null");
+		Validate.notNull(review.getReviewedCustomer(), "CustomerReview.reviewedCustomer cannot be null");
+		super.update(review);
+
+		Customer customer = customerService.getById(review.getReviewedCustomer().getId());
+		List<CustomerReview> reviews = customerReviewRepository.findByReviewed(customer.getId());
+		double total = 0;
+		int count = 0;
+		for (CustomerReview each : reviews) {
+			if (each.getReviewRating() != null) {
+				total += each.getReviewRating();
+				count++;
+			}
+		}
+		customer.setCustomerReviewCount(count);
+		customer.setCustomerReviewAvg(new BigDecimal(count == 0 ? 0 : total / count));
+		customerService.update(customer);
 	}
 	
 	public void create(CustomerReview review) throws ServiceException {
@@ -85,6 +106,15 @@ public class CustomerReviewServiceImpl extends
 	}
 	
 	
+
+	/**
+	 * The review with its reviewer, reviewed customer and descriptions loaded, or null when it does
+	 * not exist (the generic lookup returned a lazy reference that failed later instead).
+	 */
+	@Override
+	public CustomerReview getById(Long id) {
+		return customerReviewRepository.findOne(id);
+	}
 
 	@Override
 	public List<CustomerReview> getByCustomer(Customer customer) {
