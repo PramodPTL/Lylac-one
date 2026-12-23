@@ -64,6 +64,29 @@ public class ProductSearchCrossStoreTest extends AbstractSalesManagerCoreTestCas
 		assertEquals("Crosscheck Paracetamol Other", otherKeywords.get(0));
 	}
 
+	/**
+	 * Public search lists published products only: an unpublished product, or one whose available
+	 * date is still to come, is never returned by name, by SKU or in auto-complete (release 0).
+	 */
+	@Test
+	public void searchNeverReturnsUnpublishedProducts() throws Exception {
+		Language en = languageService.getByCode(ENGLISH_LANGUAGE_CODE);
+		MerchantStore defaultStore = merchantService.getByCode(MerchantStore.DEFAULT_STORE);
+
+		Product published = product(defaultStore, en, "XPUB-ON-1", "Hiddencheck Cetirizine Published");
+		product(defaultStore, en, "XPUB-OFF-1", "Hiddencheck Cetirizine Unpublished", false, new Date());
+		product(defaultStore, en, "XPUB-LATER-1", "Hiddencheck Cetirizine Later", true,
+				new Date(System.currentTimeMillis() + 7L * 24 * 60 * 60 * 1000));
+
+		assertEquals(ids(published), ids(searchService.search(defaultStore, en, "hiddencheck cetirizine", 20, 0)));
+		assertTrue(ids(searchService.search(defaultStore, en, "xpub-off", 20, 0)).isEmpty());
+		assertTrue(ids(searchService.search(defaultStore, en, "xpub-later", 20, 0)).isEmpty());
+
+		List<String> keywords = searchService.searchKeywords(defaultStore, en, "hiddencheck", 15);
+		assertEquals(1, keywords.size());
+		assertEquals("Hiddencheck Cetirizine Published", keywords.get(0));
+	}
+
 	private static List<Long> ids(Product... products) {
 		List<Long> ids = new ArrayList<>();
 		for (Product p : products) {
@@ -108,11 +131,17 @@ public class ProductSearchCrossStoreTest extends AbstractSalesManagerCoreTestCas
 	}
 
 	private Product product(MerchantStore store, Language en, String sku, String name) throws Exception {
+		return product(store, en, sku, name, true, new Date());
+	}
+
+	private Product product(MerchantStore store, Language en, String sku, String name, boolean available,
+			Date dateAvailable) throws Exception {
 		Product product = new Product();
 		product.setSku(sku);
 		product.setMerchantStore(store);
 		product.setType(productTypeService.getProductType(ProductType.GENERAL_TYPE));
-		product.setAvailable(true);
+		product.setAvailable(available);
+		product.setDateAvailable(dateAvailable);
 
 		ProductDescription description = new ProductDescription();
 		description.setName(name);
