@@ -11,7 +11,7 @@ import type {
 } from "@/types/api";
 
 // GET /api/v1/products (list)
-type ProductListParams = {
+export type ProductListParams = {
   page?: number;
   count?: number;
   store?: string | number;
@@ -19,6 +19,12 @@ type ProductListParams = {
   manufacturer?: string;
   name?: string;
   keyword?: string;
+  /** price_asc, price_desc or newest; left out keeps the store's own order. */
+  sort?: "price_asc" | "price_desc" | "newest";
+  /** What the shopper pays, special prices included (the API's effective price). */
+  minPrice?: number;
+  maxPrice?: number;
+  inStock?: boolean;
 };
 
 export async function listProducts({
@@ -29,6 +35,10 @@ export async function listProducts({
   manufacturer,
   name,
   keyword,
+  sort,
+  minPrice,
+  maxPrice,
+  inStock,
 }: ProductListParams = {}): Promise<ProductPage> {
   // Without this the list also returns products the pharmacy has hidden.
   const params: Record<string, number | string | boolean> = { page, count, available: true };
@@ -37,6 +47,10 @@ export async function listProducts({
   if (manufacturer) params.manufacturer = manufacturer;
   const search = name || keyword;
   if (search) params.name = search;
+  if (sort) params.sort = sort;
+  if (typeof minPrice === "number" && minPrice >= 0) params.minPrice = minPrice;
+  if (typeof maxPrice === "number" && maxPrice >= 0) params.maxPrice = maxPrice;
+  if (inStock) params.inStock = true;
   const { data } = await api.get<ReadableProductList>("/api/v1/products", { params });
   return {
     total: data?.recordsTotal || 0,
