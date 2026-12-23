@@ -488,7 +488,7 @@ function route(method, url, body, authed, session) {
           ],
           attributes: [{ key: "deliveryMethod", value: "DELIVERY" }],
           delivery: { firstName: "Asha", lastName: "Rao", address: "12 MG Road", city: "Pune", postalCode: "411001" },
-          store: { code: store.code, name: store.name, phone: "+91 20 5550 1234", profile: { slug: store.slug, acceptingOrders: true } },
+          store: { code: store.code, name: store.name, phone: "+91 20 5550 1234", profile: { slug: store.slug, acceptingOrders: true, whatsappNumber: "+91 98220 01234" } },
           statusHistory: [
             { status: "ORDERED", date: "2026-12-18T04:30:00Z" },
             { status: "PROCESSED", date: "2026-12-18T05:00:00Z" },

@@ -119,6 +119,8 @@ export interface OrderDetailView {
   method: string;
   /** The pharmacy's phone, for "Contact pharmacy"; empty when it has none. */
   storePhone: string;
+  /** The pharmacy's WhatsApp number from its profile, or "". */
+  storeWhatsapp: string;
   storeSlug: string | null;
   /** Still moving (not delivered, cancelled or refunded), so worth refreshing. */
   active: boolean;
@@ -171,6 +173,7 @@ export function orderDetailView(order: ReadableOrder, timeZone?: string): OrderD
     })),
     method: deliveryMethodLabel(order),
     storePhone: order.store?.phone?.trim() || "",
+    storeWhatsapp: order.store?.profile?.whatsappNumber?.trim() || "",
     storeSlug: order.store?.profile?.slug || null,
     active: isActiveOrder(order.orderStatus),
     totals: totalLines(

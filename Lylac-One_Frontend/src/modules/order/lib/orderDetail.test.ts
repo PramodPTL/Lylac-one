@@ -53,12 +53,13 @@ describe("orderDetailView", () => {
       ...ORDER,
       attributes: [{ key: "deliveryMethod", value: "PICKUP" }],
       products: [{ id: 2, sku: "P5CROCIN", orderedQuantity: 3, price: "₹30.00", subTotal: "₹90.00", image: "/crocin.jpg", productName: "Crocin 500" }],
-      store: { code: "DEFAULT", name: "Lylac Pharmacy", phone: " +91 20 5555 0100 ", profile: { slug: "lylac" } },
+      store: { code: "DEFAULT", name: "Lylac Pharmacy", phone: " +91 20 5555 0100 ", profile: { slug: "lylac", whatsappNumber: "+91 98765 43210" } },
     });
     expect(view.items[0]).toMatchObject({ image: "/crocin.jpg", price: "₹30.00", subTotal: "₹90.00" });
     expect(view.method).toBe("Pickup at the pharmacy");
     expect(view.storePhone).toBe("+91 20 5555 0100");
     expect(view.storeSlug).toBe("lylac");
+    expect(view.storeWhatsapp).toBe("+91 98765 43210");
     expect(view.active).toBe(true);
   });
 

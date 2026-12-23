@@ -188,6 +188,16 @@ export function OrderTrackingView({
                     <Phone className="w-4 h-4" aria-hidden /> Call {order.storePhone}
                   </a>
                 )}
+                {order.storeWhatsapp && (
+                  <a
+                    href={`https://wa.me/${order.storeWhatsapp.replace(/\D/g, "")}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-primary font-semibold"
+                  >
+                    Message on WhatsApp
+                  </a>
+                )}
                 {order.storeSlug && (
                   <Link href={storePaths.home(order.storeSlug)} className="text-primary font-semibold">
                     Visit the pharmacy&apos;s page
