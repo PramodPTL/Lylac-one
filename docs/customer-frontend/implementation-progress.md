@@ -64,6 +64,8 @@ Tasks: **4a.1** `status` and `pharmacy` filters on `GET /auth/customer/orders` (
 
 §11 rows covered: order list (customer filter, status and pharmacy filters narrow the caller's own orders only; another customer's orders never listed); order detail (owner and store, from release 0).
 
+Checks (on the branch rebased onto 1b): backend full suite with the local test-only rate-limit setting: sm-core 109 run, 0 failed (6 skipped); lylac-erp 36, 0 failed; sm-shop H2 380 run, 0 failed (6 skipped); ERP PostgreSQL 81 run, 0 failed (1 skipped). Storefront: lint 0 errors (7 warnings, as main), typecheck clean, Vitest 62 files / 332 tests passed, build passed, Playwright 48 passed (incl. the order page axe check). Not done: trying the journeys in a running app against the real backend; Playwright runs against the stand-in API.
+
 Plan corrections found in the code: the pharmacy filter is `pharmacy`, not `store` (decision C10); the reorder check reads `GET /api/v1/products?sku=` at the order's store (part match, exact code picked in the storefront), not the v2 product route.
 
 ## Decisions taken for Pramod
