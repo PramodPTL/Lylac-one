@@ -152,7 +152,7 @@ Totals: 336 routes (method and path); 80 public, 21 customer, 235 admin; 236 mat
 |---|---|---|---|---|---|---|---|
 | `POST /api/v1/private/customers/{id}/reviews` | admin |  | yes | PersistableCustomerReview | `PersistableCustomerReview` | customerFacade.createCustomerReview |  |
 | `GET /api/v1/customers/{id}/reviews` | public |  | yes |  | `List<ReadableCustomerReview>` | customerFacade.getAllCustomerReviewsByReviewed |  |
-| `PUT /api/v1/private/customers/{id}/reviews/{reviewid}` | admin |  | yes | PersistableCustomerReview | `PersistableCustomerReview` | customerFacade.updateCustomerReview |  |
+| `PUT /api/v1/private/customers/{id}/reviews/{reviewId}` | admin |  | yes | PersistableCustomerReview | `PersistableCustomerReview` | customerFacade.updateCustomerReview |  |
 | `DELETE /api/v1/private/customers/{id}/reviews/{reviewId}` | admin |  | yes |  | `void` | customerFacade.deleteCustomerReview |  |
 
 ## DefaultController
