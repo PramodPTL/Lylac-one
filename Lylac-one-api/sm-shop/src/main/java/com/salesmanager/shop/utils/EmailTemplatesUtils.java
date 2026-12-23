@@ -11,7 +11,6 @@ import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.order.Order;
 import com.salesmanager.core.model.order.OrderTotal;
 import com.salesmanager.core.model.order.orderproduct.OrderProduct;
-import com.salesmanager.core.model.order.orderstatus.OrderStatusHistory;
 import com.salesmanager.core.model.reference.country.Country;
 import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.core.model.reference.zone.Zone;
@@ -349,60 +348,37 @@ public class EmailTemplatesUtils {
 		}
 	
 	/**
-	 * Send an email to the customer with last order status
-	 * @param request
-	 * @param customer
-	 * @param order
-	 * @param merchantStore
-	 * @param customerLocale
+	 * The e-mail that tells a customer their order moved to a new status (audit GAP-03), or null
+	 * when the order has no e-mail address. It names the new status only: staff notes on the
+	 * change stay private, as on the customer's order page. The caller queues it.
 	 */
-	@Async
-	public void sendUpdateOrderStatusEmail(
-			Customer customer, Order order, OrderStatusHistory lastHistory, MerchantStore merchantStore,
-			Locale customerLocale, String contextPath) {
-		   /** issue with putting that elsewhere **/ 
-	       LOGGER.info( "Sending order status email to customer" );
-	       try {
+	public Email orderStatusEmail(Order order, MerchantStore merchantStore, Locale customerLocale, String contextPath) {
+		if (order == null || StringUtils.isBlank(order.getCustomerEmailAddress()) || order.getStatus() == null) {
+			return null;
+		}
+		Map<String, String> templateTokens = emailUtils.createEmailObjectsMap(contextPath, merchantStore, messages, customerLocale);
+		templateTokens.put(EmailConstants.LABEL_HI, messages.getMessage("label.generic.hi", customerLocale));
+		String firstName = order.getBilling() == null ? null : order.getBilling().getFirstName();
+		String lastName = order.getBilling() == null ? null : order.getBilling().getLastName();
+		templateTokens.put(EmailConstants.EMAIL_CUSTOMER_FIRSTNAME, StringUtils.defaultString(firstName));
+		templateTokens.put(EmailConstants.EMAIL_CUSTOMER_LASTNAME, StringUtils.defaultString(lastName));
 
+		String[] statusMessageText = {String.valueOf(order.getId()), DateUtil.formatDate(order.getDatePurchased())};
+		String status = messages.getMessage("label.order." + order.getStatus().name(), customerLocale, order.getStatus().name());
+		templateTokens.put(EmailConstants.EMAIL_ORDER_STATUS_TEXT, messages.getMessage("email.order.statustext", statusMessageText, customerLocale));
+		templateTokens.put(EmailConstants.EMAIL_ORDER_STATUS, messages.getMessage("email.order.status", new String[] {status}, customerLocale));
+		templateTokens.put(EmailConstants.EMAIL_TEXT_STATUS_COMMENTS, status);
 
-				Map<String, String> templateTokens = emailUtils.createEmailObjectsMap(contextPath, merchantStore, messages, customerLocale);
-				
-		        templateTokens.put(EmailConstants.LABEL_HI, messages.getMessage("label.generic.hi", customerLocale));
-		        templateTokens.put(EmailConstants.EMAIL_CUSTOMER_FIRSTNAME, customer.getBilling().getFirstName());
-		        templateTokens.put(EmailConstants.EMAIL_CUSTOMER_LASTNAME, customer.getBilling().getLastName());
-				
-		        String[] statusMessageText = {String.valueOf(order.getId()),DateUtil.formatDate(order.getDatePurchased())};
-		        String status = messages.getMessage("label.order." + order.getStatus().name(), customerLocale, order.getStatus().name());
-		        String[] statusMessage = {DateUtil.formatDate(lastHistory.getDateAdded()),status};
-		        
-		        String comments = lastHistory.getComments();
-		        if(StringUtils.isBlank(comments)) {
-		        	comments = messages.getMessage("label.order." + order.getStatus().name(), customerLocale, order.getStatus().name());
-		        }
-		        
-				templateTokens.put(EmailConstants.EMAIL_ORDER_STATUS_TEXT, messages.getMessage("email.order.statustext", statusMessageText, customerLocale));
-				templateTokens.put(EmailConstants.EMAIL_ORDER_STATUS, messages.getMessage("email.order.status", statusMessage, customerLocale));
-				templateTokens.put(EmailConstants.EMAIL_TEXT_STATUS_COMMENTS, comments);
-				
-				
-				Email email = new Email();
-				email.setFrom(merchantStore.getStorename());
-				email.setFromEmail(merchantStore.getStoreEmailAddress());
-				email.setSubject(messages.getMessage("email.order.status.title",new String[]{String.valueOf(order.getId())},customerLocale));
-				email.setTo(customer.getEmailAddress());
-				email.setTemplateName(EmailConstants.ORDER_STATUS_TMPL);
-				email.setTemplateTokens(templateTokens);
-	
-	
-				
-				emailService.sendHtmlEmail(merchantStore, email);
-
-	       } catch (Exception e) {
-	           LOGGER.error("Error occured while sending order download email ",e);
-	       }
-		
+		Email email = new Email();
+		email.setFrom(merchantStore.getStorename());
+		email.setFromEmail(merchantStore.getStoreEmailAddress());
+		email.setSubject(messages.getMessage("email.order.status.title", new String[] {String.valueOf(order.getId())}, customerLocale));
+		email.setTo(order.getCustomerEmailAddress().trim());
+		email.setTemplateName(EmailConstants.ORDER_STATUS_TMPL);
+		email.setTemplateTokens(templateTokens);
+		return email;
 	}
-	
+
 	/**
 	 * Send download email instructions to customer
 	 * @param customer
