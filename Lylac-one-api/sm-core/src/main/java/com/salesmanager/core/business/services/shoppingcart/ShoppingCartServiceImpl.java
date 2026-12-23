@@ -74,8 +74,13 @@ public class ShoppingCartServiceImpl extends SalesManagerEntityServiceImpl<Long,
 
 			List<ShoppingCart> shoppingCarts = shoppingCartRepository.findByCustomer(customer.getId());
 
-			// elect valid shopping cart
-			List<ShoppingCart> validCart = shoppingCarts.stream().filter((cart) -> cart.getOrderId() == null)
+			// elect valid shopping cart: an open cart of this store only. A customer has one cart per
+			// pharmacy (ADR 0018); another store's cart must never be priced, saved or deleted here
+			// (customer frontend release 0, Phase 2 plan section B.2).
+			List<ShoppingCart> validCart = shoppingCarts.stream()
+					.filter(cart -> cart.getOrderId() == null || cart.getOrderId() <= 0)
+					.filter(cart -> cart.getMerchantStore() != null && store != null
+							&& store.getId().equals(cart.getMerchantStore().getId()))
 					.collect(Collectors.toList());
 
 			ShoppingCart shoppingCart = null;

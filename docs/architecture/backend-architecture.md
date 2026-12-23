@@ -56,7 +56,7 @@ Cart API: `sm-shop/.../store/api/v1/shoppingCart/ShoppingCartApi.java`. Endpoint
 - `POST /cart`: create a cart.
 - `PUT /cart/{code}`: add or update a line. `POST /cart/{code}/multi`: add several lines.
 - `POST /cart/{code}/promo/{promo}`.
-- `GET /cart/{code}`. `GET /auth/customer/cart`.
+- `GET /cart/{code}`. (`GET /auth/customer/cart` was removed in customer frontend release 0; Phase 2b adds owned-cart routes.)
 - `DELETE /cart/{code}/product/{sku}`.
 
 These delegate to `store/controller/shoppingCart/facade/ShoppingCartFacadeImpl`:
