@@ -381,6 +381,60 @@ function addressRoute(method, path, body, session) {
   return null;
 }
 
+// Saved products (ADR 0042), one set of lists per signed-in session, like the address books.
+const savedLists = new Map();
+
+function savedRoute(method, url, path, body, session) {
+  const lists = savedLists.get(session) ?? { WISHLIST: [], SAVED_FOR_LATER: [] };
+  savedLists.set(session, lists);
+  const productIn = (storeCode, id) => stores[String(storeCode || "").toUpperCase()]?.products.find((p) => String(p.id) === String(id));
+  const save = (list, productId, storeCode, quantity) => {
+    if (!lists[list]) return { status: 400, body: { message: "The list must be WISHLIST or SAVED_FOR_LATER" } };
+    const product = productIn(storeCode, productId);
+    if (!product) return { status: 404, body: { message: "Product not found" } };
+    const existing = lists[list].find((row) => row.productId === product.id);
+    if (existing) {
+      if (list === "SAVED_FOR_LATER" && quantity) existing.quantity = quantity;
+      return { status: 204, body: null };
+    }
+    if (lists[list].length >= 100) return { status: 409, body: { message: "A list can hold at most 100 products" } };
+    lists[list].unshift({ productId: product.id, storeCode: String(storeCode).toUpperCase(), quantity: list === "SAVED_FOR_LATER" ? quantity || 1 : 1 });
+    return { status: 201, body: null };
+  };
+  let match;
+  if (method === "GET" && path === "/api/v1/auth/customer/saved-products") {
+    const list = url.searchParams.get("list") || "WISHLIST";
+    if (!lists[list]) return { status: 400, body: { message: "The list must be WISHLIST or SAVED_FOR_LATER" } };
+    return {
+      status: 200,
+      body: lists[list].map((row) => {
+        const store = stores[row.storeCode];
+        const product = productIn(row.storeCode, row.productId);
+        return { ...row, list, storeName: store.name, storeSlug: store.slug, available: true, name: product.name, sku: product.sku, product: productDto(product) };
+      }),
+    };
+  }
+  if (method === "POST" && path === "/api/v1/auth/customer/saved-products/import") {
+    const result = { added: 0, alreadySaved: 0, skipped: 0 };
+    for (const item of body?.items ?? []) {
+      const answer = save(body.list, item.productId, item.storeCode, item.quantity);
+      if (answer.status === 201) result.added += 1;
+      else if (answer.status === 204) result.alreadySaved += 1;
+      else result.skipped += 1;
+    }
+    return { status: 200, body: result };
+  }
+  if ((match = path.match(/^\/api\/v1\/auth\/customer\/saved-products\/([A-Z_]+)\/(\d+)$/))) {
+    if (method === "PUT") return save(match[1], match[2], url.searchParams.get("store"), Number(url.searchParams.get("quantity")) || undefined);
+    if (method === "DELETE") {
+      if (!lists[match[1]]) return { status: 400, body: { message: "The list must be WISHLIST or SAVED_FOR_LATER" } };
+      lists[match[1]] = lists[match[1]].filter((row) => String(row.productId) !== match[2]);
+      return { status: 204, body: null };
+    }
+  }
+  return null;
+}
+
 async function readBody(request) {
   let raw = "";
   for await (const chunk of request) raw += chunk;
@@ -647,6 +701,10 @@ function route(method, url, body, authed, session) {
           ...orderDocuments(customerOrders[0]),
         },
       };
+    }
+    if (path.startsWith("/api/v1/auth/customer/saved-products")) {
+      const answer = savedRoute(method, url, path, body, session);
+      if (answer) return answer;
     }
     if (path.startsWith("/api/v1/auth/customer/addresses")) {
       const answer = addressRoute(method, path, body, session);

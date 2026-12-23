@@ -665,3 +665,27 @@ export interface ReadableCustomerAddress extends PersistableCustomerAddress {
   defaultAddress: boolean;
   updatedAt?: string | null;
 }
+
+/** A product on one of the signed-in customer's saved lists (ADR 0042, Phase 2a). */
+export type SavedListType = 'WISHLIST' | 'SAVED_FOR_LATER';
+
+export interface ReadableSavedProduct {
+  productId: number;
+  sku?: string | null;
+  list: SavedListType;
+  quantity: number;
+  savedAt?: string | null;
+  storeCode: string;
+  storeName?: string | null;
+  storeSlug?: string | null;
+  /** False when the pharmacy no longer offers it; `product` is then null. */
+  available: boolean;
+  name?: string | null;
+  product?: ReadableProduct | null;
+}
+
+export interface SavedProductImportResult {
+  added: number;
+  alreadySaved: number;
+  skipped: number;
+}

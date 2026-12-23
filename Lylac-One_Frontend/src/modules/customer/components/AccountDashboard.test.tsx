@@ -6,6 +6,9 @@ const orders = vi.hoisted(() => ({ listOrders: vi.fn() }));
 const medicine = vi.hoisted(() => ({ getProduct: vi.fn() }));
 vi.mock("@/services", () => ({ orderApi: orders }));
 vi.mock("@/modules/medicine/services/medicine.service", () => medicine);
+// The dashboard is for signed-in customers, whose wishlist is on the account (ADR 0042).
+const wishlist = vi.hoisted(() => ({ refs: [] as { id: number; storeCode: string }[], account: true }));
+vi.mock("@/modules/saved/hooks/useAccountLists", () => ({ useWishlist: () => wishlist }));
 
 import { AccountDashboard, defaultAddressLines } from "./AccountDashboard";
 
@@ -27,6 +30,7 @@ const show = (navigate = vi.fn()) => {
 };
 
 afterEach(() => {
+  wishlist.refs = [];
   cleanup();
   vi.resetAllMocks();
   localStorage.clear();
@@ -66,13 +70,13 @@ describe("account dashboard (Phase 3, 3.1 to 3.4)", () => {
     expect(screen.queryByRole("button", { name: "View wishlist" })).toBeNull();
   });
 
-  it("lists the device wishlist with its products", async () => {
-    localStorage.setItem("lylac-wishlist", JSON.stringify([{ id: 101, storeCode: "CITYCARE" }]));
+  it("lists the account wishlist with its products", async () => {
+    wishlist.refs = [{ id: 101, storeCode: "CITYCARE" }];
     orders.listOrders.mockResolvedValue({ total: 0, totalPages: 0, page: 0, orders: [] });
     medicine.getProduct.mockResolvedValue({ id: 101, name: "Paracetamol 500 mg tablets" });
     show();
     expect(await screen.findByText("Paracetamol 500 mg tablets")).toBeTruthy();
-    expect(screen.getByText("1 saved product on this device")).toBeTruthy();
+    expect(screen.getByText("1 saved product on your account")).toBeTruthy();
     expect(medicine.getProduct).toHaveBeenCalledWith(101, "CITYCARE");
   });
 
