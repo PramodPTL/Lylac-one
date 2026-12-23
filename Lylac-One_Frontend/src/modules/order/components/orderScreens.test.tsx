@@ -83,6 +83,23 @@ describe("My Orders paging and filters (Phase 4, 4.4)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Active" }));
     expect(onFiltersChange).toHaveBeenCalledWith({ group: "active", pharmacy: "GREENLEAF" });
   });
+  it("keeps a second change made before the address has caught up with the first", async () => {
+    orders.listOrders.mockResolvedValue({ total: 1, totalPages: 1, page: 0, orders: [order(1, "GREENLEAF")] });
+    const onFiltersChange = vi.fn();
+    // The filters prop only changes once the address has changed, which can be after the next click.
+    show(
+      <OrdersView
+        onBack={() => {}}
+        onOpenOrder={() => {}}
+        filters={{ group: "cancelled", pharmacy: "" }}
+        onFiltersChange={onFiltersChange}
+      />,
+    );
+    const pharmacy = await screen.findByRole("combobox");
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    fireEvent.change(pharmacy, { target: { value: "GREENLEAF" } });
+    expect(onFiltersChange).toHaveBeenLastCalledWith({ group: "", pharmacy: "GREENLEAF" });
+  });
 });
 
 describe("order details", () => {
