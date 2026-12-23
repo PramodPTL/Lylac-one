@@ -18,8 +18,8 @@
 | 4 | 4c invoice download | `phase/4c-invoice` | [#109](https://github.com/PramodPTL/Lylac-one/pull/109) | 4a | Done; waiting for review |
 | 5 | 4b customer cancel | `phase/4b-cancel` | [#110](https://github.com/PramodPTL/Lylac-one/pull/110) | 4c | Done; waiting for review |
 | 6 | 3a dashboard and profile | `phase/3a-account` | [#111](https://github.com/PramodPTL/Lylac-one/pull/111) | 4b | Done; waiting for review |
-| 7 | 3b address book | `phase/3b-addresses` | (opening) | 3a | Done; waiting for review |
-| 8 | 2a server wishlist and saved for later | `phase/2a-saved-lists` | — | 3b | Not started |
+| 7 | 3b address book | `phase/3b-addresses` | [#112](https://github.com/PramodPTL/Lylac-one/pull/112) | 3a | Done; waiting for review |
+| 8 | 2a server wishlist and saved for later | `phase/2a-saved-lists` | (opening) | 3b | Done; waiting for review |
 | 9 | 2b cart ownership and recovery | `phase/2b-cart-ownership` | — | 2a | Not started |
 | 10 | 5a product page, related, compare | `phase/5a-product-page` | — | 2b | Not started |
 | 11 | 5b notifications and preferences | `phase/5b-notifications` | — | 5a | Not started |
@@ -98,6 +98,15 @@ Migration: `V26__customer_address_book.sql` (V26 was the next free number on thi
 
 Checks: backend full suite with the local test-only rate-limit setting: sm-core 113 run, 0 failed (6 skipped); lylac-erp 36, 0 failed; ERP PostgreSQL 87 run, 0 failed (1 skipped), incl. the new V26 migration test; sm-shop H2 391 run, 1 failed (6 skipped), in two full runs. The one failure both times was `CustomerOrderOwnerAndPagingIntegrationTest.anOrderIsShownToItsOwnCustomerOnly` getting 409 after its checkout was answered 503 and retried: found defect F1 (the order confirmation e-mail thread sharing the request's Hibernate session; the second run showed it as `ArrayIndexOutOfBoundsException` inside Hibernate's flush). That class passes when run alone (2 run, 0 failed), and the new `CustomerAddressBookIntegrationTest` (6) passes. Storefront: typecheck clean, lint 0 errors (7 warnings, as main), Vitest 67 files / 360 tests passed, build passed, Playwright 54 run: 53 passed and 1 flaky (`discovery.spec.ts` price sort, passed on its retry and 3 of 3 runs alone; not touched by 3b). Not done: trying the address book in a running app against the real backend, and a hand check of the admin customer address screen.
 
+## Release 2a: saved products on the account
+Tasks: **2a.1** ADR 0042 (saved lists and account carts, Accepted on Pramod's delegation), Flyway V27 `lylac_storefront.customer_saved_product`, entity, repository, service (100 per list, customer-row lock), facade and `/api/v1/auth/customer/saved-products` (list, save, remove, import), account deletion removing the lists; H2 and PostgreSQL tests; **2a.2** account-or-device lists in the storefront with the sign-in import, wishlist grouped by pharmacy with Add all to cart, save for later on the cart page, recently viewed per-store limits, stand-in API, Playwright; **2a.3** docs and the Phase 2 checklist.
+
+§11 rows covered: saved products (owner add, list, remove; repeated add one row; another customer sees nothing and removes nothing of theirs; no token 401; another store's product 404; unknown product 404; unpublished product 404 on save and listed as not available; 101st product 409, per list; bad list or quantity 400; import counts added, already saved and skipped, over 100 refused; account deletion removes the rows). PostgreSQL: unique key, list and quantity checks, rows go with the product, the store and the customer.
+
+Migration: `V27__customer_saved_product.sql` (next free number after V26).
+
+Checks: backend full suite with the local test-only rate-limit setting: sm-core 113 run, 0 failed (6 skipped); lylac-erp 36, 0 failed; sm-shop H2 396 run, 0 failed (6 skipped); ERP PostgreSQL 88 run, 0 failed (1 skipped), incl. the V27 migration test. Storefront: typecheck clean, lint 0 errors (7 warnings, as main), Vitest 68 files / 368 tests passed, build passed, Playwright 56 passed. Not done: trying the lists in a running app against the real backend.
+
 ## Found while building, not fixed (outside these releases)
 - **F1, order confirmation e-mail on another thread.** `OrderFacadeImpl.notify` calls `EmailTemplatesUtils.sendOrderEmail` (`@Async`) with the request's own `Order` and `Customer` entities while the request goes on using the same Hibernate session. Now and then this breaks the rest of the checkout after the order is saved (`Illegal pop() with non-matching JdbcValuesSourceProcessingState`), the request answers 503 although the order exists, and a client that retries gets 409 "This cart has already been ordered". Seen twice in the H2 suite while building 4b and in both full H2 runs of 3b (each time in `CustomerOrderOwnerAndPagingIntegrationTest`, once as `ArrayIndexOutOfBoundsException` inside Hibernate's flush), only with `ORDER_EMAIL_API=true`. The new cancel tests turn order e-mails off around their checkouts for that reason; the store e-mail test turns them on around the cancel only. Suggested fix: send the confirmation after commit from a fresh read of the order, as `OrderStatusEmails` does.
 
@@ -134,9 +143,12 @@ Choices with no recorded recommendation (most restrictive, smallest, reversible)
 | C23 | 3b | Phone and postal-code checks | Optional `+` then 7 to 20 digits, spaces, brackets or hyphens; Indian PIN 6 digits not starting with 0; others 2 to 20 letters, digits, spaces or hyphens |
 | C24 | 3b | "Save this address" box for a new address at checkout | No box: a new address at a signed-in checkout is always added to the book (the default when it is the first) and the orders name it; a full book refuses the order with the backend's message. The backend has no one-off signed-in address, and the old PATCH would overwrite the default |
 | C25 | 3b | Signed-in shipping quote `addressId` (plan) | Not added: the storefront prices delivery with `GET /cart/{code}/delivery?postalCode=` using the chosen address's PIN code, and the order is priced with that PIN code |
+| C26 | 2a | Name of the saved list's store filter | `pharmacy` (the storefront adds `?store=` to every call); saving names the product's store as `?store=` |
+| C27 | 2a | Load the wishlist screen from the list response instead of one product read per item | Not changed in this release: the screen keeps loading each product as before |
+| C28 | 2a | Store page "Saved" route `/<slug>/saved` | Not built: hearts on store pages save to the same account list, shown grouped by pharmacy on the account screen |
 
 ## Blocked or waiting
 - Nothing blocked. Pramod approved installing the build tools on 2026-12-23 (JDK 25 from Ubuntu packages, the project's npm and Maven libraries, the Playwright container).
 
 ## What is left
-Releases 8 to 12 above, in order.
+Releases 9 to 12 above, in order.

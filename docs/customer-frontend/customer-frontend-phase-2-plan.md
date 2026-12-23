@@ -280,11 +280,22 @@ None.
 - **Open decisions:** D2, D3, N2, ADR approval. D1 decided: one wishlist for the account. D4 decided: merge device wishlist and carts into the account at sign-in.
 
 ## G. Completion checklist
-- [ ] ADR accepted; D2, D3, N2 decided (D1, D4 decided 2026-12-23).
-- [ ] `customer_saved_product` migration and entity; API with tests.
-- [ ] Wishlist and save for later server-backed when signed in; device lists for guests.
-- [ ] Move to cart with per-item results.
-- [ ] Recently viewed per-store limits.
+- [x] ADR accepted; D2, D3, N2 decided (D1, D4 decided 2026-12-23). (ADR 0042; D2 100 each, D3 stay on device, N2 import.)
+- [x] `customer_saved_product` migration and entity; API with tests. (Flyway V27.)
+- [x] Wishlist and save for later server-backed when signed in; device lists for guests.
+- [x] Move to cart with per-item results. ("Add all to cart" per pharmacy; one message names what was not added.)
+- [x] Recently viewed per-store limits.
 - [ ] Route inventory re-run; R15 to R17 fixed or retired; merge rewritten.
 - [ ] Owned carts: create, read, change, claim, list; every route of §B.1 checked and tested (owner, other customer, guest, wrong store, ordered); concurrency cases tested.
 - [ ] Stub API, Playwright, regression; docs updated.
+
+## H. Implementation notes (release 2a)
+- ADR 0042 covers both 2a and 2b and is Accepted on Pramod's delegation. Flyway V27 (`customer_saved_product`) follows the proposed shape; the primary key is named `customer_saved_product_id`.
+- The list's store filter is `pharmacy`, because the storefront adds `?store=` to every call (decision C26, same reason as C10). Saving names the product's own store as `?store=`.
+- `PUT` answers 201 when added and 204 when already saved. An unpublished product stays on the list and is shown as not available (`available:false`, no `product`); a row whose product is gone is dropped when the list is read (PostgreSQL removes it by the foreign key; H2 has no foreign key).
+- The account wishlist screen still loads each product with `GET /api/v1/products/{id}` as before (the list response also carries the product); switching the screen to the list response is left for later (C27).
+- The store page "Saved" route (`/<slug>/saved`) is not built: store pages keep the heart, and the account screen shows the list grouped by pharmacy (C28, smallest change).
+- The heart's "Undo" message is not built; adding and removing show a short message as before.
+- The device lists are imported once per sign-in by the first screen that uses them, then cleared; a failed import keeps them on the device and is tried again at the next sign-in.
+- Adding from the wishlist names the new cart after its pharmacy; before, a cart started from the marketplace with a product of another pharmacy showed the pharmacy's code (seen while testing).
+
