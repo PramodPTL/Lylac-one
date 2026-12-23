@@ -1,4 +1,4 @@
-import { Component, OnInit, Input, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit, Input, EventEmitter } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { StorageService } from '../../shared/services/storage.service';
@@ -32,15 +32,15 @@ export class TransferlistboxComponent implements OnInit {
   /**
    *alerts component params
    */
-  isSrOnly: boolean = true;
-  message: string = '';
-  ariaLive: string = 'polite';
+  isSrOnly = true;
+  message = '';
+  ariaLive = 'polite';
   alertsClass = 'default';
-  alertAriaLive: string = 'polite';
+  alertAriaLive = 'polite';
   /**
    *end of alerts component params
    */
-  showDelete: boolean = true;
+  showDelete = true;
   constructor(private toastr: ToastrService, private translate: TranslateService, private storageService: StorageService, private sharedService: SharedService) {
     this.clickEventsubscription = this.sharedService.getClickEvent().subscribe(() => {
       this.saveShipToCountries();
@@ -79,13 +79,13 @@ export class TransferlistboxComponent implements OnInit {
   // }
   //save shipToCountries
   saveShipToCountries() {
-    let selectedCountries = Array.from(this.rightAreaMap.values());
+    const selectedCountries = Array.from(this.rightAreaMap.values());
     selectedCountries.forEach(item => {
       this.shipToCountries.push(item.countryCode);
     });
-    let param = {
-      'iternationalShipping': true,
-      'shipToCountry': this.shipToCountries,
+    const param = {
+      iternationalShipping: true,
+      shipToCountry: this.shipToCountries,
     };
     this.sharedService.saveExpedition(this.store, param)
       .subscribe(data => {
@@ -116,12 +116,12 @@ export class TransferlistboxComponent implements OnInit {
     this.rightAreaMap = new Map<string, any>();
     // if (this.shipToCountries.length > 0) {
 
-    let availableCountries: any[] = this.leftAreaList;
+    const availableCountries: any[] = this.leftAreaList;
     this.shipToCountries = this.rightAreaList;
 
 
-    let leftAreaListData = availableCountries.filter(o => !this.shipToCountries.find((countryCode) => o.countryCode === countryCode));
-    let rightAreaListData = availableCountries.filter(o => this.shipToCountries.some((countryCode) => o.countryCode === countryCode));
+    const leftAreaListData = availableCountries.filter(o => !this.shipToCountries.find((countryCode) => o.countryCode === countryCode));
+    const rightAreaListData = availableCountries.filter(o => this.shipToCountries.some((countryCode) => o.countryCode === countryCode));
     //filling available countries
     leftAreaListData.forEach((item) => {
       this.leftAreaMap.set(item[this.code], item);
@@ -150,7 +150,7 @@ export class TransferlistboxComponent implements OnInit {
     if (wrapperItem == null) {
       return;
     }
-    let item = wrapperItem.item;
+    const item = wrapperItem.item;
     switch (wrapperItem.componentId) {
       case this.leftAreaId:
         this.leftAreaMap.set(item.key, item.value);
@@ -177,7 +177,7 @@ export class TransferlistboxComponent implements OnInit {
       }
     });
     this.updateMessage(this.leftAreaLabel, this.rightAreaLabel, counter);
-    this.toggleButtonClicked.emit({ 'componentId': this.leftAreaId });
+    this.toggleButtonClicked.emit({ componentId: this.leftAreaId });
 
   }
   /**
@@ -194,7 +194,7 @@ export class TransferlistboxComponent implements OnInit {
       }
     });
     this.updateMessage(this.rightAreaLabel, this.leftAreaLabel, counter);
-    this.toggleButtonClicked.emit({ 'componentId': this.rightAreaId });
+    this.toggleButtonClicked.emit({ componentId: this.rightAreaId });
   }
 
   updateMessage(from: String, to: string, counter: number) {

@@ -36,12 +36,16 @@ export class ErpCountsComponent implements OnInit {
 
   load() {
     this.loading = true;
-    this.erp.get('/inventory/counts').subscribe(c => { this.counts = c; this.loading = false; },
+    this.erp.get('/inventory/counts').subscribe(c => {
+ this.counts = c; this.loading = false;
+},
       () => this.loading = false);
   }
 
   start() {
-    this.erp.post('/inventory/counts', { reason: this.reason }).subscribe(c => { this.reason = ''; this.open(c); this.load(); },
+    this.erp.post('/inventory/counts', { reason: this.reason }).subscribe(c => {
+ this.reason = ''; this.open(c); this.load();
+},
       e => this.error(e));
   }
 
@@ -64,7 +68,11 @@ export class ErpCountsComponent implements OnInit {
   save(then?: () => void) {
     this.erp.put(`/inventory/counts/${this.current.id}/lines`, this.counted).subscribe(c => {
       this.open(c);
-      if (then) { then(); } else { this.toastr.success(this.translate.instant('ERP.SAVED')); }
+      if (then) {
+ then();
+} else {
+ this.toastr.success(this.translate.instant('ERP.SAVED'));
+}
     }, e => this.error(e));
   }
 
@@ -77,7 +85,9 @@ export class ErpCountsComponent implements OnInit {
   }
 
   cancel() {
-    this.erp.post(`/inventory/counts/${this.current.id}/cancel`, {}).subscribe(c => { this.open(c); this.load(); },
+    this.erp.post(`/inventory/counts/${this.current.id}/cancel`, {}).subscribe(c => {
+ this.open(c); this.load();
+},
       e => this.error(e));
   }
 

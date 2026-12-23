@@ -9,6 +9,7 @@ import { NbDialogService } from '@nebular/theme';
 import { ToastrService } from 'ngx-toastr';
 import { StorageService } from '../../../shared/services/storage.service';
 import { StoreService } from '../../../store-management/services/store.service';
+import { asList } from '../../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-options-list',
@@ -26,7 +27,7 @@ export class OptionsListComponent implements OnInit {
   perPage = 15;
   currentPage = 1;
   totalCount;
-  searchValue: string = '';
+  searchValue = '';
   stores: Array<any> = [];
   selectedStore: String = '';
   params = this.loadParams();
@@ -54,9 +55,9 @@ export class OptionsListComponent implements OnInit {
     };
   }
   getStoreList() {
-    this.storeService.getListOfMerchantStoreNames({ 'store': '' })
+    this.storeService.getListOfMerchantStoreNames({ store: '' })
       .subscribe(res => {
-        res.forEach((store) => {
+        asList(res).forEach((store) => {
           this.stores.push({ value: store.code, label: store.code });
         });
       });
@@ -66,7 +67,7 @@ export class OptionsListComponent implements OnInit {
     this.loadingList = true;
     this.optionService.getListOfOptions(this.params).subscribe((res) => {
       this.totalCount = res.recordsTotal;
-      this.options = [...res.options];
+      this.options = [...asList(res?.options)];
       this.source.load(this.options);
       this.loadingList = false;
     });
@@ -126,9 +127,7 @@ export class OptionsListComponent implements OnInit {
           title: 'Type',
           type: 'string',
           isFilterable: false,
-          valuePrepareFunction: (type) => {
-            return this.translate.instant('COMMON.' + type);
-          },
+          valuePrepareFunction: (type) => this.translate.instant('COMMON.' + type),
         },
       },
     };

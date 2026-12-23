@@ -55,7 +55,7 @@ export class FilterlistboxComponent implements OnInit, AfterViewInit {
     item.value.selected = item.value.selected == true ? false : true;
     this.activedescendentItem = $event.currentTarget.id;
     this.updateCurrentActiveDescendant();
-    this.itemStateChanged.emit({ componentId: this.cid, item: item });
+    this.itemStateChanged.emit({ componentId: this.cid, item });
   }
 
   /**
@@ -369,8 +369,8 @@ export class FilterlistboxComponent implements OnInit, AfterViewInit {
    * @param eleRef
    */
   updateSelectedOption(eleRef: ElementRef) {
-    let code = eleRef.nativeElement.getAttribute('data-code');
-    let item = this.itemsMap.get(code);
+    const code = eleRef.nativeElement.getAttribute('data-code');
+    const item = this.itemsMap.get(code);
     item.selected = item.selected ? false : true;
     this.itemsMap.set(code, item);
   }

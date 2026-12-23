@@ -66,7 +66,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
         ValidateNumberDirective,
         // EqualValidator
     ],
-    providers: [CurrencyPipe]
+    providers: [CurrencyPipe],
 })
 export class SharedModule {
 }

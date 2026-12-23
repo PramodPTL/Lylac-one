@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+import { asList } from '../../shared/utils/as-list';
 
 type AccountingTab = 'trial' | 'pl' | 'bs' | 'journals' | 'ledger' | 'accounts' | 'periods';
 
@@ -89,7 +90,8 @@ export class ErpAccountingComponent implements OnInit {
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
 
   ngOnInit() {
-    this.erp.get('/accounting/accounts').subscribe(a => {
+    this.erp.get('/accounting/accounts').subscribe(response => {
+      const a = asList(response);
       this.accounts = a.map(x => ({ ...x, label: (x.group ? '' : '   ') + x.name }));
       this.postable = a.filter(x => !x.group && x.active && !x.controlRole);
       this.groups = a.filter(x => x.group);
@@ -108,21 +110,31 @@ export class ErpAccountingComponent implements OnInit {
     const done = () => this.loading = false;
     switch (this.tab) {
       case 'trial':
-        this.erp.get('/accounting/trial-balance', { asOf: this.asOf }).subscribe(t => { this.trial = t; done(); }, done);
+        this.erp.get('/accounting/trial-balance', { asOf: this.asOf }).subscribe(t => {
+ this.trial = t; done();
+}, done);
         break;
       case 'pl':
         this.erp.get('/accounting/profit-and-loss', { from: this.plFrom, to: this.plTo })
-          .subscribe(r => { this.pl = r; done(); }, done);
+          .subscribe(r => {
+ this.pl = r; done();
+}, done);
         break;
       case 'bs':
-        this.erp.get('/accounting/balance-sheet', { asOf: this.asOf }).subscribe(r => { this.bs = r; done(); }, done);
+        this.erp.get('/accounting/balance-sheet', { asOf: this.asOf }).subscribe(r => {
+ this.bs = r; done();
+}, done);
         break;
       case 'journals':
-        this.erp.get('/accounting/journals', { allBranches: true }).subscribe(j => { this.journals = j; done(); }, done);
+        this.erp.get('/accounting/journals', { allBranches: true }).subscribe(j => {
+ this.journals = j; done();
+}, done);
         break;
       case 'ledger':
         if (this.ledgerAccount) {
-          this.erp.get(`/accounting/ledger/${this.ledgerAccount}`).subscribe(l => { this.ledger = l; done(); }, done);
+          this.erp.get(`/accounting/ledger/${this.ledgerAccount}`).subscribe(l => {
+ this.ledger = l; done();
+}, done);
         } else {
           done();
         }
@@ -131,7 +143,9 @@ export class ErpAccountingComponent implements OnInit {
         done();
         break;
       case 'periods':
-        this.erp.get('/accounting/periods').subscribe(p => { this.periods = p; done(); }, done);
+        this.erp.get('/accounting/periods').subscribe(p => {
+ this.periods = p; done();
+}, done);
         break;
     }
   }

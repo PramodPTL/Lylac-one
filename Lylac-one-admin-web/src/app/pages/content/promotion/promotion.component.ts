@@ -19,9 +19,9 @@ export class PromotionComponent implements OnInit {
     config: QueryBuilderConfig = {
         fields: {
             shippingDistance: {
-                'name': 'Shipping distance',
-                'operators': ['=', '>'],
-                'type': 'string',
+                name: 'Shipping distance',
+                operators: ['=', '>'],
+                type: 'string',
             },
             totalWeight: {
                 name: 'Total weight	of order',

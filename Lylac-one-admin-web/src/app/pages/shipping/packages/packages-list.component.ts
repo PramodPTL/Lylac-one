@@ -1,5 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, OnInit, ViewChild } from '@angular/core';
 // import { StorageService } from '../../shared/services/storage.service';
 // import { StoreService } from '../../store-management/services/store.service';
 import { LocalDataSource } from 'angular2-smart-table';
@@ -7,6 +6,7 @@ import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { SharedService } from '../services/shared.service';
 import { ToastrService } from 'ngx-toastr';
+import { asList } from '../../shared/utils/as-list';
 @Component({
     selector: 'ngx-packages-list',
     templateUrl: './packages-list.component.html',
@@ -46,7 +46,7 @@ export class PackagesListComponent implements OnInit {
     this.sharedService.getPackaging()
       .subscribe(data => {
         this.loadingList = false;
-        this.source.load(data);
+        this.source.load(asList(data));
       }, error => {
 
       });
@@ -54,7 +54,7 @@ export class PackagesListComponent implements OnInit {
   }
 
   setSettings() {
-    var me = this;
+    const me = this;
     this.settings = {
 
       hideSubHeader: true,

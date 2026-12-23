@@ -4,6 +4,7 @@ import { SharedService } from '../services/shared.service';
 import { StoreService } from '../../store-management/services/store.service';
 import { StorageService } from '../../shared/services/storage.service';
 import { TranslateService } from '@ngx-translate/core';
+import { asList } from '../../shared/utils/as-list';
 @Component({
     selector: 'shipping-config',
     templateUrl: './configuration.component.html',
@@ -21,8 +22,8 @@ export class ConfigurationComponent {
   code = 'code';
   label = 'label';
   loading = false;
-  expedition: boolean = false;
-  taxOnShipping: boolean = false;
+  expedition = false;
+  taxOnShipping = false;
   stores: Array<any> = [];
   selectedStore: String = '';
   isSuperAdmin: boolean;
@@ -46,7 +47,7 @@ export class ConfigurationComponent {
   initService() {
     this.loading = true;
     const store = localStorage.getItem('merchant');
-    forkJoin([this.sharedService.getExpedition(this.selectedStore), this.storeService.getListOfMerchantStoreNames({ 'store': '' }), this.sharedService.getCountry()])
+    forkJoin([this.sharedService.getExpedition(this.selectedStore), this.storeService.getListOfMerchantStoreNames({ store: '' }), this.sharedService.getCountry()])
       .subscribe(([expedition, stores, countries]) => {
 
         this.getCountry(countries);
@@ -54,7 +55,7 @@ export class ConfigurationComponent {
         this.taxOnShipping = expedition.taxOnShipping;
         this.rightAreaItems = expedition.shipToCountry;
 
-        stores.forEach((store) => {
+        asList(stores).forEach((store) => {
           this.stores.push({ value: store.code, label: store.code });
         });
 
@@ -64,8 +65,8 @@ export class ConfigurationComponent {
   }
 
   getCountry(values) {
-      values.forEach((item) => {
-        this.leftAreaItems.push({ 'code': item.id, 'label': item.name, 'countryCode': item.code });
+      asList(values).forEach((item) => {
+        this.leftAreaItems.push({ code: item.id, label: item.name, countryCode: item.code });
       });
   }
 

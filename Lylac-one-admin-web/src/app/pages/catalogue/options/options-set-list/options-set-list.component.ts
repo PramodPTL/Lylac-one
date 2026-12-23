@@ -7,6 +7,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
 import { NbDialogService } from '@nebular/theme';
 import { ToastrService } from 'ngx-toastr';
+import { asList } from '../../../shared/utils/as-list';
 @Component({
     selector: 'ngx-options-set-list',
     templateUrl: './options-set-list.component.html',
@@ -36,7 +37,7 @@ export class OptionsSetListComponent implements OnInit {
 
     this.loadingList = true;
     this.optionService.getListOfOptionsSet().subscribe((res) => {
-      this.source.load(res);
+      this.source.load(asList(res));
       this.loadingList = false;
     });
     this.setSettings();
@@ -80,9 +81,7 @@ export class OptionsSetListComponent implements OnInit {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.OPTION_NAME'),
           type: 'string',
           isFilterable: true,
-          valuePrepareFunction: (value) => {
-            return value.name;
-          },
+          valuePrepareFunction: (value) => value.name,
         },
         values: {
           title: this.translate.instant('COMPONENTS.OPTIONS_VALUE'),
@@ -90,7 +89,7 @@ export class OptionsSetListComponent implements OnInit {
           isFilterable: false,
           valuePrepareFunction: (data) => {
             if(data != null) {
-              let value = data.map(a => a.name).join(', ');
+              const value = data.map(a => a.name).join(', ');
               return value;
             }
           },
@@ -101,7 +100,7 @@ export class OptionsSetListComponent implements OnInit {
           isFilterable: false,
           valuePrepareFunction: (data) => {
             if(data != null) {
-              let value = data.map(a => a.name).join(', ');
+              const value = data.map(a => a.name).join(', ');
               return value;
             }
           },

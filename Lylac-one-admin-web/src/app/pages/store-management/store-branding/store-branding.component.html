@@ -20,7 +20,7 @@
 
       <form [formGroup]="imageUpload">
         <div class="wrapper" (click)='imageInput.click()' (drop)="drop($event)" (dragover)="allowDrop($event)">
-          <div id="imageDrop" #imageDrop>
+          <div id="imageDrop" class="image-drop" #imageDrop>
 
             <img *ngIf="logo" [src]="logo?.path" style="max-height:200;" />
 
@@ -28,7 +28,7 @@
           <div class="uploadingPhrase">{{ 'STORE_BRANDING.DROP_FILE' | translate}}</div>
         </div>
 
-        <input type="file" formControlName="imageInput" required #imageInput id="imageInput"
+        <input type="file" formControlName="imageInput" required #imageInput id="imageInput" class="image-input"
           (change)='imageChange($event)'>
 
         <div class="form-group actions-button">

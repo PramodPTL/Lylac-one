@@ -9,6 +9,7 @@ import { NbDialogService } from '@nebular/theme';
 import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
 import { StorageService } from '../../../shared/services/storage.service';
 import { ToastrService } from 'ngx-toastr';
+import { asList } from '../../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-brands-list',
@@ -20,7 +21,7 @@ export class BrandsListComponent implements OnInit {
   source: LocalDataSource = new LocalDataSource();
   loadingList = false;
   settings = {};
-  searchValue: string = '';
+  searchValue = '';
   // paginator
   perPage = 25;
   currentPage = 1;
@@ -57,7 +58,7 @@ export class BrandsListComponent implements OnInit {
     this.loadingList = true;
     this.brandService.getListOfBrands(this.params).subscribe((brands) => {
       this.totalCount = brands.recordsTotal;
-      this.source.load(brands.manufacturers);
+      this.source.load(asList(brands?.manufacturers));
       this.loadingList = false;
     });
     this.setSettings();

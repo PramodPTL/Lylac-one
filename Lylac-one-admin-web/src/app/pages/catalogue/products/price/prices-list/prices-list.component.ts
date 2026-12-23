@@ -78,17 +78,13 @@ export class PricesListComponent implements OnInit {
           title: this.translate.instant('INVENTORY.INVENTORY_STORE'),
           type: 'string',
           isEditable: false,
-          valuePrepareFunction: (store) => {
-            return store.code;
-          },
+          valuePrepareFunction: (store) => store.code,
         },
         owner: {
           title: this.translate.instant('INVENTORY.INVENTORY_OWNER'),
           type: 'string',
           isEditable: false,
-          valuePrepareFunction: (owner) => {
-            return owner ? owner : 'null';
-          },
+          valuePrepareFunction: (owner) => owner ? owner : 'null',
         },
         quantity: {
           title: this.translate.instant('PRODUCT.QTY'),
@@ -99,9 +95,7 @@ export class PricesListComponent implements OnInit {
           title: this.translate.instant('PRODUCT.PRICE'),
           type: 'string',
           isEditable: true,
-          valuePrepareFunction: (prices) => {
-            return (prices.length && prices[0].originalPrice) ? prices[0].originalPrice : 'null';
-          },
+          valuePrepareFunction: (prices) => (prices.length && prices[0].originalPrice) ? prices[0].originalPrice : 'null',
         },
         creationDate: {
           title: this.translate.instant('PRODUCT.CREATION_DATE'),

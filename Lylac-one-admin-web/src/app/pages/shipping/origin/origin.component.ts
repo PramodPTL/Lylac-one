@@ -1,12 +1,11 @@
 import { Component, OnInit } from '@angular/core';
-import { FormGroup, FormControl, Validators } from '@angular/forms';
 // import { CrudService } from '../../shared/services/crud.service';
-import { ShippingOriginReq } from '../models/ShippingOriginReq';
 import { ToastrService } from 'ngx-toastr';
 import { StorageService } from './../../shared/services/storage.service';
 import { TranslateService } from '@ngx-translate/core';
 import { StoreService } from '../../store-management/services/store.service';
 import { SharedService } from '../services/shared.service';
+import { asList } from '../../shared/utils/as-list';
 
 
 @Component({
@@ -24,7 +23,7 @@ export class OriginComponent implements OnInit {
     postalCode: '',
   };
   visible: any;
-  loadingList: boolean = false;
+  loadingList = false;
   countries = [];
   states = [];
   stores: Array<any> = [];
@@ -44,9 +43,9 @@ export class OriginComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.storeService.getListOfMerchantStoreNames({ 'store': '' })
+    this.storeService.getListOfMerchantStoreNames({ store: '' })
       .subscribe(res => {
-        res.forEach((store) => {
+        asList(res).forEach((store) => {
           this.stores.push({ value: store.code, label: store.code });
         });
         // this.stores = res;
@@ -62,7 +61,7 @@ export class OriginComponent implements OnInit {
   onSubmit() {
     this.loadingList = true;
 
-    let param = {
+    const param = {
       address: this.shipOriginForm.address,
       city: this.shipOriginForm.city,
       postalCode: this.shipOriginForm.postalCode,
@@ -83,8 +82,8 @@ export class OriginComponent implements OnInit {
   getCountry() {
     this.sharedService.getCountries()
       .subscribe(data => {
-        data.forEach((item) => {
-          this.countries.push({ 'code': item.id, 'label': item.name, 'countryCode': item.code });
+        asList(data).forEach((item) => {
+          this.countries.push({ code: item.id, label: item.name, countryCode: item.code });
         });
       }, error => {
       });
@@ -94,8 +93,8 @@ export class OriginComponent implements OnInit {
       .subscribe(data => {
 
         if (data.length > 0) {
-          data.forEach((item) => {
-            this.states.push({ 'code': item.id, 'label': item.name, 'stateCode': item.code });
+          asList(data).forEach((item) => {
+            this.states.push({ code: item.id, label: item.name, stateCode: item.code });
           });
           if (flag == 1) {
             this.shipOriginForm.stateProvince = data[0].code;

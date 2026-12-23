@@ -54,6 +54,7 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0037](0037-operational-reports-exports-and-dashboard.md) | v2: Operational reports checked against the books, report files, and dashboard figures | Accepted | 2026-12-22 |
 | [0038](0038-platform-book-permissions-and-support-access.md) | v2: The platform book, platform permissions, and owner-granted support access | Accepted | 2026-12-22 |
 | [0039](0039-hardening-isolation-reconciliation-and-recovery.md) | v2: Hardening: the isolation sweep, exact stock valuation, load smoke, restore drill and security review | Accepted | 2026-12-22 |
+| [0040](0040-admin-roles-upload-types-encryption-key-and-public-limits.md) | Admin write roles, upload types, the encryption key and public route limits | Accepted | 2026-12-23 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.

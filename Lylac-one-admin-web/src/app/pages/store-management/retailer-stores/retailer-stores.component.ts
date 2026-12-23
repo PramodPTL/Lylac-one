@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { StoreService } from '../services/store.service';
 import { LocalDataSource } from 'angular2-smart-table';
 import { TranslateService } from '@ngx-translate/core';
+import { asList } from '../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-retailer-stores',
@@ -48,7 +49,7 @@ export class RetailerStoresComponent implements OnInit {
     //this.storeService.getListOfMerchantStores({count: 10000}).subscribe(res => {
     this.storeService.getListOfMerchantStoreNames({}).subscribe(res => {
       this.totalCount = res.length;
-      this.source.load(res);
+      this.source.load(asList(res));
       this.loadingList = false;
     });
     this.setSettings();

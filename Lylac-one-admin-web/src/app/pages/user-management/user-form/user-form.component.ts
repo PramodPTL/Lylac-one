@@ -1,12 +1,6 @@
 import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
-import {
-  Router,
-  UrlTree,
-  UrlSegment,
-  UrlSegmentGroup,
-  PRIMARY_OUTLET,
-} from '@angular/router';
+import { Router, UrlTree } from '@angular/router';
 
 import { ConfigService } from '../../shared/services/config.service';
 import { UserService } from '../../shared/services/user.service';
@@ -18,6 +12,7 @@ import { SecurityService } from '../../shared/services/security.service';
 import { StorageService } from '../../shared/services/storage.service';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { asList } from '../../shared/utils/as-list';
 
 interface UserGroup {
   id: number;
@@ -169,7 +164,7 @@ export class UserFormComponent implements OnInit {
     }
 
     if (this._user) {
-      this._user.groups.forEach((uGroup) => {
+      asList(this._user.groups).forEach((uGroup: any) => {
         if (uGroup['name'] === 'SUPERADMIN') {
           this.canRemove = false;
           this.canEdit = true;
@@ -221,12 +216,12 @@ export class UserFormComponent implements OnInit {
       //*br3* only superadmin can create an admin.
 
       // fill stores
-      this.stores = [...stores];
+      this.stores = [...asList(stores)];
 
       //console.log('List stores -> ' + JSON.stringify(this.stores));
 
       //from the list select current store
-      let uStore = this.stores.find((s) => s.code === this.store);
+      const uStore = this.stores.find((s) => s.code === this.store);
       //console.log('Selected store -> ' + uStore.code);
 
       //const uStore = this.stores.find((this.store) => store.code === this.form.value.store);
@@ -240,7 +235,7 @@ export class UserFormComponent implements OnInit {
         : this.form?.get('store')?.disable();
 
       // fill groups
-      groups.forEach((el: any) => {
+      asList(groups).forEach((el: any) => {
         el.checked = false;
         el.disabled = false;
         if (el.name === 'SUPERADMIN') {
@@ -258,7 +253,7 @@ export class UserFormComponent implements OnInit {
           }
         }
       });
-      this.groups = [...groups].filter((t) => t.type === 'ADMIN');
+      this.groups = asList(groups).filter((t: any) => t.type === 'ADMIN');
       if (this._user) {
         const roleRetail = this._user.groups.find(
           (el: any) => el.name === 'ADMIN_RETAILER',
@@ -271,7 +266,7 @@ export class UserFormComponent implements OnInit {
         } else if (roleStore) {
           this.checkRules(roleStore['name']);
         }
-        this._user.groups.forEach((uGroup) => {
+        asList(this._user.groups).forEach((uGroup: any) => {
           this.groups.forEach((group) => {
             if (group.name === 'SUPERADMIN') {
               group.disabled = true;
@@ -319,7 +314,8 @@ export class UserFormComponent implements OnInit {
         ],
         password: [''],
         repeatPassword: [''],
-        active: [false],
+        // an inactive account cannot sign in, so a new one starts active
+        active: [true],
         defaultLanguage: ['', [Validators.required]],
         groups: [[]],
       },
@@ -377,7 +373,7 @@ export class UserFormComponent implements OnInit {
 
   save() {
     this.loader = true;
-    var store = this.form?.value.store;
+    let store = this.form?.value.store;
     if (!store) {
       store = this.store;
     }
@@ -453,7 +449,7 @@ export class UserFormComponent implements OnInit {
   }
 
   remove() {
-    var store = this.user?.merchant;
+    const store = this.user?.merchant;
     this.userService.deleteUser(this._user?.id, store).subscribe((res) => {
       this.toastr.success(this.translate.instant('USER_FORM.USER_REMOVED'));
       this.router.navigate(['pages/user-management/users']);

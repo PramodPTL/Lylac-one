@@ -91,21 +91,21 @@ export class UserService {
 
   createUser(user: any, store: any): Observable<any> {
     const params = {
-      'store': store,
+      store,
     };
     return this.crudService.post(`/v1/private/user/`, user, { params });
   }
 
   updateUser(id: any, user: any, store: any): Observable<any> {
     const params = {
-      'store': store,
+      store,
     };
     return this.crudService.put(`/v1/private/user/${id}`, user, { params });
   }
 
   deleteUser(id: any, store: any): Observable<any> {
     const params = {
-      'store': store,
+      store,
     };
     return this.crudService.delete(`/v1/private/user/${id}`, { params });
   }

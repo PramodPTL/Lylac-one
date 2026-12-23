@@ -8,6 +8,7 @@ import { ToastrService } from 'ngx-toastr';
 import { StoreService } from '../../store-management/services/store.service';
 import { StorageService } from '../../shared/services/storage.service';
 import { TranslateService } from '@ngx-translate/core';
+import { asList } from '../../shared/utils/as-list';
 @Component({
     selector: 'page-table',
     templateUrl: './page.component.html',
@@ -15,7 +16,7 @@ import { TranslateService } from '@ngx-translate/core';
     standalone: false,
 })
 export class PageComponent {
-  search_text: string = '';
+  search_text = '';
   stores: Array<any> = [];
   perPage = 10;
   currentPage = 1;
@@ -53,9 +54,9 @@ export class PageComponent {
     this.getPages();
   }
   getStoreList() {
-    this.storeService.getListOfMerchantStoreNames({ 'store': '' })
+    this.storeService.getListOfMerchantStoreNames({ store: '' })
       .subscribe(res => {
-        res.forEach((store) => {
+        asList(res).forEach((store) => {
           this.stores.push({ value: store.code, label: store.code });
         });
       });

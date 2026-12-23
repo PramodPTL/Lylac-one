@@ -112,7 +112,7 @@ export class AttributeFormComponent implements OnInit {
   }
 
   fillForm() {
-    let index = this.optionValues.findIndex((a) => a.value === this.attribute.optionValue.code);
+    const index = this.optionValues.findIndex((a) => a.value === this.attribute.optionValue.code);
     let value = null;
     if(this.attribute.optionValue != null) {
       value = this.attribute.optionValue.code;
@@ -176,7 +176,7 @@ export class AttributeFormComponent implements OnInit {
         //invalid selection, empty list
         //this.optionValues = new Array();
         this.form.controls['optionValue'].markAsTouched();
-        this.form.controls['optionValue'].setErrors({'invalid': true});
+        this.form.controls['optionValue'].setErrors({invalid: true});
         //this.loading = false;
         //this.optionValues.push({ value: '', label: '' });
 

@@ -7,6 +7,7 @@ import { StoreService } from '../../store-management/services/store.service';
 import { TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { ErrorService } from '../../shared/services/error.service';
+import { asList } from '../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-list',
@@ -17,14 +18,14 @@ import { ErrorService } from '../../shared/services/error.service';
 export class ListComponent implements OnInit {
   source: any = new LocalDataSource();
   settings = {};
-  search_text: string = '';
+  search_text = '';
   loadingList = false;
   perPage = 10;
   currentPage = 1;
   totalCount;
   stores: Array<any> = [];
   selectedStore: String = '';
-  searchValue: string = '';
+  searchValue = '';
   params = this.loadParams();
   constructor(
     private customersService: CustomersService,
@@ -47,9 +48,9 @@ export class ListComponent implements OnInit {
     this.getCustomers();
   }
   getStoreList() {
-    this.storeService.getListOfMerchantStoreNames({ 'store': '' })
+    this.storeService.getListOfMerchantStoreNames({ store: '' })
       .subscribe(res => {
-        res.forEach((store) => {
+        asList(res).forEach((store) => {
           this.stores.push({ value: store.code, label: store.code });
         });
       });
@@ -70,7 +71,7 @@ export class ListComponent implements OnInit {
     this.customersService.getCustomers(this.params)
       .subscribe(customer => {
         this.loadingList = false;
-        this.source.load(customer.customers);
+        this.source.load(asList(customer?.customers));
         this.totalCount = customer.totalPages;
       }, error => {
         this.errorService.error('ERROR.SYSTEM_ERROR', error);
@@ -175,7 +176,7 @@ export class ListComponent implements OnInit {
     this.router.navigate(['/pages/customer/add']);
   }
   onSelectStore(e) {
-    this.params['store'] = e.value;
+    this.params['store'] = e?.value ?? this.storageService.getMerchant();
     this.getCustomers();
   }
 

@@ -122,22 +122,32 @@ export class ErpInventoryComponent implements OnInit {
     const done = () => this.loading = false;
     switch (this.tab) {
       case 'stock':
-        this.erp.get('/inventory/stock', this.query ? { q: this.query } : {}).subscribe(r => { this.stock = r; done(); }, done);
+        this.erp.get('/inventory/stock', this.query ? { q: this.query } : {}).subscribe(r => {
+ this.stock = r; done();
+}, done);
         break;
       case 'batches':
         this.erp.get('/inventory/batches', this.productId ? { productId: this.productId } : {})
-          .subscribe(r => { this.batches = r; done(); }, done);
+          .subscribe(r => {
+ this.batches = r; done();
+}, done);
         break;
       case 'expiry':
         this.erp.get('/inventory/expiry', this.expiryDays ? { days: this.expiryDays } : {})
-          .subscribe(r => { this.expiry = r; done(); }, done);
+          .subscribe(r => {
+ this.expiry = r; done();
+}, done);
         break;
       case 'movements':
         this.erp.get('/inventory/movements', this.productId ? { productId: this.productId } : {})
-          .subscribe(r => { this.movements = r; done(); }, done);
+          .subscribe(r => {
+ this.movements = r; done();
+}, done);
         break;
       case 'reservations':
-        this.erp.get('/inventory/reservations').subscribe(r => { this.reservations = r; done(); }, done);
+        this.erp.get('/inventory/reservations').subscribe(r => {
+ this.reservations = r; done();
+}, done);
         break;
     }
   }

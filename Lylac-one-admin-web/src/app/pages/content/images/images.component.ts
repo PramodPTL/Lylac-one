@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { CrudService } from '../../shared/services/crud.service';
+import { asList } from '../../shared/utils/as-list';
 
 /** Image as returned by GET /v1/private/content/list. */
 interface ImageNode {
@@ -81,7 +82,7 @@ export class ImagesComponent implements OnInit {
     this.loadingList = true;
     this.crudService.get(LIST_URL, new HttpParams().set('parentPath', ''))
       .subscribe((data: ImageNode[]) => {
-        this.nodes = (data || []).filter((node) => !node.dir);
+        this.nodes = asList<ImageNode>(data).filter((node) => !node.dir);
         this.loadingList = false;
       }, () => {
         this.loadingList = false;

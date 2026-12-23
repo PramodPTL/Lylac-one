@@ -31,6 +31,6 @@ class OfflineHttpTestingModule {}
 getTestBed().initTestEnvironment(
   [BrowserDynamicTestingModule, OfflineHttpTestingModule],
   platformBrowserDynamicTesting(), {
-    teardown: { destroyAfterEach: false }
+    teardown: { destroyAfterEach: false },
 },
 );

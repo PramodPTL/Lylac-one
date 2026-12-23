@@ -82,29 +82,42 @@ function recordsFromConfiguration(value: unknown): ConfigRecord[] {
   return [];
 }
 
-function formatBusinessHours(
+/** The pharmacies are in India, so "today" is the day there, on the server and in the browser. */
+function weekdayInIndia(now: Date): number {
+  const name = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "Asia/Kolkata" }).format(now);
+  return ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(name) + 1;
+}
+
+function formatTime(value: string | null) {
+  if (!value) return "";
+  const [hour, minute] = value.split(":").map(Number);
+  if (!Number.isFinite(hour)) return value;
+  const suffix = hour >= 12 ? "PM" : "AM";
+  const displayHour = hour % 12 || 12;
+  return `${displayHour}${minute ? `:${String(minute).padStart(2, "0")}` : ""} ${suffix}`;
+}
+
+/**
+ * Today's opening hours (days are 1 = Monday to 7 = Sunday). Hours saved without days are read as
+ * the same every day. A week with no entry for today says nothing about today.
+ */
+export function formatBusinessHours(
   hours: StoreWithConfiguration["configuration"]["hours"],
   fallback: string | null,
+  now: Date = new Date(),
 ): string | null {
-  const openHours = (Array.isArray(hours) ? hours : []).filter(
-    (entry) => !entry.closed,
-  );
-  if (!openHours.length) return hours?.length ? "Closed" : fallback;
-  if (openHours.some((entry) => entry.twentyFourHours)) return "Open 24 hours";
-  const first = openHours[0];
-  const formatTime = (value: string | null) => {
-    if (!value) return "";
-    const [hour, minute] = value.split(":").map(Number);
-    if (!Number.isFinite(hour)) return value;
-    const suffix = hour >= 12 ? "PM" : "AM";
-    const displayHour = hour % 12 || 12;
-    return `${displayHour}${minute ? `:${String(minute).padStart(2, "0")}` : ""} ${suffix}`;
-  };
-  const openingTime = formatTime(first.openingTime);
-  const closingTime = formatTime(first.closingTime);
-  return openingTime && closingTime
-    ? `${openingTime} - ${closingTime}`
-    : fallback;
+  const entries = Array.isArray(hours) ? hours : [];
+  if (!entries.length) return fallback;
+  const dated = entries.some((entry) => entry.dayOfWeek != null);
+  const today = dated
+    ? entries.find((entry) => entry.dayOfWeek === weekdayInIndia(now))
+    : entries.find((entry) => !entry.closed) ?? entries[0];
+  if (!today) return fallback;
+  if (today.closed) return "Closed today";
+  if (today.twentyFourHours) return "Open 24 hours";
+  const openingTime = formatTime(today.openingTime);
+  const closingTime = formatTime(today.closingTime);
+  return openingTime && closingTime ? `${openingTime} - ${closingTime}` : fallback;
 }
 
 export function buildStoreExperience(store: StoreWithConfiguration) {

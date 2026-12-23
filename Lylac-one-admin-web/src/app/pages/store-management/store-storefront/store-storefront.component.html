@@ -1,0 +1,148 @@
+<nb-card class="page-card">
+  <div *ngIf="loading" class="loading-block" [nbSpinner]="loading" nbSpinnerSize="large" nbSpinnerStatus="primary">
+  </div>
+  <nb-card-body *ngIf="!loading">
+    <div class="inner_pages_legacy">
+      <nb-card-header class="main_header">
+        <h1 class="page_title">{{ 'STOREFRONT.TITLE' | translate }}</h1>
+        <div class="content_spacing">
+          <nb-select [(selected)]="selectedItem" outline shape="rectangle">
+            <nb-option *ngFor="let item of sidemenuLinks" [value]="item.id" (click)="route(item.link)">
+              {{ item.key | translate }}
+            </nb-option>
+          </nb-select>
+        </div>
+        <div class="content_spacing" *ngIf="!loadFailed">
+          <button type="button" nbButton class="success_button" [disabled]="saving" [nbSpinner]="saving"
+            (click)="save()">{{ 'COMMON.SAVE' | translate }}</button>
+        </div>
+      </nb-card-header>
+
+      <div *ngIf="loadFailed" class="load-failed" role="alert">
+        <p>{{ 'STOREFRONT.LOAD_FAILED' | translate }}</p>
+        <button type="button" nbButton (click)="load()">{{ 'STOREFRONT.TRY_AGAIN' | translate }}</button>
+      </div>
+
+      <form *ngIf="!loadFailed" [formGroup]="form" class="storefront-form" (ngSubmit)="save()">
+        <nb-card formGroupName="theme">
+          <nb-card-header>{{ 'STOREFRONT.THEME' | translate }}</nb-card-header>
+          <nb-card-body>
+            <p class="hint">{{ 'STOREFRONT.THEME_HINT' | translate }}</p>
+            <div class="fields">
+              <div class="field" *ngFor="let name of colorFields">
+                <label [for]="name">{{ 'STOREFRONT.' + name | translate }}</label>
+                <div class="color">
+                  <input type="color" [value]="swatch(name)" (input)="pickColor(name, $event)"
+                    [attr.aria-label]="'STOREFRONT.' + name | translate">
+                  <input [id]="name" type="text" class="form-control" [formControlName]="name" placeholder="#0F766E">
+                </div>
+                <span class="err-message" *ngIf="theme.get(name).invalid">{{ 'STOREFRONT.COLOR_RULE' | translate }}</span>
+              </div>
+              <div class="field">
+                <label for="fontFamily">{{ 'STOREFRONT.FONT' | translate }}</label>
+                <select id="fontFamily" class="form-control" formControlName="fontFamily">
+                  <option value="">{{ 'STOREFRONT.DEFAULT' | translate }}</option>
+                  <option *ngFor="let font of fonts" [value]="font.value">{{ font.label }}</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="borderRadius">{{ 'STOREFRONT.CORNERS' | translate }}</label>
+                <select id="borderRadius" class="form-control" formControlName="borderRadius">
+                  <option value="">{{ 'STOREFRONT.DEFAULT' | translate }}</option>
+                  <option *ngFor="let size of corners" [value]="size">{{ size }}</option>
+                </select>
+              </div>
+            </div>
+          </nb-card-body>
+        </nb-card>
+
+        <nb-card>
+          <nb-card-header>{{ 'STOREFRONT.HOURS' | translate }}</nb-card-header>
+          <nb-card-body formArrayName="days">
+            <p class="hint">{{ 'STOREFRONT.HOURS_HINT' | translate }}</p>
+            <div class="day" *ngFor="let day of days.controls; let i = index" [formGroupName]="i">
+              <span class="day-name">{{ 'STOREFRONT.DAY_' + day.value.dayOfWeek | translate }}</span>
+              <select class="form-control" formControlName="status"
+                [attr.aria-label]="'STOREFRONT.DAY_' + day.value.dayOfWeek | translate">
+                <option value="unset">{{ 'STOREFRONT.NOT_SET' | translate }}</option>
+                <option value="open">{{ 'STOREFRONT.OPEN' | translate }}</option>
+                <option value="closed">{{ 'STOREFRONT.CLOSED' | translate }}</option>
+                <option value="allDay">{{ 'STOREFRONT.ALL_DAY' | translate }}</option>
+              </select>
+              <ng-container *ngIf="day.value.status === 'open'">
+                <input type="time" class="form-control" formControlName="openingTime"
+                  [attr.aria-label]="'STOREFRONT.OPENS' | translate">
+                <input type="time" class="form-control" formControlName="closingTime"
+                  [attr.aria-label]="'STOREFRONT.CLOSES' | translate">
+              </ng-container>
+              <span class="err-message" *ngIf="day.touched && incomplete().includes(day.value.dayOfWeek)">
+                {{ 'STOREFRONT.TIMES_RULE' | translate }}</span>
+            </div>
+          </nb-card-body>
+        </nb-card>
+
+        <nb-card>
+          <nb-card-header>{{ 'STOREFRONT.SECTIONS' | translate }}</nb-card-header>
+          <nb-card-body formArrayName="sections">
+            <p class="hint">{{ 'STOREFRONT.SECTIONS_HINT' | translate }}</p>
+            <p class="empty" *ngIf="!sections.length">{{ 'STOREFRONT.NO_SECTIONS' | translate }}</p>
+
+            <fieldset class="section" *ngFor="let section of sections.controls; let i = index; let last = last"
+              [formGroupName]="i">
+              <legend>{{ 'STOREFRONT.TYPE_' + section.value.sectionType | translate }}</legend>
+              <div class="fields">
+                <div class="field">
+                  <label [for]="'type' + i">{{ 'STOREFRONT.TYPE' | translate }}</label>
+                  <select [id]="'type' + i" class="form-control" formControlName="sectionType">
+                    <option *ngFor="let type of typesFor(section)" [value]="type">
+                      {{ 'STOREFRONT.TYPE_' + type | translate }}</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label [for]="'title' + i">{{ 'STOREFRONT.HEADING' | translate }}</label>
+                  <input [id]="'title' + i" type="text" class="form-control" formControlName="title" maxlength="255">
+                </div>
+                <div class="field">
+                  <label [for]="'subtitle' + i">{{ 'STOREFRONT.SUBHEADING' | translate }}</label>
+                  <input [id]="'subtitle' + i" type="text" class="form-control" formControlName="subtitle"
+                    maxlength="500">
+                </div>
+                <div class="field" *ngIf="section.value.sectionType === 'HERO' || section.value.sectionType === 'BANNER'">
+                  <label [for]="'image' + i">{{ 'STOREFRONT.IMAGE_URL' | translate }}</label>
+                  <input [id]="'image' + i" type="url" class="form-control" formControlName="imageUrl"
+                    placeholder="https://">
+                  <span class="err-message" *ngIf="section.get('imageUrl').invalid">
+                    {{ 'STOREFRONT.IMAGE_RULE' | translate }}</span>
+                </div>
+                <div class="field" *ngIf="section.value.sectionType === 'HERO' || section.value.sectionType === 'BANNER'">
+                  <label [for]="'button' + i">{{ 'STOREFRONT.BUTTON_TEXT' | translate }}</label>
+                  <input [id]="'button' + i" type="text" class="form-control" formControlName="buttonText" maxlength="60">
+                </div>
+                <div class="field" *ngIf="section.value.sectionType === 'OFFER'">
+                  <label [for]="'code' + i">{{ 'STOREFRONT.OFFER_CODE' | translate }}</label>
+                  <input [id]="'code' + i" type="text" class="form-control" formControlName="offerCode" maxlength="40">
+                </div>
+              </div>
+              <div class="field" *ngIf="section.value.sectionType === 'FEATURES'">
+                <label [for]="'features' + i">{{ 'STOREFRONT.FEATURES' | translate }}</label>
+                <textarea [id]="'features' + i" class="form-control" rows="4" formControlName="features"></textarea>
+              </div>
+              <div class="section-actions">
+                <nb-checkbox formControlName="active">{{ 'STOREFRONT.SHOW' | translate }}</nb-checkbox>
+                <button type="button" nbButton size="small" [disabled]="i === 0" (click)="moveSection(i, -1)">
+                  {{ 'STOREFRONT.MOVE_UP' | translate }}</button>
+                <button type="button" nbButton size="small" [disabled]="last" (click)="moveSection(i, 1)">
+                  {{ 'STOREFRONT.MOVE_DOWN' | translate }}</button>
+                <button type="button" nbButton size="small" status="danger" (click)="removeSection(i)">
+                  {{ 'STOREFRONT.REMOVE' | translate }}</button>
+              </div>
+            </fieldset>
+
+            <button type="button" nbButton (click)="addSection()" [disabled]="sections.length >= maxSections">
+              {{ 'STOREFRONT.ADD_SECTION' | translate }}</button>
+          </nb-card-body>
+        </nb-card>
+      </form>
+    </div>
+  </nb-card-body>
+</nb-card>

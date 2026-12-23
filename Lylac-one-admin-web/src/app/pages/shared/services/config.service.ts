@@ -3,6 +3,7 @@ import { environment } from '../../../../environments/environment';
 import { CrudService } from './crud.service';
 import { Language } from '../models/Language';
 import { TranslateService } from '@ngx-translate/core';
+import { asList } from '../utils/as-list';
 
 
 
@@ -21,7 +22,7 @@ export class ConfigService {
 
   getListOfSupportedLanguages(store: string) {
     const params = {
-      'store': store,
+      store,
     };
 
     return this.crudService.get(`/v1/store/languages`, params);
@@ -80,15 +81,15 @@ export class ConfigService {
 
   getListOfSystemSupportedLanguages() {
     return this.crudService.get(`/v1/languages`).subscribe((languages) => {
-      this.languages = [...languages];
+      this.languages = [...asList(languages)];
     });
   }
 
   getListOfGlobalLanguages(): Language[] {
-      let langs: string[] = environment.client.language.array;
-      let languages: Language[] = [];
+      const langs: string[] = environment.client.language.array;
+      const languages: Language[] = [];
       langs.forEach(lang => {
-        var l = new Language(0,lang,this.translate.instant('LANG.' + lang));
+        const l = new Language(0,lang,this.translate.instant('LANG.' + lang));
         languages.push(l);
       });
 
@@ -106,14 +107,14 @@ export class ConfigService {
 
   getListOfCountriesByLanguage(lang) {
     const params = {
-      'lang': lang,
+      lang,
     };
     return this.crudService.get(`/v1/country`, params);
   }
 
   getListOfZonesProvincesByCountry(countryCode) {
     const params = {
-      'code': countryCode,
+      code: countryCode,
     };
     return this.crudService.get(`/v1/zones`, params);
   }

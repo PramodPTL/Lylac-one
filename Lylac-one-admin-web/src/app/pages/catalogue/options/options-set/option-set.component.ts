@@ -8,6 +8,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { validators } from '../../../shared/validation/validators';
 import { StorageService } from '../../../shared/services/storage.service';
 import { TypesService } from '../../types/services/types.service';
+import { asList } from '../../../shared/utils/as-list';
 @Component({
     selector: 'ngx-option-set',
     templateUrl: './option-set.component.html',
@@ -32,7 +33,7 @@ export class OptionSetComponent implements OnInit {
     productTypes: [],
     readOnly: false,
   };
-  loading: boolean = false;
+  loading = false;
   form: UntypedFormGroup;
   productOption: Array<any> = [];
   productOptionValue: Array<any> = [];
@@ -53,8 +54,8 @@ export class OptionSetComponent implements OnInit {
 
   loadDefaultParam() {
     this.defaultParam = {
-      'lang': this.storageService.getLanguage(),
-      'store': this.storageService.getMerchant(),
+      lang: this.storageService.getLanguage(),
+      store: this.storageService.getMerchant(),
     };
   }
   ngOnInit() {
@@ -62,7 +63,7 @@ export class OptionSetComponent implements OnInit {
     this.createForm();
     const optionId = this.activatedRoute.snapshot.paramMap.get('optionId');
     if (optionId) {
-      let param = {
+      const param = {
         lang: this.storageService.getLanguage(),
         store: this.storageService.getMerchant(),
       };
@@ -75,8 +76,8 @@ export class OptionSetComponent implements OnInit {
           this.option.code = res.code;
           this.option.option = res.option.id;
           this.option.readOnly = res.readOnly;
-          let value = [];
-          let types = [];
+          const value = [];
+          const types = [];
           if(res.values) {
             res.values.map((optionValue) => {
               value.push(optionValue.id);
@@ -133,12 +134,10 @@ export class OptionSetComponent implements OnInit {
     this.loading = true;
     this.optionService.getListOfOptions({})
       .subscribe((res) => {
-        res.options.map((value) => {
-          const description = value.descriptions.find(el => {
-            return el.language === this.storageService.getLanguage();
-          });
+        asList(res?.options).map((value) => {
+          const description = value.descriptions.find(el => el.language === this.storageService.getLanguage());
           const name = description && description.name ? description.name : '';
-          this.productOption.push({ id: value.id, code: value.code, name: name });
+          this.productOption.push({ id: value.id, code: value.code, name });
         });
       }, error => {
         //TODO error
@@ -153,12 +152,10 @@ export class OptionSetComponent implements OnInit {
     this.optionValuesService.getListOfOptionValues({})
       .subscribe(res => {
         // console.log(res);
-        res.optionValues.map((value) => {
-          const description = value.descriptions.find(el => {
-            return el.language === this.storageService.getLanguage();
-          });
+        asList(res?.optionValues).map((value) => {
+          const description = value.descriptions.find(el => el.language === this.storageService.getLanguage());
           const name = description && description.name ? description.name : '';
-          this.productOptionValue.push({ id: value.id, code: value.code, name: name });
+          this.productOptionValue.push({ id: value.id, code: value.code, name });
         });
       }, error => {
         //TODO error
@@ -173,7 +170,7 @@ export class OptionSetComponent implements OnInit {
       .subscribe(res => {
         console.log(JSON.stringify(res));
         //this.productTypes = [...res];
-        res.list.map((value) => {
+        asList(res?.list).map((value) => {
           this.productTypes.push({ id: value.id, code: value.code});
         });
     }, error => {
@@ -212,7 +209,7 @@ export class OptionSetComponent implements OnInit {
     this.isValidCode = true;
     this.isValidOption = true;
 
-    let optionObj = this.form.value;
+    const optionObj = this.form.value;
     optionObj.optionValues = this.option.optionValues;
     optionObj.productTypes = this.option.productTypes;
 

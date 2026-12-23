@@ -4,9 +4,9 @@ import { VariationService } from '../services/variation.service';
 // import { OptionService } from '../services/option.service';
 import { LocalDataSource } from 'angular2-smart-table';
 import { TranslateService } from '@ngx-translate/core';
-import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
 import { NbDialogService } from '@nebular/theme';
 import { ToastrService } from 'ngx-toastr';
+import { asList } from '../../../shared/utils/as-list';
 @Component({
     selector: 'ngx-variations-list',
     templateUrl: './variations.component.html',
@@ -37,7 +37,7 @@ export class VariationsListComponent implements OnInit {
 
     this.loadingList = true;
     this.variationService.getListOfVariations().subscribe((res) => {
-      this.source.load(res.items);
+      this.source.load(asList(res?.items));
       this.loadingList = false;
     });
     this.setSettings();
@@ -87,9 +87,7 @@ export class VariationsListComponent implements OnInit {
           title: this.translate.instant('PRODUCT_ATTRIBUTES.OPTION_NAME'),
           type: 'string',
           isFilterable: true,
-          valuePrepareFunction: (value) => {
-            return value.name;
-          },
+          valuePrepareFunction: (value) => value.name,
         },
         values: {
           title: this.translate.instant('COMPONENTS.OPTIONS_VALUE'),
@@ -97,7 +95,7 @@ export class VariationsListComponent implements OnInit {
           isFilterable: false,
           valuePrepareFunction: (data) => {
             if (data != null) {
-              let value = data.map(a => a.name).join(', ');
+              const value = data.map(a => a.name).join(', ');
               return value;
             }
           },

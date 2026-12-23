@@ -74,6 +74,15 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 	public boolean nickExistsIgnoreCase(String nick) {
 		return nick != null && customerRepository.existsByNickIgnoreCase(nick.trim());
 	}
+
+
+	@Override
+	public boolean emailTakenByAnotherAccount(String email, Long customerId) {
+		if (email == null || email.isBlank()) {
+			return false;
+		}
+		return customerRepository.existsOtherAccountWithEmail(email.trim(), customerId == null ? -1L : customerId);
+	}
 	
 	@Override
 	public Customer getByNick(String nick, int storeId) {

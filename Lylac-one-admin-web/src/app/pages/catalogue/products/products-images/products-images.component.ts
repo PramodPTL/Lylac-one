@@ -1,13 +1,11 @@
-import { Component, Input, OnInit, Output, EventEmitter } from '@angular/core';
-import { UrlTree, UrlSegment, UrlSegmentGroup, ActivatedRoute, Router, PRIMARY_OUTLET } from '@angular/router';
+import { Component, OnInit, Output, EventEmitter } from '@angular/core';
+import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { ProductImageService } from '../services/product-image.service';
 import { ProductService } from '../services/product.service';
 import { Location } from '@angular/common';
 
-import { Image } from '../../../shared/models/image';
-import { ImageBrowserComponent } from '../../../../@theme/components/image-browser/image-browser.component';
 
 @Component({
     selector: 'ngx-products-images',
@@ -51,8 +49,8 @@ export class ProductsImagesComponent implements OnInit {
     this.addImageUrlComponent = this.productImageService.addImageUrl(this.id);
     //this only happens when /images, not when default
     if(this.location.path().includes('images')) {
-      let el = document.getElementById('tabs');
-      el.scrollIntoView();
+      const el = document.getElementById('tabs');
+      el?.scrollIntoView();
     }
   }
 

@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { asList } from '../shared/utils/as-list';
 
 import { UserService } from '../shared/services/user.service';
 import { CrudService } from '../shared/services/crud.service';
@@ -17,7 +18,7 @@ import { environment } from '../../../environments/environment';
 })
 export class HomeComponent implements OnInit {
   loading = false;
-  loadingList: boolean = false;
+  loadingList = false;
   user = {
     userName: '',
     lastAccess: '',
@@ -49,7 +50,7 @@ export class HomeComponent implements OnInit {
   }
 
   ngOnInit() {
-    let lang = this.storageService.getLanguage();
+    const lang = this.storageService.getLanguage();
     this.loading = true;
     const store = localStorage.getItem('merchant');
     forkJoin([this.crudService.listCountriesByLanguage(lang), this.userService.getUserProfile(), this.userService.getMerchant(store)])
@@ -58,12 +59,12 @@ export class HomeComponent implements OnInit {
         this.user.userName = user.userName;
         this.user.lastAccess = user.lastAccess;
         this.user.merchantName = merchant.name;
-        this.user.address = merchant.address.address;
-        this.user.city = merchant.address.city;
-        this.user.stateProvince = merchant.address.stateProvince;
-        this.user.postalCode = merchant.address.postalCode;
+        this.user.address = merchant.address?.address;
+        this.user.city = merchant.address?.city;
+        this.user.stateProvince = merchant.address?.stateProvince;
+        this.user.postalCode = merchant.address?.postalCode;
         this.user.defaultLanguage = user.defaultLanguage;
-        this.user.country = this.country(merchant.address.country)[0].name;
+        this.user.country = this.country(merchant.address?.country)[0]?.name;
         this.user.phone = merchant.phone;
 
         localStorage.setItem('merchantLanguage', this.user.defaultLanguage);
@@ -71,7 +72,7 @@ export class HomeComponent implements OnInit {
         localStorage.setItem('supportedLanguages', JSON.stringify(merchant.supportedLanguages));
 
         //require merchant country
-        localStorage.setItem('defaultCountry', merchant.address.country);
+        localStorage.setItem('defaultCountry', merchant.address?.country);
 
         this.loading = false;
       });
@@ -88,7 +89,7 @@ export class HomeComponent implements OnInit {
   }
 
   country(code: string) {
-    return this._countryArray.filter(c => c.code === code);
+    return asList<any>(this._countryArray).filter(c => c.code === code);
   }
 
   deleteCache() {

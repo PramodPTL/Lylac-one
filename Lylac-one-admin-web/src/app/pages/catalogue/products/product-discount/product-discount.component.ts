@@ -3,7 +3,6 @@ import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms
 import { Router } from '@angular/router';
 import { validators } from '../../../shared/validation/validators';
 import { Location } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
 import { ProductService } from '../services/product.service';
 
 
@@ -30,8 +29,8 @@ export class ProductDiscountComponent implements OnInit {
     this.id = this.productService.getProductIdRoute(this.router,this.location);
 
     //scroll down to discount tab
-    let el = document.getElementById('tabs');
-    el.scrollIntoView();
+    const el = document.getElementById('tabs');
+    el?.scrollIntoView();
 
     //get product price
 

@@ -22,6 +22,7 @@ import org.springframework.util.Assert;
 
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.modules.cms.content.StaticContentFileManager;
+import com.salesmanager.core.business.utils.UploadContentPolicy;
 import com.salesmanager.core.business.repositories.content.ContentRepository;
 import com.salesmanager.core.business.repositories.content.PageContentRepository;
 import com.salesmanager.core.business.services.common.generic.SalesManagerEntityServiceImpl;
@@ -150,6 +151,10 @@ public class ContentServiceImpl extends SalesManagerEntityServiceImpl<Long, Cont
 		Assert.notNull(contentFile.getFileName(), "InputContentFile.fileName can not be null");
 		Assert.notNull(contentFile.getFileContentType(), "InputContentFile.fileContentType can not be null");
 
+		boolean isFile = contentFile.getFileContentType() == FileContentType.STATIC_FILE
+				|| contentFile.getFileContentType() == FileContentType.API_FILE;
+		requireAllowed(contentFile, isFile);
+
 		String mimeType = URLConnection.guessContentTypeFromName(contentFile.getFileName());
 		contentFile.setMimeType(mimeType);
 
@@ -175,6 +180,7 @@ public class ContentServiceImpl extends SalesManagerEntityServiceImpl<Long, Cont
 		Assert.notNull(cmsContentImage, "CMSContent image can not be null");
 
 		cmsContentImage.setFileContentType(FileContentType.LOGO);
+		requireAllowed(cmsContentImage, false);
 		addImage(merchantStoreCode, cmsContentImage);
 
 	}
@@ -185,8 +191,13 @@ public class ContentServiceImpl extends SalesManagerEntityServiceImpl<Long, Cont
 		Assert.notNull(merchantStoreCode, "Merchant store Id can not be null");
 		Assert.notNull(cmsContentImage, "CMSContent image can not be null");
 		cmsContentImage.setFileContentType(FileContentType.PROPERTY);
+		requireAllowed(cmsContentImage, false);
 		addImage(merchantStoreCode, cmsContentImage);
 
+	}
+
+	private static void requireAllowed(InputContentFile file, boolean pdfAllowed) throws ServiceException {
+		file.setFile(UploadContentPolicy.requireAllowed(file.getFile(), file.getFileName(), pdfAllowed));
 	}
 
 	private void addImage(String merchantStoreCode, InputContentFile contentImage) throws ServiceException {
@@ -262,6 +273,10 @@ public class ContentServiceImpl extends SalesManagerEntityServiceImpl<Long, Cont
 		Assert.notNull(merchantStoreCode, "Merchant store ID can not be null");
 		Assert.notEmpty(contentFilesList, "File list can not be empty");
 		LOG.info("Adding total {} images for given merchant", contentFilesList.size());
+		// all are checked before any is stored
+		for (InputContentFile file : contentFilesList) {
+			requireAllowed(file, file.getFileContentType() == FileContentType.STATIC_FILE);
+		}
 
 		String p = null;
 		Optional<String> path = Optional.ofNullable(p);
@@ -503,7 +518,9 @@ public class ContentServiceImpl extends SalesManagerEntityServiceImpl<Long, Cont
 		}
 		
 		ByteArrayOutputStream os = file.getFile();
-		InputStream is = new ByteArrayInputStream(os.toByteArray());
+		// the new name is what the file will be served as; checked before anything is removed
+		InputStream is = UploadContentPolicy.requireAllowed(new ByteArrayInputStream(os.toByteArray()), newName,
+				fileContentType == FileContentType.STATIC_FILE);
 		
 		//remove file
 		contentFileManager.removeFile(merchantStoreCode, fileContentType, originalName, path);

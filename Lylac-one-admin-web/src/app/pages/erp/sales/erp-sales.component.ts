@@ -134,20 +134,32 @@ export class ErpSalesComponent implements OnInit {
     const done = () => this.loading = false;
     this.loading = true;
     if (this.tab === 'counter') {
-      this.erp.get('/sales/pos/session').subscribe(s => { this.session = s.open ? s.session : null; done(); }, done);
+      this.erp.get('/sales/pos/session').subscribe(s => {
+ this.session = s.open ? s.session : null; done();
+}, done);
     } else if (this.tab === 'invoices') {
-      this.erp.get('/sales/invoices').subscribe(i => { this.invoices = i; done(); }, done);
+      this.erp.get('/sales/invoices').subscribe(i => {
+ this.invoices = i; done();
+}, done);
     } else if (this.tab === 'customers') {
       this.loadCustomers(done);
     } else if (this.tab === 'returns') {
-      this.erp.get('/sales/returns').subscribe(r => { this.returns = r; done(); }, done);
+      this.erp.get('/sales/returns').subscribe(r => {
+ this.returns = r; done();
+}, done);
     } else {
-      this.erp.get('/sales/schedule-register').subscribe(r => { this.register = r; done(); }, done);
+      this.erp.get('/sales/schedule-register').subscribe(r => {
+ this.register = r; done();
+}, done);
     }
   }
 
   loadCustomers(then?: () => void) {
-    this.erp.get('/sales/customers').subscribe(c => { this.customers = c; if (then) { then(); } });
+    this.erp.get('/sales/customers').subscribe(c => {
+ this.customers = c; if (then) {
+ then();
+}
+});
   }
 
   // counter

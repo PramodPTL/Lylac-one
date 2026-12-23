@@ -3,7 +3,7 @@ import { Component, OnDestroy } from '@angular/core';
 import { MENU_ITEMS } from './pages-menu';
 import { TranslateService } from '@ngx-translate/core';
 import { ConnectionStatusService } from './shared/services/connection-status.service';
-import { NbToastRef, NbToastrService } from '@nebular/theme';
+import { ToastrService } from 'ngx-toastr';
 import { NavigationEnd, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
@@ -31,7 +31,7 @@ export class PagesComponent implements OnDestroy {
   constructor(
     private translate: TranslateService,
     private connectionStatusService: ConnectionStatusService,
-    private toastrService: NbToastrService,
+    private toastr: ToastrService,
     private router: Router,
     private erp: ErpService,
   ) {
@@ -81,20 +81,24 @@ export class PagesComponent implements OnDestroy {
     });
   }
 
+  /**
+   * The full error page is only for a server that cannot be reached when the admin starts. A later
+   * outage is reported in place, so the screen being worked on is kept.
+   */
   checkConnection() {
-
-    this.connectionStatusService.getStatusConnection().subscribe(res => {
-      let toast: NbToastRef = null;
-      console.log(res);
-      if (res.status !== 'UP') {
+    let reached = false;
+    let warned = false;
+    this.subs.add(this.connectionStatusService.getStatusConnection().subscribe(res => {
+      if (res.status === 'UP') {
+        reached = true;
+        warned = false;
+      } else if (!reached) {
         this.router.navigate(['/errorPage']);
-        // toast = this.toastrService.show(status, `The connection to the server has been lost.`, { status: 'danger', duration: 0, preventDuplicates: true });
-      } else {
-        if (toast) {
-          toast.close();
-        }
+      } else if (!warned) {
+        warned = true;
+        this.toastr.warning(this.translate.instant('COMMON.NETWORK_ERROR'));
       }
-    });
+    }));
   }
 
 }

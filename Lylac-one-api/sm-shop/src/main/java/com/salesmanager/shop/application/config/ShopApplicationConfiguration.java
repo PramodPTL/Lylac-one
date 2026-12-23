@@ -1,5 +1,9 @@
 package com.salesmanager.shop.application.config;
 
+import com.salesmanager.shop.store.controller.user.facade.UserFacade;
+import com.salesmanager.shop.store.security.PrivateWriteRoleInterceptor;
+import com.salesmanager.shop.store.security.PublicWriteThrottle;
+import org.springframework.beans.factory.annotation.Autowired;
 import static org.springframework.http.MediaType.APPLICATION_OCTET_STREAM;
 import static org.springframework.http.MediaType.IMAGE_GIF;
 import static org.springframework.http.MediaType.IMAGE_JPEG;
@@ -18,6 +22,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.context.event.EventListener;
 import org.springframework.context.support.ReloadableResourceBundleMessageSource;
 import org.springframework.http.MediaType;
@@ -82,8 +87,22 @@ public class ShopApplicationConfiguration implements WebMvcConfigurer {
     registry.addViewController("/").setViewName("shop");
   }
 
+  @Autowired
+  @Lazy // the user facade needs beans that this configuration declares
+  private UserFacade userFacade;
+
+  @Autowired
+  private PublicWriteThrottle publicWriteThrottle;
+
   @Override
   public void addInterceptors(InterceptorRegistry registry) {
+    // admin writes need a role that covers them (ADR 0040); the ERP has its own permissions
+    registry
+        .addInterceptor(new PrivateWriteRoleInterceptor(userFacade))
+        .addPathPatterns("/api/v1/private/**", "/api/v2/private/**")
+        .excludePathPatterns("/api/v1/private/login", "/api/v1/private/erp/**");
+    registry.addInterceptor(publicWriteThrottle).addPathPatterns(PublicWriteThrottle.PATHS);
+
     // Changes the locale when a 'locale' request parameter is sent; e.g. /?locale=de
     registry.addInterceptor(localeChangeInterceptor());
 

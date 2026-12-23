@@ -622,6 +622,24 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
   }
 
+  /**
+   * Audit SEC-04: an account's email cannot become an address that another account already uses
+   * as its email or sign-in name, in any letter case. Order mail and pharmacy contact would
+   * otherwise go to that other person. Keeping the current address is always allowed.
+   */
+  private void refuseEmailOfAnotherAccount(Customer current, String newEmail) {
+    if (StringUtils.isBlank(newEmail)) {
+      return;
+    }
+    String wanted = newEmail.trim();
+    if (current.getEmailAddress() != null && current.getEmailAddress().trim().equalsIgnoreCase(wanted)) {
+      return;
+    }
+    if (customerService.emailTakenByAnotherAccount(wanted, current.getId())) {
+      throw new ConflictException("This email address is used by another account");
+    }
+  }
+
   private boolean userExist(String userName) {
     // The same email in other letter case is the same person (QA-BUG-007).
     return customerService.nickExistsIgnoreCase(userName);
@@ -681,6 +699,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
 	    }
 
 	    Customer cust = customerService.getById(customer.getId());
+	    refuseEmailOfAnotherAccount(cust, customer.getEmailAddress());
 
 	    try{
 	      customerPopulator.populate(customer, cust, store, store.getDefaultLanguage());
@@ -703,6 +722,7 @@ public class CustomerFacadeImpl implements CustomerFacade {
     }
 
     Customer cust = getCustomerInStore(customer.getId(), store);
+    refuseEmailOfAnotherAccount(cust, customer.getEmailAddress());
 
     try{
       customerPopulator.populate(customer, cust, store, store.getDefaultLanguage());

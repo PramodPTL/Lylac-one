@@ -1,4 +1,6 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+
+import { asList } from '../../shared/utils/as-list';
 
 export interface ErpColumn {
   key: string;
@@ -25,7 +27,7 @@ export interface ErpRowAction {
   styleUrls: ['./erp-table.component.scss'],
   standalone: false,
 })
-export class ErpTableComponent {
+export class ErpTableComponent implements OnChanges {
   @Input() columns: ErpColumn[] = [];
   @Input() rows: any[] = [];
   @Input() actions: ErpRowAction[] = [];
@@ -33,8 +35,17 @@ export class ErpTableComponent {
   @Input() emptyText = 'ERP.EMPTY';
   @Output() action = new EventEmitter<{ action: string; row: any }>();
 
+  ngOnChanges() {
+    this.rows = asList(this.rows);
+  }
+
   value(row: any, key: string): any {
     return key.split('.').reduce((v, k) => (v == null ? v : v[k]), row);
+  }
+
+  /** A totals row puts its label under a date column; the date pipe throws on anything but a date. */
+  isDate(value: unknown): boolean {
+    return typeof value !== 'string' || !isNaN(Date.parse(value));
   }
 
   visibleActions(row: any): ErpRowAction[] {

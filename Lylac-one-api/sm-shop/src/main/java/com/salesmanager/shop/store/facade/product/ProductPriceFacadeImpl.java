@@ -1,6 +1,7 @@
 package com.salesmanager.shop.store.facade.product;
 
 import static com.salesmanager.core.business.utils.NumberUtils.isPositive;
+import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -20,10 +21,12 @@ import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.shop.mapper.inventory.PersistableProductPriceMapper;
 import com.salesmanager.shop.model.catalog.product.PersistableProductPrice;
 import com.salesmanager.shop.model.catalog.product.ReadableProductPrice;
+import com.salesmanager.shop.model.catalog.product.ReadableProductPriceFull;
 import com.salesmanager.shop.populator.catalog.ReadableProductPricePopulator;
 import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.store.controller.product.facade.ProductPriceFacade;
+import com.salesmanager.shop.utils.DateUtil;
 
 @Service
 public class ProductPriceFacadeImpl implements ProductPriceFacade {
@@ -144,7 +147,18 @@ public class ProductPriceFacadeImpl implements ProductPriceFacade {
 	private ReadableProductPrice readablePrice (ProductPrice price, MerchantStore store, Language language) throws ConversionException {
 		ReadableProductPricePopulator populator = new ReadableProductPricePopulator();
 		populator.setPricingService(pricingService);
-		return populator.populate(price, store, language);
+		ReadableProductPriceFull readable = new ReadableProductPriceFull();
+		populator.populate(price, readable, store, language);
+		readable.setPrice(price.getProductPriceAmount());
+		readable.setDiscountedPrice(price.getProductPriceSpecialAmount());
+		readable.setDiscountStartDate(day(price.getProductPriceSpecialStartDate()));
+		readable.setDiscountEndDate(day(price.getProductPriceSpecialEndDate()));
+		readable.setInventoryId(price.getProductAvailability().getId());
+		return readable;
+	}
+
+	private String day(Date date) {
+		return date == null ? null : DateUtil.formatDate(date);
 	}
 
 

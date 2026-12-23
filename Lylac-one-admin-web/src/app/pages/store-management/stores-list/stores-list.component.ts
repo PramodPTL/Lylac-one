@@ -11,6 +11,7 @@ import { NbDialogService } from '@nebular/theme';
 import { ToastrService } from 'ngx-toastr';
 import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
 import { ListingService } from '../../shared/services/listing.service';
+import { asList } from '../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-stores-list',
@@ -30,7 +31,7 @@ export class StoresListComponent implements OnInit {
   totalCount;
   totalPages;
   merchant = '';
-  searchValue: string = '';
+  searchValue = '';
 
   params = this.loadParams();
 
@@ -96,7 +97,7 @@ export class StoresListComponent implements OnInit {
       .subscribe(res => {
         this.totalCount = res.recordsTotal;
         this.totalPages = res.totalPages;
-        this.source.load(res.data);
+        this.source.load(asList(res?.data));
         this.loadingList = false;
       });
     this.setSettings();

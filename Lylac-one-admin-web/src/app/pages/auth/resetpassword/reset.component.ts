@@ -17,8 +17,8 @@ export class ResetPasswordComponent implements OnInit {
   newPasswordType = 0;
   store: string;
   token: string;
-  loadingList: boolean = false;
-  isValid: boolean = true;
+  loadingList = false;
+  isValid = true;
   user = {
     password: '',
     newpassword: '',
@@ -68,7 +68,7 @@ export class ResetPasswordComponent implements OnInit {
   onClickSubmit() {
     this.loadingList = true;
     this.errorMessage = '';
-    let param = { 'password': this.user.password, 'repeatPassword': this.user.newpassword };
+    const param = { password: this.user.password, repeatPassword: this.user.newpassword };
     this.authService.resetPassword(this.store, this.token, param)
       .subscribe(res => {
         this.loadingList = false;

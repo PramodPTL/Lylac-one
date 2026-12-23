@@ -501,9 +501,10 @@ public class StoreFacadeImpl implements StoreFacade {
 	@Override
 	public void addStoreLogo(String code, InputContentFile cmsContentImage) {
 		MerchantStore store = getByCode(code);
+		// stored first: a refused file must not become the store's logo
+		addLogoToStore(code, cmsContentImage);
 		store.setStoreLogo(cmsContentImage.getFileName());
 		saveMerchantStore(store);
-		addLogoToStore(code, cmsContentImage);
 	}
 
 	private void addLogoToStore(String code, InputContentFile cmsContentImage) {

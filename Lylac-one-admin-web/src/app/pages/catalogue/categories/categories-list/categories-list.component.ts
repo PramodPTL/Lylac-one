@@ -12,6 +12,7 @@ import { ProductService } from '../../products/services/product.service';
 import { StorageService } from '../../../shared/services/storage.service';
 import { ToastrService } from 'ngx-toastr';
 import { ListingService } from '../../../shared/services/listing.service';
+import { asList } from '../../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-categories-list',
@@ -23,7 +24,7 @@ export class CategoriesListComponent implements OnInit {
   source: LocalDataSource = new LocalDataSource();
   listingService: ListingService;
   loadingList = false;
-  loading: boolean = false;
+  loading = false;
   categories: { name: any; description: { name: any }; children?: any[] }[] =
     [];
   settings = {};
@@ -129,12 +130,12 @@ export class CategoriesListComponent implements OnInit {
 
   fetchTableData() {
     this.loadingList = true;
-    var page = this.currentPage - 1;
+    const page = this.currentPage - 1;
     this.params.page = page;
     this.categoryService
       .getListOfCategories(this.params)
       .subscribe((categories) => {
-        categories.categories.forEach(
+        asList(categories?.categories).forEach(
           (el: { name: any; description: any; children?: any[] }) => {
             el.name = el.description.name;
             this.getChildren(el);
@@ -194,9 +195,7 @@ export class CategoriesListComponent implements OnInit {
           title: this.translate.instant('CATEGORY.PARENT'),
           type: 'string',
           isFilterable: false,
-          valuePrepareFunction: (parent: { code: any }) => {
-            return parent ? parent.code : 'root';
-          },
+          valuePrepareFunction: (parent: { code: any }) => parent ? parent.code : 'root',
         },
         visible: {
           isFilterable: false,

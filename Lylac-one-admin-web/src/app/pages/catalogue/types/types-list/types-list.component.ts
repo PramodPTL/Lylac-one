@@ -10,6 +10,7 @@ import { ToastrService } from 'ngx-toastr';
 import { TypesService } from '../services/types.service';
 import { LocalDataSource } from 'angular2-smart-table';
 import { ListingService } from '../../../shared/services/listing.service';
+import { asList } from '../../../shared/utils/as-list';
 
 @Component({
     selector: 'ngx-types-list',
@@ -60,9 +61,9 @@ export class TypesListComponent implements OnInit {
   }
 
   getStoreList() {
-    this.storeService.getListOfMerchantStoreNames({ 'store': '' })
+    this.storeService.getListOfMerchantStoreNames({ store: '' })
       .subscribe(res => {
-        res.forEach((store) => {
+        asList(res).forEach((store) => {
           this.stores.push({ value: store.code, label: store.code });
         });
       });
@@ -112,7 +113,7 @@ export class TypesListComponent implements OnInit {
     this.typesService.getListOfTypes(this.params).subscribe((res) => {
       //console.log(JSON.stringify(res));
       this.totalCount = res.recordsTotal;
-      this.types = [...res.list];
+      this.types = [...asList(res?.list)];
       this.source.load(this.types);
       this.loadingList = false;
     });

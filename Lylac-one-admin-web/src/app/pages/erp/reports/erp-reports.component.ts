@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+import { asList } from '../../shared/utils/as-list';
 
 /** Operational reports, their checks against the books, and their files (plan V10.1, V10.2). */
 @Component({
@@ -38,9 +39,9 @@ export class ErpReportsComponent implements OnInit {
   ngOnInit() {
     this.canExport = this.erp.can('reports.export');
     this.erp.get('/reports').subscribe(d => {
-      this.definitions = d;
-      if (d.length) {
-        this.key = d[0].key;
+      this.definitions = asList(d);
+      if (this.definitions.length) {
+        this.key = this.definitions[0].key;
         this.run();
       }
     });
@@ -53,8 +54,12 @@ export class ErpReportsComponent implements OnInit {
 
   private params(): any {
     const p: any = {};
-    if (this.dated && this.from) { p.from = this.from; }
-    if (this.dated && this.to) { p.to = this.to; }
+    if (this.dated && this.from) {
+ p.from = this.from;
+}
+    if (this.dated && this.to) {
+ p.to = this.to;
+}
     return p;
   }
 
@@ -62,12 +67,12 @@ export class ErpReportsComponent implements OnInit {
     this.loading = true;
     this.erp.get(`/reports/${this.key}`, this.params()).subscribe(r => {
       this.report = r;
-      this.columns = r.columns.map(c => ({ key: c.key, title: c.label, type: c.type === 'number' ? 'number' : c.type }));
-      const total: any = { ...r.totals };
-      if (r.columns.length) {
+      this.columns = asList(r?.columns).map(c => ({ key: c.key, title: c.label, type: c.type === 'number' ? 'number' : c.type }));
+      const total: any = { ...r?.totals };
+      if (r?.columns?.length) {
         total[r.columns[0].key] = this.translate.instant('ERP.REP.TOTAL');
       }
-      this.rows = r.rows.length ? [...r.rows, total] : [];
+      this.rows = asList(r?.rows).length ? [...r.rows, total] : [];
       this.loading = false;
     }, () => this.loading = false);
   }

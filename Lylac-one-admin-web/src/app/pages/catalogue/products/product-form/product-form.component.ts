@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, Output } from '@angular/core';
+import { Component, Input, OnInit } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
@@ -18,6 +18,7 @@ import { StorageService } from '../../../shared/services/storage.service';
 import { Image } from '../../../shared/models/image';
 import { ImageBrowserComponent } from '../../../../@theme/components/image-browser/image-browser.component';
 import { buildQuillModules, quillHtmlValueGetter } from '../../../shared/editor/quill-config';
+import { asList } from '../../../shared/utils/as-list';
 //import { threadId } from 'worker_threads';
 
 export interface TabItem {
@@ -25,6 +26,7 @@ export interface TabItem {
   icon: string;
   route: string;
 }
+import { regularPrice } from '../price/amount';
 
 @Component({
     selector: 'ngx-product-form',
@@ -114,15 +116,15 @@ export class ProductFormComponent implements OnInit {
     forkJoin([manufacture$, types$, config$])
       .subscribe(([manufacturers, productTypes, languages]) => {
 
-        manufacturers.manufacturers.forEach((option) => {
+        manufacturers.forEach((option) => {
           this.manufacturers.push({ value: option.code, label: option.code });
         });
 
-        productTypes.list.forEach((option) => {
+        asList(productTypes?.list).forEach((option) => {
           this.productTypes.push({ value: option.code, label: option.code });
         });
 
-        this.languages = [...languages];
+        this.languages = [...asList(languages)];
         this.createForm();//init
         this.addFormArray();//create array
         if (this.product.id) {
@@ -154,8 +156,9 @@ export class ProductFormComponent implements OnInit {
 
   private createForm() {
     this.form = this.fb.group({
-      sku: ['', [Validators.required, Validators.pattern(validators.alphanumeric)]],
-      visible: [false],
+      sku: ['', [Validators.required, Validators.pattern(validators.sku)]],
+      // a new medicine is published unless the pharmacy switches it off
+      visible: [true],
       dateAvailable: [new Date()],
       manufacturer: ['', [Validators.required]],
       type: [''],
@@ -211,7 +214,7 @@ export class ProductFormComponent implements OnInit {
       dateAvailable: new Date(this.product.dateAvailable),
       manufacturer: this.product.manufacturer == null ? '' : this.product.manufacturer.code,
       type: this.product.type == null ? '' : this.product.type.code,
-      price: this.product.price,
+      price: regularPrice(this.product),
       quantity: this.product.quantity,
       productSpecifications: {
         weight: this.product.productSpecifications.weight,

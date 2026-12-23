@@ -120,6 +120,7 @@ Settings every non-`dev` environment must provide (the `dev` profile has safe lo
 | `LYLAC_JWT_CUSTOMER_SECRET` | Signs customer tokens. At least 64 bytes, random, different from the admin secret. Startup fails outside `dev` if it is missing or weak. |
 | `LYLAC_JWT_ADMIN_SECRET` | Signs admin tokens, same rules. Generate each with `openssl rand -base64 64`. |
 | `LYLAC_CORS_ALLOWED_ORIGINS` | Comma-separated storefront and admin URLs allowed to call the API from a browser. |
+| `LYLAC_ENCRYPTION_KEY` | Encrypts stored payment and shipping settings: 16, 24 or 32 random ASCII characters (`openssl rand -hex 16`). Startup fails outside `dev` without it. Changing it makes saved settings unreadable. |
 
 Never commit these values. Changing a token secret signs everyone of that role out.
 
@@ -130,7 +131,16 @@ Database pool (optional). The pool is read from `db.maxPoolSize` and `db.connect
 | `DB_MAX_POOL_SIZE` | 20 | Connections per backend instance. Each request uses one; keep instances × pool size below PostgreSQL's `max_connections` (100 by default). |
 | `DB_CONNECTION_TIMEOUT_MS` | 5000 | How long a request waits for a free connection before it fails with 500. |
 
+Monitoring (optional). Only `/actuator/health` is public (audit SEC-05). Prometheus metrics and the `/actuator` index are off, because they show request counts, internal error types and pool figures to anyone:
+
+| Variable | Default | What |
+|---|---|---|
+| `LYLAC_ACTUATOR_EXPOSURE` | `health` | Actuator endpoints served over HTTP, comma separated, for example `health,prometheus`. |
+| `MANAGEMENT_SERVER_PORT` | (the API port) | Serves the actuator on its own port. Set it to a port that only the monitoring network can reach before you add `prometheus`. Health then answers on that port only, so point health checks there. |
+
 Ids come from one PostgreSQL sequence per table (migration V23, audit PERF-01), not from the `SM_SEQUENCER` table, which is kept but no longer read. A build from before V23 must not run against a migrated database: it would hand out ids the sequences have already used.
+
+Response compression. JSON answers of 2 KB or more are gzip-compressed for clients that send `Accept-Encoding: gzip` (`server.compression.*` in `application.properties`, audit PERF-02). A product list carries about 1.8 KB of JSON per product, so a page of 100 drops from about 160 KB to a small fraction on the wire. A list page runs the same 11 or so SQL statements whatever its size (measured on H2 on 2026-12-23: store and storefront settings, category, count, page, pharmacy details), so there is no per-product query to remove. If a reverse proxy compresses instead, turn this off with `SERVER_COMPRESSION_ENABLED=false`.
 
 
 ### Documentation:

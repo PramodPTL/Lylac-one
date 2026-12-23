@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { UntypedFormBuilder, UntypedFormGroup, Validators, FormControl } from '@angular/forms';
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 
 import { ProductGroupsService } from '../services/product-groups.service';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -20,7 +20,7 @@ export class ProductGroupFormComponent implements OnInit {
   form: UntypedFormGroup;
   isCodeUnique = true;
   uniqueCode: string;
-  loading: boolean = false;
+  loading = false;
   selectedItems = [];
   dropdownSettings = {};
   perPage = 50;
@@ -78,9 +78,9 @@ export class ProductGroupFormComponent implements OnInit {
   getProductList() {
     this.productService.getListOfProducts(this.params)
       .subscribe(res => {
-        let temp = [];
+        const temp = [];
         res.products.map((value) => {
-          temp.push({ 'id': value.id, 'name': value.description.name });
+          temp.push({ id: value.id, name: value.description.name });
         });
         // Keep the selected products in the option list so nb-select does not drop them from the selection.
         this.selectedItems.forEach((selected) => {
@@ -94,9 +94,9 @@ export class ProductGroupFormComponent implements OnInit {
   getProductByCode() {
     this.productGroupsService.getProductsByGroup(this.uniqueCode, this.itemsParams)
       .subscribe(res => {
-        let temp = [];
+        const temp = [];
         res.products.map((value) => {
-          temp.push({ 'id': value.id, 'name': value.description.name });
+          temp.push({ id: value.id, name: value.description.name });
         });
         this.selectedItems = temp;
 
@@ -149,7 +149,7 @@ export class ProductGroupFormComponent implements OnInit {
     this.previousSelection = [...this.selectedItems];
   }
   private fillForm() {
-    let data = JSON.parse(localStorage.getItem('groupData'));
+    const data = JSON.parse(localStorage.getItem('groupData'));
     this.form.patchValue({
       code: data.code,
       active: data.active,
