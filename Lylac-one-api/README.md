@@ -132,6 +132,8 @@ Database pool (optional). The pool is read from `db.maxPoolSize` and `db.connect
 
 Ids come from one PostgreSQL sequence per table (migration V23, audit PERF-01), not from the `SM_SEQUENCER` table, which is kept but no longer read. A build from before V23 must not run against a migrated database: it would hand out ids the sequences have already used.
 
+Response compression. JSON answers of 2 KB or more are gzip-compressed for clients that send `Accept-Encoding: gzip` (`server.compression.*` in `application.properties`, audit PERF-02). A product list carries about 1.8 KB of JSON per product, so a page of 100 drops from about 160 KB to a small fraction on the wire. A list page runs the same 11 or so SQL statements whatever its size (measured on H2 on 2026-12-23: store and storefront settings, category, count, page, pharmacy details), so there is no per-product query to remove. If a reverse proxy compresses instead, turn this off with `SERVER_COMPRESSION_ENABLED=false`.
+
 
 ### Documentation:
 -------------------
