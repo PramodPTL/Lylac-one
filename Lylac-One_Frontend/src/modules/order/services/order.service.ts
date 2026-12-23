@@ -59,15 +59,31 @@ export async function initPayment({ code, authed = false, payload = {} }: CartCa
 
 export interface OrderPage {
   total: number;
+  /** Pages of this size in the whole (filtered) list. */
+  totalPages: number;
+  /** The page asked for, counted from 0. */
+  page: number;
   orders: NormalizedOrder[];
 }
 
 // GET /api/v1/auth/customer/orders: the signed-in customer's orders from every store, newest
 // first, each with its store (plan module 3.5). It used /auth/orders, which lists one store's.
-export async function listOrders({ page = 0, count = 20 }: { page?: number; count?: number } = {}): Promise<OrderPage> {
-  const { data } = await api.get<ReadableOrderList>('/api/v1/auth/customer/orders', { params: { page, count } });
+// status (comma-separated statuses) and pharmacy (a store code) narrow the list on the server
+// (customer frontend 4.4); pharmacy is not called store, because every call carries ?store=.
+export async function listOrders({
+  page = 0,
+  count = 20,
+  status,
+  pharmacy,
+}: { page?: number; count?: number; status?: string; pharmacy?: string } = {}): Promise<OrderPage> {
+  const params: Record<string, string | number> = { page, count };
+  if (status) params.status = status;
+  if (pharmacy) params.pharmacy = pharmacy;
+  const { data } = await api.get<ReadableOrderList>('/api/v1/auth/customer/orders', { params });
   return {
     total: data?.recordsTotal || 0,
+    totalPages: data?.totalPages || 0,
+    page,
     orders: (data?.orders || []).map(normalizeOrder).filter((o): o is NormalizedOrder => o !== null),
   };
 }

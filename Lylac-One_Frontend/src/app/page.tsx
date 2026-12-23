@@ -9,6 +9,7 @@ import { RecentShopsView } from "@/modules/shop-history/components/RecentShopsVi
 import { SearchView } from "@/modules/search/components/SearchView";
 import { MedicineDetailView } from "@/modules/medicine/components/MedicineDetailView";
 import { OrdersView } from "@/modules/order/components/OrdersView";
+import { ordersHref, parseOrderFilters } from "@/modules/order/lib/orderFilters";
 import { OrderTrackingView } from "@/modules/order/components/OrderTrackingView";
 import { ProfileView } from "@/modules/customer/components/ProfileView";
 import { CategoriesView } from "@/modules/marketplace/components/CategoriesView";
@@ -232,7 +233,14 @@ function InnerApp() {
       case "checkout":
         return <CartRedirect to="checkout" />;
       case "orders":
-        return <OrdersView onBack={back} onOpenOrder={openOrder} />;
+        return (
+          <OrdersView
+            onBack={back}
+            onOpenOrder={openOrder}
+            filters={parseOrderFilters((key) => searchParams.get(key))}
+            onFiltersChange={(filters) => router.replace(ordersHref(filters))}
+          />
+        );
       case "tracking":
         return (
           <OrderTrackingView

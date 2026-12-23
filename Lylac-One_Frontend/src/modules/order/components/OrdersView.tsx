@@ -1,27 +1,59 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { orderApi } from "@/services";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { formatMoney, orderDate, orderStatusLabel } from "@/modules/order/lib/orderDetail";
+import {
+  NO_ORDER_FILTERS,
+  ORDER_GROUP_LABELS,
+  ORDER_STATUS_GROUPS,
+  orderFilterParams,
+  type OrderFilters,
+  type OrderStatusGroup,
+} from "@/modules/order/lib/orderFilters";
+import { orderErrorMessage } from "@/modules/order/lib/orderErrors";
 
+export const ORDERS_PAGE_SIZE = 20;
+
+const GROUPS: (OrderStatusGroup | "")[] = ["", ...(Object.keys(ORDER_STATUS_GROUPS) as OrderStatusGroup[])];
+
+// The customer's orders at every pharmacy (customer frontend Phase 4, 4.4): pages of 20 with
+// "Load more", and status and pharmacy filters that the API applies, kept in the address.
 export function OrdersView({
   onBack,
   onOpenOrder,
+  filters = NO_ORDER_FILTERS,
+  onFiltersChange,
 }: {
   onBack: () => void;
   onOpenOrder: (id: number | string, storeCode?: string | null) => void;
+  filters?: OrderFilters;
+  onFiltersChange?: (filters: OrderFilters) => void;
 }) {
   const { isAuthed } = useAuth();
-  const ordersQuery = useQuery({
-    queryKey: ["orders"],
-    queryFn: () => orderApi.listOrders({ count: 25 }),
+  const ordersQuery = useInfiniteQuery({
+    queryKey: ["orders", filters],
+    queryFn: ({ pageParam }) =>
+      orderApi.listOrders({ page: pageParam, count: ORDERS_PAGE_SIZE, ...orderFilterParams(filters) }),
+    initialPageParam: 0,
+    getNextPageParam: (last) => (last.page + 1 < last.totalPages ? last.page + 1 : undefined),
     enabled: isAuthed,
     retry: false,
   });
-  const orders = ordersQuery.data?.orders || [];
+  const pages = ordersQuery.data?.pages || [];
+  const orders = pages.flatMap((page) => page.orders);
+  const total = pages[0]?.total ?? 0;
+  // The pharmacies the customer has ordered from, as far as the loaded orders show.
+  const pharmacies = new Map<string, string>();
+  for (const order of orders) if (order.storeCode) pharmacies.set(order.storeCode, order.pharmacy || order.storeCode);
+  if (filters.pharmacy && !pharmacies.has(filters.pharmacy)) pharmacies.set(filters.pharmacy, filters.pharmacy);
+  const filtered = Boolean(filters.group || filters.pharmacy);
+  const change = (patch: Partial<OrderFilters>) => onFiltersChange?.({ ...filters, ...patch });
+
   return (
     <div className="pb-24 md:pb-8">
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
@@ -36,6 +68,38 @@ export function OrdersView({
         </div>
       </div>
       <div className="container py-4 space-y-3 max-w-3xl">
+        {isAuthed && onFiltersChange && (
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter orders">
+            {GROUPS.map((group) => (
+              <button
+                key={group || "all"}
+                type="button"
+                aria-pressed={filters.group === group}
+                onClick={() => change({ group })}
+                className={`rounded-full border px-3 py-1 text-sm ${filters.group === group ? "bg-primary text-primary-foreground border-primary" : ""}`}
+              >
+                {ORDER_GROUP_LABELS[group]}
+              </button>
+            ))}
+            {pharmacies.size > 0 && (
+              <label className="inline-flex items-center gap-2 text-sm ml-auto">
+                <span className="font-semibold">Pharmacy</span>
+                <select
+                  className="h-9 rounded-full border bg-background px-3"
+                  value={filters.pharmacy}
+                  onChange={(event) => change({ pharmacy: event.target.value })}
+                >
+                  <option value="">All pharmacies</option>
+                  {[...pharmacies].map(([code, name]) => (
+                    <option key={code} value={code}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        )}
         {ordersQuery.isLoading && (
           <div className="py-12 text-center text-muted-foreground">
             Loading orders...
@@ -48,7 +112,7 @@ export function OrdersView({
         )}
         {isAuthed && ordersQuery.isError && (
           <div className="py-12 text-center text-muted-foreground" role="alert">
-            <p>We couldn&apos;t load your orders.</p>
+            <p>{orderErrorMessage(ordersQuery.error, "We couldn't load your orders.")}</p>
             <button
               type="button"
               className="mt-3 text-sm font-semibold text-primary"
@@ -63,9 +127,21 @@ export function OrdersView({
           !ordersQuery.isError &&
           orders.length === 0 && (
             <div className="py-12 text-center text-muted-foreground">
-              No orders yet.
+              {filtered ? "No orders match these filters." : "No orders yet."}
+              {filtered && onFiltersChange && (
+                <div>
+                  <button type="button" className="mt-3 text-sm font-semibold text-primary" onClick={() => onFiltersChange(NO_ORDER_FILTERS)}>
+                    Show all orders
+                  </button>
+                </div>
+              )}
             </div>
           )}
+        {isAuthed && total > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {orders.length} of {total} {total === 1 ? "order" : "orders"}
+          </p>
+        )}
         {orders.map((o) => (
           <Card
             key={o.id}
@@ -87,7 +163,7 @@ export function OrdersView({
                   </Badge>
                 </div>
                 <div className="text-sm text-muted-foreground mt-0.5">
-                  {o.pharmacy ? `${o.pharmacy} • ` : ""}{o.items} items
+                  {o.pharmacy ? `${o.pharmacy} • ` : ""}{o.items} {o.items === 1 ? "item" : "items"}
                 </div>
                 <div className="text-xs text-muted-foreground">{orderDate(o.date)}</div>
               </div>
@@ -98,6 +174,16 @@ export function OrdersView({
             </div>
           </Card>
         ))}
+        {ordersQuery.hasNextPage && (
+          <Button
+            variant="outline"
+            className="w-full rounded-full"
+            disabled={ordersQuery.isFetchingNextPage}
+            onClick={() => ordersQuery.fetchNextPage()}
+          >
+            {ordersQuery.isFetchingNextPage ? "Loading..." : "Load more orders"}
+          </Button>
+        )}
       </div>
     </div>
   );
