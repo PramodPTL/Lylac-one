@@ -13,7 +13,7 @@
 |---|---|---|---|---|---|
 | 0 | Security fixes | `phase/0-security-fixes` | [#104](https://github.com/PramodPTL/Lylac-one/pull/104) | `main` | Done; waiting for review |
 | 1 | 1a filters, sort, quick add | `phase/1a-discovery` | (opening) | 0 | Done; waiting for review |
-| 2 | 1b search and autocomplete | `phase/1b-search` | (opening) | 1a | Done; waiting for review |
+| 2 | 1b search and autocomplete | `phase/1b-search` | [#107](https://github.com/PramodPTL/Lylac-one/pull/107) | 1a | Done; waiting for review |
 | 3 | 4a order history and detail | `phase/4a-orders` | — | 1b | Not started |
 | 4 | 4c invoice download | `phase/4c-invoice` | — | 4a | Not started |
 | 5 | 4b customer cancel | `phase/4b-cancel` | — | 4c | Not started |
