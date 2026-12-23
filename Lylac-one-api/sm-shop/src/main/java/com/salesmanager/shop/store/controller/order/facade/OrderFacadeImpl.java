@@ -1122,11 +1122,11 @@ public class OrderFacadeImpl implements OrderFacade {
 		// The page's totals go on the list that is returned (they used to be set on a list that was
 		// thrown away; customer frontend release 0).
 		com.salesmanager.shop.model.order.v0.ReadableOrderList page = this.populateOrderList(orderList, store, language);
-		int total = orderList.getTotalCount();
+		long total = orderList.getTotalCount();
 		int size = criteria.getMaxCount();
 		page.setRecordsTotal(total);
 		page.setNumber(page.getOrders() == null ? 0 : page.getOrders().size());
-		page.setTotalPages(size > 0 ? (total + size - 1) / size : 1);
+		page.setTotalPages(size > 0 ? (int) ((total + size - 1) / size) : 1);
 		return page;
 
 	}
