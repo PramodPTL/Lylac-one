@@ -125,8 +125,8 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
         },
         {
           icon: MapPinned,
-          label: "Saved Address",
-          sub: "Your delivery address",
+          label: "Your addresses",
+          sub: "Home, work and other addresses",
           route: "addresses",
         },
         {

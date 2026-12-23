@@ -638,3 +638,30 @@ export interface ReadableShopCard {
   logo?: string | null;
   status: ShopStatus;
 }
+
+/** A saved address of the signed-in customer's address book (ADR 0041, Phase 3b). */
+export type AddressLabel = 'HOME' | 'WORK' | 'OTHER';
+
+export interface PersistableCustomerAddress {
+  label: AddressLabel;
+  /** Only with label OTHER; at most 40 characters. */
+  customLabel?: string | null;
+  firstName: string;
+  lastName?: string | null;
+  phone: string;
+  addressLine: string;
+  landmark?: string | null;
+  city: string;
+  stateProvince?: string | null;
+  /** Two-letter country code. */
+  country: string;
+  postalCode: string;
+  /** Read only when the address is created. */
+  defaultAddress?: boolean;
+}
+
+export interface ReadableCustomerAddress extends PersistableCustomerAddress {
+  id: number;
+  defaultAddress: boolean;
+  updatedAt?: string | null;
+}

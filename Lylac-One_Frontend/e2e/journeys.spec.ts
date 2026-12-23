@@ -113,32 +113,7 @@ test("a customer signs in after a wrong password", async ({ page }) => {
   await expect(page.getByText("Asha Rao").first()).toBeVisible();
 });
 
-test("a customer saves a delivery address for their next order", async ({ page }) => {
-  const errors = failOnPageErrors(page);
-  await page.goto("/?view=auth");
-  await page.getByPlaceholder("you@email.com").fill(CUSTOMER.email);
-  await page.getByPlaceholder("Enter password").fill(CUSTOMER.password);
-  await page.getByRole("button", { name: "Sign In", exact: true }).click();
-  await expect(page.getByText("Welcome back!")).toBeVisible();
-
-  await page.goto("/?view=profile-sub&id=addresses");
-  await expect(page.getByLabel("First name")).toHaveValue("Asha");
-  await page.getByLabel("House, street and area").fill("");
-  await page.getByRole("button", { name: "Save Address" }).click();
-  await expect(page.getByText("Enter the delivery address.")).toBeVisible();
-
-  await page.getByLabel("Phone").fill("9000000004");
-  await page.getByLabel("House, street and area").fill("7 Lake View");
-  await page.getByLabel("City").fill("Mysuru");
-  await page.getByLabel("PIN code").fill("570001");
-  await page.getByRole("button", { name: "Save Address" }).click();
-  await expect(page.getByText("Your address is saved.")).toBeVisible();
-
-  await page.reload();
-  await expect(page.getByLabel("House, street and area")).toHaveValue("7 Lake View");
-  await expect(page.getByLabel("City")).toHaveValue("Mysuru");
-  expect(errors).toEqual([]);
-});
+// The saved-address journey moved to e2e/addresses.spec.ts with the address book (Phase 3b).
 
 test("a customer follows an order that is out for delivery", async ({ page }) => {
   const errors = failOnPageErrors(page);

@@ -120,19 +120,22 @@ export interface CheckoutPayloadInput {
   currency: string;
   country: string;
   guest: boolean;
+  /** Signed in: the saved address the orders go to (ADR 0041). */
+  deliveryAddressId?: number | null;
 }
 
 /**
  * The body for POST /api/v1/cart/{code}/checkout (a guest, PersistableAnonymousOrder) or
- * /api/v1/auth/cart/{code}/checkout (signed in, PersistableOrder; the address is saved first).
+ * /api/v1/auth/cart/{code}/checkout (signed in, PersistableOrder naming a saved address, ADR 0041).
  */
-export function checkoutPayload({ form, method, total, currency, country, guest, deliveryMethod }: CheckoutPayloadInput) {
+export function checkoutPayload({ form, method, total, currency, country, guest, deliveryMethod, deliveryAddressId }: CheckoutPayloadInput) {
   const address = checkoutAddress(form, country);
   const notes = form.notes.trim();
   return {
     currency,
     comments: notes || undefined,
     ...(deliveryMethod ? { deliveryMethod } : {}),
+    ...(!guest && deliveryAddressId != null ? { deliveryAddressId } : {}),
     payment: {
       paymentModule: method.code,
       paymentType: method.paymentType,

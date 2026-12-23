@@ -31,7 +31,7 @@ import {
   Camera,
 } from "lucide-react";
 import { PHARMACIES } from "@/lib/constants/mockData";
-import { SavedAddressForm } from "./AccountForms";
+import { AddressBook } from "./AddressBook";
 import { toast } from "sonner";
 import { StoreState } from "../../store/components/StoreState";
 import { isScreenAvailable } from "@/lib/previewScreens";
@@ -187,9 +187,9 @@ function EditProfileView({ onBack }: BackProps) {
 function AddressesView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
-      <Header title="Saved Address" onBack={onBack} />
+      <Header title="Your addresses" onBack={onBack} />
       <div className="container py-4 max-w-2xl">
-        <SavedAddressForm />
+        <AddressBook />
       </div>
     </div>
   );
