@@ -119,6 +119,9 @@ public class CustomerFacadeImpl implements CustomerFacade {
   private CustomerService customerService;
 
   @Inject
+  private com.salesmanager.core.business.services.customer.CustomerAddressService customerAddressService;
+
+  @Inject
   private OptinService optinService;
 
   @Inject
@@ -1179,6 +1182,8 @@ public class CustomerFacadeImpl implements CustomerFacade {
     customer.setId(own.getId());
     customer.setUserName(userName);
     saveAddresses(customer, store);
+    // The address book's default follows the address saved the old way (ADR 0041).
+    customerAddressService.syncDefaultFromCustomer(own.getId());
     
   }
 

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.repositories.customer.CustomerRepository;
 import com.salesmanager.core.business.repositories.customer.CustomerStoreRepository;
+import com.salesmanager.core.business.repositories.customer.CustomerAddressRepository;
 import com.salesmanager.core.business.repositories.customer.ShopHistoryRepository;
 import com.salesmanager.core.business.services.common.generic.SalesManagerEntityServiceImpl;
 import com.salesmanager.core.business.services.customer.attribute.CustomerAttributeService;
@@ -42,6 +43,9 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 
 	@Inject
 	private ShopHistoryRepository shopHistoryRepository;
+
+	@Inject
+	private CustomerAddressRepository customerAddressRepository;
 
 	
 	@Inject
@@ -137,6 +141,8 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 		// Store links go with the account (ADR 0017). PostgreSQL also cascades them.
 		customerStoreRepository.deleteByCustomerId(customer.getId());
 		shopHistoryRepository.deleteByCustomerId(customer.getId());
+		// The address book goes with the account (ADR 0041). PostgreSQL also cascades it.
+		customerAddressRepository.deleteByCustomerId(customer.getId());
 		customerRepository.delete(customer);
 
 	}

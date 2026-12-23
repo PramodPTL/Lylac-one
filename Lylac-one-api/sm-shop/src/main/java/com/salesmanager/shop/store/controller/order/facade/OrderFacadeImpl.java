@@ -44,6 +44,8 @@ import com.salesmanager.core.business.services.order.OrderService;
 import com.salesmanager.core.business.services.payments.PaymentService;
 import com.salesmanager.core.business.services.payments.TransactionService;
 import com.salesmanager.core.business.services.reference.country.CountryService;
+import com.salesmanager.core.business.services.customer.CustomerAddressService;
+import com.salesmanager.core.model.customer.CustomerAddress;
 import com.salesmanager.core.business.services.reference.zone.ZoneService;
 import com.salesmanager.core.business.services.shipping.ShippingQuoteService;
 import com.salesmanager.core.business.services.shipping.ShippingService;
@@ -145,6 +147,9 @@ public class OrderFacadeImpl implements OrderFacade {
 	private PaymentService paymentService;
 	@Inject
 	private CountryService countryService;
+
+	@Inject
+	private CustomerAddressService customerAddressService;
 	@Inject
 	private ZoneService zoneService;
 
@@ -1258,6 +1263,17 @@ public class OrderFacadeImpl implements OrderFacade {
 			Order modelOrder = new Order();
 			persistableOrderApiPopulator.populate(order, modelOrder, store, language);
 
+			// A saved address chosen at checkout (ADR 0041): the order takes a copy of it. OrderApi
+			// has already checked that the address is the customer's; this checks again.
+			String deliveryPostalCode = null;
+			if (order.getDeliveryAddressId() != null) {
+				CustomerAddress chosen = customerAddressService.get(customer.getId(), order.getDeliveryAddressId())
+						.orElseThrow(() -> new ServiceException(ServiceException.EXCEPTION_VALIDATION,
+								"Delivery address not found"));
+				modelOrder.setDelivery(delivery(chosen));
+				deliveryPostalCode = chosen.getPostalCode();
+			}
+
 			Long shoppingCartId = order.getShoppingCartId();
 			ShoppingCart cart = shoppingCartService.getById(shoppingCartId, store);
 
@@ -1314,8 +1330,9 @@ public class OrderFacadeImpl implements OrderFacade {
 				OrderSummary itemsOnly = new OrderSummary();
 				itemsOnly.setProducts(new ArrayList<ShoppingCartItem>(cart.getLineItems()));
 				BigDecimal subTotal = orderService.caculateOrderTotal(itemsOnly, customer, store, language).getSubTotal();
-				StoreDeliveryFacade.Choice choice = storeDeliveryFacade.choose(store, order.getDeliveryMethod(), customer,
-						subTotal);
+				StoreDeliveryFacade.Choice choice = deliveryPostalCode != null
+						? storeDeliveryFacade.choose(store, order.getDeliveryMethod(), deliveryPostalCode, subTotal)
+						: storeDeliveryFacade.choose(store, order.getDeliveryMethod(), customer, subTotal);
 				shippingSummary = choice.summary();
 				if (shippingSummary != null) {
 					modelOrder.setShippingModuleCode(shippingSummary.getShippingModule());
@@ -1435,6 +1452,24 @@ public class OrderFacadeImpl implements OrderFacade {
 
 		}
 
+	}
+
+	/** The order's own copy of a saved address. */
+	private Delivery delivery(CustomerAddress a) throws ServiceException {
+		Delivery d = new Delivery();
+		d.setFirstName(a.getFirstName());
+		d.setLastName(a.getLastName());
+		d.setTelephone(a.getPhone());
+		String street = a.getAddressLine();
+		if (StringUtils.isNotBlank(a.getLandmark())) {
+			street = StringUtils.left(street + ", " + a.getLandmark(), 256);
+		}
+		d.setAddress(street);
+		d.setCity(a.getCity());
+		d.setState(a.getStateProvince());
+		d.setPostalCode(a.getPostalCode());
+		d.setCountry(countryService.getByCode(a.getCountryCode()));
+		return d;
 	}
 
 	@Async
