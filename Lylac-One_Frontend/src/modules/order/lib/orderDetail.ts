@@ -79,7 +79,7 @@ export function orderTimeline(
 ): TimelineStep[] {
   const reached = (history || [])
     .filter((step) => step && step.status)
-    .map((step) => ({ status: String(step.status).toUpperCase(), date: step.date ?? null }));
+    .map((step) => ({ status: String(step.status).toUpperCase(), date: step.date ?? null, byCustomer: step.byCustomer === true }));
   const current = (currentStatus ? String(currentStatus).toUpperCase() : reached.at(-1)?.status) || "ORDERED";
   const pickup = current === "READY_FOR_PICKUP" || reached.some((step) => step.status === "READY_FOR_PICKUP");
   const path = pickup ? PICKUP_PATH : DELIVERY_PATH;
@@ -88,8 +88,14 @@ export function orderTimeline(
     const hits = reached.filter((step) => step.status === status);
     return stepTime(hits.at(-1)?.date, timeZone);
   };
+  // A cancellation the customer made themselves reads as theirs (Phase 4, 4.6 and 4.3).
+  const byCustomer = reached.some((step) => step.status === "CANCELED" && step.byCustomer);
   const label = (status: string) =>
-    pickup && status === "DELIVERED" ? "Collected" : orderStatusLabel(status);
+    pickup && status === "DELIVERED"
+      ? "Collected"
+      : status === "CANCELED" && byCustomer
+        ? "Cancelled by you"
+        : orderStatusLabel(status);
 
   if (FINAL.has(current)) {
     const seen = path.filter((status) => reached.some((step) => step.status === status));
@@ -136,6 +142,8 @@ export interface OrderDetailView {
   invoice: OrderDocumentView;
   /** The credit note of an invoiced order that was cancelled (N3); "none" when there is none. */
   creditNote: OrderDocumentView;
+  /** The customer may cancel it themselves: only while it is placed and not yet being prepared (D6). */
+  canCancel: boolean;
 }
 
 export interface OrderDocumentView {
@@ -155,6 +163,11 @@ const ACTIVE = new Set(["ORDERED", "PROCESSED", "OUT_FOR_DELIVERY", "READY_FOR_P
 /** An order the pharmacy is still working on. */
 export function isActiveOrder(status: string | null | undefined): boolean {
   return ACTIVE.has(String(status || "").toUpperCase());
+}
+
+/** Decided D6: a customer cancels only an order that is still placed, and the order's steps allow it. */
+export function canCustomerCancel(order: Pick<ReadableOrder, "orderStatus" | "nextStatuses">): boolean {
+  return String(order.orderStatus || "").toUpperCase() === "ORDERED" && (order.nextStatuses || []).includes("CANCELED");
 }
 
 /** How the customer gets the order, from its deliveryMethod attribute (ADR 0020). */
@@ -196,6 +209,7 @@ export function orderDetailView(order: ReadableOrder, timeZone?: string): OrderD
     storeSlug: order.store?.profile?.slug || null,
     active: isActiveOrder(order.orderStatus),
     invoice: orderDocumentView(order.invoice),
+    canCancel: canCustomerCancel(order),
     // A credit note is only ever "ready" or absent.
     creditNote: order.creditNote?.available ? orderDocumentView(order.creditNote) : { state: "none", number: "" },
     totals: totalLines(

@@ -97,6 +97,38 @@ export async function getOrder(id: number | string, storeCode?: string | null): 
   return normalizeOrder(data);
 }
 
+/** The short list of reasons a customer can give when cancelling (decision D8); every one is optional. */
+export const CANCEL_REASONS = [
+  { code: "ORDERED_BY_MISTAKE", label: "I ordered by mistake" },
+  { code: "CHANGED_MIND", label: "I changed my mind" },
+  { code: "DELIVERY_TOO_SLOW", label: "It will take too long" },
+  { code: "FOUND_ELSEWHERE", label: "I found it elsewhere" },
+  { code: "OTHER", label: "Another reason" },
+] as const;
+
+export type CancelReason = (typeof CANCEL_REASONS)[number]["code"];
+
+/** A note the customer may add with "Another reason", at most this long. */
+export const CANCEL_NOTE_MAX = 200;
+
+/**
+ * POST /api/v1/auth/orders/{id}/cancel at the order's store (customer frontend 4.3): only the order's
+ * customer, only while it is still placed. 409 when the pharmacy has moved it on; never retried.
+ */
+export async function cancelOrder(
+  id: number | string,
+  storeCode: string,
+  reason?: CancelReason | null,
+  note?: string,
+): Promise<NormalizedOrder | null> {
+  const body: { reason?: string; note?: string } = {};
+  if (reason) body.reason = reason;
+  const clean = (note || "").trim().slice(0, CANCEL_NOTE_MAX);
+  if (reason === "OTHER" && clean) body.note = clean;
+  const { data } = await api.post<ReadableOrder>(`/api/v1/auth/orders/${id}/cancel`, body, { params: { store: storeCode } });
+  return normalizeOrder(data);
+}
+
 export type OrderDocumentKind = "invoice" | "credit-note";
 
 /**

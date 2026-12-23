@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addressLines,
+  canCustomerCancel,
   deliveryMethodLabel,
   isActiveOrder,
   orderDate,
@@ -188,5 +189,17 @@ describe("helpers", () => {
     expect(issued.invoice).toEqual({ state: "ready", number: "SI/2026/7" });
     expect(issued.creditNote).toEqual({ state: "ready", number: "CN/2026/1" });
     expect(orderDetailView({ ...ORDER, creditNote: { available: false } }).creditNote).toEqual({ state: "none", number: "" });
+  });
+
+  it("offers cancelling only while the order is placed, and names a customer's cancel (Phase 4, 4.3)", () => {
+    expect(canCustomerCancel({ orderStatus: "ORDERED", nextStatuses: ["PROCESSED", "CANCELED"] })).toBe(true);
+    expect(canCustomerCancel({ orderStatus: "PROCESSED", nextStatuses: ["OUT_FOR_DELIVERY", "CANCELED"] })).toBe(false);
+    expect(canCustomerCancel({ orderStatus: "ORDERED", nextStatuses: [] })).toBe(false);
+    const history = [
+      { status: "ORDERED", date: "2026-12-18T04:30:00Z" },
+      { status: "CANCELED", date: "2026-12-18T05:00:00Z", byCustomer: true },
+    ];
+    expect(orderTimeline("CANCELED", history).at(-1)?.label).toBe("Cancelled by you");
+    expect(orderTimeline("CANCELED", [history[0], { ...history[1], byCustomer: false }]).at(-1)?.label).toBe("Cancelled");
   });
 });
