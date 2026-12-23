@@ -345,8 +345,15 @@ Owner reads own file; another customer 404; staff of another store 404; non-phar
 - **Open decisions:** D12, D13, D14, D15, D18, N4, N5, pharmacist role, upload size limit, store time zone, availability value.
 
 ## G. Completion checklist
-- [ ] 6a: hours with open-now, about page, contact block, medicine information display, availability helper, buy-again endpoint and row; tests; docs.
+- [x] 6a: hours with open-now, about page, contact block, medicine information display, availability helper, buy-again endpoint and row; tests; docs. Built in release 6a ([implementation progress](implementation-progress.md)); not built: the cart page re-check of its lines, "Buy again" on the cart page, copy-to-clipboard for the phone, the composition link (6.4, composition search not built).
 - [ ] Legal advice received; ADR 0021 amended and accepted; D13 to D15, N4, N5 and the pharmacist role decided.
 - [ ] 6b: private storage, upload and history APIs, checkout guard, flow guard, review API and log, retention job; the §6b.4 tests.
 - [ ] Admin review screen (separate task).
 - [ ] Storefront 6b screens; placeholders removed; Playwright; security review; docs.
+
+## H. Implementation notes (release 6a)
+Facts found in the code while building 6a, which the plan above did not say:
+- The ERP checkout race the plan asked to test (6.9) holds: `ErpConcurrentCheckoutTest` runs two checkouts for the last unit of an ERP store at once on PostgreSQL; one order is placed and one unit reserved, the other is refused with nothing left behind.
+- `orders.date_purchased` is a date column, read as `java.sql.Date`; its `toInstant()` throws, so "last ordered" and the order-updates time are built from `getTime()`.
+- "Buy again" also leaves out refunded orders, not only cancelled ones (a refunded order was not bought).
+- No `orders(customer_id, merchantid)` index was added: the query was not measured slow (the plan adds it only if needed).
