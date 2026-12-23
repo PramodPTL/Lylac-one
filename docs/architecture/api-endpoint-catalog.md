@@ -303,7 +303,9 @@ Source: `v1/order/OrderApi`, `OrderShippingApi`, `OrderTotalApi`, `OrderStatusHi
 | POST | `/api/v1/auth/cart/{code}/checkout` | Customer | Checkout as a logged-in customer. |
 | GET | `/api/v1/auth/customer/orders` | Customer | The caller's orders at every store, newest first; `page`, `count` (1 to 100), optional `status` (comma-separated order statuses; unknown is 400) and `pharmacy` (a store code; unknown is an empty list). Filters only narrow the caller's own orders. |
 | GET | `/api/v1/auth/orders` | Customer | Customer's orders at `?store=`; `page` (from 0) and `count` (1 to 100, default 100). |
-| GET | `/api/v1/auth/orders/{id}` | Customer | One of the customer's orders; 404 for another customer's, another store's or an order with no customer. |
+| GET | `/api/v1/auth/orders/{id}` | Customer | One of the customer's orders; 404 for another customer's, another store's or an order with no customer. Carries `invoice` (`{available, number, date}`; null when the store is not on the ERP) and `creditNote` (only once issued). |
+| GET | `/api/v1/auth/orders/{id}/invoice` | Customer | The GST invoice of the customer's own order as issued (PDF, `attachment`, `no-store`). One 404 for not found, not yours, another store's code, a store not on the ERP and not issued yet. Takes no invoice id. |
+| GET | `/api/v1/auth/orders/{id}/credit-note` | Customer | The credit note of the customer's own invoiced order that was cancelled (PDF), same checks as the invoice (N3). |
 | GET | `/api/v1/private/orders` | Admin | List store orders (paged, filterable). |
 | GET | `/api/v1/private/orders/{id}` | Admin | Get an order. |
 | GET | `/api/v1/private/orders/customers/{id}` | Admin | Orders of a customer. |

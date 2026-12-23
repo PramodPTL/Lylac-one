@@ -17,6 +17,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 import com.salesmanager.core.business.services.order.OrderService;
+import com.salesmanager.core.business.services.order.invoice.OnlineOrderInvoiceLookup;
+import com.salesmanager.shop.model.order.ReadableOrderDocument;
+import java.util.Optional;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import com.salesmanager.core.model.order.orderstatus.OrderStatus;
 import com.salesmanager.core.business.services.merchant.MerchantStoreService;
 import com.salesmanager.shop.store.api.exception.RestApiException;
@@ -107,6 +115,10 @@ public class OrderApi {
 
 	@Inject
 	private MerchantStoreService merchantStoreService;
+
+	/** The ERP's invoices of online orders (customer frontend 4.2); absent without lylac-erp. */
+	@Autowired(required = false)
+	private OnlineOrderInvoiceLookup invoiceLookup;
 
 	@Inject
 	private com.salesmanager.shop.store.controller.order.facade.v1.OrderFacade orderFacadeV1;
@@ -388,15 +400,89 @@ public class OrderApi {
 			return null;
 		}
 
-		// The order must be the caller's: one 404 for "no such order", "another store's" and "another
-		// customer's", and an order with no customer id is never shown (customer frontend release 0:
-		// the check used to be skipped when the order's customer had no id).
-		// The check reads the order row itself (store-scoped), before the order is read out.
-		com.salesmanager.core.model.order.Order model = orderService.getOrder(id, merchantStore);
-		if (model == null || model.getCustomerId() == null || !model.getCustomerId().equals(customer.getId())) {
+		com.salesmanager.core.model.order.Order model = ownOrder(id, merchantStore, customer);
+		ReadableOrder order = orderFacade.getReadableOrder(id, merchantStore, language);
+		addDocuments(order, model, merchantStore);
+		return order;
+	}
+
+	/**
+	 * The order, when it is the caller's: one 404 for "no such order", "another store's" and "another
+	 * customer's", and an order with no customer id is never shown (customer frontend release 0: the
+	 * check used to be skipped when the order's customer had no id). The check reads the order row
+	 * itself (store-scoped), before anything of the order is read out.
+	 */
+	private com.salesmanager.core.model.order.Order ownOrder(Long id, MerchantStore store, Customer customer)
+			throws ServiceException {
+		com.salesmanager.core.model.order.Order model = orderService.getOrder(id, store);
+		if (model == null || model.getCustomerId() == null || customer == null
+				|| !model.getCustomerId().equals(customer.getId())) {
 			throw new ResourceNotFoundException("Order not found with id " + id);
 		}
-		return orderFacade.getReadableOrder(id, merchantStore, language);
+		return model;
+	}
+
+	/** The invoice and credit note state of the customer's order (4.2, N3); nothing for a store off the ERP. */
+	private void addDocuments(ReadableOrder order, com.salesmanager.core.model.order.Order model, MerchantStore store) {
+		if (order == null || invoiceLookup == null) {
+			return;
+		}
+		List<OnlineOrderInvoiceLookup.Issued> issued = invoiceLookup.issued(model, store);
+		Optional<OnlineOrderInvoiceLookup.Issued> invoice = issued.stream()
+				.filter(d -> d.kind() == OnlineOrderInvoiceLookup.Kind.INVOICE).findFirst();
+		if (invoice.isPresent()) {
+			order.setInvoice(new ReadableOrderDocument(true, invoice.get().number(), String.valueOf(invoice.get().date())));
+		} else if (invoiceLookup.issuesInvoices(store)) {
+			order.setInvoice(new ReadableOrderDocument(false, null, null));
+		}
+		issued.stream().filter(d -> d.kind() == OnlineOrderInvoiceLookup.Kind.CREDIT_NOTE).findFirst()
+				.ifPresent(d -> order.setCreditNote(new ReadableOrderDocument(true, d.number(), String.valueOf(d.date()))));
+	}
+
+	@GetMapping("/auth/orders/{id}/invoice")
+	@Operation(summary = "The GST invoice of the signed-in customer's own order, as issued (PDF)")
+	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")) })
+	public ResponseEntity<byte[]> invoice(@PathVariable final Long id, @Parameter(hidden = true) MerchantStore merchantStore,
+			HttpServletRequest request) throws Exception {
+		return document(id, merchantStore, request, OnlineOrderInvoiceLookup.Kind.INVOICE, "invoice");
+	}
+
+	@GetMapping("/auth/orders/{id}/credit-note")
+	@Operation(summary = "The credit note of the signed-in customer's own cancelled order, as issued (PDF)")
+	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")) })
+	public ResponseEntity<byte[]> creditNote(@PathVariable final Long id, @Parameter(hidden = true) MerchantStore merchantStore,
+			HttpServletRequest request) throws Exception {
+		return document(id, merchantStore, request, OnlineOrderInvoiceLookup.Kind.CREDIT_NOTE, "credit-note");
+	}
+
+	/**
+	 * One 404 for an order that is missing, another store's or another customer's, a store not on the
+	 * ERP and a document not issued yet. The document is found from the checked order, never from an id.
+	 */
+	private ResponseEntity<byte[]> document(Long id, MerchantStore store, HttpServletRequest request,
+			OnlineOrderInvoiceLookup.Kind kind, String prefix) throws Exception {
+		Principal principal = request.getUserPrincipal();
+		Customer customer = principal == null ? null : customerService.getByNick(principal.getName());
+		if (customer == null) {
+			throw new UnauthorizedException("Customer not authorized");
+		}
+		com.salesmanager.core.model.order.Order model = ownOrder(id, store, customer);
+		OnlineOrderInvoiceLookup.Pdf pdf = (invoiceLookup == null ? Optional.<OnlineOrderInvoiceLookup.Pdf>empty()
+				: invoiceLookup.pdf(model, store, kind))
+				.orElseThrow(() -> new ResourceNotFoundException("No document for order " + id));
+		return ResponseEntity.ok()
+				.contentType(MediaType.APPLICATION_PDF)
+				.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+						.filename(prefix + "-" + safeFileName(pdf.number()) + ".pdf").build().toString())
+				.cacheControl(CacheControl.noStore())
+				.header("X-Content-Type-Options", "nosniff")
+				.body(pdf.content());
+	}
+
+	/** A document number as a file name part: letters, digits, dashes and underscores only. */
+	static String safeFileName(String number) {
+		String clean = number == null ? "" : number.replaceAll("[^A-Za-z0-9_-]+", "-").replaceAll("^-+|-+$", "");
+		return clean.isEmpty() ? "document" : clean.substring(0, Math.min(clean.length(), 60));
 	}
 
 	/**

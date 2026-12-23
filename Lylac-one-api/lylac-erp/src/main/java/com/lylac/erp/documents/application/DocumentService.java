@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -104,6 +105,17 @@ public class DocumentService {
 			throw ErpException.notFound("Document");
 		}
 		return d;
+	}
+
+	/**
+	 * The document issued for a source record (for example a sales invoice) of this business at a
+	 * branch, if any. Used to serve a customer their own order's invoice (customer frontend 4.2).
+	 */
+	@Transactional(readOnly = true)
+	public Optional<ErpDocument> issued(String docType, Long sourceId, Integer branchId) {
+		ErpContext c = ErpContextHolder.current();
+		return documents.findByBusinessIdAndDocTypeAndSourceId(c.businessId(), docType, sourceId)
+				.filter(d -> branchId != null && branchId.equals(d.getBranchId()) && c.canActIn(d.getBranchId()));
 	}
 
 	/** The frozen content, after checking it still matches the hash taken when it was issued. */
