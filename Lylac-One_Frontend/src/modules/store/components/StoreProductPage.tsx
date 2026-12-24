@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
-import { Heart, Minus, Plus, Share2, ShieldCheck, Star } from "lucide-react";
+import { Heart, Minus, Plus, Scale, Share2, ShieldCheck, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { isApiError } from "@/lib/api";
@@ -17,11 +17,15 @@ import { useStoreShell } from "./StoreShell";
 import { StoreProductGrid } from "./StoreProductGrid";
 import { StoreState } from "./StoreState";
 import { ProductGallery } from "./ProductGallery";
+import { ManufacturerCard } from "@/modules/product/components/ManufacturerCard";
+import { useStoreCompare } from "@/modules/product/hooks/useStoreCompare";
+import { scheduleInfo } from "@/modules/product/lib/productInfo";
 
 // A product of this store at its own address, /<store>/product/<friendly URL>
 // (plan module 4.3), so it opens again after a reload or from a shared link.
 export function StoreProductPage({ segment }: { segment: string }) {
   const { store, theme, cart, wishlist, toggleWishlist } = useStoreShell();
+  const compare = useStoreCompare(store.code);
   const key = productKey(segment);
   const product = useQuery({
     queryKey: ["store-product", store.code, key],
@@ -81,12 +85,18 @@ export function StoreProductPage({ segment }: { segment: string }) {
 
   const quantity = cart.cartQty(medicine.id);
   const wished = wishlist.includes(medicine.id);
-  const details = [
-    ["Composition", medicine.composition],
-    ["Uses", medicine.uses],
-    ["Dosage", medicine.dosage],
-    ["Side effects", medicine.sideEffects],
+  const compared = compare.has(medicine.id);
+  const schedule = scheduleInfo(medicine.drugSchedule);
+  // Rows of real values only (5.5): composition only when the store saved one apart from the
+  // description; dosage and side effects stay out until the shop has real fields for them (D18).
+  const description = medicine.description || "";
+  const medicineInfo = [
+    ["Composition", medicine.composition && medicine.composition !== description ? medicine.composition : ""],
+    ["Drug schedule", schedule ? [schedule.label, schedule.explanation].filter(Boolean).join(": ") : ""],
   ].filter(([, value]) => value);
+  const uses = medicine.uses && medicine.uses !== description ? medicine.uses : "";
+  const highlights = medicine.highlights || [];
+  const specifications = medicine.specifications || [];
   const reviewList = reviews.data || [];
 
   return (
@@ -103,7 +113,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
           images={medicine.images?.length ? medicine.images : medicine.image ? [medicine.image] : []}
           name={medicine.name}
         />
-        <div>
+        <div className="md:sticky md:top-24 md:self-start">
           <div className="flex items-start gap-2">
             <h1 className="text-2xl md:text-3xl font-extrabold">{medicine.name}</h1>
             {medicine.rx && <Badge variant="secondary">Rx</Badge>}
@@ -191,23 +201,105 @@ export function StoreProductPage({ segment }: { segment: string }) {
             >
               <Share2 className="w-4 h-4" />
             </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              className="rounded-full"
+              aria-pressed={compared}
+              onClick={() => compare.toggle(medicine.id)}
+            >
+              <Scale className="w-4 h-4 mr-2" />
+              {compared ? "In compare" : "Compare"}
+            </Button>
           </div>
+          {compare.entries.length > 0 && (
+            <p className="mt-3 text-sm">
+              {compare.entries.length} {compare.entries.length === 1 ? "product" : "products"} to compare.{" "}
+              {compare.entries.length > 1 ? (
+                <Link href={storePaths.compare(store.slug)} className="font-semibold underline">
+                  Compare now
+                </Link>
+              ) : (
+                <span className="text-muted-foreground">Add another product of {store.name} to compare.</span>
+              )}
+            </p>
+          )}
           {!medicine.rx && (
             <p className="mt-4 text-sm text-muted-foreground">
               Ask {store.name} whether this medicine needs a prescription.
             </p>
           )}
-          {details.length > 0 && (
-            <dl className="mt-8 space-y-4">
-              {details.map(([label, value]) => (
+        </div>
+      </div>
+
+      <div className="mt-12 grid gap-8 md:grid-cols-2">
+        {(medicineInfo.length > 0 || medicine.rx) && (
+          <section aria-labelledby="medicine-information">
+            <h2 id="medicine-information" className="text-xl font-bold mb-3">
+              Medicine information
+            </h2>
+            <dl className="space-y-4">
+              {medicine.rx && (
+                <div>
+                  <dt className="text-sm font-semibold">Prescription</dt>
+                  <dd className="text-sm text-muted-foreground mt-1">{store.name} needs a valid prescription for this medicine.</dd>
+                </div>
+              )}
+              {medicineInfo.map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-sm font-semibold">{label}</dt>
                   <dd className="text-sm text-muted-foreground mt-1 whitespace-pre-line">{value}</dd>
                 </div>
               ))}
             </dl>
-          )}
-        </div>
+          </section>
+        )}
+        {(description || uses || highlights.length > 0) && (
+          <section aria-labelledby="product-details">
+            <h2 id="product-details" className="text-xl font-bold mb-3">
+              Product details
+            </h2>
+            {highlights.length > 0 && (
+              <ul className="list-disc pl-5 space-y-1 text-sm mb-3">
+                {highlights.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            )}
+            {description && <p className="text-sm text-muted-foreground whitespace-pre-line">{description}</p>}
+            {uses && (
+              <>
+                <h3 className="text-sm font-semibold mt-4">Uses</h3>
+                <p className="text-sm text-muted-foreground mt-1 whitespace-pre-line">{uses}</p>
+              </>
+            )}
+          </section>
+        )}
+        {specifications.length > 0 && (
+          <section aria-labelledby="product-specifications">
+            <h2 id="product-specifications" className="text-xl font-bold mb-3">
+              Specifications
+            </h2>
+            <table className="w-full text-sm">
+              <tbody>
+                {specifications.map((row) => (
+                  <tr key={row.label} className="border-t">
+                    <th scope="row" className="py-2 pr-4 text-left font-semibold align-top w-1/3">
+                      {row.label}
+                    </th>
+                    <td className="py-2 text-muted-foreground">{row.value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+        <ManufacturerCard
+          id={medicine.manufacturerId}
+          code={medicine.manufacturerCode}
+          storeCode={store.code}
+          moreHref={`${storePaths.search(store.slug)}?brand=${encodeURIComponent(String(medicine.manufacturerId ?? ""))}`}
+        />
       </div>
 
       {(related.data || []).length > 0 && (

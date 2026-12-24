@@ -9,6 +9,7 @@ import type {
   ReadableProductReview,
   ValueList,
 } from "@/types/api";
+import { highlightPoints, plainText, specificationRows, type SpecRow } from "@/modules/product/lib/productInfo";
 
 // GET /api/v1/products (list)
 export type ProductListParams = {
@@ -100,6 +101,17 @@ export async function listFeatured(store: string | number): Promise<NormalizedPr
 
 // GET /api/v1/product/{id}/related
 // Response: List<ReadableProduct>
+// GET /api/v1/manufacturer/{id}?store=: the brand's name and description at this store; another
+// store's manufacturer answers 404 (customer frontend 5.7).
+export async function getManufacturer(id: number | string, store: string): Promise<ReadableManufacturer | null> {
+  try {
+    const { data } = await api.get<ReadableManufacturer>(`/api/v1/manufacturer/${encodeURIComponent(String(id))}`, storeParams(store));
+    return data ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getRelated(id: string, store?: string | number): Promise<NormalizedProduct[]> {
   try {
     const { data } = await api.get<ReadableProduct[]>(`/api/v1/product/${id}/related`, storeParams(store));
@@ -235,6 +247,17 @@ export interface NormalizedProduct {
   stock: number | null;
   fastDelivery: boolean;
   isLive: boolean;
+  /** The store's drug schedule code (ADR 0021), for example "H1"; null when none is set. */
+  drugSchedule?: string | null;
+  /** The manufacturer's id and code at this store, for its card and the brand filter. */
+  manufacturerId?: number | null;
+  manufacturerCode?: string | null;
+  /** The product description as plain text. */
+  description?: string;
+  /** The product's highlights, one point each (customer frontend 5.5). */
+  highlights?: string[];
+  /** Specifications rows with real values only (customer frontend 5.8). */
+  specifications?: SpecRow[];
 }
 
 function normalizeProducts(list: ReadableProduct[] | null | undefined): NormalizedProduct[] {
@@ -302,5 +325,11 @@ export function normalizeProduct(p: ReadableProduct | null | undefined): Normali
     stock: typeof p.quantity === "number" ? p.quantity : null,
     fastDelivery: false,
     isLive: true,
+    drugSchedule: p.pharmacy?.drugSchedule?.trim() || null,
+    manufacturerId: p.manufacturer?.id ?? null,
+    manufacturerCode: p.manufacturer?.code ?? null,
+    description: plainText(desc.description),
+    highlights: highlightPoints(desc.highlights),
+    specifications: specificationRows(p),
   };
 }

@@ -1,0 +1,80 @@
+// Store-scoped comparison (customer frontend 5.1, decision D17: same store only on store pages).
+// The list stays on the device under lylac-compare, as before; each entry carries its store, and a
+// store page compares only that store's entries.
+
+import { addToCompareList, COMPARE_MAX, sameProduct, type ProductId, type SavedRef } from "@/modules/saved/lib/savedItems";
+import { scheduleInfo } from "./productInfo";
+
+export type StoreCompareOutcome = "added" | "already" | "full" | "other-store";
+
+const sameStore = (ref: SavedRef, storeCode: string) => (ref.storeCode || "").toUpperCase() === storeCode.toUpperCase();
+
+/** The entries of one store, in the order they were added. */
+export function storeEntries(refs: SavedRef[], storeCode: string): SavedRef[] {
+  return refs.filter((ref) => sameStore(ref, storeCode));
+}
+
+/**
+ * Adds a product of a store. When the list holds another store's products it is not changed and
+ * the outcome is "other-store", so the page can offer to start a new comparison.
+ */
+export function addToStoreCompare(refs: SavedRef[], id: ProductId, storeCode: string): { refs: SavedRef[]; outcome: StoreCompareOutcome } {
+  if (refs.some((ref) => !sameStore(ref, storeCode))) return { refs, outcome: "other-store" };
+  return addToCompareList(refs, { id, storeCode }, COMPARE_MAX);
+}
+
+/** A new comparison holding only this product. */
+export function startComparison(id: ProductId, storeCode: string): SavedRef[] {
+  return [{ id, storeCode }];
+}
+
+export function removeFromCompare(refs: SavedRef[], id: ProductId, storeCode: string): SavedRef[] {
+  return refs.filter((ref) => !(sameStore(ref, storeCode) && sameProduct(ref.id, id)));
+}
+
+export interface ComparedProduct {
+  id: ProductId;
+  name: string;
+  brand: string;
+  pack: string;
+  price: number;
+  mrp: number;
+  discount: number;
+  inStock: boolean;
+  rx: boolean;
+  drugSchedule?: string | null;
+  composition: string;
+  rating: number | null;
+  reviews: number;
+}
+
+export interface CompareRow {
+  label: string;
+  values: string[];
+  /** True when the products do not all have the same value. */
+  differs: boolean;
+}
+
+const money = (value: number) => `₹${Number.isInteger(value) ? value : value.toFixed(2)}`;
+
+/** The comparison's rows; a row with no value for any product is left out (nothing is invented). */
+export function compareRows(products: ComparedProduct[]): CompareRow[] {
+  const rows: [string, (p: ComparedProduct) => string][] = [
+    ["Brand", (p) => p.brand],
+    ["Pack", (p) => p.pack],
+    ["Price", (p) => (p.price > 0 ? money(p.price) : "")],
+    ["MRP", (p) => (p.mrp > p.price ? money(p.mrp) : "")],
+    ["Discount", (p) => (p.discount > 0 ? `${p.discount}% off` : "")],
+    ["Availability", (p) => (p.inStock ? "In stock" : "Out of stock")],
+    ["Prescription needed", (p) => (p.rx ? "Yes" : "Not marked")],
+    ["Drug schedule", (p) => scheduleInfo(p.drugSchedule)?.label ?? ""],
+    ["Composition", (p) => p.composition],
+    ["Rating", (p) => (p.reviews > 0 && p.rating !== null ? `${p.rating} out of 5 (${p.reviews})` : "")],
+  ];
+  return rows
+    .map(([label, read]) => {
+      const values = products.map((product) => read(product).trim());
+      return { label, values, differs: new Set(values).size > 1 };
+    })
+    .filter((row) => row.values.some(Boolean));
+}

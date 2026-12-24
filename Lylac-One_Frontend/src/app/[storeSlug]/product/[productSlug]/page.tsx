@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { storePaths, productSegment } from "@/lib/storeSlug";
+import { siteOrigin } from "@/lib/sitemap";
+import { jsonLdText, nonceFromPolicy, productJsonLd } from "@/modules/product/lib/productInfo";
 import { StoreProductPage } from "@/modules/store/components/StoreProductPage";
 import { loadStoreBySlug, loadStoreProduct } from "../../storeLoader";
 
@@ -36,6 +40,35 @@ export default async function ProductPage({ params }: ProductRouteParams) {
   // A product the store does not list answers 404, so search engines drop dead links.
   // Backend errors are not swallowed: they reach the store's error page.
   const store = await loadStoreBySlug(storeSlug);
-  if (!store || !(await loadStoreProduct(store.code, productSlug))) notFound();
-  return <StoreProductPage segment={productSlug} />;
+  const product = store ? await loadStoreProduct(store.code, productSlug) : null;
+  if (!store || !product) notFound();
+  // schema.org Product data for search engines (customer frontend 5.5), with the nonce of the
+  // page's Content Security Policy (src/proxy.ts); the JSON is escaped so it cannot end the script.
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("x-forwarded-host") || requestHeaders.get("host") || "localhost";
+  const proto = requestHeaders.get("x-forwarded-proto") || "http";
+  const origin = siteOrigin(`${proto}://${host}`);
+  const data = productJsonLd({
+    name: product.name,
+    url: origin + storePaths.product(store.slug, productSegment(product)),
+    image: product.image,
+    description: product.description || product.uses,
+    sku: product.sku,
+    brand: product.brand,
+    price: product.price,
+    inStock: product.inStock,
+    storeName: store.name,
+    rating: product.rating,
+    ratingCount: product.reviews,
+  });
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        nonce={nonceFromPolicy(requestHeaders.get("content-security-policy"))}
+        dangerouslySetInnerHTML={{ __html: jsonLdText(data) }}
+      />
+      <StoreProductPage segment={productSlug} />
+    </>
+  );
 }

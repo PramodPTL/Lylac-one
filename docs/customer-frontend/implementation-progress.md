@@ -20,8 +20,8 @@
 | 6 | 3a dashboard and profile | `phase/3a-account` | [#111](https://github.com/PramodPTL/Lylac-one/pull/111) | 4b | Done; waiting for review |
 | 7 | 3b address book | `phase/3b-addresses` | [#112](https://github.com/PramodPTL/Lylac-one/pull/112) | 3a | Done; waiting for review |
 | 8 | 2a server wishlist and saved for later | `phase/2a-saved-lists` | [#113](https://github.com/PramodPTL/Lylac-one/pull/113) | 3b | Done; waiting for review |
-| 9 | 2b cart ownership and recovery | `phase/2b-cart-ownership` | (opening) | 2a | Done; waiting for review |
-| 10 | 5a product page, related, compare | `phase/5a-product-page` | — | 2b | Not started |
+| 9 | 2b cart ownership and recovery | `phase/2b-cart-ownership` | [#114](https://github.com/PramodPTL/Lylac-one/pull/114) | 2a | Done; waiting for review |
+| 10 | 5a product page, related, compare | `phase/5a-product-page` | (opening) | 2b | Done; waiting for review |
 | 11 | 5b notifications and preferences | `phase/5b-notifications` | — | 5a | Not started |
 | 12 | 6a store information, availability, buy again | `phase/6a-pharmacy-info` | — | 5b | Not started |
 
@@ -118,6 +118,13 @@ Fixed while testing: the first version of the merge gave the device cart an owne
 
 Checks: backend full suite with the local test-only rate-limit setting: sm-core 113 run, 0 failed (6 skipped); lylac-erp 36, 0 failed; sm-shop H2 402 run, 0 failed (6 skipped); ERP PostgreSQL 90 run, 0 failed (1 skipped), incl. the parallel-claim and V28 migration tests. Storefront: typecheck clean, lint 0 errors (7 warnings, as main), Vitest 68 files / 373 tests passed, build passed, Playwright 57 passed. Not done: trying the account carts in a running app against the real backend.
 
+## Release 5a: product page, gallery, brand, compare
+Tasks: **5a.1** product page sections (medicine information with schedule labels, product details with highlights, specifications, brand card with More from <brand>, structured data with the CSP nonce), gallery keyboard, swipe and full-screen view, store-scoped compare with `/<store>/compare`, search by brand alone, stand-in API, Vitest and Playwright; **5a.2** docs and the Phase 5 checklist.
+
+No backend change: the related-products store and visibility fix (5.9) and its cross-store tests shipped in release 0. §11 rows for this release: related products (covered by release 0's tests); manufacturer of another store 404 (existing facade check, used as is).
+
+Checks: backend unchanged from #114, whose full suite passed (sm-core 113, lylac-erp 36, sm-shop H2 402, ERP PostgreSQL 90, 0 failed). Storefront: typecheck clean, lint 0 errors (7 warnings, as main), Vitest 72 files / 387 tests passed, build passed, Playwright 60 passed (incl. axe on the product page with its new sections and on the compare page). Not done: looking at the product page in a running app against the real backend.
+
 ## Found while building, not fixed (outside these releases)
 - **F1, order confirmation e-mail on another thread.** `OrderFacadeImpl.notify` calls `EmailTemplatesUtils.sendOrderEmail` (`@Async`) with the request's own `Order` and `Customer` entities while the request goes on using the same Hibernate session. Now and then this breaks the rest of the checkout after the order is saved (`Illegal pop() with non-matching JdbcValuesSourceProcessingState`), the request answers 503 although the order exists, and a client that retries gets 409 "This cart has already been ordered". Seen twice in the H2 suite while building 4b and in both full H2 runs of 3b (each time in `CustomerOrderOwnerAndPagingIntegrationTest`, once as `ArrayIndexOutOfBoundsException` inside Hibernate's flush), only with `ORDER_EMAIL_API=true`. The new cancel tests turn order e-mails off around their checkouts for that reason; the store e-mail test turns them on around the cancel only. Suggested fix: send the confirmation after commit from a fresh read of the order, as `OrderStatusEmails` does.
 
@@ -163,9 +170,17 @@ Choices with no recorded recommendation (most restrictive, smallest, reversible)
 | C32 | 2b | Whether `/auth/cart/{code}` accepts carts with no owner | Yes (as the plan's rule for R12 to R15), so a device cart still works between sign-in and its claim |
 | C33 | 2b | When the storefront claims device carts and reads the account's carts | Whenever a session starts, including a reload while signed in (claiming your own cart changes nothing), so carts from another device appear |
 | C34 | 2b | Wording of the sign-in messages (plan §C UI/UX) | "Some quantities in your cart were lowered to what the pharmacy has in stock." and "Your cart now includes items saved on your account." |
+| C35 | 5a | "More in <category>" fallback when a product has no curated related products | Not built: the section shows curated relations only |
+| C36 | 5a | Admin curation endpoints for related products | Not built (admin task in the plan) |
+| C37 | 5a | 5.10 "often bought together" | Not built (needs a decision and order data) |
+| C38 | 5a | Manufacturer logo and website | Not shown: nothing writes `Manufacturer.image`, and there is no website field |
+| C39 | 5a | Where Compare is offered, and the tray | Product page only (not cards); an inline "n products to compare" line instead of a sticky tray |
+| C40 | 5a | Phone bottom add bar | Not built; on phones the buy box sits right under the gallery |
+| C41 | 5a | Target of "More from <brand>" | The store's search page filtered by brand, which now lists a brand's products without a search term |
+| C42 | 5a | Wording of the drug schedule explanations | Short statements of how the medicine is sold (OTC, G, H, H1, X); an unknown code shows as "Schedule <code>" |
 
 ## Blocked or waiting
 - Nothing blocked. Pramod approved installing the build tools on 2026-12-23 (JDK 25 from Ubuntu packages, the project's npm and Maven libraries, the Playwright container).
 
 ## What is left
-Releases 10 to 12 above, in order.
+Releases 11 and 12 above, in order.
