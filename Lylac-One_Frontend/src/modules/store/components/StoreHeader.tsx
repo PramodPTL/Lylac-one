@@ -10,15 +10,14 @@ import {
   Menu,
   Moon,
   Phone,
-  Search,
   ShoppingCart,
   Sun,
   Clock,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { StoreImage } from "./StoreImage";
+import { StoreSearchBox } from "./StoreSearchBox";
 import type { ConfigRecord, StoreBrand, StoreInfo, StoreTheme } from "../lib/storeExperience";
 
 export const STORE_NAV_ITEMS = [
@@ -38,7 +37,10 @@ interface StoreHeaderProps {
   theme: StoreTheme;
   query: string;
   onQueryChange: (query: string) => void;
-  onSubmitSearch?: () => void;
+  /** Opens the store's search page for a term (from the box, a suggestion or a recent search). */
+  onSubmitSearch?: (term: string) => void;
+  /** This store's recent searches on this device, newest first. */
+  recentSearches?: string[];
   cartCount: number;
   saved: boolean;
   onToggleSave: () => void;
@@ -60,6 +62,7 @@ export function StoreHeader({
   query,
   onQueryChange,
   onSubmitSearch,
+  recentSearches = [],
   cartCount,
   saved,
   onToggleSave,
@@ -173,20 +176,17 @@ export function StoreHeader({
           </Link>
 
           <div className="flex-1 hidden md:block max-w-lg mx-4">
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={query}
-                onChange={(event) => onQueryChange(event.target.value)}
-                onKeyDown={(event) => event.key === "Enter" && onSubmitSearch?.()}
-                placeholder={`Search medicines at ${store.name.split(" ")[0]}...`}
-                aria-label={`Search medicines at ${store.name}`}
-                className="pl-10 h-10 rounded-full bg-muted/60 border-none focus-visible:ring-2"
-                style={
-                  { "--tw-ring-color": theme.primary } as React.CSSProperties
-                }
-              />
-            </div>
+            <StoreSearchBox
+              storeCode={store.code}
+              idPrefix="store-search"
+              label={`Search medicines at ${store.name}`}
+              placeholder={`Search medicines at ${store.name.split(" ")[0]}...`}
+              query={query}
+              onQueryChange={onQueryChange}
+              onSearch={(term) => onSubmitSearch?.(term)}
+              recent={recentSearches}
+              primary={theme.primary}
+            />
           </div>
 
           <div className="ml-auto flex items-center gap-1 shrink-0">
@@ -278,17 +278,17 @@ export function StoreHeader({
           </div>
         </nav>
         <div className="md:hidden container pb-3">
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-                onKeyDown={(event) => event.key === "Enter" && onSubmitSearch?.()}
-              placeholder="Search medicines..."
-              aria-label={`Search medicines at ${store.name}`}
-              className="pl-10 h-10 rounded-full bg-muted/60 border-none"
-            />
-          </div>
+          <StoreSearchBox
+            storeCode={store.code}
+            idPrefix="store-search-phone"
+            label={`Search medicines at ${store.name}`}
+            placeholder="Search medicines..."
+            query={query}
+            onQueryChange={onQueryChange}
+            onSearch={(term) => onSubmitSearch?.(term)}
+            recent={recentSearches}
+            primary={theme.primary}
+          />
         </div>
       </header>
     </>

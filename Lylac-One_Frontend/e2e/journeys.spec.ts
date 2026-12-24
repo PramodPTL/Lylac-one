@@ -46,7 +46,7 @@ test("a shopper searches one pharmacy", async ({ page }) => {
   await expect(page.getByText("Paracetamol 500 mg tablets")).toHaveCount(0);
 
   // The header search shows matches as the shopper types.
-  await page.getByRole("textbox", { name: "Search medicines at City Care Pharmacy" }).filter({ visible: true }).fill("para");
+  await page.getByRole("combobox", { name: "Search medicines at City Care Pharmacy" }).filter({ visible: true }).fill("para");
   await expect(page.getByText(/1 result for "para"/)).toBeVisible();
 });
 

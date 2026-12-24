@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 vi.mock("@/modules/auth/hooks/useAuth", () => ({ useAuth: () => ({ logout: vi.fn() }) }));
 vi.mock("@/modules/customer/components/AccountForms", () => ({
@@ -41,10 +42,13 @@ describe("features with no backend", () => {
 
   it("has no menu link to prescription upload", () => {
     type Props = Parameters<typeof StoreHeader>[0];
+    // The header's search box asks the store for suggestions through React Query.
     render(
-      <StoreHeader store={{ name: "City Care", slug: "city-care" } as Props["store"]} brand={{} as Props["brand"]}
+      <QueryClientProvider client={new QueryClient()}>
+      <StoreHeader store={{ name: "City Care", slug: "city-care", code: "CITYCARE" } as Props["store"]} brand={{} as Props["brand"]}
         theme={{} as Props["theme"]} query="" onQueryChange={() => {}} cartCount={0} saved={false} onToggleSave={() => {}}
-        onToggleTheme={() => {}} darkTheme="light" onOpenCart={() => {}} onMarketplace={() => {}} onScroll={() => {}} />,
+        onToggleTheme={() => {}} darkTheme="light" onOpenCart={() => {}} onMarketplace={() => {}} onScroll={() => {}} />
+      </QueryClientProvider>,
     );
     expect(screen.getByRole("button", { name: "Medicines" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Prescription Upload" })).toBeNull();

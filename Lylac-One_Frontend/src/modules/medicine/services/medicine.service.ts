@@ -105,14 +105,12 @@ export async function getRelated(id: string, store?: string | number): Promise<N
   }
 }
 
-// POST /api/v1/search/autocomplete
-export async function autocomplete(query: string): Promise<string[]> {
-  try {
-    const { data } = await api.post<ValueList>("/api/v1/search/autocomplete", { query });
-    return data?.values || [];
-  } catch {
-    return [];
-  }
+// POST /api/v1/search/autocomplete at a store: up to 15 names of its published products that
+// match (release 0 left unpublished ones out). Errors are thrown, so the search box can say
+// that suggestions are unavailable rather than that nothing matched.
+export async function autocomplete(query: string, store?: string): Promise<string[]> {
+  const { data } = await api.post<ValueList>("/api/v1/search/autocomplete", { query }, store ? { params: { store } } : undefined);
+  return data?.values || [];
 }
 
 // Category and manufacturer lists are paged by the backend, 10 rows by default. These read
