@@ -31,6 +31,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import type { Navigate } from "@/lib/appNav";
+import { AccountDashboard } from "./AccountDashboard";
 
 // =============== PROFILE ===============
 type ProfileItem = {
@@ -42,7 +43,7 @@ type ProfileItem = {
 };
 
 export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavigate: Navigate }) {
-  const { profile, logout } = useAuth();
+  const { profile, logout, isAuthed } = useAuth();
   const profileName =
     [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") ||
     "Your profile";
@@ -252,6 +253,18 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
           )}
         </Card>
 
+        {/* The account home (customer frontend Phase 3a); signed out, a way to sign in. */}
+        {isAuthed ? (
+          <AccountDashboard profile={profile} onNavigate={onNavigate} />
+        ) : (
+          <Card className="p-4 mt-4 text-sm">
+            <p>Sign in to see your orders, saved products and address.</p>
+            <button type="button" className="mt-2 font-semibold text-primary" onClick={() => onNavigate("auth")}>
+              Sign in
+            </button>
+          </Card>
+        )}
+
         {/* Quick action tiles */}
         <div className="grid grid-cols-3 md:grid-cols-4 gap-2 mt-4">
           {[
@@ -331,7 +344,7 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
                   <button
                     key={i}
                     onClick={handle}
-                    className={`w-full flex items-center gap-3 p-4 hover:bg-muted/50 transition text-left ${it.danger ? "text-destructive" : ""}`}
+                    className={`w-full flex items-center gap-3 p-4 hover:bg-muted/50 transition text-left ${it.danger ? "text-red-700 dark:text-red-400" : ""}`}
                   >
                     <div
                       className={`w-9 h-9 rounded-lg ${it.danger ? "bg-destructive/10 text-destructive" : "bg-accent text-primary"} flex items-center justify-center`}

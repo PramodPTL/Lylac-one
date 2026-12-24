@@ -109,7 +109,8 @@ test("a customer signs in after a wrong password", async ({ page }) => {
   await expect(page.getByText("Welcome back!")).toBeVisible();
 
   await page.goto("/?view=profile");
-  await expect(page.getByText("Asha Rao")).toBeVisible();
+  // The name shows in the profile header (and again on the account home's profile card).
+  await expect(page.getByText("Asha Rao").first()).toBeVisible();
 });
 
 test("a customer saves a delivery address for their next order", async ({ page }) => {
