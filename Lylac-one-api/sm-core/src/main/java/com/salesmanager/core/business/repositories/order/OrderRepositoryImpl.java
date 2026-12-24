@@ -274,17 +274,42 @@ public class OrderRepositoryImpl implements OrderRepositoryCustom {
 	@SuppressWarnings("unchecked")
 	@Override
 	public OrderList listByCustomer(Long customerId, int startIndex, int maxCount) {
+		return listByCustomer(customerId, startIndex, maxCount, null, null);
+	}
+
+	@SuppressWarnings("unchecked")
+	@Override
+	public OrderList listByCustomer(Long customerId, int startIndex, int maxCount,
+			java.util.Collection<com.salesmanager.core.model.order.orderstatus.OrderStatus> statuses, Integer merchantId) {
 		OrderList orderList = new OrderList();
-		Number count = (Number) em.createQuery("select count(o) from Order as o where o.customerId = :cid")
-				.setParameter("cid", customerId).getSingleResult();
+		// The customer filter always applies; status and store only narrow it (customer frontend 4a).
+		StringBuilder where = new StringBuilder(" where o.customerId = :cid");
+		boolean byStatus = statuses != null && !statuses.isEmpty();
+		if (byStatus) {
+			where.append(" and o.status in (:statuses)");
+		}
+		if (merchantId != null) {
+			where.append(" and o.merchant.id = :mid");
+		}
+		Query countQuery = em.createQuery("select count(o) from Order as o" + where);
+		Query idQuery = em.createQuery("select o.id from Order as o" + where + " order by o.datePurchased desc, o.id desc");
+		for (Query query : new Query[] { countQuery, idQuery }) {
+			query.setParameter("cid", customerId);
+			if (byStatus) {
+				query.setParameter("statuses", statuses);
+			}
+			if (merchantId != null) {
+				query.setParameter("mid", merchantId);
+			}
+		}
+		Number count = (Number) countQuery.getSingleResult();
 		orderList.setTotalCount(count.intValue());
 		if (count.intValue() == 0) {
 			orderList.setOrders(new java.util.ArrayList<Order>());
 			return orderList;
 		}
 		// Page over ids first, so the fetch joins below do not break paging.
-		List<Long> ids = em.createQuery("select o.id from Order as o where o.customerId = :cid order by o.datePurchased desc, o.id desc")
-				.setParameter("cid", customerId)
+		List<Long> ids = idQuery
 				.setFirstResult(Math.max(startIndex, 0))
 				.setMaxResults(maxCount > 0 ? maxCount : count.intValue())
 				.getResultList();

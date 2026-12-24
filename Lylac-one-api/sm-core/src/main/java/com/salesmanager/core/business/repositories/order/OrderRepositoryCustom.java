@@ -14,4 +14,11 @@ public interface OrderRepositoryCustom {
 
 	/** A customer's orders from every store, newest first (plan module 3.5, ADR 0017). */
 	OrderList listByCustomer(Long customerId, int startIndex, int maxCount);
+
+	/**
+	 * The customer's orders, newest first, narrowed to these statuses and this store when given
+	 * (null or empty means no narrowing). The customer filter always applies.
+	 */
+	OrderList listByCustomer(Long customerId, int startIndex, int maxCount,
+			java.util.Collection<com.salesmanager.core.model.order.orderstatus.OrderStatus> statuses, Integer merchantId);
 }

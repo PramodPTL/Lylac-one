@@ -47,8 +47,14 @@ test("a customer orders the same items again", async ({ page }) => {
   await signIn(page);
   await page.goto("/?view=tracking&id=4001&store=CITYCARE");
   await page.getByRole("button", { name: "Order these again" }).click();
+  // The check sheet shows what changed since the order before anything goes into the cart.
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText("Was ₹25.00, now ₹30.00")).toBeVisible();
+  await expect(sheet.getByText("Out of stock")).toBeVisible();
+  await sheet.getByRole("button", { name: "Add 1 available item to cart" }).click();
   await expect(page).toHaveURL(/\/cart$/);
   await expect(page.getByText("Paracetamol 500 mg tablets").first()).toBeVisible();
+  await expect(page.getByText("Zinc 50 mg tablets")).toHaveCount(0);
 });
 
 test.describe("on a phone screen", () => {

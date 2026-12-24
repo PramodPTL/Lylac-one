@@ -51,6 +51,52 @@ const stores = {
 
 const money = (value) => `₹${value.toFixed(2)}`;
 
+// The signed-in customer's order history (customer frontend Phase 4): 24 orders at two
+// pharmacies, newest first, so the history has two pages of 20.
+const ORDER_GROUPS = {
+  active: ["ORDERED", "PROCESSED", "OUT_FOR_DELIVERY", "READY_FOR_PICKUP"],
+  completed: ["DELIVERED"],
+  cancelled: ["CANCELED", "REFUNDED"],
+};
+const customerOrders = Array.from({ length: 24 }, (_, index) => {
+  const id = 4001 - index;
+  const store = index % 3 === 2 ? stores.GREENLEAF : stores.CITYCARE;
+  const status = index === 0 ? "OUT_FOR_DELIVERY" : index % 5 === 4 ? "CANCELED" : "DELIVERED";
+  const product = store.products[0];
+  return {
+    id,
+    orderStatus: status,
+    datePurchased: new Date(Date.UTC(2026, 11, 18 - index, 4, 30)).toISOString(),
+    currency: "INR",
+    total: { value: product.price * 2 },
+    products: [{ id: 1, sku: product.sku, productName: product.name, orderedQuantity: 2 }],
+    store: { code: store.code, name: store.name },
+  };
+});
+
+// GET /api/v1/auth/customer/orders with status (comma list) and pharmacy (store code) filters.
+function listCustomerOrders(params) {
+  const statusParam = params.get("status");
+  const pharmacy = params.get("pharmacy");
+  let orders = customerOrders;
+  if (statusParam) {
+    const wanted = statusParam.split(",").map((value) => value.trim().toUpperCase()).filter(Boolean);
+    const known = Object.values(ORDER_GROUPS).flat();
+    if (wanted.some((value) => !known.includes(value) && value !== "PREPARING")) {
+      return { status: 400, body: { message: "Unknown order status" } };
+    }
+    orders = orders.filter((order) => wanted.includes(order.orderStatus));
+  }
+  if (pharmacy) orders = orders.filter((order) => order.store.code === pharmacy.toUpperCase());
+  const count = Math.max(1, Math.min(Number(params.get("count") ?? 20) || 20, 100));
+  const page = Math.max(0, Number(params.get("page") ?? 0) || 0);
+  const slice = orders.slice(page * count, page * count + count);
+  return {
+    status: 200,
+    body: { orders: slice, recordsTotal: orders.length, totalPages: Math.ceil(orders.length / count), number: page },
+  };
+}
+
 function storeDto(store) {
   return {
     id: store.id,
@@ -113,7 +159,10 @@ function listProducts(store, params) {
   if (sort && !["price_asc", "price_desc", "newest"].includes(sort)) {
     return { status: 400, body: { message: "sort must be one of price_asc, price_desc, newest" } };
   }
+  const sku = (params.get("sku") ?? "").toLowerCase();
   let products = (store ? store.products : []).filter((product) => product.name.toLowerCase().includes(name));
+  // ProductApi matches sku as a part of the code, ignoring case.
+  if (sku) products = products.filter((product) => product.sku.toLowerCase().includes(sku));
   if (brand) products = products.filter((product) => String(product.brand) === brand);
   if (category && store && category !== String(store.id * 10)) products = [];
   if (min !== null) products = products.filter((product) => product.price >= min);
@@ -415,7 +464,7 @@ function route(method, url, body, authed, session) {
       };
     }
     if (method === "GET" && path === "/api/v1/auth/customer/profile") return { status: 200, body: profile };
-    if (method === "GET" && path === "/api/v1/auth/customer/orders") return { status: 200, body: { orders: [], recordsTotal: 0 } };
+    if (method === "GET" && path === "/api/v1/auth/customer/orders") return listCustomerOrders(url.searchParams);
     // One placed order that is out for delivery (ADR 0020), for the order page journey.
     if (method === "GET" && path === "/api/v1/auth/orders/4001") {
       const store = stores.CITYCARE;
@@ -429,12 +478,17 @@ function route(method, url, body, authed, session) {
           paymentModule: "cod",
           paymentType: "COD",
           totals: [
-            { code: "order.total.subtotal", value: 60 },
-            { code: "order.total.total", value: 60 },
+            { code: "order.total.subtotal", value: 130 },
+            { code: "order.total.total", value: 130 },
           ],
-          products: [{ id: 1, sku: "CC-PARA", productName: "Paracetamol 500 mg tablets", orderedQuantity: 2 }],
+          // Paracetamol cost less then (the reorder check shows the new price); Zinc is now out of stock.
+          products: [
+            { id: 1, sku: "CC-PARA", productName: "Paracetamol 500 mg tablets", orderedQuantity: 2, price: "₹25.00", subTotal: "₹50.00" },
+            { id: 2, sku: "CC-ZINC", productName: "Zinc 50 mg tablets", orderedQuantity: 1, price: "₹80.00", subTotal: "₹80.00" },
+          ],
+          attributes: [{ key: "deliveryMethod", value: "DELIVERY" }],
           delivery: { firstName: "Asha", lastName: "Rao", address: "12 MG Road", city: "Pune", postalCode: "411001" },
-          store: { code: store.code, name: store.name },
+          store: { code: store.code, name: store.name, phone: "+91 20 5550 1234", profile: { slug: store.slug, acceptingOrders: true, whatsappNumber: "+91 98220 01234" } },
           statusHistory: [
             { status: "ORDERED", date: "2026-12-18T04:30:00Z" },
             { status: "PROCESSED", date: "2026-12-18T05:00:00Z" },

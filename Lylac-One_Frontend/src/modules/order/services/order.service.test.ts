@@ -45,6 +45,14 @@ describe('order history across stores (plan module 3.5)', () => {
     ]);
   });
 
+  it('sends the status and pharmacy filters only when set (Phase 4, 4.4)', async () => {
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ data: { orders: [], recordsTotal: 45, totalPages: 3 } });
+    const page = await listOrders({ page: 2, count: 20, status: 'CANCELED,REFUNDED', pharmacy: 'GL' });
+    expect(get.mock.calls[0][1]).toEqual({ params: { page: 2, count: 20, status: 'CANCELED,REFUNDED', pharmacy: 'GL' } });
+    expect(page.totalPages).toBe(3);
+    expect(page.page).toBe(2);
+  });
+
   it('shows no made-up pharmacy when the order has no store', async () => {
     vi.spyOn(api, 'get').mockResolvedValue({ data: { orders: [{ id: 1 }] } });
     const page = await listOrders();

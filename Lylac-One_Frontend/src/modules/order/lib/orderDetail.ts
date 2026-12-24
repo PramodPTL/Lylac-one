@@ -114,12 +114,37 @@ export interface OrderDetailView {
   date: string;
   storeName: string;
   storeCode: string | null;
-  items: { key: string; name: string; sku: string; quantity: number }[];
+  items: { key: string; name: string; sku: string; quantity: number; image: string | null; price: string; subTotal: string }[];
+  /** "Delivery" or "Pickup at the pharmacy"; empty when the order does not say. */
+  method: string;
+  /** The pharmacy's phone, for "Contact pharmacy"; empty when it has none. */
+  storePhone: string;
+  /** The pharmacy's WhatsApp number from its profile, or "". */
+  storeWhatsapp: string;
+  storeSlug: string | null;
+  /** Still moving (not delivered, cancelled or refunded), so worth refreshing. */
+  active: boolean;
   totals: { code: string; label: string; amount: string; grand: boolean }[];
   payment: string;
   delivery: string[];
   comments: string;
   timeline: TimelineStep[];
+}
+
+const ACTIVE = new Set(["ORDERED", "PROCESSED", "OUT_FOR_DELIVERY", "READY_FOR_PICKUP"]);
+
+/** An order the pharmacy is still working on. */
+export function isActiveOrder(status: string | null | undefined): boolean {
+  return ACTIVE.has(String(status || "").toUpperCase());
+}
+
+/** How the customer gets the order, from its deliveryMethod attribute (ADR 0020). */
+export function deliveryMethodLabel(order: Pick<ReadableOrder, "attributes">): string {
+  const value = (order.attributes || []).find((attribute) => attribute.key === "deliveryMethod")?.value;
+  const method = String(value || "").toUpperCase();
+  if (method === "PICKUP") return "Pickup at the pharmacy";
+  if (method === "DELIVERY") return "Delivery";
+  return "";
 }
 
 /** What the order detail screen shows, from GET /api/v1/auth/orders/{id}. */
@@ -141,7 +166,16 @@ export function orderDetailView(order: ReadableOrder, timeZone?: string): OrderD
       name: line.productName || line.product?.description?.name || line.sku || line.product?.sku || "Item",
       sku: line.sku || line.product?.sku || "",
       quantity: line.orderedQuantity ?? 1,
+      image: line.image || null,
+      // Display strings from the backend, e.g. "₹30.00"; empty when it sent none.
+      price: line.price || "",
+      subTotal: line.subTotal || "",
     })),
+    method: deliveryMethodLabel(order),
+    storePhone: order.store?.phone?.trim() || "",
+    storeWhatsapp: order.store?.profile?.whatsappNumber?.trim() || "",
+    storeSlug: order.store?.profile?.slug || null,
+    active: isActiveOrder(order.orderStatus),
     totals: totalLines(
       {
         totals: totals.map((line) => ({ ...line, text: null })),

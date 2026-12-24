@@ -51,3 +51,56 @@ describe("reorder", () => {
     expect(lines).toEqual({ PARA: 3 });
   });
 });
+
+describe("reorder check (Phase 4, 4.1)", () => {
+  const product = (over: Partial<import("./reorder").ReorderProduct> = {}) => ({
+    sku: "PCM",
+    name: "Paracetamol",
+    price: 30,
+    inStock: true,
+    stock: 10,
+    rx: false,
+    ...over,
+  });
+
+  it("names every difference before anything is added", async () => {
+    const { planReorder, addableLines } = await import("./reorder");
+    const products = new Map([
+      ["PCM", product()],
+      ["VITC", product({ sku: "VITC", price: 140 })],
+      ["ZINC", product({ sku: "ZINC", inStock: false, stock: 0 })],
+      ["ORS", product({ sku: "ORS", stock: 2 })],
+      ["AMOX", product({ sku: "AMOX", rx: true })],
+      ["GONE", null],
+    ]);
+    const plan = planReorder(
+      [
+        { sku: "PCM", name: "Paracetamol", quantity: 2, price: "₹30.00" },
+        { sku: "VITC", name: "Vitamin C", quantity: 1, price: "₹120.00" },
+        { sku: "ZINC", name: "Zinc", quantity: 1, price: "₹80.00" },
+        { sku: "ORS", name: "ORS", quantity: 5, price: "₹45.00" },
+        { sku: "AMOX", name: "Amoxicillin", quantity: 1, price: "₹30.00" },
+        { sku: "GONE", name: "Old syrup", quantity: 1, price: "₹95.00" },
+        { sku: "", name: "No SKU", quantity: 1 },
+      ],
+      products,
+    );
+    expect(plan.map((line) => [line.sku, line.outcome, line.quantity])).toEqual([
+      ["PCM", "available", 2],
+      ["VITC", "price_changed", 1],
+      ["ZINC", "out_of_stock", 0],
+      ["ORS", "reduced", 2],
+      ["AMOX", "available", 1],
+      ["GONE", "gone", 0],
+      ["", "gone", 0],
+    ]);
+    expect(plan[1]).toMatchObject({ oldPrice: 120, newPrice: 140 });
+    expect(plan[4].prescription).toBe(true);
+    expect(addableLines(plan).map((line) => [line.sku, line.quantity])).toEqual([
+      ["PCM", 2],
+      ["VITC", 1],
+      ["ORS", 2],
+      ["AMOX", 1],
+    ]);
+  });
+});

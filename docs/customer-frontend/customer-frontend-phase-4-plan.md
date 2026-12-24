@@ -222,10 +222,19 @@ None (OpenPDF is already used by `InvoicePdf`).
 - **Open decisions:** D8 (reason and store notification), N3 (documents of a cancelled invoiced order). Decided 2026-12-23: D6 (cancel only while `ORDERED`), D7 (ERP invoices only).
 
 ## G. Completion checklist
-- [ ] Owner check hardened; `/auth/orders` paging fixed; tests.
-- [ ] History with paging and filters; detail with lines, contact, print summary; timeline polish.
-- [ ] Reorder confirmation with price and stock changes.
-- [ ] D8 decided before cancel (D6, D7 decided 2026-12-23); N3 decided before the invoice release.
+- [x] Owner check hardened; `/auth/orders` paging fixed; tests. (Release 0, PR 104.)
+- [x] History with paging and filters; detail with lines, contact, print summary; timeline polish. (Release 4a; "Cancelled by you" waits for 4b.)
+- [x] Reorder confirmation with price and stock changes. (Release 4a.)
+- [x] D8 decided before cancel (D6, D7 decided 2026-12-23); N3 decided before the invoice release. (D8 and N3 taken on Pramod's delegation, 2026-12-23: optional reason from a short list plus store email; offer invoice and credit note, labelled.)
 - [ ] Customer cancel with policy, lock, stock return, emails; tests incl. concurrency.
 - [ ] Invoice port, endpoint, `invoice` field, download; ERP-suite tests for other customer, other store, non-ERP store, missing invoice and guessed ids.
 - [ ] Stub API, Playwright, regression; docs updated.
+
+## H. Implementation notes (release 4a)
+Checked against the code on 2026-12-23. Where the code disagreed with this plan, the code's facts were followed:
+- The pharmacy filter on `GET /api/v1/auth/customer/orders` is called `pharmacy`, not `store` (4.4 item 7): the storefront's API layer adds `?store=` to every call, so a `store` filter would always be set to the store being viewed. Unknown status values give 400; an unknown pharmacy code gives an empty list.
+- The order history pages 20 at a time (4.4 item 7); the stub has 24 orders, not 45, which is enough for two pages.
+- The reorder check reads products with `GET /api/v1/products?sku=&store=` (4.1 item 4), because the order line carries the SKU and that list returns only published products to customers. The backend matches `sku` as a part of the code, so the storefront picks the exact code.
+- The reorder quantity is bounded by stock only, not by the product's order maximum: the backend does not enforce the order minimum or maximum (Phase 1 note C7).
+- The prescription line in the check sheet says "check with the pharmacy" and claims no verification (Phase 6b is out of scope).
+- Timeline labels SHIPPED, PREPARED and INITIATED are kept as fallbacks for old orders (4.6 item 4).

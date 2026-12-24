@@ -14,7 +14,7 @@
 | 0 | Security fixes | `phase/0-security-fixes` | [#104](https://github.com/PramodPTL/Lylac-one/pull/104) | `main` | Done; waiting for review |
 | 1 | 1a filters, sort, quick add | `phase/1a-discovery` | [#106](https://github.com/PramodPTL/Lylac-one/pull/106) | 0 | Done; waiting for review |
 | 2 | 1b search and autocomplete | `phase/1b-search` | [#107](https://github.com/PramodPTL/Lylac-one/pull/107) | 1a | Done; waiting for review |
-| 3 | 4a order history and detail | `phase/4a-orders` | — | 1b | Not started |
+| 3 | 4a order history and detail | `phase/4a-orders` | (opening) | 1b | Done; waiting for review |
 | 4 | 4c invoice download | `phase/4c-invoice` | — | 4a | Not started |
 | 5 | 4b customer cancel | `phase/4b-cancel` | — | 4c | Not started |
 | 6 | 3a dashboard and profile | `phase/3a-account` | — | 4b | Not started |
@@ -59,6 +59,15 @@ Checks: storefront lint 0 errors (7 warnings, as main), typecheck clean, Vitest 
 
 No backend change: release 0 already made autocomplete published-only and tested other stores and unpublished products. This release was built after 4a by mistake in order; 4a's branch is rebased onto it before its pull request, so the merge order stays 0, 1a, 1b, 4a.
 
+## Release 4a: order history, detail, order again
+Tasks: **4a.1** `status` and `pharmacy` filters on `GET /auth/customer/orders` (backend, with cross-customer and cross-store tests); **4a.2** My Orders paging ("Load more", 20 a page), status chips and pharmacy filter kept in the address, `orderErrorMessage`; **4a.3** order detail: line pictures and prices, delivery or pickup, pharmacy contact (phone, WhatsApp, store page), print summary labelled "not a tax invoice", 60-second refresh while active; **4a.4** reorder check sheet (price changed, fewer in stock, out of stock, no longer sold, prescription medicine), only available lines added; **4a.5** stand-in API (24 orders, filters, SKU filter, richer order 4001) and `orders.spec.ts`; **4a.6** docs and the Phase 4 checklist.
+
+§11 rows covered: order list (customer filter, status and pharmacy filters narrow the caller's own orders only; another customer's orders never listed); order detail (owner and store, from release 0).
+
+Checks (on the branch rebased onto 1b): backend full suite with the local test-only rate-limit setting: sm-core 109 run, 0 failed (6 skipped); lylac-erp 36, 0 failed; sm-shop H2 380 run, 0 failed (6 skipped); ERP PostgreSQL 81 run, 0 failed (1 skipped). Storefront: lint 0 errors (7 warnings, as main), typecheck clean, Vitest 62 files / 332 tests passed, build passed, Playwright 48 passed (incl. the order page axe check). Not done: trying the journeys in a running app against the real backend; Playwright runs against the stand-in API.
+
+Plan corrections found in the code: the pharmacy filter is `pharmacy`, not `store` (decision C10); the reorder check reads `GET /api/v1/products?sku=` at the order's store (part match, exact code picked in the storefront), not the v2 product route.
+
 ## Decisions taken for Pramod
 From his message (master plan §7 recommendations): D2 100 each; D3 stay on device; D5 measure first; D8 optional reason from a short list plus store email; D10 derived, no feed table; D11 both levels, default off, placeholder wording, no promotional sends; D12 not now; D16 defer; D17 same store; D18 keep out; D19 write the ADRs (Accepted, "accepted on Pramod's delegation to Claude's recommendation"); N1 every status change; N2 import; N3 offer invoice and credit note, labelled.
 
@@ -74,6 +83,8 @@ Choices with no recorded recommendation (most restrictive, smallest, reversible)
 | C7 | 1a | Bound the card stepper by the product's order minimum and maximum | No: the backend never enforces them and the mappers default both to 1; the stepper stops at the stock, which the cart enforces |
 | C8 | 1a | Brands on a category page: the store's or the category's | The store's, as before (smaller change) |
 | C9 | 1a | Phone filters | Bottom sheet with immediate changes and a "Show N products" button, not a separate apply step |
+| C10 | 4a | Name of the order history's pharmacy filter | `pharmacy`, because the storefront adds `?store=` to every call; an unknown code gives an empty list, an unknown status 400 |
+| C11 | 4a | Reorder quantity when the order maximum is lower than the ordered quantity | Bounded by stock only (C7 applies) |
 | C12 | 1b | Top products inside the suggestion list | Not repeated there: they already show in the results panel under the header; the list holds recent searches, suggestions and See all |
 
 ## Blocked or waiting

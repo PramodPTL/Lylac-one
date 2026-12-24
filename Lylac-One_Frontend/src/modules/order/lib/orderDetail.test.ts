@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { addressLines, orderDate, orderDetailView, orderStatusLabel, orderTimeline, stepTime } from "./orderDetail";
+import {
+  addressLines,
+  deliveryMethodLabel,
+  isActiveOrder,
+  orderDate,
+  orderDetailView,
+  orderStatusLabel,
+  orderTimeline,
+  stepTime,
+} from "./orderDetail";
 import type { ReadableOrder } from "@/types/api";
 
 // The shape GET /api/v1/auth/orders/{id} returned for a cash on delivery order on a local backend.
@@ -29,12 +38,37 @@ describe("orderDetailView", () => {
     expect(view.date).toBe("18 Dec 2026");
     expect(view.storeName).toBe("Lylac Pharmacy");
     expect(view.storeCode).toBe("DEFAULT");
-    expect(view.items).toEqual([{ key: "2", name: "Crocin 500", sku: "P5CROCIN", quantity: 3 }]);
+    expect(view.items).toEqual([
+      { key: "2", name: "Crocin 500", sku: "P5CROCIN", quantity: 3, image: null, price: "", subTotal: "" },
+    ]);
     expect(view.totals.map((line) => line.label)).toEqual(["Subtotal", "Total"]);
     expect(view.totals[1].amount).toBe("₹90.00");
     expect(view.payment).toBe("Cash on delivery");
     expect(view.delivery).toEqual(["Asha Rao", "12 MG Road", "Pune, MH, 411001", "9000000002"]);
     expect(view.comments).toBe("Please ring the bell");
+  });
+
+  it("shows line pictures and prices, how the order comes and the pharmacy's contact (Phase 4, 4.5)", () => {
+    const view = orderDetailView({
+      ...ORDER,
+      attributes: [{ key: "deliveryMethod", value: "PICKUP" }],
+      products: [{ id: 2, sku: "P5CROCIN", orderedQuantity: 3, price: "₹30.00", subTotal: "₹90.00", image: "/crocin.jpg", productName: "Crocin 500" }],
+      store: { code: "DEFAULT", name: "Lylac Pharmacy", phone: " +91 20 5555 0100 ", profile: { slug: "lylac", whatsappNumber: "+91 98765 43210" } },
+    });
+    expect(view.items[0]).toMatchObject({ image: "/crocin.jpg", price: "₹30.00", subTotal: "₹90.00" });
+    expect(view.method).toBe("Pickup at the pharmacy");
+    expect(view.storePhone).toBe("+91 20 5555 0100");
+    expect(view.storeSlug).toBe("lylac");
+    expect(view.storeWhatsapp).toBe("+91 98765 43210");
+    expect(view.active).toBe(true);
+  });
+
+  it("knows which orders are still moving and how they come", () => {
+    expect(isActiveOrder("OUT_FOR_DELIVERY")).toBe(true);
+    expect(isActiveOrder("delivered")).toBe(false);
+    expect(isActiveOrder("CANCELED")).toBe(false);
+    expect(deliveryMethodLabel({ attributes: [{ key: "deliveryMethod", value: "delivery" }] })).toBe("Delivery");
+    expect(deliveryMethodLabel({ attributes: null })).toBe("");
   });
 
   it("falls back to the billing address and the single total", () => {

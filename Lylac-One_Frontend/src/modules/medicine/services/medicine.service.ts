@@ -25,6 +25,8 @@ export type ProductListParams = {
   minPrice?: number;
   maxPrice?: number;
   inStock?: boolean;
+  /** Matches SKUs containing this text (the API's sku filter); pick the exact one from the result. */
+  sku?: string;
 };
 
 export async function listProducts({
@@ -39,6 +41,7 @@ export async function listProducts({
   minPrice,
   maxPrice,
   inStock,
+  sku,
 }: ProductListParams = {}): Promise<ProductPage> {
   // Without this the list also returns products the pharmacy has hidden.
   const params: Record<string, number | string | boolean> = { page, count, available: true };
@@ -51,6 +54,7 @@ export async function listProducts({
   if (typeof minPrice === "number" && minPrice >= 0) params.minPrice = minPrice;
   if (typeof maxPrice === "number" && maxPrice >= 0) params.maxPrice = maxPrice;
   if (inStock) params.inStock = true;
+  if (sku) params.sku = sku;
   const { data } = await api.get<ReadableProductList>("/api/v1/products", { params });
   return {
     total: data?.recordsTotal || 0,

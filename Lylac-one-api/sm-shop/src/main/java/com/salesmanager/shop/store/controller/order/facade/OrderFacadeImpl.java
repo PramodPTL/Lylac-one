@@ -1045,10 +1045,17 @@ public class OrderFacadeImpl implements OrderFacade {
 	@Override
 	public com.salesmanager.shop.model.order.v0.ReadableOrderList getReadableOrderListOfCustomer(Customer customer,
 			int page, int count, Language language) throws Exception {
+		return getReadableOrderListOfCustomer(customer, page, count, null, null, language);
+	}
+
+	@Override
+	public com.salesmanager.shop.model.order.v0.ReadableOrderList getReadableOrderListOfCustomer(Customer customer,
+			int page, int count, java.util.Collection<com.salesmanager.core.model.order.orderstatus.OrderStatus> statuses,
+			MerchantStore filterStore, Language language) throws Exception {
 		Validate.notNull(customer, "Customer cannot be null");
 		int size = count > 0 ? Math.min(count, 100) : 20;
 		int start = Math.max(page, 0) * size;
-		OrderList orderList = orderService.listByCustomer(customer, start, size);
+		OrderList orderList = orderService.listByCustomer(customer, start, size, statuses, filterStore);
 
 		com.salesmanager.shop.model.order.v0.ReadableOrderList returnList = new com.salesmanager.shop.model.order.v0.ReadableOrderList();
 		Locale locale = LocaleUtils.getLocale(language);

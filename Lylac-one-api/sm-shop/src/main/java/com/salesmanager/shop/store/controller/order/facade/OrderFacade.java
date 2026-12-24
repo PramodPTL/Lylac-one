@@ -132,6 +132,11 @@ public interface OrderFacade {
 	com.salesmanager.shop.model.order.v0.ReadableOrderList getReadableOrderListOfCustomer(Customer customer, int page,
 			int count, Language language) throws Exception;
 
+	/** As above, narrowed to these statuses and this store (empty or null: no narrowing). */
+	com.salesmanager.shop.model.order.v0.ReadableOrderList getReadableOrderListOfCustomer(Customer customer, int page,
+			int count, java.util.Collection<com.salesmanager.core.model.order.orderstatus.OrderStatus> statuses,
+			MerchantStore store, Language language) throws Exception;
+
 
 	/**
 	 * <p>Method used to fetch all orders associated with customer customer.

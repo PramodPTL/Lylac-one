@@ -141,6 +141,18 @@ describe('list calls (plan module 2.9)', () => {
     post.mockRestore();
   });
 
+  it('sends a SKU filter only when set (Phase 4, 4.1 reorder check)', async () => {
+    const { vi } = await import('vitest');
+    const { default: api } = await import('@/lib/api');
+    const { listProducts } = await import('./medicine.service');
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ data: {} });
+    await listProducts({ store: 'CITYCARE', sku: 'PARA-500' });
+    await listProducts({ store: 'CITYCARE' });
+    expect(get.mock.calls[0][1]?.params).toMatchObject({ sku: 'PARA-500' });
+    expect(get.mock.calls[1][1]?.params as Record<string, unknown>).not.toHaveProperty('sku');
+    get.mockRestore();
+  });
+
   it('reads every page of categories', async () => {
     const { vi } = await import('vitest');
     const { default: api } = await import('@/lib/api');
