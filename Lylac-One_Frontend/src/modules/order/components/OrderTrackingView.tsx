@@ -12,6 +12,7 @@ import { orderApi } from "@/services";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { orderDetailView } from "@/modules/order/lib/orderDetail";
 import { ReorderButton } from "./ReorderButton";
+import { OrderDocuments } from "./OrderDocuments";
 
 // =============== ORDER DETAIL ===============
 // The real order from GET /api/v1/auth/orders/{id} (plan module 5.4), with its progress from
@@ -170,6 +171,15 @@ export function OrderTrackingView({
                 </div>
               )}
             </Card>
+            {order.storeCode && order.id != null && (
+              <OrderDocuments
+                orderId={order.id}
+                storeCode={order.storeCode}
+                storeName={order.storeName}
+                invoice={order.invoice}
+                creditNote={order.creditNote}
+              />
+            )}
             {order.storeCode && order.items.some((item) => item.sku) && (
               <div className="print:hidden">
                 <ReorderButton

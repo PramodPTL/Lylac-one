@@ -14,8 +14,8 @@
 | 0 | Security fixes | `phase/0-security-fixes` | [#104](https://github.com/PramodPTL/Lylac-one/pull/104) | `main` | Done; waiting for review |
 | 1 | 1a filters, sort, quick add | `phase/1a-discovery` | [#106](https://github.com/PramodPTL/Lylac-one/pull/106) | 0 | Done; waiting for review |
 | 2 | 1b search and autocomplete | `phase/1b-search` | [#107](https://github.com/PramodPTL/Lylac-one/pull/107) | 1a | Done; waiting for review |
-| 3 | 4a order history and detail | `phase/4a-orders` | (opening) | 1b | Done; waiting for review |
-| 4 | 4c invoice download | `phase/4c-invoice` | — | 4a | Not started |
+| 3 | 4a order history and detail | `phase/4a-orders` | [#108](https://github.com/PramodPTL/Lylac-one/pull/108) | 1b | Done; waiting for review |
+| 4 | 4c invoice download | `phase/4c-invoice` | (opening) | 4a | Done; waiting for review |
 | 5 | 4b customer cancel | `phase/4b-cancel` | — | 4c | Not started |
 | 6 | 3a dashboard and profile | `phase/3a-account` | — | 4b | Not started |
 | 7 | 3b address book | `phase/3b-addresses` | — | 3a | Not started |
@@ -68,6 +68,13 @@ Checks (on the branch rebased onto 1b): backend full suite with the local test-o
 
 Plan corrections found in the code: the pharmacy filter is `pharmacy`, not `store` (decision C10); the reorder check reads `GET /api/v1/products?sku=` at the order's store (part match, exact code picked in the storefront), not the v2 product route.
 
+## Release 4c: invoice and credit note download
+Tasks: **4c.1** sm-core port `OnlineOrderInvoiceLookup`, ERP implementation `OnlineOrderDocuments`, `GET /auth/orders/{id}/invoice` and `/credit-note`, `invoice` and `creditNote` on the order detail, ERP PostgreSQL tests; **4c.2** Invoice card on the order page; **4c.3** stand-in API documents and the download journey; **4c.4** docs and the Phase 4 checklist.
+
+§11 rows covered: invoice download (other customer, other store's code, another business, store off the ERP, not yet issued, guest order, guessed invoice and document ids, customer token on the staff route, no token).
+
+Checks: ERP PostgreSQL `ErpCustomerInvoiceIntegrationTest` 3 run, 0 failed; H2 `OrderDocumentFileNameTest`, `ErpArchitectureTest`, order and endpoint-inventory classes 13 run, 0 failed. Storefront: typecheck clean, lint 0 errors, order module Vitest 11 files / 71 tests passed, build passed, Playwright 49 passed. Full backend suite on the branch, with the local test-only rate-limit setting: sm-core 109 run, 0 failed (6 skipped); lylac-erp 36, 0 failed; sm-shop H2 381 run, 0 failed (6 skipped); ERP PostgreSQL 84 run, 0 failed (1 skipped). Storefront full: lint 0 errors (7 warnings, as main), Vitest 63 files / 338 tests passed. Not done: trying the download in a running app with a real ERP pharmacy.
+
 ## Decisions taken for Pramod
 From his message (master plan §7 recommendations): D2 100 each; D3 stay on device; D5 measure first; D8 optional reason from a short list plus store email; D10 derived, no feed table; D11 both levels, default off, placeholder wording, no promotional sends; D12 not now; D16 defer; D17 same store; D18 keep out; D19 write the ADRs (Accepted, "accepted on Pramod's delegation to Claude's recommendation"); N1 every status change; N2 import; N3 offer invoice and credit note, labelled.
 
@@ -86,6 +93,8 @@ Choices with no recorded recommendation (most restrictive, smallest, reversible)
 | C10 | 4a | Name of the order history's pharmacy filter | `pharmacy`, because the storefront adds `?store=` to every call; an unknown code gives an empty list, an unknown status 400 |
 | C11 | 4a | Reorder quantity when the order maximum is lower than the ordered quantity | Bounded by stock only (C7 applies) |
 | C12 | 1b | Top products inside the suggestion list | Not repeated there: they already show in the results panel under the header; the list holds recent searches, suggestions and See all |
+| C13 | 4c | Which credit notes a customer sees | Only the one raised when their invoiced order was cancelled; counter returns are not offered |
+| C14 | 4c | Invoice file name | `invoice-<number>.pdf` with the number cleaned to letters, digits, dashes and underscores (at most 60) |
 
 ## Blocked or waiting
 - Nothing blocked. Pramod approved installing the build tools on 2026-12-23 (JDK 25 from Ubuntu packages, the project's npm and Maven libraries, the Playwright container).

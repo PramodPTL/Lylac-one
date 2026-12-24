@@ -34,6 +34,26 @@ public class ReadableOrder extends OrderEntity implements Serializable {
 	private List<ReadableOrderStep> statusHistory = new ArrayList<>();
 	/** The steps the order may move to next; empty once it is finished. */
 	private List<String> nextStatuses = new ArrayList<>();
+	/**
+	 * The GST invoice (customer frontend Phase 4, 4.2), on the customer's order detail only: null
+	 * when the store does not issue invoices online (not on the ERP), unavailable until issued.
+	 */
+	private com.salesmanager.shop.model.order.ReadableOrderDocument invoice;
+	/** The credit note of an invoiced order that was cancelled (N3); null when there is none. */
+	private com.salesmanager.shop.model.order.ReadableOrderDocument creditNote;
+
+	public com.salesmanager.shop.model.order.ReadableOrderDocument getInvoice() {
+		return invoice;
+	}
+	public void setInvoice(com.salesmanager.shop.model.order.ReadableOrderDocument invoice) {
+		this.invoice = invoice;
+	}
+	public com.salesmanager.shop.model.order.ReadableOrderDocument getCreditNote() {
+		return creditNote;
+	}
+	public void setCreditNote(com.salesmanager.shop.model.order.ReadableOrderDocument creditNote) {
+		this.creditNote = creditNote;
+	}
 
 	public List<ReadableOrderStep> getStatusHistory() {
 		return statusHistory;

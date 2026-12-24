@@ -227,7 +227,7 @@ None (OpenPDF is already used by `InvoicePdf`).
 - [x] Reorder confirmation with price and stock changes. (Release 4a.)
 - [x] D8 decided before cancel (D6, D7 decided 2026-12-23); N3 decided before the invoice release. (D8 and N3 taken on Pramod's delegation, 2026-12-23: optional reason from a short list plus store email; offer invoice and credit note, labelled.)
 - [ ] Customer cancel with policy, lock, stock return, emails; tests incl. concurrency.
-- [ ] Invoice port, endpoint, `invoice` field, download; ERP-suite tests for other customer, other store, non-ERP store, missing invoice and guessed ids.
+- [x] Invoice port, endpoint, `invoice` field, download; ERP-suite tests for other customer, other store, non-ERP store, missing invoice and guessed ids. (Release 4c; also the credit note, N3.)
 - [ ] Stub API, Playwright, regression; docs updated.
 
 ## H. Implementation notes (release 4a)
@@ -238,3 +238,9 @@ Checked against the code on 2026-12-23. Where the code disagreed with this plan,
 - The reorder quantity is bounded by stock only, not by the product's order maximum: the backend does not enforce the order minimum or maximum (Phase 1 note C7).
 - The prescription line in the check sheet says "check with the pharmacy" and claims no verification (Phase 6b is out of scope).
 - Timeline labels SHIPPED, PREPARED and INITIATED are kept as fallbacks for old orders (4.6 item 4).
+
+## I. Implementation notes (release 4c)
+- The port is `OnlineOrderInvoiceLookup` in sm-core (`services/order/invoice`), implemented by `OnlineOrderDocuments` in lylac-erp's sales module. It takes the loaded, already checked order and finds the invoice by the store's business and the order id, then requires the invoice's order, branch and online channel to match. The document comes from a new `DocumentService.issued(docType, sourceId, branchId)` (the documents repository may not be used from the sales module, `ErpArchitectureTest`), and the PDF from `DocumentService.pdf`, the stored original.
+- N3 (offer invoice and credit note, labelled): `GET /api/v1/auth/orders/{id}/credit-note` serves the credit note raised when an invoiced order is cancelled (`SalesReturn.stockQuarantinedByOrder`); counter returns are not offered. The order detail carries `creditNote` only once issued.
+- `invoice` is null on the detail of a store whose business does not run ERP inventory (D7), `{available: false}` before the invoice, and `{available: true, number, date}` after. The field is filled on the customer detail route only.
+- Tests are in the ERP PostgreSQL suite (`ErpCustomerInvoiceIntegrationTest`), as the plan says; the order of another business is tested with a second pharmacy and its own customer.

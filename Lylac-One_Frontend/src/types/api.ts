@@ -501,6 +501,18 @@ export interface ReadableOrder {
   nextStatuses?: string[] | null;
   /** Order attributes (OrderEntity.attributes); deliveryMethod is DELIVERY or PICKUP (ADR 0020). */
   attributes?: { key?: string | null; value?: string | null }[] | null;
+  /** The GST invoice (order detail only): null when the store does not issue invoices online. */
+  invoice?: ReadableOrderDocument | null;
+  /** The credit note of an invoiced order that was cancelled; null when there is none. */
+  creditNote?: ReadableOrderDocument | null;
+}
+
+/** com.salesmanager.shop.model.order.ReadableOrderDocument (customer frontend Phase 4, 4.2) */
+export interface ReadableOrderDocument {
+  available?: boolean | null;
+  number?: string | null;
+  /** ISO-8601 day, e.g. 2026-12-23. */
+  date?: string | null;
 }
 
 /** com.salesmanager.shop.model.order.history.ReadableOrderStep */
