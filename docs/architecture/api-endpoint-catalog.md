@@ -133,7 +133,7 @@ Source: `v1/product/ProductApi`, `ProductImageApi`, `ProductRelationshipApi`.
 | GET | `/api/v1/product/{id}` \| `/api/v1/products/{id}` | Public | Product by id. |
 | GET | `/api/v1/product/{friendlyUrl}` \| `/api/v1/product/friendly/{friendlyUrl}` | Public | Product by friendly URL. |
 | POST | `/api/v1/product/{id}/price` | Public | Calculate the price for a selected attribute set. |
-| GET | `/api/v1/product/{id}/related` | Public | Related products. |
+| GET | `/api/v1/product/{id}/related` | Public | Related products: the source must be a published product of `?store=` (else 404); lists only that store's published products; `[]` when none. |
 | GET | `/api/v1/product/{productId}/images` | Public | Images of a product. |
 | GET | `/api/v1/private/product/unique` | Admin | Check that a SKU is unique. |
 | POST | `/api/v1/private/product` | Admin | Create a product. |
@@ -293,8 +293,6 @@ Source: `v1/shoppingCart/ShoppingCartApi`. Carts are identified by `{code}`.
 | POST | `/api/v1/cart/{code}/promo/{promo}` | Public | Apply a promo code. |
 | DELETE | `/api/v1/cart/{code}/product/{sku}` | Public | Remove an item. |
 | POST | `/api/v1/customers/{id}/cart` | Public (as coded) | Attach or create a cart for a customer. |
-| GET | `/api/v1/auth/customer/cart` | Customer | Cart of the logged-in customer. |
-| GET | `/api/v1/auth/customer/{id}/cart` | Customer | Cart of a given customer. |
 
 ## 13. Orders, checkout, shipping and totals
 Source: `v1/order/OrderApi`, `OrderShippingApi`, `OrderTotalApi`, `OrderStatusHistoryApi`.
@@ -303,8 +301,8 @@ Source: `v1/order/OrderApi`, `OrderShippingApi`, `OrderTotalApi`, `OrderStatusHi
 |---|---|---|---|
 | POST | `/api/v1/cart/{code}/checkout` | Public | Guest checkout of a cart; creates an order. |
 | POST | `/api/v1/auth/cart/{code}/checkout` | Customer | Checkout as a logged-in customer. |
-| GET | `/api/v1/auth/orders` | Customer | Customer's orders. |
-| GET | `/api/v1/auth/orders/{id}` | Customer | One of the customer's orders. |
+| GET | `/api/v1/auth/orders` | Customer | Customer's orders at `?store=`; `page` (from 0) and `count` (1 to 100, default 100). |
+| GET | `/api/v1/auth/orders/{id}` | Customer | One of the customer's orders; 404 for another customer's, another store's or an order with no customer. |
 | GET | `/api/v1/private/orders` | Admin | List store orders (paged, filterable). |
 | GET | `/api/v1/private/orders/{id}` | Admin | Get an order. |
 | GET | `/api/v1/private/orders/customers/{id}` | Admin | Orders of a customer. |
@@ -415,8 +413,8 @@ Source: `v1/search/SearchApi`. Database search scoped to `?store=` (OpenSearch r
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| POST | `/api/v1/search` | Public | Search products. |
-| POST | `/api/v1/search/autocomplete` | Public | Search suggestions. |
+| POST | `/api/v1/search` | Public | Search products (published only; `count` 1 to 200). |
+| POST | `/api/v1/search/autocomplete` | Public | Search suggestions (published only, 15 names). |
 
 ## 19. Reference data
 Source: `v1/references/ReferencesApi`. All Public.

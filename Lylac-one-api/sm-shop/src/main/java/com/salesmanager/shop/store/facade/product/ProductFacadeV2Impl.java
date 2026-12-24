@@ -217,17 +217,22 @@ public class ProductFacadeV2Impl implements ProductFacade {
 
 		List<ProductRelationship> relatedItems = productRelationshipService.getByType(store, product,
 				ProductRelationshipType.RELATED_ITEM);
-		if (relatedItems != null && relatedItems.size() > 0) {
-			List<ReadableProduct> items = new ArrayList<ReadableProduct>();
-			for (ProductRelationship relationship : relatedItems) {
-				Product relatedProduct = relationship.getRelatedProduct();
-				ReadableProduct proxyProduct = populator.populate(relatedProduct, new ReadableProduct(), store,
-						language);
-				items.add(proxyProduct);
-			}
+		// An empty list, never null; only the request store's published products (release 0).
+		List<ReadableProduct> items = new ArrayList<ReadableProduct>();
+		if (relatedItems == null) {
 			return items;
 		}
-		return null;
+		java.util.Date now = new java.util.Date();
+		for (ProductRelationship relationship : relatedItems) {
+			Product relatedProduct = relationship.getRelatedProduct();
+			if (!ProductVisibility.isPublishedIn(relatedProduct, store, now)) {
+				continue;
+			}
+			ReadableProduct proxyProduct = populator.populate(relatedProduct, new ReadableProduct(), store,
+					language);
+			items.add(proxyProduct);
+		}
+		return items;
 	}
 
 

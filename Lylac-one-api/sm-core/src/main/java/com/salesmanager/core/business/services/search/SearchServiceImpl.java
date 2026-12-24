@@ -25,7 +25,8 @@ import com.salesmanager.core.model.reference.language.Language;
 /**
  * Database product search. Replaces the former OpenSearch module (ADR 0007, Q4).
  * Re-uses the store-scoped {@code ProductRepositoryImpl.listByStore} query, which always
- * filters on {@code merchantStore.id}.
+ * filters on {@code merchantStore.id}. It serves only the public search routes, so it returns
+ * published products only (customer frontend release 0).
  */
 @Service("productSearchService")
 public class SearchServiceImpl implements SearchService {
@@ -91,6 +92,8 @@ public class SearchServiceImpl implements SearchService {
 		ProductCriteria criteria = new ProductCriteria();
 		criteria.setOrigin(ProductCriteria.ORIGIN_SHOP);
 		criteria.setLanguage(language.getCode());
+		// Public search: published products only (available and past their available date).
+		criteria.setAvailable(true);
 		criteria.setLegacyPagination(true);
 		criteria.setStartIndex(Math.max(start, 0));
 		criteria.setMaxCount(Math.max(count, 0));

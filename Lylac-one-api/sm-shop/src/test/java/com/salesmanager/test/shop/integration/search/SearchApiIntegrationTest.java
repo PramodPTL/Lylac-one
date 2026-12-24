@@ -46,6 +46,9 @@ public class SearchApiIntegrationTest extends ServicesTestSupport {
 
         PersistableProduct product = super.product("SEARCHAPIPRODUCT");
         product.setSku("SEARCHAPIPRODUCT");
+        // Public search lists published products only (release 0); this product is published.
+        // (The v1 product API takes "published" from the visible field.)
+        product.setVisible(true);
 
         final HttpEntity<PersistableProduct> entity = new HttpEntity<>(product, getHeader());
         final ResponseEntity<PersistableProduct> response = testRestTemplate.postForEntity(
@@ -82,6 +85,35 @@ public class SearchApiIntegrationTest extends ServicesTestSupport {
                 new HttpEntity<>(searchRequest, getHeader()), ValueList.class);
         assertThat(keywords.getStatusCode(), is(OK));
         assertTrue(keywords.getBody().getValues().contains("SEARCHAPIPRODUCT"));
+    }
+
+    /** An unpublished product is never found by the public search or auto-complete (release 0). */
+    @Test
+    public void searchLeavesOutUnpublishedProducts() throws Exception {
+        PersistableProduct product = super.product("SEARCHHIDDENPRODUCT");
+        product.setSku("SEARCHHIDDENPRODUCT");
+        // The v1 product API takes "published" from the visible field.
+        product.setVisible(false);
+        final ResponseEntity<PersistableProduct> created = testRestTemplate.postForEntity(
+                "/api/v1/private/product?store=" + Constants.DEFAULT_STORE, new HttpEntity<>(product, getHeader()),
+                PersistableProduct.class);
+        assertThat(created.getStatusCode(), is(CREATED));
+
+        SearchProductRequest searchRequest = new SearchProductRequest();
+        searchRequest.setQuery("searchhiddenproduct");
+        final ResponseEntity<ReadableSearchProductList> found = testRestTemplate.postForEntity(
+                "/api/v1/search?store=" + Constants.DEFAULT_STORE, new HttpEntity<>(searchRequest),
+                ReadableSearchProductList.class);
+        assertThat(found.getStatusCode(), is(OK));
+        assertEquals(0L, found.getBody().getCount());
+        assertTrue(found.getBody().getProducts().isEmpty());
+
+        searchRequest.setQuery("searchhidden");
+        final ResponseEntity<ValueList> keywords = testRestTemplate.postForEntity(
+                "/api/v1/search/autocomplete?store=" + Constants.DEFAULT_STORE, new HttpEntity<>(searchRequest),
+                ValueList.class);
+        assertThat(keywords.getStatusCode(), is(OK));
+        assertTrue(keywords.getBody().getValues() == null || keywords.getBody().getValues().isEmpty());
     }
 
 }

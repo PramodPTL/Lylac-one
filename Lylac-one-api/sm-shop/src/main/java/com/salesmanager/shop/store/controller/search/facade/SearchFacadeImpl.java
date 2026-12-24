@@ -24,6 +24,7 @@ import com.salesmanager.shop.model.catalog.SearchProductRequest;
 import com.salesmanager.shop.model.catalog.product.ReadableProduct;
 import com.salesmanager.shop.model.entity.ValueList;
 import com.salesmanager.shop.populator.catalog.ReadableProductPopulator;
+import com.salesmanager.shop.store.api.PageSize;
 import com.salesmanager.shop.store.api.exception.ConversionRuntimeException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.utils.ImageFilePath;
@@ -67,8 +68,8 @@ public class SearchFacadeImpl implements SearchFacade {
 		ReadableSearchProductList result = new ReadableSearchProductList();
 		ProductList products;
 		try {
-			products = searchService.search(store, language, searchRequest.getQuery(), searchRequest.getCount(),
-					searchRequest.getStart());
+			products = searchService.search(store, language, searchRequest.getQuery(),
+					pageSize(searchRequest.getCount()), Math.max(searchRequest.getStart(), 0));
 		} catch (ServiceException e) {
 			throw new ServiceRuntimeException(e);
 		}
@@ -88,6 +89,14 @@ public class SearchFacadeImpl implements SearchFacade {
 		}
 		result.setCount(products.getTotalCount());
 		return result;
+	}
+
+	/**
+	 * One search answers at most {@link PageSize#MAX} products. A count of zero or less used to
+	 * mean "every match"; it now gets one row, so no request can ask for the whole catalogue.
+	 */
+	public static int pageSize(int requested) {
+		return Math.max(1, PageSize.cap(requested));
 	}
 
 	@Override
