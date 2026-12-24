@@ -56,3 +56,14 @@ describe("compareRows", () => {
     expect(rows.find((row) => row.label === "Drug schedule")?.values).toEqual(["Schedule H", ""]);
   });
 });
+
+describe("prescription row", () => {
+  it("matches the product page: Yes, No when the pharmacy saved it, otherwise no claim", () => {
+    const rows = compareRows([
+      product({ id: 1, rx: true, pharmacySaved: true }),
+      product({ id: 2, rx: false, pharmacySaved: true }),
+      product({ id: 3, rx: false }),
+    ]);
+    expect(rows.find((row) => row.label === "Prescription needed")?.values).toEqual(["Yes", "No", "Not marked"]);
+  });
+});

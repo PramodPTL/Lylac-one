@@ -42,6 +42,8 @@ export interface ComparedProduct {
   discount: number;
   inStock: boolean;
   rx: boolean;
+  /** Whether the pharmacy saved its pharmacy details (prescription, schedule) for this product. */
+  pharmacySaved?: boolean;
   drugSchedule?: string | null;
   composition: string;
   rating: number | null;
@@ -66,7 +68,8 @@ export function compareRows(products: ComparedProduct[]): CompareRow[] {
     ["MRP", (p) => (p.mrp > p.price ? money(p.mrp) : "")],
     ["Discount", (p) => (p.discount > 0 ? `${p.discount}% off` : "")],
     ["Availability", (p) => (p.inStock ? "In stock" : "Out of stock")],
-    ["Prescription needed", (p) => (p.rx ? "Yes" : "Not marked")],
+    // Same wording as the product page (6.3): "No" only when the pharmacy saved its details.
+    ["Prescription needed", (p) => (p.rx ? "Yes" : p.pharmacySaved ? "No" : "Not marked")],
     ["Drug schedule", (p) => scheduleInfo(p.drugSchedule)?.label ?? ""],
     ["Composition", (p) => p.composition],
     ["Rating", (p) => (p.reviews > 0 && p.rating !== null ? `${p.rating} out of 5 (${p.reviews})` : "")],

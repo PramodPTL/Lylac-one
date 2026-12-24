@@ -70,6 +70,8 @@ test("comparison holds one pharmacy's products and shows where they differ", asy
   await expect(table.getByRole("columnheader", { name: /Vitamin C 1000 mg tablets/ })).toBeVisible();
   await expect(table.getByRole("row", { name: /^Price Differs ₹30 ₹120$/ })).toBeVisible();
   await expect(table.getByRole("row", { name: /^Drug schedule Differs Over the counter Schedule G$/ })).toBeVisible();
+  // Both pharmacies' saved details say no prescription, as the product pages do.
+  await expect(table.getByRole("row", { name: /^Prescription needed No No$/ })).toBeVisible();
 
   // The green success message has a known contrast problem (F2, outside this release), so the
   // check runs once it has gone.
