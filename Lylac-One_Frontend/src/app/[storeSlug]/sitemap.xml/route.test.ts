@@ -34,7 +34,7 @@ describe("store sitemap route", () => {
     expect(response.headers.get("Retry-After")).toBe("3600");
   });
 
-  it("lists the store's home, its categories and subcategories, and every product page", async () => {
+  it("lists the store's home, its information page, its categories and subcategories, and every product page", async () => {
     loadStoreBySlug.mockResolvedValue({ slug: "pharma-a", code: "PHA" });
     listCategories.mockResolvedValue([{ id: 1, children: [{ id: 2 }, { id: null }] }]);
     listProducts
@@ -53,6 +53,8 @@ describe("store sitemap route", () => {
     expect(xml).toContain("/pharma-a/category/2</loc>");
     expect(xml).toContain("/pharma-a/product/p-99</loc>");
     expect(xml).toContain("/pharma-a/product/product-200</loc>");
-    expect(xml.match(/<url>/g)).toHaveLength(1 + 2 + 101);
+    expect(xml).toContain("/pharma-a/about</loc>");
+    // home, the store information page (6.8), two categories and 101 products
+    expect(xml.match(/<url>/g)).toHaveLength(1 + 1 + 2 + 101);
   });
 });

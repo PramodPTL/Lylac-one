@@ -9,6 +9,7 @@ import { offeredMethods, paymentLabel } from "@/modules/order/lib/checkout";
 import { listPaymentMethods } from "@/modules/order/services/order.service";
 import { StoreCatalogSections } from "./StoreCatalogSections";
 import { StoreInformationSections } from "./StoreInformationSections";
+import { BuyAgainRow } from "./BuyAgainRow";
 import { StoreHomeSections, useCategoryCoverage } from "./StoreHomeSections";
 import { useStoreShell } from "./StoreShell";
 
@@ -65,6 +66,7 @@ export function StoreHome() {
       >
         <StoreHomeSections categories={categories} />
       </StoreCatalogSections>
+      <BuyAgainRow />
       <StoreInformationSections
         store={store}
         brand={brand}

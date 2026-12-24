@@ -22,8 +22,8 @@
 | 8 | 2a server wishlist and saved for later | `phase/2a-saved-lists` | [#113](https://github.com/PramodPTL/Lylac-one/pull/113) | 3b | Done; waiting for review |
 | 9 | 2b cart ownership and recovery | `phase/2b-cart-ownership` | [#114](https://github.com/PramodPTL/Lylac-one/pull/114) | 2a | Done; waiting for review |
 | 10 | 5a product page, related, compare | `phase/5a-product-page` | [#115](https://github.com/PramodPTL/Lylac-one/pull/115) | 2b | Done; waiting for review |
-| 11 | 5b notifications and preferences | `phase/5b-notifications` | (opening) | 5a | Done; waiting for review |
-| 12 | 6a store information, availability, buy again | `phase/6a-pharmacy-info` | — | 5b | Not started |
+| 11 | 5b notifications and preferences | `phase/5b-notifications` | [#116](https://github.com/PramodPTL/Lylac-one/pull/116) | 5a | Done; waiting for review |
+| 12 | 6a store information, availability, buy again | `phase/6a-pharmacy-info` | [#117](https://github.com/PramodPTL/Lylac-one/pull/117) | 5b | Done; waiting for review |
 
 ## Release 0: security fixes
 Tasks (one commit each):
@@ -134,10 +134,21 @@ Migration: `V29__customer_communication_preference.sql` (next free number after 
 
 Checks: backend full suite with the local test-only rate-limit setting: sm-core 113 run, 0 failed (6 skipped); lylac-erp 36, 0 failed; sm-shop H2 406, 0 failed (6 skipped); ERP PostgreSQL 91, 0 failed (1 skipped). Storefront: typecheck clean, lint 0 errors (7 warnings, as main), Vitest 74 files / 391 tests passed, build passed, Playwright 63 passed in the final full run. In one earlier full run `orders.spec.ts` "the order history filters by status and pharmacy" failed on both tries (the "8 of 8 orders" line after choosing a pharmacy); it passed in the next two full runs and 4 of 4 alone, and 5b does not touch it (F3). Not done: trying the screens in a running app against the real backend, and a real e-mail.
 
+## Release 6a: store information, hours, availability, buy again
+Tasks: **6a.1** `GET /api/v1/auth/customer/frequent-products?store=&count=` (the caller's most ordered products at the request store in 12 months, cancelled and refunded orders left out, published products only, count 1 to 20), H2 tests, and a PostgreSQL test of two ERP checkouts racing for the last unit (6.9); **6a.2** `/<slug>/about` store information page, open now and the week's hours in India time, one availability label on cards and the product page, prescription wording only from saved pharmacy details, "Buy again at <pharmacy>" on the store home, stand-in API, Vitest and Playwright; **6a.3** docs and the Phase 6 checklist (6a only).
+
+Phase 6b (prescriptions) is out of scope and nothing of it was built: no upload, no checkout guard, no pharmacist check. The product page says only that the pharmacy may ask for a prescription.
+
+§11 rows covered: frequent products (only the caller's orders at the request store; another customer's orders and another store's orders never counted; cancelled and refunded orders left out; a product no longer published left out; count limits 400; unknown store 400; no token 401). Store information and hours are public reads of one store's profile (existing details endpoint, unchanged).
+
+Migration: none (next free number stays V30).
+
+Checks: backend full suite with the local test-only rate-limit setting: sm-core 113 run, 0 failed (6 skipped); lylac-erp 36, 0 failed; sm-shop H2 407, 0 failed (6 skipped); ERP PostgreSQL 92, 0 failed (1 skipped). Storefront: typecheck clean, lint 0 errors (7 warnings, as main), Vitest 75 files / 398 tests passed, build passed, Playwright 67 passed (incl. axe and 360 px width on the information page). Not done: trying the pages in a running app against the real backend.
+
 ## Found while building, not fixed (outside these releases)
 - **F1, order confirmation e-mail on another thread.** `OrderFacadeImpl.notify` calls `EmailTemplatesUtils.sendOrderEmail` (`@Async`) with the request's own `Order` and `Customer` entities while the request goes on using the same Hibernate session. Now and then this breaks the rest of the checkout after the order is saved (`Illegal pop() with non-matching JdbcValuesSourceProcessingState`), the request answers 503 although the order exists, and a client that retries gets 409 "This cart has already been ordered". Seen twice in the H2 suite while building 4b and in both full H2 runs of 3b (each time in `CustomerOrderOwnerAndPagingIntegrationTest`, once as `ArrayIndexOutOfBoundsException` inside Hibernate's flush), only with `ORDER_EMAIL_API=true`. The new cancel tests turn order e-mails off around their checkouts for that reason; the store e-mail test turns them on around the cancel only. Suggested fix: send the confirmation after commit from a fresh read of the order, as `OrderStatusEmails` does.
 
-- **F3, order history filter test under load.** `e2e/orders.spec.ts` "the order history filters by status and pharmacy" failed once in a full Playwright run while building 5b (both tries, waiting for "8 of 8 orders" after choosing a pharmacy) and passed in the following full runs and 4 of 4 alone. Not investigated further; worth a look if it fails again.
+- **F3, order history filter test (fixed).** `e2e/orders.spec.ts` "the order history filters by status and pharmacy" failed now and then, locally and in CI on #108. Cause: the order filters built each change on the last render's filters, which come from the address and can lag behind a quick second click, so "All" then a pharmacy could ask for the old status again. Fixed on `phase/4a-orders` (a change builds on the filters last asked for, with a unit test) and merged into every later release branch.
 
 - **F2, green success message colour.** The storefront's `Toaster` uses `richColors`, and axe reports the success message's green text on its pale green background as too low in contrast (WCAG 2 AA). Existing code, seen while building 3b; the address book's axe check runs once the message has gone. Suggested fix: drop `richColors` or set darker success colours in `src/shared/components/ui/sonner.tsx`.
 
@@ -197,9 +208,20 @@ Choices with no recorded recommendation (most restrictive, smallest, reversible)
 | C48 | 5b | Where "new" updates are counted | On the device (newest id seen), shown as a number on the header bell; cleared at sign-out |
 | C49 | 5b | Order link in e-mails | Status e-mails only, to `/?view=tracking&id=<order>&store=<code>` on `lylac.storefront.url`; none when unset; the checkout confirmation is unchanged |
 | C50 | 5b | "We e-mail you when this order changes" line on the order page | Not added |
+| C51 | 6a | Store time zone (6.7) | No `time_zone` column: hours are read in `Asia/Kolkata`, as the header already did |
+| C52 | 6a | Availability value on product reads instead of the exact quantity (6.9) | Not changed: product reads keep `quantity` (changing it would break clients that use it) |
+| C53 | 6a | Name the short line in the stock error (6.9) | Not changed: the 400 message stays as it is |
+| C54 | 6a | Cart page re-check of its lines after a stock refusal (6.9) | Not built; the cart already refuses more than the stock on add and change, and checkout refuses a shortfall with nothing taken |
+| C55 | 6a | Where "Buy again" shows (6.5) | Store home only, under the catalog, for signed-in customers; not on the cart page; hidden when empty or on error |
+| C56 | 6a | Orders counted for "Buy again" | Cancelled and refunded left out; 12 months; ranked by orders, then latest order; count default 8, at most 20 |
+| C57 | 6a | Index on `orders(customer_id, merchantid)` | Not added (not measured; the plan adds it only if needed) |
+| C58 | 6a | Prescription wording on the product page (6.3) | With saved details: "Prescription needed: Yes. <pharmacy> may ask you for the prescription." or "No"; prescription medicine notice "This medicine needs a prescription. <pharmacy> may ask you for it."; with no saved details: "Ask <pharmacy> whether this medicine needs a prescription." and no Yes or No. No claim of a check |
+| C59 | 6a | Composition link (6.4) | Not added: composition search was not built in Phase 1 |
+| C60 | 6a | Copy-to-clipboard for the phone (6.6) | Not added; call, WhatsApp and e-mail links stay one tap away |
+| C61 | 6a | Licence past its date (6.8) | The date shown with "(this date has passed)", nothing more |
 
 ## Blocked or waiting
 - Nothing blocked. Pramod approved installing the build tools on 2026-12-23 (JDK 25 from Ubuntu packages, the project's npm and Maven libraries, the Playwright container).
 
 ## What is left
-Release 12 above.
+Nothing in scope. Phase 6b (prescriptions) is out of scope by Pramod's instruction and waits on legal advice; the items marked "not built" in C54, C55, C59 and C60 are left for later.

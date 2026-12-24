@@ -23,7 +23,11 @@ async function storeSitemap(request: Request, storeSlug: string): Promise<Respon
   if (!store) return new Response("Not found", { status: 404 });
 
   const slug = store.slug;
-  const entries: SitemapEntry[] = [{ path: storePaths.home(slug), changeFrequency: "daily", priority: 1 }];
+  const entries: SitemapEntry[] = [
+    { path: storePaths.home(slug), changeFrequency: "daily", priority: 1 },
+    // The store information page (customer frontend 6.8).
+    { path: storePaths.about(slug), changeFrequency: "monthly", priority: 0.5 },
+  ];
 
   const categories = await listCategories(store.code);
   for (const category of categories) {

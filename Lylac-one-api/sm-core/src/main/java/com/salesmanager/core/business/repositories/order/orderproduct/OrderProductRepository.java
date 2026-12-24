@@ -23,4 +23,15 @@ public interface OrderProductRepository extends JpaRepository<OrderProduct, Long
 	long quantityOrderedSince(@Param("storeId") Integer storeId, @Param("sku") String sku,
 			@Param("since") Date since, @Param("excluded") Collection<OrderStatus> excluded);
 
+
+	/**
+	 * The caller's products at one store (customer frontend 6.5): SKU, the number of their orders
+	 * that held it and the latest purchase date, for orders placed since a date and not in the given
+	 * statuses; the most ordered first, then the most recent.
+	 */
+	@Query("select op.sku, count(distinct o.id), max(o.datePurchased) from OrderProduct op join op.order o"
+			+ " where o.customerId = ?1 and o.merchant.id = ?2 and o.datePurchased >= ?3 and o.status not in ?4"
+			+ " and op.sku is not null group by op.sku order by count(distinct o.id) desc, max(o.datePurchased) desc")
+	java.util.List<Object[]> frequentSkus(Long customerId, Integer merchantId, java.util.Date since,
+			java.util.Collection<com.salesmanager.core.model.order.orderstatus.OrderStatus> excluded);
 }

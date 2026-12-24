@@ -101,6 +101,18 @@ export async function listFeatured(store: string | number): Promise<NormalizedPr
 
 // GET /api/v1/product/{id}/related
 // Response: List<ReadableProduct>
+// GET /api/v1/auth/customer/frequent-products?store=: the signed-in customer's most ordered
+// products at this pharmacy in the last 12 months, as sold now (customer frontend 6.5).
+export async function getFrequentProducts(store: string, count = 8): Promise<{ product: NormalizedProduct; timesOrdered: number }[]> {
+  const { data } = await api.get<{ product: ReadableProduct; timesOrdered: number; lastOrdered?: string }[]>(
+    "/api/v1/auth/customer/frequent-products",
+    { params: { store, count } },
+  );
+  return (Array.isArray(data) ? data : [])
+    .map((item) => ({ product: normalizeProduct(item.product), timesOrdered: item.timesOrdered }))
+    .filter((item): item is { product: NormalizedProduct; timesOrdered: number } => item.product !== null);
+}
+
 // GET /api/v1/manufacturer/{id}?store=: the brand's name and description at this store; another
 // store's manufacturer answers 404 (customer frontend 5.7).
 export async function getManufacturer(id: number | string, store: string): Promise<ReadableManufacturer | null> {
@@ -249,6 +261,8 @@ export interface NormalizedProduct {
   isLive: boolean;
   /** The store's drug schedule code (ADR 0021), for example "H1"; null when none is set. */
   drugSchedule?: string | null;
+  /** True when the store saved pharmacy details for the product, so "no prescription" is a real answer (6.3). */
+  pharmacySaved?: boolean;
   /** The manufacturer's id and code at this store, for its card and the brand filter. */
   manufacturerId?: number | null;
   manufacturerCode?: string | null;
@@ -326,6 +340,7 @@ export function normalizeProduct(p: ReadableProduct | null | undefined): Normali
     fastDelivery: false,
     isLive: true,
     drugSchedule: p.pharmacy?.drugSchedule?.trim() || null,
+    pharmacySaved: Boolean(p.pharmacy),
     manufacturerId: p.manufacturer?.id ?? null,
     manufacturerCode: p.manufacturer?.code ?? null,
     description: plainText(desc.description),

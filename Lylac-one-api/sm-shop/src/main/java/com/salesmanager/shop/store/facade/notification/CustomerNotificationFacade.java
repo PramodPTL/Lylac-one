@@ -107,7 +107,7 @@ public class CustomerNotificationFacade {
 			event.setOrderId(((Number) row[1]).longValue());
 			event.setStore(storeCache.computeIfAbsent((Integer) row[2], this::eventStore));
 			event.setStatus(((OrderStatus) row[3]).name());
-			event.setAt(((Date) row[4]).toInstant().toString());
+			event.setAt(Instant.ofEpochMilli(((Date) row[4]).getTime()).toString());
 			list.getItems().add(event);
 		}
 		list.setRecordsTotal(changes.size());

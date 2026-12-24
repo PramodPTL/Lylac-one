@@ -1,6 +1,9 @@
 "use client";
 
 import { StoreImage } from "./StoreImage";
+import Link from "next/link";
+import { storePaths } from "@/lib/storeSlug";
+import { OpenNowText } from "./StoreHours";
 import { useState } from "react";
 import {
   Clock,
@@ -227,6 +230,10 @@ export function StoreInformationSections({
                 color={theme.primary}
               />
             )}
+            <OpenNowText hours={store.hoursList} className="block text-sm font-semibold" />
+            <Link href={storePaths.about(store.slug)} className="inline-block text-sm font-semibold underline">
+              Store information, hours and licences
+            </Link>
             {brand.contact && (
               <ContactRow
                 icon={PhoneCall}
@@ -666,6 +673,11 @@ function StoreFooter({
                 {store.hours}
               </li>
             )}
+            <li>
+              <Link href={storePaths.about(store.slug)} className="underline">
+                Store information
+              </Link>
+            </li>
             <li>
               <MapPin className="inline w-3.5 h-3.5 mr-2" />
               {store.address}
