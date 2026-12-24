@@ -83,10 +83,18 @@ public class StoreDeliveryFacade {
 	 */
 	public Choice choose(MerchantStore store, String method, Customer customer, BigDecimal subTotal)
 			throws ServiceException {
+		return choose(store, method, postalCode(customer), subTotal);
+	}
+
+	/**
+	 * The delivery line for an order going to the given PIN code (a saved address chosen at
+	 * checkout, ADR 0041).
+	 */
+	public Choice choose(MerchantStore store, String method, String postalCode, BigDecimal subTotal)
+			throws ServiceException {
 		StoreDeliveryConfig config = store.getDeliveryConfig();
 		Method chosen = Method.parse(method)
 				.orElseThrow(() -> new DeliveryUnavailableException("Choose delivery or pickup."));
-		String postalCode = postalCode(customer);
 		Quote quote = StoreDeliveryPricing.quote(config, zones(store), chosen, postalCode, subTotal);
 		if (!quote.available()) {
 			throw new DeliveryUnavailableException(message(quote, config, postalCode, store));

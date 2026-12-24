@@ -1,6 +1,7 @@
 package com.salesmanager.core.business.repositories.customer;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -100,4 +101,11 @@ public interface CustomerRepository extends JpaRepository<Customer, Long>, JpaSp
 	@Modifying(clearAutomatically = true)
 	@Query("update Customer c set c.tokenVersion = c.tokenVersion + 1 where c.id = ?1")
 	int incrementTokenVersion(Long customerId);
+
+	/**
+	 * Locks the customer's row until the transaction ends (address book changes run one after the
+	 * other, ADR 0041); empty when there is no such customer.
+	 */
+	@Query(value = "select customer_id from salesmanager.customer where customer_id = ?1 for update", nativeQuery = true)
+	Optional<Long> lockForAddressChange(Long customerId);
 }

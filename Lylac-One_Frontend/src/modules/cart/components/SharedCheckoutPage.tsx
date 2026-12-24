@@ -3,16 +3,17 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { keepPreviousData, useQueries } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
-import { updateAddress } from "@/modules/auth/services/auth.service";
+import { createAddress, listAddresses } from "@/modules/customer/services/address.service";
+import { addressLines, bookPayloadFromCheckout, checkoutFormFrom, labelText } from "@/modules/customer/lib/addressBook";
+import { ADDRESSES_KEY } from "@/modules/customer/components/AddressBook";
 import {
   EMPTY_FORM,
-  checkoutAddress,
   checkoutPayload,
   formFromProfile,
   offeredMethods,
@@ -58,8 +59,26 @@ export function SharedCheckoutPage({
   const pathname = usePathname();
   const state = useCart();
   const { isAuthed, profile } = useAuth();
+  const qc = useQueryClient();
   const [edits, setEdits] = useState<Partial<CheckoutForm>>({});
-  const form: CheckoutForm = { ...(profile ? formFromProfile(profile) : EMPTY_FORM), ...edits };
+  // Signed in: the saved addresses (ADR 0041). The default is picked first; "new" types one in,
+  // which is added to the book when the order is placed. The account's own address is never
+  // overwritten at checkout.
+  const book = useQuery({ queryKey: ADDRESSES_KEY, queryFn: listAddresses, enabled: isAuthed });
+  const saved = isAuthed ? book.data ?? [] : [];
+  const [picked, setPicked] = useState<number | "new" | null>(null);
+  const choice: number | "new" =
+    picked !== null && (picked === "new" || saved.some((a) => a.id === picked))
+      ? picked
+      : saved.find((a) => a.defaultAddress)?.id ?? saved[0]?.id ?? "new";
+  const savedAddress = choice === "new" ? null : saved.find((a) => a.id === choice) ?? null;
+  const typedBase: CheckoutForm = !profile
+    ? EMPTY_FORM
+    : saved.length > 0
+      ? { ...EMPTY_FORM, firstName: profile.firstName || "", lastName: profile.lastName || "", email: profile.emailAddress || "" }
+      : formFromProfile(profile);
+  const typed: CheckoutForm = { ...typedBase, ...edits };
+  const form: CheckoutForm = savedAddress ? checkoutFormFrom(savedAddress, typed) : typed;
   const [errors, setErrors] = useState<Partial<Record<keyof CheckoutForm, string>>>({});
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [chosenDelivery, setChosenDelivery] = useState<Record<string, string>>({});
@@ -198,9 +217,10 @@ export function SharedCheckoutPage({
   const placeOrders = async (event: React.FormEvent) => {
     event.preventDefault();
     setFailure(null);
-    const found = validateCheckout(form, !isAuthed);
+    // A saved address was checked when it was saved; only a typed one is checked here.
+    const found = savedAddress ? {} : validateCheckout(form, !isAuthed);
     setErrors(found);
-    if (Object.keys(found).length > 0 || blocked.length > 0 || loading || failed) return;
+    if (Object.keys(found).length > 0 || blocked.length > 0 || loading || failed || (isAuthed && book.isLoading)) return;
     setPlacing(true);
     try {
       // Each amount must be the backend's current total, so read every cart again first.
@@ -209,14 +229,20 @@ export function SharedCheckoutPage({
       if (current.length === 0) throw new Error("Your cart is empty.");
       const byCode = new Map(groups.map((group) => [group.cart.store.code, group]));
       const countryOf = (code: string) => byCode.get(code)?.store?.raw?.address?.country || "IN";
+      let deliveryAddressId: number | null = savedAddress?.id ?? null;
       const placed = await placeStoreOrders({
         carts: current,
-        before: isAuthed
-          ? async () => {
-              const address = checkoutAddress(form, countryOf(current[0].store.code));
-              await updateAddress({ billing: address, delivery: address });
-            }
-          : undefined,
+        before:
+          isAuthed && !savedAddress
+            ? async () => {
+                // A typed address goes into the address book first; the orders name it.
+                const created = await createAddress(bookPayloadFromCheckout(form, countryOf(current[0].store.code)));
+                deliveryAddressId = created.id;
+                setPicked(created.id);
+                setEdits({});
+                await qc.invalidateQueries({ queryKey: ADDRESSES_KEY });
+              }
+            : undefined,
         place: async (cart) => {
           const group = byCode.get(cart.store.code);
           if (!group?.method) throw new Error("Choose how to pay this pharmacy.");
@@ -244,6 +270,7 @@ export function SharedCheckoutPage({
               currency: group.store?.currency || cart.store.currency || "INR",
               country: countryOf(cart.store.code),
               guest: !isAuthed,
+              deliveryAddressId,
             }),
           });
           cartEngine.forget(cart.store.code);
@@ -289,13 +316,64 @@ export function SharedCheckoutPage({
                 to use your saved address and see your orders later.
               </p>
             )}
+            {isAuthed && saved.length > 0 && (
+              <fieldset className="mb-4">
+                <legend className="text-sm font-medium mb-2">Deliver to</legend>
+                <div className="space-y-2">
+                  {saved.map((address) => {
+                    const [line1, line2] = addressLines(address);
+                    return (
+                      <label key={address.id} className="flex gap-3 rounded-xl border p-3 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="delivery-address"
+                          value={address.id}
+                          checked={choice === address.id}
+                          onChange={() => {
+                            setPicked(address.id);
+                            setErrors({});
+                          }}
+                        />
+                        <span className="text-sm">
+                          <span className="font-semibold block">
+                            {labelText(address)}
+                            {address.defaultAddress ? " (default)" : ""}
+                          </span>
+                          <span className="block">{[address.firstName, address.lastName].filter(Boolean).join(" ")} · {address.phone}</span>
+                          <span className="block text-muted-foreground">{line1}</span>
+                          <span className="block text-muted-foreground">{line2}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                  <label className="flex gap-3 rounded-xl border p-3 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="delivery-address"
+                      value="new"
+                      checked={choice === "new"}
+                      onChange={() => setPicked("new")}
+                    />
+                    <span className="text-sm font-semibold">Use a new address</span>
+                  </label>
+                </div>
+              </fieldset>
+            )}
+            {isAuthed && choice === "new" && (
+              <p className="text-sm text-muted-foreground mb-4">
+                {saved.length === 0
+                  ? "This address is saved as your default address when you place the order."
+                  : "This address is added to your addresses when you place the order."}
+              </p>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               {!isAuthed && (
                 <Field name="email" label="Email" type="email" autoComplete="email" wide value={form.email} error={errors.email} onChange={set("email")} />
               )}
-              {FIELDS.map((field) => (
-                <Field key={field.name} {...field} value={form[field.name]} error={errors[field.name]} onChange={set(field.name)} />
-              ))}
+              {!savedAddress &&
+                FIELDS.map((field) => (
+                  <Field key={field.name} {...field} value={form[field.name]} error={errors[field.name]} onChange={set(field.name)} />
+                ))}
               <div className="sm:col-span-2">
                 <label htmlFor="checkout-notes" className="text-sm font-medium">
                   Note for the {carts.length > 1 ? "pharmacies" : "pharmacy"} (optional)

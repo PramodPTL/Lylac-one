@@ -65,7 +65,12 @@ Source: `v1/customer/CustomerApi`, `CustomerNewsletterApi`, `CustomerReviewApi`,
 | PATCH | `/api/v1/private/customer/{id}/address` | Admin | Update a customer's address. |
 | DELETE | `/api/v1/private/customer/{id}` | Admin | Delete a customer. |
 | GET | `/api/v1/private/customer/profile` \| `/api/v1/auth/customer/profile` | Admin / Customer | Profile of the logged-in user. |
-| PATCH | `/api/v1/auth/customer/address` | Customer | Update own address. |
+| PATCH | `/api/v1/auth/customer/address` | Customer | Update own address. Also updates the default saved address, or creates one when the book is empty (ADR 0041). |
+| GET | `/api/v1/auth/customer/addresses` | Customer | The signed-in customer's saved addresses, the default first (ADR 0041, Phase 3b). Same at every store. |
+| POST | `/api/v1/auth/customer/addresses` | Customer | Adds an address: `{label: HOME|WORK|OTHER, customLabel (OTHER only, ≤40), firstName, lastName?, phone, addressLine, landmark?, city, stateProvince?, country (ISO 2), postalCode (6 digits for IN), defaultAddress?}`. 201; the first one becomes the default. 409 at 10 addresses; 400 with the reason for a bad field. |
+| PUT | `/api/v1/auth/customer/addresses/{id}` | Customer | Replaces one of the customer's addresses; the account address follows when it is the default. 404 for any id that is not theirs. |
+| DELETE | `/api/v1/auth/customer/addresses/{id}` | Customer | 204. When it was the default, the most recently changed other address becomes the default. 404 for any id that is not theirs. |
+| PUT | `/api/v1/auth/customer/addresses/{id}/default` | Customer | 204. Makes the address the default; the account's embedded address follows. 404 for any id that is not theirs. |
 | PATCH | `/api/v1/auth/customer/` | Customer | Update own profile. |
 | DELETE | `/api/v1/auth/customer/` | Customer | Delete own account. |
 | POST | `/api/v1/auth/customer/shop-history/interactions` | Customer | Record `{storeCode, interactionType}` (`PRODUCT_VIEW` or `ADD_TO_CART`). 204, also when the view cooldown ignores it; 404 for an unknown or hidden store ([ADR 0025](../decisions/0025-recently-visited-shops.md)). |
@@ -300,7 +305,7 @@ Source: `v1/order/OrderApi`, `OrderShippingApi`, `OrderTotalApi`, `OrderStatusHi
 | Method | Path | Access | Description |
 |---|---|---|---|
 | POST | `/api/v1/cart/{code}/checkout` | Public | Guest checkout of a cart; creates an order. |
-| POST | `/api/v1/auth/cart/{code}/checkout` | Customer | Checkout as a logged-in customer. |
+| POST | `/api/v1/auth/cart/{code}/checkout` | Customer | Checkout as a logged-in customer. Optional `deliveryAddressId` names one of the customer's saved addresses (ADR 0041): the order takes a copy of it and delivery is priced for its PIN code; the account address is not changed. Another customer's id answers 404 and no order is made. |
 | GET | `/api/v1/auth/customer/orders` | Customer | The caller's orders at every store, newest first; `page`, `count` (1 to 100), optional `status` (comma-separated order statuses; unknown is 400) and `pharmacy` (a store code; unknown is an empty list). Filters only narrow the caller's own orders. |
 | GET | `/api/v1/auth/orders` | Customer | Customer's orders at `?store=`; `page` (from 0) and `count` (1 to 100, default 100). |
 | GET | `/api/v1/auth/orders/{id}` | Customer | One of the customer's orders; 404 for another customer's, another store's or an order with no customer. Carries `invoice` (`{available, number, date}`; null when the store is not on the ERP) and `creditNote` (only once issued). |

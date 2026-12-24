@@ -105,6 +105,9 @@ public class OrderApi {
 	private CustomerService customerService;
 
 	@Inject
+	private com.salesmanager.core.business.services.customer.CustomerAddressService customerAddressService;
+
+	@Inject
 	private CustomerStoreService customerStoreService;
 
 	@Inject
@@ -569,6 +572,12 @@ public class OrderApi {
 
 			requireOpenCart(cart);
 			requireStoreTakingOrders(merchantStore);
+			// A saved address chosen at checkout must be the customer's own (ADR 0041); any other id
+			// answers 404 and no order is made.
+			if (order.getDeliveryAddressId() != null
+					&& customerAddressService.get(customer.getId(), order.getDeliveryAddressId()).isEmpty()) {
+				throw new ResourceNotFoundException("Delivery address not found");
+			}
 			order.setShoppingCartId(cart.getId());
 			order.setCustomerId(customer.getId());//That is an existing customer purchasing
 

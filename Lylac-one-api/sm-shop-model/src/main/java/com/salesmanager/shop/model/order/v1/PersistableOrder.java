@@ -20,6 +20,11 @@ public class PersistableOrder extends Order {
 	private Long shippingQuote;
 	/** DELIVERY or PICKUP, for a store with delivery settings (ADR 0020); blank means DELIVERY. */
 	private String deliveryMethod;
+	/**
+	 * Signed-in checkout only: the id of one of the customer's saved addresses (ADR 0041). The order
+	 * goes there and the account's own address is left as it is. Blank means the account address.
+	 */
+	private Long deliveryAddressId;
 	@JsonIgnore
 	private Long shoppingCartId;
 	@JsonIgnore
@@ -57,6 +62,14 @@ public class PersistableOrder extends Order {
 
 	public void setDeliveryMethod(String deliveryMethod) {
 		this.deliveryMethod = deliveryMethod;
+	}
+
+	public Long getDeliveryAddressId() {
+		return deliveryAddressId;
+	}
+
+	public void setDeliveryAddressId(Long deliveryAddressId) {
+		this.deliveryAddressId = deliveryAddressId;
 	}
 
 	public Long getShippingQuote() {

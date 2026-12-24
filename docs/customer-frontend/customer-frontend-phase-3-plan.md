@@ -262,11 +262,11 @@ None.
 ## G. Completion checklist
 - [x] Dashboard with orders, saved items, default address and links. (Release 3a; saved items are the device wishlist until Phase 2a.)
 - [x] Profile edits; email change after the verification decision. (Release 3a: name, phone and gender edits as before; no email change, decision C18.)
-- [ ] ADR accepted; `customer_address` migration with data copy.
-- [ ] Address CRUD, default, labels; mirror kept in step; tests.
-- [ ] Checkout picks a saved address and does not overwrite the account address; tests.
-- [ ] Cross-customer tests on every address verb and on checkout; account deletion removes the addresses.
-- [ ] Stub API, Playwright, regression; docs updated.
+- [x] ADR accepted; `customer_address` migration with data copy. (ADR 0041, Flyway V26, PostgreSQL migration test.)
+- [x] Address CRUD, default, labels; mirror kept in step; tests.
+- [x] Checkout picks a saved address and does not overwrite the account address; tests.
+- [x] Cross-customer tests on every address verb and on checkout; account deletion removes the addresses.
+- [x] Stub API, Playwright, regression; docs updated. (Admin customer screen not checked by hand; see section I.)
 
 ## H. Implementation notes (release 3a)
 - No backend change: the dashboard composes `GET /api/v1/auth/customer/profile` and `GET /api/v1/auth/customer/orders?page=0&count=3` (three recent orders, not five, to keep the phone card short; decision C19).
@@ -275,3 +275,15 @@ None.
 - Email change (3.4) has no recorded recommendation (verification by password or by e-mail), so it is not built: the most restrictive and smallest choice (decision C18). The email stays read-only, as before.
 - The hidden `edit-profile` preview screen is left as it is (hidden unless `NEXT_PUBLIC_SHOW_PREVIEW_SCREENS=true`): removing it is not needed for the dashboard.
 - Running axe on the account home found a contrast failure on the Logout row (existing code); its text is now a darker red.
+
+## I. Implementation notes (release 3b)
+- ADR 0041 written and Accepted on Pramod's delegation. Table `lylac_storefront.customer_address` (Flyway V26) stores the country as its two-letter ISO code and the state as free text, not `country_id` / `zone_id` (decision C20): the storefront has no zone picker and the order copy looks the country up by code. Latitude and longitude are not stored (C22).
+- The phone is required by the API but nullable in the table, so the migration can copy accounts whose old address has no phone (C21). Phone pattern: an optional `+`, then 7 to 20 digits, spaces, brackets or hyphens (C23). Indian PIN codes are 6 digits not starting with 0; other countries take 2 to 20 letters, digits, spaces or hyphens.
+- The default is mirrored into `Customer.delivery` in full and into the street, city, state, PIN and country of `Customer.billing`; the billing name and phone stay the account's own unless empty. Address changes lock the customer row (`select ... for update`), so two changes of one customer run one after the other and the partial unique index never sees two defaults.
+- Checkout: a new address typed at a signed-in checkout is always added to the book (the default when it is the first) and the orders name it; there is no "Save this address" box (decision C24). The backend has no one-off address for a signed-in order, and the old way (PATCH before the order) overwrites the default, which this phase removes. When the book is full the add is refused with the backend's message and no order is placed.
+- The order's own copy puts the landmark after the street (`<street>, <landmark>`), since the order address has no landmark field.
+- The signed-in Shopizer shipping quote (`addressId`) is not changed: the storefront prices delivery through `GET /cart/{code}/delivery?postalCode=` with the chosen address's PIN code, and the order is priced with that PIN code (C25).
+- The old saved-address form (`SavedAddressForm`) is removed; its helpers in `modules/customer/lib/savedAddress.ts` and their unit tests are left in place, unused, for a later clean-up. The Playwright journey for the old form moved to `e2e/addresses.spec.ts`, which covers the book, a non-default checkout and a new address at checkout.
+- The admin customer address screen (Angular) was not checked by hand in this session; it still edits the embedded address, which is not copied back into the book until the customer next saves an address (gap noted in ADR 0041).
+- Running axe with a success message on screen flags the colour of the green success toast (`sonner` with `richColors`, existing code, found defect F2); the address book test reads the screen once the message has gone.
+

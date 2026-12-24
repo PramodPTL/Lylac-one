@@ -84,6 +84,13 @@ describe("checkoutPayload", () => {
     expect(payload.payment.amount).toBe("99.50");
   });
 
+  it("names the chosen saved address when signed in, never for a guest (ADR 0041)", () => {
+    expect(checkoutPayload({ form, method: cod, total: 130, currency: "INR", country: "IN", guest: false, deliveryAddressId: 901 }))
+      .toMatchObject({ deliveryAddressId: 901 });
+    const guest = checkoutPayload({ form, method: cod, total: 130, currency: "INR", country: "IN", guest: true, deliveryAddressId: 901 });
+    expect("deliveryAddressId" in guest).toBe(false);
+  });
+
   it("sends the delivery method when the store prices delivery", () => {
     const payload = checkoutPayload({ form, method: cod, total: 155, currency: "INR", country: "IN", guest: false, deliveryMethod: "DELIVERY" });
     expect(payload).toMatchObject({ deliveryMethod: "DELIVERY", payment: { amount: "155.00" } });

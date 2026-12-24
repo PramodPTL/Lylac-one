@@ -318,6 +318,69 @@ const profile = {
   billing: { firstName: "Asha", lastName: "Rao", country: "IN" },
 };
 
+// Address books (ADR 0041), one per signed-in session so tests running side by side do not share
+// one; the shared profile above is left alone.
+const addressBooks = new Map();
+let nextAddressId = 900;
+const ADDRESS_LABELS = ["HOME", "WORK", "OTHER"];
+
+function addressProblem(body) {
+  if (!body || !ADDRESS_LABELS.includes(body.label)) return "The label must be HOME, WORK or OTHER";
+  if (body.customLabel && body.label !== "OTHER") return "A custom name is only for the label OTHER";
+  for (const field of ["firstName", "phone", "addressLine", "city", "country", "postalCode"]) {
+    if (!String(body[field] ?? "").trim()) return `The ${field} is required`;
+  }
+  if (body.country === "IN" && !/^[1-9][0-9]{5}$/.test(body.postalCode)) return "The PIN code must be 6 digits";
+  return null;
+}
+
+function addressRoute(method, path, body, session) {
+  const book = addressBooks.get(session) ?? [];
+  addressBooks.set(session, book);
+  const sorted = () => [...book].sort((a, b) => Number(b.defaultAddress) - Number(a.defaultAddress) || b.updatedAt - a.updatedAt);
+  const view = (a) => ({ ...a, updatedAt: new Date(a.updatedAt).toISOString() });
+  const fields = (b) => ({
+    label: b.label, customLabel: b.label === "OTHER" ? b.customLabel || null : null, firstName: b.firstName,
+    lastName: b.lastName || null, phone: b.phone, addressLine: b.addressLine, landmark: b.landmark || null,
+    city: b.city, stateProvince: b.stateProvince || null, country: b.country, postalCode: b.postalCode,
+  });
+  let match;
+  if (path === "/api/v1/auth/customer/addresses") {
+    if (method === "GET") return { status: 200, body: sorted().map(view) };
+    if (method === "POST") {
+      const problem = addressProblem(body);
+      if (problem) return { status: 400, body: { message: problem } };
+      if (book.length >= 10) return { status: 409, body: { message: "You can keep at most 10 addresses" } };
+      const makeDefault = book.length === 0 || !!body.defaultAddress;
+      if (makeDefault) book.forEach((a) => (a.defaultAddress = false));
+      const created = { id: nextAddressId++, ...fields(body), defaultAddress: makeDefault, updatedAt: Date.now() };
+      book.push(created);
+      return { status: 201, body: view(created) };
+    }
+  }
+  if ((match = path.match(/^\/api\/v1\/auth\/customer\/addresses\/(\d+)(\/default)?$/))) {
+    const found = book.find((a) => String(a.id) === match[1]);
+    if (!found) return { status: 404, body: { message: "Address not found" } };
+    if (method === "PUT" && match[2]) {
+      book.forEach((a) => (a.defaultAddress = a === found));
+      found.updatedAt = Date.now();
+      return { status: 204, body: null };
+    }
+    if (method === "PUT") {
+      const problem = addressProblem(body);
+      if (problem) return { status: 400, body: { message: problem } };
+      Object.assign(found, fields(body), { updatedAt: Date.now() });
+      return { status: 200, body: view(found) };
+    }
+    if (method === "DELETE") {
+      book.splice(book.indexOf(found), 1);
+      if (found.defaultAddress && book.length) sorted()[0].defaultAddress = true;
+      return { status: 204, body: null };
+    }
+  }
+  return null;
+}
+
 async function readBody(request) {
   let raw = "";
   for await (const chunk of request) raw += chunk;
@@ -454,6 +517,13 @@ function route(method, url, body, authed, session) {
       if (!chosen) return { status: 400, body: { message: "Choose delivery or pickup." } };
       total += chosen.charge;
     }
+    // A saved address chosen at checkout must be the customer's own (ADR 0041).
+    if (body?.deliveryAddressId != null) {
+      const book = addressBooks.get(session) ?? [];
+      if (!match[1] || !book.some((a) => a.id === body.deliveryAddressId)) {
+        return { status: 404, body: { message: "Delivery address not found" } };
+      }
+    }
     if (Number(body?.payment?.amount) !== total) {
       return { status: 400, body: { message: `Payment.amount does not match what the system has calculated ${total}` } };
     }
@@ -577,6 +647,10 @@ function route(method, url, body, authed, session) {
           ...orderDocuments(customerOrders[0]),
         },
       };
+    }
+    if (path.startsWith("/api/v1/auth/customer/addresses")) {
+      const answer = addressRoute(method, path, body, session);
+      if (answer) return answer;
     }
     if (method === "PATCH" && path === "/api/v1/auth/customer/address") {
       // Kept like the backend keeps it, so a reload shows the saved address.
