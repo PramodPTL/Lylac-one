@@ -12,6 +12,7 @@ import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.repositories.customer.CustomerRepository;
 import com.salesmanager.core.business.repositories.customer.CustomerStoreRepository;
 import com.salesmanager.core.business.repositories.customer.CustomerAddressRepository;
+import com.salesmanager.core.business.repositories.customer.CustomerSavedProductRepository;
 import com.salesmanager.core.business.repositories.customer.ShopHistoryRepository;
 import com.salesmanager.core.business.services.common.generic.SalesManagerEntityServiceImpl;
 import com.salesmanager.core.business.services.customer.attribute.CustomerAttributeService;
@@ -46,6 +47,9 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 
 	@Inject
 	private CustomerAddressRepository customerAddressRepository;
+
+	@Inject
+	private CustomerSavedProductRepository customerSavedProductRepository;
 
 	
 	@Inject
@@ -143,6 +147,8 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 		shopHistoryRepository.deleteByCustomerId(customer.getId());
 		// The address book goes with the account (ADR 0041). PostgreSQL also cascades it.
 		customerAddressRepository.deleteByCustomerId(customer.getId());
+		// Saved lists go with the account too (ADR 0042).
+		customerSavedProductRepository.deleteByCustomerId(customer.getId());
 		customerRepository.delete(customer);
 
 	}

@@ -8,8 +8,7 @@ import { orderApi } from "@/services";
 import { formatMoney } from "@/modules/cart/lib/cartEngine";
 import { addressLines, orderDate, orderStatusLabel } from "@/modules/order/lib/orderDetail";
 import { orderErrorMessage } from "@/modules/order/lib/orderErrors";
-import { usePersistedState } from "@/shared/hooks/usePersistedState";
-import { readRefs, WISHLIST_KEY } from "@/modules/saved/lib/savedItems";
+import { useWishlist } from "@/modules/saved/hooks/useAccountLists";
 import { useSavedProducts } from "@/modules/saved/hooks/useSavedProducts";
 import type { Navigate } from "@/lib/appNav";
 import type { ReadableCustomer } from "@/types/api";
@@ -43,8 +42,8 @@ export function AccountDashboard({ profile, onNavigate }: { profile: ReadableCus
     queryFn: () => orderApi.listOrders({ page: 0, count: DASHBOARD_ORDER_COUNT }),
     staleTime: 30_000,
   });
-  const [savedWishlist] = usePersistedState<unknown>(WISHLIST_KEY, []);
-  const wishlist = readRefs(savedWishlist);
+  const wishlistApi = useWishlist();
+  const wishlist = wishlistApi.refs;
   const saved = useSavedProducts(wishlist.slice(0, DASHBOARD_SAVED_COUNT));
   const address = defaultAddressLines(profile);
   const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ");
@@ -106,7 +105,7 @@ export function AccountDashboard({ profile, onNavigate }: { profile: ReadableCus
         <p className="text-sm">
           {wishlist.length === 0
             ? "Nothing saved yet."
-            : `${wishlist.length} saved ${wishlist.length === 1 ? "product" : "products"} on this device`}
+            : `${wishlist.length} saved ${wishlist.length === 1 ? "product" : "products"}${wishlistApi.account ? " on your account" : " on this device"}`}
         </p>
         {saved.failed && <p className="text-sm text-muted-foreground">Some saved products could not be loaded.</p>}
         {saved.products.length > 0 && (

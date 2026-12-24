@@ -39,6 +39,17 @@ describe("saved items", () => {
     ]);
   });
 
+  it("keeps the newest of each store, so one store's browsing does not push out another's (Phase 2a)", () => {
+    let refs = [] as ReturnType<typeof readRefs>;
+    refs = addRecent(refs, { id: "a1", storeCode: "A" }, 100, 2);
+    for (let i = 1; i <= 5; i++) refs = addRecent(refs, { id: `b${i}`, storeCode: "B" }, 100, 2);
+    expect(refs).toEqual([
+      { id: "b5", storeCode: "B" },
+      { id: "b4", storeCode: "B" },
+      { id: "a1", storeCode: "A" },
+    ]);
+  });
+
   it("compares at most four products", () => {
     let refs = [] as ReturnType<typeof readRefs>;
     for (let i = 1; i <= 4; i++) refs = addToCompareList(refs, { id: i, storeCode: null }).refs;

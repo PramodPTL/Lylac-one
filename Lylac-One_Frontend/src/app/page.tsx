@@ -21,6 +21,7 @@ import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { SettingsView } from "@/modules/customer/components/SettingsView";
 import { ProfileSubView, UnavailableScreen } from "@/modules/customer/components/ProfileSubViews";
 import { CompareView, RecentlyViewedView } from "@/modules/saved/components/SavedItemsViews";
+import { useWishlist } from "@/modules/saved/hooks/useAccountLists";
 import { usePersistedState, useDarkMode } from "@/hooks/usePersistedState";
 import { PHARMACIES } from "@/lib/constants/mockData";
 import { CartRedirect } from "@/modules/cart/components/CartRedirect";
@@ -39,15 +40,12 @@ import {
   addToCompareList,
   COMPARE_KEY,
   COMPARE_MAX,
-  hasProduct,
   readRefs,
   RECENT_KEY,
   removeProduct,
   type ProductId,
   savedIds,
-  toggleProduct,
   toRef,
-  WISHLIST_KEY,
 } from "@/modules/saved/lib/savedItems";
 
 function InnerApp() {
@@ -76,10 +74,11 @@ function InnerApp() {
   const cartState = useCart();
   const cart = cartViewItems(cartState);
   // Saved items are references to real products, with the store they came from (plan module 7.2).
-  const [savedWishlist, setWishlist] = usePersistedState<unknown>(WISHLIST_KEY, []);
+  // The wishlist is on the account when signed in, on this device otherwise (ADR 0042).
+  const wishlistApi = useWishlist();
   const [savedCompare, setCompare] = usePersistedState<unknown>(COMPARE_KEY, []);
   const [savedRecent, setRecentlyViewed] = usePersistedState<unknown>(RECENT_KEY, []);
-  const wishlistRefs = readRefs(savedWishlist);
+  const wishlistRefs = wishlistApi.refs;
   const compareRefs = readRefs(savedCompare);
   const recentRefs = readRefs(savedRecent);
   const wishlist = savedIds(wishlistRefs);
@@ -169,12 +168,10 @@ function InnerApp() {
   const toggleWishlist = (product: SavedProductInput) => {
     const ref = toRef(product, currentStore());
     if (!ref) return;
-    const has = hasProduct(wishlistRefs, ref.id);
-    setWishlist((w: unknown) => toggleProduct(readRefs(w), ref));
-    toast.success(has ? "Removed from wishlist" : "Added to wishlist");
+    wishlistApi.toggle(ref);
   };
   const removeFromWishlist = (id: ProductId) => {
-    setWishlist((w: unknown) => removeProduct(readRefs(w), id));
+    wishlistApi.remove(id);
     toast.info("Removed");
   };
   const addToCompare = (product: SavedProductInput) => {

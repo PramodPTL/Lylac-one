@@ -17,14 +17,8 @@ import type { StoreWithConfiguration } from "../services/store.service";
 import { StoreHeader } from "./StoreHeader";
 import { StoreAccountLinks } from "./StoreAccountLinks";
 import { StoreFloatingActions, StoreSearchResults } from "./StoreOverlays";
-import {
-  hasProduct,
-  type ProductId,
-  readRefs,
-  savedIds,
-  toggleProduct,
-  WISHLIST_KEY,
-} from "@/modules/saved/lib/savedItems";
+import { type ProductId, savedIds } from "@/modules/saved/lib/savedItems";
+import { useWishlist } from "@/modules/saved/hooks/useAccountLists";
 
 // How many matches the header search shows before "See all" (plan module 4.5).
 export const HEADER_SEARCH_COUNT = 15;
@@ -65,8 +59,9 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
   const [darkTheme, setDarkTheme] = useDarkMode();
   // Saved items keep this store with each product (plan module 7.2).
   // Stored lists are read with readRefs, which accepts the older plain-id form too.
-  const [savedWishlist, setWishlist] = usePersistedState<unknown>(WISHLIST_KEY, []);
-  const wishlistRefs = readRefs(savedWishlist);
+  // On the account when signed in, on this device otherwise (ADR 0042).
+  const wishlistApi = useWishlist();
+  const wishlistRefs = wishlistApi.refs;
   const wishlist = savedIds(wishlistRefs);
   const [savedStores, setSavedStores] = usePersistedState<string[]>("lylac-saved-stores", []);
   const [query, setQuery] = useState("");
@@ -101,11 +96,7 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
     staleTime: 60_000,
   });
 
-  const toggleWishlist = (id: ProductId) => {
-    const exists = hasProduct(wishlistRefs, id);
-    setWishlist((current: unknown) => toggleProduct(readRefs(current), { id, storeCode: store.code }));
-    toast.success(exists ? "Removed from wishlist" : "Added to wishlist");
-  };
+  const toggleWishlist = (id: ProductId) => wishlistApi.toggle({ id, storeCode: store.code });
   const toggleSave = () => {
     setSavedStores((current) =>
       current.includes(store.id) ? current.filter((id) => id !== store.id) : [...current, store.id],

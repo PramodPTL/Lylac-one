@@ -16,7 +16,9 @@ export const WISHLIST_KEY = "lylac-wishlist";
 export const COMPARE_KEY = "lylac-compare";
 export const RECENT_KEY = "lylac-recent";
 export const COMPARE_MAX = 4;
-export const RECENT_MAX = 20;
+/** Recently viewed stays on the device (decision D3): the 20 newest per store, 100 in all (Phase 2a, 2.4). */
+export const RECENT_MAX = 100;
+export const RECENT_PER_STORE = 20;
 
 export const sameProduct = (a: ProductId, b: ProductId) => String(a) === String(b);
 
@@ -48,9 +50,22 @@ export function toggleProduct(refs: SavedRef[], ref: SavedRef): SavedRef[] {
   return hasProduct(refs, ref.id) ? removeProduct(refs, ref.id) : [...refs, ref];
 }
 
-/** Puts the product first, keeping at most `max` entries. */
-export function addRecent(refs: SavedRef[], ref: SavedRef, max = RECENT_MAX): SavedRef[] {
-  return [ref, ...removeProduct(refs, ref.id)].slice(0, max);
+/**
+ * Puts the product first, keeping at most `perStore` entries of each store and `max` in all, so
+ * browsing one pharmacy does not push out another's.
+ */
+export function addRecent(refs: SavedRef[], ref: SavedRef, max = RECENT_MAX, perStore = RECENT_PER_STORE): SavedRef[] {
+  const seen = new Map<string, number>();
+  const kept: SavedRef[] = [];
+  for (const entry of [ref, ...removeProduct(refs, ref.id)]) {
+    const key = (entry.storeCode || "").toUpperCase();
+    const count = seen.get(key) ?? 0;
+    if (count >= perStore) continue;
+    seen.set(key, count + 1);
+    kept.push(entry);
+    if (kept.length >= max) break;
+  }
+  return kept;
 }
 
 /**
@@ -85,3 +100,32 @@ export function toRef(
   if (product?.id === undefined || product.id === null) return null;
   return { id: product.id, storeCode: product.storeCode || fallbackStore || null };
 }
+
+// Saved for later (customer frontend Phase 2a, 2.6): cart lines put aside, with their quantity.
+// A guest keeps them on this device; a signed-in customer on the account (ADR 0042). The device
+// list is imported into the account at sign-in (decision N2) and, like every lylac-* key, cleared
+// at sign-out.
+export const SAVED_LATER_KEY = "lylac-saved-for-later";
+
+export interface LaterRef extends SavedRef {
+  quantity: number;
+}
+
+export function readLaterRefs(raw: unknown): LaterRef[] {
+  if (!Array.isArray(raw)) return [];
+  const refs = readRefs(raw);
+  return refs.map((ref) => {
+    const entry = raw.find(
+      (item) => item && typeof item === "object" && "id" in item && sameProduct((item as { id: ProductId }).id, ref.id),
+    ) as { quantity?: unknown } | undefined;
+    const quantity = typeof entry?.quantity === "number" && entry.quantity >= 1 ? Math.min(999, Math.floor(entry.quantity)) : 1;
+    return { ...ref, quantity };
+  });
+}
+
+/** Puts the line aside, replacing an earlier entry of the same product. */
+export function addLater(refs: LaterRef[], ref: LaterRef): LaterRef[] {
+  return [ref, ...refs.filter((other) => !sameProduct(other.id, ref.id))];
+}
+
+export const removeLater = (refs: LaterRef[], id: ProductId): LaterRef[] => refs.filter((ref) => !sameProduct(ref.id, id));

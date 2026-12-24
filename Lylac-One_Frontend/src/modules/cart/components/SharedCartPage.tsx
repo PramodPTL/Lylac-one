@@ -10,6 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { storePaths } from "@/lib/storeSlug";
 import { StoreState } from "@/modules/store/components/StoreState";
+import { useSavedForLater, type SavedForLaterApi } from "@/modules/saved/hooks/useAccountLists";
+import { useSavedProducts } from "@/modules/saved/hooks/useSavedProducts";
+import { canAddToCart } from "./../lib/canAddToCart";
 import { cart as cartEngine, useCart } from "../hooks/useCart";
 import {
   cartCount,
@@ -39,6 +42,8 @@ export function SharedCartPage({
 }) {
   const router = useRouter();
   const state = useCart();
+  // Lines put aside (Phase 2a, 2.6): on the account when signed in, on this device otherwise.
+  const later = useSavedForLater();
 
   if (!state.ready) {
     return (
@@ -60,6 +65,7 @@ export function SharedCartPage({
           detail="Browse a pharmacy and add the items you need."
           action={{ label: "Continue shopping", onClick: () => router.push(continueHref) }}
         />
+        <SavedForLater later={later} state={state} theme={theme} />
       </main>
     );
   }
@@ -77,8 +83,9 @@ export function SharedCartPage({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
           {carts.map((cart) => (
-            <StoreCartGroup key={cart.store.code} cart={cart} state={state} theme={theme} />
+            <StoreCartGroup key={cart.store.code} cart={cart} state={state} theme={theme} later={later} />
           ))}
+          <SavedForLater later={later} state={state} theme={theme} />
         </div>
         <aside className="rounded-2xl border bg-card p-5 h-fit space-y-4">
           <h2 className="font-bold">Summary</h2>
@@ -104,7 +111,17 @@ export function SharedCartPage({
   );
 }
 
-function StoreCartGroup({ cart, state, theme }: { cart: StoreCart; state: CartState; theme: CartTheme }) {
+function StoreCartGroup({
+  cart,
+  state,
+  theme,
+  later,
+}: {
+  cart: StoreCart;
+  state: CartState;
+  theme: CartTheme;
+  later: SavedForLaterApi;
+}) {
   const [promo, setPromo] = useState("");
   const [applying, setApplying] = useState(false);
   const currency = cart.store.currency || null;
@@ -178,6 +195,26 @@ function StoreCartGroup({ cart, state, theme }: { cart: StoreCart; state: CartSt
                   >
                     <Trash2 className="w-4 h-4" /> Remove
                   </button>
+                  <button
+                    type="button"
+                    className="text-sm text-muted-foreground hover:underline"
+                    aria-label={`Save ${line.name} for later`}
+                    onClick={async () => {
+                      // Saved first, then taken out of the cart, so a failure never loses the line.
+                      try {
+                        await later.save({ id: line.id, storeCode: cart.store.code, quantity: line.quantity });
+                      } catch (error) {
+                        toast.error(errorMessage(error, "This item could not be saved for later."));
+                        return;
+                      }
+                      cartEngine
+                        .remove({ id: line.id, sku: line.sku }, cart.store.code)
+                        .then(() => toast.success(`${line.name} saved for later`))
+                        .catch((error) => toast.error(errorMessage(error, "Saved for later, but it is still in your cart.")));
+                    }}
+                  >
+                    Save for later
+                  </button>
                 </div>
               </div>
               <p className="font-semibold whitespace-nowrap">
@@ -223,6 +260,74 @@ function StoreCartGroup({ cart, state, theme }: { cart: StoreCart; state: CartSt
           </div>
         ))}
       </dl>
+    </section>
+  );
+}
+
+/** The lines put aside, under the cart; they do not count in any total (2.6). */
+function SavedForLater({ later, state, theme }: { later: SavedForLaterApi; state: CartState; theme: CartTheme }) {
+  const { products, missing } = useSavedProducts(later.refs);
+  if (later.refs.length === 0) return null;
+  const quantityOf = (id: string | number) => later.refs.find((ref) => String(ref.id) === String(id))?.quantity ?? 1;
+  const moveToCart = async (product: (typeof products)[number]) => {
+    const code = product.storeCode || "";
+    const store = state.carts.find((cart) => cart.store.code === code)?.store || { code, name: null, slug: null, currency: null };
+    try {
+      await cartEngine.add(product, store, quantityOf(product.id));
+    } catch (error) {
+      toast.error(errorMessage(error, `${product.name} could not go back into your cart. It stays saved.`));
+      return;
+    }
+    await later.remove(product.id).catch(() => undefined);
+    toast.success(`${product.name} moved to your cart`);
+  };
+  return (
+    <section className="rounded-2xl border bg-card p-4 space-y-3" aria-labelledby="saved-for-later">
+      <h2 id="saved-for-later" className="font-bold">
+        Saved for later ({later.refs.length})
+      </h2>
+      <p className="text-xs text-muted-foreground">These are not in your cart and not in any total.</p>
+      <ul className="space-y-3">
+        {products.map((product) => (
+          <li key={`${product.storeCode}-${product.id}`} className="flex gap-4 items-center">
+            <div className="w-12 h-12 shrink-0 overflow-hidden rounded-xl bg-muted">
+              <SmartImage src={product.image} alt="" className="w-full h-full object-cover" sizes="48px" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold line-clamp-2">{product.name}</p>
+              <p className="text-sm text-muted-foreground">Quantity {quantityOf(product.id)}</p>
+            </div>
+            <div className="flex flex-col gap-1 items-end">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!canAddToCart(product)}
+                onClick={() => moveToCart(product)}
+                aria-label={canAddToCart(product) ? `Move ${product.name} to cart` : `${product.name} is out of stock`}
+                style={{ borderColor: theme.primary }}
+              >
+                {canAddToCart(product) ? "Move to cart" : "Out of stock"}
+              </Button>
+              <button
+                type="button"
+                className="text-xs text-muted-foreground hover:text-destructive"
+                aria-label={`Remove ${product.name} from saved for later`}
+                onClick={() => later.remove(product.id).catch(() => toast.error("Could not remove it."))}
+              >
+                Remove
+              </button>
+            </div>
+          </li>
+        ))}
+        {missing.map((ref) => (
+          <li key={`missing-${ref.id}`} className="flex justify-between text-sm text-muted-foreground">
+            <span>An item its pharmacy no longer sells.</span>
+            <button type="button" className="hover:text-destructive" onClick={() => later.remove(ref.id).catch(() => undefined)}>
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

@@ -6,6 +6,7 @@ const nav = vi.hoisted(() => ({ path: "/city-care" }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.path, useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/modules/medicine/services/medicine.service", () => ({ listProducts: vi.fn(async () => ({ products: [], total: 0 })) }));
 vi.mock("../hooks/useStoreCart", () => ({ useStoreCart: () => ({ cartCount: 0, cartQty: () => 0, addToCart: vi.fn() }) }));
+vi.mock("@/modules/saved/hooks/useAccountLists", () => ({ useWishlist: () => ({ refs: [], account: false, loading: false, toggle: vi.fn(), remove: vi.fn() }) }));
 vi.mock("../lib/storeExperience", () => ({
   buildStoreExperience: () => ({ store: { id: "live-CITY", code: "CITY", slug: "city-care", name: "City Care" }, brand: { theme: {} }, details: {} }),
 }));

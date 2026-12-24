@@ -24,7 +24,8 @@ test("the account home shows the customer's orders, wishlist, address and profil
   await expect(account.getByRole("button", { name: /#4001/ })).toBeVisible();
   await expect(account.getByRole("button", { name: /#3999/ })).toBeVisible();
   await expect(account.getByRole("button", { name: /#3998/ })).toHaveCount(0);
-  await expect(account.getByText("1 saved product on this device")).toBeVisible();
+  // signing in moved the device wishlist to the account (ADR 0042)
+  await expect(account.getByText("1 saved product on your account")).toBeVisible();
   await expect(account.getByText("Paracetamol 500 mg tablets")).toBeVisible();
   await expect(account.getByRole("heading", { name: "Delivery address" })).toBeVisible();
   await expect(account.getByText(CUSTOMER.email)).toBeVisible();
