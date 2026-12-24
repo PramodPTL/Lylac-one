@@ -18,6 +18,9 @@ import jakarta.validation.Valid;
 
 import com.salesmanager.core.business.services.order.OrderService;
 import com.salesmanager.core.business.services.order.invoice.OnlineOrderInvoiceLookup;
+import com.salesmanager.core.business.services.order.CustomerCancelPolicy;
+import com.salesmanager.shop.model.order.PersistableOrderCancel;
+import org.springframework.web.bind.annotation.PostMapping;
 import com.salesmanager.shop.model.order.ReadableOrderDocument;
 import java.util.Optional;
 import org.springframework.http.CacheControl;
@@ -437,6 +440,46 @@ public class OrderApi {
 		}
 		issued.stream().filter(d -> d.kind() == OnlineOrderInvoiceLookup.Kind.CREDIT_NOTE).findFirst()
 				.ifPresent(d -> order.setCreditNote(new ReadableOrderDocument(true, d.number(), String.valueOf(d.date()))));
+	}
+
+	/**
+	 * The customer cancels their own order (customer frontend 4.3): only while it is placed (D6), with
+	 * an optional reason from the short list (D8). 404 when it is not theirs or not at this store, 409
+	 * when it can no longer be cancelled (the pharmacy has moved it on, or it is already cancelled),
+	 * 400 for an unknown reason or a note over 200 characters.
+	 */
+	@PostMapping("/auth/orders/{id}/cancel")
+	@Operation(summary = "The signed-in customer cancels their own order while it is still placed")
+	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
+			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
+	public ReadableOrder cancel(@PathVariable final Long id, @RequestBody(required = false) PersistableOrderCancel body,
+			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language,
+			HttpServletRequest request) throws Exception {
+		Principal principal = request.getUserPrincipal();
+		Customer customer = principal == null ? null : customerService.getByNick(principal.getName());
+		if (customer == null) {
+			throw new UnauthorizedException("Customer not authorized");
+		}
+		Optional<CustomerCancelPolicy.Reason> reason;
+		String note;
+		try {
+			reason = CustomerCancelPolicy.reason(body == null ? null : body.getReason());
+			note = CustomerCancelPolicy.note(reason, body == null ? null : body.getNote());
+		} catch (IllegalArgumentException e) {
+			throw new RestApiException(e.getMessage());
+		}
+		com.salesmanager.core.model.order.Order model = ownOrder(id, merchantStore, customer);
+		try {
+			orderService.cancelByCustomer(model, reason, note, merchantStore);
+		} catch (ServiceException e) {
+			if (e.getExceptionType() == ServiceException.EXCEPTION_VALIDATION) {
+				throw new ConflictException(e.getMessage());
+			}
+			throw new ServiceRuntimeException("The order could not be cancelled", e);
+		}
+		ReadableOrder order = orderFacade.getReadableOrder(id, merchantStore, language);
+		addDocuments(order, orderService.getOrder(id, merchantStore), merchantStore);
+		return order;
 	}
 
 	@GetMapping("/auth/orders/{id}/invoice")

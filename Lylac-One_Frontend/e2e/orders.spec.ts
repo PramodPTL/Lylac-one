@@ -82,3 +82,22 @@ test("the customer downloads the invoice and, for a cancelled order, the credit 
   await expect(page.getByText("Green Leaf Chemists does not issue invoices online. Ask the pharmacy for a bill.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Download tax invoice/ })).toHaveCount(0);
 });
+
+test("the customer cancels a placed order, and is told when the pharmacy already started", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/?view=tracking&id=5001&store=CITYCARE");
+  await expect(page.getByText("The invoice is issued when the pharmacy sends or hands over your order.")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText(/will not prepare it/)).toBeVisible();
+  await sheet.getByRole("radio", { name: "I changed my mind" }).check();
+  await sheet.getByRole("button", { name: "Cancel this order" }).click();
+  await expect(page.getByText("Cancelled by you")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancel order" })).toHaveCount(0);
+
+  await page.goto("/?view=tracking&id=5002&store=CITYCARE");
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel this order" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "has already started this order" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Call +91 20 5550 1234" }).first()).toBeVisible();
+});

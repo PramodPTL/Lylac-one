@@ -50,7 +50,13 @@ public final class OrderTimeline {
 			if (h.getStatus() == last) {
 				continue;
 			}
-			steps.add(new ReadableOrderStep(h.getStatus().name(), iso(h.getDateAdded())));
+			ReadableOrderStep step = new ReadableOrderStep(h.getStatus().name(), iso(h.getDateAdded()));
+			// a cancel the customer made themselves (customer frontend 4.3); staff notes stay out
+			if (h.getStatus() == OrderStatus.CANCELED
+					&& com.salesmanager.core.business.services.order.CustomerCancelPolicy.byCustomer(h.getReasonCode())) {
+				step.setByCustomer(Boolean.TRUE);
+			}
+			steps.add(step);
 			last = h.getStatus();
 		}
 		if (order.getStatus() != null && order.getStatus() != last) {

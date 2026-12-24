@@ -380,6 +380,35 @@ public class EmailTemplatesUtils {
 	}
 
 	/**
+	 * Tells the store that a customer cancelled their own order (customer frontend 4.3, decision D8),
+	 * in the order status template, to the store's e-mail address. Null when the store has none.
+	 * Customer details beyond the order number stay in the admin.
+	 */
+	public Email customerCancelStoreEmail(Order order, MerchantStore merchantStore, String reasonLabel, String note,
+			Locale locale, String contextPath) {
+		if (order == null || merchantStore == null || StringUtils.isBlank(merchantStore.getStoreEmailAddress())) {
+			return null;
+		}
+		Map<String, String> templateTokens = emailUtils.createEmailObjectsMap(contextPath, merchantStore, messages, locale);
+		templateTokens.put(EmailConstants.LABEL_HI, messages.getMessage("label.generic.hi", locale));
+		templateTokens.put(EmailConstants.EMAIL_CUSTOMER_FIRSTNAME, StringUtils.defaultString(merchantStore.getStorename()));
+		templateTokens.put(EmailConstants.EMAIL_CUSTOMER_LASTNAME, "");
+		templateTokens.put(EmailConstants.EMAIL_ORDER_STATUS_TEXT,
+				"The customer cancelled order " + order.getId() + " before it was prepared. Please do not prepare it.");
+		templateTokens.put(EmailConstants.EMAIL_ORDER_STATUS,
+				"Reason: " + (reasonLabel == null ? "none given" : reasonLabel));
+		templateTokens.put(EmailConstants.EMAIL_TEXT_STATUS_COMMENTS, note == null ? "" : "Note from the customer: " + note);
+		Email email = new Email();
+		email.setFrom(merchantStore.getStorename());
+		email.setFromEmail(merchantStore.getStoreEmailAddress());
+		email.setSubject("Order " + order.getId() + " was cancelled by the customer");
+		email.setTo(merchantStore.getStoreEmailAddress().trim());
+		email.setTemplateName(EmailConstants.ORDER_STATUS_TMPL);
+		email.setTemplateTokens(templateTokens);
+		return email;
+	}
+
+	/**
 	 * Send download email instructions to customer
 	 * @param customer
 	 * @param order

@@ -76,3 +76,17 @@ describe('order documents (Phase 4, 4.2)', () => {
     get.mockRestore();
   });
 });
+
+describe('customer cancel (Phase 4, 4.3)', () => {
+  it('posts the optional reason, and a note only with another reason, to the order store', async () => {
+    const { cancelOrder } = await import('./order.service');
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ data: { id: 7, orderStatus: 'CANCELED' } });
+    await cancelOrder(7, 'CITYCARE', 'OTHER', '  bought it nearby  ');
+    await cancelOrder(7, 'CITYCARE', 'CHANGED_MIND', 'ignored');
+    await cancelOrder(7, 'CITYCARE', null, '');
+    expect(post.mock.calls[0]).toEqual(['/api/v1/auth/orders/7/cancel', { reason: 'OTHER', note: 'bought it nearby' }, { params: { store: 'CITYCARE' } }]);
+    expect(post.mock.calls[1][1]).toEqual({ reason: 'CHANGED_MIND' });
+    expect(post.mock.calls[2][1]).toEqual({});
+    post.mockRestore();
+  });
+});

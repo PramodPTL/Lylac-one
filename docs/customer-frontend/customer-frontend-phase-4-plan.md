@@ -226,9 +226,9 @@ None (OpenPDF is already used by `InvoicePdf`).
 - [x] History with paging and filters; detail with lines, contact, print summary; timeline polish. (Release 4a; "Cancelled by you" waits for 4b.)
 - [x] Reorder confirmation with price and stock changes. (Release 4a.)
 - [x] D8 decided before cancel (D6, D7 decided 2026-12-23); N3 decided before the invoice release. (D8 and N3 taken on Pramod's delegation, 2026-12-23: optional reason from a short list plus store email; offer invoice and credit note, labelled.)
-- [ ] Customer cancel with policy, lock, stock return, emails; tests incl. concurrency.
+- [x] Customer cancel with policy, lock, stock return, emails; tests incl. concurrency. (Release 4b; the lock is a compare-and-set status update, see implementation notes.)
 - [x] Invoice port, endpoint, `invoice` field, download; ERP-suite tests for other customer, other store, non-ERP store, missing invoice and guessed ids. (Release 4c; also the credit note, N3.)
-- [ ] Stub API, Playwright, regression; docs updated.
+- [x] Stub API, Playwright, regression; docs updated. (Releases 4a, 4c, 4b.)
 
 ## H. Implementation notes (release 4a)
 Checked against the code on 2026-12-23. Where the code disagreed with this plan, the code's facts were followed:
@@ -244,3 +244,10 @@ Checked against the code on 2026-12-23. Where the code disagreed with this plan,
 - N3 (offer invoice and credit note, labelled): `GET /api/v1/auth/orders/{id}/credit-note` serves the credit note raised when an invoiced order is cancelled (`SalesReturn.stockQuarantinedByOrder`); counter returns are not offered. The order detail carries `creditNote` only once issued.
 - `invoice` is null on the detail of a store whose business does not run ERP inventory (D7), `{available: false}` before the invoice, and `{available: true, number, date}` after. The field is filled on the customer detail route only.
 - Tests are in the ERP PostgreSQL suite (`ErpCustomerInvoiceIntegrationTest`), as the plan says; the order of another business is tested with a second pharmacy and its own customer.
+
+## J. Implementation notes (release 4b)
+- The "locked load" (4.3 item 5) is a compare-and-set update: `OrderRepository.moveStatus` sets the new status only where the order still has the status it was read with, before any stock change, inside the status change's transaction. It applies to every status change (staff, ERP housekeeping and customer), so a pharmacy's move and a customer's cancel racing each other cannot both happen and stock is returned once; the loser gets 409. A `select ... for update` on `Order` was not used because the entity loads many associations eagerly (decision C16).
+- The reason is kept in a new nullable column `order_status_history.reason_code` (migration `V25__order_status_history_reason_code.sql`) as `CUSTOMER_<REASON>` (or `CUSTOMER_NONE`), so the customer's timeline can mark the step `byCustomer` without exposing staff comments. The staff comment reads "Cancelled by the customer: <reason> (<note>)".
+- Reasons (D8, decision C15): ordered by mistake, changed mind, would take too long, found it elsewhere, another reason; a note of at most 200 characters is kept only with another reason.
+- The store e-mail goes through the outbox after commit (`CustomerCancelEmails`, `OrderCancelledByCustomerEvent`), in the existing order status template, to the store's e-mail address; off unless `ORDER_EMAIL_API=true`. The customer's own e-mail follows from the status change, as before.
+- Found while testing, not fixed (outside these releases): the order confirmation e-mail runs on another thread with the request's own entities, and now and then breaks the checkout after the order is saved (the request answers 503 although the order exists; a client that retries then gets 409). Logged in implementation-progress.md.

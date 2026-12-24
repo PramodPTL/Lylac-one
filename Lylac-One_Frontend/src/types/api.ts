@@ -544,6 +544,8 @@ export interface ReadableOrderStep {
   status?: string | null;
   /** ISO-8601 instant in UTC, e.g. 2026-12-18T10:15:30Z; null when the time is unknown. */
   date?: string | null;
+  /** True on the step of a cancellation the customer made themselves (customer frontend 4.3). */
+  byCustomer?: boolean | null;
 }
 
 /** com.salesmanager.shop.model.order.v0.ReadableOrderList */

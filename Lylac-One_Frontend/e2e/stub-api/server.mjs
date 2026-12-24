@@ -74,6 +74,33 @@ const customerOrders = Array.from({ length: 24 }, (_, index) => {
   };
 });
 
+// Placed orders for the cancel journey (customer frontend 4.3), changed by POST .../cancel.
+const placedOrders = new Map([
+  [5001, { status: "ORDERED" }],
+  [5002, { status: "ORDERED" }],
+]);
+
+function placedOrderDto(id, state) {
+  const store = stores.CITYCARE;
+  const product = store.products[0];
+  const statusHistory = [{ status: "ORDERED", date: "2026-12-23T04:30:00Z" }];
+  if (state.status === "CANCELED") statusHistory.push({ status: "CANCELED", date: state.cancelledAt, byCustomer: true });
+  if (state.status === "PROCESSED") statusHistory.push({ status: "PROCESSED", date: "2026-12-23T04:40:00Z" });
+  return {
+    id,
+    orderStatus: state.status,
+    datePurchased: "2026-12-23T04:30:00.000+00:00",
+    currency: "INR",
+    totals: [{ code: "order.total.total", value: product.price }],
+    products: [{ id: 1, sku: product.sku, productName: product.name, orderedQuantity: 1, price: money(product.price), subTotal: money(product.price) }],
+    store: { code: store.code, name: store.name, phone: "+91 20 5550 1234", profile: { slug: store.slug, acceptingOrders: true } },
+    statusHistory,
+    nextStatuses: state.status === "ORDERED" ? ["PROCESSED", "CANCELED"] : state.status === "PROCESSED" ? ["OUT_FOR_DELIVERY", "READY_FOR_PICKUP", "CANCELED"] : [],
+    invoice: { available: false },
+    creditNote: null,
+  };
+}
+
 // The invoice and credit note fields of an order's detail (customer frontend 4.2, N3).
 function orderDocuments(order) {
   if (order.store.code !== "CITYCARE") return { invoice: null, creditNote: null };
@@ -486,6 +513,27 @@ function route(method, url, body, authed, session) {
         return { status: 404, body: { message: "Not found" } };
       }
       return { status: 200, pdf: true, body: `%PDF-1.4 stand-in ${doc.number}` };
+    }
+    // Customer cancel (customer frontend 4.3): order 5001 is placed and can be cancelled; order 5002
+    // looks placed, but the pharmacy starts preparing it first, so a cancel is refused with 409.
+    const placedMatch = path.match(/^\/api\/v1\/auth\/orders\/(500[12])(\/cancel)?$/);
+    if (placedMatch) {
+      const id = Number(placedMatch[1]);
+      const state = placedOrders.get(id);
+      if (String(url.searchParams.get("store")).toUpperCase() !== "CITYCARE") return { status: 404, body: { message: "Not found" } };
+      if (method === "POST" && placedMatch[2]) {
+        if (id === 5002) {
+          state.status = "PROCESSED";
+          return { status: 409, body: { message: "Order 5002 is PROCESSED and can no longer be cancelled by the customer" } };
+        }
+        if (state.status !== "ORDERED") return { status: 409, body: { message: "Order is CANCELED" } };
+        if (body?.reason && !["ORDERED_BY_MISTAKE", "CHANGED_MIND", "DELIVERY_TOO_SLOW", "FOUND_ELSEWHERE", "OTHER"].includes(body.reason)) {
+          return { status: 400, body: { message: "Unknown cancel reason" } };
+        }
+        state.status = "CANCELED";
+        state.cancelledAt = new Date().toISOString();
+      }
+      if (method === "GET" || method === "POST") return { status: 200, body: placedOrderDto(id, state) };
     }
     // Every order of the history has a detail; 4001 below has more.
     const detailMatch = method === "GET" && path.match(/^\/api\/v1\/auth\/orders\/(\d+)$/);
