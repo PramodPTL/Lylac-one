@@ -144,7 +144,7 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
         {
           icon: Bell,
           label: "Notifications",
-          sub: "Updates",
+          sub: "Order updates",
           route: "notifications",
         },
         {

@@ -1,6 +1,7 @@
 "use client";
 import { SmartImage } from "@/shared/components/SmartImage";
 import { Header } from "./SettingsView";
+import { NotificationsView } from "@/modules/notifications/components/NotificationsView";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -113,7 +114,13 @@ export function ProfileSubView({
         />
       );
     case "notifications":
-      return <NotificationsView onBack={onBack} />;
+      return (
+        <NotificationsView
+          onBack={onBack}
+          onOpenOrder={(id: number, storeCode: string | null) => onNavigate("tracking", String(id), { store: storeCode })}
+          onSignIn={() => onNavigate("auth")}
+        />
+      );
     case "payment-methods":
       return <PaymentMethodsView onBack={onBack} />;
     case "wallet":
@@ -318,82 +325,6 @@ function SavedPharmaciesView({ onBack, onOpenStore }: BackProps & { onOpenStore:
   );
 }
 
-function NotificationsView({ onBack }: BackProps) {
-  const notifs = [
-    {
-      t: "Order Out for Delivery",
-      s: "Your order ORD-2451 will arrive in 20 min",
-      time: "5m ago",
-      new: true,
-      icon: "🚚",
-      bg: "bg-blue-50 dark:bg-blue-950",
-    },
-    {
-      t: "Refill Reminder",
-      s: "Time to refill your Glycomet 500mg",
-      time: "2h ago",
-      new: true,
-      icon: "💊",
-      bg: "bg-amber-50 dark:bg-amber-950",
-    },
-    {
-      t: "FLAT 25% OFF",
-      s: "On all Vitamins today only",
-      time: "5h ago",
-      icon: "🎁",
-      bg: "bg-purple-50 dark:bg-purple-950",
-    },
-    {
-      t: "Prescription verified",
-      s: "Dr. Meera Iyer's prescription approved",
-      time: "1d ago",
-      icon: "✅",
-      bg: "bg-emerald-50 dark:bg-emerald-950",
-    },
-    {
-      t: "You earned 50 Lylac Points",
-      s: "For your recent order ORD-2440",
-      time: "3d ago",
-      icon: "⭐",
-      bg: "bg-teal-50 dark:bg-teal-950",
-    },
-  ];
-  return (
-    <div className="pb-24 md:pb-8">
-      <Header
-        title="Notifications"
-        onBack={onBack}
-        right={
-          <button className="text-xs text-primary font-semibold">
-            Mark all read
-          </button>
-        }
-      />
-      <div className="container py-4 max-w-2xl space-y-2">
-        {notifs.map((n, i) => (
-          <Card
-            key={i}
-            className={`p-4 flex items-start gap-3 ${n.new ? "border-l-4 border-l-primary" : ""}`}
-          >
-            <div
-              className={`w-10 h-10 rounded-full ${n.bg} flex items-center justify-center text-lg`}
-            >
-              {n.icon}
-            </div>
-            <div className="flex-1">
-              <div className="font-semibold text-sm">{n.t}</div>
-              <div className="text-xs text-muted-foreground">{n.s}</div>
-              <div className="text-[11px] text-muted-foreground mt-1">
-                {n.time}
-              </div>
-            </div>
-            {n.new && <span className="w-2 h-2 rounded-full bg-primary mt-2" />}
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 function PaymentMethodsView({ onBack }: BackProps) {
   return (

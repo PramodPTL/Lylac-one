@@ -21,8 +21,8 @@
 | 7 | 3b address book | `phase/3b-addresses` | [#112](https://github.com/PramodPTL/Lylac-one/pull/112) | 3a | Done; waiting for review |
 | 8 | 2a server wishlist and saved for later | `phase/2a-saved-lists` | [#113](https://github.com/PramodPTL/Lylac-one/pull/113) | 3b | Done; waiting for review |
 | 9 | 2b cart ownership and recovery | `phase/2b-cart-ownership` | [#114](https://github.com/PramodPTL/Lylac-one/pull/114) | 2a | Done; waiting for review |
-| 10 | 5a product page, related, compare | `phase/5a-product-page` | (opening) | 2b | Done; waiting for review |
-| 11 | 5b notifications and preferences | `phase/5b-notifications` | — | 5a | Not started |
+| 10 | 5a product page, related, compare | `phase/5a-product-page` | [#115](https://github.com/PramodPTL/Lylac-one/pull/115) | 2b | Done; waiting for review |
+| 11 | 5b notifications and preferences | `phase/5b-notifications` | (opening) | 5a | Done; waiting for review |
 | 12 | 6a store information, availability, buy again | `phase/6a-pharmacy-info` | — | 5b | Not started |
 
 ## Release 0: security fixes
@@ -125,8 +125,19 @@ No backend change: the related-products store and visibility fix (5.9) and its c
 
 Checks: backend unchanged from #114, whose full suite passed (sm-core 113, lylac-erp 36, sm-shop H2 402, ERP PostgreSQL 90, 0 failed). Storefront: typecheck clean, lint 0 errors (7 warnings, as main), Vitest 72 files / 387 tests passed, build passed, Playwright 60 passed (incl. axe on the product page with its new sections and on the compare page). Not done: looking at the product page in a running app against the real backend.
 
+## Release 5b: order updates and promotional e-mail choices
+Tasks: **5b.1** `GET /api/v1/auth/customer/order-events` (every status change of the caller's orders in 90 days, N1; derived, D10), Flyway V29 `customer_communication_preference`, entity, repository, service with the customer-row lock, `GET` and `PUT /api/v1/auth/customer/preferences` (D11 both levels, default off, consent version checked, placeholder wording), account deletion removing the choices, order link in status e-mails from `lylac.storefront.url`; H2 and PostgreSQL tests; **5b.2** Notifications screen, header bell count, Notification Preferences section, stand-in API, Vitest and Playwright; **5b.3** docs and the Phase 5 checklist.
+
+§11 rows covered: order updates (only the caller's orders, another customer's at the same store never appear; two stores labelled; a row that keeps the status adds no update; a change on an old order appears, its old rows do not; paging and the count limits 400; no token 401; no staff comments). Preferences (defaults off for Lylac-One and the linked pharmacy; wrong or missing consent version, a pharmacy not linked, an unknown store, channel or category and a repeated choice 400 with nothing saved; save and read back; consent version and source stored; another customer sees only their own; a left-out choice is removed; no token 401; account deletion removes them). PostgreSQL: one row per choice for each kind of sender, known values only, rows go with the customer and the store. Status e-mail: the queued message carries the order link.
+
+Migration: `V29__customer_communication_preference.sql` (next free number after V28).
+
+Checks: backend full suite with the local test-only rate-limit setting: sm-core 113 run, 0 failed (6 skipped); lylac-erp 36, 0 failed; sm-shop H2 406, 0 failed (6 skipped); ERP PostgreSQL 91, 0 failed (1 skipped). Storefront: typecheck clean, lint 0 errors (7 warnings, as main), Vitest 74 files / 391 tests passed, build passed, Playwright 63 passed in the final full run. In one earlier full run `orders.spec.ts` "the order history filters by status and pharmacy" failed on both tries (the "8 of 8 orders" line after choosing a pharmacy); it passed in the next two full runs and 4 of 4 alone, and 5b does not touch it (F3). Not done: trying the screens in a running app against the real backend, and a real e-mail.
+
 ## Found while building, not fixed (outside these releases)
 - **F1, order confirmation e-mail on another thread.** `OrderFacadeImpl.notify` calls `EmailTemplatesUtils.sendOrderEmail` (`@Async`) with the request's own `Order` and `Customer` entities while the request goes on using the same Hibernate session. Now and then this breaks the rest of the checkout after the order is saved (`Illegal pop() with non-matching JdbcValuesSourceProcessingState`), the request answers 503 although the order exists, and a client that retries gets 409 "This cart has already been ordered". Seen twice in the H2 suite while building 4b and in both full H2 runs of 3b (each time in `CustomerOrderOwnerAndPagingIntegrationTest`, once as `ArrayIndexOutOfBoundsException` inside Hibernate's flush), only with `ORDER_EMAIL_API=true`. The new cancel tests turn order e-mails off around their checkouts for that reason; the store e-mail test turns them on around the cancel only. Suggested fix: send the confirmation after commit from a fresh read of the order, as `OrderStatusEmails` does.
+
+- **F3, order history filter test under load.** `e2e/orders.spec.ts` "the order history filters by status and pharmacy" failed once in a full Playwright run while building 5b (both tries, waiting for "8 of 8 orders" after choosing a pharmacy) and passed in the following full runs and 4 of 4 alone. Not investigated further; worth a look if it fails again.
 
 - **F2, green success message colour.** The storefront's `Toaster` uses `richColors`, and axe reports the success message's green text on its pale green background as too low in contrast (WCAG 2 AA). Existing code, seen while building 3b; the address book's axe check runs once the message has gone. Suggested fix: drop `richColors` or set darker success colours in `src/shared/components/ui/sonner.tsx`.
 
@@ -178,9 +189,17 @@ Choices with no recorded recommendation (most restrictive, smallest, reversible)
 | C40 | 5a | Phone bottom add bar | Not built; on phones the buy box sits right under the gallery |
 | C41 | 5a | Target of "More from <brand>" | The store's search page filtered by brand, which now lists a brand's products without a search term |
 | C42 | 5a | Wording of the drug schedule explanations | Short statements of how the medicine is sold (OTC, G, H, H1, X); an unknown code shows as "Schedule <code>" |
+| C43 | 5b | Order updates history window | 90 days (the plan's proposed figure) |
+| C44 | 5b | Index on `orders.customer_id` for the updates query | Not added (not measured; the plan adds it only if needed) |
+| C45 | 5b | Preference categories offered | PROMOTIONS only, on EMAIL only (table checks allow only these); order e-mails are not a choice |
+| C46 | 5b | Consent history | No history table: each row keeps its consent version, source and time; a save must name the current version |
+| C47 | 5b | Placeholder consent wording (D11) | "[Placeholder wording, not yet approved] Send me offers and news by e-mail from the senders I turn on below. I can turn this off at any time. Order e-mails are always sent.", version `placeholder-2026-12`, marked in the API and on screen |
+| C48 | 5b | Where "new" updates are counted | On the device (newest id seen), shown as a number on the header bell; cleared at sign-out |
+| C49 | 5b | Order link in e-mails | Status e-mails only, to `/?view=tracking&id=<order>&store=<code>` on `lylac.storefront.url`; none when unset; the checkout confirmation is unchanged |
+| C50 | 5b | "We e-mail you when this order changes" line on the order page | Not added |
 
 ## Blocked or waiting
 - Nothing blocked. Pramod approved installing the build tools on 2026-12-23 (JDK 25 from Ubuntu packages, the project's npm and Maven libraries, the Playwright container).
 
 ## What is left
-Releases 11 and 12 above, in order.
+Release 12 above.

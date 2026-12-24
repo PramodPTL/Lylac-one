@@ -6,6 +6,7 @@ import { ArrowLeft, Bell, Lock, Globe, Sun, Moon, Monitor, MapPin, ShieldCheck, 
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { CommunicationPreferences } from '@/modules/notifications/components/CommunicationPreferences';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -28,7 +29,7 @@ type SettingsSectionId =
   | 'delete'
   | 'logout';
 
-const WORKING_SECTIONS: ReadonlySet<SettingsSectionId> = new Set(['account', 'personal', 'password', 'theme', 'delete', 'logout']);
+const WORKING_SECTIONS: ReadonlySet<SettingsSectionId> = new Set(['account', 'personal', 'password', 'theme', 'notifications', 'delete', 'logout']);
 
 interface ThemeProps {
   theme: ColourTheme;
@@ -44,7 +45,7 @@ export function SettingsView({ onBack, theme, setTheme }: ThemeProps & { onBack:
     { id: 'password', label: 'Change Password', icon: Key, sub: 'Update your password' },
     { id: 'language', label: 'Language', icon: Globe, sub: 'English (India)' },
     { id: 'theme', label: 'Theme', icon: Sun, sub: `${theme.charAt(0).toUpperCase() + theme.slice(1)}` },
-    { id: 'notifications', label: 'Notification Preferences', icon: Bell, sub: 'Push, Email, SMS' },
+    { id: 'notifications', label: 'Notification Preferences', icon: Bell, sub: 'Offers and news by e-mail' },
     { id: 'location', label: 'Location Preferences', icon: MapPin, sub: 'Delivery radius, address' },
     { id: 'privacy', label: 'Privacy Settings', icon: Eye, sub: 'Data sharing, ads' },
     { id: 'security', label: 'Security Settings', icon: ShieldCheck, sub: '2FA, biometrics' },
@@ -125,17 +126,7 @@ function SettingsSection({ id, onBack, theme, setTheme }: ThemeProps & { id: Exc
             </RadioGroup>
           </Card>
         )}
-        {id === 'notifications' && (
-          <Card className="p-5 space-y-3">
-            {[
-              { k: 'push', l: 'Push Notifications', s: 'Order updates, offers', d: true },
-              { k: 'email', l: 'Email Alerts', s: 'Invoices & reports', d: true },
-              { k: 'sms', l: 'SMS Notifications', s: 'OTPs & delivery updates', d: true },
-              { k: 'offers', l: 'Promotional Offers', s: 'Deals from nearby stores', d: false },
-              { k: 'reminders', l: 'Medicine Reminders', s: 'Dosage & refill alerts', d: true },
-            ].map((n) => <ToggleRow key={n.k} label={n.l} sub={n.s} defaultChecked={n.d} />)}
-          </Card>
-        )}
+        {id === 'notifications' && <CommunicationPreferences />}
         {id === 'location' && (
           <Card className="p-5 space-y-4">
             <div>

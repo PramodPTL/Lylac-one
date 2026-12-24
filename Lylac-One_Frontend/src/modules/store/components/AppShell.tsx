@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useOrderUpdates } from "@/modules/notifications/hooks/useOrderUpdates";
 import {
   Search,
   MapPin,
@@ -186,6 +187,8 @@ export function Navbar({
               <ThemeIcon theme={theme} mounted={mounted} />
             </button>
 
+            {isScreenAvailable("notifications") && <OrderUpdatesBell onOpen={() => onNavigate("profile-sub", "notifications")} />}
+
             {/* Cart */}
 
             <button
@@ -262,15 +265,7 @@ export function Navbar({
 
             {/* Notifications */}
 
-            {isScreenAvailable("notifications") && (
-            <button
-              onClick={() => onNavigate("profile-sub", "notifications")}
-              className="p-2 rounded-full hover:bg-muted"
-              aria-label="Notifications"
-            >
-              <Bell className="w-5 h-5" />
-            </button>
-            )}
+            {isScreenAvailable("notifications") && <OrderUpdatesBell onOpen={() => onNavigate("profile-sub", "notifications")} />}
 
             {/* Cart */}
 
@@ -425,5 +420,24 @@ export function Footer() {
         © 2026 Lylac One. All rights reserved.
       </div>
     </footer>
+  );
+}
+
+/** The header bell (customer frontend 5.2): opens the order updates, with the number new on this device. */
+function OrderUpdatesBell({ onOpen }: { onOpen: () => void }) {
+  const { unseen } = useOrderUpdates();
+  return (
+    <button
+      onClick={onOpen}
+      className="relative p-2 rounded-full hover:bg-muted"
+      aria-label={unseen > 0 ? `Order updates, ${unseen} new` : "Order updates"}
+    >
+      <Bell className="w-5 h-5" />
+      {unseen > 0 && (
+        <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 rounded-full bg-destructive px-1 text-[10px] font-bold leading-4 text-white text-center" aria-hidden>
+          {unseen > 9 ? "9+" : unseen}
+        </span>
+      )}
+    </button>
   );
 }

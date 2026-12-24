@@ -8,7 +8,6 @@ describe("isScreenAvailable", () => {
       "loyalty",
       "upload",
       "edit-profile",
-      "notifications",
     ]) {
       expect(PREVIEW_SCREENS.has(name)).toBe(true);
       expect(isScreenAvailable(name, false)).toBe(false);
@@ -26,6 +25,8 @@ describe("isScreenAvailable", () => {
       "settings",
       "cart",
       "addresses",
+      // order updates, from the API since customer frontend 5b
+      "notifications",
     ]) {
       expect(isScreenAvailable(name, false)).toBe(true);
     }

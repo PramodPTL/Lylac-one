@@ -27,6 +27,8 @@ public class EmailConstants {
 	public static final String EMAIL_TEXT_ORDER_NUMBER = "EMAIL_TEXT_ORDER_NUMBER";
 	public static final String EMAIL_TEXT_DATE_ORDERED = "EMAIL_TEXT_DATE_ORDERED";
 	public static final String EMAIL_TEXT_STATUS_COMMENTS = "EMAIL_TEXT_STATUS_COMMENTS";
+	/** A link to the order on the storefront (customer frontend 5.3); empty when no storefront URL is set. */
+	public static final String EMAIL_ORDER_LINK = "EMAIL_ORDER_LINK";
 	public static final String EMAIL_TEXT_DATE_UPDATED = "EMAIL_TEXT_DATE_UPDATED";
 	public static final String EMAIL_ORDER_DETAILS_TITLE = "EMAIL_ORDER_DETAILS_TITLE";
 	public static final String ORDER_PRODUCTS_DETAILS = "ORDER_PRODUCTS_DETAILS";
