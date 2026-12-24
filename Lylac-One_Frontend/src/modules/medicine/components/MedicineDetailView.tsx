@@ -24,6 +24,7 @@ import { trackShopInteraction, viewedStoreCode } from "@/modules/shop-history/li
 import type { ScreenProps, SavedProductInput } from "@/modules/marketplace/screenProps";
 import type { ProductId } from "@/modules/saved/lib/savedItems";
 import type { LucideIcon } from "lucide-react";
+import { canAddOneMore, canAddToCart } from "@/modules/cart/lib/canAddToCart";
 
 export function MedicineDetailView({
   medicineId,
@@ -324,12 +325,14 @@ export function MedicineDetailView({
                 >
                   −
                 </button>
-                <span className="font-bold min-w-[24px] text-center">
+                <span className="font-bold min-w-[24px] text-center" aria-live="polite">
                   {qty}
                 </span>
                 <button
                   onClick={() => onAddToCart(medicine, 1)}
-                  className="p-2"
+                  disabled={!canAddOneMore(medicine, qty)}
+                  aria-label={canAddOneMore(medicine, qty) ? "Increase quantity" : "Increase quantity (no more in stock)"}
+                  className="p-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   +
                 </button>
@@ -342,6 +345,10 @@ export function MedicineDetailView({
                 Go to Cart
               </Button>
             </>
+          ) : !canAddToCart(medicine) ? (
+            <Button size="lg" variant="outline" disabled className="rounded-full flex-1">
+              Out of stock
+            </Button>
           ) : (
             <>
               <Button

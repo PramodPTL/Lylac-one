@@ -183,11 +183,20 @@ Known limit [Verified]: `inStock` matches any availability row with stock, while
 - **Open decisions:** D5 (index), D16 (popularity), composition search (yes or no).
 
 ## G. Completion checklist
-- [ ] Search no longer returns unpublished products; `/search` `count` capped; cross-store tests pass.
-- [ ] Combined-filter regression test added.
-- [ ] Filter bar (category, brand, price, in stock) and sort on category and search pages, in the URL.
+- [x] Search no longer returns unpublished products; `/search` `count` capped; cross-store tests pass. (Release 0, PR 104.)
+- [x] Combined-filter regression test added. (Release 1a.)
+- [x] Filter bar (category, brand, price, in stock) and sort on category and search pages, in the URL. (Release 1a.)
 - [ ] Header combobox with suggestions, products, recent searches.
-- [ ] Quick add respects stock, limits and errors everywhere.
+- [x] Quick add respects stock and errors everywhere; order limits not applied (see implementation notes). (Release 1a.)
 - [ ] Stub API and Playwright updated; axe clean; 360 px clean.
 - [ ] Lint 0 errors, typecheck, Vitest, build, backend suite green.
 - [ ] Docs updated in the same pull request.
+
+## H. Implementation notes (code facts that differ from this plan)
+Recorded while building (see [implementation-progress.md](implementation-progress.md)):
+- `storePaging.ts` is in `src/modules/store/components/`, not `lib/`.
+- The product read's order limits are `quantityOrderMinimum` and `quantityOrderMaximum` (from `ProductEntity`). The backend never enforces them, and the product mappers default both to 1 when not set, so the cards do not bound the stepper by them; they stop at the stock count, which the cart does enforce (decision C7).
+- The v1 product API takes "published" (`Product.available`) from the DTO's `visible` field, not `available`.
+- Brands on the category page are the store's brands (`GET /api/v1/manufacturers`), as before, not the category's own (`GET /api/v1/category/{id}/manufacturer`): the smaller change (decision C8).
+- Composition matching in search: not built (no recorded recommendation; decision C6).
+

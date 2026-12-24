@@ -111,6 +111,22 @@ describe('list calls (plan module 2.9)', () => {
     get.mockRestore();
   });
 
+  it('sends sort, price range and stock filters only when set (Phase 1, 1.2 and 1.3)', async () => {
+    const { vi } = await import('vitest');
+    const { default: api } = await import('@/lib/api');
+    const { listProducts } = await import('./medicine.service');
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ data: {} });
+    await listProducts({ store: 'CITYCARE', sort: 'price_asc', minPrice: 50, maxPrice: 500, inStock: true });
+    await listProducts({ store: 'CITYCARE' });
+    expect(get.mock.calls[0][1]?.params).toMatchObject({ sort: 'price_asc', minPrice: 50, maxPrice: 500, inStock: true });
+    const plain = get.mock.calls[1][1]?.params as Record<string, unknown>;
+    expect(plain).not.toHaveProperty('sort');
+    expect(plain).not.toHaveProperty('minPrice');
+    expect(plain).not.toHaveProperty('maxPrice');
+    expect(plain).not.toHaveProperty('inStock');
+    get.mockRestore();
+  });
+
   it('reads every page of categories', async () => {
     const { vi } = await import('vitest');
     const { default: api } = await import('@/lib/api');

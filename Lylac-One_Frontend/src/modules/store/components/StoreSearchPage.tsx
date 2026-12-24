@@ -8,16 +8,19 @@ import { listProducts } from "@/modules/medicine/services/medicine.service";
 import { useStoreShell } from "./StoreShell";
 import { StorePager, StoreProductGrid } from "./StoreProductGrid";
 import { StoreState } from "./StoreState";
-import { BrandFilter, listHref } from "./BrandFilter";
+import { FilterBar } from "./FilterBar";
+import { EMPTY_LIST_QUERY, hasFilters, listQueryHref, listQueryParams, withListQuery, type ListQuery } from "../lib/listQuery";
 import { usePersistedState } from "@/shared/hooks/usePersistedState";
 import { readRecentSearches, RECENT_SEARCHES_KEY, rememberSearch } from "@/modules/search/lib/recentSearches";
 
 export const SEARCH_PAGE_SIZE = 24;
 
 // Every match for a search in this store, page by page (plan module 4.5).
-export function StoreSearchPage({ query, page, brand = "" }: { query: string; page: number; brand?: string }) {
+export function StoreSearchPage({ query, list = EMPTY_LIST_QUERY }: { query: string; list?: ListQuery }) {
   const { store, theme } = useStoreShell();
   const term = query.trim();
+  const page = list.page;
+  const base = storePaths.search(store.slug, term);
   // This browser's searches at this pharmacy only.
   const [saved, setSaved] = usePersistedState<unknown>(`${RECENT_SEARCHES_KEY}:${store.code}`, []);
   useEffect(() => {
@@ -25,19 +28,18 @@ export function StoreSearchPage({ query, page, brand = "" }: { query: string; pa
   }, [term, setSaved]);
   const recent = readRecentSearches(saved).filter((entry) => entry.toLowerCase() !== term.toLowerCase());
   const results = useQuery({
-    queryKey: ["store-search-page", store.code, term, brand, page],
+    queryKey: ["store-search-page", store.code, term, list],
     queryFn: () =>
       listProducts({
+        ...listQueryParams(list),
         store: store.code,
         name: term,
-        manufacturer: brand || undefined,
-        page: page - 1,
         count: SEARCH_PAGE_SIZE,
       }),
     enabled: term.length > 0,
     staleTime: 60_000,
   });
-  const hrefFor = (next: number) => listHref(storePaths.search(store.slug, term), brand, next);
+  const hrefFor = (next: number) => listQueryHref(base, withListQuery(list, { page: next }));
 
   return (
     <main className="container py-8">
@@ -57,11 +59,7 @@ export function StoreSearchPage({ query, page, brand = "" }: { query: string; pa
           </button>
         </div>
       )}
-      {term && (
-        <div>
-          <BrandFilter value={brand} hrefFor={(next) => listHref(storePaths.search(store.slug, term), next)} />
-        </div>
-      )}
+      {term && <FilterBar query={list} base={base} showCategory total={results.data?.total} />}
       {!term ? (
         <p className="text-sm text-muted-foreground">Type a medicine or product name in the search box above.</p>
       ) : results.isError ? (
@@ -69,7 +67,19 @@ export function StoreSearchPage({ query, page, brand = "" }: { query: string; pa
       ) : results.isLoading ? (
         <StoreState kind="loading" theme={theme} title="Searching this store" />
       ) : !results.data?.products.length ? (
-        <StoreState kind="empty" theme={theme} title={`No products at ${store.name} match "${term}"${brand ? " for this brand" : ""}.`} />
+        <StoreState
+          kind="empty"
+          theme={theme}
+          title={`No products at ${store.name} match "${term}"${hasFilters(list) ? " with these filters" : ""}.`}
+          action={
+            hasFilters(list)
+              ? {
+                  label: "Clear filters",
+                  onClick: () => window.location.assign(listQueryHref(base, { ...EMPTY_LIST_QUERY, sort: list.sort })),
+                }
+              : undefined
+          }
+        />
       ) : (
         <>
           <p className="text-sm text-muted-foreground mb-6">

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { NamedIcon } from "@/shared/components/NamedIcon";
 import type { NormalizedStore } from "@/modules/store/services/store.service";
 import type { NormalizedProduct } from "@/modules/medicine/services/medicine.service";
+import { canAddOneMore, canAddToCart } from "@/modules/cart/lib/canAddToCart";
 
 // A store as the marketplace lists it. Sample stores (behind the preview flag) carry only some
 // of the fields, so every one is optional here.
@@ -100,7 +101,8 @@ export function StoreCard({ store, onClick }: { store: StoreCardStore; onClick?:
 export type CardProduct = Pick<
   NormalizedProduct,
   "id" | "name" | "brand" | "pack" | "image" | "price" | "mrp" | "discount" | "rating" | "reviews" | "rx" | "inStock"
->;
+> &
+  Partial<Pick<NormalizedProduct, "stock" | "sku">>;
 
 type MedicineCardProps = {
   medicine: CardProduct;
@@ -115,6 +117,10 @@ type MedicineCardProps = {
 };
 
 export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onDec, layout = 'grid', wishlisted = false, onToggleWish }: MedicineCardProps) {
+  // Out-of-stock products cannot be added, and a line stops at the stock (Phase 1, 1.4).
+  const addable = canAddToCart(medicine);
+  const canIncrease = canAddOneMore(medicine, cartQty);
+  const increaseLabel = canIncrease ? "Increase quantity" : "Increase quantity (no more in stock)";
   if (layout === 'row') {
     return (
       <div className="flex gap-3 bg-card border border-border rounded-xl p-3 hover:shadow-soft transition">
@@ -145,12 +151,16 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
           {cartQty > 0 ? (
             <div className="flex items-center gap-1 bg-primary text-primary-foreground rounded-full">
               <button aria-label="Decrease quantity" onClick={onDec} className="p-1.5 hover:bg-primary/80 rounded-l-full"><Minus className="w-3 h-3" /></button>
-              <span className="text-sm font-bold min-w-[20px] text-center">{cartQty}</span>
-              <button aria-label="Increase quantity" onClick={onInc} className="p-1.5 hover:bg-primary/80 rounded-r-full"><Plus className="w-3 h-3" /></button>
+              <span className="text-sm font-bold min-w-[20px] text-center" aria-live="polite">{cartQty}</span>
+              <button aria-label={increaseLabel} onClick={onInc} disabled={!canIncrease} className="p-1.5 hover:bg-primary/80 rounded-r-full disabled:opacity-50 disabled:cursor-not-allowed"><Plus className="w-3 h-3" /></button>
             </div>
-          ) : (
+          ) : addable ? (
             <Button onClick={onAdd} variant="outline" size="sm" className="rounded-full border-primary text-primary hover:bg-primary hover:text-primary-foreground">
               ADD
+            </Button>
+          ) : (
+            <Button disabled variant="outline" size="sm" className="rounded-full">
+              Out of stock
             </Button>
           )}
         </div>
@@ -207,12 +217,16 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
         {cartQty > 0 ? (
           <div className="flex items-center justify-between bg-primary text-primary-foreground rounded-full w-full">
             <button aria-label="Decrease quantity" onClick={onDec} className="p-2 hover:bg-primary/80 rounded-l-full"><Minus className="w-3.5 h-3.5" /></button>
-            <span className="text-sm font-bold">{cartQty}</span>
-            <button aria-label="Increase quantity" onClick={onInc} className="p-2 hover:bg-primary/80 rounded-r-full"><Plus className="w-3.5 h-3.5" /></button>
+            <span className="text-sm font-bold" aria-live="polite">{cartQty}</span>
+            <button aria-label={increaseLabel} onClick={onInc} disabled={!canIncrease} className="p-2 hover:bg-primary/80 rounded-r-full disabled:opacity-50 disabled:cursor-not-allowed"><Plus className="w-3.5 h-3.5" /></button>
           </div>
-        ) : (
+        ) : addable ? (
           <Button onClick={onAdd} variant="outline" size="sm" className="w-full rounded-full border-primary text-primary hover:bg-primary hover:text-primary-foreground font-semibold">
             ADD
+          </Button>
+        ) : (
+          <Button disabled variant="outline" size="sm" className="w-full rounded-full font-semibold">
+            Out of stock
           </Button>
         )}
       </div>

@@ -3,6 +3,7 @@
 import { toast } from 'sonner';
 import { cart as cartEngine, useCart } from '@/modules/cart/hooks/useCart';
 import { cartCount, errorMessage, type CartProductRef } from '@/modules/cart/lib/cartEngine';
+import { addRefusal, canAddOneMore, REFUSAL_MESSAGES, type AddableProduct } from '@/modules/cart/lib/canAddToCart';
 
 type StoreRef = {
   code: string;
@@ -18,12 +19,25 @@ export function useStoreCart(store: StoreRef) {
   const state = useCart();
   const storeRef = { code: store.code, slug: store.slug ?? null, name: store.name ?? null, currency: store.currency ?? null };
 
-  const addToCart = (medicine: CartProductRef, delta: number) => {
+  const addToCart = (medicine: CartProductRef & Partial<AddableProduct>, delta: number) => {
     if (delta > 0 && store.acceptingOrders === false) {
       toast.error(`${store.name} is not currently accepting orders`);
       return;
     }
     const before = cartEngine.quantityOf(medicine.id, store.code);
+    // Shared add rule (Phase 1, 1.4): no add for an out-of-stock product, no line above the stock.
+    if (delta > 0 && typeof medicine.inStock === 'boolean') {
+      const product: AddableProduct = { inStock: medicine.inStock, sku: medicine.sku, stock: medicine.stock };
+      const refusal = addRefusal(product);
+      if (refusal) {
+        toast.error(REFUSAL_MESSAGES[refusal]);
+        return;
+      }
+      if (!canAddOneMore(product, before)) {
+        toast.error('No more of this item is in stock');
+        return;
+      }
+    }
     cartEngine
       .add(medicine, storeRef, delta)
       .then(() => {

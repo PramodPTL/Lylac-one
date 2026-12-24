@@ -9,7 +9,8 @@ import { useCategories } from "@/shared/hooks/useCatalog";
 import { useStoreShell } from "./StoreShell";
 import { StorePager, StoreProductGrid } from "./StoreProductGrid";
 import { StoreState } from "./StoreState";
-import { BrandFilter, listHref } from "./BrandFilter";
+import { FilterBar } from "./FilterBar";
+import { EMPTY_LIST_QUERY, hasFilters, listQueryHref, listQueryParams, withListQuery, type ListQuery } from "../lib/listQuery";
 
 export const CATEGORY_PAGE_SIZE = 24;
 
@@ -29,25 +30,27 @@ function categoryName(categories: NormalizedCategory[], id: string): string | nu
 // One category of the store's catalogue, page by page (plan module 4.4).
 export function StoreCategoryPage({
   categoryId,
-  page,
-  brand = "",
+  query = EMPTY_LIST_QUERY,
 }: {
   categoryId: string;
-  page: number;
-  brand?: string;
+  /** Filters, sort and page from the address (customer frontend Phase 1). */
+  query?: ListQuery;
 }) {
+  // The route names the category; a category in the address is not used here.
+  const list: ListQuery = { ...query, category: "" };
+  const page = list.page;
   const { store, theme } = useStoreShell();
+  const base = storePaths.category(store.slug, categoryId);
   const categories = useCategories(store.code);
   const name = categoryName(categories.data || [], categoryId);
   const products = useQuery({
-    queryKey: ["store-category", store.code, categoryId, brand, page],
-    // The API counts pages from 0.
+    queryKey: ["store-category", store.code, categoryId, list],
+    // The API counts pages from 0 (listQueryParams converts).
     queryFn: () =>
       listProducts({
+        ...listQueryParams(list),
         store: store.code,
         category: categoryId,
-        manufacturer: brand || undefined,
-        page: page - 1,
         count: CATEGORY_PAGE_SIZE,
       }),
     staleTime: 60_000,
@@ -68,7 +71,7 @@ export function StoreCategoryPage({
           {products.data.total} {products.data.total === 1 ? "product" : "products"}
         </p>
       )}
-      <BrandFilter value={brand} hrefFor={(next) => listHref(storePaths.category(store.slug, categoryId), next)} />
+      <FilterBar query={list} base={base} total={products.data?.total} />
       {products.isError ? (
         <StoreState
           kind="error"
@@ -85,15 +88,19 @@ export function StoreCategoryPage({
           title={
             page > 1
               ? "There are no more products in this category."
-              : brand
-                ? "No products of this brand in this category."
+              : hasFilters(list)
+                ? "No products in this category match these filters."
                 : "No products in this category yet."
           }
           action={{
-            label: page > 1 ? "First page" : `Back to ${store.name}`,
+            label: page > 1 ? "First page" : hasFilters(list) ? "Clear filters" : `Back to ${store.name}`,
             onClick: () =>
               window.location.assign(
-                page > 1 ? storePaths.category(store.slug, categoryId) : storePaths.home(store.slug),
+                page > 1
+                  ? listQueryHref(base, withListQuery(list, { page: 1 }))
+                  : hasFilters(list)
+                    ? listQueryHref(base, { ...EMPTY_LIST_QUERY, sort: list.sort })
+                    : storePaths.home(store.slug),
               ),
           }}
         />
@@ -103,7 +110,7 @@ export function StoreCategoryPage({
           <StorePager
             page={page}
             totalPages={products.data.totalPages}
-            hrefFor={(next) => listHref(storePaths.category(store.slug, categoryId), brand, next)}
+            hrefFor={(next) => listQueryHref(base, withListQuery(list, { page: next }))}
           />
         </>
       )}
