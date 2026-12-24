@@ -31,6 +31,7 @@ Paths are relative to `Lylac-one-api/`. **Verified** by reading at snapshot `e07
 - **Explicit checks that are correct:**
   - `ProductCommonFacadeImpl.deleteProduct()` checks the owning store.
   - `ShoppingCartFacadeImpl.createCartItem()` rejects products from another store.
+  - Every cart route checks the cart before any read with side effects (`CartAccess`, customer frontend Phase 2b, ADR 0042): the cart must be at the request's store and have no owner or be the caller's; public routes reach carts with no owner only. The same 404 covers another store's and another customer's carts.
 
 ## Known leaks and gaps (Verified by reading)
 | # | Issue | Where |

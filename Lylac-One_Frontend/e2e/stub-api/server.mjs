@@ -13,6 +13,9 @@ import { createServer } from "node:http";
 const port = Number(process.env.STUB_API_PORT ?? 8080);
 
 const CUSTOMER = { email: "asha@example.test", password: "Journey1pass" };
+// A second account whose carts are kept per account, not per sign-in, so one test can sign in on
+// two devices (two browser contexts) and see the same carts (ADR 0042). Only e2e/carts.spec.ts uses it.
+const TRAVELLER = { email: "meera@example.test", password: "Journey1pass" };
 
 const stores = {
   CITYCARE: {
@@ -302,10 +305,91 @@ function setLine(cart, body) {
 let nextSession = 1;
 
 // A JWT-shaped token: the storefront reads its expiry and drops an expired one.
-function token() {
+function token(email = CUSTOMER.email) {
   const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
   const exp = Math.floor(Date.now() / 1000) + 3600;
-  return `${part({ alg: "none", typ: "JWT" })}.${part({ sub: CUSTOMER.email, exp, jti: nextSession++ })}.journey`;
+  return `${part({ alg: "none", typ: "JWT" })}.${part({ sub: email, exp, jti: nextSession++ })}.journey`;
+}
+
+/** Whose carts a signed-in call reaches: one sign-in for the main customer, the account for TRAVELLER. */
+function cartOwnerOf(session) {
+  try {
+    const claims = JSON.parse(Buffer.from(String(session).replace(/^Bearer /, "").split(".")[1], "base64url").toString());
+    return claims.sub === TRAVELLER.email ? `account:${TRAVELLER.email}` : `session:${session}`;
+  } catch {
+    return null;
+  }
+}
+
+const openCart = (cart) => !cart.order;
+
+// The signed-in cart routes (ADR 0042): a cart is reachable when it has no owner or is the caller's.
+function accountCartRoute(method, url, path, body, owner) {
+  let match;
+  const mine = (cart) => cart && (!cart.owner || cart.owner === owner);
+  if (method === "GET" && path === "/api/v1/auth/customer/carts") {
+    const list = [...carts.values()]
+      .filter((cart) => cart.owner === owner && openCart(cart))
+      .map((cart) => ({
+        code: cart.code,
+        storeCode: cart.store.code,
+        storeName: cart.store.name,
+        storeSlug: cart.store.slug,
+        currency: "INR",
+        itemCount: cart.lines.reduce((sum, line) => sum + line.quantity, 0),
+      }));
+    return { status: 200, body: list };
+  }
+  if (method === "POST" && path === "/api/v1/auth/cart") {
+    const store = storeOf(url);
+    if (!store) return { status: 400, body: { message: "No store" } };
+    const existing = [...carts.values()].find((cart) => cart.owner === owner && cart.store === store && openCart(cart));
+    if (existing) {
+      const line = existing.lines.find((item) => item.product.sku === body?.product);
+      return setLine(existing, { ...body, quantity: Number(body?.quantity ?? 1) + (line?.quantity ?? 0) }) ?? { status: 201, body: cartDto(existing) };
+    }
+    const cart = { id: nextCart, code: `journey-cart-${nextCart}`, store, lines: [], order: null, owner };
+    nextCart += 1;
+    const problem = setLine(cart, body);
+    if (problem) return problem;
+    carts.set(cart.code, cart);
+    return { status: 201, body: cartDto(cart) };
+  }
+  if (method === "POST" && (match = path.match(/^\/api\/v1\/auth\/cart\/([^/]+)\/claim$/))) {
+    const device = carts.get(decodeURIComponent(match[1]));
+    if (!device || !openCart(device) || !mine(device) || device.store !== storeOf(url)) {
+      return { status: 404, body: { message: "Cart not found" } };
+    }
+    if (device.owner === owner) return { status: 200, body: { cart: cartDto(device), merged: false, reduced: [] } };
+    const account = [...carts.values()].find((cart) => cart.owner === owner && cart.store === device.store && openCart(cart));
+    if (!account) {
+      device.owner = owner;
+      return { status: 200, body: { cart: cartDto(device), merged: false, reduced: [] } };
+    }
+    const reduced = [];
+    for (const { product, quantity } of device.lines) {
+      const line = account.lines.find((item) => item.product.sku === product.sku);
+      const wanted = (line?.quantity ?? 0) + quantity;
+      const kept = product.stock == null ? wanted : Math.min(wanted, product.stock);
+      if (kept < wanted) reduced.push(product.sku);
+      setLine(account, { product: product.sku, quantity: kept });
+    }
+    carts.delete(device.code);
+    return { status: 200, body: { cart: cartDto(account), merged: true, reduced } };
+  }
+  if ((match = path.match(/^\/api\/v1\/auth\/cart\/([^/]+)(\/delivery|\/product\/([^/]+))?$/))) {
+    const cart = carts.get(decodeURIComponent(match[1]));
+    if (!mine(cart) || cart.store !== storeOf(url)) return { status: 404, body: { message: "Cart not found" } };
+    if (method === "GET" && match[2] === "/delivery") return { status: 200, body: deliveryOptions(cart) };
+    if (method === "GET" && !match[2]) return { status: 200, body: cartDto(cart) };
+    if (!openCart(cart)) return { status: 409, body: { message: "This cart has already been ordered" } };
+    if (method === "PUT" && !match[2]) return setLine(cart, body) ?? { status: 201, body: cartDto(cart) };
+    if (method === "DELETE" && match[3]) {
+      cart.lines = cart.lines.filter((line) => line.product.sku !== decodeURIComponent(match[3]));
+      return { status: 200, body: cart.lines.length ? cartDto(cart) : undefined };
+    }
+  }
+  return null;
 }
 
 const profile = {
@@ -533,13 +617,14 @@ function route(method, url, body, authed, session) {
     carts.set(cart.code, cart);
     return { status: 201, body: cartDto(cart) };
   }
+  // A cart with an owner is reached only through /api/v1/auth/cart (ADR 0042).
   if (method === "GET" && (match = path.match(/^\/api\/v1\/cart\/([^/]+)\/delivery$/))) {
     const cart = carts.get(decodeURIComponent(match[1]));
-    return cart ? { status: 200, body: deliveryOptions(cart) } : { status: 404, body: { message: "Cart not found" } };
+    return cart && !cart.owner ? { status: 200, body: deliveryOptions(cart) } : { status: 404, body: { message: "Cart not found" } };
   }
   if ((match = path.match(/^\/api\/v1\/cart\/([^/]+)(\/product\/([^/]+))?$/))) {
     const cart = carts.get(decodeURIComponent(match[1]));
-    if (!cart) return { status: 404, body: { message: "Cart not found" } };
+    if (!cart || cart.owner) return { status: 404, body: { message: "Cart not found" } };
     if (method === "GET" && !match[2]) return { status: 200, body: cartDto(cart) };
     if (method === "PUT" && !match[2]) return setLine(cart, body) ?? { status: 200, body: cartDto(cart) };
     if (method === "DELETE" && match[3]) {
@@ -558,7 +643,8 @@ function route(method, url, body, authed, session) {
   if (method === "POST" && (match = path.match(/^\/api\/v1\/(auth\/)?cart\/([^/]+)\/checkout$/))) {
     if (match[1] && !authed) return { status: 401, body: { message: "Unauthorized" } };
     const cart = carts.get(decodeURIComponent(match[2]));
-    if (!cart || !cart.lines.length) return { status: 404, body: { message: "Cart not found" } };
+    const reachable = cart && (!cart.owner || (match[1] && cart.owner === cartOwnerOf(session)));
+    if (!reachable || !cart.lines.length) return { status: 404, body: { message: "Cart not found" } };
     const offered = cart.store.methods.map((item) => item.code);
     if (!offered.includes(body?.payment?.paymentModule)) {
       return { status: 400, body: { message: "This pharmacy does not take that payment method" } };
@@ -599,10 +685,15 @@ function route(method, url, body, authed, session) {
     if (body?.username === CUSTOMER.email && body?.password === CUSTOMER.password) {
       return { status: 200, body: { id: profile.id, token: token() } };
     }
+    if (body?.username === TRAVELLER.email && body?.password === TRAVELLER.password) {
+      return { status: 200, body: { id: 78, token: token(TRAVELLER.email) } };
+    }
     return { status: 401, body: { message: "Bad credentials" } };
   }
   if (path.startsWith("/api/v1/auth/")) {
     if (!authed) return { status: 401, body: { message: "Unauthorized" } };
+    const cartAnswer = accountCartRoute(method, url, path, body, cartOwnerOf(session));
+    if (cartAnswer) return cartAnswer;
     if (!shopHistories.has(session)) shopHistories.set(session, new Map());
     const shopHistory = shopHistories.get(session);
     if (method === "POST" && path === "/api/v1/auth/customer/shop-history/interactions") {

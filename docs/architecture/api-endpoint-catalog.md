@@ -291,7 +291,7 @@ Source: `v1/catalog/CatalogApi`. All Admin.
 | DELETE | `/api/v1/private/catalog/{id}/entry/{entryId}` | Remove an entry. |
 
 ## 12. Shopping cart
-Source: `v1/shoppingCart/ShoppingCartApi`. Carts are identified by `{code}`.
+Source: `v1/shoppingCart/ShoppingCartApi`, `AccountCartApi`. Carts are identified by `{code}`. Since customer frontend Phase 2b ([ADR 0042](../decisions/0042-saved-products-and-account-carts.md)) a cart may belong to a customer. Every route that takes a cart code or id first checks, with a read that changes nothing, that the cart is at the request's store, has no owner or is the caller's, and is still open for writes, pricing and checkout. One 404 "Cart not found" covers unknown, another store's and another owner's carts; an ordered cart answers 409 to writes and still reads. The public `/api/v1/cart` routes reach carts with no owner only.
 
 | Method | Path | Access | Description |
 |---|---|---|---|
@@ -301,7 +301,15 @@ Source: `v1/shoppingCart/ShoppingCartApi`. Carts are identified by `{code}`.
 | POST | `/api/v1/cart/{code}/multi` | Public | Add several items. |
 | POST | `/api/v1/cart/{code}/promo/{promo}` | Public | Apply a promo code. |
 | DELETE | `/api/v1/cart/{code}/product/{sku}` | Public | Remove an item. |
-| POST | `/api/v1/customers/{id}/cart` | Public (as coded) | Attach or create a cart for a customer. |
+| POST | `/api/v1/customers/{id}/cart` | Public (as coded) | Deprecated; always refuses ("no longer supported"). |
+| GET | `/api/v1/auth/customer/carts` | Customer | The caller's open carts, one per pharmacy, newest first: `code`, `storeCode`, `storeName`, `storeSlug`, `currency`, `itemCount`, `updated`. Hidden stores are left out. |
+| POST | `/api/v1/auth/cart` | Customer | Adds an item to the caller's open cart at `?store=` (the quantity is added to the line), or starts one owned by the caller. 201. |
+| GET | `/api/v1/auth/cart/{code}` | Customer | The caller's cart, or one with no owner. |
+| PUT | `/api/v1/auth/cart/{code}` | Customer | Sets a line's quantity (0 removes it). 201; 409 when ordered. |
+| DELETE | `/api/v1/auth/cart/{code}/product/{sku}` | Customer | Removes a line; the cart, or no body when it is now empty. |
+| POST | `/api/v1/auth/cart/{code}/promo/{promo}` | Customer | Applies a promo code; 404 for an unknown code. |
+| GET | `/api/v1/auth/cart/{code}/delivery` | Customer | Delivery and pickup priced for the caller's cart (as `/api/v1/cart/{code}/delivery`). |
+| POST | `/api/v1/auth/cart/{code}/claim` | Customer | At sign-in: a cart with no owner at `?store=` becomes the caller's, or, when the caller already has an open cart there, its lines are added to that cart (each capped at the stock on hand) and it is deleted. Answers `{cart, merged, reduced}` (`reduced`: SKUs lowered to stock). The caller's own cart answers as is; another customer's, an ordered or an unknown cart 404. Runs under a lock on the customer row; a database index allows one open cart per customer and store. |
 
 ## 13. Orders, checkout, shipping and totals
 Source: `v1/order/OrderApi`, `OrderShippingApi`, `OrderTotalApi`, `OrderStatusHistoryApi`.
@@ -323,10 +331,10 @@ Source: `v1/order/OrderApi`, `OrderShippingApi`, `OrderTotalApi`, `OrderStatusHi
 | PUT | `/api/v1/private/orders/{id}/status` | Admin | Change the order status. |
 | GET | `/api/v1/private/orders/{id}/history` | Admin | Order status history. |
 | POST | `/api/v1/private/orders/{id}/history` | Admin | Add a status history entry. |
-| POST | `/api/v1/cart/{code}/shipping` | Public | Shipping quote for a cart. |
-| GET | `/api/v1/auth/cart/{code}/shipping` | Customer | Shipping quote for the customer's cart. |
-| GET | `/api/v1/cart/{code}/total` | Public | Order totals (taxes, shipping, discounts). |
-| GET | `/api/v1/auth/cart/{id}/total` | Customer | Order totals for the customer's cart. |
+| POST | `/api/v1/cart/{code}/shipping` | Public | Shipping quote for a cart with no owner. |
+| GET | `/api/v1/auth/cart/{code}/shipping` | Customer | Shipping quote for the caller's cart or one with no owner; 401 without a customer. |
+| GET | `/api/v1/cart/{code}/total` | Public | Order totals (taxes, shipping, discounts) of a cart with no owner. |
+| GET | `/api/v1/auth/cart/{id}/total` | Customer | Order totals for the caller's cart or one with no owner, loaded at the request's store. |
 
 ## 14. Payments
 Source: `v1/order/OrderPaymentApi`, `v1/payment/PaymentApi`, `v1/configurations/ConfigurationsApi`.

@@ -1,5 +1,5 @@
 import api from '@/lib/api';
-import { cartStoreParams } from '@/modules/cart/services/cart.service';
+import { cartBase, cartStoreParams } from '@/modules/cart/services/cart.service';
 import type { PaymentMethod } from '../lib/checkout';
 import type {
   ReadableDeliveryOptions,
@@ -28,7 +28,8 @@ export async function checkoutCart({ code, authed = false, payload = {}, store }
 }
 
 // GET /api/v1/cart/{code}/delivery: delivery and pickup for one store's cart, priced from the
-// store's delivery settings for the PIN code (ADR 0020).
+// store's delivery settings for the PIN code (ADR 0020). A signed-in customer's cart is theirs,
+// so it is read through /api/v1/auth/cart/{code}/delivery (ADR 0042).
 export async function getDeliveryOptions({
   code,
   store,
@@ -38,7 +39,7 @@ export async function getDeliveryOptions({
   store?: string | null;
   postalCode?: string | null;
 }): Promise<ReadableDeliveryOptions> {
-  const { data } = await api.get<ReadableDeliveryOptions>(`/api/v1/cart/${encodeURIComponent(code)}/delivery`, {
+  const { data } = await api.get<ReadableDeliveryOptions>(`${cartBase()}/${encodeURIComponent(code)}/delivery`, {
     params: { ...cartStoreParams(store), ...(postalCode?.trim() ? { postalCode: postalCode.trim() } : {}) },
   });
   return { configured: !!data?.configured, subTotal: data?.subTotal ?? null, options: data?.options || [] };

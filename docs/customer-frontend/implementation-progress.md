@@ -19,8 +19,8 @@
 | 5 | 4b customer cancel | `phase/4b-cancel` | [#110](https://github.com/PramodPTL/Lylac-one/pull/110) | 4c | Done; waiting for review |
 | 6 | 3a dashboard and profile | `phase/3a-account` | [#111](https://github.com/PramodPTL/Lylac-one/pull/111) | 4b | Done; waiting for review |
 | 7 | 3b address book | `phase/3b-addresses` | [#112](https://github.com/PramodPTL/Lylac-one/pull/112) | 3a | Done; waiting for review |
-| 8 | 2a server wishlist and saved for later | `phase/2a-saved-lists` | (opening) | 3b | Done; waiting for review |
-| 9 | 2b cart ownership and recovery | `phase/2b-cart-ownership` | — | 2a | Not started |
+| 8 | 2a server wishlist and saved for later | `phase/2a-saved-lists` | [#113](https://github.com/PramodPTL/Lylac-one/pull/113) | 3b | Done; waiting for review |
+| 9 | 2b cart ownership and recovery | `phase/2b-cart-ownership` | (opening) | 2a | Done; waiting for review |
 | 10 | 5a product page, related, compare | `phase/5a-product-page` | — | 2b | Not started |
 | 11 | 5b notifications and preferences | `phase/5b-notifications` | — | 5a | Not started |
 | 12 | 6a store information, availability, buy again | `phase/6a-pharmacy-info` | — | 5b | Not started |
@@ -107,6 +107,17 @@ Migration: `V27__customer_saved_product.sql` (next free number after V26).
 
 Checks: backend full suite with the local test-only rate-limit setting: sm-core 113 run, 0 failed (6 skipped); lylac-erp 36, 0 failed; sm-shop H2 396 run, 0 failed (6 skipped); ERP PostgreSQL 88 run, 0 failed (1 skipped), incl. the V27 migration test. Storefront: typecheck clean, lint 0 errors (7 warnings, as main), Vitest 68 files / 368 tests passed, build passed, Playwright 56 passed. Not done: trying the lists in a running app against the real backend.
 
+## Release 2b: carts owned by the signed-in customer
+Tasks: **2b.1** cart route inventory re-run from the code (matches the plan's R1 to R18), `CartAccess` checked first on every route that takes a cart code or id, `AccountCartService` and the account cart routes (list, add, read, change, remove line, promo, delivery, claim with merge capped at stock under a customer-row lock), Flyway V28 (release duplicate open owned carts, then one open cart per customer and store); H2 route table and claim tests, PostgreSQL parallel-claim and migration tests; **2b.2** storefront on the account routes when signed in, claim and account carts at sign-in, another tab's sign-out, 409 handling, stand-in API, two-device Playwright journey; **2b.3** docs and the Phase 2 checklist.
+
+§11 rows covered: cart routes R2 to R15, each for the owner, an owner's token on the public route, no token, another customer and another store (one 404, and the cart is unchanged afterwards); the owner is not refused; an empty owned cart is not deleted by a read; an ordered cart answers 409 to writes and still reads; carts with no owner keep working for guests, and an unknown promo code is 404 (was a server error); claim takes an unowned cart, merges into the account cart with lines capped at stock and named, refuses another customer's cart; adding while signed in uses the one account cart of the store. PostgreSQL: two device carts claimed at once end as one account cart with every line (three rounds); one device cart claimed by two accounts at once goes to one of them; the index refuses a second open cart; V28 releases older duplicates without deleting any and leaves ordered and other stores' carts alone.
+
+Migration: `V28__one_open_cart_per_customer_and_store.sql` (next free number after V27).
+
+Fixed while testing: the first version of the merge gave the device cart an owner before merging it, so for a moment the customer had two open carts at one store; on PostgreSQL the second of two parallel claims failed with a server error on the new index. The device cart is now locked instead, and the parallel test passes.
+
+Checks: backend full suite with the local test-only rate-limit setting: sm-core 113 run, 0 failed (6 skipped); lylac-erp 36, 0 failed; sm-shop H2 402 run, 0 failed (6 skipped); ERP PostgreSQL 90 run, 0 failed (1 skipped), incl. the parallel-claim and V28 migration tests. Storefront: typecheck clean, lint 0 errors (7 warnings, as main), Vitest 68 files / 373 tests passed, build passed, Playwright 57 passed. Not done: trying the account carts in a running app against the real backend.
+
 ## Found while building, not fixed (outside these releases)
 - **F1, order confirmation e-mail on another thread.** `OrderFacadeImpl.notify` calls `EmailTemplatesUtils.sendOrderEmail` (`@Async`) with the request's own `Order` and `Customer` entities while the request goes on using the same Hibernate session. Now and then this breaks the rest of the checkout after the order is saved (`Illegal pop() with non-matching JdbcValuesSourceProcessingState`), the request answers 503 although the order exists, and a client that retries gets 409 "This cart has already been ordered". Seen twice in the H2 suite while building 4b and in both full H2 runs of 3b (each time in `CustomerOrderOwnerAndPagingIntegrationTest`, once as `ArrayIndexOutOfBoundsException` inside Hibernate's flush), only with `ORDER_EMAIL_API=true`. The new cancel tests turn order e-mails off around their checkouts for that reason; the store e-mail test turns them on around the cancel only. Suggested fix: send the confirmation after commit from a fresh read of the order, as `OrderStatusEmails` does.
 
@@ -146,9 +157,15 @@ Choices with no recorded recommendation (most restrictive, smallest, reversible)
 | C26 | 2a | Name of the saved list's store filter | `pharmacy` (the storefront adds `?store=` to every call); saving names the product's store as `?store=` |
 | C27 | 2a | Load the wishlist screen from the list response instead of one product read per item | Not changed in this release: the screen keeps loading each product as before |
 | C28 | 2a | Store page "Saved" route `/<slug>/saved` | Not built: hearts on store pages save to the same account list, shown grouped by pharmacy on the account screen |
+| C29 | 2b | Cap merged quantities by the order maximum too (plan §C) | Stock only, as every other add (C7 applies: the backend never enforces the order maximum, which defaults to 1) |
+| C30 | 2b | Existing duplicate open carts of one customer at one store, before the unique index | Release the older ones (owner cleared, nothing deleted), keep the most recently changed |
+| C31 | 2b | What happens to a device cart after it is merged into the account cart | Deleted, so its code cannot be used again; the account cart keeps every line |
+| C32 | 2b | Whether `/auth/cart/{code}` accepts carts with no owner | Yes (as the plan's rule for R12 to R15), so a device cart still works between sign-in and its claim |
+| C33 | 2b | When the storefront claims device carts and reads the account's carts | Whenever a session starts, including a reload while signed in (claiming your own cart changes nothing), so carts from another device appear |
+| C34 | 2b | Wording of the sign-in messages (plan §C UI/UX) | "Some quantities in your cart were lowered to what the pharmacy has in stock." and "Your cart now includes items saved on your account." |
 
 ## Blocked or waiting
 - Nothing blocked. Pramod approved installing the build tools on 2026-12-23 (JDK 25 from Ubuntu packages, the project's npm and Maven libraries, the Playwright container).
 
 ## What is left
-Releases 9 to 12 above, in order.
+Releases 10 to 12 above, in order.

@@ -1,8 +1,16 @@
-import api from "@/lib/api";
+import api, { sessionStore } from "@/lib/api";
 import type {
   PersistableShoppingCartItem,
+  ReadableAccountCart,
+  ReadableClaimedCart,
   ReadableShoppingCart,
 } from "@/types/api";
+
+/**
+ * Where cart calls go: a signed-in customer's carts belong to the account and are reached
+ * through /api/v1/auth/cart; a guest's carts have no owner and use /api/v1/cart (ADR 0042).
+ */
+export const cartBase = () => (sessionStore.current() ? "/api/v1/auth/cart" : "/api/v1/cart");
 
 const LS_CODE = "lylac-cart-code";
 // A Shopizer cart belongs to one store. Remember which one, so every later
@@ -71,7 +79,7 @@ const getCartItemPayload = ({
   };
 };
 
-// POST /api/v1/cart
+// POST /api/v1/cart (signed in: POST /api/v1/auth/cart, which adds to the account's open cart)
 // Create a new cart with one product.
 export async function createCart({
   productSku,
@@ -85,7 +93,7 @@ export async function createCart({
     attributes,
   });
 
-  const { data } = await api.post<ReadableShoppingCart>("/api/v1/cart", body, {
+  const { data } = await api.post<ReadableShoppingCart>(cartBase(), body, {
     params: store ? { store } : undefined,
   });
 
@@ -125,7 +133,7 @@ export async function updateCartItem({
   }
 
   const { data } = await api.put<ReadableShoppingCart>(
-    `/api/v1/cart/${encodeURIComponent(cartCode)}`,
+    `${cartBase()}/${encodeURIComponent(cartCode)}`,
     body,
     { params: cartStoreParams(store) },
   );
@@ -140,7 +148,7 @@ export async function getCart(code?: string | null, store?: string): Promise<Rea
   if (!cartCode) return null;
 
   const { data } = await api.get<ReadableShoppingCart>(
-    `/api/v1/cart/${encodeURIComponent(cartCode)}`,
+    `${cartBase()}/${encodeURIComponent(cartCode)}`,
     { params: cartStoreParams(store) },
   );
 
@@ -164,7 +172,7 @@ export async function removeCartItem({
   // Without body=true the backend answers 204 with no body, which read as "no cart" and
   // dropped the pharmacy's whole cart. An emptied cart still answers with no body: null.
   const { data } = await api.delete<ReadableShoppingCart | "">(
-    `/api/v1/cart/${encodeURIComponent(cartCode)}/product/${encodeURIComponent(sku)}`,
+    `${cartBase()}/${encodeURIComponent(cartCode)}/product/${encodeURIComponent(sku)}`,
     { params: { ...cartStoreParams(store), body: true } },
   );
 
@@ -184,7 +192,7 @@ export async function applyPromo({ code, promo, store }: { code?: string | null;
   }
 
   const { data } = await api.post<ReadableShoppingCart>(
-    `/api/v1/cart/${encodeURIComponent(cartCode)}/promo/${encodeURIComponent(promo)}`,
+    `${cartBase()}/${encodeURIComponent(cartCode)}/promo/${encodeURIComponent(promo)}`,
     undefined,
     { params: cartStoreParams(store) },
   );
@@ -192,3 +200,20 @@ export async function applyPromo({ code, promo, store }: { code?: string | null;
   return data;
 }
 
+
+// POST /api/v1/auth/cart/{code}/claim: at sign-in, the device's cart for a pharmacy becomes the
+// account's, or is merged into the account's open cart there (quantities capped at stock).
+export async function claimCart(code: string, store: string): Promise<ReadableClaimedCart> {
+  const { data } = await api.post<ReadableClaimedCart>(
+    `/api/v1/auth/cart/${encodeURIComponent(code)}/claim`,
+    undefined,
+    { params: { store } },
+  );
+  return data;
+}
+
+// GET /api/v1/auth/customer/carts: the account's open carts, one per pharmacy.
+export async function listAccountCarts(): Promise<ReadableAccountCart[]> {
+  const { data } = await api.get<ReadableAccountCart[]>("/api/v1/auth/customer/carts");
+  return Array.isArray(data) ? data : [];
+}

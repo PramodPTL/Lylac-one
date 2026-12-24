@@ -40,4 +40,20 @@ public interface ShoppingCartRepository extends JpaRepository<ShoppingCart, Long
 	@Query("update ShoppingCart c set c.orderId = ?3 where c.shoppingCartCode = ?1 and c.merchantStore.id = ?2")
 	int recordOrder(String code, Integer merchantId, Long orderId);
 	
+	/** The customer's open carts, newest first (ADR 0042). */
+	@Query("select c from ShoppingCart c join fetch c.merchantStore cm where c.customerId = ?1 "
+			+ "and (c.orderId is null or c.orderId <= 0) order by c.auditSection.dateModified desc, c.id desc")
+	List<ShoppingCart> findOpenByCustomer(Long customerId);
+
+	/** Gives an unowned open cart to a customer; 0 when it is owned or ordered meanwhile (ADR 0042). */
+	@Modifying
+	@Query("update ShoppingCart c set c.customerId = ?2 where c.id = ?1 and c.customerId is null "
+			+ "and (c.orderId is null or c.orderId <= 0)")
+	int takeOwnership(Long cartId, Long customerId);
+
+	/** Locks an unowned open cart's row until the transaction ends; empty when it is owned, ordered or gone. */
+	@Query(value = "select shp_cart_id from salesmanager.shopping_cart where shp_cart_id = ?1 and customer_id is null "
+			+ "and (order_id is null or order_id <= 0) for update", nativeQuery = true)
+	java.util.Optional<Long> lockUnownedOpen(Long cartId);
+
 }
