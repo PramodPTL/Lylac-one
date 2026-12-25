@@ -88,6 +88,9 @@ public interface CategoryService extends SalesManagerEntityService<Long, Categor
 	 * @return
 	 * @throws ServiceException
 	 */
+	/** Category id and the number of the store's published products in it. */
+	List<Object[]> countPublishedProductsByCategories(MerchantStore store, List<Long> categoryIds);
+
 	List<Object[]> countProductsByCategories(MerchantStore store,
 			List<Long> categoryIds) throws ServiceException;
 	

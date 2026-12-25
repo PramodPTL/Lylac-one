@@ -10,9 +10,9 @@ Each release stacks on the one before. The first starts from `docs/storefront-ex
 | Phase | Branch | PR | State |
 |---|---|---|---|
 | Base | `fix/order-confirmation-email-checkout` | 120 | Open; merged into R0's branch |
-| R0 Safety and honesty | `phase/storefront-r0-safety` | [121](https://github.com/PramodPTL/Lylac-one/pull/121) | Built; waiting to merge after all phases |
+| R0 Safety and honesty | `phase/storefront-r0-safety` | [121](https://github.com/PramodPTL/Lylac-one/pull/121) | Built; all three CI jobs pass; waiting to merge after all phases |
 | R1a Section renderer and image upload | `phase/storefront-r1a-renderer` | [122](https://github.com/PramodPTL/Lylac-one/pull/122) | Built; CI corrections below |
-| R1b New sections and editor | `phase/storefront-r1b-sections` | - | Not started |
+| R1b New sections and editor | `phase/storefront-r1b-sections` | [123](https://github.com/PramodPTL/Lylac-one/pull/123) | Built; CI correction below |
 | R2 Shopping experience | `phase/storefront-r2-shopping` | - | Not started |
 | R3 Offers | `phase/storefront-r3-offers` | - | Not started |
 | R4 Reviews | `phase/storefront-r4-reviews` | - | Not started |
@@ -75,11 +75,49 @@ No visible change for any existing store.
 |---|---|
 | New: `StorefrontImageIntegrationTest` (unique names and served file, store role may and order role may not upload, category picture and brand logo own store only, missing picture 404) | Pass |
 | New Vitest: `layout.test.ts`, `SectionRenderer.test.tsx` (default order, arranged order, dates, audience, bad settings, failing and unknown sections) | Pass |
-| Storefront lint (0 errors, 7 warnings), typecheck, Vitest, build | Pass |
+| Storefront lint, typecheck, Vitest, build | Typecheck, Vitest and build pass. **Correction:** this table first said lint had 0 errors. CI on PR 122 found 1 error (`react/display-name`) in the new `SectionRenderer.test.tsx`; my local lint run had been on an earlier version of the file. Fixed in commit eca4d667 on the R1a branch. |
 | Backend full suite here: sm-core 113 (6 skipped), lylac-erp 36, sm-shop H2 413 (6 skipped), ERP PostgreSQL 92 (1 skipped) | 654 of 654 pass |
 | Playwright `storefront-r1a.spec.ts` and all journeys | CI only |
 
 - **CI correction (after the PR opened):** the storefront job first failed on lint (`react/display-name` in `SectionRenderer.test.tsx`), fixed in `eca4d667`. It then failed the 768 px journey: `#home` matched two elements just after the page opened. A temporary journey output in CI showed one `#home`, inside the store's page wrapper, once the network was idle, so the second copy exists only while the page loads. The journey now measures the page once it has settled; what it checks is unchanged.
+## R1b New sections and editor
+A pharmacy arranges its own home page ([ADR 0043](../decisions/0043-home-page-sections-and-promotion-guard.md)).
+
+| Module | Change |
+|---|---|
+| Backend: promotion guard | `PromotionGuard` (sm-core): only products saved as no prescription with no schedule or OTC may be promoted (S1). `promotable=true` on `GET /products` and `GET /products/group/{code}`; banner, slide and hero links to a product refuse any other. `GET /private/storefront/classification` counts products with no pharmacy details. |
+| Backend: best sellers | `GET /products/best-sellers?count=1..12`: distinct customers over 90 days, at least 5, cancelled and refunded orders left out, cached 15 minutes, promotable only. |
+| Backend: section checks | `StorefrontSectionValidator` checks every section saved with `v: 1` (§7.5); stored sections of an unknown type survive a save that leaves them out. |
+| Backend: category counts | The public category list (`filter=visible`) fills `productCount` with the store's published products in each category, in one query. |
+| Storefront | New section components (`arrangedSections.tsx`), `ImageCarousel`, `ProductCarousel`, typed links (`typedLink.ts`), the `/<slug>/categories` page, the category page's picture, description and subcategory chips, category metadata with a canonical address without filters, a canonical address on product pages, WhatsApp with a greeting naming the store. Store information takes a list of parts. The featured row asks for promotable products only. |
+| Admin | The home page editor (list with drag and drop and arrows, library, a form per type, dates, audience, needs-attention marks, reset to today's page, classification count, link to the store, "changes appear within a minute"), the picture picker (upload or choose; type, size and dimension checks), category picture and brand logo. |
+
+### Choices made (logged for Pramod)
+- **Product counts are direct, not including subcategories.** The categories page shows how many published products sit in each category itself. Counting a whole branch would need the category tree in the query; left as is.
+- **`productCount` was always 0 and is now real on the public list only.** No client used it before (checked in both frontends).
+- **Legacy hero switches are not carried into an arranged page.** `showCTA` and `showPrescriptionCTA` are not version 1 settings, and the admin never showed them. When a store first saves from the editor its hero shows its button again.
+- **A legacy `IMAGE` section becomes a `BANNER`** when the store first saves from the editor; its picture, text and button are kept.
+- **Offers in today's page become one offer card each** once the store arranges its page (the default layout shows them as one list). R3 adds the offers list type.
+- **Search terms (`SEARCH_TERMS`) are accepted by the server but not offered in the editor yet.** The plan places them in R2, where the search box uses them.
+- **Product links take a product number** in the editor. A product search picker comes with R2's product form work; the server refuses a product that is not published or may not be promoted.
+- **The featured-row test in `featuredAndBrands.test.ts` now expects `promotable=true`.** The request changed on purpose (S1); the test checks the new request.
+- **Admin preview link** uses `environment.storefrontUrl`, read from `APP_STOREFRONT_URL` in `assets/env.js` in production builds; it is hidden when empty.
+- **Plain-logic admin specs run here under Node** with the repo's own jasmine-core (`storefront-sections.spec.ts` and `storefront-settings.spec.ts`, 13 specs). The Karma run with components is CI only.
+
+### Tests
+| Check | Result |
+|---|---|
+| New: `BestSellersAndGuardIntegrationTest` (3), `StorefrontSectionValidationIntegrationTest` (3, incl. banner links only to promotable products), `CategoryProductCountIntegrationTest` (1), `StorefrontImageIntegrationTest` +1 (a picture survives saving the category form) | Pass |
+| Related suites run alone: `StorefrontSettingsIntegrationTest`, `ProductListOrderingIntegrationTest`, `PharmacyProductIntegrationTest`, `CategoryManagementAPIIntegrationTest` | Pass |
+| Backend full suite here: sm-core 113 (6 skipped), lylac-erp 36, sm-shop H2 421 (6 skipped), ERP PostgreSQL 92 (1 skipped) | 662 of 662 pass |
+| Storefront lint (0 errors, 7 warnings as before), typecheck, Vitest (82 files, 424 tests), build | Pass |
+| New Vitest: `typedLink.test.ts`, `categoryTree.test.ts`, `ImageCarousel.test.tsx` (keyboard, six-second play, reduced motion, one slide), `registry.test.tsx` (FAQ, store information parts, search terms, offer without code, arranged categories) | Pass |
+| Playwright `storefront-r1b.spec.ts` (arranged order, unknown and hidden sections skipped, axe, carousel by keyboard with reduced motion, 360 px, categories page with counts, category title and canonical) | CI only |
+| Admin build, lint of new and changed files | Pass; the category and brand form `.ts` files keep the 34 lint errors they had before (only their templates changed) |
+| Admin specs `storefront-sections.spec.ts` (6) and `storefront-settings.spec.ts` (7) under Node | 13 of 13 pass |
+| Admin Karma unit tests | CI only |
+
+- **CI correction (after the PR opened):** the journey's axe check found the banner carousel's slide track scrollable but not reachable by keyboard (`scrollable-region-focusable`). The track now takes focus and the arrow keys move it from there; `ImageCarousel.test.tsx` checks both. The 768 px journey failure came from R1a and is fixed there.
 
 ## Open problems
 - `e2e/product.spec.ts` "medicine information" was flaky in CI on R0 (two structured-data scripts on one page, passed on retry). Not caused by R0; watching it.

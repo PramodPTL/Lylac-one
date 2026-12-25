@@ -126,7 +126,7 @@ Source: `v1/category/CategoryApi`.
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| GET | `/api/v1/category` | Public | List categories (tree or flat). |
+| GET | `/api/v1/category` | Public | List categories (tree or flat). With `filter=visible`, `productCount` is the store's published products in the category (storefront plan R1b). |
 | GET | `/api/v1/category/id/{id}` | Public | Category by id. |
 | GET | `/api/v1/category/{friendlyUrl}` | Public | Category by friendly URL. |
 | GET | `/api/v1/category/product/{ProductId}` | Public | Categories of a product. |
@@ -139,11 +139,13 @@ Source: `v1/category/CategoryApi`.
 | POST | `/api/v1/private/category/{id}/image` | Admin (catalogue) | Upload the category's picture (multipart `file`); answers `{path}`. Own store only. |
 
 ## 6. Catalog: products v1
-Source: `v1/product/ProductApi`, `ProductImageApi`, `ProductRelationshipApi`.
+Source: `v1/product/ProductApi`, `ProductImageApi`, `ProductRelationshipApi`, `v1/storefront/StorefrontCatalogApi`.
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| GET | `/api/v1/products` | Public | List or filter products (category, manufacturer, price, paging). |
+| GET | `/api/v1/products` | Public | List or filter products (category, manufacturer, price, paging). `promotable=true` keeps only products the promotion guard allows. |
+| GET | `/api/v1/products/best-sellers` | Public | Best sellers of `?store=` by distinct customers over 90 days (at least 5), promotable only; `count` 1 to 12. |
+| GET | `/api/v1/private/storefront/classification` | Admin (store) | `{unclassified}`: the store's products with no pharmacy details yet. |
 | GET | `/api/v1/product/{id}` \| `/api/v1/products/{id}` | Public | Product by id. |
 | GET | `/api/v1/product/{friendlyUrl}` \| `/api/v1/product/friendly/{friendlyUrl}` | Public | Product by friendly URL. |
 | POST | `/api/v1/product/{id}/price` | Public | Calculate the price for a selected attribute set. |
@@ -236,7 +238,7 @@ Source: `v1/product/ProductGroupApi`, `ProductManufacturerApi`, `ProductTypeApi`
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| GET | `/api/v1/products/group/{code}` | Public | Products in a group (for example featured). |
+| GET | `/api/v1/products/group/{code}` | Public | Products in a group (for example featured). `promotable=true` keeps only products the promotion guard allows. |
 | GET | `/api/v1/private/product/groups`  | Admin | List groups. |
 | POST | `/api/v1/private/products/group` | Admin | Create a group. |
 | PATCH | `/api/v1/private/products/group/{code}` | Admin | Update a group. |

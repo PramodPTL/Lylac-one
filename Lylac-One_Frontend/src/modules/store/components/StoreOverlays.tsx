@@ -8,6 +8,7 @@ import { StoreState } from './StoreState';
 import type { NormalizedProduct } from '@/modules/medicine/services/medicine.service';
 import type { ProductId } from '@/modules/saved/lib/savedItems';
 import type { StoreBrand, StoreInfo, StoreTheme } from '../lib/storeExperience';
+import { whatsappHref } from "../lib/typedLink";
 
 interface StoreSearchResultsProps {
   query: string;
@@ -95,5 +96,5 @@ interface StoreFloatingActionsProps {
 }
 
 export function StoreFloatingActions({ store, brand, theme, cartCount, onOpenCart, showCartBar = true }: StoreFloatingActionsProps) {
-  return <>{showCartBar && cartCount > 0 && <><div aria-hidden className="h-20 md:hidden" /><div className="fixed bottom-4 inset-x-4 md:hidden z-30"><button onClick={onOpenCart} className="w-full text-white rounded-full h-12 shadow-glow flex items-center justify-between px-5 font-semibold" style={{ background: theme.primary, color: theme.onPrimary }}><span className="flex min-w-0 items-center gap-2"><ShoppingCart className="w-4 h-4 shrink-0" /><span className="truncate">{cartCount} {cartCount === 1 ? 'item' : 'items'} · {store.name}</span></span><span className="shrink-0">View cart →</span></button></div></>}{brand.whatsapp && <a href={`https://wa.me/${brand.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" aria-label="Contact store on WhatsApp" className="fixed bottom-20 md:bottom-6 right-4 w-12 h-12 rounded-full flex items-center justify-center shadow-glow z-30" style={{ background: '#25D366' }}><span className="text-white font-bold text-xs">WA</span></a>}</>;
+  return <>{showCartBar && cartCount > 0 && <><div aria-hidden className="h-20 md:hidden" /><div className="fixed bottom-4 inset-x-4 md:hidden z-30"><button onClick={onOpenCart} className="w-full text-white rounded-full h-12 shadow-glow flex items-center justify-between px-5 font-semibold" style={{ background: theme.primary, color: theme.onPrimary }}><span className="flex min-w-0 items-center gap-2"><ShoppingCart className="w-4 h-4 shrink-0" /><span className="truncate">{cartCount} {cartCount === 1 ? 'item' : 'items'} · {store.name}</span></span><span className="shrink-0">View cart →</span></button></div></>}{brand.whatsapp && <a href={whatsappHref(brand.whatsapp, store.name)} target="_blank" rel="noopener noreferrer" aria-label="Contact store on WhatsApp" className="fixed bottom-20 md:bottom-6 right-4 w-12 h-12 rounded-full flex items-center justify-center shadow-glow z-30" style={{ background: '#25D366' }}><span className="text-white font-bold text-xs">WA</span></a>}</>;
 }

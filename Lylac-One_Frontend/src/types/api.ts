@@ -59,6 +59,8 @@ export interface ReadableManufacturer {
   code?: string | null;
   order?: number;
   description?: NamedEntityDescription | null;
+  /** The logo's path on the API host (storefront plan R1). */
+  image?: string | null;
 }
 
 /** com.salesmanager.shop.model.catalog.manufacturer.ReadableManufacturerList */
@@ -76,6 +78,10 @@ export interface ReadableCategory {
   visible?: boolean;
   featured?: boolean;
   children?: ReadableCategory[] | null;
+  /** The category's picture as a path on the API host (storefront plan R1). */
+  image?: string | null;
+  /** The parent category, when the category sits under another. */
+  parent?: { id?: number | null; code?: string | null } | null;
 }
 
 /** com.salesmanager.shop.model.catalog.category.ReadableCategoryList */

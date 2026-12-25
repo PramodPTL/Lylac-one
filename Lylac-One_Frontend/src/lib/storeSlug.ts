@@ -36,6 +36,8 @@ export const storePaths = {
   cart: (slug: string) => `/${seg(slug)}/cart`,
   compare: (slug: string) => `/${seg(slug)}/compare`,
   about: (slug: string) => `/${seg(slug)}/about`,
+  /** Every category of the store, as a tree with counts (storefront plan R1). */
+  categories: (slug: string) => `/${seg(slug)}/categories`,
   checkout: (slug: string) => `/${seg(slug)}/checkout`,
   search: (slug: string, query = "") =>
     `/${seg(slug)}/search${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`,

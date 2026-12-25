@@ -26,6 +26,8 @@ function parseConfiguration(value: unknown) {
 
 // Settings a homepage section keeps in its configuration JSON (written by the admin app).
 export interface SectionSettings {
+  /** A typed link chosen in the new home page editor (storefront plan §7.4). */
+  link?: unknown;
   showCTA?: boolean;
   showPrescriptionCTA?: boolean;
   ctaText?: string;

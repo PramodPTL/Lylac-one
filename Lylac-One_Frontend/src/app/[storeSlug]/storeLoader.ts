@@ -1,6 +1,8 @@
 import { cache } from "react";
+import { headers } from "next/headers";
 import { getStoreBySlug } from "@/modules/store/services/store.service";
-import { getProduct } from "@/modules/medicine/services/medicine.service";
+import { getCategory, getProduct } from "@/modules/medicine/services/medicine.service";
+import { siteOrigin } from "@/lib/sitemap";
 import { isApiError } from "@/lib/api";
 import { productKey } from "@/lib/storeSlug";
 
@@ -18,5 +20,23 @@ export const loadStoreProduct = cache(async (storeCode: string, segment: string)
     throw error;
   }
 });
+
+// A category of that store for a category page's metadata; another store's or a missing one is null.
+export const loadStoreCategory = cache(async (storeCode: string, id: number) => {
+  try {
+    return await getCategory(id, storeCode);
+  } catch (error) {
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
+  }
+});
+
+/** This site's origin for absolute addresses: NEXT_PUBLIC_SITE_URL, else the request's host. */
+export async function requestOrigin(): Promise<string> {
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("x-forwarded-host") || requestHeaders.get("host") || "localhost";
+  const proto = requestHeaders.get("x-forwarded-proto") || "http";
+  return siteOrigin(`${proto}://${host}`);
+}
 
 export type StoreRouteParams = { params: Promise<{ storeSlug: string }> };

@@ -1,5 +1,7 @@
 package com.salesmanager.shop.store.api.v1.product;
 
+import com.salesmanager.shop.store.facade.storefront.PromotableProducts;
+
 import com.salesmanager.shop.store.api.PageSize;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
@@ -246,6 +248,8 @@ public class ProductApi {
 			@RequestParam(value = "minPrice", required = false) BigDecimal minPrice,
 			@RequestParam(value = "maxPrice", required = false) BigDecimal maxPrice,
 			@RequestParam(value = "inStock", required = false, defaultValue = "false") boolean inStock,
+			// guarded rows of the home page: only products the promotion guard allows (storefront plan §9.1)
+			@RequestParam(value = "promotable", required = false, defaultValue = "false") boolean promotable,
 			// per
 			// page
 			@Parameter(hidden = true) MerchantStore merchantStore, @Parameter(hidden = true) Language language, HttpServletRequest request,
@@ -328,7 +332,7 @@ public class ProductApi {
 			if (products != null) {
 				pharmacyProductFacade.attach(products.getProducts());
 			}
-			return products;
+			return promotable ? PromotableProducts.keepPromotable(products) : products;
 
 		} catch (Exception e) {
 

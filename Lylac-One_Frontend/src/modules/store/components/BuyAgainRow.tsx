@@ -11,16 +11,16 @@ import { StoreProductGrid } from "./StoreProductGrid";
  * pharmacy, from their own orders here only. Hidden for guests, while loading, on error and when
  * there is nothing to show.
  */
-export function BuyAgainRow() {
+export function BuyAgainRow({ limit = 8 }: { limit?: number } = {}) {
   const { store } = useStoreShell();
   const { isAuthed, token } = useAuth();
   const frequent = useQuery({
     queryKey: ["buy-again", store.code, token],
-    queryFn: () => getFrequentProducts(store.code),
+    queryFn: () => getFrequentProducts(store.code, Math.max(8, limit)),
     enabled: isAuthed,
     staleTime: 5 * 60_000,
   });
-  const items = (frequent.data || []).map((item) => item.product);
+  const items = (frequent.data || []).map((item) => item.product).slice(0, limit);
   if (!isAuthed || !items.length) return null;
   return (
     <section className="container mt-10" aria-labelledby="buy-again">

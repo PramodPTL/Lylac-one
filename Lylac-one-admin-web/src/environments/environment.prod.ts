@@ -9,6 +9,8 @@ export const environment = {
     mode: 'STANDARD',
     //API URL
     apiUrl: window['env']['APP_BASE_URL'] || 'http://localhost:8080/api',
+    // the customer storefront, for the home page editor's preview links (storefront plan R1)
+    storefrontUrl: window['env']['APP_STOREFRONT_URL'] || '',
     shippingApi: window['env']['APP_SHIPPING_URL'] || 'http://localhost:9090/api',
     client: {
         language: {

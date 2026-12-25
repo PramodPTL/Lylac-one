@@ -20,6 +20,24 @@ public class CategoryRepositoryImpl implements CategoryRepositoryCustom {
 
 	
 	@Override
+	public List<Object[]> countPublishedProductsByCategories(MerchantStore store, List<Long> categoryIds) {
+		if (categoryIds == null || categoryIds.isEmpty()) {
+			return java.util.Collections.emptyList();
+		}
+		Query q = this.em.createQuery("select category.id, count(distinct product.id) from Product product "
+				+ "inner join product.categories category "
+				+ "where category.id in (:cid) and product.merchantStore.id = :store "
+				+ "and product.available = true and (product.dateAvailable is null or product.dateAvailable <= :dt) "
+				+ "group by category.id");
+		q.setParameter("cid", categoryIds);
+		q.setParameter("store", store.getId());
+		q.setParameter("dt", new Date());
+		@SuppressWarnings("unchecked")
+		List<Object[]> counts = q.getResultList();
+		return counts;
+	}
+
+	@Override
 	public List<Object[]> countProductsByCategories(MerchantStore store, List<Long> categoryIds) {
 
 		

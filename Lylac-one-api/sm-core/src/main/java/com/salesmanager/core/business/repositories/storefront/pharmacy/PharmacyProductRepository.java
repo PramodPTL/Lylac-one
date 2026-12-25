@@ -17,4 +17,9 @@ public interface PharmacyProductRepository extends JpaRepository<PharmacyProduct
 	@Query("select p from PharmacyProduct p join fetch p.product where p.product.id in ?1")
 	List<PharmacyProduct> findByProductIds(Collection<Long> productIds);
 
+	/** Products of the store with no pharmacy details saved, which the promotion guard leaves out. */
+	@Query("select count(p) from Product p where p.merchantStore.id = ?1 "
+			+ "and not exists (select pp.id from PharmacyProduct pp where pp.product = p)")
+	long countUnclassified(Integer merchantId);
+
 }

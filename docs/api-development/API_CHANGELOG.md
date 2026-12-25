@@ -1,5 +1,13 @@
 # API changelog
 
+## 2026-12-25 (storefront plan R1b)
+Additive unless marked.
+- `GET /api/v1/products/best-sellers?store=&count=1..12`: new. The store's best sellers by distinct customers over 90 days (at least 5, cancelled and refunded orders left out), promotable products only; 400 for a count outside 1 to 12. An empty list below the threshold.
+- `GET /api/v1/private/storefront/classification?store=`: new. `{unclassified}`, how many of the store's products have no pharmacy details yet.
+- `GET /api/v1/products` and `GET /api/v1/products/group/{code}`: new optional `promotable=true`, which keeps only products the promotion guard allows (no prescription, and no schedule or OTC).
+- `GET /api/v1/category` with `filter=visible`: `productCount` now holds the number of the store's published products directly in each category (it was always 0). Admin lists are unchanged.
+- `PUT /api/v1/private/store/{code}/storefront`: **behaviour change** for sections whose settings carry `"v": 1` (the new home page editor): each is checked by type (known types and settings keys, this store's categories, brands, products and groups only, typed links, dates, limits, at most 8 product rows switched on) and refused with 400 naming the section by position. A banner, slide or hero may lead only to a product that may be promoted. Sections without `v` keep today's checks. Stored sections of a type the server does not know are kept when a save leaves them out.
+
 ## 2026-12-25 (storefront plan R1a)
 Additive unless marked.
 - `POST /api/v1/private/category/{id}/image` and `POST /api/v1/private/manufacturer/{id}/image`: new. Upload a category picture or brand logo for the store in `?store=`; answer 201 `{path}`, 404 for another store's category or brand.

@@ -16,6 +16,13 @@ import { isScreenAvailable } from "@/lib/previewScreens";
 import type { ConfigRecord } from "../lib/storeExperience";
 import { ProductSection, SectionTitle } from "./common";
 import type { HomeContext } from "./context";
+import { assetUrl, linkTarget, parseTypedLink, type LinkTarget } from "../lib/typedLink";
+
+/** Follows a typed link: a call or WhatsApp opens outside, anything else moves within the store. */
+function go(target: LinkTarget) {
+  if (target.external) window.open(target.href, "_blank", "noopener,noreferrer");
+  else window.location.assign(target.href);
+}
 
 export function HeroSection({ ctx }: { ctx: HomeContext }) {
   const { store, brand, details, theme, onScroll } = ctx;
@@ -27,6 +34,8 @@ export function HeroSection({ ctx }: { ctx: HomeContext }) {
   );
   const heroConfiguration = parseSectionSettings(heroSection?.configuration);
   const heroImage = brand.heroImage === failedImage ? null : brand.heroImage;
+  // A typed link chosen in the new editor; without one the button scrolls to the products as before.
+  const heroTarget = linkTarget(parseTypedLink(heroConfiguration.link), store, { phone: brand.contact, whatsapp: brand.whatsapp });
   return (
     <section
       id="home"
@@ -63,7 +72,7 @@ export function HeroSection({ ctx }: { ctx: HomeContext }) {
             {heroConfiguration.showCTA !== false && (
               <Button
                 size="lg"
-                onClick={() => onScroll("medicines")}
+                onClick={() => (heroTarget ? go(heroTarget) : onScroll("medicines"))}
                 className="rounded-full h-12 px-6 font-bold bg-white text-black hover:bg-white/95"
                 style={{ color: theme.primary }}
               >
@@ -152,7 +161,10 @@ export function LegacyOffersSection({ ctx }: { ctx: HomeContext }) {
 }
 
 export function BannerSection({ ctx, section }: { ctx: HomeContext; section: ConfigRecord }) {
-  const { store, theme, onScroll } = ctx;
+  const { store, theme, onScroll, brand } = ctx;
+  // A typed link chosen in the new editor (P12); today's banners keep scrolling to the contact card.
+  const bannerTarget = linkTarget(parseTypedLink(parseSectionSettings(section.configuration).link), store,
+    { phone: brand.contact, whatsapp: brand.whatsapp });
   return (
     <section
       className="container mt-10"
@@ -178,7 +190,7 @@ export function BannerSection({ ctx, section }: { ctx: HomeContext; section: Con
             <Button
               className="mt-5 rounded-full text-white"
               style={{ background: theme.primary, color: theme.onPrimary }}
-              onClick={() => onScroll("contact")}
+              onClick={() => (bannerTarget ? go(bannerTarget) : onScroll("contact"))}
             >
               {parseSectionSettings(section.configuration).ctaText}
             </Button>
@@ -186,7 +198,7 @@ export function BannerSection({ ctx, section }: { ctx: HomeContext; section: Con
         </div>
         {section.imageUrl && (
           <img
-            src={section.imageUrl}
+            src={assetUrl(section.imageUrl) ?? section.imageUrl}
             loading="lazy"
             alt={section.title || store.name}
             className="h-56 md:h-full min-h-56 w-full object-cover"

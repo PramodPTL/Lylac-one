@@ -28,6 +28,8 @@ export type ProductListParams = {
   inStock?: boolean;
   /** Matches SKUs containing this text (the API's sku filter); pick the exact one from the result. */
   sku?: string;
+  /** Guarded home page rows: only products the promotion guard allows (storefront plan §9.1). */
+  promotable?: boolean;
 };
 
 export async function listProducts({
@@ -43,6 +45,7 @@ export async function listProducts({
   maxPrice,
   inStock,
   sku,
+  promotable,
 }: ProductListParams = {}): Promise<ProductPage> {
   // Without this the list also returns products the pharmacy has hidden.
   const params: Record<string, number | string | boolean> = { page, count, available: true };
@@ -56,6 +59,7 @@ export async function listProducts({
   if (typeof maxPrice === "number" && maxPrice >= 0) params.maxPrice = maxPrice;
   if (inStock) params.inStock = true;
   if (sku) params.sku = sku;
+  if (promotable) params.promotable = true;
   const { data } = await api.get<ReadableProductList>("/api/v1/products", { params });
   return {
     total: data?.recordsTotal || 0,
@@ -92,11 +96,19 @@ function storeParams(store?: string | number) {
 
 // GET /api/v1/products/group/FEATURED_ITEM: the products the pharmacy featured in the admin.
 // The group also returns products the pharmacy has since hidden, so those are dropped here.
-export async function listFeatured(store: string | number): Promise<NormalizedProduct[]> {
-  const { data } = await api.get<ReadableProductList>("/api/v1/products/group/FEATURED_ITEM", {
-    params: { store },
+export async function listFeatured(store: string | number, group = "FEATURED_ITEM"): Promise<NormalizedProduct[]> {
+  // Guarded (storefront plan §9.1, S1): only products the pharmacy saved as not needing a prescription.
+  const { data } = await api.get<ReadableProductList>(`/api/v1/products/group/${encodeURIComponent(group)}`, {
+    params: { store, promotable: true },
   });
   return normalizeProducts((data?.products || []).filter((p) => p.available !== false));
+}
+
+// GET /api/v1/products/best-sellers?count=: products at least 5 customers ordered here in the last
+// 90 days, promotable only; empty below that (storefront plan §7.3).
+export async function listBestSellers(store: string, count = 10): Promise<NormalizedProduct[]> {
+  const { data } = await api.get<ReadableProductList>("/api/v1/products/best-sellers", { params: { store, count } });
+  return normalizeProducts(data?.products);
 }
 
 // GET /api/v1/product/{id}/related
@@ -161,8 +173,7 @@ async function readAllPages<T>(
 }
 
 // GET /api/v1/category (list)
-// ReadableCategory.productCount is never filled in by the backend (always 0), so it is not
-// mapped; nothing on screen showed it.
+// The public list carries each category's count of published products (storefront plan R1).
 export interface NormalizedCategory {
   /** Always set: a category without an id cannot be opened. */
   id: number;
@@ -170,6 +181,11 @@ export interface NormalizedCategory {
   name: string | null | undefined;
   slug: string | null | undefined;
   children: ReadableCategory[];
+  /** The uploaded picture's path on the API host, when the pharmacy added one (R1). */
+  image?: string | null;
+  description?: string | null;
+  productCount?: number;
+  parentId?: number | null;
 }
 
 export async function listCategories(storeCode?: string | number): Promise<NormalizedCategory[]> {
@@ -185,11 +201,21 @@ export async function listCategories(storeCode?: string | number): Promise<Norma
     name: c?.description?.name || c.code,
     slug: c?.description?.friendlyUrl,
     children: c.children || [],
+    image: c.image || null,
+    description: c.description?.description || null,
+    productCount: c.productCount,
+    parentId: c.parent?.id ?? null,
   }]));
 }
 
+// GET /api/v1/category/id/{id}: one category of the store, for a category page's metadata.
+export async function getCategory(id: number, storeCode: string): Promise<ReadableCategory | null> {
+  const { data } = await api.get<ReadableCategory>(`/api/v1/category/id/${id}`, { params: { store: storeCode } });
+  return data && typeof data.id === "number" ? data : null;
+}
+
 // GET /api/v1/manufacturers
-export async function listManufacturers(store?: string | number): Promise<{ id: number | null | undefined; code: string | null | undefined; name: string | null | undefined }[]> {
+export async function listManufacturers(store?: string | number): Promise<{ id: number | null | undefined; code: string | null | undefined; name: string | null | undefined; image?: string | null }[]> {
   try {
     const manufacturers = await readAllPages<ReadableManufacturer>(async (page) => {
       const { data } = await api.get<ReadableManufacturerList>("/api/v1/manufacturers", {
@@ -201,6 +227,7 @@ export async function listManufacturers(store?: string | number): Promise<{ id: 
       id: m.id,
       code: m.code,
       name: m?.description?.name || m.code,
+      image: m.image || null,
     }));
   } catch {
     return [];

@@ -1,0 +1,14 @@
+<div class="form-group">
+  <label [attr.for]="inputId">{{ label }}</label>
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
+    <img *ngIf="value" [src]="src" alt="" style="width: 5rem; height: 5rem; object-fit: contain; border: 1px solid #e5e7eb; border-radius: 4px;">
+    <span *ngIf="!value" style="color: #6b7280;">{{ 'STOREFRONT.NO_IMAGE' | translate }}</span>
+    <input [id]="inputId" type="file" accept="image/png,image/jpeg,image/webp,image/gif" [disabled]="uploading || !uploadUrl"
+      (change)="pick($event)">
+    <span *ngIf="uploading">{{ 'STOREFRONT.UPLOADING' | translate }}</span>
+  </div>
+  <small style="display: block; color: #6b7280;">{{ 'STOREFRONT.IMAGE_SIZE' | translate: { width: size.width, height: size.height } }}</small>
+  <small *ngIf="!uploadUrl" style="display: block; color: #6b7280;">{{ 'STOREFRONT.SAVE_FIRST' | translate }}</small>
+  <span class="err-message" role="alert" *ngIf="error">{{ error }}</span>
+  <small *ngFor="let warning of warnings" style="display: block; color: #b45309;">{{ warning }}</small>
+</div>

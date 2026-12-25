@@ -22,6 +22,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
 import com.salesmanager.shop.application.ShopApplication;
+import com.salesmanager.shop.model.catalog.category.PersistableCategory;
 import com.salesmanager.shop.store.facade.storefront.StorefrontImageNames;
 
 import tools.jackson.databind.JsonNode;
@@ -95,6 +96,25 @@ class StorefrontImageIntegrationTest extends StorefrontTestSupport {
       }
     }
     assertTrue(found, categories.toString());
+  }
+
+  @Test
+  void savingTheCategoryFormAgainKeepsItsPicture() throws Exception {
+    HttpHeaders admin = getHeader();
+    long category = createCategory("r1-image-keep", STORE_A, admin);
+    ResponseEntity<String> saved = multipart("/api/v1/private/category/" + category + "/image?store=" + STORE_A,
+        fileForm("keep.jpg"), admin);
+    String path = json(saved.getBody()).path("path").asText();
+
+    PersistableCategory form = category("r1-image-keep", "r1-image-keep");
+    form.setId(category);
+    ResponseEntity<String> updated = testRestTemplate.exchange("/api/v1/private/category/" + category + "?store=" + STORE_A,
+        HttpMethod.PUT, new HttpEntity<>(form, admin), String.class);
+    assertTrue(updated.getStatusCode().is2xxSuccessful(), updated.getBody());
+
+    JsonNode read = json(testRestTemplate.getForEntity("/api/v1/category/id/" + category + "?store=" + STORE_A,
+        String.class).getBody());
+    assertEquals(path, read.path("image").asText(), read.toString());
   }
 
   @Test

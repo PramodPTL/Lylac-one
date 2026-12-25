@@ -81,63 +81,359 @@
           </nb-card-body>
         </nb-card>
 
-        <nb-card>
+        <nb-card class="home-editor">
           <nb-card-header>{{ 'STOREFRONT.SECTIONS' | translate }}</nb-card-header>
-          <nb-card-body formArrayName="sections">
-            <p class="hint">{{ 'STOREFRONT.SECTIONS_HINT' | translate }}</p>
-            <p class="empty" *ngIf="!sections.length">{{ 'STOREFRONT.NO_SECTIONS' | translate }}</p>
+          <nb-card-body>
+            <p class="hint">{{ 'STOREFRONT.SECTIONS_HINT_EDITOR' | translate }}</p>
+            <p class="notice" *ngIf="!arranged">{{ 'STOREFRONT.DEFAULT_LAYOUT' | translate }}</p>
+            <p class="notice" *ngIf="unclassified">
+              {{ 'STOREFRONT.UNCLASSIFIED' | translate: { count: unclassified } }}
+              <a [routerLink]="['/pages/catalogue/products/products-list']">{{ 'STOREFRONT.UNCLASSIFIED_LINK' | translate }}</a>
+            </p>
+            <p class="err-message" role="alert" *ngIf="productRowsOn > productRowsMax">
+              {{ 'STOREFRONT.TOO_MANY_ROWS' | translate: { max: productRowsMax } }}</p>
 
-            <fieldset class="section" *ngFor="let section of sections.controls; let i = index; let last = last"
-              [formGroupName]="i">
-              <legend>{{ 'STOREFRONT.TYPE_' + section.value.sectionType | translate }}</legend>
-              <div class="fields">
-                <div class="field">
-                  <label [for]="'type' + i">{{ 'STOREFRONT.TYPE' | translate }}</label>
-                  <select [id]="'type' + i" class="form-control" formControlName="sectionType">
-                    <option *ngFor="let type of typesFor(section)" [value]="type">
-                      {{ 'STOREFRONT.TYPE_' + type | translate }}</option>
-                  </select>
+            <ol class="section-list" cdkDropList (cdkDropListDropped)="drop($event)"
+              [attr.aria-label]="'STOREFRONT.SECTIONS' | translate">
+              <li *ngFor="let section of editor; let i = index; let last = last; trackBy: trackSection" cdkDrag
+                class="section-item" [class.off]="!section.active" [class.attention]="attention(section).length">
+                <div class="section-head">
+                  <span class="drag-handle" cdkDragHandle aria-hidden="true">&#8942;&#8942;</span>
+                  <button type="button" class="section-name" (click)="toggleOpen(i)" [attr.aria-expanded]="open === i"
+                    [attr.aria-controls]="'section-form-' + section.uid">
+                    <strong>{{ 'STOREFRONT.TYPE_' + section.sectionType | translate }}</strong>
+                    <span *ngIf="section.title"> &middot; {{ section.title }}</span>
+                  </button>
+                  <span class="badge" *ngIf="!section.active">{{ 'STOREFRONT.HIDDEN' | translate }}</span>
+                  <span class="badge" *ngIf="section.startsAt || section.endsAt">{{ 'STOREFRONT.DATED' | translate }}</span>
+                  <span class="badge" *ngIf="section.audience !== 'ALL'">{{ 'STOREFRONT.AUDIENCE_' + section.audience | translate }}</span>
+                  <span class="badge warn" *ngIf="attention(section).length">{{ 'STOREFRONT.NEEDS_ATTENTION' | translate }}</span>
+                  <span class="badge" *ngIf="!section.known">{{ 'STOREFRONT.NOT_EDITABLE' | translate }}</span>
+                  <span class="head-actions">
+                    <button type="button" nbButton size="tiny" ghost [disabled]="i === 0" (click)="moveSection(i, -1)"
+                      [attr.aria-label]="'STOREFRONT.MOVE_UP' | translate">&#8593;</button>
+                    <button type="button" nbButton size="tiny" ghost [disabled]="last" (click)="moveSection(i, 1)"
+                      [attr.aria-label]="'STOREFRONT.MOVE_DOWN' | translate">&#8595;</button>
+                  </span>
                 </div>
-                <div class="field">
-                  <label [for]="'title' + i">{{ 'STOREFRONT.HEADING' | translate }}</label>
-                  <input [id]="'title' + i" type="text" class="form-control" formControlName="title" maxlength="255">
-                </div>
-                <div class="field">
-                  <label [for]="'subtitle' + i">{{ 'STOREFRONT.SUBHEADING' | translate }}</label>
-                  <input [id]="'subtitle' + i" type="text" class="form-control" formControlName="subtitle"
-                    maxlength="500">
-                </div>
-                <div class="field" *ngIf="section.value.sectionType === 'HERO' || section.value.sectionType === 'BANNER'">
-                  <label [for]="'image' + i">{{ 'STOREFRONT.IMAGE_URL' | translate }}</label>
-                  <input [id]="'image' + i" type="url" class="form-control" formControlName="imageUrl"
-                    placeholder="https://">
-                  <span class="err-message" *ngIf="section.get('imageUrl').invalid">
-                    {{ 'STOREFRONT.IMAGE_RULE' | translate }}</span>
-                </div>
-                <div class="field" *ngIf="section.value.sectionType === 'HERO' || section.value.sectionType === 'BANNER'">
-                  <label [for]="'button' + i">{{ 'STOREFRONT.BUTTON_TEXT' | translate }}</label>
-                  <input [id]="'button' + i" type="text" class="form-control" formControlName="buttonText" maxlength="60">
-                </div>
-              </div>
-              <div class="field" *ngIf="section.value.sectionType === 'FEATURES'">
-                <label [for]="'features' + i">{{ 'STOREFRONT.FEATURES' | translate }}</label>
-                <textarea [id]="'features' + i" class="form-control" rows="4" formControlName="features"></textarea>
-              </div>
-              <div class="section-actions">
-                <nb-checkbox formControlName="active">{{ 'STOREFRONT.SHOW' | translate }}</nb-checkbox>
-                <button type="button" nbButton size="small" [disabled]="i === 0" (click)="moveSection(i, -1)">
-                  {{ 'STOREFRONT.MOVE_UP' | translate }}</button>
-                <button type="button" nbButton size="small" [disabled]="last" (click)="moveSection(i, 1)">
-                  {{ 'STOREFRONT.MOVE_DOWN' | translate }}</button>
-                <button type="button" nbButton size="small" status="danger" (click)="removeSection(i)">
-                  {{ 'STOREFRONT.REMOVE' | translate }}</button>
-              </div>
-            </fieldset>
 
-            <button type="button" nbButton (click)="addSection()" [disabled]="sections.length >= maxSections">
-              {{ 'STOREFRONT.ADD_SECTION' | translate }}</button>
+                <div class="section-form" *ngIf="open === i" [id]="'section-form-' + section.uid">
+                  <ul class="attention-list" *ngIf="attention(section).length">
+                    <li *ngFor="let problem of attention(section)">{{ 'STOREFRONT.ATTENTION.' + problem | translate }}</li>
+                  </ul>
+                  <p class="hint">{{ 'STOREFRONT.TYPE_HELP_' + section.sectionType | translate }}</p>
+
+                  <ng-container *ngIf="section.known">
+                    <div class="fields">
+                      <div class="field" *ngIf="typeOf(section)?.title">
+                        <label [for]="'title' + section.uid">{{ 'STOREFRONT.HEADING' | translate }}</label>
+                        <input [id]="'title' + section.uid" type="text" class="form-control" maxlength="255"
+                          [(ngModel)]="section.title" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                      </div>
+                      <div class="field" *ngIf="typeOf(section)?.subtitle">
+                        <label [for]="'subtitle' + section.uid">{{ 'STOREFRONT.SUBHEADING' | translate }}</label>
+                        <input [id]="'subtitle' + section.uid" type="text" class="form-control" maxlength="500"
+                          [(ngModel)]="section.subtitle" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                      </div>
+                    </div>
+
+                    <ngx-image-picker *ngIf="typeOf(section)?.image" [storeCode]="code"
+                      [use]="section.sectionType === 'HERO' ? 'hero' : 'banner'" [inputId]="'image' + section.uid"
+                      [label]="'STOREFRONT.PICTURE' | translate" [(value)]="section.imageUrl" (valueChange)="changed()">
+                    </ngx-image-picker>
+
+                    <!-- hero and banner: a button and where it leads -->
+                    <div class="fields" *ngIf="section.sectionType === 'HERO' || section.sectionType === 'BANNER'">
+                      <div class="field">
+                        <label [for]="'cta' + section.uid">{{ 'STOREFRONT.BUTTON_TEXT' | translate }}</label>
+                        <input [id]="'cta' + section.uid" type="text" class="form-control" maxlength="40"
+                          [(ngModel)]="section.settings.ctaText" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                      </div>
+                      <ng-container *ngTemplateOutlet="linkFields; context: { holder: section.settings, id: 'link' + section.uid }"></ng-container>
+                    </div>
+
+                    <!-- carousel slides -->
+                    <div *ngIf="section.sectionType === 'BANNER_CAROUSEL'">
+                      <nb-checkbox [(ngModel)]="section.settings.autoplay" [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="changed()">{{ 'STOREFRONT.AUTOPLAY' | translate }}</nb-checkbox>
+                      <fieldset class="item" *ngFor="let slide of section.settings.slides; let s = index; let lastSlide = last">
+                        <legend>{{ 'STOREFRONT.SLIDE' | translate: { n: s + 1 } }}</legend>
+                        <div class="fields">
+                          <ngx-image-picker [storeCode]="code" use="banner" [inputId]="'wide' + section.uid + '-' + s"
+                            [label]="'STOREFRONT.WIDE_PICTURE' | translate" [(value)]="slide.image" (valueChange)="changed()">
+                          </ngx-image-picker>
+                          <ngx-image-picker [storeCode]="code" use="bannerPhone" [inputId]="'phone' + section.uid + '-' + s"
+                            [label]="'STOREFRONT.PHONE_PICTURE' | translate" [(value)]="slide.mobileImage" (valueChange)="changed()">
+                          </ngx-image-picker>
+                        </div>
+                        <div class="fields">
+                          <div class="field">
+                            <label [for]="'st' + section.uid + '-' + s">{{ 'STOREFRONT.HEADING' | translate }}</label>
+                            <input [id]="'st' + section.uid + '-' + s" class="form-control" maxlength="255"
+                              [(ngModel)]="slide.title" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                          </div>
+                          <div class="field">
+                            <label [for]="'sx' + section.uid + '-' + s">{{ 'STOREFRONT.TEXT' | translate }}</label>
+                            <input [id]="'sx' + section.uid + '-' + s" class="form-control" maxlength="500"
+                              [(ngModel)]="slide.text" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                          </div>
+                          <div class="field">
+                            <label [for]="'sa' + section.uid + '-' + s">{{ 'STOREFRONT.ALT_TEXT' | translate }}</label>
+                            <input [id]="'sa' + section.uid + '-' + s" class="form-control" maxlength="255"
+                              [(ngModel)]="slide.alt" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                          </div>
+                          <div class="field">
+                            <label [for]="'sc' + section.uid + '-' + s">{{ 'STOREFRONT.BUTTON_TEXT' | translate }}</label>
+                            <input [id]="'sc' + section.uid + '-' + s" class="form-control" maxlength="40"
+                              [(ngModel)]="slide.ctaText" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                          </div>
+                          <ng-container *ngTemplateOutlet="linkFields; context: { holder: slide, id: 'sl' + section.uid + '-' + s }"></ng-container>
+                          <div class="field">
+                            <label [for]="'ss' + section.uid + '-' + s">{{ 'STOREFRONT.STARTS' | translate }}</label>
+                            <input [id]="'ss' + section.uid + '-' + s" type="datetime-local" class="form-control"
+                              [(ngModel)]="slide.startsAt" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                          </div>
+                          <div class="field">
+                            <label [for]="'se' + section.uid + '-' + s">{{ 'STOREFRONT.ENDS' | translate }}</label>
+                            <input [id]="'se' + section.uid + '-' + s" type="datetime-local" class="form-control"
+                              [(ngModel)]="slide.endsAt" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                          </div>
+                        </div>
+                        <div class="section-actions">
+                          <button type="button" nbButton size="tiny" [disabled]="s === 0" (click)="moveItem(section, 'slides', s, -1)">
+                            {{ 'STOREFRONT.MOVE_UP' | translate }}</button>
+                          <button type="button" nbButton size="tiny" [disabled]="lastSlide" (click)="moveItem(section, 'slides', s, 1)">
+                            {{ 'STOREFRONT.MOVE_DOWN' | translate }}</button>
+                          <button type="button" nbButton size="tiny" status="danger" (click)="removeItem(section, 'slides', s)">
+                            {{ 'STOREFRONT.REMOVE_SLIDE' | translate }}</button>
+                        </div>
+                      </fieldset>
+                      <button type="button" nbButton size="small" [disabled]="section.settings.slides?.length >= slidesMax"
+                        (click)="addItem(section, 'slides', slidesMax)">{{ 'STOREFRONT.ADD_SLIDE' | translate }}</button>
+                    </div>
+
+                    <!-- quick actions -->
+                    <fieldset class="checks" *ngIf="section.sectionType === 'QUICK_ACTIONS'">
+                      <legend>{{ 'STOREFRONT.ACTIONS' | translate }}</legend>
+                      <nb-checkbox *ngFor="let action of quickActions" [checked]="hasValue(section, 'actions', action)"
+                        (checkedChange)="toggleValue(section, 'actions', action)">{{ 'STOREFRONT.ACTION_' + action | translate }}</nb-checkbox>
+                    </fieldset>
+
+                    <!-- categories, health concerns -->
+                    <div class="fields" *ngIf="section.sectionType === 'CATEGORIES' || section.sectionType === 'HEALTH_CONCERNS'">
+                      <div class="field">
+                        <label [for]="'cats' + section.uid">{{ (section.sectionType === 'CATEGORIES' ? 'STOREFRONT.CATEGORIES_SOME' : 'STOREFRONT.CONCERNS') | translate }}</label>
+                        <select [id]="'cats' + section.uid" class="form-control" multiple size="8" (change)="pickIds(section, 'categoryIds', $event)">
+                          <option *ngFor="let category of categories" [value]="category.id"
+                            [selected]="hasValue(section, 'categoryIds', category.id)">{{ category.name }}</option>
+                        </select>
+                        <span class="hint">{{ 'STOREFRONT.MULTI_HINT' | translate }}</span>
+                      </div>
+                      <div class="field" *ngIf="section.sectionType === 'CATEGORIES'">
+                        <label [for]="'climit' + section.uid">{{ 'STOREFRONT.HOW_MANY' | translate }}</label>
+                        <input [id]="'climit' + section.uid" type="number" min="1" max="24" class="form-control"
+                          [(ngModel)]="section.settings.limit" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                      </div>
+                    </div>
+
+                    <!-- product row -->
+                    <div class="fields" *ngIf="section.sectionType === 'PRODUCT_ROW'">
+                      <div class="field">
+                        <label [for]="'src' + section.uid">{{ 'STOREFRONT.SOURCE' | translate }}</label>
+                        <select [id]="'src' + section.uid" class="form-control" [(ngModel)]="section.settings.source"
+                          [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                          <option *ngFor="let source of rowSources" [value]="source">{{ 'STOREFRONT.SOURCE_' + source | translate }}</option>
+                        </select>
+                        <span class="hint" *ngIf="guardedSources.includes(section.settings.source)">{{ 'STOREFRONT.GUARDED' | translate }}</span>
+                      </div>
+                      <div class="field" *ngIf="section.settings.source === 'CATEGORY'">
+                        <label [for]="'rcat' + section.uid">{{ 'STOREFRONT.CATEGORY' | translate }}</label>
+                        <select [id]="'rcat' + section.uid" class="form-control" [(ngModel)]="section.settings.categoryId"
+                          [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                          <option *ngFor="let category of categories" [ngValue]="category.id">{{ category.name }}</option>
+                        </select>
+                      </div>
+                      <div class="field" *ngIf="section.settings.source === 'BRAND'">
+                        <label [for]="'rbrand' + section.uid">{{ 'STOREFRONT.BRAND' | translate }}</label>
+                        <select [id]="'rbrand' + section.uid" class="form-control" [(ngModel)]="section.settings.brandId"
+                          [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                          <option *ngFor="let brand of brands" [ngValue]="brand.id">{{ brand.name }}</option>
+                        </select>
+                      </div>
+                      <div class="field" *ngIf="section.settings.source === 'GROUP'">
+                        <label [for]="'rgroup' + section.uid">{{ 'STOREFRONT.GROUP' | translate }}</label>
+                        <select [id]="'rgroup' + section.uid" class="form-control" [(ngModel)]="section.settings.groupCode"
+                          [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                          <option *ngFor="let group of groups" [value]="group">{{ group }}</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label [for]="'rlimit' + section.uid">{{ 'STOREFRONT.HOW_MANY' | translate }}</label>
+                        <input [id]="'rlimit' + section.uid" type="number" min="4" max="12" class="form-control"
+                          [(ngModel)]="section.settings.limit" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                      </div>
+                    </div>
+
+                    <!-- brands -->
+                    <div class="fields" *ngIf="section.sectionType === 'BRANDS'">
+                      <div class="field">
+                        <label [for]="'brands' + section.uid">{{ 'STOREFRONT.BRANDS_SOME' | translate }}</label>
+                        <select [id]="'brands' + section.uid" class="form-control" multiple size="8" (change)="pickIds(section, 'brandIds', $event)">
+                          <option *ngFor="let brand of brands" [value]="brand.id" [selected]="hasValue(section, 'brandIds', brand.id)">{{ brand.name }}</option>
+                        </select>
+                        <span class="hint">{{ 'STOREFRONT.MULTI_HINT' | translate }}</span>
+                      </div>
+                      <div class="field">
+                        <label [for]="'blimit' + section.uid">{{ 'STOREFRONT.HOW_MANY' | translate }}</label>
+                        <input [id]="'blimit' + section.uid" type="number" min="1" max="24" class="form-control"
+                          [(ngModel)]="section.settings.limit" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                      </div>
+                    </div>
+
+                    <!-- buy again, recently viewed -->
+                    <div class="fields" *ngIf="section.sectionType === 'BUY_AGAIN' || section.sectionType === 'RECENTLY_VIEWED'">
+                      <div class="field">
+                        <label [for]="'limit' + section.uid">{{ 'STOREFRONT.HOW_MANY' | translate }}</label>
+                        <input [id]="'limit' + section.uid" type="number" min="1" max="20" class="form-control"
+                          [(ngModel)]="section.settings.limit" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                      </div>
+                    </div>
+
+                    <!-- features -->
+                    <div *ngIf="section.sectionType === 'FEATURES'">
+                      <div class="fields item-row" *ngFor="let feature of section.settings.features; let f = index">
+                        <div class="field">
+                          <label [for]="'ft' + section.uid + '-' + f">{{ 'STOREFRONT.FEATURE' | translate: { n: f + 1 } }}</label>
+                          <input [id]="'ft' + section.uid + '-' + f" class="form-control" maxlength="80"
+                            [(ngModel)]="feature.title" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                        </div>
+                        <div class="field">
+                          <label [for]="'fd' + section.uid + '-' + f">{{ 'STOREFRONT.TEXT' | translate }}</label>
+                          <input [id]="'fd' + section.uid + '-' + f" class="form-control" maxlength="200"
+                            [(ngModel)]="feature.desc" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                        </div>
+                        <button type="button" nbButton size="tiny" status="danger" (click)="removeItem(section, 'features', f)">
+                          {{ 'STOREFRONT.REMOVE' | translate }}</button>
+                      </div>
+                      <button type="button" nbButton size="small" [disabled]="section.settings.features?.length >= 8"
+                        (click)="addItem(section, 'features', 8)">{{ 'STOREFRONT.ADD_FEATURE' | translate }}</button>
+                    </div>
+
+                    <!-- FAQ -->
+                    <div *ngIf="section.sectionType === 'FAQ'">
+                      <fieldset class="item" *ngFor="let item of section.settings.items; let q = index">
+                        <legend>{{ 'STOREFRONT.QUESTION_N' | translate: { n: q + 1 } }}</legend>
+                        <div class="field">
+                          <label [for]="'q' + section.uid + '-' + q">{{ 'STOREFRONT.QUESTION' | translate }}</label>
+                          <input [id]="'q' + section.uid + '-' + q" class="form-control" maxlength="255"
+                            [(ngModel)]="item.question" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                        </div>
+                        <div class="field">
+                          <label [for]="'a' + section.uid + '-' + q">{{ 'STOREFRONT.ANSWER' | translate }}</label>
+                          <textarea [id]="'a' + section.uid + '-' + q" class="form-control" rows="3" maxlength="1000"
+                            [(ngModel)]="item.answer" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()"></textarea>
+                        </div>
+                        <button type="button" nbButton size="tiny" status="danger" (click)="removeItem(section, 'items', q)">
+                          {{ 'STOREFRONT.REMOVE' | translate }}</button>
+                      </fieldset>
+                      <button type="button" nbButton size="small" [disabled]="section.settings.items?.length >= faqMax"
+                        (click)="addItem(section, 'items', faqMax)">{{ 'STOREFRONT.ADD_QUESTION' | translate }}</button>
+                    </div>
+
+                    <!-- store information parts -->
+                    <fieldset class="checks" *ngIf="section.sectionType === 'STORE_INFO'">
+                      <legend>{{ 'STOREFRONT.SHOW_PARTS' | translate }}</legend>
+                      <nb-checkbox *ngFor="let part of storeInfoParts" [checked]="hasValue(section, 'show', part)"
+                        (checkedChange)="toggleValue(section, 'show', part)">{{ 'STOREFRONT.PART_' + part | translate }}</nb-checkbox>
+                    </fieldset>
+
+                    <!-- when and for whom -->
+                    <div class="fields">
+                      <div class="field">
+                        <label [for]="'starts' + section.uid">{{ 'STOREFRONT.STARTS' | translate }}</label>
+                        <input [id]="'starts' + section.uid" type="datetime-local" class="form-control"
+                          [(ngModel)]="section.startsAt" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                      </div>
+                      <div class="field">
+                        <label [for]="'ends' + section.uid">{{ 'STOREFRONT.ENDS' | translate }}</label>
+                        <input [id]="'ends' + section.uid" type="datetime-local" class="form-control"
+                          [(ngModel)]="section.endsAt" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                      </div>
+                      <div class="field">
+                        <label [for]="'aud' + section.uid">{{ 'STOREFRONT.AUDIENCE' | translate }}</label>
+                        <select [id]="'aud' + section.uid" class="form-control" [(ngModel)]="section.audience"
+                          [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                          <option value="ALL">{{ 'STOREFRONT.AUDIENCE_ALL' | translate }}</option>
+                          <option value="GUEST">{{ 'STOREFRONT.AUDIENCE_GUEST' | translate }}</option>
+                          <option value="SIGNED_IN">{{ 'STOREFRONT.AUDIENCE_SIGNED_IN' | translate }}</option>
+                        </select>
+                      </div>
+                    </div>
+                    <p class="hint">{{ 'STOREFRONT.INDIA_TIME' | translate }}</p>
+                  </ng-container>
+
+                  <div class="section-actions">
+                    <nb-checkbox [(ngModel)]="section.active" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                      {{ 'STOREFRONT.SHOW' | translate }}</nb-checkbox>
+                    <button type="button" nbButton size="small" status="danger" (click)="removeSection(i)">
+                      {{ 'STOREFRONT.REMOVE' | translate }}</button>
+                  </div>
+                </div>
+              </li>
+            </ol>
+
+            <div class="library">
+              <label for="newType">{{ 'STOREFRONT.SECTION_LIBRARY' | translate }}</label>
+              <select id="newType" class="form-control" [(ngModel)]="newType" [ngModelOptions]="{ standalone: true }">
+                <option *ngFor="let type of library" [value]="type">{{ 'STOREFRONT.TYPE_' + type | translate }}</option>
+              </select>
+              <button type="button" nbButton (click)="addSection()" [disabled]="editor.length >= maxSections">
+                {{ 'STOREFRONT.ADD_SECTION' | translate }}</button>
+              <button type="button" nbButton ghost (click)="resetToDefault()">{{ 'STOREFRONT.RESET' | translate }}</button>
+            </div>
+            <p class="hint">{{ 'STOREFRONT.TYPE_HELP_' + newType | translate }}</p>
+
+            <div class="preview-links" *ngIf="previewUrl">
+              <span>{{ (saved ? 'STOREFRONT.SAVED_PREVIEW' : 'STOREFRONT.PREVIEW') | translate }}</span>
+              <a [href]="previewUrl" target="_blank" rel="noopener">{{ 'STOREFRONT.OPEN_STORE' | translate }}</a>
+            </div>
+            <p class="hint">{{ 'STOREFRONT.CHANGES_MINUTE' | translate }}</p>
           </nb-card-body>
         </nb-card>
+
+        <ng-template #linkFields let-holder="holder" let-id="id">
+          <div class="field">
+            <label [for]="id">{{ 'STOREFRONT.LINK' | translate }}</label>
+            <select [id]="id" class="form-control" [(ngModel)]="linkOf(holder).type" [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="changed()">
+              <option *ngFor="let type of linkTypes" [value]="type">{{ 'STOREFRONT.LINK_' + (type || 'NONE') | translate }}</option>
+            </select>
+          </div>
+          <div class="field" *ngIf="linkOf(holder).type === 'CATEGORY'">
+            <label [for]="id + '-cat'">{{ 'STOREFRONT.CATEGORY' | translate }}</label>
+            <select [id]="id + '-cat'" class="form-control" [(ngModel)]="linkOf(holder).id" [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="changed()">
+              <option *ngFor="let category of categories" [ngValue]="category.id">{{ category.name }}</option>
+            </select>
+          </div>
+          <div class="field" *ngIf="linkOf(holder).type === 'BRAND'">
+            <label [for]="id + '-brand'">{{ 'STOREFRONT.BRAND' | translate }}</label>
+            <select [id]="id + '-brand'" class="form-control" [(ngModel)]="linkOf(holder).id" [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="changed()">
+              <option *ngFor="let brand of brands" [ngValue]="brand.id">{{ brand.name }}</option>
+            </select>
+          </div>
+          <div class="field" *ngIf="linkOf(holder).type === 'PRODUCT'">
+            <label [for]="id + '-product'">{{ 'STOREFRONT.PRODUCT_ID' | translate }}</label>
+            <input [id]="id + '-product'" type="number" min="1" class="form-control" [(ngModel)]="linkOf(holder).id"
+              [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+          </div>
+          <div class="field" *ngIf="linkOf(holder).type === 'SEARCH'">
+            <label [for]="id + '-term'">{{ 'STOREFRONT.SEARCH_TERM' | translate }}</label>
+            <input [id]="id + '-term'" type="text" maxlength="40" class="form-control" [(ngModel)]="linkOf(holder).term"
+              [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+          </div>
+        </ng-template>
       </form>
     </div>
   </nb-card-body>
