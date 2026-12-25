@@ -6,7 +6,7 @@ import type {
   ReadableManufacturerList,
   ReadableProduct,
   ReadableProductList,
-  ReadableProductReview,
+  ReadablePublicReview,
   ValueList,
 } from "@/types/api";
 import { highlightPoints, plainText, specificationRows, type SpecRow } from "@/modules/product/lib/productInfo";
@@ -208,10 +208,10 @@ export async function listManufacturers(store?: string | number): Promise<{ id: 
 }
 
 // GET /api/v1/product/{id}/reviews
-// Response: List<ReadableProductReview>
-export async function listReviews(id: string, store?: string | number): Promise<ReadableProductReview[]> {
+// Response: List<ReadablePublicReview>, safe fields only (storefront plan R0)
+export async function listReviews(id: string, store?: string | number): Promise<ReadablePublicReview[]> {
   try {
-    const { data } = await api.get<ReadableProductReview[]>(`/api/v1/product/${id}/reviews`, storeParams(store));
+    const { data } = await api.get<ReadablePublicReview[]>(`/api/v1/product/${id}/reviews`, storeParams(store));
     return Array.isArray(data) ? data : [];
   } catch {
     return [];

@@ -329,9 +329,9 @@ export function StoreProductPage({ segment }: { segment: string }) {
                     ))}
                   </div>
                 )}
-                {review.description && <p className="text-sm">{review.description}</p>}
-                {review.customer?.firstName && (
-                  <p className="text-xs text-muted-foreground mt-2">{review.customer.firstName}</p>
+                {review.text && <p className="text-sm">{review.text}</p>}
+                {review.firstName && (
+                  <p className="text-xs text-muted-foreground mt-2">{review.firstName}</p>
                 )}
               </li>
             ))}

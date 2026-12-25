@@ -1,13 +1,11 @@
 "use client";
 
 import { SmartImage } from "@/shared/components/SmartImage";
-import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Minus, Plus, Store, Tag, Trash2 } from "lucide-react";
+import { Minus, Plus, Store, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { storePaths } from "@/lib/storeSlug";
 import { StoreState } from "@/modules/store/components/StoreState";
 import { useSavedForLater, type SavedForLaterApi } from "@/modules/saved/hooks/useAccountLists";
@@ -30,7 +28,8 @@ export type CartTheme = { primary?: string; accent?: string; onPrimary?: string 
 export const DEFAULT_THEME: CartTheme = { primary: "hsl(var(--primary))" };
 
 // The shared cart (plan module 6.4, ADR 0018): every pharmacy's items, grouped by pharmacy,
-// each group with that store's own totals and promo code as the backend works them out.
+// each group with that store's own totals as the backend works them out. The promo box is
+// hidden until offers really work (storefront plan R0, P4; R3 brings it back).
 export function SharedCartPage({
   theme = DEFAULT_THEME,
   continueHref,
@@ -122,30 +121,14 @@ function StoreCartGroup({
   theme: CartTheme;
   later: SavedForLaterApi;
 }) {
-  const [promo, setPromo] = useState("");
-  const [applying, setApplying] = useState(false);
   const currency = cart.store.currency || null;
   const lines = storeCartLines(state, cart);
   const storeRef = cart.store;
-  const promoId = `promo-${cart.store.code}`;
 
   const change = (line: { id: string; sku: string; name: string }, delta: number) =>
     cartEngine
       .add({ id: line.id, sku: line.sku, name: line.name }, storeRef, delta)
       .catch((error) => toast.error(errorMessage(error, "Could not update your cart")));
-
-  const applyPromo = async () => {
-    setApplying(true);
-    try {
-      await cartEngine.applyPromo(cart.store.code, promo);
-      setPromo("");
-      toast.success("Promo code applied");
-    } catch (error) {
-      toast.error(errorMessage(error, "That promo code cannot be used"));
-    } finally {
-      setApplying(false);
-    }
-  };
 
   return (
     <section className="rounded-2xl border bg-card p-4 space-y-4" aria-labelledby={`cart-${cart.store.code}`}>
@@ -226,32 +209,6 @@ function StoreCartGroup({
           );
         })}
       </ul>
-      <form
-        className="flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (promo.trim()) applyPromo();
-        }}
-      >
-        <label htmlFor={promoId} className="sr-only">
-          Promo code for {cart.store.name || cart.store.code}
-        </label>
-        <Input
-          id={promoId}
-          value={promo}
-          onChange={(event) => setPromo(event.target.value)}
-          placeholder="Promo code"
-          autoComplete="off"
-        />
-        <Button type="submit" variant="outline" disabled={!promo.trim() || applying}>
-          Apply
-        </Button>
-      </form>
-      {cart.promoCode && (
-        <p className="text-sm inline-flex items-center gap-1" style={{ color: theme.primary }}>
-          <Tag className="w-4 h-4" /> {cart.promoCode} applied
-        </p>
-      )}
       <dl className="space-y-1 text-sm border-t pt-3">
         {totalLines(cart, currency).map((line) => (
           <div key={line.code} className={`flex justify-between ${line.grand ? "font-bold" : ""}`}>

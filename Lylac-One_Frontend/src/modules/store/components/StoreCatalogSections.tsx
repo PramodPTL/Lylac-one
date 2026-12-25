@@ -198,7 +198,7 @@ export function StoreCatalogSections({
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {visibleOffers.map((offer) => (
             <Card
-              key={offer.code || offer.title}
+              key={offer.title}
               className="p-5 text-white"
               style={{ background: offer.color || theme.primary }}
             >
@@ -207,11 +207,6 @@ export function StoreCatalogSections({
               </div>
               <div className="text-xl font-extrabold mt-1">{offer.title}</div>
               <div className="text-sm opacity-90 mt-1">{offer.subtitle}</div>
-              {offer.code && (
-                <div className="mt-3 inline-flex bg-white/20 px-2.5 py-1 rounded-full text-xs font-bold">
-                  CODE: {offer.code}
-                </div>
-              )}
             </Card>
           ))}
         </div>

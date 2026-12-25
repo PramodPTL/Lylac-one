@@ -266,7 +266,7 @@ export function MedicineDetailView({
               {reviewList.map((review, index) => (
                 <Card key={review.id ?? index} className="p-4">
                   <div className="flex items-center justify-between">
-                    <div className="font-semibold text-sm">{review.customer?.firstName}</div>
+                    <div className="font-semibold text-sm">{review.firstName}</div>
                     {typeof review.rating === "number" && (
                       <div className="flex items-center gap-0.5 text-amber-500" aria-label={`${review.rating} out of 5`}>
                         {Array.from({ length: Math.round(review.rating) }).map((_, star) => (
@@ -275,7 +275,7 @@ export function MedicineDetailView({
                       </div>
                     )}
                   </div>
-                  {review.description && <p className="text-sm text-muted-foreground mt-1">{review.description}</p>}
+                  {review.text && <p className="text-sm text-muted-foreground mt-1">{review.text}</p>}
                 </Card>
               ))}
             </div>

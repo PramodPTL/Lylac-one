@@ -152,14 +152,21 @@ export interface ValueList {
   values?: string[] | null;
 }
 
-/** com.salesmanager.shop.model.catalog.product.ReadableProductReview */
-export interface ReadableProductReview {
+/**
+ * com.salesmanager.shop.model.catalog.product.ReadablePublicReview (GET /api/v1/product/{id}/reviews).
+ * Safe fields only: no email, phone, address, sign-in name or last name (storefront plan R0).
+ */
+export interface ReadablePublicReview {
   id?: number | null;
-  description?: string | null;
-  productId?: number | null;
-  date?: string | null;
   rating?: number | null;
-  customer?: ReadableCustomer | null;
+  text?: string | null;
+  /** yyyy-MM */
+  month?: string | null;
+  firstName?: string | null;
+  verified?: boolean;
+  edited?: boolean;
+  reply?: string | null;
+  repliedAt?: string | null;
 }
 
 /** com.salesmanager.shop.model.customer.address.Address (also ReadableAddress) */
