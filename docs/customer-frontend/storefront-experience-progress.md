@@ -11,8 +11,8 @@ Each release stacks on the one before. The first starts from `docs/storefront-ex
 |---|---|---|---|
 | Base | `fix/order-confirmation-email-checkout` | 120 | Open; merged into R0's branch |
 | R0 Safety and honesty | `phase/storefront-r0-safety` | [121](https://github.com/PramodPTL/Lylac-one/pull/121) | Built; all three CI jobs pass; waiting to merge after all phases |
-| R1a Section renderer and image upload | `phase/storefront-r1a-renderer` | [122](https://github.com/PramodPTL/Lylac-one/pull/122) | Built; lint fix pushed after CI, see R1a |
-| R1b New sections and editor | `phase/storefront-r1b-sections` | (opening) | Built; checks below |
+| R1a Section renderer and image upload | `phase/storefront-r1a-renderer` | [122](https://github.com/PramodPTL/Lylac-one/pull/122) | Built; CI corrections below |
+| R1b New sections and editor | `phase/storefront-r1b-sections` | [123](https://github.com/PramodPTL/Lylac-one/pull/123) | Built; CI correction below |
 | R2 Shopping experience | `phase/storefront-r2-shopping` | - | Not started |
 | R3 Offers | `phase/storefront-r3-offers` | - | Not started |
 | R4 Reviews | `phase/storefront-r4-reviews` | - | Not started |
@@ -79,6 +79,7 @@ No visible change for any existing store.
 | Backend full suite here: sm-core 113 (6 skipped), lylac-erp 36, sm-shop H2 413 (6 skipped), ERP PostgreSQL 92 (1 skipped) | 654 of 654 pass |
 | Playwright `storefront-r1a.spec.ts` and all journeys | CI only |
 
+- **CI correction (after the PR opened):** the storefront job first failed on lint (`react/display-name` in `SectionRenderer.test.tsx`), fixed in `eca4d667`. It then failed the 768 px journey: `#home` matched two elements just after the page opened. A temporary journey output in CI showed one `#home`, inside the store's page wrapper, once the network was idle, so the second copy exists only while the page loads. The journey now measures the page once it has settled; what it checks is unchanged.
 ## R1b New sections and editor
 A pharmacy arranges its own home page ([ADR 0043](../decisions/0043-home-page-sections-and-promotion-guard.md)).
 
@@ -115,6 +116,8 @@ A pharmacy arranges its own home page ([ADR 0043](../decisions/0043-home-page-se
 | Admin build, lint of new and changed files | Pass; the category and brand form `.ts` files keep the 34 lint errors they had before (only their templates changed) |
 | Admin specs `storefront-sections.spec.ts` (6) and `storefront-settings.spec.ts` (7) under Node | 13 of 13 pass |
 | Admin Karma unit tests | CI only |
+
+- **CI correction (after the PR opened):** the journey's axe check found the banner carousel's slide track scrollable but not reachable by keyboard (`scrollable-region-focusable`). The track now takes focus and the arrow keys move it from there; `ImageCarousel.test.tsx` checks both. The 768 px journey failure came from R1a and is fixed there.
 
 ## Open problems
 - `e2e/product.spec.ts` "medicine information" was flaky in CI on R0 (two structured-data scripts on one page, passed on retry). Not caused by R0; watching it.
