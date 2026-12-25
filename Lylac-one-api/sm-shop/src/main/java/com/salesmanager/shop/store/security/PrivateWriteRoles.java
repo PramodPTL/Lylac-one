@@ -28,7 +28,7 @@ public final class PrivateWriteRoles {
 			"ADMIN_ORDER");
 
 	/** Reads under these paths return module settings and integration keys, so the rules cover them too. */
-	private static final List<String> GUARDED_READS = List.of("/private/offers", "/private/modules", "/private/shipping",
+	private static final List<String> GUARDED_READS = List.of("/private/offers", "/private/reviews", "/private/platform", "/private/modules", "/private/shipping",
 			"/private/configurations");
 
 	private record Rule(String path, List<String> roles) {
@@ -37,6 +37,9 @@ public final class PrivateWriteRoles {
 	/** The first match wins, so a longer path comes before the one that contains it. */
 	private static final List<Rule> RULES = List.of(
 			new Rule("/private/cache", PLATFORM),
+			// Lylac-One's review moderation (storefront plan R4)
+			new Rule("/private/platform", PLATFORM),
+			new Rule("/private/reviews", STORE),
 			new Rule("/private/store/{code}/stock", CATALOGUE),
 			new Rule("/private/offers", STORE),
 			new Rule("/private/store", STORE),

@@ -170,6 +170,23 @@ export const MENU_ITEMS: MenuItem[] = [
         // storefront plan R3: shown only while the offers switch is on
         storefrontFeature: 'offers',
       },
+      {
+        title: 'COMPONENTS.STORE_REVIEWS',
+        key: 'COMPONENTS.STORE_REVIEWS',
+        link: '/pages/store-management/reviews',
+        hidden: true,
+        guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminStore],
+        // storefront plan R4: shown only while the reviews switch is on
+        storefrontFeature: 'reviews',
+      },
+      {
+        title: 'COMPONENTS.PLATFORM_REVIEWS',
+        key: 'COMPONENTS.PLATFORM_REVIEWS',
+        link: '/pages/store-management/platform-reviews',
+        hidden: true,
+        guards: [IsSuperadmin],
+        storefrontFeature: 'reviews',
+      },
     ],
   },
   {

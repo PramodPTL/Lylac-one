@@ -1,0 +1,86 @@
+<nb-card>
+  <nb-card-header>{{ (platform ? 'REVIEWS.PLATFORM_TITLE' : 'REVIEWS.TITLE') | translate }}</nb-card-header>
+  <nb-card-body>
+    <p *ngIf="!enabled && !loading" class="note">{{ 'REVIEWS.OFF' | translate }}</p>
+    <ng-container *ngIf="enabled">
+      <p class="note">{{ (platform ? 'REVIEWS.PLATFORM_INTRO' : 'REVIEWS.INTRO') | translate }}</p>
+      <div class="filters">
+        <label for="reviewKind">{{ 'REVIEWS.KIND' | translate }}</label>
+        <select id="reviewKind" class="form-control" [(ngModel)]="kind" (ngModelChange)="load()">
+          <option value="store">{{ 'REVIEWS.KIND_STORE' | translate }}</option>
+          <option value="product">{{ 'REVIEWS.KIND_PRODUCT' | translate }}</option>
+        </select>
+        <label for="reviewStatus">{{ 'REVIEWS.STATUS' | translate }}</label>
+        <select id="reviewStatus" class="form-control" [(ngModel)]="status" (ngModelChange)="load()">
+          <option *ngIf="!platform" value="">{{ 'REVIEWS.STATUS_ALL' | translate }}</option>
+          <option value="PUBLISHED">{{ 'REVIEWS.STATUS_PUBLISHED' | translate }}</option>
+          <option value="REPORTED">{{ 'REVIEWS.STATUS_REPORTED' | translate }}</option>
+          <option value="HIDDEN">{{ 'REVIEWS.STATUS_HIDDEN' | translate }}</option>
+        </select>
+      </div>
+
+      <p *ngIf="loading">{{ 'REVIEWS.LOADING' | translate }}</p>
+      <p *ngIf="loadFailed" class="error" role="alert">{{ 'REVIEWS.LOAD_FAILED' | translate }}
+        <button type="button" class="btn btn-link" (click)="load()">{{ 'REVIEWS.RETRY' | translate }}</button></p>
+      <p *ngIf="!loading && !loadFailed && reviews.length === 0">{{ 'REVIEWS.NONE' | translate }}</p>
+
+      <ul class="reviews" *ngIf="!loading && reviews.length">
+        <li *ngFor="let review of reviews" class="review">
+          <div class="head">
+            <span class="stars" [attr.aria-label]="'REVIEWS.STARS' | translate: { count: review.rating }">{{ starsLabel(review.rating) }}</span>
+            <span class="source">{{ reviewSource(review) }}</span>
+            <span *ngIf="platform && review.storeCode" class="store">{{ review.storeCode }}</span>
+            <span class="status status-{{ review.status | lowercase }}">{{ statusKey(review.status) | translate }}</span>
+            <span *ngIf="review.reports" class="reports">{{ 'REVIEWS.REPORTS' | translate: { count: review.reports } }}</span>
+            <span class="date">{{ review.createdAt }}<ng-container *ngIf="review.edited"> · {{ 'REVIEWS.EDITED' | translate }}</ng-container></span>
+          </div>
+          <p class="text" *ngIf="review.text">{{ review.text }}</p>
+          <p class="reply" *ngIf="review.reply"><strong>{{ 'REVIEWS.YOUR_REPLY' | translate }}</strong> {{ review.reply }}</p>
+
+          <div class="actions">
+            <ng-container *ngIf="!platform">
+              <button type="button" class="btn btn-outline-primary btn-sm" (click)="startReply(review)">
+                {{ (review.reply ? 'REVIEWS.EDIT_REPLY' : 'REVIEWS.REPLY') | translate }}</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" (click)="startReport(review)">{{ 'REVIEWS.REPORT' | translate }}</button>
+            </ng-container>
+            <ng-container *ngIf="platform">
+              <button type="button" class="btn btn-outline-primary btn-sm" *ngIf="review.status !== 'PUBLISHED'"
+                (click)="startDecision(review, 'PUBLISHED')">{{ 'REVIEWS.PUBLISH' | translate }}</button>
+              <button type="button" class="btn btn-outline-danger btn-sm" *ngIf="review.status !== 'HIDDEN'"
+                (click)="startDecision(review, 'HIDDEN')">{{ 'REVIEWS.HIDE' | translate }}</button>
+            </ng-container>
+          </div>
+
+          <form *ngIf="replying === review" class="inline-form" (ngSubmit)="sendReply()">
+            <label [for]="'reply' + review.id">{{ 'REVIEWS.REPLY_LABEL' | translate }}</label>
+            <textarea [id]="'reply' + review.id" name="reply" class="form-control" rows="3" [maxlength]="maxReply"
+              [(ngModel)]="replyText"></textarea>
+            <span class="hint">{{ 'REVIEWS.REPLY_HINT' | translate }}</span>
+            <div class="buttons">
+              <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving">{{ 'REVIEWS.SAVE_REPLY' | translate }}</button>
+              <button type="button" class="btn btn-link btn-sm" (click)="cancel()">{{ 'REVIEWS.CANCEL' | translate }}</button>
+            </div>
+          </form>
+
+          <form *ngIf="reporting === review || deciding?.review === review" class="inline-form"
+            (ngSubmit)="deciding ? sendDecision() : sendReport()">
+            <label [for]="'reason' + review.id">{{ 'REVIEWS.REASON' | translate }}</label>
+            <input [id]="'reason' + review.id" name="reason" class="form-control" [maxlength]="maxReason" [(ngModel)]="reasonText">
+            <span class="hint" *ngIf="reporting">{{ 'REVIEWS.REPORT_HINT' | translate }}</span>
+            <div class="buttons">
+              <button type="submit" class="btn btn-primary btn-sm" [disabled]="saving">
+                {{ (deciding ? (deciding.status === 'HIDDEN' ? 'REVIEWS.HIDE' : 'REVIEWS.PUBLISH') : 'REVIEWS.SEND_REPORT') | translate }}</button>
+              <button type="button" class="btn btn-link btn-sm" (click)="cancel()">{{ 'REVIEWS.CANCEL' | translate }}</button>
+            </div>
+          </form>
+        </li>
+      </ul>
+
+      <div class="pager" *ngIf="totalPages > 1">
+        <button type="button" class="btn btn-link" [disabled]="page === 0" (click)="load(page - 1)">{{ 'REVIEWS.PREVIOUS' | translate }}</button>
+        <span>{{ page + 1 }} / {{ totalPages }}</span>
+        <button type="button" class="btn btn-link" [disabled]="page + 1 >= totalPages" (click)="load(page + 1)">{{ 'REVIEWS.NEXT' | translate }}</button>
+      </div>
+    </ng-container>
+  </nb-card-body>
+</nb-card>

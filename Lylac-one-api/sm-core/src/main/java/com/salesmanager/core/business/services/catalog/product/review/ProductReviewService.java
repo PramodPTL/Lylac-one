@@ -22,6 +22,12 @@ public interface ProductReviewService extends
 	 */
 	List<ProductReview> getByProductNoCustomers(Product product);
 
+	/**
+	 * Sets the product's average and count again from its stored reviews. While the reviews switch is
+	 * on (storefront plan R4), only published reviews with a delivered order behind them count.
+	 */
+	Product recalculate(Long productId) throws com.salesmanager.core.business.exception.ServiceException;
+
 
 
 }

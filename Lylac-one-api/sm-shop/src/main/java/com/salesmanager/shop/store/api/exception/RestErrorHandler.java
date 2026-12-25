@@ -202,6 +202,20 @@ public class RestErrorHandler {
         return errorEntity;
     }
 
+    /** A review step the rules refuse (storefront plan R4): the status follows the reason, the code names it. */
+    @RequestMapping(produces = "application/json")
+    @ExceptionHandler(com.salesmanager.core.business.exception.ReviewRefusedException.class)
+    public ResponseEntity<ErrorEntity> handleReviewRefused(com.salesmanager.core.business.exception.ReviewRefusedException exception) {
+        log.warn(exception.getMessage());
+        HttpStatus status = switch (exception.getReason()) {
+            case NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case CONFLICT -> HttpStatus.CONFLICT;
+            case TOO_MANY -> HttpStatus.TOO_MANY_REQUESTS;
+            default -> HttpStatus.BAD_REQUEST;
+        };
+        return response(status, exception.getErrorCode(), exception.getMessage());
+    }
+
     @RequestMapping(produces = "application/json")
     @ExceptionHandler(ConflictException.class)
     @ResponseStatus(HttpStatus.CONFLICT)

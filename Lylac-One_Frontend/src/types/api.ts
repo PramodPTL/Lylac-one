@@ -519,6 +519,38 @@ export interface ReadableOrderOffer {
   status?: string | null;
 }
 
+/** A pharmacy's rating (storefront plan §11.4): no average under 3 reviews; stars[0] is one star. */
+export interface ReadableReviewSummary {
+  average?: number | null;
+  count: number;
+  stars: number[];
+}
+
+/** GET /api/v1/store/reviews?store= */
+export interface ReadableStoreReviewList {
+  summary: ReadableReviewSummary;
+  reviews: ReadablePublicReview[];
+  recordsTotal: number;
+  totalPages: number;
+}
+
+/** One product of a delivered order, as the order page offers it for review. */
+export interface ReadableOrderProductReview {
+  productId: number;
+  sku?: string | null;
+  name?: string | null;
+  canReview: boolean;
+  review?: ReadablePublicReview | null;
+}
+
+/** The review part of GET /api/v1/auth/orders/{id} (storefront plan §11.2). */
+export interface ReadableOrderReview {
+  canReview: boolean;
+  existing?: ReadablePublicReview | null;
+  editable?: boolean;
+  products: ReadableOrderProductReview[];
+}
+
 /** GET /api/v1/storefront/features: features that wait for outside approval (ADR 0044). */
 export interface StorefrontFeatures {
   offers: boolean;
@@ -608,6 +640,8 @@ export interface ReadableOrder {
   creditNote?: ReadableOrderDocument | null;
   /** The offer the order used (storefront plan R3). */
   offer?: ReadableOrderOffer | null;
+  /** What the customer can review for this order (storefront plan R4); absent while reviews are off. */
+  review?: ReadableOrderReview | null;
 }
 
 /** com.salesmanager.shop.model.order.ReadableOrderDocument (customer frontend Phase 4, 4.2) */

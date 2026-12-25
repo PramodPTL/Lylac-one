@@ -14,6 +14,7 @@ import { orderDetailView } from "@/modules/order/lib/orderDetail";
 import { ReorderButton } from "./ReorderButton";
 import { OrderDocuments } from "./OrderDocuments";
 import { CancelOrderButton } from "./CancelOrderButton";
+import { OrderReviewPanel } from "@/modules/reviews/components/OrderReviewPanel";
 
 // =============== ORDER DETAIL ===============
 // The real order from GET /api/v1/auth/orders/{id} (plan module 5.4), with its progress from
@@ -181,6 +182,15 @@ export function OrderTrackingView({
                 </div>
               )}
             </Card>
+            {order.storeCode && order.id != null && (
+              <OrderReviewPanel
+                review={orderQuery.data?.raw.review}
+                orderId={Number(order.id)}
+                storeCode={order.storeCode}
+                storeName={order.storeName || "the pharmacy"}
+                onChanged={() => orderQuery.refetch()}
+              />
+            )}
             {order.storeCode && order.id != null && (
               <div className="print:hidden empty:hidden">
                 <CancelOrderButton

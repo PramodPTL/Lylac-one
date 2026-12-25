@@ -16,7 +16,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Temporal;
@@ -71,7 +70,9 @@ public class ProductReview extends SalesManagerEntity<Long, ProductReview> imple
 	@JoinColumn(name="CUSTOMERS_ID")
 	private Customer customer;
 	
-	@OneToOne
+	// Many reviews per product, one per customer (the unique key above). It was mapped one to one,
+	// which allowed one review per product in all (storefront plan R4, V32).
+	@ManyToOne
 	@JoinColumn(name="PRODUCT_ID")
 	private Product product;
 

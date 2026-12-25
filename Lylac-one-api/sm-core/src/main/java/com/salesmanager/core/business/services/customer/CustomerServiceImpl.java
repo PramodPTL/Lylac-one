@@ -55,6 +55,11 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 	@Inject
 	private CustomerCommunicationPreferenceRepository customerCommunicationPreferenceRepository;
 
+	// Lazy: the review service reads customers through this service.
+	@Inject
+	@org.springframework.context.annotation.Lazy
+	private com.salesmanager.core.business.services.storefront.review.StoreReviewService storeReviewService;
+
 	
 	@Inject
 	public CustomerServiceImpl(CustomerRepository customerRepository) {
@@ -155,6 +160,8 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 		customerSavedProductRepository.deleteByCustomerId(customer.getId());
 		// So do the promotional e-mail choices (customer frontend 5b).
 		customerCommunicationPreferenceRepository.deleteByCustomerId(customer.getId());
+		// Reviews and reports go with the account (storefront plan R4, decision S6 (b)).
+		storeReviewService.deleteForCustomer(customer);
 		customerRepository.delete(customer);
 
 	}

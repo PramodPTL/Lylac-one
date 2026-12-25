@@ -308,6 +308,16 @@
                       </div>
                     </div>
 
+                    <!-- customer reviews (R4): shown with fewer than 3 published reviews hidden on the store -->
+                    <div class="fields" *ngIf="section.sectionType === 'REVIEWS'">
+                      <div class="field">
+                        <label [for]="'rvlimit' + section.uid">{{ 'STOREFRONT.HOW_MANY' | translate }}</label>
+                        <input [id]="'rvlimit' + section.uid" type="number" min="3" max="10" class="form-control"
+                          [(ngModel)]="section.settings.limit" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                        <span class="hint">{{ 'STOREFRONT.REVIEWS_HINT' | translate }}</span>
+                      </div>
+                    </div>
+
                     <!-- features -->
                     <div *ngIf="section.sectionType === 'FEATURES'">
                       <div class="fields item-row" *ngFor="let feature of section.settings.features; let f = index">

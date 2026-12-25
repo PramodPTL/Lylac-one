@@ -14,8 +14,8 @@ Each release stacks on the one before. The first starts from `docs/storefront-ex
 | R1a Section renderer and image upload | `phase/storefront-r1a-renderer` | [122](https://github.com/PramodPTL/Lylac-one/pull/122) | Built; CI corrections below |
 | R1b New sections and editor | `phase/storefront-r1b-sections` | [123](https://github.com/PramodPTL/Lylac-one/pull/123) | Built; CI correction below |
 | R2 Shopping experience | `phase/storefront-r2-shopping` | [124](https://github.com/PramodPTL/Lylac-one/pull/124) | Built; checks below |
-| R3 Offers | `phase/storefront-r3-offers` | (opening) | Built, switched off; checks below |
-| R4 Reviews | `phase/storefront-r4-reviews` | - | Not started |
+| R3 Offers | `phase/storefront-r3-offers` | [125](https://github.com/PramodPTL/Lylac-one/pull/125) | Built, switched off; checks below |
+| R4 Reviews | `phase/storefront-r4-reviews` | [126](https://github.com/PramodPTL/Lylac-one/pull/126) | Built, switched off; checks below |
 | R5 Articles | `phase/storefront-r5-articles` | - | Not started |
 | R6 SEO and analytics | `phase/storefront-r6-seo-analytics` | - | Not started |
 
@@ -206,6 +206,45 @@ A code shown on the page works in the cart, at checkout and on the invoice. Fixe
 | Admin specs under Node: `offer-form.spec.ts` (5), `storefront-features.spec.ts` (1), with `storefront-sections`, `delivery-settings`, `stock-import` | 20 of 20 pass |
 | Admin Karma unit tests | CI only |
 
+## R4 Reviews
+Believable ratings from real orders. Fixes P8 fully. Database: V32 (pharmacy reviews, product review details, reports, the moderation log; drops Shopizer's one-review-per-product key). **Switched off by default** ([ADR 0044](../decisions/0044-storefront-feature-switches.md)); the rules are in [ADR 0046](../decisions/0046-reviews-from-delivered-orders.md).
+
+| Module | Change |
+|---|---|
+| Backend: model and database | `StoreReview`, `ProductReviewDetail`, `ReviewReport`, `ReviewModeration` in `lylac_storefront` (V32). `ProductReview` maps its product many to one, so more than one customer can review a product; V32 drops the matching key. |
+| Backend: rules | `StoreReviewService`: own delivered order only (404 for another customer's or store's, 409 not delivered, 409 already reviewed), products through the promotion guard (400 for prescription, scheduled, unclassified), words through `ReviewText` (1,000 characters, no links, e-mails or phone numbers), 10 writes a day, edits for 30 days, delete any time. Reports: three customer reports hide; the pharmacy's never does. Lylac-One decides with a reason, logged. `ReviewSummary`: newest per customer, no average under 3. Product averages from published reviews with an order behind them. |
+| Backend: routes | `StoreReviewApi`: public `GET /store/reviews`; customer review, edit, delete and report; staff list, reply and report (`ADMIN_STORE`); platform list and decision (SUPERADMIN, `/private/platform`). `ProductReviewApi`: customer routes go through the rules while on; staff write, change and delete answer 403 while on. Order page adds `review`. `REVIEWS` home section type (3 to 10). Account deletion removes the customer's reviews and reports (S6 (b)). |
+| Admin | Reviews screen (store or products, status filter, reply and change reply, report) and the moderation queue for the platform admin, both shown only while the switch is on. Customer reviews section in the home page editor, offered only while on. |
+| Storefront | `modules/reviews`: "How was <pharmacy>?" with stars and words on a delivered order, then its non-prescription products; change and delete; reasons in plain words. Reviews and rating with a spread by star on the information page; the REVIEWS home section (hidden under 3); verified reviews on the product page; Report for signed-in customers. Nothing shows while the switch is off. |
+
+### Choices made (logged for Pramod)
+- **V32 drops one Shopizer constraint** (`uki1vhr6iv0i07sy5ogjcb7n8un`, product id unique). The plan keeps Shopizer tables unchanged and relies on "one per customer and product (existing constraint)", but the one-to-one mapping also made the product unique, which allows one review per product in all. Dropping it is the smallest change that meets the plan's goal.
+- **Scheduled and unclassified products are refused too,** not only prescription ones: the promotion guard's rule, the safer reading of S1 and §9.3.
+- **The moderation log is a fourth table** (`review_moderation`). The plan asks for "an entry in a log" without naming a table.
+- **Customer report status is `REPORTED`** (hidden until Lylac-One decides), beside `PUBLISHED` and `HIDDEN`.
+- **While reviews are off, R0's behaviour stays exactly:** the public product review list and the staff routes work as in R0, customer writes answer 403. Existing R0 tests are unchanged. While on, the staff routes that write, change or delete product reviews answer 403 (a pharmacy never deletes a review, §9.3), and the public list shows only verified reviews.
+- **Product averages saved before the switch is turned on** may include reviews with no delivered order; they are worked out again at that product's next review change. A one-off recalculation could be added when the switch is turned on.
+- **The daily limit counts writes in the last 24 hours** (new reviews and edits, pharmacy and products together), from the database, so it holds across servers.
+- **The platform screen's route uses the existing admin guard;** the menu shows it to the platform admin only and the API refuses everyone else.
+- **`OrderTimeline` reads dates by their milliseconds.** A date column read back from the database is a `java.sql.Date`, whose `toInstant()` throws; an order with no status history hit it. Found by the new order page test.
+- **`ProductReviewApi` treats a missing review facade as "reviews off",** so an existing unit test that builds the controller with mocks keeps working unchanged.
+- **The stand-in API answers reviews always;** the journeys answer the features call themselves, and the order page panel also checks the switch.
+
+### Tests
+| Check | Result |
+|---|---|
+| New H2: `StoreReviewIntegrationTest` (9, two stores and two customers: one review per delivered order, 404 for another customer's order or store, guests refused, public view with no contact fields; average from 3 and newest per customer; product reviews: not delivered 409, prescription 400, not in order 400, duplicate 409, edit marked, pharmacy cannot write or delete (403), order page lists products without the prescription one, delete updates the average; three customer reports hide and leave the average, repeat counts once, another store 404, platform queue, publish and hide with a logged reason, store B admin refused; reply and change reply, catalogue role and store B refused, staff list without contact fields, pharmacy reports never hide; links, e-mails, phones and length refused, dates allowed; edit window 30 days, delete after; 10 writes then 429; account deletion removes reviews and the average follows) and `StoreReviewSwitchedOffIntegrationTest` (new routes 404, product writes 403, features off) | Pass |
+| Existing review tests unchanged: `PublicProductReviewIntegrationTest`, `ReviewAndStoreOwnershipIntegrationTest`, `CatalogStoreIsolationTest`, order page tests | Pass |
+| New PostgreSQL: `ErpStoreReviewIntegrationTest` (2: one review per order, rating 1 to 5, known statuses, report names one review and one reporter, one report per person, reports go with the review; two reviews of one product, one detail row per review, detail goes with the review). Schema validation checks the entities against V32 | Pass |
+| Backend full suite here: sm-core 125 (6 skipped), lylac-erp 36, sm-shop H2 443 (6 skipped), ERP PostgreSQL 98 (1 skipped) | 702 of 702 pass |
+| Storefront lint (0 errors, 7 warnings as before), typecheck, Vitest (89 files, 463 tests), build | Pass |
+| New Vitest: `reviewText.test.ts` (4), `reviews.service.test.ts` (2), `reviews.test.tsx` (5: review with verified and reply, report signed in and hidden signed out, nothing while off and no average under 3, order form refuses no stars and posts, nothing while off) | Pass |
+| Playwright `storefront-r4.spec.ts` (off: no reviews on the information page, product page or delivered order; on: rating, reviews and reply, product reviews, order review with refused link and product review; 360 px fits and passes axe) | CI only |
+| Admin build; lint of new and changed files | Pass |
+| Admin specs under Node: `review-list.spec.ts` (5), with `storefront-sections`, `offer-form`, `storefront-features` | 18 of 18 pass |
+| Admin Karma unit tests | CI only |
+
 ## Open problems
 - **R3 needs the accountant and the lawyer before offers are switched on:** the accountant to confirm the invoice layout with a discount amount and GST on the reduced value, the lawyer to confirm the offer rules and the promotion guard (S1).
+- **R4 needs the lawyer before reviews are switched on:** the review rules, moderation by Lylac-One, and deleting reviews with the account (S6 (b), or (a) if advice allows).
 - `e2e/product.spec.ts` "medicine information" was flaky in CI on R0 (two structured-data scripts on one page, passed on retry). Not caused by R0; watching it.

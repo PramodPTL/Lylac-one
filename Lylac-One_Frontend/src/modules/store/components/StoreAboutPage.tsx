@@ -8,6 +8,7 @@ import { offeredMethods, paymentLabel } from "@/modules/order/lib/checkout";
 import { listPaymentMethods } from "@/modules/order/services/order.service";
 import { useStoreShell } from "./StoreShell";
 import { OpenNowText, WeeklyHoursTable } from "./StoreHours";
+import { StoreReviewsBlock } from "@/modules/reviews/components/StoreReviewsBlock";
 
 const pastDate = (value: string | null | undefined) => {
   if (!value) return false;
@@ -194,6 +195,7 @@ export function StoreAboutPage() {
           </ul>
         </section>
       )}
+      <StoreReviewsBlock storeCode={store.code} storeName={store.name} />
     </main>
   );
 }

@@ -17,7 +17,7 @@ import {
   activeProductRows, defaultSections, editorSections, EditorSection, emptySlide, FAQ_MAX, GUARDED_SOURCES,
   TERM_LENGTH, TERMS_MAX,
   isArranged, LINK_TYPES, needsAttention, newSection, PRODUCT_ROWS_MAX, QUICK_ACTIONS, ROW_SOURCES,
-  SECTION_LIBRARY, sectionType, SLIDES_MAX, STORE_INFO_PARTS, StoreLists, toHomepageSection,
+  SECTION_LIBRARY, sectionType, SLIDES_MAX, STORE_INFO_PARTS, StoreLists, SWITCHED_SECTIONS, toHomepageSection,
 } from './storefront-sections';
 
 const HEX_COLOR = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
@@ -41,7 +41,7 @@ export class StoreStorefrontComponent implements OnInit {
   readonly corners = CORNERS;
   readonly maxSections = MAX_SECTIONS;
   /** Section types to add; the offers row only while the offers switch is on (R3). */
-  library = SECTION_LIBRARY.map(entry => entry.type).filter(type => type !== 'OFFERS');
+  library = SECTION_LIBRARY.map(entry => entry.type).filter(type => !SWITCHED_SECTIONS.has(type));
   readonly quickActions = QUICK_ACTIONS;
   readonly rowSources = ROW_SOURCES;
   readonly guardedSources = GUARDED_SOURCES;
@@ -127,8 +127,10 @@ export class StoreStorefrontComponent implements OnInit {
     this.code = this.activatedRoute.snapshot.paramMap.get('code');
     this.load();
     this.loadLists();
-    this.storefrontFeatures.isOn('offers').subscribe(on => {
-      this.library = SECTION_LIBRARY.map(entry => entry.type).filter(type => on || type !== 'OFFERS');
+    // a section type behind a switch shows in the library only while its feature is on (ADR 0044)
+    this.storefrontFeatures.features().subscribe(features => {
+      this.library = SECTION_LIBRARY.map(entry => entry.type)
+        .filter(type => !SWITCHED_SECTIONS.has(type) || features[SWITCHED_SECTIONS.get(type)]);
     });
   }
 

@@ -1,5 +1,11 @@
 package com.salesmanager.shop.store.api.v1.product;
 
+import com.salesmanager.core.business.services.customer.CustomerService;
+import com.salesmanager.core.model.customer.Customer;
+import com.salesmanager.shop.model.storefront.review.PersistableCustomerProductReview;
+import com.salesmanager.shop.store.api.exception.UnauthorizedException;
+import com.salesmanager.shop.store.facade.storefront.StoreReviewFacade;
+
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import java.util.Date;
@@ -52,15 +58,14 @@ public class ProductReviewApi {
 
   @Inject private ProductReviewService productReviewService;
 
+  @Inject private StoreReviewFacade storeReviews;
+
+  @Inject private CustomerService customerService;
+
   private static final Logger LOGGER = LoggerFactory.getLogger(ProductReviewApi.class);
 
   @RequestMapping(
-      value = {
-        "/private/products/{id}/reviews",
-        "/auth/products/{id}/reviews",
-        "/auth/products/{id}/reviews",
-        "/auth/products/{id}/reviews"
-      },
+      value = {"/private/products/{id}/reviews"},
       method = RequestMethod.POST)
   @ResponseStatus(HttpStatus.CREATED)
   @ResponseBody
@@ -74,10 +79,10 @@ public class ProductReviewApi {
       HttpServletRequest request,
       HttpServletResponse response) {
 
-    // Customers cannot write product reviews until release R4 ties a review to a delivered order
-    // (storefront plan R0, P8): today anyone linked to the store could review anything.
-    if (isCustomerRoute(request)) {
-      throw new ForbiddenException("Product reviews are closed");
+    // With reviews on (storefront plan R4), reviews come from customers' delivered orders only: words
+    // a pharmacy types are not a customer's (§8.9).
+    if (reviewsOn()) {
+      throw new ForbiddenException("Reviews are written by customers from their delivered orders");
     }
 
     // the reviewed product must belong to the request store
@@ -123,14 +128,15 @@ public class ProductReviewApi {
     if (!ProductVisibility.isPublishedIn(product, merchantStore, new Date())) {
       throw new ResourceNotFoundException("Product id " + id + " does not exists");
     }
+    // with reviews on, only published reviews from delivered orders (R4); before that, R0's list
+    if (reviewsOn()) {
+      return storeReviews.productReviews(product, language);
+    }
     return productCommonFacade.getPublicProductReviews(product, merchantStore, language);
   }
 
   @RequestMapping(
-      value = {
-        "/private/products/{id}/reviews/{reviewId}",
-        "/auth/products/{id}/reviews/{reviewId}"
-      },
+      value = {"/private/products/{id}/reviews/{reviewId}"},
       method = RequestMethod.PUT)
   @ResponseStatus(HttpStatus.OK)
   @ResponseBody
@@ -145,9 +151,9 @@ public class ProductReviewApi {
       HttpServletRequest request,
       HttpServletResponse response) {
 
-    if (isCustomerRoute(request)) {
-      // closed until release R4, as for new reviews (P8)
-      throw new ForbiddenException("Product reviews are closed");
+    if (reviewsOn()) {
+      // a pharmacy never changes a customer's words (storefront plan R4)
+      throw new ForbiddenException("Reviews are changed only by the customers who wrote them");
     }
 
     try {
@@ -209,6 +215,19 @@ public class ProductReviewApi {
       @Parameter(hidden = true) Language language,
       HttpServletResponse response) {
 
+    if (reviewsOn()) {
+      // R4: the author deletes their own review; a pharmacy never deletes one (§9.3)
+      if (signedInCustomerName() == null) {
+        throw new ForbiddenException("A pharmacy cannot delete reviews; report it to Lylac-One instead");
+      }
+      try {
+        storeReviews.deleteProductReview(merchantStore, signedInCustomer(), id, reviewId);
+      } catch (com.salesmanager.core.business.exception.ServiceException e) {
+        throw new ServiceRuntimeException("Error while deleting product review");
+      }
+      return;
+    }
+
     try {
       ProductReview prodReview = productReviewService.getById(reviewId);
       if (prodReview == null) {
@@ -240,6 +259,60 @@ public class ProductReviewApi {
 
       return;
     }
+  }
+
+  /**
+   * A customer's review of a product from one of their delivered orders (storefront plan R4). Closed,
+   * as in release R0, while the reviews switch is off.
+   */
+  @RequestMapping(value = "/auth/products/{id}/reviews", method = RequestMethod.POST)
+  @ResponseStatus(HttpStatus.CREATED)
+  @ResponseBody
+  @Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
+			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
+  public ReadablePublicReview createAsCustomer(
+      @PathVariable final Long id,
+      @RequestBody PersistableCustomerProductReview review,
+      @Parameter(hidden = true) MerchantStore merchantStore,
+      @Parameter(hidden = true) Language language,
+      HttpServletRequest request) throws Exception {
+    if (!reviewsOn()) {
+      throw new ForbiddenException("Product reviews are closed");
+    }
+    return storeReviews.writeProductReview(merchantStore, language, signedInCustomer(), id, review);
+  }
+
+  /** The author changes their review within 30 days (R4); closed while reviews are off. */
+  @RequestMapping(value = "/auth/products/{id}/reviews/{reviewId}", method = RequestMethod.PUT)
+  @ResponseStatus(HttpStatus.OK)
+  @ResponseBody
+  @Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
+			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
+  public ReadablePublicReview updateAsCustomer(
+      @PathVariable final Long id,
+      @PathVariable final Long reviewId,
+      @RequestBody PersistableCustomerProductReview review,
+      @Parameter(hidden = true) MerchantStore merchantStore,
+      @Parameter(hidden = true) Language language,
+      HttpServletRequest request) throws Exception {
+    if (!reviewsOn()) {
+      throw new ForbiddenException("Product reviews are closed");
+    }
+    return storeReviews.editProductReview(merchantStore, language, signedInCustomer(), id, reviewId, review);
+  }
+
+  /** Whether the reviews switch is on (ADR 0044); unit tests that build this class without it see it off. */
+  private boolean reviewsOn() {
+    return storeReviews != null && storeReviews.on();
+  }
+
+  private Customer signedInCustomer() {
+    String name = signedInCustomerName();
+    Customer customer = name == null ? null : customerService.getByNick(name);
+    if (customer == null) {
+      throw new UnauthorizedException("Sign in to continue.");
+    }
+    return customer;
   }
 
   /** The signed-in customer's sign-in name, or {@code null} when the caller is not a customer. */

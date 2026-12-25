@@ -1,5 +1,17 @@
 # API changelog
 
+## 2026-12-25 (storefront plan R4)
+Reviews are switched off by default (ADR 0044): while off, every new route below answers 404 and customer product reviews stay closed (403) as in R0. Rules in ADR 0046.
+- `GET /api/v1/store/reviews?store=&rating=&page=&count=`: new, public. `ReadableStoreReviewList`: `summary` (`average`, left out under 3 reviews and counting the newest per customer; `count`; `stars`, one to five), `reviews` (`ReadablePublicReview`), `recordsTotal`, `totalPages`. Published reviews only.
+- `POST`, `PUT`, `DELETE /api/v1/auth/orders/{id}/review`: new, customer. Body `{rating 1..5, body}`; answers `ReadablePublicReview` (201 for a new one) or 204. 404 for another customer's order or another store's, 409 `REVIEW_NOT_DELIVERED`, 409 `REVIEW_EXISTS`, 409 `REVIEW_EDIT_CLOSED` after 30 days, 400 for the rating or the words (`REVIEW_TEXT_LINK`, `REVIEW_TEXT_EMAIL`, `REVIEW_TEXT_PHONE`, `REVIEW_TEXT_TOO_LONG`), 429 `REVIEW_DAILY_LIMIT` after 10 writes a day.
+- `POST /api/v1/auth/products/{id}/reviews`: **behaviour change** while reviews are on. Body `{rating, description, orderId}`; answers `ReadablePublicReview`, 201. The order must be the customer's, delivered and hold the product; 400 `REVIEW_PRESCRIPTION` for a prescription, scheduled or unclassified product, 400 `REVIEW_NOT_IN_ORDER`, 409 for a second review. `PUT .../{reviewId}` edits within 30 days; `DELETE` deletes the author's own.
+- `POST /api/v1/auth/reviews/{kind}/{id}/report`: new, customer. `kind` is `store` or `product`, body `{reason}`; 202, a repeat is accepted quietly. Three customer reports hide the review until Lylac-One decides.
+- `GET /api/v1/private/reviews?kind=&status=&page=&count=`: new, store roles (`ADMIN_STORE`). First name and order number, never contact details. `PUT .../{kind}/{id}/reply` (`{reply}`, up to 1,000 characters, changeable) and `POST .../{kind}/{id}/report` (202; never hides by itself).
+- `GET /api/v1/private/platform/reviews?kind=&status=` and `PUT /api/v1/private/platform/reviews/{kind}/{id}/status` (`{status: PUBLISHED or HIDDEN, reason}`): new, platform admin only. Logged; the rating is worked out again.
+- **Behaviour change** while reviews are on: `GET /api/v1/product/{id}/reviews` lists only published reviews from delivered orders, with `verified`, `edited` and the pharmacy's `reply`; `POST`, `PUT` and `DELETE /api/v1/private/products/{id}/reviews...` answer 403 (a pharmacy never writes, changes or deletes a customer's review).
+- `GET /api/v1/auth/orders/{id}` adds `review` (`canReview`, `existing`, `editable`, `products` with `productId`, `name`, `canReview` and the customer's `review`); null while reviews are off.
+- `PUT /api/v1/private/store/{code}/storefront`: new section type `REVIEWS` (`limit` 3 to 10).
+
 ## 2026-12-25 (storefront plan R3)
 Offers are switched off by default (ADR 0044): while off, every offer route below answers 404 and a code on a cart changes no price.
 - `GET /api/v1/storefront/features`: new, public. `{offers, reviews, articles, analytics}`, each true only when switched on.

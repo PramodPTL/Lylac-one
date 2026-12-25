@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
-import { Heart, Minus, Plus, Scale, Share2, ShieldCheck, Star } from "lucide-react";
+import { Heart, Minus, Plus, Scale, Share2, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { isApiError } from "@/lib/api";
@@ -13,6 +13,8 @@ import { shareLink } from "@/lib/share";
 import { recordRecent } from "@/modules/saved/lib/savedItems";
 import { trackShopInteraction } from "@/modules/shop-history/lib/track";
 import { getProduct, getRelated, listReviews } from "@/modules/medicine/services/medicine.service";
+import { useStorefrontFeatures } from "@/modules/offers/hooks/useOffers";
+import { ReviewItem } from "@/modules/reviews/components/ReviewItem";
 import { availabilityLabel } from "@/modules/cart/lib/canAddToCart";
 import { formatMoney } from "@/modules/cart/lib/cartEngine";
 import { useStoreShell } from "./StoreShell";
@@ -63,10 +65,12 @@ export function StoreProductPage({ segment }: { segment: string }) {
     observer.observe(node);
     return () => observer.disconnect();
   }, [id]);
+  // reviews show only while the reviews switch is on, and then only those from delivered orders (R4)
+  const features = useStorefrontFeatures();
   const reviews = useQuery({
     queryKey: ["store-reviews", store.code, id],
     queryFn: () => listReviews(id, store.code),
-    enabled: Boolean(id),
+    enabled: features.reviews && (Boolean(id)),
   });
 
   // A product opened from a link or a reload counts as viewed too.
@@ -340,24 +344,12 @@ export function StoreProductPage({ segment }: { segment: string }) {
         </section>
       )}
 
-      {reviewList.length > 0 && (
-        <section className="mt-12">
-          <h2 className="text-xl font-bold mb-4">Reviews</h2>
+      {features.reviews && reviewList.length > 0 && (
+        <section className="mt-12" aria-labelledby="product-reviews">
+          <h2 id="product-reviews" className="text-xl font-bold mb-4">Reviews</h2>
           <ul className="space-y-3">
             {reviewList.map((review, index) => (
-              <li key={review.id ?? index} className="rounded-xl border border-border p-4">
-                {typeof review.rating === "number" && (
-                  <div className="flex text-amber-500 mb-1" role="img" aria-label={`${review.rating} out of 5`}>
-                    {Array.from({ length: Math.round(review.rating) }).map((_, star) => (
-                      <Star key={star} className="w-4 h-4 fill-current" />
-                    ))}
-                  </div>
-                )}
-                {review.text && <p className="text-sm">{review.text}</p>}
-                {review.firstName && (
-                  <p className="text-xs text-muted-foreground mt-2">{review.firstName}</p>
-                )}
-              </li>
+              <ReviewItem key={review.id ?? index} review={review} kind="product" storeCode={store.code} storeName={store.name} />
             ))}
           </ul>
         </section>

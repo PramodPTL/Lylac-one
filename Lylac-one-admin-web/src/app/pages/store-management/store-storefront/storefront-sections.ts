@@ -37,6 +37,12 @@ export interface SectionType {
   defaults: () => Record<string, any>;
 }
 
+/** Section types that stay out of the library until their switched feature is on (ADR 0044). */
+export const SWITCHED_SECTIONS = new Map<string, 'offers' | 'reviews' | 'articles'>([
+  ['OFFERS', 'offers'],
+  ['REVIEWS', 'reviews'],
+]);
+
 export const QUICK_ACTIONS = ['WHATSAPP', 'CALL', 'BUY_AGAIN', 'CATEGORIES', 'OFFERS', 'ORDERS'];
 export const ROW_SOURCES = ['FEATURED', 'GROUP', 'BEST_SELLERS', 'BRAND', 'NEWEST', 'CATEGORY'];
 /** Sources the promotion guard filters: prescription, scheduled and unclassified products are left out. */
@@ -89,6 +95,7 @@ export const SECTION_LIBRARY: SectionType[] = [
   { type: 'OFFER', keys: [], title: true, subtitle: true, image: false, defaults: () => ({}) },
   // the store's live offer codes (storefront plan R3); offered only while the offers switch is on
   { type: 'OFFERS', keys: ['limit'], title: true, subtitle: false, image: false, defaults: () => ({ limit: 6 }) },
+  { type: 'REVIEWS', keys: ['limit'], title: true, subtitle: false, image: false, defaults: () => ({ limit: 5 }) },
   {
     type: 'FEATURES', keys: ['features'], title: false, subtitle: false, image: false,
     defaults: () => ({ features: [] }),

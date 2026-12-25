@@ -165,6 +165,55 @@ const RELATIONS = {
   BUNDLED_ITEM: { 301: [302] },
 };
 
+// Reviews (storefront plan R4): City Care has three published pharmacy reviews; the customer's
+// delivered orders can be reviewed. The storefront asks only while the features call says reviews
+// are on, which the journeys set in the browser.
+const STORE_REVIEWS = {
+  CITYCARE: [
+    { id: 11, rating: 5, text: "Medicines came within the hour.", month: "2026-12", firstName: "Meena", verified: true, edited: false, reply: "Thank you, Meena.", repliedAt: "2026-12-20" },
+    { id: 12, rating: 4, text: "Helpful pharmacist on the phone.", month: "2026-12", firstName: "Ravi", verified: true, edited: false },
+    { id: 13, rating: 3, text: null, month: "2026-11", firstName: "Asha", verified: true, edited: true },
+  ],
+};
+// The customer's own reviews, one set per signed-in session (like the address books), so journeys
+// running side by side, or a retry, never find another run's review on the same order.
+const myStoreReviews = new Map();
+const myProductReviews = new Map();
+let nextReview = 100;
+
+function reviewSummary(list) {
+  const stars = [0, 0, 0, 0, 0];
+  list.forEach((review) => { stars[review.rating - 1] += 1; });
+  const total = list.reduce((sum, review) => sum + review.rating, 0);
+  return { average: list.length >= 3 ? Math.round((total / list.length) * 10) / 10 : null, count: list.length, stars };
+}
+
+function storeReviewsOf(code) {
+  // the published list is the fixed one, so a journey that writes a review changes no other journey's count
+  return STORE_REVIEWS[code] || [];
+}
+
+/** The order page's review part for a delivered order: the pharmacy and its promotable products. */
+function orderReview(order, session) {
+  if (order.orderStatus !== "DELIVERED") return null;
+  const store = stores[order.store.code];
+  const existing = myStoreReviews.get(`${session}:${order.id}`)?.review ?? null;
+  const products = order.products
+    .map((line) => store.products.find((product) => product.sku === line.sku))
+    .filter((product) => product && isPromotable(product))
+    .map((product) => {
+      const review = myProductReviews.get(`${session}:${order.id}:${product.id}`) ?? null;
+      return { productId: product.id, sku: product.sku, name: product.name, canReview: !review, review };
+    });
+  return { canReview: !existing, existing, editable: true, products };
+}
+
+function reviewText(body) {
+  const text = typeof body?.body === "string" ? body.body : typeof body?.description === "string" ? body.description : "";
+  if (/(https?:\/\/|www\.)/i.test(text)) return { refusal: { errorCode: "REVIEW_TEXT_LINK", message: "A review cannot contain a web address." } };
+  return { text: text.trim() || null };
+}
+
 function placedOrderDto(id, state) {
   const store = stores.CITYCARE;
   const product = store.products[0];
@@ -759,7 +808,7 @@ function route(method, url, body, authed, session) {
   }
   // Public reviews carry safe fields only (storefront plan R0): City Care's paracetamol has one.
   if (method === "GET" && /^\/api\/v1\/product\/101\/reviews$/.test(path) && storeOf(url)?.code === "CITYCARE") {
-    return { status: 200, body: [{ id: 1, rating: 4, text: "Worked well for my fever.", month: "2026-11", firstName: "Asha", verified: false, edited: false }] };
+    return { status: 200, body: [{ id: 1, rating: 4, text: "Worked well for my fever.", month: "2026-11", firstName: "Asha", verified: true, edited: false }] };
   }
   // Related and bought-together products (ProductRelationshipApi, storefront plan §8.8). Links are
   // the store's own; BUNDLED_ITEM keeps promotable products only, as the backend does.
@@ -850,6 +899,13 @@ function route(method, url, body, authed, session) {
   // Store offers and the features switch (storefront plan R3, ADR 0044).
   if (method === "GET" && path === "/api/v1/storefront/features") {
     return { status: 200, body: { offers: false, reviews: false, articles: false, analytics: false } };
+  }
+  if (method === "GET" && path === "/api/v1/store/reviews") {
+    const store = storeOf(url);
+    if (!store) return { status: 404, body: { message: "Store not found" } };
+    const list = storeReviewsOf(store.code);
+    const count = Math.min(50, Math.max(1, Number(url.searchParams.get("count") ?? 10)));
+    return { status: 200, body: { summary: reviewSummary(list), reviews: list.slice(0, count), recordsTotal: list.length, totalPages: Math.ceil(list.length / count) } };
   }
   if (method === "GET" && path === "/api/v1/store/offers") {
     const store = storeOf(url);
@@ -1036,13 +1092,49 @@ function route(method, url, body, authed, session) {
       if (method === "GET" || method === "POST") return { status: 200, body: placedOrderDto(id, state) };
     }
     // Every order of the history has a detail; 4001 below has more.
+    // Reviews of a delivered order (storefront plan R4)
+    const reviewMatch = path.match(/^\/api\/v1\/auth\/orders\/(\d+)\/review$/);
+    if (reviewMatch) {
+      const order = customerOrders.find((entry) => String(entry.id) === reviewMatch[1]);
+      if (!order || order.store.code !== String(url.searchParams.get("store")).toUpperCase()) return { status: 404, body: { errorCode: "ORDER_NOT_FOUND", message: "Order not found." } };
+      if (order.orderStatus !== "DELIVERED") return { status: 409, body: { errorCode: "REVIEW_NOT_DELIVERED", message: "Not delivered." } };
+      if (method === "DELETE") {
+        myStoreReviews.delete(`${session}:${order.id}`);
+        return { status: 204, body: null };
+      }
+      const checked = reviewText(body);
+      if (checked.refusal) return { status: 400, body: checked.refusal };
+      const had = myStoreReviews.get(`${session}:${order.id}`);
+      if (method === "POST" && had) return { status: 409, body: { errorCode: "REVIEW_EXISTS", message: "Already reviewed." } };
+      const review = { id: had?.review.id ?? nextReview++, rating: Number(body?.rating), text: checked.text, month: "2026-12", firstName: "Asha", verified: true, edited: method === "PUT" };
+      myStoreReviews.set(`${session}:${order.id}`, { store: order.store.code, review });
+      return { status: method === "POST" ? 201 : 200, body: review };
+    }
+    const productReviewMatch = path.match(/^\/api\/v1\/auth\/products\/(\d+)\/reviews(\/(\d+))?$/);
+    if (productReviewMatch && (method === "POST" || method === "PUT" || method === "DELETE")) {
+      const productId = Number(productReviewMatch[1]);
+      const key = [...myProductReviews.keys()].find((k) => k.startsWith(`${session}:`) && k.endsWith(`:${productId}`));
+      if (method === "DELETE") {
+        if (key) myProductReviews.delete(key);
+        return { status: 200, body: null };
+      }
+      const checked = reviewText(body);
+      if (checked.refusal) return { status: 400, body: checked.refusal };
+      const orderId = method === "PUT" && key ? Number(key.split(":").at(-2)) : Number(body?.orderId);
+      const review = { id: myProductReviews.get(`${session}:${orderId}:${productId}`)?.id ?? nextReview++, rating: Number(body?.rating), text: checked.text, month: "2026-12", firstName: "Asha", verified: true, edited: method === "PUT" };
+      myProductReviews.set(`${session}:${orderId}:${productId}`, review);
+      return { status: method === "POST" ? 201 : 200, body: review };
+    }
+    if (method === "POST" && /^\/api\/v1\/auth\/reviews\/(store|product)\/\d+\/report$/.test(path)) {
+      return { status: 202, body: null };
+    }
     const detailMatch = method === "GET" && path.match(/^\/api\/v1\/auth\/orders\/(\d+)$/);
     if (detailMatch && detailMatch[1] !== "4001") {
       const order = customerOrders.find((entry) => String(entry.id) === detailMatch[1]);
       if (!order || order.store.code !== String(url.searchParams.get("store")).toUpperCase()) {
         return { status: 404, body: { message: "Not found" } };
       }
-      return { status: 200, body: { ...order, totals: [{ code: "order.total.total", value: order.total.value }], ...orderDocuments(order) } };
+      return { status: 200, body: { ...order, totals: [{ code: "order.total.total", value: order.total.value }], ...orderDocuments(order), review: orderReview(order, session) } };
     }
     // One placed order that is out for delivery (ADR 0020), for the order page journey.
     if (method === "GET" && path === "/api/v1/auth/orders/4001") {

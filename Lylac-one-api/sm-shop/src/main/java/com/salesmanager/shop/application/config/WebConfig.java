@@ -96,7 +96,8 @@ public class WebConfig implements WebMvcConfigurer {
 							"/api/v1/category/**",
 							"/api/v1/search",
 							"/api/v1/search/**",
-							"/api/v1/store/offers"
+							"/api/v1/store/offers",
+							"/api/v1/store/reviews"
 					)
 					// Admin management endpoints are exempt
 					.excludePathPatterns(

@@ -106,6 +106,9 @@ public class OrderApi {
 	private com.salesmanager.shop.store.facade.storefront.OrderOfferView orderOffers;
 
 	@Inject
+	private com.salesmanager.shop.store.facade.storefront.StoreReviewFacade storeReviews;
+
+	@Inject
 	private CustomerService customerService;
 
 	@Inject
@@ -420,6 +423,8 @@ public class OrderApi {
 			// the offer the order used, and each line's share of it (storefront plan R3)
 			order.setOffer(orderOffers.offer(model));
 			orderOffers.addLineDiscounts(model, order.getProducts());
+			// what the customer can review for it (storefront plan R4); null while reviews are off
+			order.setReview(storeReviews.orderReview(merchantStore, model, language));
 		}
 		return order;
 	}
