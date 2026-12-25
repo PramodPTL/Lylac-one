@@ -68,7 +68,7 @@ test("with reviews on, a delivered order asks how the pharmacy was and its produ
   const stars = page.getByRole("group", { name: "Your rating for City Care Pharmacy" });
   await page.getByRole("button", { name: "Post review" }).first().click();
   await expect(page.getByRole("alert").filter({ hasText: "Choose from 1 to 5 stars." })).toBeVisible();
-  await stars.getByText("4 stars").click();
+  await stars.locator("label", { hasText: "4 stars" }).click();
   await page.locator("#store-review-text").fill("See www.cheaper.test");
   await page.getByRole("button", { name: "Post review" }).first().click();
   await expect(page.getByText("Please leave out web addresses.")).toBeVisible();
@@ -78,7 +78,7 @@ test("with reviews on, a delivered order asks how the pharmacy was and its produ
   await expect(page.getByRole("button", { name: "Change review of City Care Pharmacy" })).toBeVisible();
 
   await page.getByRole("button", { name: "Review Paracetamol 500 mg tablets" }).click();
-  await page.getByRole("group", { name: "Your rating for Paracetamol 500 mg tablets" }).getByText("5 stars").click();
+  await page.getByRole("group", { name: "Your rating for Paracetamol 500 mg tablets" }).locator("label", { hasText: "5 stars" }).click();
   await page.getByRole("button", { name: "Post review" }).click();
   await expect(page.getByRole("button", { name: "Delete review of Paracetamol 500 mg tablets" })).toBeVisible();
   await expect(page.getByText("Prescription medicines are not reviewed.")).toBeVisible();

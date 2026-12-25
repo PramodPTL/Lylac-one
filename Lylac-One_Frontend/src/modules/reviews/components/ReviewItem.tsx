@@ -42,7 +42,7 @@ export function ReviewItem({ review, kind, storeCode, storeName }: { review: Rea
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {typeof review.rating === "number" && <Stars rating={review.rating} />}
         {review.verified && (
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-800 dark:text-emerald-300">
             <BadgeCheck className="w-3.5 h-3.5" aria-hidden /> Verified order
           </span>
         )}
