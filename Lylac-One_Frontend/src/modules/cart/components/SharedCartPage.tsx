@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { SmartImage } from "@/shared/components/SmartImage";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,6 +12,8 @@ import { StoreState } from "@/modules/store/components/StoreState";
 import { useSavedForLater, type SavedForLaterApi } from "@/modules/saved/hooks/useAccountLists";
 import { useSavedProducts } from "@/modules/saved/hooks/useSavedProducts";
 import { canAddToCart } from "./../lib/canAddToCart";
+import { FreeDeliveryHint, type FreeDeliveryRule } from "@/modules/store/components/FreeDeliveryHint";
+import { failedChangeMessage } from "@/modules/store/lib/cartMessages";
 import { cart as cartEngine, useCart } from "../hooks/useCart";
 import {
   cartCount,
@@ -34,10 +37,16 @@ export function SharedCartPage({
   theme = DEFAULT_THEME,
   continueHref,
   checkoutHref,
+  emptyExtras,
+  freeDelivery,
 }: {
   theme?: CartTheme;
   continueHref: string;
   checkoutHref: string;
+  /** Under an empty cart: the store's own rows (buy again, recently viewed, featured), §8.7. */
+  emptyExtras?: ReactNode;
+  /** The store's free-delivery amount, shown in that store's group only. */
+  freeDelivery?: FreeDeliveryRule;
 }) {
   const router = useRouter();
   const state = useCart();
@@ -55,7 +64,8 @@ export function SharedCartPage({
   const carts = filledCarts(state);
   if (carts.length === 0) {
     return (
-      <main className="container py-8 max-w-2xl">
+      <main className="container py-8">
+        <div className="max-w-2xl">
         <h1 className="text-2xl md:text-3xl font-extrabold mb-4">Your cart</h1>
         <StoreState
           kind="empty"
@@ -65,6 +75,8 @@ export function SharedCartPage({
           action={{ label: "Continue shopping", onClick: () => router.push(continueHref) }}
         />
         <SavedForLater later={later} state={state} theme={theme} />
+        </div>
+        {emptyExtras}
       </main>
     );
   }
@@ -82,11 +94,11 @@ export function SharedCartPage({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
           {carts.map((cart) => (
-            <StoreCartGroup key={cart.store.code} cart={cart} state={state} theme={theme} later={later} />
+            <StoreCartGroup key={cart.store.code} cart={cart} state={state} theme={theme} later={later} freeDelivery={freeDelivery} />
           ))}
           <SavedForLater later={later} state={state} theme={theme} />
         </div>
-        <aside className="rounded-2xl border bg-card p-5 h-fit space-y-4">
+        <aside className="rounded-2xl border bg-card p-5 h-fit space-y-4 lg:sticky lg:top-24">
           <h2 className="font-bold">Summary</h2>
           <dl className="space-y-2 text-sm" aria-busy={saving}>
             {carts.map((cart) => (
@@ -106,6 +118,16 @@ export function SharedCartPage({
           </Button>
         </aside>
       </div>
+      {/* Phones: the total and the way on stay in view while the list scrolls (§8.7). */}
+      <div className="lg:hidden h-20" aria-hidden />
+      <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-3">
+        <p className="text-sm">
+          Total <span className="font-bold text-base">{formatMoney(groupTotal(state), currency)}</span>
+        </p>
+        <Button asChild className="h-11 rounded-full text-white" style={{ background: theme.primary, color: theme.onPrimary }} aria-disabled={saving}>
+          <Link href={checkoutHref}>Checkout</Link>
+        </Button>
+      </div>
     </main>
   );
 }
@@ -115,11 +137,13 @@ function StoreCartGroup({
   state,
   theme,
   later,
+  freeDelivery,
 }: {
   cart: StoreCart;
   state: CartState;
   theme: CartTheme;
   later: SavedForLaterApi;
+  freeDelivery?: FreeDeliveryRule;
 }) {
   const currency = cart.store.currency || null;
   const lines = storeCartLines(state, cart);
@@ -128,7 +152,8 @@ function StoreCartGroup({
   const change = (line: { id: string; sku: string; name: string }, delta: number) =>
     cartEngine
       .add({ id: line.id, sku: line.sku, name: line.name }, storeRef, delta)
-      .catch((error) => toast.error(errorMessage(error, "Could not update your cart")));
+      // the line goes back to the backend's quantity; the message names the product (§8.7)
+      .catch((error) => toast.error(failedChangeMessage(line.name, error)));
 
   return (
     <section className="rounded-2xl border bg-card p-4 space-y-4" aria-labelledby={`cart-${cart.store.code}`}>
@@ -157,13 +182,13 @@ function StoreCartGroup({
                 </p>
                 <div className="mt-2 flex items-center gap-3">
                   <div className="flex items-center rounded-full border">
-                    <button type="button" aria-label={`One less ${line.name}`} className="p-2" onClick={() => change(line, -1)}>
+                    <button type="button" aria-label={`One less ${line.name}`} className="h-11 w-11 inline-flex items-center justify-center" onClick={() => change(line, -1)}>
                       <Minus className="w-4 h-4" />
                     </button>
                     <span className="min-w-8 text-center font-semibold" aria-live="polite">
                       {line.quantity}
                     </span>
-                    <button type="button" aria-label={`One more ${line.name}`} className="p-2" onClick={() => change(line, 1)}>
+                    <button type="button" aria-label={`One more ${line.name}`} className="h-11 w-11 inline-flex items-center justify-center" onClick={() => change(line, 1)}>
                       <Plus className="w-4 h-4" />
                     </button>
                   </div>
@@ -209,6 +234,9 @@ function StoreCartGroup({
           );
         })}
       </ul>
+      {freeDelivery && freeDelivery.storeCode === cart.store.code && (
+        <FreeDeliveryHint rule={freeDelivery} subtotal={cart.subtotal} currency={currency} />
+      )}
       <dl className="space-y-1 text-sm border-t pt-3">
         {totalLines(cart, currency).map((line) => (
           <div key={line.code} className={`flex justify-between ${line.grand ? "font-bold" : ""}`}>

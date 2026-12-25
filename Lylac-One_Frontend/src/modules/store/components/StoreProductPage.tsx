@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { Heart, Minus, Plus, Scale, Share2, ShieldCheck, Star } from "lucide-react";
@@ -14,6 +14,7 @@ import { recordRecent } from "@/modules/saved/lib/savedItems";
 import { trackShopInteraction } from "@/modules/shop-history/lib/track";
 import { getProduct, getRelated, listReviews } from "@/modules/medicine/services/medicine.service";
 import { availabilityLabel } from "@/modules/cart/lib/canAddToCart";
+import { formatMoney } from "@/modules/cart/lib/cartEngine";
 import { useStoreShell } from "./StoreShell";
 import { StoreProductGrid } from "./StoreProductGrid";
 import { StoreState } from "./StoreState";
@@ -46,6 +47,22 @@ export function StoreProductPage({ segment }: { segment: string }) {
     queryFn: () => getRelated(id, store.code),
     enabled: Boolean(id),
   });
+  const together = useQuery({
+    queryKey: ["store-bundled", store.code, id],
+    queryFn: () => getRelated(id, store.code, "BUNDLED_ITEM"),
+    enabled: Boolean(id),
+  });
+  // On phones a bar with the price and "Add to cart" stays at the bottom once the page's own button
+  // has scrolled away (storefront plan §8.8), so there is only ever one such button in view.
+  const buyBox = useRef<HTMLDivElement | null>(null);
+  const [buyBoxGone, setBuyBoxGone] = useState(false);
+  useEffect(() => {
+    const node = buyBox.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setBuyBoxGone(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [id]);
   const reviews = useQuery({
     queryKey: ["store-reviews", store.code, id],
     queryFn: () => listReviews(id, store.code),
@@ -148,7 +165,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
           ) : availability.kind === "few_left" ? (
             <p className="mt-3 text-sm font-semibold text-amber-800">{availability.text}</p>
           ) : null}
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div ref={buyBox} className="mt-6 flex flex-wrap items-center gap-3">
             {quantity > 0 ? (
               <div className="flex items-center gap-2 rounded-full text-white" style={{ background: theme.primary, color: theme.onPrimary }}>
                 <Button
@@ -316,6 +333,13 @@ export function StoreProductPage({ segment }: { segment: string }) {
         </section>
       )}
 
+      {(together.data || []).length > 0 && (
+        <section className="mt-12">
+          <h2 className="text-xl font-bold mb-4">Bought together</h2>
+          <StoreProductGrid items={(together.data || []).slice(0, 10)} />
+        </section>
+      )}
+
       {reviewList.length > 0 && (
         <section className="mt-12">
           <h2 className="text-xl font-bold mb-4">Reviews</h2>
@@ -337,6 +361,21 @@ export function StoreProductPage({ segment }: { segment: string }) {
             ))}
           </ul>
         </section>
+      )}
+      {buyBoxGone && quantity === 0 && medicine.inStock && (
+        <div className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold line-clamp-1">{medicine.name}</p>
+            <p className="text-sm font-bold">{formatMoney(medicine.price, "INR")}</p>
+          </div>
+          <Button
+            className="rounded-full h-11 font-semibold shrink-0"
+            style={{ background: theme.primary, color: theme.onPrimary }}
+            onClick={() => cart.addToCart(medicine, 1)}
+          >
+            Add to cart
+          </Button>
+        </div>
       )}
     </main>
   );
