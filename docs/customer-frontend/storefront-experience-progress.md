@@ -44,11 +44,14 @@ Fixes P1, P2, P4, P8, P9, P10 and P13.
 | Check | Result |
 |---|---|
 | New: `PublicProductReviewIntegrationTest` (5 tests: public fields only, other store and unpublished 404, customer writes 403, path id and 409, average after delete) | Pass |
-| Backend H2 suite and ERP PostgreSQL suite | Running |
+| Backend full suite here: sm-core 113 (6 skipped), lylac-erp 36, sm-shop H2 408 (6 skipped), ERP PostgreSQL 92 | 648 of 649 passed. `StoreSignupIntegrationTest` failed once in the full run and passes alone; cause below |
 | Storefront lint, typecheck, Vitest (402 tests incl. new menu test), build | Pass (lint 0 errors, 7 warnings as before) |
 | Storefront Playwright, new `storefront-r0.spec.ts` | CI only |
 | Admin build | Pass |
 | Admin unit tests | CI only |
 
+- **Test noise fixed in R0:** the new test helper first posted brands that already existed. A refused insert can roll back Shopizer's id table while the ids it handed out stay in use, and a later store sign-up then collided (`StoreSignupIntegrationTest`, in CI and here). The helper now looks before it creates.
+- **Accessibility fix found by the journeys:** review stars carried a label on a plain `div` (axe `aria-prohibited-attr`); they now have `role="img"`. It showed only once the stand-in API returned a review.
+
 ## Open problems
-- None yet beyond the R4 note above.
+- `e2e/product.spec.ts` "medicine information" was flaky in CI on R0 (two structured-data scripts on one page, passed on retry). Not caused by R0; watching it.
