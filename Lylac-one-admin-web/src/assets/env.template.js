@@ -6,4 +6,6 @@
     window["env"]["APP_SHIPPING_URL"] = "${APP_SHIPPING_URL}";
     window["env"]["APP_MAP_API_KEY"] = "${APP_MAP_API_KEY}";
     window["env"]["APP_DEFAULT_LANGUAGE"] = "${APP_DEFAULT_LANGUAGE}";
+    // the customer storefront, for the home page editor's preview links (storefront plan R1)
+    window["env"]["APP_STOREFRONT_URL"] = "${APP_STOREFRONT_URL}";
   })(this);

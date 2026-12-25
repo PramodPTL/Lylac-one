@@ -19,6 +19,7 @@ import { PickListComponent } from './components/pick-list/pick-list.component';
 import { FileDropZoneComponent } from './components/file-drop-zone/file-drop-zone.component';
 import { ImagePreviewDialogComponent } from './components/image-preview-dialog/image-preview-dialog.component';
 import { DragDropModule } from '@angular/cdk/drag-drop';
+import { EntityImageComponent } from './components/entity-image/entity-image.component';
 
 
 @NgModule({
@@ -35,6 +36,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
         PickListComponent,
         FileDropZoneComponent,
         ImagePreviewDialogComponent,
+        EntityImageComponent,
     ],
     imports: [
         CommonModule,
@@ -64,6 +66,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
         FileDropZoneComponent,
         ImagePreviewDialogComponent,
         ValidateNumberDirective,
+        EntityImageComponent,
         // EqualValidator
     ],
     providers: [CurrencyPipe],

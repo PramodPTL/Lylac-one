@@ -19,6 +19,8 @@ export const environment = {
     //API URL
     //apiUrl: "http://localhost:8080/api/api",
     apiUrl: 'http://localhost:8080/api',
+    // the customer storefront, for the home page editor's preview links (storefront plan R1)
+    storefrontUrl: 'http://localhost:3000',
     shippingApi: 'http://localhost:9090/shipping/api/v1',
     client: {
         language: {

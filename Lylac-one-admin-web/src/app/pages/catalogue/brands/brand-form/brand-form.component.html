@@ -60,6 +60,14 @@
           </div>
         </div>
 
+        <!-- the brand's logo on the home page brands section (storefront plan R1) -->
+        <div class="col-sm-12">
+          <ngx-entity-image inputId="brand-logo" use="brand" [label]="'STOREFRONT.BRAND_LOGO' | translate"
+            [uploadUrl]="brand?.id ? '/v1/private/manufacturer/' + brand.id + '/image' : ''"
+            [value]="brand?.image" (valueChange)="brand.image = $event">
+          </ngx-entity-image>
+        </div>
+
         <div class="form-group">
           <label class="col-sm-10 col-form-label inputLabel">{{ 'COMMON.LANGUAGE' | translate}} *</label>
           <div class="col-sm-12">

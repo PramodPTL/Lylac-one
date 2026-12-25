@@ -1,0 +1,29 @@
+<div class="picker">
+  <span class="picker-label" [id]="inputId + '-label'">{{ label }}</span>
+  <div class="picker-row">
+    <img *ngIf="value" class="preview" [src]="src(value)" alt="">
+    <span *ngIf="!value" class="preview empty">{{ 'STOREFRONT.NO_IMAGE' | translate }}</span>
+    <div class="picker-actions">
+      <label class="upload" [attr.for]="inputId">
+        {{ (uploading ? 'STOREFRONT.UPLOADING' : 'STOREFRONT.UPLOAD') | translate }}
+      </label>
+      <input [id]="inputId" type="file" class="visually-hidden" accept="image/png,image/jpeg,image/webp,image/gif"
+        [attr.aria-describedby]="inputId + '-label'" [disabled]="uploading" (change)="pick($event)">
+      <button type="button" nbButton size="small" (click)="browse()" [attr.aria-expanded]="browsing">
+        {{ 'STOREFRONT.CHOOSE_IMAGE' | translate }}</button>
+      <button *ngIf="value" type="button" nbButton size="small" ghost (click)="clear()">
+        {{ 'STOREFRONT.REMOVE_IMAGE' | translate }}</button>
+    </div>
+  </div>
+  <span class="hint">{{ 'STOREFRONT.IMAGE_SIZE' | translate: { width: size.width, height: size.height } }}</span>
+  <span class="err-message" role="alert" *ngIf="error">{{ error }}</span>
+  <span class="warn-message" *ngFor="let warning of warnings">{{ warning }}</span>
+  <div *ngIf="browsing" class="store-images">
+    <span *ngIf="loadingList">{{ 'STOREFRONT.LOADING' | translate }}</span>
+    <span *ngIf="!loadingList && !storeImages.length">{{ 'STOREFRONT.NO_STORE_IMAGES' | translate }}</span>
+    <button type="button" *ngFor="let image of storeImages" class="store-image" (click)="set(image)"
+      [attr.aria-label]="'STOREFRONT.USE_IMAGE' | translate: { name: image.split('/').pop() }">
+      <img [src]="src(image)" alt="" loading="lazy">
+    </button>
+  </div>
+</div>
