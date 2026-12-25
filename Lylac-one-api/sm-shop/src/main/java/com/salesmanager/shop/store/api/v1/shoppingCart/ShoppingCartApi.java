@@ -127,6 +127,24 @@ public class ShoppingCartApi {
 
 		} 
 	}
+
+	/** Takes the offer code off a guest cart (storefront plan R3); 404 while offers are off. */
+	@org.springframework.web.bind.annotation.DeleteMapping(value = "/cart/{code}/promo")
+	@org.springframework.web.bind.annotation.ResponseBody
+	@Operation(summary = "Removes the offer code from a cart")
+	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
+			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
+	public ReadableShoppingCart removePromo(@PathVariable String code, @Parameter(hidden = true) MerchantStore merchantStore,
+			@Parameter(hidden = true) Language language) {
+		cartAccess.publicCart(merchantStore, code, true);
+		try {
+			return shoppingCartFacade.removePromo(code, merchantStore, language);
+		} catch (com.salesmanager.shop.store.api.exception.GenericRuntimeException e) {
+			throw e;
+		} catch (Exception e) {
+			throw new ServiceRuntimeException(e);
+		}
+	}
 	
 
 	@PostMapping(value = "/cart/{code}/promo/{promo}")
@@ -150,14 +168,12 @@ public class ShoppingCartApi {
 
 			return new ResponseEntity<>(cart, HttpStatus.CREATED);
 
+		} catch (com.salesmanager.shop.store.api.exception.GenericRuntimeException e) {
+			// a refused code keeps its reason (400 with errorCode), 404 while offers are off, 429 (R3)
+			throw e;
 		} catch (Exception e) {
-			if(e instanceof ResourceNotFoundException) {
-				throw (ResourceNotFoundException)e;
-			} else {
-				throw new ServiceRuntimeException(e);
-			}
-
-		} 
+			throw new ServiceRuntimeException(e);
+		}
 	}
 
 

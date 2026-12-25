@@ -65,6 +65,8 @@ public class StorefrontSectionValidator {
       Map.entry("BUY_AGAIN", Set.of("limit")),
       Map.entry("RECENTLY_VIEWED", Set.of("limit")),
       Map.entry("OFFER", Set.of()),
+      // the store's live offer codes (storefront plan R3); hidden while the offers switch is off
+      Map.entry("OFFERS", Set.of("limit")),
       Map.entry("FEATURES", Set.of("features")),
       Map.entry("FAQ", Set.of("items")),
       Map.entry("SEARCH_TERMS", Set.of("terms")),
@@ -168,6 +170,7 @@ public class StorefrontSectionValidator {
         limit(settings, 1, 24, where);
       }
       case "BUY_AGAIN", "RECENTLY_VIEWED" -> limit(settings, 1, 20, where);
+      case "OFFERS" -> limit(settings, 1, 12, where);
       case "OFFER" -> {
         if (StringUtils.isBlank(section.getTitle())) {
           throw invalid(where + ": an offer needs a title.");

@@ -3,10 +3,6 @@ package com.salesmanager.core.business.services.order;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -112,6 +108,10 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
     @Inject
     private ShoppingCartRepository shoppingCartRepository;
 
+    /** Offer codes (storefront plan R3): uses are taken with the order and given back on cancel. */
+    @Inject
+    private com.salesmanager.core.business.services.storefront.offer.StoreOfferService storeOfferService;
+
     /** v2 ERP batch inventory, when the store's business uses it (ADR 0029); absent without lylac-erp. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.salesmanager.core.business.services.order.inventory.ErpInventoryHook erpInventory;
@@ -178,6 +178,10 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
             throw new ServiceException(ServiceException.EXCEPTION_VALIDATION,
                     "Order " + order.getId() + " is no longer " + current.name()
                     + "; it changed in the meantime. Reload it and try again.");
+        }
+        if (newStatus == OrderStatus.CANCELED && current != OrderStatus.DELIVERED) {
+            // cancelled before delivery: the offer's use is given back (storefront plan §9.2)
+            storeOfferService.release(order);
         }
         if (erpManaged(store)) {
             // ERP stores: reservations are confirmed, consumed or released instead (ADR 0029)
@@ -292,6 +296,12 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
 
         order.setCustomerId(customer.getId());
         this.create(order);
+        // The offer the customer was shown: one use taken in this transaction (none left refuses
+        // the whole order) and each line's discount kept for the GST invoice (storefront plan §9.2).
+        if (summary.getOfferApplication() != null) {
+            storeOfferService.redeem(store, order, customer.isAnonymous() ? null : customer.getId(),
+                    summary.getOfferApplication());
+        }
         if (erp) {
             erpInventory.reserve(order, store);
         }
@@ -488,6 +498,8 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
 	        		subTotal = subTotal.subtract(variation.getValue());
 	        	}
 	        }
+	        totalSummary.setOfferApplication(
+	        		com.salesmanager.core.business.modules.order.total.StoreOfferModule.applied(summary));
 
         }
 
@@ -628,24 +640,12 @@ public class OrderServiceImpl  extends SalesManagerEntityServiceImpl<Long, Order
     	OrderSummary orderSummary = new OrderSummary();
     	orderSummary.setOrderSummaryType(OrderSummaryType.SHOPPINGCART);
 
+    	// The offer's own dates decide whether a stored code still works (storefront plan R3, P6);
+    	// the old "valid 1 day" check compared the day it was added with tomorrow and never expired.
     	if(!StringUtils.isBlank(shoppingCart.getPromoCode())) {
-    		Date promoDateAdded = shoppingCart.getPromoAdded();//promo valid 1 day
-    		if(promoDateAdded == null) {
-    			promoDateAdded = new Date();
-    		}
-    		Instant instant = promoDateAdded.toInstant();
-    		ZonedDateTime zdt = instant.atZone(ZoneId.systemDefault());
-    		LocalDate date = zdt.toLocalDate();
-    		//date added < date + 1 day
-    		LocalDate tomorrow = LocalDate.now().plusDays(1);
-    		if(date.isBefore(tomorrow)) {
-    			orderSummary.setPromoCode(shoppingCart.getPromoCode());
-    		} else {
-    			//clear promo
-    			shoppingCart.setPromoCode(null);
-    			shoppingCartService.saveOrUpdate(shoppingCart);
-    		}
+    		orderSummary.setPromoCode(shoppingCart.getPromoCode());
     	}
+    	orderSummary.setOfferCustomerId(shoppingCart.getCustomerId());
 
     	List<ShoppingCartItem> itemList = new ArrayList<ShoppingCartItem>(shoppingCart.getLineItems());
     	//filter out unavailable

@@ -1,12 +1,7 @@
 package com.salesmanager.shop.mapper.cart;
 
 import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -57,6 +52,10 @@ import com.salesmanager.shop.utils.ImageFilePath;
 public class ReadableShoppingCartMapper implements Mapper<ShoppingCart, ReadableShoppingCart> {
 
 	private static final Logger LOG = LoggerFactory.getLogger(ReadableShoppingCartMapper.class);
+
+	/** What the cart's offer code gives now (storefront plan R3). */
+	@org.springframework.beans.factory.annotation.Autowired(required = false)
+	private com.salesmanager.shop.store.facade.storefront.CartOfferFacade cartOffers;
 
 	@Autowired
 	private ShoppingCartCalculationService shoppingCartCalculationService;
@@ -110,20 +109,12 @@ public class ReadableShoppingCartMapper implements Mapper<ShoppingCart, Readable
 
 		try {
 
+			// The offer's own dates and rules decide (storefront plan R3, P6); the code is cleared from
+			// the answer below when it gives no discount, and `offer` says why.
 			if (!StringUtils.isBlank(source.getPromoCode())) {
-				Date promoDateAdded = source.getPromoAdded();// promo valid 1 day
-				if (promoDateAdded == null) {
-					promoDateAdded = new Date();
-				}
-				Instant instant = promoDateAdded.toInstant();
-				ZonedDateTime zdt = instant.atZone(ZoneId.systemDefault());
-				LocalDate date = zdt.toLocalDate();
-				// date added < date + 1 day
-				LocalDate tomorrow = LocalDate.now().plusDays(1);
-				if (date.isBefore(tomorrow)) {
-					destination.setPromoCode(source.getPromoCode());
-				}
+				destination.setPromoCode(source.getPromoCode());
 			}
+			destination.setOffer(cartOffers == null ? null : cartOffers.readable(store, source));
 
 			Set<com.salesmanager.core.model.shoppingcart.ShoppingCartItem> items = source.getLineItems();
 

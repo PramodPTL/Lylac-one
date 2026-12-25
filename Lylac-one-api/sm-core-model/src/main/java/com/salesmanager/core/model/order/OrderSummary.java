@@ -51,4 +51,26 @@ public class OrderSummary implements Serializable {
 		this.promoCode = promoCode;
 	}
 
+
+	/** The offer worked out for these lines, when the cart holds a valid code (storefront plan R3). */
+	private transient com.salesmanager.core.model.storefront.offer.OfferApplication offerApplication;
+
+	public com.salesmanager.core.model.storefront.offer.OfferApplication getOfferApplication() {
+		return offerApplication;
+	}
+
+	public void setOfferApplication(com.salesmanager.core.model.storefront.offer.OfferApplication offerApplication) {
+		this.offerApplication = offerApplication;
+	}
+
+	/** The cart owner's customer id, for an offer limited per customer when no customer is passed. */
+	private transient Long offerCustomerId;
+
+	public Long getOfferCustomerId() {
+		return offerCustomerId;
+	}
+
+	public void setOfferCustomerId(Long offerCustomerId) {
+		this.offerCustomerId = offerCustomerId;
+	}
 }

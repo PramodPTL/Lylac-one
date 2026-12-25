@@ -182,4 +182,15 @@ public class ReadableShoppingCart extends ShoppingCartEntity {
 
 
 
+
+	/** The offer code the cart holds and what it gives now (storefront plan R3); null without one. */
+	private com.salesmanager.shop.model.storefront.offer.ReadableCartOffer offer;
+
+	public com.salesmanager.shop.model.storefront.offer.ReadableCartOffer getOffer() {
+		return offer;
+	}
+
+	public void setOffer(com.salesmanager.shop.model.storefront.offer.ReadableCartOffer offer) {
+		this.offer = offer;
+	}
 }

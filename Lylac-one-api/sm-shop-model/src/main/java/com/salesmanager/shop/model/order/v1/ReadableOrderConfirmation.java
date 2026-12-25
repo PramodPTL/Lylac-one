@@ -59,4 +59,15 @@ public class ReadableOrderConfirmation extends Entity {
 		this.delivery = delivery;
 	}
 
+
+	/** The offer the order used (storefront plan R3); null without one. */
+	private com.salesmanager.shop.model.storefront.offer.ReadableOrderOffer offer;
+
+	public com.salesmanager.shop.model.storefront.offer.ReadableOrderOffer getOffer() {
+		return offer;
+	}
+
+	public void setOffer(com.salesmanager.shop.model.storefront.offer.ReadableOrderOffer offer) {
+		this.offer = offer;
+	}
 }

@@ -46,6 +46,7 @@ class EndpointAuthorizationInventoryIntegrationTest extends ServicesTestSupport 
   private static final Set<String> PUBLIC_WRITES = new TreeSet<>(Set.of(
       "POST /api/v1/cart", "PUT /api/v1/cart/{code}", "POST /api/v1/cart/{code}/multi",
       "DELETE /api/v1/cart/{code}/product/{sku}", "POST /api/v1/cart/{code}/promo/{promo}",
+      "DELETE /api/v1/cart/{code}/promo",
       "POST /api/v1/cart/{code}/checkout", "POST /api/v1/cart/{code}/payment/init",
       "POST /api/v1/cart/{code}/shipping", "POST /api/v1/customers/{id}/cart",
       "POST /api/v1/customer/login", "POST /api/v1/customer/logout", "POST /api/v1/customer/register",

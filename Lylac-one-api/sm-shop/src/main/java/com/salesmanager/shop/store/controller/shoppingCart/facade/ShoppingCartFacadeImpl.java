@@ -4,10 +4,6 @@
 package com.salesmanager.shop.store.controller.shoppingCart.facade;
 
 import java.util.Objects;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashSet;
@@ -72,6 +68,10 @@ import com.salesmanager.shop.utils.ImageFilePath;
 public class ShoppingCartFacadeImpl implements ShoppingCartFacade {
 
 	private static final Logger LOG = LoggerFactory.getLogger(ShoppingCartFacadeImpl.class);
+
+	/** Offer codes on carts (storefront plan R3). */
+	@Inject
+	private com.salesmanager.shop.store.facade.storefront.CartOfferFacade cartOffers;
 
 	@Inject
 	private ShoppingCartService shoppingCartService;
@@ -1135,22 +1135,8 @@ public class ShoppingCartFacadeImpl implements ShoppingCartFacade {
 
 		if (cart != null) {
 
+			// the mapper works the stored code out again (storefront plan R3, P6)
 			readableCart = readableShoppingCartMapper.convert(cart, store, language);
-
-			if (!StringUtils.isBlank(cart.getPromoCode())) {
-				Date promoDateAdded = cart.getPromoAdded();// promo valid 1 day
-				if (promoDateAdded == null) {
-					promoDateAdded = new Date();
-				}
-				Instant instant = promoDateAdded.toInstant();
-				ZonedDateTime zdt = instant.atZone(ZoneId.systemDefault());
-				LocalDate date = zdt.toLocalDate();
-				// date added < date + 1 day
-				LocalDate tomorrow = LocalDate.now().plusDays(1);
-				if (date.isBefore(tomorrow)) {
-					readableCart.setPromoCode(cart.getPromoCode());
-				}
-			}
 		}
 
 		return readableCart;
@@ -1170,19 +1156,31 @@ public class ShoppingCartFacadeImpl implements ShoppingCartFacade {
 
 	}
 
+	/**
+	 * Applies an offer code (storefront plan R3): checked first, refused with its reason and not
+	 * stored when it does not work (P4); 404 while the offers switch is off.
+	 */
 	@Override
 	public ReadableShoppingCart modifyCart(String cartCode, String promo, MerchantStore store, Language language)
 			throws Exception {
 
 		ShoppingCart cart = shoppingCartService.getByCode(cartCode, store);
-
-		cart.setPromoCode(promo);
-		cart.setPromoAdded(new Date());
-
-		shoppingCartService.save(cart);
-
+		if (cart == null) {
+			throw new ResourceNotFoundException("Cart code " + cartCode + " does not exist");
+		}
+		cartOffers.apply(store, cart, promo);
 		return readableShoppingCartMapper.convert(cart, store, language);
 
+	}
+
+	@Override
+	public ReadableShoppingCart removePromo(String cartCode, MerchantStore store, Language language) throws Exception {
+		ShoppingCart cart = shoppingCartService.getByCode(cartCode, store);
+		if (cart == null) {
+			throw new ResourceNotFoundException("Cart code " + cartCode + " does not exist");
+		}
+		cartOffers.remove(store, cart);
+		return readableShoppingCartMapper.convert(cart, store, language);
 	}
 
 }

@@ -90,7 +90,9 @@ public class SalesDocuments {
 					l.getProductName() + (l.getDrugSchedule() == null ? "" : " (Sch. " + l.getDrugSchedule() + ")"),
 					l.getTax().getHsnCode() == null ? "-" : l.getTax().getHsnCode(), l.getBatchNo(),
 					l.getExpiryDate() == null ? "-" : l.getExpiryDate().format(DateTimeFormatter.ofPattern("MM/yy")),
-					String.valueOf(l.getQuantity()), money(l.getMrp()), pct(l.getDiscountPercent()),
+					String.valueOf(l.getQuantity()), money(l.getMrp()),
+					l.getDiscountAmount() != null && l.getDiscountAmount().signum() > 0 ? money(l.getDiscountAmount())
+							: pct(l.getDiscountPercent()),
 					money(l.getTax().getTaxableValue()), money(l.getTax().tax()) + " @" + pct(l.getTax().getRate()),
 					money(l.getTax().total())));
 		}

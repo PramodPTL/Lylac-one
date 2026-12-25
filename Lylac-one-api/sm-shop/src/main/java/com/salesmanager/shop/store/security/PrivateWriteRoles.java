@@ -28,7 +28,7 @@ public final class PrivateWriteRoles {
 			"ADMIN_ORDER");
 
 	/** Reads under these paths return module settings and integration keys, so the rules cover them too. */
-	private static final List<String> GUARDED_READS = List.of("/private/modules", "/private/shipping",
+	private static final List<String> GUARDED_READS = List.of("/private/offers", "/private/modules", "/private/shipping",
 			"/private/configurations");
 
 	private record Rule(String path, List<String> roles) {
@@ -38,6 +38,7 @@ public final class PrivateWriteRoles {
 	private static final List<Rule> RULES = List.of(
 			new Rule("/private/cache", PLATFORM),
 			new Rule("/private/store/{code}/stock", CATALOGUE),
+			new Rule("/private/offers", STORE),
 			new Rule("/private/store", STORE),
 			new Rule("/private/tax", STORE),
 			new Rule("/private/modules", STORE),

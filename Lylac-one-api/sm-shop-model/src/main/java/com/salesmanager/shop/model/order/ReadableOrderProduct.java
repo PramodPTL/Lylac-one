@@ -56,4 +56,15 @@ public class ReadableOrderProduct extends OrderProductEntity implements
 	}
 
 
+
+	/** The offer discount on this line, for its whole quantity (storefront plan R3); null without one. */
+	private java.math.BigDecimal discount;
+
+	public java.math.BigDecimal getDiscount() {
+		return discount;
+	}
+
+	public void setDiscount(java.math.BigDecimal discount) {
+		this.discount = discount;
+	}
 }

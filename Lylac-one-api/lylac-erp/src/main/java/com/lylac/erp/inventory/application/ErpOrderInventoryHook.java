@@ -26,6 +26,8 @@ import com.lylac.erp.organisation.application.OrganisationService;
 import com.lylac.erp.organisation.domain.Branch;
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.services.order.inventory.ErpInventoryHook;
+import com.salesmanager.core.business.services.storefront.offer.OfferMath;
+import com.salesmanager.core.business.services.storefront.offer.StoreOfferService;
 import com.salesmanager.core.model.catalog.product.Product;
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.order.Order;
@@ -54,10 +56,13 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 	private final StockCountService stockCounts;
 
 	private final ObjectProvider<OrderFulfilmentListener> fulfilment;
+	/** Each order line's offer discount (storefront plan R3), for the invoice. */
+	private final ObjectProvider<StoreOfferService> offers;
 
 	public ErpOrderInventoryHook(OrganisationService organisation, InventoryService inventory, CatalogService catalog,
 			StockReservationRepository reservations, ApplicationEventPublisher events, StockCountService stockCounts,
-			ObjectProvider<OrderFulfilmentListener> fulfilment) {
+			ObjectProvider<OrderFulfilmentListener> fulfilment, ObjectProvider<StoreOfferService> offers) {
+		this.offers = offers;
 		this.stockCounts = stockCounts;
 		this.fulfilment = fulfilment;
 		this.organisation = organisation;
@@ -154,16 +159,39 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 		});
 	}
 
-	/** What the sales module needs to invoice the dispatched order: batches consumed and the price paid per unit. */
+	/**
+	 * What the sales module needs to invoice the dispatched order: batches consumed, the price per
+	 * unit and, with an offer, each product's discount shared across its batches by quantity, to
+	 * the paisa (storefront plan §9.2).
+	 */
 	private OrderFulfilmentListener.Fulfilment fulfilmentOf(Order order, Branch b, List<StockReservation> consumed) {
 		Map<Long, java.math.BigDecimal> price = new LinkedHashMap<>();
+		Map<Long, java.math.BigDecimal> discount = new LinkedHashMap<>();
+		StoreOfferService offerService = offers.getIfAvailable();
+		Map<Long, java.math.BigDecimal> byLine = offerService == null ? Map.of()
+				: offerService.lineDiscounts(order.getOrderProducts().stream().map(OrderProduct::getId).toList());
 		for (OrderProduct op : order.getOrderProducts()) {
-			catalog.bySku(b.getBusinessId(), b.getStoreId(), op.getSku())
-					.ifPresent(p -> price.putIfAbsent(p.productId(), op.getOneTimeCharge()));
+			catalog.bySku(b.getBusinessId(), b.getStoreId(), op.getSku()).ifPresent(p -> {
+				price.putIfAbsent(p.productId(), op.getOneTimeCharge());
+				java.math.BigDecimal d = byLine.get(op.getId());
+				if (d != null) {
+					discount.merge(p.productId(), d, java.math.BigDecimal::add);
+				}
+			});
 		}
+		Map<Long, java.math.BigDecimal> shareOf = new LinkedHashMap<>();
+		discount.forEach((productId, amount) -> {
+			List<StockReservation> mine = consumed.stream().filter(r -> productId.equals(r.getProductId())).toList();
+			List<java.math.BigDecimal> shares = OfferMath.share(
+					mine.stream().map(r -> java.math.BigDecimal.valueOf(r.getQuantity())).toList(), amount);
+			for (int i = 0; i < mine.size(); i++) {
+				shareOf.put(mine.get(i).getId(), shares.get(i));
+			}
+		});
 		List<OrderFulfilmentListener.Line> lines = consumed.stream().map(r -> new OrderFulfilmentListener.Line(
 				r.getProductId(), r.getBatchId(), r.getQuantity(),
-				price.getOrDefault(r.getProductId(), java.math.BigDecimal.ZERO))).toList();
+				price.getOrDefault(r.getProductId(), java.math.BigDecimal.ZERO),
+				shareOf.getOrDefault(r.getId(), java.math.BigDecimal.ZERO))).toList();
 		String name = order.getBilling() == null ? null
 				: ((order.getBilling().getFirstName() == null ? "" : order.getBilling().getFirstName()) + " "
 						+ (order.getBilling().getLastName() == null ? "" : order.getBilling().getLastName())).trim();
