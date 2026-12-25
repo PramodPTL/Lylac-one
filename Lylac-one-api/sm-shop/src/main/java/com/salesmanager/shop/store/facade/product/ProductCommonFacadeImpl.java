@@ -37,6 +37,8 @@ import com.salesmanager.shop.model.catalog.product.PersistableProductReview;
 import com.salesmanager.shop.model.catalog.product.ProductPriceEntity;
 import com.salesmanager.shop.model.catalog.product.ReadableProduct;
 import com.salesmanager.shop.model.catalog.product.ReadableProductReview;
+import com.salesmanager.shop.model.catalog.product.ReadablePublicReview;
+import com.salesmanager.shop.mapper.catalog.product.ReadablePublicReviewMapper;
 import com.salesmanager.shop.model.catalog.product.product.PersistableProduct;
 import com.salesmanager.shop.model.catalog.product.product.ProductSpecification;
 import com.salesmanager.shop.populator.catalog.PersistableProductReviewPopulator;
@@ -81,6 +83,9 @@ public class ProductCommonFacadeImpl implements ProductCommonFacade {
 	
 	@Autowired
 	private PersistableProductMapper persistableProductMapper;
+
+	@Autowired
+	private ReadablePublicReviewMapper readablePublicReviewMapper;
 
 	@Inject
 	@Qualifier("img")
@@ -355,6 +360,16 @@ public class ProductCommonFacadeImpl implements ProductCommonFacade {
 		return productReviews;
 	}
 
+
+	@Override
+	public List<ReadablePublicReview> getPublicProductReviews(Product product, MerchantStore store,
+			Language language) {
+		List<ReadablePublicReview> result = new ArrayList<>();
+		for (ProductReview review : productReviewService.getByProduct(product)) {
+			result.add(readablePublicReviewMapper.convert(review, store, language));
+		}
+		return result;
+	}
 
 	@Override
 	public void update(Long productId, LightPersistableProduct product, MerchantStore merchant, Language language) {
