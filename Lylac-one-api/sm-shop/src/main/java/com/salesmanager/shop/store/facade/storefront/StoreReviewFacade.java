@@ -14,6 +14,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 import com.salesmanager.core.business.exception.ReviewRefusedException;
+import com.salesmanager.core.business.exception.StorefrontRuleException;
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.services.catalog.product.ProductService;
 import com.salesmanager.core.business.services.catalog.product.review.ProductReviewService;
@@ -204,7 +205,7 @@ public class StoreReviewFacade {
 		Product product = productId == null ? null : products.getById(productId);
 		if (product == null || product.getMerchantStore() == null
 				|| !store.getId().equals(product.getMerchantStore().getId())) {
-			throw new ReviewRefusedException(ReviewRefusedException.Reason.NOT_FOUND, "PRODUCT_NOT_FOUND", "Product not found.");
+			throw new ReviewRefusedException(StorefrontRuleException.Reason.NOT_FOUND, "PRODUCT_NOT_FOUND", "Product not found.");
 		}
 		ProductReview review = reviews.writeProductReview(store, language, customer.getId(), product, body.getOrderId(),
 				body.getRating(), body.getDescription());
@@ -326,7 +327,7 @@ public class StoreReviewFacade {
 		requireOn();
 		ReviewStatus decided = status(status);
 		if (decided == null) {
-			throw new ReviewRefusedException(ReviewRefusedException.Reason.INVALID, "REVIEW_STATUS", "Choose published or hidden.");
+			throw new ReviewRefusedException(StorefrontRuleException.Reason.INVALID, "REVIEW_STATUS", "Choose published or hidden.");
 		}
 		reviews.decide(Kind.of(kind), id, decided, reason, decidedBy);
 	}
@@ -338,7 +339,7 @@ public class StoreReviewFacade {
 		try {
 			return ReviewStatus.valueOf(value.trim().toUpperCase());
 		} catch (IllegalArgumentException e) {
-			throw new ReviewRefusedException(ReviewRefusedException.Reason.INVALID, "REVIEW_STATUS", "Unknown review status.");
+			throw new ReviewRefusedException(StorefrontRuleException.Reason.INVALID, "REVIEW_STATUS", "Unknown review status.");
 		}
 	}
 
