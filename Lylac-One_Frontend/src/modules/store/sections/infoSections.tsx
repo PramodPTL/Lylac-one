@@ -305,7 +305,7 @@ export function StoreInfoSection({ ctx, show }: { ctx: HomeContext; show?: reado
             </div>
             {content.deliveryZones?.length > 0 && (
               <div className="pt-3 border-t border-border">
-                <div className="text-[11px] uppercase font-bold text-muted-foreground mb-2">
+                <div className="text-xs uppercase font-bold text-muted-foreground mb-2">
                   Delivery areas
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -559,7 +559,7 @@ function ContactRow({
         <Icon className="w-4 h-4" />
       </div>
       <div className="min-w-0">
-        <div className="text-[11px] uppercase font-bold text-muted-foreground">
+        <div className="text-xs uppercase font-bold text-muted-foreground">
           {label}
         </div>
         <div className="text-sm font-medium truncate">{value}</div>

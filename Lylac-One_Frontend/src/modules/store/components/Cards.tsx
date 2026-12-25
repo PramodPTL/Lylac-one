@@ -81,7 +81,7 @@ export function StoreCard({ store, onClick }: { store: StoreCardStore; onClick?:
           </div>
         )}
         {hasFooter && (
-          <div className="mt-2 pt-2 border-t border-border text-[11px] text-muted-foreground flex items-center justify-between">
+          <div className="mt-2 pt-2 border-t border-border text-xs text-muted-foreground flex items-center justify-between">
             {typeof store.minOrder === 'number' ? <span>Min order ₹{store.minOrder}</span> : <span />}
             {store.acceptingOrders === false ? (
               <span className="text-destructive font-medium">● Not accepting orders</span>
@@ -114,9 +114,24 @@ type MedicineCardProps = {
   layout?: string;
   wishlisted?: boolean;
   onToggleWish?: () => void;
+  /** Lists only (storefront plan §8.6, S10): a small text control to compare. */
+  onToggleCompare?: () => void;
+  compared?: boolean;
+  /** Wide screens only: opens the product in a dialog without leaving the list. */
+  onQuickView?: () => void;
 };
 
-export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onDec, layout = 'grid', wishlisted = false, onToggleWish }: MedicineCardProps) {
+/** "Rx" that a screen reader says as "Prescription needed" (storefront plan §8.6). */
+function RxMark({ className }: { className?: string }) {
+  return (
+    <Badge variant="outline" className={className}>
+      <span aria-hidden>Rx</span>
+      <span className="sr-only">Prescription needed</span>
+    </Badge>
+  );
+}
+
+export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onDec, layout = 'grid', wishlisted = false, onToggleWish, onToggleCompare, compared = false, onQuickView }: MedicineCardProps) {
   // Out-of-stock products cannot be added, and a line stops at the stock (Phase 1, 1.4).
   const addable = canAddToCart(medicine);
   const canIncrease = canAddOneMore(medicine, cartQty);
@@ -135,7 +150,7 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
               <h4 className="font-semibold text-sm truncate">{medicine.name}</h4>
               <p className="text-xs text-muted-foreground truncate">{[medicine.brand, medicine.pack].filter(Boolean).join(" • ")}</p>
             </div>
-            {medicine.rx && <Badge variant="secondary" className="text-[9px] px-1.5 py-0 shrink-0">Rx</Badge>}
+            {medicine.rx && <RxMark className="text-xs px-1.5 py-0 shrink-0" />}
           </div>
           <div className="flex items-center gap-2 mt-1.5">
             <span className="font-bold">₹{medicine.price}</span>
@@ -184,23 +199,24 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
           {medicine.discount > 0 && (
             <Badge className="absolute top-2 left-2 bg-secondary text-white border-0 shadow-xs">{medicine.discount}% OFF</Badge>
           )}
-          {medicine.rx && <Badge variant="outline" className="absolute top-2 right-2 bg-card/90 text-xs">Rx</Badge>}
+          {medicine.rx && <RxMark className="absolute top-2 right-2 bg-card/90 text-xs" />}
         </button>
         {onToggleWish && (
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onToggleWish(); }}
-              className={`absolute bottom-2 right-2 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm transition ${wishlisted ? 'bg-rose-500 text-white' : 'bg-white/90 hover:bg-white text-muted-foreground hover:text-rose-500'}`}
-              aria-label="Toggle wishlist"
+              className={`absolute bottom-1 right-1 w-11 h-11 rounded-full flex items-center justify-center backdrop-blur-sm transition ${wishlisted ? 'bg-rose-500 text-white' : 'bg-white/90 hover:bg-white text-muted-foreground hover:text-rose-500'}`}
+              aria-label={wishlisted ? `Remove ${medicine.name} from wishlist` : `Add ${medicine.name} to wishlist`}
+              aria-pressed={wishlisted}
             >
               <Heart className={`w-4 h-4 ${wishlisted ? 'fill-current' : ''}`} />
             </button>
           )}
       </div>
       <button type="button" onClick={onClick} className="block w-full text-left cursor-pointer p-3">
-          <h4 className="font-semibold text-sm line-clamp-1">{medicine.name}</h4>
-          <p className="text-[11px] text-muted-foreground line-clamp-1">{medicine.brand}</p>
-          <p className="text-[11px] text-muted-foreground mt-0.5">{medicine.pack}</p>
+          <h4 className="font-semibold text-sm line-clamp-2">{medicine.name}</h4>
+          {medicine.brand && <p className="text-xs text-muted-foreground line-clamp-1">{medicine.brand}</p>}
+          {medicine.pack && <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{medicine.pack}</p>}
           <div className="flex items-center gap-1.5 mt-2">
             <span className="font-bold text-sm">₹{medicine.price}</span>
             {medicine.mrp > medicine.price && (
@@ -208,24 +224,52 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
             )}
           </div>
           {medicine.rating != null && (
-            <div className="flex items-center gap-1 mt-1 text-[11px] text-success font-medium">
-              <Star className="w-3 h-3 fill-current" aria-hidden /> {medicine.rating} ({medicine.reviews})
+            <div className="flex items-center gap-1 mt-1 text-xs text-success font-medium">
+              <Star className="w-3 h-3 fill-current" aria-hidden />
+              <span className="sr-only">Rated</span> {medicine.rating}
+              <span>({medicine.reviews}<span className="sr-only"> reviews</span>)</span>
             </div>
           )}
+          {addable && <p className="mt-1 text-xs text-muted-foreground">{availabilityLabel(medicine).text}</p>}
       </button>
+      {(onToggleCompare || onQuickView) && (
+        <div className="px-3 -mt-1 pb-1 flex items-center justify-between gap-2">
+          {onToggleCompare && (
+            <button
+              type="button"
+              onClick={onToggleCompare}
+              aria-pressed={compared}
+              aria-label={compared ? `Remove ${medicine.name} from compare` : `Compare ${medicine.name}`}
+              className="min-h-11 text-xs font-semibold underline-offset-2 hover:underline"
+            >
+              {compared ? 'In compare' : 'Compare'}
+            </button>
+          )}
+          {onQuickView && (
+            <button
+              type="button"
+              onClick={onQuickView}
+              aria-label={`Quick view of ${medicine.name}`}
+              className="hidden lg:inline min-h-11 text-xs font-semibold underline-offset-2 hover:underline"
+            >
+              Quick view
+            </button>
+          )}
+        </div>
+      )}
       <div className="px-3 pb-3">
         {cartQty > 0 ? (
           <div className="flex items-center justify-between bg-primary text-primary-foreground rounded-full w-full">
-            <button aria-label="Decrease quantity" onClick={onDec} className="p-2 hover:bg-primary/80 rounded-l-full"><Minus className="w-3.5 h-3.5" /></button>
+            <button aria-label="Decrease quantity" onClick={onDec} className="h-11 w-11 flex items-center justify-center hover:bg-primary/80 rounded-l-full"><Minus className="w-4 h-4" /></button>
             <span className="text-sm font-bold" aria-live="polite">{cartQty}</span>
-            <button aria-label={increaseLabel} onClick={onInc} disabled={!canIncrease} className="p-2 hover:bg-primary/80 rounded-r-full disabled:opacity-50 disabled:cursor-not-allowed"><Plus className="w-3.5 h-3.5" /></button>
+            <button aria-label={increaseLabel} onClick={onInc} disabled={!canIncrease} className="h-11 w-11 flex items-center justify-center hover:bg-primary/80 rounded-r-full disabled:opacity-50 disabled:cursor-not-allowed"><Plus className="w-4 h-4" /></button>
           </div>
         ) : addable ? (
-          <Button onClick={onAdd} variant="outline" size="sm" className="w-full rounded-full border-primary text-primary hover:bg-primary hover:text-primary-foreground font-semibold">
+          <Button onClick={onAdd} variant="outline" className="w-full h-11 rounded-full border-primary text-primary hover:bg-primary hover:text-primary-foreground font-semibold">
             ADD
           </Button>
         ) : (
-          <Button disabled variant="outline" size="sm" className="w-full rounded-full font-semibold">
+          <Button disabled variant="outline" className="w-full h-11 rounded-full font-semibold">
             {availabilityLabel(medicine).text}
           </Button>
         )}
