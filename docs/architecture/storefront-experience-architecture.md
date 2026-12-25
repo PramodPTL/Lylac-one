@@ -1,6 +1,6 @@
 # Storefront experience architecture
 
-- **Status:** Proposed. Planning only: nothing here is built, and no decision in [§18](#18-decisions-needed-from-the-owner) is taken.
+- **Status:** Proposed. Planning only: nothing here is built. Pramod decided S1, S2 and S3 on 2026-12-25; S4 to S10 in [§18](#18-decisions-needed-from-the-owner) are open.
 - **Version:** 2, 2026-12-25. Version 1 is kept in [the archive](../archive/storefront-experience-architecture-v1-2026-12-25.md); [§2](#2-what-changed-since-version-1) lists the changes.
 - **Checked against:** `main` at `886d31d3` (2026-12-24), plus open pull requests 119 and 120. Findings come from reading source. No build, test or app was run.
 - **Read when:** planning or building home page sections, offers, reviews, articles, store navigation, product cards or the cart experience.
@@ -346,7 +346,7 @@ One service, `PromotionGuard`, answers "may this product be promoted?" from `PHA
 | Prescription needed, or schedule G, H, H1 or X | Yes | No | No | No |
 | No pharmacy details saved | Yes | No | No | No |
 
-The last row will empty some shops' featured rows until they classify products, so the admin shows "12 products need classifying" with a link. This is decision S1. A pharmacy's own selling price below MRP is not an offer and is not touched.
+The last row will empty some shops' featured rows until they classify products, so the admin shows "12 products need classifying" with a link. Decided (S1), subject to the lawyer's confirmation. A pharmacy's own selling price below MRP is not an offer and is not touched.
 
 The rule follows draft notification G.S.R. 861(E) of 28 September 2026, which would require government sanction before retailers advertise Schedule H, H1 and X medicines ([summary](https://www.nishithdesai.com/default.aspx?id=15644)). It is a draft. **Legal advice is needed before launch.**
 
@@ -628,6 +628,10 @@ Do not add Redis or a CDN until measurements show a need (v2 decision D15).
 - No third-party tracker: the security policy blocks it, and it would send health interest outside.
 
 ## 17. Release roadmap
+**Version 1 is R0 to R5** (decision S2). R6 stays after launch, except the two small metadata fixes marked in its table, which ship with R1.
+
+Because R3, R4 and R5 are now needed for launch, so are the things they wait for: the lawyer (S1, reviews, article liability), the accountant (discounts on GST invoices), decisions S4 to S7, and a named medical reviewer with at least 10 reviewed articles. Start these now; they take longer than the code and can run while R0 to R2 are built. If launch slips, R5 is the release to move out first: nothing else depends on it.
+
 | Release | Depends on | Version 1 release |
 |---|---|---|
 | R0 Safety and honesty | PR 120 merged (recommended) | 0, widened |
@@ -753,7 +757,7 @@ R3, R4 and R5 do not depend on each other. Each release is one branch and one pu
 |---|---|
 | Objective | Be found, and learn which sections help |
 | Customer sees | Better search results; otherwise nothing |
-| Keep / fix / new / defer | Keep robots, sitemaps, product data. Fix category metadata and product canonical (**small; may ship with R1**). New: counters. Defer per-person funnels |
+| Keep / fix / new / defer | Keep robots, sitemaps, product data. Fix category metadata and product canonical (**small; ship with R1**). New: counters. Defer per-person funnels |
 | Admin | One "Storefront activity" page: top sections, products, searches with no result |
 | Backend | Counter endpoint and daily table |
 | Database | V34 |
@@ -765,11 +769,11 @@ R3, R4 and R5 do not depend on each other. Each release is one branch and one pu
 | Risks | False counts from bots: label numbers as approximate |
 
 ## 18. Decisions needed from the owner
-| # | Decision | Options and trade-off | Recommendation | Blocks |
+| # | Decision | Options and trade-off | Recommendation or decision | Affects |
 |---|---|---|---|---|
-| S1 | What may be promoted | (a) Only products saved as non-prescription: safest, rows look empty until products are classified. (b) Everything except known prescription items: fuller, but an unclassified Schedule H medicine could be promoted | (a), confirmed by a lawyer | R1, R3 |
-| S2 | Scope | (a) R0 to R2 in version 1, the rest after launch. (b) All in version 1: later launch. Both need the product brief updated, since offers, reviews and articles are not in it | (a) | Everything after R2 |
-| S3 | Phone bottom bar on store pages | (a) Add it, dropping the floating cart bar. (b) Keep the floating cart bar and menu: less work, Orders stays hidden | (a) | R2 |
+| S1 | What may be promoted | (a) Only products saved as non-prescription: safest, rows look empty until products are classified. (b) Everything except known prescription items: fuller, but an unclassified Schedule H medicine could be promoted | **Decided 2026-12-25 (Pramod): (a)**, subject to the lawyer's confirmation before launch **** | R1, R3 |
+| S2 | Scope | (a) R0 to R2 in version 1, the rest after launch. (b) All in version 1: later launch. Both need the product brief updated, since offers, reviews and articles are not in it | **Decided 2026-12-25 (Pramod): (b)**, R0 to R5 in version 1. The recommendation was (a) **** | Everything after R2 |
+| S3 | Phone bottom bar on store pages | (a) Add it, dropping the floating cart bar. (b) Keep the floating cart bar and menu: less work, Orders stays hidden | **Decided 2026-12-25 (Pramod): (a) **** | R2 |
 | S4 | Who pays for a discount | (a) The pharmacy. (b) Lylac-One, or shared: needs settlements between the two | (a) | R3 |
 | S5 | When reviews appear | (a) At once, checked when reported: fresh, some bad text shows briefly. (b) After approval: safer, daily work for you | (a) | R4 |
 | S6 | Reviews when an account is deleted | (a) Keep the rating without a name. (b) Delete it. The first keeps averages stable; the second is the simplest privacy promise | (b), unless legal advice allows (a) | R4 |
