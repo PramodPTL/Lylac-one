@@ -12,6 +12,8 @@ public class ReadableCategory extends CategoryEntity {
 	private CategoryDescription description;//one category based on language
 	private int productCount;
 	private String store;
+	/** The category's picture as a path on the API host, or null (storefront plan R1). */
+	private String image;
 	private List<ReadableCategory> children = new ArrayList<ReadableCategory>();
 	
 	
@@ -39,6 +41,13 @@ public class ReadableCategory extends CategoryEntity {
 	}
 	public void setStore(String store) {
 		this.store = store;
+	}
+
+	public String getImage() {
+		return image;
+	}
+	public void setImage(String image) {
+		this.image = image;
 	}
 
 }

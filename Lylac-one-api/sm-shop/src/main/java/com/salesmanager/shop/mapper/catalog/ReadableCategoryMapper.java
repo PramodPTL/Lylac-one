@@ -57,6 +57,7 @@ public class ReadableCategoryMapper implements Mapper<Category, ReadableCategory
 		target.setSortOrder(source.getSortOrder());
 		target.setVisible(source.isVisible());
 		target.setFeatured(source.isFeatured());
+		target.setImage(source.getCategoryImage());
 	}
 
 	private com.salesmanager.shop.model.catalog.category.CategoryDescription convertDescription(

@@ -27,6 +27,7 @@ public class ReadableManufacturerPopulator extends
       target = new ReadableManufacturerFull();
     }
     target.setOrder(source.getOrder());
+    target.setImage(source.getImage());
     target.setId(source.getId());
     target.setCode(source.getCode());
     if (source.getDescriptions() != null && source.getDescriptions().size() > 0) {

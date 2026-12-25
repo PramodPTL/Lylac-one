@@ -1,5 +1,12 @@
 package com.salesmanager.shop.controller;
 
+import java.time.Duration;
+
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+
+import com.salesmanager.shop.store.facade.storefront.StorefrontImageNames;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -69,7 +76,7 @@ public class ImagesController {
 	 * @throws ServiceException 
 	 */
 	@RequestMapping("/static/files/{storeCode}/{imageType}/{imageName}.{extension}")
-	public @ResponseBody byte[] printImage(@PathVariable final String storeCode, @PathVariable final String imageType, @PathVariable final String imageName, @PathVariable final String extension) throws IOException, ServiceException {
+	public ResponseEntity<byte[]> printImage(@PathVariable final String storeCode, @PathVariable final String imageType, @PathVariable final String imageName, @PathVariable final String extension) throws IOException, ServiceException {
 
 		// example -> /static/files/DEFAULT/CONTENT/myImage.png
 		
@@ -87,14 +94,20 @@ public class ImagesController {
 			imgType = FileContentType.PROPERTY;
 		}
 		
-		OutputContentFile image =contentService.getContentFile(storeCode, imgType, new StringBuilder().append(imageName).append(".").append(extension).toString());
-		
-		
-		if(image!=null) {
-			return image.getFile().toByteArray();
-		} else {
-			return tempImage;
+		String fileName = new StringBuilder().append(imageName).append(".").append(extension).toString();
+		OutputContentFile image = imgType == null ? null : contentService.getContentFile(storeCode, imgType, fileName);
+
+		// A missing picture is "not found", so the storefront can tell and close the gap
+		// (storefront plan §12); it used to answer a stand-in picture.
+		if (image == null) {
+			return ResponseEntity.notFound().build();
 		}
+		ResponseEntity.BodyBuilder ok = ResponseEntity.ok();
+		if (StorefrontImageNames.isUnique(fileName)) {
+			// a unique name is never reused for other content
+			ok.cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable());
+		}
+		return ok.body(image.getFile().toByteArray());
 
 	}
 	
