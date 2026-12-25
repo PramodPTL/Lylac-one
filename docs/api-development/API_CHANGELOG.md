@@ -1,5 +1,12 @@
 # API changelog
 
+## 2026-12-25 (storefront plan R1a)
+Additive unless marked.
+- `POST /api/v1/private/category/{id}/image` and `POST /api/v1/private/manufacturer/{id}/image`: new. Upload a category picture or brand logo for the store in `?store=`; answer 201 `{path}`, 404 for another store's category or brand.
+- `GET /api/v1/category` (and other category reads) return `image`; `GET /api/v1/manufacturers` returns `image`.
+- `POST /api/v1/private/content/images/add`: answers `name` and `path` too. **Behaviour change:** the file is stored as `<12 hex>-<cleaned name>` instead of the uploaded name, so a second upload of the same name no longer replaces the first. Store roles (`ADMIN_STORE`) may now upload here.
+- **Behaviour change:** `GET /static/files/{store}/{type}/{name}` answers 404 for a missing file (it answered a stand-in picture). Files with the new unique names are sent with `Cache-Control: public, max-age=31536000, immutable`. Product picture routes are unchanged.
+
 ## 2026-12-25 (storefront plan R0)
 - **Breaking:** `GET /api/v1/product/{id}/reviews` returns `ReadablePublicReview` (`id`, `rating`, `text`, `month` as `yyyy-MM`, `firstName`, `verified`, `edited`, `reply`, `repliedAt`) instead of `ReadableProductReview`. The reviewer's email, sign-in name, phone, addresses and last name are no longer returned (problem P1). The product must be published in the store named by `?store=`, else 404 (P2).
 - **Behaviour change:** `POST` and `PUT /api/v1/auth/products/{id}/reviews[/{reviewId}]` answer 403: customers cannot write product reviews until release R4 (P8). A customer can still delete their own review.

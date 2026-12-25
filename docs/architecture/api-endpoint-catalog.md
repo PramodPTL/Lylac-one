@@ -136,6 +136,7 @@ Source: `v1/category/CategoryApi`.
 | PATCH | `/api/v1/private/category/{id}/visible` | Admin | Show or hide a category. |
 | PUT | `/api/v1/private/category/{id}/move/{parent}` | Admin | Move a category under a new parent. |
 | DELETE | `/api/v1/private/category/{id}` | Admin | Delete a category. |
+| POST | `/api/v1/private/category/{id}/image` | Admin (catalogue) | Upload the category's picture (multipart `file`); answers `{path}`. Own store only. |
 
 ## 6. Catalog: products v1
 Source: `v1/product/ProductApi`, `ProductImageApi`, `ProductRelationshipApi`.
@@ -242,7 +243,8 @@ Source: `v1/product/ProductGroupApi`, `ProductManufacturerApi`, `ProductTypeApi`
 | DELETE | `/api/v1/private/products/group/{code}` | Admin (own store or SUPERADMIN) | Delete a product group. Moved from the public `DELETE /api/v1/products/group/{code}`, which no longer exists. |
 | POST | `/api/v1/private/products/{productId}/group/{code}` | Admin | Add a product to a group. |
 | DELETE | `/api/v1/private/products/{productId}/group/{code}` | Admin | Remove a product from a group. |
-| GET | `/api/v1/manufacturers` | Public | List manufacturers. |
+| GET | `/api/v1/manufacturers` | Public | List manufacturers, each with its logo `image` path when set. |
+| POST | `/api/v1/private/manufacturer/{id}/image` | Admin (catalogue) | Upload the brand's logo (multipart `file`); answers `{path}`. Own store only. |
 | GET | `/api/v1/manufacturer/{id}` | Public | Get a manufacturer. |
 | GET | `/api/v1/category/{id}/manufacturer` | Public | Manufacturers in a category. |
 | GET | `/api/v1/private/manufacturers` | Admin | List manufacturers (admin view). |
@@ -429,7 +431,7 @@ Source: `v1/content/ContentApi`, `ContentAdministrationApi`.
 | POST | `/api/v1/private/files` | Admin | Upload several files (multipart). |
 | GET | `/api/v1/private/content/list` | Admin | List files in the content store. |
 | GET | `/api/v1/private/content/folder` | Admin | List a folder. |
-| POST | `/api/v1/private/content/images/add` | Admin | Add images (multipart). |
+| POST | `/api/v1/private/content/images/add` | Admin, content or store roles | Add an image (multipart). Stored as `<random>-<cleaned name>`; answers `name` and `path`. |
 | POST | `/api/v1/private/content/images/rename` | Admin | Rename an image. |
 | DELETE | `/api/v1/private/content/images/remove` | Admin | Remove an image. |
 

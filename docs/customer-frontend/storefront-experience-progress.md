@@ -10,8 +10,8 @@ Each release stacks on the one before. The first starts from `docs/storefront-ex
 | Phase | Branch | PR | State |
 |---|---|---|---|
 | Base | `fix/order-confirmation-email-checkout` | 120 | Open; merged into R0's branch |
-| R0 Safety and honesty | `phase/storefront-r0-safety` | - | In progress |
-| R1a Section renderer and image upload | `phase/storefront-r1a-renderer` | - | Not started |
+| R0 Safety and honesty | `phase/storefront-r0-safety` | [121](https://github.com/PramodPTL/Lylac-one/pull/121) | Built; waiting to merge after all phases |
+| R1a Section renderer and image upload | `phase/storefront-r1a-renderer` | - | In progress |
 | R1b New sections and editor | `phase/storefront-r1b-sections` | - | Not started |
 | R2 Shopping experience | `phase/storefront-r2-shopping` | - | Not started |
 | R3 Offers | `phase/storefront-r3-offers` | - | Not started |
@@ -52,6 +52,32 @@ Fixes P1, P2, P4, P8, P9, P10 and P13.
 
 - **Test noise fixed in R0:** the new test helper first posted brands that already existed. A refused insert can roll back Shopizer's id table while the ids it handed out stay in use, and a later store sign-up then collided (`StoreSignupIntegrationTest`, in CI and here). The helper now looks before it creates.
 - **Accessibility fix found by the journeys:** review stars carried a label on a plain `div` (axe `aria-prohibited-attr`); they now have `role="img"`. It showed only once the stand-in API returned a review.
+
+## R1a Section renderer and image upload
+No visible change for any existing store.
+
+| Module | Change |
+|---|---|
+| Storefront | `StoreCatalogSections.tsx` (513 lines) and `StoreInformationSections.tsx` (728) are split into section components in `modules/store/sections/`, with their markup moved unchanged. `layout.ts` gives a store without arranged sections today's page in today's order (`defaultLayout`); an arranged store (any section saved with settings `v: 1`, which only the R1b editor writes) gets its sections in display order, inside their India-time dates and for their audience. `SectionRenderer.tsx` wraps each section in its own error boundary and skips unknown types. |
+| Backend: uploads | `POST /private/content/images/add` stores `<12 hex>-<cleaned name>` and answers `name` and `path` (`/static/files/<store>/IMAGE/<name>`, no host). `ADMIN_STORE` may upload there. New `POST /private/category/{id}/image` and `POST /private/manufacturer/{id}/image` (own store only). `ReadableCategory` and `ReadableManufacturer` gain `image`. |
+| Backend: serving | A missing content picture answers 404 instead of a stand-in picture; files with unique names are cached for a year as `immutable`. |
+
+### Choices made (logged for Pramod)
+- **`CATALOGUE` is an extra internal section type.** Today's "Shop at <store>" list with its category rows is one section in the default layout, so the R1b editor can keep or move it.
+- **Category "highlight" not added.** The category's own description field already carries the short text the plan asks for; R1b's category form edits that.
+- **Product picture routes still answer the stand-in picture** for a missing file. Only the content route changed, so product cards look as they did.
+- **No server prefetch of the first two sections yet.** The store is already loaded on the server; product rows still load in the browser as today. Left for R1b, where rows get their own data sources.
+- **Pixel screenshots not taken.** Chrome cannot run here, so R1a's "looks the same" test checks the order of the page's anchors and that nothing scrolls sideways at 360, 768 and 1280 px, in CI.
+- **Two `<img>` lint warnings moved with the code.** Fixing them means swapping elements, which would change how banners load; left as they were.
+
+### Tests
+| Check | Result |
+|---|---|
+| New: `StorefrontImageIntegrationTest` (unique names and served file, store role may and order role may not upload, category picture and brand logo own store only, missing picture 404) | Pass |
+| New Vitest: `layout.test.ts`, `SectionRenderer.test.tsx` (default order, arranged order, dates, audience, bad settings, failing and unknown sections) | Pass |
+| Storefront lint (0 errors, 7 warnings), typecheck, Vitest, build | Pass |
+| Backend full suite | Running |
+| Playwright `storefront-r1a.spec.ts` and all journeys | CI only |
 
 ## Open problems
 - `e2e/product.spec.ts` "medicine information" was flaky in CI on R0 (two structured-data scripts on one page, passed on retry). Not caused by R0; watching it.
