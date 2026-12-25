@@ -3,7 +3,7 @@
 // storefront keeps for its own pages.
 
 export const RESERVED_STORE_SLUGS: ReadonlySet<string> = new Set([
-  "account", "api", "auth", "cart", "checkout", "help", "login", "logout", "orders",
+  "account", "api", "auth", "cart", "checkout", "health", "help", "login", "logout", "orders",
   "register", "search", "store", "stores", "_next", "static", "admin", "customer",
 ]);
 
@@ -40,6 +40,9 @@ export const storePaths = {
   offers: (slug: string) => `/${seg(slug)}/offers`,
   /** Every category of the store, as a tree with counts (storefront plan R1). */
   categories: (slug: string) => `/${seg(slug)}/categories`,
+  /** Lylac-One's health articles inside the store's pages; their canonical address is /health (storefront plan R5). */
+  articles: (slug: string) => `/${seg(slug)}/articles`,
+  article: (slug: string, articleSlug: string) => `/${seg(slug)}/articles/${seg(articleSlug)}`,
   checkout: (slug: string) => `/${seg(slug)}/checkout`,
   search: (slug: string, query = "") =>
     `/${seg(slug)}/search${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`,

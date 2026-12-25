@@ -2,6 +2,7 @@ import { getStore } from "@/modules/store/services/store.service";
 import { STORE_CODE } from "@/lib/api";
 import { storePaths } from "@/lib/storeSlug";
 import { siteOrigin, sitemapIndex, XML_HEADERS } from "@/lib/sitemap";
+import { getStorefrontFeatures } from "@/modules/offers/services/offers.service";
 
 export const dynamic = "force-dynamic";
 
@@ -16,5 +17,7 @@ export async function GET(request: Request) {
   } catch {
     // The backend is down: answer an empty index rather than an error page.
   }
+  // the health library's sitemap only while articles are switched on (storefront plan R5)
+  if ((await getStorefrontFeatures()).articles) paths.push("/health/sitemap.xml");
   return new Response(sitemapIndex(siteOrigin(request.url), paths), { headers: XML_HEADERS });
 }

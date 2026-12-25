@@ -551,6 +551,51 @@ export interface ReadableOrderReview {
   products: ReadableOrderProductReview[];
 }
 
+/** A health article's reviewer as the public sees them: name and qualification only (storefront plan §9.4). */
+export interface ReadableArticleReviewer {
+  name: string;
+  qualification: string;
+}
+
+/** One block of an article's body; text only, never markup (ADR 0047). */
+export type ArticleBlock =
+  | { type: "HEADING"; text: string; level?: number }
+  | { type: "PARAGRAPH"; text: string }
+  | { type: "LIST"; items: string[]; ordered?: boolean }
+  | { type: "IMAGE"; src: string; alt: string }
+  | { type: "CALLOUT"; text: string };
+
+/** An article in a list (GET /api/v1/articles). */
+export interface ReadableArticleCard {
+  id: number;
+  slug: string;
+  title: string;
+  summary: string;
+  category: string;
+  cover?: string | null;
+  readingMinutes: number;
+  reviewer?: ReadableArticleReviewer | null;
+  publishedAt?: string | null;
+  canonicalPath: string;
+}
+
+export interface ReadableArticleList {
+  articles: ReadableArticleCard[];
+  recordsTotal: number;
+  totalPages: number;
+}
+
+/** A published article (GET /api/v1/articles/{slug}). */
+export interface ReadableArticle extends Omit<ReadableArticleCard, "id"> {
+  id: number;
+  blocks: ArticleBlock[];
+  author: string;
+  reviewedAt?: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  related: ReadableArticleCard[];
+}
+
 /** GET /api/v1/storefront/features: features that wait for outside approval (ADR 0044). */
 export interface StorefrontFeatures {
   offers: boolean;

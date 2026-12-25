@@ -1,6 +1,6 @@
 "use client";
 
-import { useStoreOffers } from "@/modules/offers/hooks/useOffers";
+import { useStoreOffers, useStorefrontFeatures } from "@/modules/offers/hooks/useOffers";
 import { scrollBehavior } from "@/lib/motion";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -150,8 +150,14 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
   };
   // the store's live offer codes (storefront plan R3); none while offers are switched off
   const liveOffers = useStoreOffers(store.code).offers.length;
+  // Lylac-One's health library (storefront plan R5): in the menu only while articles are switched on
+  const articlesOn = useStorefrontFeatures().articles;
   const goToSection = (id: string) => {
     setQuery("");
+    if (id === "articles" && articlesOn) {
+      router.push(storePaths.articles(store.slug));
+      return;
+    }
     if (id === "offers" && liveOffers > 0) {
       router.push(storePaths.offers(store.slug));
       return;
@@ -236,6 +242,7 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
           onScroll={goToSection}
           navigation={store.content?.navigation}
           hasOffers={(store.content?.offers ?? []).length > 0 || liveOffers > 0}
+          hasArticles={articlesOn}
           categories={menuCategories}
           wishlistCount={wishlist.length}
           searchExtras={searchExtras}

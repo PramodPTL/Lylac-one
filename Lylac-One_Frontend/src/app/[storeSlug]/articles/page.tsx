@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { storePaths } from "@/lib/storeSlug";
+import { getStorefrontFeatures } from "@/modules/offers/services/offers.service";
+import { listArticles } from "@/modules/articles/services/articles.service";
+import { ArticleCard } from "@/modules/articles/components/ArticleCard";
+import { loadStoreBySlug, requestOrigin, type StoreRouteParams } from "../storeLoader";
+
+// Lylac-One's health articles inside a pharmacy's pages (storefront plan R5, §12): the same
+// published articles as /health, which stays their one canonical address. Pharmacies do not write
+// their own yet (decision S7 (c)). Not found while articles are switched off.
+export async function generateMetadata({ params }: StoreRouteParams): Promise<Metadata> {
+  const { storeSlug } = await params;
+  try {
+    const store = await loadStoreBySlug(storeSlug);
+    if (!store) return {};
+    return { title: `Health articles at ${store.name}`, alternates: { canonical: `${await requestOrigin()}/health` } };
+  } catch {
+    return {};
+  }
+}
+
+export default async function StoreArticlesPage({ params }: StoreRouteParams) {
+  const { storeSlug } = await params;
+  if (!(await getStorefrontFeatures()).articles) notFound();
+  const store = await loadStoreBySlug(storeSlug);
+  if (!store) notFound();
+  const list = await listArticles({ count: 24 }).catch(() => null);
+  if (!list) notFound();
+  return (
+    <main id="main" className="container max-w-4xl py-8">
+      <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Health articles</h1>
+      <p className="mt-2 text-muted-foreground">Plain-language guides from Lylac-One, each checked by a medical reviewer.</p>
+      {list.articles.length ? (
+        <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {list.articles.map((card) => (
+            <ArticleCard key={card.id} article={card} headingLevel={2} href={storePaths.article(store.slug, card.slug)} />
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-6">No articles are published yet.</p>
+      )}
+    </main>
+  );
+}

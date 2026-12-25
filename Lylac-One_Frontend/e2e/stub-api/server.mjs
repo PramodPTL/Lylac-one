@@ -104,6 +104,8 @@ const arrangedStores = {
       section(5, "CATEGORIES", 4, {}, { active: false }),
       section(6, "STORE_INFO", 5, { show: ["contact"] }),
       section(7, "SEARCH_TERMS", 6, { terms: ["Pain relief balm", "ORS"] }),
+      // health articles (storefront plan R5): nothing while articles are off, as here
+      section(8, "ARTICLES", 7, { articleIds: [501], limit: 3 }, { title: "Health reads" }),
     ],
   },
 };
