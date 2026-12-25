@@ -151,7 +151,7 @@ Finding, adding and buying on a phone. Fixes P14 and P15. No database change.
 | New: `ProductRelationsIntegrationTest` (3 tests, two stores and two customers: public lists and the promotion guard, staff add and remove with 404, 400 and 409, another store's staff refused) | Pass |
 | `RelatedProductsIsolationIntegrationTest` (existing, 4) | Pass |
 | Backend full suite here: sm-core 113 (6 skipped), lylac-erp 36, sm-shop H2 424 (6 skipped), ERP PostgreSQL 92 (1 skipped) | 665 of 665 pass |
-| Storefront lint (0 errors, 7 warnings as before), typecheck, Vitest (83 files, 439 tests), build | Pass |
+| Storefront lint (0 errors, 7 warnings as before), typecheck, Vitest (83 files, 440 tests after merging R1b's carousel test), build | Pass |
 | New Vitest: `storefrontR2.test.tsx` (card, bottom bar, free delivery, failed change, search box terms, categories and brands), `layout.test.ts` +2 (suggested terms) | Pass |
 | Playwright `storefront-r2.spec.ts` (mini-cart with two pharmacies, refused change goes back, empty cart of one pharmacy only, related and bought together, suggested terms, no results, checkout steps and focus, 360 px bottom bar and no sideways scroll, phone cart, menu and axe) | CI only |
 | Admin build, lint of new and changed files | Pass |
