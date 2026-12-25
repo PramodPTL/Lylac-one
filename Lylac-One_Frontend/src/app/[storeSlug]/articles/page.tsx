@@ -11,6 +11,9 @@ import { loadStoreBySlug, requestOrigin, type StoreRouteParams } from "../storeL
 // their own yet (decision S7 (c)). Not found while articles are switched off.
 export async function generateMetadata({ params }: StoreRouteParams): Promise<Metadata> {
   const { storeSlug } = await params;
+  // decided here as well as in the page, so a switched-off list answers 404 and not a not-found
+  // page with 200 (the store's loading state starts the page before the page itself runs)
+  if (!(await getStorefrontFeatures()).articles) notFound();
   try {
     const store = await loadStoreBySlug(storeSlug);
     if (!store) return {};
