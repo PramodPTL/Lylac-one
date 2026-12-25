@@ -51,6 +51,9 @@ import com.salesmanager.test.shop.common.ServicesTestSupport;
  */
 @SpringBootTest(classes = ShopApplication.class, webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
+// Its own context, and so its own test database (OwnTestDatabase): the worker sends the 20 oldest
+// pending messages, so other classes' unsent e-mails must not be ahead of this test's.
+@org.springframework.test.context.TestPropertySource(properties = "lylac.test.context=password-reset-mail-outage")
 class PasswordResetMailOutageIntegrationTest extends ServicesTestSupport {
 
   private static final String STORE = "?store=" + Constants.DEFAULT_STORE;
