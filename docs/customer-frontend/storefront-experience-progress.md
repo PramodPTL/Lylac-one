@@ -1,0 +1,54 @@
+# Storefront experience: build progress
+
+- **Plan:** [storefront-experience-architecture.md](../architecture/storefront-experience-architecture.md) (releases R0 to R6, decisions S1 to S10).
+- **Read when:** continuing the storefront plan after an interruption. Read this file first, then the plan's section for the current release.
+- **Authority:** Pramod's message of 2026-12-25 asked for R0 to R6 to be built, tested and merged without waiting for his review. It replaces "owner reviews and merges" in [ADR 0016](../decisions/0016-pull-request-per-phase.md) for this work only. Not authorised: deploying, production data, real emails or messages, force-pushing, bypassing branch protection, changing or skipping tests to make them pass, new dependencies, or going beyond the plan.
+
+## Branches and pull requests
+Each release stacks on the one before. The first starts from `docs/storefront-experience-architecture` with PR 120 merged in.
+
+| Phase | Branch | PR | State |
+|---|---|---|---|
+| Base | `fix/order-confirmation-email-checkout` | 120 | Open; merged into R0's branch |
+| R0 Safety and honesty | `phase/storefront-r0-safety` | - | In progress |
+| R1a Section renderer and image upload | `phase/storefront-r1a-renderer` | - | Not started |
+| R1b New sections and editor | `phase/storefront-r1b-sections` | - | Not started |
+| R2 Shopping experience | `phase/storefront-r2-shopping` | - | Not started |
+| R3 Offers | `phase/storefront-r3-offers` | - | Not started |
+| R4 Reviews | `phase/storefront-r4-reviews` | - | Not started |
+| R5 Articles | `phase/storefront-r5-articles` | - | Not started |
+| R6 SEO and analytics | `phase/storefront-r6-seo-analytics` | - | Not started |
+
+## What this environment can and cannot run
+- Runs here: backend H2 suite and the ERP PostgreSQL suite (Docker works), storefront lint, typecheck, Vitest and build, admin build and lint.
+- Cannot run here: Playwright journeys (storefront) and Karma unit tests (admin). Both need a Chrome download that this environment's network refuses. For those two, the result is the pull request's CI run, and the tables below say so.
+- Admin lint is not part of CI and had 1,052 errors on `main` before this work. New and changed admin files are kept free of lint errors.
+
+## R0 Safety and honesty
+Fixes P1, P2, P4, P8, P9, P10 and P13.
+
+| Module | Change |
+|---|---|
+| Backend: public reviews | `GET /product/{id}/reviews` returns `ReadablePublicReview` (rating, text, month, first word of the first name). The product must be published in the store, else 404. |
+| Backend: review writes | Customer `POST` and `PUT` answer 403 until R4. The admin `POST` uses the path's product id, answers 409 for a duplicate and 404 for another store's product. Deleting a review recalculates the product's rating from stored rows. |
+| Storefront | Reviews read `text` and `firstName`. The cart's promo box and "applied" note are gone. Offer sections no longer show a code. The default menu has no "Health Products" or "Prescription Upload" link, and links "Offers" only when the store shows an offer. |
+| Admin | The offer code field is removed from the section form. A code already saved in a section's settings is kept but no longer shown anywhere. |
+
+### Choices made (logged for Pramod)
+- **Customer review delete stays open in R0.** The plan closes customer review *writes*; removing one's own review only takes data away, so `DELETE` still works for the author.
+- **Existing test changed because the behaviour changed on purpose.** `ReviewAndStoreOwnershipIntegrationTest.aCustomerCannotChangeOrDeleteAnotherCustomersReview` created its review through the customer route, which R0 closes. It now seeds the review through the store admin route and still checks that another customer can neither change nor delete it. The author's edit moved to the new R0 test, where it is now expected to answer 403.
+- **Admin review create was broken before R0.** A new review's id defaulted to 0, so the admin route treated it as an edit and failed. R0 clears the id on create.
+- **Found, not fixed in R0:** `PRODUCT_REVIEW` has a unique key on `PRODUCT_ID` alone (Shopizer maps the product as one-to-one), so a product can hold only one review, on H2 and PostgreSQL. R4 needs several, so R4 removes that key with a Flyway migration (no column changes). The R0 tests use one review per product.
+
+### Tests
+| Check | Result |
+|---|---|
+| New: `PublicProductReviewIntegrationTest` (5 tests: public fields only, other store and unpublished 404, customer writes 403, path id and 409, average after delete) | Pass |
+| Backend H2 suite and ERP PostgreSQL suite | Running |
+| Storefront lint, typecheck, Vitest (402 tests incl. new menu test), build | Pass (lint 0 errors, 7 warnings as before) |
+| Storefront Playwright, new `storefront-r0.spec.ts` | CI only |
+| Admin build | Pass |
+| Admin unit tests | CI only |
+
+## Open problems
+- None yet beyond the R4 note above.

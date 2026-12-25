@@ -256,9 +256,9 @@ Source: `v1/product/ProductGroupApi`, `ProductManufacturerApi`, `ProductTypeApi`
 | POST | `/api/v1/private/product/type` | Admin | Create a type. |
 | PUT | `/api/v1/private/product/type/{id}` | Admin | Update a type. |
 | DELETE | `/api/v1/private/product/type/{id}` | Admin | Delete a type. |
-| GET | `/api/v1/product/{id}/reviews` | Public | Reviews of a product. |
-| POST | `/api/v1/private/products/{id}/reviews` \| `/api/v1/auth/products/{id}/reviews` | Admin / Customer | Add a review. |
-| PUT | `/api/v1/private/products/{id}/reviews/{reviewid}` \| `/api/v1/auth/products/{id}/reviews/{reviewid}` | Admin / Customer | Update a review. |
+| GET | `/api/v1/product/{id}/reviews` | Public | Reviews of a product the store has published, safe fields only (`ReadablePublicReview`); 404 otherwise. |
+| POST | `/api/v1/private/products/{id}/reviews` \| `/api/v1/auth/products/{id}/reviews` | Admin / Customer | Add a review. The customer route answers 403 until storefront release R4; 409 for a duplicate. |
+| PUT | `/api/v1/private/products/{id}/reviews/{reviewid}` \| `/api/v1/auth/products/{id}/reviews/{reviewid}` | Admin / Customer | Update a review. The customer route answers 403 until storefront release R4. |
 | DELETE | `/api/v1/private/products/{id}/reviews/{reviewid}` \| `/api/v1/auth/products/{id}/reviews/{reviewid}` | Admin / Customer | Delete a review. |
 
 ## 10. Inventory and pricing
