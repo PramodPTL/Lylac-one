@@ -2,6 +2,11 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { HomeContext } from "./context";
 
+const features = vi.hoisted(() => ({ analytics: false }));
+vi.mock("@/modules/offers/hooks/useOffers", () => ({
+  useStorefrontFeatures: () => ({ offers: false, reviews: false, articles: false, analytics: features.analytics }),
+}));
+
 vi.mock("./registry", () => {
   function GoodSection() {
     return <p>good section</p>;
@@ -33,5 +38,18 @@ describe("SectionRenderer", () => {
       />,
     );
     expect(screen.getByText("good section")).toBeTruthy();
+    expect(document.querySelector("[data-section-target]")).toBeNull();
+  });
+
+  it("adds a wrapper to count a seen section only while analytics are on (R6)", () => {
+    features.analytics = true;
+    const { container } = render(
+      <SectionRenderer
+        ctx={{ store: { code: "CITYCARE" } } as unknown as HomeContext}
+        sections={[{ key: "GOOD-14-0", type: "GOOD", settings: {}, record: { id: 14 } } as never]}
+      />,
+    );
+    expect(container.querySelector("[data-section-target]")?.getAttribute("data-section-target")).toBe("14");
+    features.analytics = false;
   });
 });

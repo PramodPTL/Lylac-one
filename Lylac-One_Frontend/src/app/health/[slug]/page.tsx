@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { jsonLdText, nonceFromPolicy } from "@/modules/product/lib/productInfo";
+import { articleData } from "@/modules/seo/structuredData";
+import { assetUrl } from "@/modules/store/lib/typedLink";
 import { ArticleView } from "@/modules/articles/components/ArticleView";
 import { HealthChrome } from "@/modules/articles/components/HealthChrome";
 import { articleMetadata } from "@/modules/articles/lib/articleMetadata";
@@ -20,8 +24,16 @@ export default async function HealthArticlePage({ params }: Props) {
   const { slug } = await params;
   const article = await loadPublishedArticle(slug);
   if (!article) notFound();
+  // the article, its author and its reviewer for search engines (storefront plan §16.2, R6)
+  const origin = await requestOrigin();
+  const data = articleData({
+    title: article.title, summary: article.summary, url: origin + article.canonicalPath, author: article.author,
+    reviewer: article.reviewer, publishedAt: article.publishedAt, reviewedAt: article.reviewedAt, image: assetUrl(article.cover),
+  });
+  const nonce = nonceFromPolicy((await headers()).get("content-security-policy"));
   return (
     <HealthChrome>
+      <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLdText(data) }} />
       <ArticleView article={article} listHref="/health" articleHref={(s) => `/health/${s}`}
         askHref="/" askLabel="ask the pharmacist at your local store" />
     </HealthChrome>

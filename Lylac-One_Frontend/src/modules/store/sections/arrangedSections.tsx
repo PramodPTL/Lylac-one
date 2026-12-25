@@ -3,6 +3,8 @@
 // Section types for stores that arranged their home page in the new editor (storefront plan R1b,
 // §7.2). Each one checks "hidden when" before drawing anything, its heading included.
 
+import { track } from "@/modules/analytics/lib/events";
+import { sectionTarget } from "@/modules/analytics/components/SeenTracker";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -34,17 +36,17 @@ function Heading({ ctx, section, fallback, children }: Props & { fallback: strin
 }
 
 /** A button or link that follows a typed link; nothing when the link leads nowhere usable. */
-function TypedLinkButton({ ctx, settings, label }: { ctx: HomeContext; settings: SectionSettings; label?: string }) {
+function TypedLinkButton({ ctx, settings, label, onClick }: { ctx: HomeContext; settings: SectionSettings; label?: string; onClick?: () => void }) {
   const target = linkTarget(parseTypedLink(settings.link), ctx.store, { phone: ctx.brand.contact, whatsapp: ctx.brand.whatsapp });
   if (!target || !label) return null;
   const style = { background: ctx.theme.primary, color: ctx.theme.onPrimary };
   const className = "mt-4 inline-flex h-11 items-center rounded-full px-5 font-semibold";
   return target.external ? (
-    <a href={target.href} target="_blank" rel="noopener noreferrer" className={className} style={style}>
+    <a href={target.href} target="_blank" rel="noopener noreferrer" className={className} style={style} onClick={onClick}>
       {label}
     </a>
   ) : (
-    <Link href={target.href} className={className} style={style}>
+    <Link href={target.href} className={className} style={style} onClick={onClick}>
       {label}
     </Link>
   );
@@ -84,7 +86,8 @@ export function BannerCarouselSection({ ctx, section }: Props) {
               <div className={wide ? "absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-5 md:p-8 text-white" : "p-6 md:p-10"}>
                 {title && <h3 className="text-xl md:text-3xl font-extrabold">{title}</h3>}
                 {text && <p className="mt-1 text-sm md:text-base max-w-xl">{text}</p>}
-                <TypedLinkButton ctx={ctx} settings={slide} label={stringSetting(slide, "ctaText", 40)} />
+                <TypedLinkButton ctx={ctx} settings={slide} label={stringSetting(slide, "ctaText", 40)}
+                  onClick={() => track(ctx.store.code, "BANNER_CLICK", `${sectionTarget(section)}:${raw.indexOf(slide)}`)} />
               </div>
             )}
           </div>

@@ -24,6 +24,7 @@ import { ProductGallery } from "./ProductGallery";
 import { ManufacturerCard } from "@/modules/product/components/ManufacturerCard";
 import { useStoreCompare } from "@/modules/product/hooks/useStoreCompare";
 import { scheduleInfo } from "@/modules/product/lib/productInfo";
+import { track } from "@/modules/analytics/lib/events";
 
 // A product of this store at its own address, /<store>/product/<friendly URL>
 // (plan module 4.3), so it opens again after a reload or from a shared link.
@@ -78,6 +79,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
     if (!id) return;
     recordRecent({ id: Number(id), storeCode: store.code });
     trackShopInteraction(store.code, "PRODUCT_VIEW");
+    track(store.code, "PRODUCT_VIEW", id);
   }, [id, store.code]);
 
   if (product.isError)

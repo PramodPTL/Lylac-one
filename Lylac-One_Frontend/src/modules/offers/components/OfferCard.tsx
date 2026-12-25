@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Copy, Tag } from "lucide-react";
 import type { ReadablePublicOffer } from "@/types/api";
 import { NOT_ON_PRESCRIPTION, offerConditions, offerEnds, offerValue } from "../lib/offerText";
+import { track } from "@/modules/analytics/lib/events";
 
 /**
  * One offer code (storefront plan §8.8): title, what you get, the code with Copy, the minimum order,
@@ -17,6 +18,7 @@ export function OfferCard({
   onApply,
   applying = false,
   accent,
+  storeCode,
 }: {
   offer: ReadablePublicOffer;
   currency?: string | null;
@@ -24,12 +26,15 @@ export function OfferCard({
   onApply?: (code: string) => void;
   applying?: boolean;
   accent?: string;
+  /** The pharmacy, for counting a copied code while analytics are on (R6). */
+  storeCode?: string;
 }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
       await navigator.clipboard?.writeText(offer.code);
       setCopied(true);
+      track(storeCode, "OFFER_COPIED", offer.code);
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);

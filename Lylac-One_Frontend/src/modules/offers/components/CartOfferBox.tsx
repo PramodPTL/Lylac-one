@@ -8,6 +8,7 @@ import { errorMessage, formatMoney, type StoreCart } from "@/modules/cart/lib/ca
 import { useStoreOffers } from "../hooks/useOffers";
 import { NOT_ON_PRESCRIPTION, errorCodeOf, offerProblem } from "../lib/offerText";
 import { OfferCard } from "./OfferCard";
+import { track } from "@/modules/analytics/lib/events";
 
 /**
  * A pharmacy's offer in its cart group (storefront plan §8.8): the applied code with its saving and
@@ -27,6 +28,7 @@ export function CartOfferBox({ cart, accent }: { cart: StoreCart; accent?: strin
     setProblem(null);
     try {
       await cartEngine.applyPromo(cart.store.code, value);
+      track(cart.store.code, "OFFER_APPLIED", value.trim().toUpperCase());
       setCode("");
       toast.success(`Code ${value.trim().toUpperCase()} applied`);
     } catch (error) {

@@ -5,6 +5,7 @@ import { cart as cartEngine, useCart } from '@/modules/cart/hooks/useCart';
 import { cartCount, type CartProductRef } from '@/modules/cart/lib/cartEngine';
 import { failedChangeMessage } from '../lib/cartMessages';
 import { addRefusal, canAddOneMore, REFUSAL_MESSAGES, type AddableProduct } from '@/modules/cart/lib/canAddToCart';
+import { track } from '@/modules/analytics/lib/events';
 
 type StoreRef = {
   code: string;
@@ -51,6 +52,8 @@ export function useStoreCart(
     cartEngine
       .add(medicine, storeRef, delta)
       .then(() => {
+        // counted for the pharmacy's activity page while analytics are on (storefront plan R6)
+        if (delta > 0) track(store.code, 'ADD_TO_CART', medicine.id);
         if (delta > 0 && before === 0) {
           toast.success(`${medicine.name || 'Item'} added to cart`, options.addedAction ? { action: options.addedAction } : undefined);
           if (cartWasEmpty) options.onFirstAdd?.();

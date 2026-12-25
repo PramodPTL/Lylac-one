@@ -30,7 +30,7 @@ export function StoreOffersPage() {
         ) : !enabled || offers.length === 0 ? (
           <p role="status" className="rounded-2xl border p-6 text-center">{store.name} has no offers right now.</p>
         ) : (
-          <OffersList offers={offers} currency={store.currency} showTerms accent={theme.primary} />
+          <OffersList offers={offers} currency={store.currency} showTerms accent={theme.primary} storeCode={store.code} />
         )}
       </div>
     </main>
