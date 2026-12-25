@@ -357,6 +357,50 @@ const carts = new Map();
 let nextCart = 1;
 let nextOrder = 5001;
 
+// Store offers (storefront plan R3). The switch is off here, as on a real server until the
+// owner turns it on; a journey that tests the offers answers the features call itself. The routes
+// below answer either way: this server is test data, not every rule.
+const OFFERS = {
+  CITYCARE: [
+    { code: "SAVE10", title: "10% off everyday care", terms: "One use per order. Not valid on prescription medicines.",
+      kind: "PERCENT", value: 10, minOrder: 100, maxDiscount: 50, endsAt: "2099-12-31T23:59", categoryIds: [], signInRequired: false },
+    { code: "FLAT30", title: "₹30 off", terms: null, kind: "FLAT", value: 30, minOrder: null, maxDiscount: null,
+      endsAt: "2099-12-31T23:59", categoryIds: [], signInRequired: false },
+  ],
+};
+
+// What a cart's code gives now, worked out as StoreOfferService does for the stand-in's carts.
+function offerOf(cart) {
+  if (!cart.promo) return null;
+  const offer = (OFFERS[cart.store.code] ?? []).find((item) => item.code === cart.promo);
+  if (!offer) return { offer: null, refusal: { errorCode: "OFFER_NOT_FOUND", message: "This code is not valid at this pharmacy." } };
+  const goods = cart.lines.reduce((sum, { product, quantity }) => sum + product.price * quantity, 0);
+  if (offer.minOrder && goods < offer.minOrder) {
+    const more = Math.round((offer.minOrder - goods) * 100) / 100;
+    return { offer, refusal: { errorCode: "OFFER_MIN_ORDER", message: `Add ₹${more} more to use this offer.`, amountToUnlock: more } };
+  }
+  const eligible = cart.lines.filter(({ product }) => isPromotable(product)).reduce((sum, { product, quantity }) => sum + product.price * quantity, 0);
+  if (!eligible) return { offer, refusal: { errorCode: "OFFER_NO_ELIGIBLE_ITEMS", message: "No item in your cart can take this offer." } };
+  let discount = offer.kind === "FLAT" ? Math.min(offer.value, eligible) : Math.round(eligible * offer.value) / 100;
+  if (offer.maxDiscount) discount = Math.min(discount, offer.maxDiscount);
+  return { offer, discount: Math.round(discount * 100) / 100 };
+}
+
+function promoRoute(method, cart, code) {
+  if (method === "DELETE") {
+    cart.promo = null;
+    return { status: 200, body: cartDto(cart) };
+  }
+  const previous = cart.promo;
+  cart.promo = String(code).trim().toUpperCase();
+  const worked = offerOf(cart);
+  if (worked.refusal) {
+    cart.promo = previous;
+    return { status: 400, body: worked.refusal };
+  }
+  return { status: 201, body: cartDto(cart) };
+}
+
 function cartDto(cart) {
   const products = cart.lines.map(({ product, quantity }) => ({
     ...productDto(product),
@@ -364,7 +408,10 @@ function cartDto(cart) {
     subTotal: product.price * quantity,
     displaySubTotal: money(product.price * quantity),
   }));
-  const subtotal = products.reduce((sum, line) => sum + line.subTotal, 0);
+  const goods = products.reduce((sum, line) => sum + line.subTotal, 0);
+  const worked = offerOf(cart);
+  const discount = worked && !worked.refusal ? worked.discount : 0;
+  const subtotal = goods - discount;
   return {
     id: cart.id,
     code: cart.code,
@@ -372,11 +419,18 @@ function cartDto(cart) {
     displaySubTotal: money(subtotal),
     total: subtotal,
     displayTotal: money(subtotal),
+    promoCode: cart.promo ?? null,
+    offer: !worked
+      ? null
+      : worked.refusal
+        ? { code: cart.promo, title: worked.offer?.title ?? null, discount: null, valid: false, ...worked.refusal }
+        : { code: worked.offer.code, title: worked.offer.title, discount, valid: true },
     quantity: cart.lines.reduce((sum, line) => sum + line.quantity, 0),
     order: cart.order,
     products,
     totals: [
-      { code: "order.total.subtotal", title: "order.total.subtotal", value: subtotal, text: money(subtotal) },
+      { code: "order.total.subtotal", title: "order.total.subtotal", value: goods, text: money(goods) },
+      ...(discount ? [{ code: "order.total.discount", title: "order.total.subtotal", value: discount, text: worked.offer.code }] : []),
       { code: "order.total.total", title: "order.total.total", value: subtotal, text: money(subtotal) },
     ],
   };
@@ -470,6 +524,11 @@ function accountCartRoute(method, url, path, body, owner) {
     if (problem) return problem;
     carts.set(cart.code, cart);
     return { status: 201, body: cartDto(cart) };
+  }
+  if ((match = path.match(/^\/api\/v1\/auth\/cart\/([^/]+)\/promo(\/([^/]+))?$/)) && (method === "POST" ? match[3] : method === "DELETE")) {
+    const cart = carts.get(decodeURIComponent(match[1]));
+    if (!cart || cart.owner !== owner || cart.order) return { status: 404, body: { message: "Cart not found" } };
+    return promoRoute(method, cart, decodeURIComponent(match[3] ?? ""));
   }
   if (method === "POST" && (match = path.match(/^\/api\/v1\/auth\/cart\/([^/]+)\/claim$/))) {
     const device = carts.get(decodeURIComponent(match[1]));
@@ -788,6 +847,19 @@ function route(method, url, body, authed, session) {
     const cart = carts.get(decodeURIComponent(match[1]));
     return cart && !cart.owner ? { status: 200, body: deliveryOptions(cart) } : { status: 404, body: { message: "Cart not found" } };
   }
+  // Store offers and the features switch (storefront plan R3, ADR 0044).
+  if (method === "GET" && path === "/api/v1/storefront/features") {
+    return { status: 200, body: { offers: false, reviews: false, articles: false, analytics: false } };
+  }
+  if (method === "GET" && path === "/api/v1/store/offers") {
+    const store = storeOf(url);
+    return store ? { status: 200, body: OFFERS[store.code] ?? [] } : { status: 404, body: { message: "Store not found" } };
+  }
+  if ((match = path.match(/^\/api\/v1\/cart\/([^/]+)\/promo(\/([^/]+))?$/)) && (method === "POST" ? match[3] : method === "DELETE")) {
+    const cart = carts.get(decodeURIComponent(match[1]));
+    if (!cart || cart.owner || cart.order) return { status: 404, body: { message: "Cart not found" } };
+    return promoRoute(method, cart, decodeURIComponent(match[3] ?? ""));
+  }
   if ((match = path.match(/^\/api\/v1\/cart\/([^/]+)(\/product\/([^/]+))?$/))) {
     const cart = carts.get(decodeURIComponent(match[1]));
     if (!cart || cart.owner) return { status: 404, body: { message: "Cart not found" } };
@@ -841,6 +913,10 @@ function route(method, url, body, authed, session) {
         id: cart.order,
         payment: body.payment.paymentModule,
         total: { grandTotal: money(total), totals: [] },
+        offer: (() => {
+          const worked = offerOf(cart);
+          return worked && !worked.refusal ? { code: worked.offer.code, title: worked.offer.title, discount: worked.discount, status: "USED" } : null;
+        })(),
         products: cart.lines.map(({ product, quantity }) => ({ sku: product.sku, productName: product.name, orderedQuantity: quantity })),
       },
     };

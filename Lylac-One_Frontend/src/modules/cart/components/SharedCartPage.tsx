@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Minus, Plus, Store, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { CartOfferBox } from "@/modules/offers/components/CartOfferBox";
 import { storePaths } from "@/lib/storeSlug";
 import { StoreState } from "@/modules/store/components/StoreState";
 import { useSavedForLater, type SavedForLaterApi } from "@/modules/saved/hooks/useAccountLists";
@@ -22,6 +23,7 @@ import {
   formatMoney,
   groupTotal,
   storeCartLines,
+  goodsTotal,
   totalLines,
   type CartState,
   type StoreCart,
@@ -31,8 +33,8 @@ export type CartTheme = { primary?: string; accent?: string; onPrimary?: string 
 export const DEFAULT_THEME: CartTheme = { primary: "hsl(var(--primary))" };
 
 // The shared cart (plan module 6.4, ADR 0018): every pharmacy's items, grouped by pharmacy,
-// each group with that store's own totals as the backend works them out. The promo box is
-// hidden until offers really work (storefront plan R0, P4; R3 brings it back).
+// each group with that store's own totals as the backend works them out. The offer box is shown
+// only while offers are switched on (storefront plan R3, ADR 0044).
 export function SharedCartPage({
   theme = DEFAULT_THEME,
   continueHref,
@@ -235,8 +237,9 @@ function StoreCartGroup({
         })}
       </ul>
       {freeDelivery && freeDelivery.storeCode === cart.store.code && (
-        <FreeDeliveryHint rule={freeDelivery} subtotal={cart.subtotal} currency={currency} />
+        <FreeDeliveryHint rule={freeDelivery} subtotal={goodsTotal(cart)} currency={currency} />
       )}
+      <CartOfferBox cart={cart} accent={theme.primary} />
       <dl className="space-y-1 text-sm border-t pt-3">
         {totalLines(cart, currency).map((line) => (
           <div key={line.code} className={`flex justify-between ${line.grand ? "font-bold" : ""}`}>

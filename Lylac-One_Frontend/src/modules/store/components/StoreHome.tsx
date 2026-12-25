@@ -1,5 +1,6 @@
 "use client";
 
+import { useStoreOffers } from "@/modules/offers/hooks/useOffers";
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -50,6 +51,7 @@ export function StoreHome() {
   const records = store.content?.homepageSections;
   const sections = useMemo(() => homeLayout(records || [], new Date(), isAuthed), [records, isAuthed]);
 
+  const liveOffers = useStoreOffers(store.code).offers.length;
   const ctx: HomeContext = {
     store,
     brand,
@@ -59,6 +61,7 @@ export function StoreHome() {
     products,
     categories,
     offers: store.content?.offers || [],
+    liveOffers,
     featuredProducts: featuredQuery.data || [],
     productsState,
     onRetryProducts: () => productsQuery.refetch(),

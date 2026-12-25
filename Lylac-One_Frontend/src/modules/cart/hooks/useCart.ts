@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import * as cartService from "@/modules/cart/services/cart.service";
+import { removePromo } from "@/modules/offers/services/offers.service";
 import { trackShopInteraction } from "@/modules/shop-history/lib/track";
 import { createCartEngine, EMPTY_CART, type CartState } from "../lib/cartEngine";
 
@@ -21,6 +22,7 @@ export const cart = createCartEngine(
     getCart: (code, store) => cartService.getCart(code, store),
     removeCartItem: (args) => cartService.removeCartItem(args),
     applyPromo: (args) => cartService.applyPromo(args),
+    removePromo: (args) => removePromo({ base: cartService.cartBase(), ...args }),
     claimCart: (code, store) => cartService.claimCart(code, store),
     listAccountCarts: () => cartService.listAccountCarts(),
   },

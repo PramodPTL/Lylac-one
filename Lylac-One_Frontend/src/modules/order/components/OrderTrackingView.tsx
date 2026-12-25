@@ -140,7 +140,10 @@ export function OrderTrackingView({
                         {item.price ? ` × ${item.price}` : ""}
                       </div>
                     </div>
-                    {item.subTotal && <div className="font-medium">{item.subTotal}</div>}
+                    <div className="text-right">
+                      {item.subTotal && <div className="font-medium">{item.subTotal}</div>}
+                      {item.discount && <div className="text-xs text-muted-foreground">Offer −{item.discount}</div>}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -166,6 +169,12 @@ export function OrderTrackingView({
                   </div>
                 ))}
               </div>
+              {order.offer && (
+                <p className="text-sm mt-3 rounded-lg bg-muted px-3 py-2">
+                  Code <span className="font-mono font-bold">{order.offer.code}</span>: you saved {order.offer.saving}.
+                  {order.offer.released && " The order was cancelled, so the code can be used again."}
+                </p>
+              )}
               {order.payment && (
                 <div className="text-xs text-muted-foreground mt-3">
                   Payment: {order.payment}

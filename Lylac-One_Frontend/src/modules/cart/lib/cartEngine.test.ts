@@ -7,7 +7,9 @@ import {
   cartCount,
   createCartEngine,
   filledCarts,
+  goodsTotal,
   groupTotal,
+  totalLines,
   type CartApi,
   type CartStorage,
 } from "./cartEngine";
@@ -378,5 +380,36 @@ describe("syncAccount (ADR 0042)", () => {
     const { api } = fakeBackend();
     const engine = createCartEngine(api, memoryStorage());
     expect(await engine.syncAccount()).toEqual({ merged: 0, reduced: [], added: 0 });
+  });
+});
+
+describe("offers on the cart (storefront plan R3)", () => {
+  it("keeps the offer, removes the code through the store's cart and labels the saving", async () => {
+    const { api } = fakeBackend();
+    const offered = (code: string): ReadableShoppingCart => ({
+      code, subtotal: 54, total: 54, promoCode: "SAVE10",
+      offer: { code: "SAVE10", discount: 6, valid: true },
+      products: [{ id: 11, sku: "PARA", quantity: 2, price: 30, subTotal: 60, description: { name: "Paracetamol" } }],
+      totals: [
+        { code: "order.total.subtotal", value: 60 },
+        { code: "order.total.discount", value: 6, text: "SAVE10" },
+        { code: "order.total.total", value: 54 },
+      ],
+    });
+    api.applyPromo = vi.fn(async ({ code }) => offered(code));
+    api.removePromo = vi.fn(async ({ code }) => ({ code, subtotal: 60, total: 60, promoCode: null, products: offered(code).products }));
+    const engine = createCartEngine(api, memoryStorage());
+    await engine.add(para, cityCare, 2);
+    await engine.applyPromo("CITYCARE", "save10");
+    const cart = filledCarts(engine.getState())[0];
+    expect(cart.offer).toEqual({ code: "SAVE10", discount: 6, valid: true });
+    expect(goodsTotal(cart)).toBe(60);
+    expect(totalLines(cart, "INR").map((line) => [line.label, line.amount])).toEqual([
+      ["Subtotal", "₹60.00"], ["Offer SAVE10", "−₹6.00"], ["Total", "₹54.00"],
+    ]);
+    await engine.removePromo("CITYCARE");
+    expect(api.removePromo).toHaveBeenCalledWith({ code: "cart-1", store: "CITYCARE" });
+    expect(filledCarts(engine.getState())[0].promoCode).toBeNull();
+    expect(filledCarts(engine.getState())[0].offer).toBeNull();
   });
 });

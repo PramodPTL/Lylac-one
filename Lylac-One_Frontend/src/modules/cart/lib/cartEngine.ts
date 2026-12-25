@@ -17,7 +17,7 @@
 // then takes the account's open carts, so a cart started on another device shows here too.
 
 import { fixImageUrl } from "@/lib/api";
-import type { ReadableAccountCart, ReadableClaimedCart, ReadableOrderTotal, ReadableShoppingCart } from "@/types/api";
+import type { ReadableAccountCart, ReadableCartOffer, ReadableClaimedCart, ReadableOrderTotal, ReadableShoppingCart } from "@/types/api";
 
 export interface CartStoreRef {
   code: string;
@@ -66,6 +66,8 @@ export interface StoreCart {
   displayTotal: string | null;
   totals: ReadableOrderTotal[];
   promoCode: string | null;
+  /** What the offer code gives now (storefront plan R3); null without one or while offers are off. */
+  offer: ReadableCartOffer | null;
 }
 
 export interface CartState {
@@ -132,6 +134,8 @@ export interface CartApi {
   getCart(code: string, store?: string): Promise<ReadableShoppingCart | null>;
   removeCartItem(args: { code: string; sku: string; store?: string }): Promise<ReadableShoppingCart | null>;
   applyPromo(args: { code: string; promo: string; store?: string }): Promise<ReadableShoppingCart | null>;
+  /** Takes the offer code off (storefront plan R3). */
+  removePromo?(args: { code: string; store: string }): Promise<ReadableShoppingCart | null>;
   /** Signed in only: makes a device cart the account's (or merges it into the account's cart). */
   claimCart?(code: string, store: string): Promise<ReadableClaimedCart>;
   /** Signed in only: the account's open carts. */
@@ -165,6 +169,7 @@ export interface CartEngine {
   add(product: CartProductRef, store: CartStoreRef, delta: number): Promise<void>;
   remove(product: CartProductRef, storeCode: string): Promise<void>;
   applyPromo(storeCode: string, promo: string): Promise<void>;
+  removePromo(storeCode: string): Promise<void>;
   /** Forgets one store's cart (after its order was placed). */
   forget(storeCode: string): void;
   /** Forgets every cart (on sign-out). */
@@ -260,6 +265,7 @@ export function createCartEngine(
       displayTotal: cart.displayTotal || null,
       totals: cart.totals || [],
       promoCode: cart.promoCode || null,
+      offer: cart.offer || null,
     };
     // Keep the cart's place in the list.
     const carts = previous
@@ -415,6 +421,14 @@ export function createCartEngine(
         apply(cart.store, answer ?? (await api.getCart(cart.code, storeCode)));
       });
     },
+    removePromo(storeCode) {
+      return enqueue(async () => {
+        const cart = cartOf(storeCode);
+        if (!cart || !api.removePromo) return;
+        const answer = await api.removePromo({ code: cart.code, store: storeCode });
+        apply(cart.store, answer ?? (await api.getCart(cart.code, storeCode)));
+      });
+    },
     forget(storeCode) {
       const carts = without(storeCode);
       persist(carts);
@@ -496,7 +510,16 @@ function emptyStoreCart(saved: SavedCart): StoreCart {
     displayTotal: null,
     totals: [],
     promoCode: null,
+    offer: null,
   };
+}
+
+/**
+ * The goods in a store's cart before any offer: what the free delivery threshold and an offer's
+ * minimum order are compared with (storefront plan §9.2), so an offer never removes free delivery.
+ */
+export function goodsTotal(cart: Pick<StoreCart, "lines">): number {
+  return Math.round(cart.lines.reduce((sum, line) => sum + line.subTotal, 0) * 100) / 100;
 }
 
 /** A store cart's lines with the quantities still being saved; lines set to 0 drop out. */
@@ -609,6 +632,15 @@ export function totalLines(
         TOTAL_LABELS[code] ||
         (line.title && !line.title.includes(".") ? line.title : null) ||
         code.replace(/^order\.total\./, "").replace(/^\w/, (c) => c.toUpperCase());
+      // the offer's line: the code is its text and the amount a saving (storefront plan R3)
+      if (code === "order.total.discount") {
+        return {
+          code,
+          label: line.text ? `Offer ${line.text}` : label,
+          amount: `−${formatMoney(Math.abs(Number(line.value) || 0), currency)}`,
+          grand: false,
+        };
+      }
       return {
         code,
         label,
