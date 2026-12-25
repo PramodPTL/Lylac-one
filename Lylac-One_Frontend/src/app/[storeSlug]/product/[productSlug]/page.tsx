@@ -5,7 +5,7 @@ import { storePaths, productSegment } from "@/lib/storeSlug";
 import { siteOrigin } from "@/lib/sitemap";
 import { jsonLdText, nonceFromPolicy, productJsonLd } from "@/modules/product/lib/productInfo";
 import { StoreProductPage } from "@/modules/store/components/StoreProductPage";
-import { loadStoreBySlug, loadStoreProduct } from "../../storeLoader";
+import { loadStoreBySlug, loadStoreProduct, requestOrigin } from "../../storeLoader";
 
 type ProductRouteParams = { params: Promise<{ storeSlug: string; productSlug: string }> };
 
@@ -22,6 +22,8 @@ export async function generateMetadata({ params }: ProductRouteParams): Promise<
     return {
       title: product.name,
       description,
+      // one address per product, whichever way it was reached (storefront plan §16.2)
+      alternates: { canonical: (await requestOrigin()) + storePaths.product(store.slug, productSegment(product)) },
       openGraph: {
         title: `${product.name} | ${store.name}`,
         description,

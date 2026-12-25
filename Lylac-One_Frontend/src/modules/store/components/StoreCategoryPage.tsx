@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { storePaths } from "@/lib/storeSlug";
-import { listProducts, type NormalizedCategory } from "@/modules/medicine/services/medicine.service";
-import type { ReadableCategory } from "@/types/api";
+import { listProducts } from "@/modules/medicine/services/medicine.service";
 import { useCategories } from "@/shared/hooks/useCatalog";
+import { categoryTree, findCategory } from "../lib/categoryTree";
+import { assetUrl } from "../lib/typedLink";
+import { StoreImage } from "./StoreImage";
 import { useStoreShell } from "./StoreShell";
 import { StorePager, StoreProductGrid } from "./StoreProductGrid";
 import { StoreState } from "./StoreState";
@@ -13,19 +15,6 @@ import { FilterBar } from "./FilterBar";
 import { EMPTY_LIST_QUERY, hasFilters, listQueryHref, listQueryParams, withListQuery, type ListQuery } from "../lib/listQuery";
 
 export const CATEGORY_PAGE_SIZE = 24;
-
-/** The name of a category anywhere in the store's tree, or null. */
-function categoryName(categories: NormalizedCategory[], id: string): string | null {
-  const top = categories.find((entry) => String(entry.id) === id);
-  if (top) return top.name ?? null;
-  const queue: ReadableCategory[] = categories.flatMap((entry) => entry.children);
-  while (queue.length) {
-    const entry = queue.shift()!;
-    if (String(entry.id) === id) return entry.description?.name || entry.code || null;
-    queue.push(...(entry.children || []));
-  }
-  return null;
-}
 
 // One category of the store's catalogue, page by page (plan module 4.4).
 export function StoreCategoryPage({
@@ -42,7 +31,9 @@ export function StoreCategoryPage({
   const { store, theme } = useStoreShell();
   const base = storePaths.category(store.slug, categoryId);
   const categories = useCategories(store.code);
-  const name = categoryName(categories.data || [], categoryId);
+  const category = findCategory(categoryTree(categories.data || []), Number(categoryId));
+  const name = category?.name || null;
+  const picture = assetUrl(category?.image);
   const products = useQuery({
     queryKey: ["store-category", store.code, categoryId, list],
     // The API counts pages from 0 (listQueryParams converts).
@@ -65,7 +56,29 @@ export function StoreCategoryPage({
         </Link>{" "}
         / <span className="text-foreground">{title}</span>
       </nav>
-      <h1 className="text-2xl md:text-3xl font-extrabold mb-1">{title}</h1>
+      <div className="flex items-center gap-4 mb-1">
+        {picture && (
+          <StoreImage src={picture} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+        )}
+        <h1 className="text-2xl md:text-3xl font-extrabold">{title}</h1>
+      </div>
+      {category?.description && (
+        <p className="text-sm text-muted-foreground mb-2 max-w-3xl whitespace-pre-line">{category.description}</p>
+      )}
+      {category && category.children.length > 0 && (
+        <ul className="flex gap-2 overflow-x-auto no-scrollbar mb-3" aria-label={`Inside ${title}`}>
+          {category.children.map((child) => (
+            <li key={child.id} className="shrink-0">
+              <Link
+                href={storePaths.category(store.slug, child.id)}
+                className="inline-flex min-h-11 items-center rounded-full border border-border px-3 text-sm font-semibold"
+              >
+                {child.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       {products.data && (
         <p className="text-sm text-muted-foreground mb-6">
           {products.data.total} {products.data.total === 1 ? "product" : "products"}

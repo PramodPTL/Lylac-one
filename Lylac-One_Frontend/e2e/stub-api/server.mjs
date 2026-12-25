@@ -75,7 +75,47 @@ const stores = {
   },
 };
 
+// A store that arranged its home page in the new editor (storefront plan R1b). It is kept out of
+// the store lists, so journeys that count stores are unchanged; only its own address finds it.
+const section = (id, sectionType, displayOrder, settings, extra = {}) => ({
+  id, sectionType, displayOrder, active: true, configuration: JSON.stringify({ v: 1, ...settings }), ...extra,
+});
+const arrangedStores = {
+  SUNRISE: {
+    id: 13,
+    code: "SUNRISE",
+    name: "Sunrise Medicals",
+    slug: "sunrise",
+    city: "Jodhpur",
+    methods: [{ code: "cod", paymentType: "COD", defaultSelected: true }],
+    products: [
+      { id: 301, sku: "SR-ORS", name: "ORS sachets, pack of 10", slug: "sr-ors", price: 45, details: { pharmacy: { drugSchedule: "OTC" } } },
+      { id: 302, sku: "SR-BALM", name: "Pain relief balm 25 g", slug: "sr-balm", price: 60, details: { pharmacy: { drugSchedule: "OTC" } } },
+    ],
+    sections: [
+      section(1, "BANNER_CAROUSEL", 0, { slides: [
+        { title: "Monsoon care", text: "Stay well this season." },
+        { title: "Vitamins and supplements" },
+        { title: "Baby care" },
+      ] }),
+      section(2, "A_TYPE_FROM_THE_FUTURE", 1, {}),
+      section(3, "FAQ", 2, { items: [{ question: "Do you deliver?", answer: "Yes, within 5 km of the shop." }] }, { title: "Questions" }),
+      section(4, "PRODUCT_ROW", 3, { source: "NEWEST", limit: 4 }, { title: "New arrivals" }),
+      section(5, "CATEGORIES", 4, {}, { active: false }),
+      section(6, "STORE_INFO", 5, { show: ["contact"] }),
+    ],
+  },
+};
+
 const money = (value) => `₹${value.toFixed(2)}`;
+
+// The promotion guard (storefront plan §9.1): pharmacy details saved, no prescription, and no
+// schedule or the OTC schedule.
+const isPromotable = (product) => {
+  const pharmacy = product.details?.pharmacy;
+  if (!pharmacy || pharmacy.prescriptionRequired) return false;
+  return !pharmacy.drugSchedule || pharmacy.drugSchedule.toUpperCase() === "OTC";
+};
 
 // The signed-in customer's order history (customer frontend Phase 4): 24 orders at two
 // pharmacies, newest first, so the history has two pages of 20.
@@ -274,6 +314,8 @@ function listProducts(store, params) {
   if (min !== null) products = products.filter((product) => product.price >= min);
   if (max !== null) products = products.filter((product) => product.price <= max);
   if (params.get("inStock") === "true") products = products.filter((product) => (product.stock ?? 50) > 0);
+  // ProductApi's promotable=true keeps only products the promotion guard allows (storefront plan §9.1).
+  if (params.get("promotable") === "true") products = products.filter(isPromotable);
   if (sort === "price_asc") products = [...products].sort((a, b) => a.price - b.price);
   if (sort === "price_desc") products = [...products].sort((a, b) => b.price - a.price);
   if (sort === "newest") products = [...products].sort((a, b) => b.id - a.id);
@@ -300,7 +342,7 @@ const shopCard = (store) => ({ storeId: store.id, storeName: store.name, slug: s
 // Kept per sign-in, so journeys running side by side do not see each other's history.
 const shopHistories = new Map();
 
-const storeOf = (url) => stores[url.searchParams.get("store") ?? ""] ?? null;
+const storeOf = (url) => { const code = url.searchParams.get("store") ?? ""; return stores[code] ?? arrangedStores[code] ?? null; };
 const allProducts = () => Object.values(stores).flatMap((store) => store.products.map((product) => ({ store, product })));
 
 // Carts and orders live in memory for the life of the test run.
@@ -610,11 +652,11 @@ function route(method, url, body, authed, session) {
 
   // Stores
   if (method === "GET" && (match = path.match(/^\/api\/v1\/store\/slug\/([^/]+)$/))) {
-    const store = Object.values(stores).find((item) => item.slug === decodeURIComponent(match[1]));
+    const store = [...Object.values(stores), ...Object.values(arrangedStores)].find((item) => item.slug === decodeURIComponent(match[1]));
     return store ? { status: 200, body: storeDto(store) } : { status: 404, body: { message: "Store not found" } };
   }
   if (method === "GET" && (match = path.match(/^\/api\/v1\/merchant\/store\/([^/]+)\/details$/))) {
-    const store = stores[decodeURIComponent(match[1])];
+    const store = stores[decodeURIComponent(match[1])] ?? arrangedStores[decodeURIComponent(match[1])];
     if (!store) return { status: 404, body: { message: "Store not found" } };
     return {
       status: 200,
@@ -622,7 +664,7 @@ function route(method, url, body, authed, session) {
         ...storeDto(store),
         ...(store.licences ? { profile: { ...storeDto(store).profile, ...store.licences } } : {}),
         businessHours: store.hours ?? [],
-        homepageSections: [],
+        homepageSections: store.sections ?? [],
         navigations: [],
         pages: [],
         policies: [],
@@ -650,13 +692,29 @@ function route(method, url, body, authed, session) {
     return { status: 200, body: [{ id: 1, rating: 4, text: "Worked well for my fever.", month: "2026-11", firstName: "Asha", verified: false, edited: false }] };
   }
   if (method === "GET" && /^\/api\/v1\/product\/[^/]+\/(related|reviews)$/.test(path)) return { status: 200, body: [] };
+  // One category of the store (CategoryApi); another store's answers 404.
+  if (method === "GET" && (match = path.match(/^\/api\/v1\/category\/id\/(\d+)$/))) {
+    const store = storeOf(url);
+    if (!store || match[1] !== String(store.id * 10)) return { status: 404, body: { message: "Category not found" } };
+    return { status: 200, body: categoryDto(store) };
+  }
+  // Best sellers (StorefrontCatalogApi, storefront plan §7.3): count 1 to 12, promotable products only.
+  if (method === "GET" && path === "/api/v1/products/best-sellers") {
+    const count = Number(url.searchParams.get("count") ?? 10);
+    if (!Number.isInteger(count) || count < 1 || count > 12) return { status: 400, body: { message: "count must be from 1 to 12" } };
+    const sellers = (storeOf(url)?.products || []).filter(isPromotable).slice(0, count);
+    return { status: 200, body: { products: sellers.map(productDto), recordsTotal: sellers.length, totalPages: 1, number: sellers.length } };
+  }
   if (method === "GET" && path === "/api/v1/category") {
     const store = storeOf(url);
     return { status: 200, body: { categories: store ? [categoryDto(store)] : [], recordsTotal: store ? 1 : 0 } };
   }
-  // The featured group (ProductGroupApi): City Care features its Vitamin C.
+  // The featured group (ProductGroupApi): City Care features its Vitamin C and its paracetamol.
+  // With promotable=true only products saved as not needing a prescription, with no schedule or
+  // OTC, stay (the promotion guard, storefront plan §9.1): the paracetamol.
   if (method === "GET" && path === "/api/v1/products/group/FEATURED_ITEM") {
-    const featured = (storeOf(url)?.products || []).filter((product) => product.sku === "CC-VITC");
+    let featured = (storeOf(url)?.products || []).filter((product) => ["CC-VITC", "CC-PARA"].includes(product.sku));
+    if (url.searchParams.get("promotable") === "true") featured = featured.filter(isPromotable);
     return { status: 200, body: { products: featured.map(productDto), recordsTotal: featured.length, totalPages: 1 } };
   }
   // One manufacturer at the store (customer frontend 5.7); another store's answers 404.

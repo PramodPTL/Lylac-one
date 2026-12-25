@@ -11,10 +11,10 @@ import { brandFromParam } from "./storePaging";
 beforeEach(() => get.mockReset());
 
 describe("featured products", () => {
-  it("asks for this store's featured group and drops hidden products", async () => {
+  it("asks for the promotable products of this store's featured group (S1) and drops hidden ones", async () => {
     get.mockResolvedValue({ data: { products: [{ id: 1, available: true }, { id: 2, available: false }] } });
     const products = await listFeatured("CITYCARE");
-    expect(get).toHaveBeenCalledWith("/api/v1/products/group/FEATURED_ITEM", { params: { store: "CITYCARE" } });
+    expect(get).toHaveBeenCalledWith("/api/v1/products/group/FEATURED_ITEM", { params: { store: "CITYCARE", promotable: true } });
     expect(products.map((product) => product.id)).toEqual([1]);
   });
 });

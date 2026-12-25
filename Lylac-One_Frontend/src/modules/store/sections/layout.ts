@@ -8,6 +8,8 @@ export interface PlacedSection {
   type: string;
   record?: ConfigRecord;
   settings: SectionSettings;
+  /** The first product row of an arranged page; only it offers a retry when loading fails. */
+  firstRow?: boolean;
 }
 
 const typeOf = (record: ConfigRecord) => (record.sectionType || "").toUpperCase();
@@ -50,7 +52,7 @@ export function defaultLayout(records: ConfigRecord[]): PlacedSection[] {
  * display order. Ties keep their saved order.
  */
 export function arrangedLayout(records: ConfigRecord[], now: Date, signedIn: boolean): PlacedSection[] {
-  return records
+  const placed: PlacedSection[] = records
     .map((record, index) => ({ record, index, settings: parseSettings(record.configuration) }))
     .filter(({ record, settings }) => record.active !== false && isLive(settings, now) && audienceAllows(settings, signedIn))
     .sort((a, b) => (a.record.displayOrder ?? 0) - (b.record.displayOrder ?? 0) || a.index - b.index)
@@ -60,6 +62,9 @@ export function arrangedLayout(records: ConfigRecord[], now: Date, signedIn: boo
       record,
       settings,
     }));
+  const firstRow = placed.find((section) => section.type === "PRODUCT_ROW");
+  if (firstRow) firstRow.firstRow = true;
+  return placed;
 }
 
 /** The sections to draw: the arranged list when the store has one, else today's page. */

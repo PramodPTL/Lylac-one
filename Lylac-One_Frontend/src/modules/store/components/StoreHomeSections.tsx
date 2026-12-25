@@ -67,12 +67,12 @@ function CategoryRow({ category }: { category: NormalizedCategory }) {
 }
 
 // What this visitor opened at this pharmacy. Other pharmacies' products never show here.
-function RecentlyViewed() {
+export function RecentlyViewed({ limit = HOME_SECTION_SIZE }: { limit?: number } = {}) {
   const { store } = useStoreShell();
   const [saved] = usePersistedState<unknown>(RECENT_KEY, []);
   const refs = readRefs(saved)
     .filter((ref) => ref.storeCode === store.code)
-    .slice(0, HOME_SECTION_SIZE);
+    .slice(0, limit);
   const { products } = useSavedProducts(refs);
   if (!products.length) return null;
   return (

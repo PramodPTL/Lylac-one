@@ -38,6 +38,7 @@ import type {
 } from "../lib/storeExperience";
 import { SectionTitle } from "./common";
 import type { HomeContext } from "./context";
+import { whatsappHref } from "../lib/typedLink";
 
 export function FeaturesSection({ ctx }: { ctx: HomeContext }) {
   const { store, brand, theme } = ctx;
@@ -97,8 +98,16 @@ export function FeaturesSection({ ctx }: { ctx: HomeContext }) {
   );
 }
 
-export function StoreInfoSection({ ctx }: { ctx: HomeContext }) {
+export const STORE_INFO_PARTS = ["about", "contact", "hours", "licences", "policies"] as const;
+export type StoreInfoPart = (typeof STORE_INFO_PARTS)[number];
+
+/**
+ * The store's own information. `show` picks the parts an arranged store chose (storefront plan
+ * §7.2, STORE_INFO); without it every part shows, as on today's page.
+ */
+export function StoreInfoSection({ ctx, show }: { ctx: HomeContext; show?: readonly StoreInfoPart[] }) {
   const { store, brand, details, theme, paymentMethods = [] } = ctx;
+  const shows = (part: StoreInfoPart) => !show || show.includes(part);
   const content = ctx.content;
   // A picture that cannot be loaded is treated as no picture, so the layout closes up.
   const [failedImage, setFailedImage] = useState<string | null>(null);
@@ -123,6 +132,7 @@ export function StoreInfoSection({ ctx }: { ctx: HomeContext }) {
   const banner = brand.banner === failedImage ? null : brand.banner;
   return (
     <>
+      {shows("about") && (
       <section id="about" className="container mt-14">
         <div className="grid md:grid-cols-2 gap-8 items-center">
           <div>
@@ -190,7 +200,9 @@ export function StoreInfoSection({ ctx }: { ctx: HomeContext }) {
           )}
         </div>
       </section>
+      )}
 
+      {shows("contact") && (
       <section id="contact" className="container mt-14">
         <SectionTitle
           title={contactPage?.title || "Visit us or get in touch"}
@@ -212,7 +224,7 @@ export function StoreInfoSection({ ctx }: { ctx: HomeContext }) {
               }
               color={theme.primary}
             />
-            {store.hours && (
+            {shows("hours") && store.hours && (
               <ContactRow
                 icon={Clock}
                 label="Store Hours"
@@ -220,10 +232,12 @@ export function StoreInfoSection({ ctx }: { ctx: HomeContext }) {
                 color={theme.primary}
               />
             )}
-            <OpenNowText hours={store.hoursList} className="block text-sm font-semibold" />
-            <Link href={storePaths.about(store.slug)} className="inline-block text-sm font-semibold underline">
-              Store information, hours and licences
-            </Link>
+            {shows("hours") && <OpenNowText hours={store.hoursList} className="block text-sm font-semibold" />}
+            {shows("licences") && (
+              <Link href={storePaths.about(store.slug)} className="inline-block text-sm font-semibold underline">
+                Store information, hours and licences
+              </Link>
+            )}
             {brand.contact && (
               <ContactRow
                 icon={PhoneCall}
@@ -239,7 +253,7 @@ export function StoreInfoSection({ ctx }: { ctx: HomeContext }) {
                 label="WhatsApp"
                 value={brand.whatsapp}
                 color={theme.primary}
-                href={`https://wa.me/${brand.whatsapp.replace(/\D/g, "")}`}
+                href={whatsappHref(brand.whatsapp, store.name)}
               />
             )}
             {store.supportEmail && (
@@ -371,8 +385,9 @@ export function StoreInfoSection({ ctx }: { ctx: HomeContext }) {
           theme={theme}
         />
       </section>
+      )}
 
-      {privacyPages.map((page) => (
+      {shows("policies") && privacyPages.map((page) => (
         <section
           key={page.id || page.slug}
           id={page.slug}
@@ -405,7 +420,7 @@ export function StoreInfoSection({ ctx }: { ctx: HomeContext }) {
         </section>
       ))}
 
-      {standalonePolicies.length > 0 && (
+      {shows("policies") && standalonePolicies.length > 0 && (
         <section className="container mt-14">
           <SectionTitle title="Store policies" subtitle={undefined} theme={theme} />
           <div className="grid md:grid-cols-2 gap-4">
