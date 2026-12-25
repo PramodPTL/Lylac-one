@@ -1,5 +1,10 @@
 # API changelog
 
+## 2026-12-25 (storefront plan R6)
+Analytics are switched off by default (ADR 0044): while off, both counter routes answer 404. Rules in ADR 0048.
+- `POST /api/v1/store/events?store=`: new, public (the one public write, ADR 0048). Body `{"events": [{"event", "target"}]}`, at most 20; answers 202. Events: `SECTION_SEEN`, `BANNER_CLICK` (target a section key), `PRODUCT_VIEW`, `ADD_TO_CART` (a product of the store), `SEARCH` (words, kept only when they name a product, category or brand of the store), `SEARCH_NO_RESULT`, `OFFER_COPIED`, `OFFER_APPLIED` (an offer code of the store), `CHECKOUT_STARTED`. 400 `EVENT_FIELD` for any other field, `EVENT_UNKNOWN`, `EVENT_TARGET`, `EVENT_TOO_MANY`; 429 `EVENT_RATE` after 30 requests a minute from one address.
+- `GET /api/v1/private/activity?store=&days=`: new, store roles. `ReadableStorefrontActivity`: `days`, `from`, `to` (India dates), `approximate`, `sections` (`section`, `seen`, `clicks`), `products` (`productId`, `name`, `views`, `addedToCart`, top 10), `searches` (`total`, `noResult`, `terms` with `term` and `count`), `offers` (`code`, `copied`, `applied`), `checkoutsStarted`.
+
 ## 2026-12-25 (storefront plan R5)
 Articles are switched off by default (ADR 0044): while off, every route below answers 404. Rules in ADR 0047.
 - `GET /api/v1/articles?category=&ids=&page=&count=`: new, public. `ReadableArticleList`: `articles` (`ReadableArticleCard`: `id`, `slug`, `title`, `summary`, `category`, `cover`, `readingMinutes`, `reviewer` with `name` and `qualification`, `publishedAt`, `canonicalPath`), `recordsTotal`, `totalPages`. Published library articles only, no bodies; `ids` keeps the order given, up to 12.

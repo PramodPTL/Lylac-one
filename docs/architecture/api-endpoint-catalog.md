@@ -38,6 +38,8 @@ Lylac-specific endpoint (`store/api/storefront/StoreFrontApi`). Note: it returns
 | GET, PUT | `/api/v1/private/platform/articles/{id}` | Platform | One article; a change to a published one goes to its working copy (R5). |
 | POST | `/api/v1/private/platform/articles/{id}/submit`, `/approve`, `/reject`, `/archive`, `/reopen` | Platform | The review workflow; approval needs a checked reviewer and never the author (R5). |
 | GET, POST, PUT | `/api/v1/private/platform/reviewers[/{id}]` | Platform | Medical reviewers; the registration number stays private (R5). |
+| POST | `/api/v1/store/events?store=` | Public | Up to 20 storefront counters with no personal field; 202. 404 while analytics are off (R6, [ADR 0048](../decisions/0048-storefront-counters.md)). |
+| GET | `/api/v1/private/activity?store=&days=` | Staff: store roles | The pharmacy's approximate storefront activity: sections, products, searches, offers (R6). |
 | GET | `/api/v1/private/offers` | Store staff (`ADMIN_STORE`) | The store's offers, newest first, `status` and paging (count up to 50). 404 while offers are off. |
 | POST | `/api/v1/private/offers` | Store staff (`ADMIN_STORE`) | Creates an offer: 201; 400 names the first problem; 409 for a code in use. |
 | GET | `/api/v1/private/offers/{id}` | Store staff (`ADMIN_STORE`) | One of the store's offers, with `usedCount`, `locked` and `live`; 404 for another store's. |
