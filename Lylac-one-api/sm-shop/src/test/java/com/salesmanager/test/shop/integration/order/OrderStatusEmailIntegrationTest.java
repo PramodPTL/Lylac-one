@@ -40,6 +40,7 @@ import tools.jackson.databind.ObjectMapper;
 @SpringBootTest(classes = ShopApplication.class, webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
 @org.springframework.test.context.TestPropertySource(properties = "lylac.storefront.url=https://shop.example.test/")
+@org.springframework.test.context.ContextConfiguration(initializers = com.salesmanager.test.shop.common.OwnTestDatabase.OrderEmail.class)
 class OrderStatusEmailIntegrationTest extends ServicesTestSupport {
 
   private static final String PASSWORD = "Status1pass";
