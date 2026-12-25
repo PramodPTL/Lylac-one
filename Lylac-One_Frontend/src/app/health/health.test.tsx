@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 
 // The /health pages render on the server, so the end-to-end journeys cannot switch articles on
 // for them; these tests cover both states (storefront plan R5, ADR 0044).
@@ -27,6 +27,7 @@ const search = (value: Record<string, string> = {}) => ({ searchParams: Promise.
 const slug = (value: string) => ({ params: Promise.resolve({ slug: value }) });
 
 afterEach(() => {
+  cleanup();
   features.articles = false;
   vi.clearAllMocks();
 });

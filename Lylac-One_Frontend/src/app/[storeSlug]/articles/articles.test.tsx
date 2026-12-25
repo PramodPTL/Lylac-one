@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 
 // Library articles inside a pharmacy's pages (storefront plan R5): not found while switched off;
 // with the switch on, links stay in the store and the canonical address is /health/<slug>.
@@ -28,7 +28,11 @@ import StoreArticlePage, { generateMetadata } from "./[articleSlug]/page";
 const store = { params: Promise.resolve({ storeSlug: "city-care" }) };
 const article = (articleSlug: string, storeSlug = "city-care") => ({ params: Promise.resolve({ storeSlug, articleSlug }) });
 
-afterEach(() => { features.articles = false; });
+// Unmount what was rendered, so React has nothing left to do once the test file closes.
+afterEach(() => {
+  cleanup();
+  features.articles = false;
+});
 
 describe("store article pages (storefront plan R5)", () => {
   it("are not found while articles are switched off", async () => {

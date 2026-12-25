@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
 import { ArticleBody } from "./ArticleBody";
 import { ArticleCard } from "./ArticleCard";
+
+afterEach(cleanup);
 
 describe("article components (storefront plan R5)", () => {
   it("draws blocks as text, never as markup", () => {
