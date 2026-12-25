@@ -2,15 +2,18 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { HomeContext } from "./context";
 
-vi.mock("./registry", () => ({
-  sectionComponent: (type: string) => {
-    if (type === "GOOD") return () => <p>good section</p>;
-    if (type === "BROKEN") return () => {
-      throw new Error("boom");
-    };
-    return undefined;
-  },
-}));
+vi.mock("./registry", () => {
+  function GoodSection() {
+    return <p>good section</p>;
+  }
+  function BrokenSection(): never {
+    throw new Error("boom");
+  }
+  return {
+    sectionComponent: (type: string) =>
+      type === "GOOD" ? GoodSection : type === "BROKEN" ? BrokenSection : undefined,
+  };
+});
 
 import { SectionRenderer } from "./SectionRenderer";
 
