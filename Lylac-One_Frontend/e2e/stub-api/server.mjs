@@ -175,6 +175,8 @@ const STORE_REVIEWS = {
     { id: 13, rating: 3, text: null, month: "2026-11", firstName: "Asha", verified: true, edited: true },
   ],
 };
+// The customer's own reviews, one set per signed-in session (like the address books), so journeys
+// running side by side, or a retry, never find another run's review on the same order.
 const myStoreReviews = new Map();
 const myProductReviews = new Map();
 let nextReview = 100;
@@ -187,19 +189,20 @@ function reviewSummary(list) {
 }
 
 function storeReviewsOf(code) {
-  return [...myStoreReviews.values()].filter((entry) => entry.store === code).map((entry) => entry.review).concat(STORE_REVIEWS[code] || []);
+  // the published list is the fixed one, so a journey that writes a review changes no other journey's count
+  return STORE_REVIEWS[code] || [];
 }
 
 /** The order page's review part for a delivered order: the pharmacy and its promotable products. */
-function orderReview(order) {
+function orderReview(order, session) {
   if (order.orderStatus !== "DELIVERED") return null;
   const store = stores[order.store.code];
-  const existing = myStoreReviews.get(order.id)?.review ?? null;
+  const existing = myStoreReviews.get(`${session}:${order.id}`)?.review ?? null;
   const products = order.products
     .map((line) => store.products.find((product) => product.sku === line.sku))
     .filter((product) => product && isPromotable(product))
     .map((product) => {
-      const review = myProductReviews.get(`${order.id}:${product.id}`) ?? null;
+      const review = myProductReviews.get(`${session}:${order.id}:${product.id}`) ?? null;
       return { productId: product.id, sku: product.sku, name: product.name, canReview: !review, review };
     });
   return { canReview: !existing, existing, editable: true, products };
@@ -1096,30 +1099,30 @@ function route(method, url, body, authed, session) {
       if (!order || order.store.code !== String(url.searchParams.get("store")).toUpperCase()) return { status: 404, body: { errorCode: "ORDER_NOT_FOUND", message: "Order not found." } };
       if (order.orderStatus !== "DELIVERED") return { status: 409, body: { errorCode: "REVIEW_NOT_DELIVERED", message: "Not delivered." } };
       if (method === "DELETE") {
-        myStoreReviews.delete(order.id);
+        myStoreReviews.delete(`${session}:${order.id}`);
         return { status: 204, body: null };
       }
       const checked = reviewText(body);
       if (checked.refusal) return { status: 400, body: checked.refusal };
-      const had = myStoreReviews.get(order.id);
+      const had = myStoreReviews.get(`${session}:${order.id}`);
       if (method === "POST" && had) return { status: 409, body: { errorCode: "REVIEW_EXISTS", message: "Already reviewed." } };
       const review = { id: had?.review.id ?? nextReview++, rating: Number(body?.rating), text: checked.text, month: "2026-12", firstName: "Asha", verified: true, edited: method === "PUT" };
-      myStoreReviews.set(order.id, { store: order.store.code, review });
+      myStoreReviews.set(`${session}:${order.id}`, { store: order.store.code, review });
       return { status: method === "POST" ? 201 : 200, body: review };
     }
     const productReviewMatch = path.match(/^\/api\/v1\/auth\/products\/(\d+)\/reviews(\/(\d+))?$/);
     if (productReviewMatch && (method === "POST" || method === "PUT" || method === "DELETE")) {
       const productId = Number(productReviewMatch[1]);
-      const key = [...myProductReviews.keys()].find((k) => k.endsWith(`:${productId}`));
+      const key = [...myProductReviews.keys()].find((k) => k.startsWith(`${session}:`) && k.endsWith(`:${productId}`));
       if (method === "DELETE") {
         if (key) myProductReviews.delete(key);
         return { status: 200, body: null };
       }
       const checked = reviewText(body);
       if (checked.refusal) return { status: 400, body: checked.refusal };
-      const orderId = method === "PUT" && key ? Number(key.split(":")[0]) : Number(body?.orderId);
-      const review = { id: myProductReviews.get(`${orderId}:${productId}`)?.id ?? nextReview++, rating: Number(body?.rating), text: checked.text, month: "2026-12", firstName: "Asha", verified: true, edited: method === "PUT" };
-      myProductReviews.set(`${orderId}:${productId}`, review);
+      const orderId = method === "PUT" && key ? Number(key.split(":").at(-2)) : Number(body?.orderId);
+      const review = { id: myProductReviews.get(`${session}:${orderId}:${productId}`)?.id ?? nextReview++, rating: Number(body?.rating), text: checked.text, month: "2026-12", firstName: "Asha", verified: true, edited: method === "PUT" };
+      myProductReviews.set(`${session}:${orderId}:${productId}`, review);
       return { status: method === "POST" ? 201 : 200, body: review };
     }
     if (method === "POST" && /^\/api\/v1\/auth\/reviews\/(store|product)\/\d+\/report$/.test(path)) {
@@ -1131,7 +1134,7 @@ function route(method, url, body, authed, session) {
       if (!order || order.store.code !== String(url.searchParams.get("store")).toUpperCase()) {
         return { status: 404, body: { message: "Not found" } };
       }
-      return { status: 200, body: { ...order, totals: [{ code: "order.total.total", value: order.total.value }], ...orderDocuments(order), review: orderReview(order) } };
+      return { status: 200, body: { ...order, totals: [{ code: "order.total.total", value: order.total.value }], ...orderDocuments(order), review: orderReview(order, session) } };
     }
     // One placed order that is out for delivery (ADR 0020), for the order page journey.
     if (method === "GET" && path === "/api/v1/auth/orders/4001") {
