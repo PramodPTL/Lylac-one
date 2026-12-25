@@ -96,6 +96,15 @@ export const MENU_ITEMS: MenuItem[] = [
     guards: [IsPharmacyStaff],
   },
   {
+    // the platform at a glance: orders today, drug licences, pharmacies gone quiet
+    title: 'COMPONENTS.PLATFORM_OVERVIEW',
+    key: 'COMPONENTS.PLATFORM_OVERVIEW',
+    icon: 'activity',
+    link: '/pages/erp/platform/overview',
+    hidden: false,
+    guards: [IsSuperadmin],
+  },
+  {
     // v2 platform ERP: Lylac-One's own books, platform permissions and support access (phase 11)
     title: 'COMPONENTS.PLATFORM_ERP',
     key: 'COMPONENTS.PLATFORM_ERP',

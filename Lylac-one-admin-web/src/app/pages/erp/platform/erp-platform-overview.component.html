@@ -1,0 +1,50 @@
+<nb-card class="page-card inner_pages erp-shell">
+  <nb-card-header class="erp-header">
+    <div class="erp-title"><h1 class="page_title">{{ 'ERP.OVERVIEW.TITLE' | translate }}</h1></div>
+  </nb-card-header>
+  <nb-card-body [nbSpinner]="loading" nbSpinnerStatus="primary">
+    <div *ngIf="failed" class="erp-error">{{ 'ERP.OVERVIEW.FAILED' | translate }}</div>
+    <ng-container *ngIf="!loading && !failed">
+      <div class="erp-stats">
+        <div class="stat">
+          <div class="label">{{ 'ERP.OVERVIEW.ORDERS_TODAY' | translate }}</div>
+          <div class="value">{{ ordersToday | number }}</div>
+        </div>
+        <div class="stat">
+          <div class="label">{{ 'ERP.OVERVIEW.PHARMACIES' | translate }}</div>
+          <div class="value">{{ pharmacies.length | number }}</div>
+        </div>
+        <div class="stat">
+          <div class="label">{{ 'ERP.OVERVIEW.OPEN' | translate }}</div>
+          <div class="value">{{ open | number }}</div>
+        </div>
+        <div class="stat">
+          <div class="label">{{ 'ERP.OVERVIEW.ERP_ACTIVE' | translate }}</div>
+          <div class="value">{{ erpActive | number }}</div>
+        </div>
+        <div class="stat" [class.attention]="licences.length">
+          <div class="label">{{ 'ERP.OVERVIEW.LICENCE_PROBLEMS' | translate }}</div>
+          <div class="value">{{ licences.length | number }}</div>
+        </div>
+        <div class="stat" [class.attention]="quiet.length">
+          <div class="label">{{ 'ERP.OVERVIEW.QUIET' | translate: { days: quietDays } }}</div>
+          <div class="value">{{ quiet.length | number }}</div>
+        </div>
+      </div>
+
+      <div class="erp-section">
+        <h2>{{ 'ERP.OVERVIEW.LICENCES' | translate }}</h2>
+        <p class="erp-note">{{ 'ERP.OVERVIEW.LICENCES_NOTE' | translate: { days: alertDays } }}</p>
+        <ngx-erp-table [columns]="licenceColumns" [rows]="licences" [actions]="actions"
+          emptyText="ERP.OVERVIEW.LICENCES_OK" (action)="openStore($event.row)"></ngx-erp-table>
+      </div>
+
+      <div class="erp-section">
+        <h2>{{ 'ERP.OVERVIEW.QUIET' | translate: { days: quietDays } }}</h2>
+        <p class="erp-note">{{ 'ERP.OVERVIEW.QUIET_NOTE' | translate: { days: quietDays } }}</p>
+        <ngx-erp-table [columns]="quietColumns" [rows]="quiet" [actions]="actions"
+          emptyText="ERP.OVERVIEW.QUIET_OK" (action)="openStore($event.row)"></ngx-erp-table>
+      </div>
+    </ng-container>
+  </nb-card-body>
+</nb-card>

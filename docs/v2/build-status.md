@@ -165,9 +165,9 @@ Tests: `ErpReportsIntegrationTest` (3, PostgreSQL).
 |---|---|---|
 | V11.1 Platform book | Built | business 0, owner type PLATFORM, platform chart; manual entries and reversals by platform users; the posting service and the database keep it apart from every pharmacy book |
 | V11.2 Platform income, expenses and subscription invoices | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
-| V11.3 Platform permissions and reports | Built | platform permission set separate from pharmacy roles; owner-granted, time-limited support access with every read audited in the pharmacy's trail; pharmacies report without their figures |
+| V11.3 Platform permissions and reports | Built | platform permission set separate from pharmacy roles; owner-granted, time-limited support access with every read audited in the pharmacy's trail; pharmacies report without their figures; platform overview (`/platform/reports/overview`): online orders placed today as one platform-wide count, each store's drug licence state (flagged 60 days ahead, branches included) and each pharmacy's last sign-in |
 
-Tests: `ErpPlatformIntegrationTest` (2, PostgreSQL).
+Tests: `ErpPlatformIntegrationTest` (3, PostgreSQL).
 
 ## Phase 12: hardening and production readiness
 
