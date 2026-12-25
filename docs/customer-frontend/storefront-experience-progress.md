@@ -266,6 +266,7 @@ Reviewed health information a pharmacy can show without writing it. Database: V3
 - **A home-page `ARTICLE` link goes to `/health?article=<id>`,** which sends the shopper on to the article's address: a typed link carries an id, the address needs the slug.
 - **The /health pages render on the server,** so the journeys cannot switch articles on for them. Their on state is tested with Vitest and will be walked through against the real backend after R6.
 - **Pictures in articles must be uploaded to Lylac-One** (`/static/...`). Links to other sites are refused.
+- **The proxy answers a store's article pages with a real 404 while articles are off.** Store pages render inside the store's loading screen, so a "not found" from the article page itself arrived after the 200 had been sent (CI saw 200; here the API answered fast enough for 404). `src/proxy.ts` reads the switch at most every 30 seconds, only for `/<store>/articles`, and rewrites those addresses to the site's 404 page. If the backend cannot answer, the page decides, as before. A draft or unknown article inside a store, with the switch on, still shows the not-found page with a 200 and `noindex`, which is how Next.js handles a not-found found after streaming starts.
 
 ### Tests
 | Check | Result |
@@ -274,7 +275,8 @@ Reviewed health information a pharmacy can show without writing it. Database: V3
 | Existing `StorefrontSectionValidationIntegrationTest` and the R4 review tests after the shared exception change | Pass |
 | New PostgreSQL: `ErpArticleIntegrationTest` (2: the six drafts arrive as drafts with no reviewer and nothing published; the database refuses a published article with no reviewer, a bad address, an unknown status and a second library article at one address, and allows a store's article at a library address) | Pass |
 | Backend full suite here: sm-core 125 (6 skipped), lylac-erp 36, sm-shop H2 449 (6 skipped), ERP PostgreSQL 100 (1 skipped) | 710 of 710 pass |
-| Storefront lint (0 errors, 8 warnings: one more picture warning, as for other pictures), typecheck, Vitest (94 files, 478 tests), build | Pass |
+| Storefront lint (0 errors, 8 warnings: one more picture warning, as for other pictures), typecheck, Vitest (95 files, 481 tests), build | Pass |
+| New Vitest `proxy.test.ts` (3: store article addresses go to the 404 page while off, keep their policy; left alone while on, switch read once; other pages never ask, backend down lets the page decide). The article page tests now unmount what they render (CI once threw "window is not defined" after a file closed) | Pass |
 | New Vitest: `articleText.test.ts` (3), `articles.service.test.ts` (2), `articles.test.tsx` (2: blocks as text, card with reviewer), `health.test.tsx` (6: off not found and empty sitemap; on list, link by id, article with reviewer and note, draft and bad address not found, sitemap), store `articles.test.tsx` (2) | Pass |
 | Playwright `storefront-r5.spec.ts` (off: /health, an article, the store list not found, no sitemap entry, no section, no menu link; on: section with reviewer and store links, menu goes to the store's articles, axe; 360 px fits and passes axe) | CI only |
 | Admin build; lint of new and changed files | Pass |
