@@ -62,10 +62,26 @@ public abstract class StorefrontTestSupport extends ServicesTestSupport {
     return response.getBody().getId();
   }
 
-  /** Creates the brand if it is new, and answers its id either way. */
+  /**
+   * Creates the brand if it is new, and answers its id either way. It looks first: a refused
+   * duplicate insert can roll back the id sequence and make a later, unrelated insert collide.
+   */
   protected long createManufacturer(String code, String store, HttpHeaders headers) {
-    testRestTemplate.exchange("/api/v1/private/manufacturer?store=" + store,
+    Long existing = manufacturerId(code, store);
+    if (existing != null) {
+      return existing;
+    }
+    ResponseEntity<String> created = testRestTemplate.exchange("/api/v1/private/manufacturer?store=" + store,
         HttpMethod.POST, new HttpEntity<>(manufacturer(code), headers), String.class);
+    assertTrue(created.getStatusCode().is2xxSuccessful(), created.getBody());
+    Long id = manufacturerId(code, store);
+    if (id == null) {
+      throw new AssertionError("manufacturer " + code + " not listed in " + store);
+    }
+    return id;
+  }
+
+  private Long manufacturerId(String code, String store) {
     JsonNode brands = json(testRestTemplate
         .getForEntity("/api/v1/manufacturers?store=" + store + "&count=100", String.class).getBody());
     for (JsonNode m : brands.path("manufacturers")) {
@@ -73,7 +89,7 @@ public abstract class StorefrontTestSupport extends ServicesTestSupport {
         return m.path("id").asLong();
       }
     }
-    throw new AssertionError("manufacturer " + code + " not listed in " + store + ": " + brands);
+    return null;
   }
 
   /** A published product with stock, in the given store and category; answers its id. */
@@ -118,6 +134,27 @@ public abstract class StorefrontTestSupport extends ServicesTestSupport {
         "/api/v1/private/product/" + productId + "/pharmacy?store=" + store, HttpMethod.PUT,
         new HttpEntity<>(body, all), String.class);
     assertTrue(response.getStatusCode().is2xxSuccessful(), response.getBody());
+  }
+
+  /** A store user with one role group (ADMIN_STORE, ADMIN_CATALOGUE, ADMIN_CONTENT, ADMIN_ORDER...). */
+  protected HttpHeaders staff(String store, String userName, String group) {
+    if (!userExists(store, userName)) {
+      com.salesmanager.shop.model.user.PersistableUser user = new com.salesmanager.shop.model.user.PersistableUser();
+      user.setUserName(userName);
+      user.setEmailAddress(userName);
+      user.setFirstName("Store");
+      user.setLastName("Staff");
+      user.setDefaultLanguage("en");
+      user.setPassword("Staff1pass");
+      user.setRepeatPassword("Staff1pass");
+      user.setStore(store);
+      user.setActive(true);
+      user.getGroups().add(new com.salesmanager.shop.model.security.PersistableGroup(group));
+      ResponseEntity<String> response = testRestTemplate.exchange("/api/v1/private/user/?store=" + store,
+          HttpMethod.POST, new HttpEntity<>(user, getHeader()), String.class);
+      assertEquals(HttpStatus.OK, response.getStatusCode(), response.getBody());
+    }
+    return getHeader(userName, "Staff1pass");
   }
 
   protected ResponseEntity<String> send(HttpMethod method, String path, String body, HttpHeaders headers) {
