@@ -13,8 +13,8 @@ Each release stacks on the one before. The first starts from `docs/storefront-ex
 | R0 Safety and honesty | `phase/storefront-r0-safety` | [121](https://github.com/PramodPTL/Lylac-one/pull/121) | Built; all three CI jobs pass; waiting to merge after all phases |
 | R1a Section renderer and image upload | `phase/storefront-r1a-renderer` | [122](https://github.com/PramodPTL/Lylac-one/pull/122) | Built; CI corrections below |
 | R1b New sections and editor | `phase/storefront-r1b-sections` | [123](https://github.com/PramodPTL/Lylac-one/pull/123) | Built; CI correction below |
-| R2 Shopping experience | `phase/storefront-r2-shopping` | (opening) | Built; checks below |
-| R3 Offers | `phase/storefront-r3-offers` | - | Not started |
+| R2 Shopping experience | `phase/storefront-r2-shopping` | [124](https://github.com/PramodPTL/Lylac-one/pull/124) | Built; checks below |
+| R3 Offers | `phase/storefront-r3-offers` | (opening) | Built, switched off; checks below |
 | R4 Reviews | `phase/storefront-r4-reviews` | - | Not started |
 | R5 Articles | `phase/storefront-r5-articles` | - | Not started |
 | R6 SEO and analytics | `phase/storefront-r6-seo-analytics` | - | Not started |
@@ -165,5 +165,47 @@ Finding, adding and buying on a phone. Fixes P14 and P15. No database change.
 | Admin specs under Node: `storefront-sections.spec.ts` (7), `storefront-settings.spec.ts` (7), `product-relations.spec.ts` (3), `pharmacy-details.spec.ts` | 20 of 20 pass |
 | Admin Karma unit tests | CI only |
 
+## R3 Offers
+A code shown on the page works in the cart, at checkout and on the invoice. Fixes P3, P5, P6 and P7. Database: V30 (offers, redemptions, line discounts) and V31 (invoice line discount amount). **Switched off by default** ([ADR 0044](../decisions/0044-storefront-feature-switches.md)); the rules are in [ADR 0045](../decisions/0045-store-offers-and-invoice-discounts.md).
+
+| Module | Change |
+|---|---|
+| Backend: switches | `StorefrontFeatures` reads `lylac.storefront.features.offers`, `.reviews`, `.articles`, `.analytics` (default off; for example `LYLAC_STOREFRONT_FEATURES_OFFERS=true`). `GET /api/v1/storefront/features`. Offer routes answer 404 while off, and a stored code changes no price. |
+| Backend: offer engine | `StoreOfferService` and `OfferMath`: eligible lines through the promotion guard and categories, minimum on goods before discount, percent half up per line, flat capped at the eligible total, a maximum shared with largest remainders. `StoreOfferModule` replaces `PromoCodeCalculatorModule`. The "valid one day" logic is gone from three places (P6). |
+| Backend: cart and checkout | Code checked before it is stored (400 with `errorCode`), 20 tries per cart in 15 minutes, remove routes; the cart's `offer`. Checkout prices with the code (P3); a code that stopped working answers 409 with the total without it. The use is taken in the checkout transaction with a guarded update; per-customer limit checked again. Redemption and line discounts saved; released on a cancel before delivery, kept after a refund. |
+| Backend: invoice | Each line's discount goes through `OrderFulfilmentListener.Line` to `SalesService.invoiceOrder` as `discount_amount`; GST on the value after discount (P7). Invoice PDF shows the amount. |
+| Backend: staff and public | `GET /api/v1/store/offers`; staff `GET`, `POST`, `PUT /api/v1/private/offers` (ADMIN_STORE), money fields locked after first use. Order page and confirmation show `offer` and each line's `discount`. `OFFERS` home section type (limit 1 to 12). |
+| Admin | Offers screen (list with uses so far, form with a worked example, End now) under Store management, shown only while the switch is on. Offer codes section in the home page editor, offered only while on. The demo Promotion page is removed. |
+| Storefront | `modules/offers`: offer cards with Copy, the `/<store>/offers` page, the OFFERS home section, the cart's code box with the store's offers and Apply, reasons in plain words, the applied code with its saving and Remove in the cart, mini-cart and checkout, the saving on the order page. The header's Offers and the quick action lead to the offers page when there are live codes. Checkout stops with the reason when a code stopped working. Free delivery hint now uses the goods total before discount. |
+
+### Choices made (logged for Pramod)
+- **The switch is server-wide, not per store,** and read from the Environment at each call (the legacy `@Value` resolver does not see Spring Boot's settings). While off, routes answer 404.
+- **The offer's value column is `offer_value`,** not `value` as in the plan's table: `VALUE` is a reserved word in H2, the test database.
+- **`PromoCodeCalculatorModule` is no longer registered, but the class and `PromoCoupon.drl` stay,** because an existing characterisation test pins the rule. Nothing runs them (P5).
+- **A code that gives nothing is refused with 400 when typed, and 409 at checkout.** The 409 message includes the total without the code. A general total mismatch keeps its old 400.
+- **Only the total limit is taken atomically.** The per-customer limit is checked when the code is applied, again when the order is priced and again when the use is taken; two simultaneous orders by the same customer could both pass. Pramod may want a database constraint later.
+- **Shopizer tax lines are assumed absent,** since store prices include GST (ADR 0045).
+- **`CartOwnershipIntegrationTest` now turns the offers switch on for its route check.** With the switch off the promo routes answer 404 to everyone, so the check that the owner gets a business answer needs the feature on. The assertions are unchanged.
+- **`EndpointAuthorizationInventoryIntegrationTest` lists the new public write** `DELETE /api/v1/cart/{code}/promo`, as that test asks.
+- **The cart's discount line reads "Offer CODE" with the saving,** as the backend sends the code in the line's text.
+- **The stand-in API answers offers always and says the switch is off;** a journey that tests offers answers the features call itself.
+- **The plan's 409 for "two people, one use left" is answered as `OFFER_USED_UP`.**
+- **The stand-in API's SAVE10 terms say "One use per order." only.** They repeated the card's own "Not valid on prescription medicines." line, which the first CI run found as two matches for one check.
+
+### Tests
+| Check | Result |
+|---|---|
+| New unit: `OfferMathTest` (5, including 1,000 random carts whose lines add up exactly, never above a line or the cap) and `StoreOfferEvaluationTest` (7: prescription line never discounted, minimum with amount missing, subcategories, flat and capped, India-time dates with the end minute, limits and sign-in, another store's code) | Pass |
+| New H2: `StoreOfferIntegrationTest` (8, two stores and two customers: staff own store only and role checks, live offers only, code checked before stored, prescription line not discounted, remove, order matches cart with line shares, cancel releases the use, per-customer limit, sign-in, last use gone before checkout gives 409, lock after use, another customer's cart, 20 tries then 429) and `StoreOfferSwitchedOffIntegrationTest` (every offer route 404, features off, a stored code changes nothing) | Pass |
+| New PostgreSQL: `ErpStoreOfferIntegrationTest` (4: two checkouts for the last use place one order; invoice goods value after discount equals the order's, line discount amounts add up, journal balances, cancel gives the use back and the credit note equals the invoice total; refund after delivery keeps the use; V30's checks) | Pass |
+| Backend full suite here: sm-core 125 (6 skipped), lylac-erp 36, sm-shop H2 433 (6 skipped), ERP PostgreSQL 96 (1 skipped) | 690 of 690 pass |
+| Storefront lint (0 errors, 7 warnings as before), typecheck, Vitest (86 files, 452 tests), build | Pass |
+| New Vitest: `offerText.test.ts`, `offers.service.test.ts`, `offers.test.tsx` (box hidden when off, apply, refusal reason, applied code and Remove, card), cart engine offers, order page offer | Pass |
+| Playwright `storefront-r3.spec.ts` (switched off: no code box, offers page empty; switched on: offers page with Copy, refused codes with reasons, applied code and saving in cart and checkout, Remove, axe; 360 px page fits and passes axe) | CI only |
+| Admin build; lint of new and changed files | Pass |
+| Admin specs under Node: `offer-form.spec.ts` (5), `storefront-features.spec.ts` (1), with `storefront-sections`, `delivery-settings`, `stock-import` | 20 of 20 pass |
+| Admin Karma unit tests | CI only |
+
 ## Open problems
+- **R3 needs the accountant and the lawyer before offers are switched on:** the accountant to confirm the invoice layout with a discount amount and GST on the reduced value, the lawyer to confirm the offer rules and the promotion guard (S1).
 - `e2e/product.spec.ts` "medicine information" was flaky in CI on R0 (two structured-data scripts on one page, passed on retry). Not caused by R0; watching it.

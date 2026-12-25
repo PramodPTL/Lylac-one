@@ -1,5 +1,6 @@
 "use client";
 
+import { useStoreOffers } from "@/modules/offers/hooks/useOffers";
 import { scrollBehavior } from "@/lib/motion";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -147,8 +148,14 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
     );
     toast.success(saved ? "Removed from saved pharmacies" : "Saved to your pharmacies");
   };
+  // the store's live offer codes (storefront plan R3); none while offers are switched off
+  const liveOffers = useStoreOffers(store.code).offers.length;
   const goToSection = (id: string) => {
     setQuery("");
+    if (id === "offers" && liveOffers > 0) {
+      router.push(storePaths.offers(store.slug));
+      return;
+    }
     const target = pathname === home ? document.getElementById(id) : null;
     if (target) target.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     else router.push(storePaths.section(store.slug, id));
@@ -228,7 +235,7 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
           onMarketplace={() => router.push("/")}
           onScroll={goToSection}
           navigation={store.content?.navigation}
-          hasOffers={(store.content?.offers ?? []).length > 0}
+          hasOffers={(store.content?.offers ?? []).length > 0 || liveOffers > 0}
           categories={menuCategories}
           wishlistCount={wishlist.length}
           searchExtras={searchExtras}

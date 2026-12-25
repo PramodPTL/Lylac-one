@@ -8,4 +8,9 @@ public class ConflictException extends ServiceRuntimeException {
   public ConflictException(String message) {
     super("409", message);
   }
+
+  /** A 409 with a code the caller can act on, such as OFFER_USED_UP (storefront plan §11.4). */
+  public ConflictException(String errorCode, String message) {
+    super(errorCode, message);
+  }
 }

@@ -111,36 +111,44 @@ class CartOwnershipIntegrationTest extends ServicesTestSupport {
 
   @Test
   void noRouteLetsAnyoneButTheOwnerReachAnOwnedCartAndRefusalsChangeNothing() throws Exception {
-    ensureStoreB();
-    Account owner = register();
-    Account other = register();
-    ReadableProduct product = sampleProduct("own" + UUID.randomUUID().toString().substring(0, 6));
-    String code = accountCart(owner, product.getSku(), 1);
-    long id = cartId(code);
-    String before = snapshot(code);
+    // the promo routes answer 404 to everyone while the offers switch is off (storefront plan R3,
+    // ADR 0044), so it is on here: the owner then gets a business answer, the others still 404
+    System.setProperty("lylac.storefront.features.offers", "true");
+    try {
+      ensureStoreB();
+      Account owner = register();
+      Account other = register();
+      ReadableProduct product = sampleProduct("own" + UUID.randomUUID().toString().substring(0, 6));
+      String code = accountCart(owner, product.getSku(), 1);
+      long id = cartId(code);
+      String before = snapshot(code);
 
-    for (Route route : routes(code, id, product.getSku())) {
-      // a guest, or a public route called with any token: the public routes know no caller
-      if (!route.auth()) {
-        assertEquals(HttpStatus.NOT_FOUND, call(route, STORE_A, GUEST).getStatusCode(), route.name() + " as a guest");
-        assertEquals(HttpStatus.NOT_FOUND, call(route, STORE_A, owner.auth).getStatusCode(), route.name() + " public, with the owner's token");
-      } else {
-        assertEquals(HttpStatus.UNAUTHORIZED, call(route, STORE_A, GUEST).getStatusCode(), route.name() + " without a token");
-        assertEquals(HttpStatus.NOT_FOUND, call(route, STORE_A, other.auth).getStatusCode(), route.name() + " as another customer");
-        assertEquals(HttpStatus.NOT_FOUND, call(route, STORE_B, owner.auth).getStatusCode(), route.name() + " at another store");
+      for (Route route : routes(code, id, product.getSku())) {
+        // a guest, or a public route called with any token: the public routes know no caller
+        if (!route.auth()) {
+          assertEquals(HttpStatus.NOT_FOUND, call(route, STORE_A, GUEST).getStatusCode(), route.name() + " as a guest");
+          assertEquals(HttpStatus.NOT_FOUND, call(route, STORE_A, owner.auth).getStatusCode(), route.name() + " public, with the owner's token");
+        } else {
+          assertEquals(HttpStatus.UNAUTHORIZED, call(route, STORE_A, GUEST).getStatusCode(), route.name() + " without a token");
+          assertEquals(HttpStatus.NOT_FOUND, call(route, STORE_A, other.auth).getStatusCode(), route.name() + " as another customer");
+          assertEquals(HttpStatus.NOT_FOUND, call(route, STORE_B, owner.auth).getStatusCode(), route.name() + " at another store");
+        }
+        assertEquals(before, snapshot(code), route.name() + " left the cart unchanged");
       }
-      assertEquals(before, snapshot(code), route.name() + " left the cart unchanged");
-    }
 
-    // the owner reaches every account route (business answers vary, but none is "not found")
-    for (Route route : routes(code, id, product.getSku())) {
-      if (route.auth() && !route.name().startsWith("R12") && !route.name().startsWith("DELETE") && !route.name().startsWith("PUT")) {
-        assertNotEquals(HttpStatus.NOT_FOUND, call(route, STORE_A, owner.auth).getStatusCode(), route.name() + " as the owner");
+      // the owner reaches every account route (business answers vary, but none is "not found")
+      for (Route route : routes(code, id, product.getSku())) {
+        if (route.auth() && !route.name().startsWith("R12") && !route.name().startsWith("DELETE") && !route.name().startsWith("PUT")) {
+          assertNotEquals(HttpStatus.NOT_FOUND, call(route, STORE_A, owner.auth).getStatusCode(), route.name() + " as the owner");
+        }
       }
+      ResponseEntity<String> read = call(new Route("read", HttpMethod.GET, "/api/v1/auth/cart/" + code, null, true, false), STORE_A, owner.auth);
+      assertEquals(HttpStatus.OK, read.getStatusCode(), read.getBody());
+      assertEquals(code, JSON.readTree(read.getBody()).get("code").asText());
+
+    } finally {
+      System.clearProperty("lylac.storefront.features.offers");
     }
-    ResponseEntity<String> read = call(new Route("read", HttpMethod.GET, "/api/v1/auth/cart/" + code, null, true, false), STORE_A, owner.auth);
-    assertEquals(HttpStatus.OK, read.getStatusCode(), read.getBody());
-    assertEquals(code, JSON.readTree(read.getBody()).get("code").asText());
   }
 
   @Test

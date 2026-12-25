@@ -1,0 +1,172 @@
+import { Component, OnInit } from '@angular/core';
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ToastrService } from 'ngx-toastr';
+import { TranslateService } from '@ngx-translate/core';
+import { CrudService } from '../../shared/services/crud.service';
+import { StorageService } from '../../shared/services/storage.service';
+import { StorefrontFeaturesService } from '../../shared/services/storefront-features.service';
+import {
+  Offer, WorkedExample, indiaMinute, offerProblem, toOfferBody, usesLabel, workedExample,
+} from './offer-form';
+
+/**
+ * A pharmacy's offer codes (storefront plan R3, §9.2 and §8.8). Shown only while the offers switch
+ * is on (ADR 0044). An offer that has been used keeps its code, value, minimum, maximum and
+ * categories; it can be ended and a new one created.
+ */
+@Component({
+  selector: 'ngx-store-offers',
+  templateUrl: './store-offers.component.html',
+  styleUrls: ['./store-offers.component.scss'],
+  standalone: false,
+})
+export class StoreOffersComponent implements OnInit {
+  enabled = false;
+  loading = true;
+  saving = false;
+  loadFailed = false;
+  offers: Offer[] = [];
+  categories: { id: number; name: string }[] = [];
+  editing: Offer | null = null;
+  creating = false;
+  form: UntypedFormGroup;
+  usesLabel = usesLabel;
+
+  constructor(
+    private crud: CrudService,
+    private storage: StorageService,
+    private features: StorefrontFeaturesService,
+    private fb: UntypedFormBuilder,
+    private toastr: ToastrService,
+    private translate: TranslateService,
+  ) {
+    this.form = this.fb.group({
+      code: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{3,20}$/)]],
+      title: ['', [Validators.required, Validators.maxLength(80)]],
+      terms: ['', [Validators.maxLength(500)]],
+      kind: ['PERCENT', Validators.required],
+      value: [null, [Validators.required, Validators.min(0.01)]],
+      minOrder: [null, [Validators.min(0)]],
+      maxDiscount: [null, [Validators.min(0.01)]],
+      startsAt: ['', Validators.required],
+      endsAt: ['', Validators.required],
+      totalLimit: [null, [Validators.min(1)]],
+      customerLimit: [null, [Validators.min(1)]],
+      categoryIds: [[]],
+      status: ['ACTIVE'],
+    });
+  }
+
+  get example(): WorkedExample | null {
+    const v = this.form.value;
+    return workedExample({ kind: v.kind, value: Number(v.value), minOrder: Number(v.minOrder) || null,
+      maxDiscount: v.kind === 'FLAT' ? null : Number(v.maxDiscount) || null });
+  }
+
+  get moneyLocked(): boolean {
+    return !!this.editing && (this.editing.usedCount || 0) > 0;
+  }
+
+  ngOnInit() {
+    this.features.isOn('offers').subscribe(on => {
+      this.enabled = on;
+      if (on) {
+        this.load();
+        this.loadCategories();
+      } else {
+        this.loading = false;
+      }
+    });
+  }
+
+  load() {
+    this.loading = true;
+    this.loadFailed = false;
+    this.crud.get('/v1/private/offers', { count: 50, page: 0 }).subscribe(res => {
+      this.offers = res?.offers || [];
+      this.loading = false;
+    }, () => {
+      this.loadFailed = true;
+      this.loading = false;
+    });
+  }
+
+  startCreate() {
+    this.editing = null;
+    this.creating = true;
+    const now = new Date();
+    this.form.reset({ kind: 'PERCENT', status: 'ACTIVE', categoryIds: [],
+      startsAt: indiaMinute(now), endsAt: indiaMinute(new Date(now.getTime() + 30 * 86400000)) });
+    this.setLocked(false);
+  }
+
+  startEdit(offer: Offer) {
+    this.creating = false;
+    this.editing = offer;
+    this.form.reset({ ...offer, terms: offer.terms || '', categoryIds: offer.categoryIds || [] });
+    this.setLocked((offer.usedCount || 0) > 0);
+  }
+
+  cancel() {
+    this.editing = null;
+    this.creating = false;
+  }
+
+  save() {
+    this.form.markAllAsTouched();
+    const body = toOfferBody(this.form.getRawValue());
+    const problem = offerProblem(body);
+    if (problem) {
+      this.toastr.error(this.translate.instant(problem));
+      return;
+    }
+    this.send(body, this.editing?.id);
+  }
+
+  endNow(offer: Offer) {
+    if (!window.confirm(this.translate.instant('OFFERS.END_CONFIRM', { code: offer.code }))) {
+      return;
+    }
+    const body = toOfferBody({ ...offer, status: 'ENDED' });
+    this.send(body, offer.id);
+  }
+
+  private send(body: Offer, id?: number) {
+    this.saving = true;
+    const call = id ? this.crud.put(`/v1/private/offers/${id}`, body) : this.crud.post('/v1/private/offers', body);
+    call.subscribe(() => {
+      this.saving = false;
+      this.toastr.success(this.translate.instant('OFFERS.SAVED'));
+      this.cancel();
+      this.load();
+    }, error => {
+      this.saving = false;
+      this.toastr.error(error?.error?.message || this.translate.instant('OFFERS.SAVE_FAILED'));
+    });
+  }
+
+  private loadCategories() {
+    this.crud.get('/v1/category', { count: 200, page: 0, lang: this.storage.getLanguage(),
+      store: this.storage.getMerchant() }).subscribe(res => {
+      const out: { id: number; name: string }[] = [];
+      const walk = (list: any[], prefix: string) => (list || []).forEach(c => {
+        const name = prefix + (c.description?.name || c.code);
+        out.push({ id: c.id, name });
+        walk(c.children, name + ' / ');
+      });
+      walk(res?.categories, '');
+      this.categories = out;
+    }, () => this.categories = []);
+  }
+
+  private setLocked(locked: boolean) {
+    ['code', 'kind', 'value', 'minOrder', 'maxDiscount', 'categoryIds'].forEach(name => {
+      const control = this.form.get(name);
+      if (locked) {
+        control.disable({ emitEvent: false });
+      } else {
+        control.enable({ emitEvent: false });
+      }
+    });
+  }
+}

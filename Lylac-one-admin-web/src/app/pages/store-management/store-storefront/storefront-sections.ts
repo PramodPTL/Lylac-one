@@ -87,6 +87,8 @@ export const SECTION_LIBRARY: SectionType[] = [
     defaults: () => ({ limit: 5 }),
   },
   { type: 'OFFER', keys: [], title: true, subtitle: true, image: false, defaults: () => ({}) },
+  // the store's live offer codes (storefront plan R3); offered only while the offers switch is on
+  { type: 'OFFERS', keys: ['limit'], title: true, subtitle: false, image: false, defaults: () => ({ limit: 6 }) },
   {
     type: 'FEATURES', keys: ['features'], title: false, subtitle: false, image: false,
     defaults: () => ({ features: [] }),

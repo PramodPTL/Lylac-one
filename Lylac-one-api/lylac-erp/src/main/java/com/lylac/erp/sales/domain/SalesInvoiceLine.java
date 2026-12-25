@@ -65,6 +65,10 @@ public class SalesInvoiceLine {
 	@Column(name = "discount_percent", nullable = false, precision = 5, scale = 2, updatable = false)
 	private BigDecimal discountPercent = BigDecimal.ZERO;
 
+	/** An online order's offer discount on the line, in rupees (storefront plan R3, V31); zero otherwise. */
+	@Column(name = "discount_amount", nullable = false, precision = 18, scale = 2, updatable = false)
+	private BigDecimal discountAmount = BigDecimal.ZERO;
+
 	@Embedded
 	private TaxSnapshot tax;
 
@@ -102,6 +106,8 @@ public class SalesInvoiceLine {
 	public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
 	public BigDecimal getDiscountPercent() { return discountPercent; }
 	public void setDiscountPercent(BigDecimal discountPercent) { this.discountPercent = discountPercent; }
+	public BigDecimal getDiscountAmount() { return discountAmount; }
+	public void setDiscountAmount(BigDecimal discountAmount) { this.discountAmount = discountAmount; }
 	public TaxSnapshot getTax() { return tax; }
 	public void setTax(TaxSnapshot tax) { this.tax = tax; }
 	public BigDecimal getCostValue() { return costValue; }

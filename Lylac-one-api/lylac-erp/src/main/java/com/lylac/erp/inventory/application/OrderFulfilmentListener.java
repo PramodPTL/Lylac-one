@@ -10,8 +10,15 @@ import java.util.List;
  */
 public interface OrderFulfilmentListener {
 
-	/** One consumed reservation: the batch the units came from and the price the customer paid per unit. */
-	record Line(Long productId, Long batchId, int quantity, BigDecimal unitPrice) {
+	/**
+	 * One consumed reservation: the batch the units came from, the price per unit before discount,
+	 * and the offer discount on these units in rupees (storefront plan R3; zero without an offer).
+	 */
+	record Line(Long productId, Long batchId, int quantity, BigDecimal unitPrice, BigDecimal discount) {
+
+		public Line(Long productId, Long batchId, int quantity, BigDecimal unitPrice) {
+			this(productId, batchId, quantity, unitPrice, BigDecimal.ZERO);
+		}
 	}
 
 	record Fulfilment(Integer businessId, Integer branchId, Long orderId, Long platformCustomerId, String customerName,

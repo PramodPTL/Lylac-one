@@ -58,6 +58,8 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0041](0041-customer-address-book.md) | Customer address book in the Lylac schema; the embedded address mirrors the default | Accepted (on Pramod's delegation) | 2026-12-23 |
 | [0042](0042-saved-products-and-account-carts.md) | Saved products on the customer's account, and carts owned by the signed-in customer | Accepted (on Pramod's delegation) | 2026-12-23 |
 | [0043](0043-home-page-sections-and-promotion-guard.md) | Home page sections a pharmacy arranges, and the promotion guard | Accepted (on Pramod's delegation) | 2026-12-25 |
+| [0044](0044-storefront-feature-switches.md) | Storefront features that wait for outside approval are switched off on the server | Accepted (on Pramod's delegation) | 2026-12-25 |
+| [0045](0045-store-offers-and-invoice-discounts.md) | Store offer codes, and the discount on the GST invoice | Accepted (on Pramod's delegation) | 2026-12-25 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.

@@ -122,7 +122,10 @@ export function QuickActionsSection({ ctx, section }: Props) {
     if (action === "CALL") return ctx.brand.contact ? [{ action, ...meta, href: `tel:${ctx.brand.contact.replace(/[^\d+]/g, "")}`, external: true }] : [];
     if (action === "BUY_AGAIN") return ctx.signedIn ? [{ action, ...meta, href: storePaths.section(ctx.store.slug, "buy-again"), external: false }] : [];
     if (action === "CATEGORIES") return [{ action, ...meta, href: storePaths.categories(ctx.store.slug), external: false }];
-    if (action === "OFFERS") return ctx.offers.length ? [{ action, ...meta, href: storePaths.section(ctx.store.slug, "offers"), external: false }] : [];
+    if (action === "OFFERS") {
+      if (ctx.liveOffers) return [{ action, ...meta, href: storePaths.offers(ctx.store.slug), external: false }];
+      return ctx.offers.length ? [{ action, ...meta, href: storePaths.section(ctx.store.slug, "offers"), external: false }] : [];
+    }
     if (action === "ORDERS") return ctx.signedIn ? [{ action, ...meta, href: "/?view=orders", external: false }] : [];
     return [];
   });

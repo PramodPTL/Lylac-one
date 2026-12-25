@@ -85,11 +85,11 @@ public class SalesApi {
 
 	public record LineView(Long id, int lineNo, Long productId, String productName, Long batchId, String batchNo,
 			LocalDate expiryDate, String drugSchedule, int quantity, BigDecimal mrp, BigDecimal unitPrice,
-			BigDecimal discountPercent, TaxView tax, int returnedQuantity) {
+			BigDecimal discountPercent, BigDecimal discountAmount, TaxView tax, int returnedQuantity) {
 		static LineView of(SalesInvoiceLine l) {
 			return new LineView(l.getId(), l.getLineNo(), l.getProductId(), l.getProductName(), l.getBatchId(),
 					l.getBatchNo(), l.getExpiryDate(), l.getDrugSchedule(), l.getQuantity(), l.getMrp(), l.getUnitPrice(),
-					l.getDiscountPercent(), TaxView.of(l.getTax()), l.getReturnedQuantity());
+					l.getDiscountPercent(), l.getDiscountAmount(), TaxView.of(l.getTax()), l.getReturnedQuantity());
 		}
 	}
 

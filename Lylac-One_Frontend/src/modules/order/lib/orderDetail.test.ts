@@ -40,7 +40,7 @@ describe("orderDetailView", () => {
     expect(view.storeName).toBe("Lylac Pharmacy");
     expect(view.storeCode).toBe("DEFAULT");
     expect(view.items).toEqual([
-      { key: "2", name: "Crocin 500", sku: "P5CROCIN", quantity: 3, image: null, price: "", subTotal: "" },
+      { key: "2", name: "Crocin 500", sku: "P5CROCIN", quantity: 3, image: null, price: "", subTotal: "", discount: "" },
     ]);
     expect(view.totals.map((line) => line.label)).toEqual(["Subtotal", "Total"]);
     expect(view.totals[1].amount).toBe("₹90.00");
@@ -201,5 +201,19 @@ describe("helpers", () => {
     ];
     expect(orderTimeline("CANCELED", history).at(-1)?.label).toBe("Cancelled by you");
     expect(orderTimeline("CANCELED", [history[0], { ...history[1], byCustomer: false }]).at(-1)?.label).toBe("Cancelled");
+  });
+});
+
+describe("orderDetailView with an offer (storefront plan R3)", () => {
+  it("shows the code, the saving and each line's share", () => {
+    const view = orderDetailView({
+      id: 9, currency: "INR", orderStatus: "ORDERED",
+      products: [{ id: 1, sku: "A", productName: "Balm", orderedQuantity: 2, discount: 10 }, { id: 2, sku: "B", productName: "Rx", orderedQuantity: 1 }],
+      offer: { code: "SAVE10", title: "10% off", discount: 10, status: "USED" },
+    });
+    expect(view.offer).toEqual({ code: "SAVE10", title: "10% off", saving: "₹10.00", released: false });
+    expect(view.items.map((item) => item.discount)).toEqual(["₹10.00", ""]);
+    expect(orderDetailView({ id: 9, offer: { code: "SAVE10", discount: 10, status: "RELEASED" } }).offer?.released).toBe(true);
+    expect(orderDetailView({ id: 9 }).offer).toBeNull();
   });
 });

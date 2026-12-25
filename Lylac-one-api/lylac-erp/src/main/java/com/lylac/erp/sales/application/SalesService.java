@@ -281,9 +281,11 @@ public class SalesService {
 			for (OrderFulfilmentListener.Line l : f.lines()) {
 				ProductInfo p = catalog.product(f.businessId(), l.productId());
 				InventoryBatch batch = inventory.requireBatch(f.businessId(), l.batchId());
-				inv.addLine(line(f.businessId(), f.branchId(), ++lineNo, p, batch, l.quantity(),
+				// the offer's discount, in rupees, as the order recorded it (storefront plan §9.2, P7)
+				SalesInvoiceLine line = line(f.businessId(), f.branchId(), ++lineNo, p, batch, l.quantity(),
 						l.unitPrice() == null || l.unitPrice().signum() == 0 ? unitPrice(batch, p) : l.unitPrice(),
-						BigDecimal.ZERO, customer.getStateCode(), today));
+						BigDecimal.ZERO, l.discount(), customer.getStateCode(), today);
+				inv.addLine(line);
 			}
 			totals(inv);
 			inv.setCreditAmount(inv.getGrandTotal());
@@ -363,8 +365,17 @@ public class SalesService {
 
 	private SalesInvoiceLine line(Integer businessId, Integer branchId, int lineNo, ProductInfo p, InventoryBatch batch,
 			int quantity, BigDecimal unitPrice, BigDecimal discountPercent, String buyerState, LocalDate day) {
+		return line(businessId, branchId, lineNo, p, batch, quantity, unitPrice, discountPercent, BigDecimal.ZERO,
+				buyerState, day);
+	}
+
+	/** A line with a percent discount (counter) or an amount in rupees (an online order's offer); GST on the value after it. */
+	private SalesInvoiceLine line(Integer businessId, Integer branchId, int lineNo, ProductInfo p, InventoryBatch batch,
+			int quantity, BigDecimal unitPrice, BigDecimal discountPercent, BigDecimal discountAmount, String buyerState,
+			LocalDate day) {
 		BigDecimal gross = unitPrice.multiply(BigDecimal.valueOf(quantity));
-		BigDecimal disc = discountOf(gross, discountPercent);
+		BigDecimal amount = nz(discountAmount).min(gross).setScale(2, RoundingMode.HALF_UP);
+		BigDecimal disc = discountOf(gross, discountPercent).add(amount);
 		TaxSnapshot t = gst.forProduct(businessId, branchId, p.productId(), gross.subtract(disc),
 				GstCalculator.Mode.INCLUSIVE, buyerState, true, day);
 		SalesInvoiceLine l = new SalesInvoiceLine();
@@ -379,6 +390,7 @@ public class SalesService {
 		l.setMrp(batch.getMrp());
 		l.setUnitPrice(unitPrice);
 		l.setDiscountPercent(nz(discountPercent));
+		l.setDiscountAmount(amount);
 		l.setTax(t);
 		l.setCostValue(PostingService.money(nz(batch.getPurchaseCost()).multiply(BigDecimal.valueOf(quantity))));
 		return l;
@@ -392,7 +404,7 @@ public class SalesService {
 			tax = tax.add(l.getTax().tax());
 			total = total.add(l.getTax().total());
 			discount = discount.add(discountOf(l.getUnitPrice().multiply(BigDecimal.valueOf(l.getQuantity())),
-					l.getDiscountPercent()));
+					l.getDiscountPercent())).add(nz(l.getDiscountAmount()));
 		}
 		BigDecimal grand = total.setScale(0, RoundingMode.HALF_UP).setScale(2);
 		inv.setTaxableTotal(taxable);

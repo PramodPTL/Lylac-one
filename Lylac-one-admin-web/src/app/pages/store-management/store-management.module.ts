@@ -17,6 +17,7 @@ import { RetailerStoresComponent } from './retailer-stores/retailer-stores.compo
 import { NbDialogModule } from '@nebular/theme';
 import { StoreDeliveryComponent } from './store-delivery/store-delivery.component';
 import { StoreStockComponent } from './store-stock/store-stock.component';
+import { StoreOffersComponent } from './store-offers/store-offers.component';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { ImagePickerComponent } from './store-storefront/image-picker/image-picker.component';
 
@@ -36,6 +37,7 @@ import { ImagePickerComponent } from './store-storefront/image-picker/image-pick
     RetailerStoresComponent,
     StoreDeliveryComponent,
     StoreStockComponent,
+    StoreOffersComponent,
     ImagePickerComponent,
   ],
   imports: [

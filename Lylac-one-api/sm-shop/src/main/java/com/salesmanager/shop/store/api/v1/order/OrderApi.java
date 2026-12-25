@@ -101,6 +101,10 @@ public class OrderApi {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(OrderApi.class);
 
+	/** The offer an order used (storefront plan R3). */
+	@Inject
+	private com.salesmanager.shop.store.facade.storefront.OrderOfferView orderOffers;
+
 	@Inject
 	private CustomerService customerService;
 
@@ -412,6 +416,11 @@ public class OrderApi {
 		com.salesmanager.core.model.order.Order model = ownOrder(id, merchantStore, customer);
 		ReadableOrder order = orderFacade.getReadableOrder(id, merchantStore, language);
 		addDocuments(order, model, merchantStore);
+		if (order != null) {
+			// the offer the order used, and each line's share of it (storefront plan R3)
+			order.setOffer(orderOffers.offer(model));
+			orderOffers.addLineDiscounts(model, order.getProducts());
+		}
 		return order;
 	}
 
@@ -596,7 +605,11 @@ public class OrderApi {
 			shopHistoryFacade.recordOrder(customer, merchantStore, orderId);
 
 
-			return orderFacadeV1.orderConfirmation(modelOrder, customer, merchantStore, language);
+			ReadableOrderConfirmation confirmation = orderFacadeV1.orderConfirmation(modelOrder, customer, merchantStore, language);
+			// the offer the order used (storefront plan R3)
+			confirmation.setOffer(orderOffers.offer(modelOrder));
+			orderOffers.addLineDiscounts(modelOrder, confirmation.getProducts());
+			return confirmation;
 
 
 
@@ -604,6 +617,7 @@ public class OrderApi {
 			if (e instanceof ConflictException) {
 				throw (ConflictException) e;
 			}
+			refuseOffer(e);
 			refuseSecondOrder(e);
 			refuseRequestProblem(e);
 			LOGGER.error("Error while processing checkout", e);
@@ -692,13 +706,18 @@ public class OrderApi {
 			// set customer id
 			order.getCustomer().setId(modelOrder.getCustomerId());
 
-			return orderFacadeV1.orderConfirmation(modelOrder, customer, merchantStore, language);
+			ReadableOrderConfirmation confirmation = orderFacadeV1.orderConfirmation(modelOrder, customer, merchantStore, language);
+			// the offer the order used (storefront plan R3)
+			confirmation.setOffer(orderOffers.offer(modelOrder));
+			orderOffers.addLineDiscounts(modelOrder, confirmation.getProducts());
+			return confirmation;
 
 
 		} catch (Exception e) {
 			if (e instanceof ConflictException) {
 				throw (ConflictException) e;
 			}
+			refuseOffer(e);
 			refuseSecondOrder(e);
 			refuseRequestProblem(e);
 			if(e instanceof CredentialsException) {
@@ -866,6 +885,21 @@ public class OrderApi {
 	 * (QA-BUG-004): an unknown cart (or one of another store), a total that no longer matches the
 	 * cart, or a product removed since it was added.
 	 */
+	/**
+	 * An offer that stopped working, or whose last use another order took, refuses the order with
+	 * 409, its code (such as OFFER_USED_UP) and the reason (storefront plan §9.2).
+	 */
+	static void refuseOffer(Throwable e) {
+		for (Throwable t = e; t != null; t = t.getCause()) {
+			if (t instanceof com.salesmanager.core.business.exception.OfferRefusedException offer) {
+				throw new ConflictException(offer.getErrorCode(), offer.getMessage());
+			}
+			if (t.getCause() == t) {
+				break;
+			}
+		}
+	}
+
 	static void refuseRequestProblem(Throwable e) {
 		for (Throwable t = e; t != null; t = t.getCause()) {
 			if (t instanceof ResourceNotFoundException notFound) {

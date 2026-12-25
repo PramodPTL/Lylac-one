@@ -22,6 +22,8 @@ export interface HomeContext extends ProductHandlers {
   products: NormalizedProduct[];
   categories: CategoryWithIcon[];
   offers: StoreOffer[];
+  /** How many live offer codes the store has (storefront plan R3); 0 while offers are switched off. */
+  liveOffers?: number;
   /** The products the pharmacy put in its featured group. */
   featuredProducts: NormalizedProduct[];
   productsState: "ready" | "loading" | "error";

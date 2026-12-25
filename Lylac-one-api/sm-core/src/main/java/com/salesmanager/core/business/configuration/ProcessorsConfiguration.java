@@ -8,7 +8,7 @@ import jakarta.inject.Inject;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import com.salesmanager.core.business.modules.order.total.PromoCodeCalculatorModule;
+import com.salesmanager.core.business.modules.order.total.StoreOfferModule;
 import com.salesmanager.core.modules.order.total.OrderTotalPostProcessorModule;
 
 /**
@@ -34,8 +34,9 @@ import com.salesmanager.core.modules.order.total.OrderTotalPostProcessorModule;
 @Configuration
 public class ProcessorsConfiguration {
 
+	/** The pharmacy's offer codes (storefront plan R3); it replaced the demo promo code module (P5). */
 	@Inject
-	private PromoCodeCalculatorModule promoCodeCalculatorModule;
+	private StoreOfferModule storeOfferModule;
 
 
 	/**
@@ -47,7 +48,7 @@ public class ProcessorsConfiguration {
 		
 		List<OrderTotalPostProcessorModule> processors = new ArrayList<OrderTotalPostProcessorModule>();
 		///processors.add(new com.salesmanager.core.business.modules.order.total.ManufacturerShippingCodeOrderTotalModuleImpl());
-		processors.add(promoCodeCalculatorModule);
+		processors.add(storeOfferModule);
 		return processors;
 		
 	}

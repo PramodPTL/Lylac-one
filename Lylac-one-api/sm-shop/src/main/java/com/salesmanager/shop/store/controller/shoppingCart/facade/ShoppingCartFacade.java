@@ -177,4 +177,7 @@ public interface ShoppingCartFacade {
 	 */
 	ReadableShoppingCart readableCart(ShoppingCart cart, MerchantStore store, Language language);
 
+
+	/** Takes the offer code off the cart (storefront plan R3). */
+	ReadableShoppingCart removePromo(String cartCode, MerchantStore store, Language language) throws Exception;
 }

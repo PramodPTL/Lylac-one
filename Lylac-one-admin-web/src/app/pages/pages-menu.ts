@@ -161,6 +161,15 @@ export const MENU_ITEMS: MenuItem[] = [
         // only the platform admin opens stores (owner's decision of 2026-12-22, QA-BUG-013)
         guards: [IsSuperadmin],
       },
+      {
+        title: 'COMPONENTS.STORE_OFFERS',
+        key: 'COMPONENTS.STORE_OFFERS',
+        link: '/pages/store-management/offers',
+        hidden: true,
+        guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminStore],
+        // storefront plan R3: shown only while the offers switch is on
+        storefrontFeature: 'offers',
+      },
     ],
   },
   {
@@ -365,12 +374,6 @@ export const MENU_ITEMS: MenuItem[] = [
       //   title: 'COMPONENTS.CONTENT_FILES',
       //   key: 'COMPONENTS.CONTENT_FILES',
       //   link: '/pages/content/files/list',
-      // },
-      // {
-      //   title: 'Promotion',
-      //   key: 'sideNav.managecontent',
-      //   link: '/pages/content/promotion',
-      //   // link: '/pages/forms/datepicker',
       // },
     ],
   },

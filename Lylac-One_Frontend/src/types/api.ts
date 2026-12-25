@@ -477,6 +477,54 @@ export interface ReadableShoppingCart {
   customer?: number | null;
   products?: ReadableShoppingCartItem[] | null;
   totals?: ReadableOrderTotal[] | null;
+  /** What the cart's offer code gives now (storefront plan R3); null without a code or while offers are off. */
+  offer?: ReadableCartOffer | null;
+}
+
+/** com.salesmanager.shop.model.storefront.offer.ReadableCartOffer */
+export interface ReadableCartOffer {
+  code?: string | null;
+  title?: string | null;
+  /** The saving while valid. */
+  discount?: number | null;
+  valid?: boolean;
+  /** OFFER_ENDED, OFFER_MIN_ORDER, OFFER_SIGN_IN... when it gives nothing now. */
+  errorCode?: string | null;
+  message?: string | null;
+  /** For OFFER_MIN_ORDER: what is still needed. */
+  amountToUnlock?: number | null;
+}
+
+/** GET /api/v1/store/offers: a live offer of the store (no usage counts). */
+export interface ReadablePublicOffer {
+  code: string;
+  title: string;
+  terms?: string | null;
+  kind: "PERCENT" | "FLAT";
+  value: number;
+  minOrder?: number | null;
+  maxDiscount?: number | null;
+  /** yyyy-MM-ddTHH:mm, India time. */
+  endsAt?: string | null;
+  categoryIds?: number[] | null;
+  signInRequired?: boolean;
+}
+
+/** The offer an order used (order page and confirmation, storefront plan R3). */
+export interface ReadableOrderOffer {
+  code?: string | null;
+  title?: string | null;
+  discount?: number | null;
+  /** USED, or RELEASED once the order was cancelled. */
+  status?: string | null;
+}
+
+/** GET /api/v1/storefront/features: features that wait for outside approval (ADR 0044). */
+export interface StorefrontFeatures {
+  offers: boolean;
+  reviews: boolean;
+  articles: boolean;
+  analytics: boolean;
 }
 
 /** Cart item body (com.salesmanager.shop.model.shoppingcart.PersistableShoppingCartItem) */
@@ -506,6 +554,8 @@ export interface ReadableOrderProduct {
   orderedQuantity?: number;
   /** v1 orders carry the product itself; its name is in description.name. */
   product?: { sku?: string | null; description?: { name?: string | null } | null } | null;
+  /** The line's share of the order's offer discount (storefront plan R3). */
+  discount?: number | null;
 }
 
 /** com.salesmanager.shop.model.order.total.ReadableTotal */
@@ -523,6 +573,8 @@ export interface ReadableOrderConfirmation {
   payment?: string | null;
   total?: ReadableTotal | null;
   products?: ReadableOrderProduct[] | null;
+  /** The offer the order used (storefront plan R3). */
+  offer?: ReadableOrderOffer | null;
 }
 
 /** com.salesmanager.shop.model.order.v0.ReadableOrder (GET /api/v1/auth/orders[/{id}], /api/v1/auth/customer/orders) */
@@ -554,6 +606,8 @@ export interface ReadableOrder {
   invoice?: ReadableOrderDocument | null;
   /** The credit note of an invoiced order that was cancelled; null when there is none. */
   creditNote?: ReadableOrderDocument | null;
+  /** The offer the order used (storefront plan R3). */
+  offer?: ReadableOrderOffer | null;
 }
 
 /** com.salesmanager.shop.model.order.ReadableOrderDocument (customer frontend Phase 4, 4.2) */

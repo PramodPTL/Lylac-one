@@ -6,6 +6,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 
 import { environment } from '../../../../environments/environment';
+import { StorefrontFeaturesService } from '../../shared/services/storefront-features.service';
 import { CrudService } from '../../shared/services/crud.service';
 import { StoreService } from '../services/store.service';
 import {
@@ -39,7 +40,8 @@ export class StoreStorefrontComponent implements OnInit {
   readonly fonts = FONTS;
   readonly corners = CORNERS;
   readonly maxSections = MAX_SECTIONS;
-  readonly library = SECTION_LIBRARY.map(entry => entry.type);
+  /** Section types to add; the offers row only while the offers switch is on (R3). */
+  library = SECTION_LIBRARY.map(entry => entry.type).filter(type => type !== 'OFFERS');
   readonly quickActions = QUICK_ACTIONS;
   readonly rowSources = ROW_SOURCES;
   readonly guardedSources = GUARDED_SOURCES;
@@ -91,6 +93,7 @@ export class StoreStorefrontComponent implements OnInit {
     private translate: TranslateService,
     private router: Router,
     private activatedRoute: ActivatedRoute,
+    private storefrontFeatures: StorefrontFeaturesService,
   ) {
     this.fill({});
   }
@@ -124,6 +127,9 @@ export class StoreStorefrontComponent implements OnInit {
     this.code = this.activatedRoute.snapshot.paramMap.get('code');
     this.load();
     this.loadLists();
+    this.storefrontFeatures.isOn('offers').subscribe(on => {
+      this.library = SECTION_LIBRARY.map(entry => entry.type).filter(type => on || type !== 'OFFERS');
+    });
   }
 
   load() {

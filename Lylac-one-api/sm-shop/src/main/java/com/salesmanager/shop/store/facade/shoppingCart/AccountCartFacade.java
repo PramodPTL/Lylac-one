@@ -193,6 +193,11 @@ public class AccountCartFacade {
 		return call(() -> cartFacade.modifyCart(code, promo, store, language));
 	}
 
+	public ReadableShoppingCart removePromo(Customer customer, MerchantStore store, String code, Language language) {
+		access.require(store, code, customer, true);
+		return call(() -> cartFacade.removePromo(code, store, language));
+	}
+
 	/** The caller's open carts at visible stores, newest first. */
 	public List<ReadableAccountCart> openCarts(Customer customer) {
 		List<ReadableAccountCart> result = new ArrayList<>();

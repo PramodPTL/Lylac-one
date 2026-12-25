@@ -9,7 +9,6 @@ import { AddBoxComponent } from './boxes/add-box.component';
 import { ImagesComponent } from './images/images.component';
 import { FilesComponent } from './files/files.component';
 
-import { PromotionComponent } from './promotion/promotion.component';
 // import { ImagesComponent } from './images/images.component';
 
 const routes: Routes = [{
@@ -48,10 +47,6 @@ const routes: Routes = [{
       path: 'files/list',
       component: FilesComponent,
     },
-    {
-      path: 'promotion',
-      component: PromotionComponent,
-    },
   ],
 }];
 
@@ -68,6 +63,5 @@ export const routedComponents = [
   BoxesComponent,
   AddBoxComponent,
   ImagesComponent,
-  PromotionComponent,
   FilesComponent,
 ];

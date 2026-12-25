@@ -30,6 +30,8 @@ import { StoreState } from "@/modules/store/components/StoreState";
 import { recordGuestOrder } from "@/modules/shop-history/lib/track";
 import { cart as cartEngine, useCart } from "../hooks/useCart";
 import { errorMessage, filledCarts, formatMoney, groupTotal, storeCartLines, totalLines } from "../lib/cartEngine";
+import { AppliedOffer } from "@/modules/offers/components/CartOfferBox";
+import { offerProblem } from "@/modules/offers/lib/offerText";
 import { DEFAULT_THEME, type CartTheme } from "./SharedCartPage";
 
 const FIELDS: { name: keyof CheckoutForm; label: string; type?: string; autoComplete: string; wide?: boolean }[] = [
@@ -240,6 +242,12 @@ export function SharedCheckoutPage({
       await cartEngine.load();
       const current = filledCarts(cartEngine.getState());
       if (current.length === 0) throw new Error("Your cart is empty.");
+      // An offer code that stopped working (ended, used up, minimum no longer met) must come off
+      // first: the order summary shows why and the total without it (storefront plan §8.8).
+      const stale = current.find((cart) => cart.promoCode && cart.offer && !cart.offer.valid);
+      if (stale) {
+        throw new Error(`${offerProblem(stale.offer!, stale.store.currency)} Remove the code ${stale.promoCode} to order at the total shown.`);
+      }
       const byCode = new Map(groups.map((group) => [group.cart.store.code, group]));
       const countryOf = (code: string) => byCode.get(code)?.store?.raw?.address?.country || "IN";
       let deliveryAddressId: number | null = savedAddress?.id ?? null;
@@ -505,6 +513,7 @@ export function SharedCheckoutPage({
                   </li>
                 ))}
               </ul>
+              <AppliedOffer cart={cart} removable />
               <dl className="space-y-1 text-sm border-t pt-2">
                 {linesWithDelivery(totalLines(cart, cart.store.currency), delivery, cart.total, (value) =>
                   formatMoney(value, cart.store.currency),

@@ -120,7 +120,13 @@ export interface OrderDetailView {
   date: string;
   storeName: string;
   storeCode: string | null;
-  items: { key: string; name: string; sku: string; quantity: number; image: string | null; price: string; subTotal: string }[];
+  items: {
+    key: string; name: string; sku: string; quantity: number; image: string | null; price: string; subTotal: string;
+    /** The line's share of the offer, e.g. "₹10.00"; empty without one (storefront plan R3). */
+    discount: string;
+  }[];
+  /** The offer the order used, or null. */
+  offer: { code: string; title: string; saving: string; released: boolean } | null;
   /** "Delivery" or "Pickup at the pharmacy"; empty when the order does not say. */
   method: string;
   /** The pharmacy's phone, for "Contact pharmacy"; empty when it has none. */
@@ -202,7 +208,16 @@ export function orderDetailView(order: ReadableOrder, timeZone?: string): OrderD
       // Display strings from the backend, e.g. "₹30.00"; empty when it sent none.
       price: line.price || "",
       subTotal: line.subTotal || "",
+      discount: line.discount && line.discount > 0 ? formatMoney(line.discount, order.currency) : "",
     })),
+    offer: order.offer?.code
+      ? {
+          code: order.offer.code,
+          title: order.offer.title || "",
+          saving: formatMoney(order.offer.discount ?? 0, order.currency),
+          released: String(order.offer.status || "").toUpperCase() === "RELEASED",
+        }
+      : null,
     method: deliveryMethodLabel(order),
     storePhone: order.store?.phone?.trim() || "",
     storeWhatsapp: order.store?.profile?.whatsappNumber?.trim() || "",

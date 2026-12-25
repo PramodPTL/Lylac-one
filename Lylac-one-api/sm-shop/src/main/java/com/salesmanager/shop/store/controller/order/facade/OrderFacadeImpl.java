@@ -1,10 +1,9 @@
 package com.salesmanager.shop.store.controller.order.facade;
 
+import com.salesmanager.core.business.exception.OfferRefusedException;
+import com.salesmanager.core.business.services.storefront.offer.StoreOfferService;
+
 import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -116,6 +115,10 @@ import com.salesmanager.shop.store.facade.email.OrderConfirmationEmails;
 public class OrderFacadeImpl implements OrderFacade {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(OrderFacadeImpl.class);
+
+	/** Offer codes at checkout (storefront plan R3). */
+	@Inject
+	private StoreOfferService storeOffers;
 
 	@Inject
 	private OrderService orderService;
@@ -256,23 +259,10 @@ public class OrderFacadeImpl implements OrderFacade {
 
 				ShoppingCart shoppingCart = shoppingCartFacade.getShoppingCartModel(o.getCartCode(), store);
 
-				// promo code
+				// the offer's own rules decide whether the code works (storefront plan R3, P6)
 				if (!StringUtils.isBlank(shoppingCart.getPromoCode())) {
-					Date promoDateAdded = shoppingCart.getPromoAdded();// promo
-																		// valid
-																		// 1 day
-					Instant instant = promoDateAdded.toInstant();
-					ZonedDateTime zdt = instant.atZone(ZoneId.systemDefault());
-					LocalDate date = zdt.toLocalDate();
-					// date added < date + 1 day
-					LocalDate tomorrow = LocalDate.now().plusDays(1);
-					if (date.isBefore(tomorrow)) {
-						summary.setPromoCode(shoppingCart.getPromoCode());
-					} else {
-						// clear promo
-						shoppingCart.setPromoCode(null);
-						shoppingCartService.saveOrUpdate(shoppingCart);
-					}
+					summary.setPromoCode(shoppingCart.getPromoCode());
+					summary.setOfferCustomerId(shoppingCart.getCustomerId());
 				}
 
 			}
@@ -1364,6 +1354,21 @@ public class OrderFacadeImpl implements OrderFacade {
 			orderSummary.setShippingSummary(shippingSummary);
 			List<ShoppingCartItem> itemsSet = new ArrayList<ShoppingCartItem>(cart.getLineItems());
 			orderSummary.setProducts(itemsSet);
+
+			// The cart's offer code, worked out again now (storefront plan §9.2, P3): an offer that
+			// stopped working refuses the order (409) with the reason and the total without it.
+			if (StringUtils.isNotBlank(cart.getPromoCode()) && storeOffers.enabled()) {
+				Long offerCustomer = customer.isAnonymous() ? null : customer.getId();
+				StoreOfferService.Evaluation offer = storeOffers.evaluate(store, cart.getPromoCode(),
+						storeOffers.lines(cart.getLineItems()), offerCustomer, java.time.Instant.now());
+				if (!offer.valid()) {
+					BigDecimal without = orderService.caculateOrderTotal(orderSummary, customer, store, language).getTotal();
+					throw new OfferRefusedException(offer.errorCode(), offer.message() + " The order total without it is "
+							+ productPriceUtils.getStoreFormatedAmountWithCurrency(store, without) + ".");
+				}
+				orderSummary.setPromoCode(cart.getPromoCode());
+				orderSummary.setOfferCustomerId(offerCustomer);
+			}
 
 			orderTotalSummary = orderService.caculateOrderTotal(orderSummary, customer, store, language);
 

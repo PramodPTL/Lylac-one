@@ -16,6 +16,7 @@ import { StoreBrandingComponent } from './store-branding/store-branding.componen
 import { RetailerStoresComponent } from './retailer-stores/retailer-stores.component';
 import { StoreDeliveryComponent } from './store-delivery/store-delivery.component';
 import { StoreStockComponent } from './store-stock/store-stock.component';
+import { StoreOffersComponent } from './store-offers/store-offers.component';
 
 const routes: Routes = [
   {
@@ -58,6 +59,12 @@ const routes: Routes = [
       {
         path: 'store-stock/:code',
         component: StoreStockComponent,
+        canActivate: [SuperuserAdminRetailStoreGuard],
+      },
+      {
+        // storefront plan R3: hidden and refused by the API while the offers switch is off
+        path: 'offers',
+        component: StoreOffersComponent,
         canActivate: [SuperuserAdminRetailStoreGuard],
       },
       {

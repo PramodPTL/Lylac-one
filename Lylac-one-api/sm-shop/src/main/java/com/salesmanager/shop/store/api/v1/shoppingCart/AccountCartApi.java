@@ -96,6 +96,13 @@ public class AccountCartApi {
 		return carts.promo(customer(principal), store, code, promo, language);
 	}
 
+	@org.springframework.web.bind.annotation.DeleteMapping("/auth/cart/{code}/promo")
+	@Operation(summary = "Removes the offer code (storefront plan R3)")
+	public ReadableShoppingCart removePromo(@PathVariable String code, @Parameter(hidden = true) MerchantStore store,
+			@Parameter(hidden = true) Language language, Principal principal) {
+		return carts.removePromo(customer(principal), store, code, language);
+	}
+
 	@PostMapping("/auth/cart/{code}/claim")
 	@Operation(summary = "Takes over an unowned device cart, merging it into the caller's open cart at this store")
 	public ReadableClaimedCart claim(@PathVariable String code, @Parameter(hidden = true) MerchantStore store,

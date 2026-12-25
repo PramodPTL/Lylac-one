@@ -10,6 +10,7 @@ import { cart as cartEngine, useCart } from "@/modules/cart/hooks/useCart";
 import {
   filledCarts,
   formatMoney,
+  goodsTotal,
   groupTotal,
   storeCartLines,
   totalLines,
@@ -18,6 +19,7 @@ import {
 import type { StoreTheme } from "../lib/storeExperience";
 import { failedChangeMessage } from "../lib/cartMessages";
 import { FreeDeliveryHint, type FreeDeliveryRule } from "./FreeDeliveryHint";
+import { AppliedOffer } from "@/modules/offers/components/CartOfferBox";
 
 export { failedChangeMessage };
 
@@ -110,7 +112,7 @@ function MiniCartGroup({ cart, theme, freeDelivery }: { cart: StoreCart; theme: 
         {cart.store.name || cart.store.code}
       </h3>
       {freeDelivery && freeDelivery.storeCode === cart.store.code && (
-        <FreeDeliveryHint rule={freeDelivery} subtotal={cart.subtotal} currency={currency} />
+        <FreeDeliveryHint rule={freeDelivery} subtotal={goodsTotal(cart)} currency={currency} />
       )}
       <ul className="space-y-3" aria-label={`Items from ${cart.store.name || cart.store.code} in the mini-cart`}>
         {lines.map((line) => (
@@ -134,6 +136,7 @@ function MiniCartGroup({ cart, theme, freeDelivery }: { cart: StoreCart; theme: 
           </li>
         ))}
       </ul>
+      <AppliedOffer cart={cart} removable />
       <dl className="space-y-1 text-sm border-t pt-2">
         {totalLines(cart, currency).map((line) => (
           <div key={line.code} className={`flex justify-between ${line.grand ? "font-bold" : ""}`}>

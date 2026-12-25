@@ -5,6 +5,7 @@
 // components so an existing store looks the same. A type the storefront does not know is skipped.
 import type { ReactNode } from "react";
 import { BuyAgainRow } from "../components/BuyAgainRow";
+import { OffersSection } from "@/modules/offers/components/OffersSection";
 import {
   BannerSection,
   CatalogueSection,
@@ -44,6 +45,8 @@ const REGISTRY: Record<string, SectionComponent> = {
   HERO: ({ ctx }) => <HeroSection ctx={ctx} />,
   OFFER_LIST: ({ ctx }) => <LegacyOffersSection ctx={ctx} />,
   OFFER: ({ ctx, section }) => <OfferCardSection ctx={ctx} section={section} />,
+  // the store's live offer codes (R3); draws nothing while offers are switched off
+  OFFERS: ({ ctx, section }) => <OffersSection ctx={ctx} section={section} />,
   BANNER: ({ ctx, section }) => (section.record ? <BannerSection ctx={ctx} section={section.record} /> : null),
   BANNER_CAROUSEL: ({ ctx, section }) => <BannerCarouselSection ctx={ctx} section={section} />,
   QUICK_ACTIONS: ({ ctx, section }) => <QuickActionsSection ctx={ctx} section={section} />,
