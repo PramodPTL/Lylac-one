@@ -21,15 +21,24 @@ type QueuedEvent = { event: StorefrontEventName; target?: string };
 export const BATCH = 20;
 export const WAIT_MS = 4000;
 
-let enabled = false;
+/** null until the server has answered: events then wait, and go only if the switch is on. */
+let enabled: boolean | null = null;
 const queues = new Map<string, QueuedEvent[]>();
+const waiting: { store: string; item: QueuedEvent }[] = [];
+const WAITING_MAX = 50;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let listening = false;
 
 /** Turns sending on or off, from the server's features answer. Turning it off drops what waits. */
 export function setAnalyticsEnabled(on: boolean) {
   enabled = on;
-  if (!on) queues.clear();
+  const early = waiting.splice(0, waiting.length);
+  if (!on) {
+    queues.clear();
+  } else {
+    // what happened before the server answered, such as the product view on the first page
+    early.forEach(({ store, item }) => track(store, item.event, item.target));
+  }
   if (on && !listening && typeof document !== "undefined") {
     listening = true;
     document.addEventListener("visibilitychange", () => {
@@ -39,14 +48,19 @@ export function setAnalyticsEnabled(on: boolean) {
 }
 
 export function analyticsEnabled(): boolean {
-  return enabled;
+  return enabled === true;
 }
 
 /** Counts one event for a store; what it is about is a section key, a product id, search words or an offer code. */
 export function track(store: string | null | undefined, event: StorefrontEventName, target?: string | number | null) {
-  if (!enabled || !store || typeof window === "undefined") return;
+  if (enabled === false || !store || typeof window === "undefined") return;
+  const item: QueuedEvent = target === undefined || target === null || target === "" ? { event } : { event, target: String(target) };
+  if (enabled === null) {
+    if (waiting.length < WAITING_MAX) waiting.push({ store, item });
+    return;
+  }
   const queue = queues.get(store) ?? [];
-  queue.push(target === undefined || target === null || target === "" ? { event } : { event, target: String(target) });
+  queue.push(item);
   queues.set(store, queue);
   if (queue.length >= BATCH) {
     flushEvents();
@@ -86,8 +100,9 @@ function send(store: string, events: QueuedEvent[]) {
 
 /** For tests: forget everything. */
 export function resetAnalytics() {
-  enabled = false;
+  enabled = null;
   queues.clear();
+  waiting.length = 0;
   if (timer) clearTimeout(timer);
   timer = null;
 }

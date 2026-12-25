@@ -20,6 +20,7 @@ afterEach(() => {
 
 describe("storefront counters (storefront plan R6)", () => {
   it("sends nothing while analytics are off", () => {
+    setAnalyticsEnabled(false);
     track("CITYCARE", "CHECKOUT_STARTED");
     vi.advanceTimersByTime(10_000);
     flushEvents();
@@ -52,6 +53,21 @@ describe("storefront counters (storefront plan R6)", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0].body.events).toHaveLength(BATCH);
     expect(() => track("CITYCARE", "SECTION_SEEN", "12")).not.toThrow();
+  });
+
+  it("keeps events from before the server answered, and sends them only if the switch is on", () => {
+    track("CITYCARE", "PRODUCT_VIEW", 101);
+    vi.advanceTimersByTime(5000);
+    expect(sent).toHaveLength(0);
+    setAnalyticsEnabled(true);
+    vi.advanceTimersByTime(5000);
+    expect(sent[0].body).toEqual({ events: [{ event: "PRODUCT_VIEW", target: "101" }] });
+    resetAnalytics();
+    sent.length = 0;
+    track("CITYCARE", "PRODUCT_VIEW", 101);
+    setAnalyticsEnabled(false);
+    vi.advanceTimersByTime(5000);
+    expect(sent).toHaveLength(0);
   });
 
   it("drops waiting events when analytics are switched off", () => {
