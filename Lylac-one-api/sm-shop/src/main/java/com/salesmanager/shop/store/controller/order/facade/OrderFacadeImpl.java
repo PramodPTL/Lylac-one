@@ -27,7 +27,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
@@ -108,10 +107,10 @@ import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.store.controller.customer.facade.CustomerFacade;
 import com.salesmanager.shop.store.controller.shoppingCart.facade.ShoppingCartFacade;
 import com.salesmanager.shop.utils.DateUtil;
-import com.salesmanager.shop.utils.EmailTemplatesUtils;
 import com.salesmanager.shop.utils.ImageFilePath;
 import com.salesmanager.shop.utils.LabelUtils;
 import com.salesmanager.shop.utils.LocaleUtils;
+import com.salesmanager.shop.store.facade.email.OrderConfirmationEmails;
 
 @Service("orderFacade")
 public class OrderFacadeImpl implements OrderFacade {
@@ -167,7 +166,7 @@ public class OrderFacadeImpl implements OrderFacade {
 	private TransactionService transactionService;
 
 	@Inject
-	private EmailTemplatesUtils emailTemplatesUtils;
+	private OrderConfirmationEmails orderConfirmationEmails;
 
 	@Inject
 	private LabelUtils messages;
@@ -1431,18 +1430,10 @@ public class OrderFacadeImpl implements OrderFacade {
 				LOGGER.error("Cannot delete cart " + cart.getId(), e);
 			}
 
-			//email management
-			if ("true".equals(coreConfiguration.getProperty("ORDER_EMAIL_API"))) {
-				// send email
-				try {
-
-					notify(modelOrder, customer, store, language, locale);
-
-
-				} catch (Exception e) {
-					LOGGER.error("Cannot send order confirmation email", e);
-				}
-			}
+			// Order confirmation e-mails: orderService.processOrder has committed the order (this facade
+			// is not transactional), so they are queued in the outbox from a fresh read of it. Never
+			// throws, and a failing mail server cannot fail the checkout.
+			orderConfirmationEmails.orderPlaced(modelOrder.getId(), store.getId(), language.getId(), locale);
 
 			return modelOrder;
 
@@ -1470,27 +1461,6 @@ public class OrderFacadeImpl implements OrderFacade {
 		d.setPostalCode(a.getPostalCode());
 		d.setCountry(countryService.getByCode(a.getCountryCode()));
 		return d;
-	}
-
-	@Async
-	private void notify(Order order, Customer customer, MerchantStore store, Language language, Locale locale) throws Exception {
-
-		// send order confirmation email to customer
-		emailTemplatesUtils.sendOrderEmail(customer.getEmailAddress(), customer, order, locale,
-				language, store, coreConfiguration.getProperty("CONTEXT_PATH"));
-
-		if (orderService.hasDownloadFiles(order)) {
-			emailTemplatesUtils.sendOrderDownloadEmail(customer, order, store, locale,
-					coreConfiguration.getProperty("CONTEXT_PATH"));
-		}
-
-		// send customer credentials
-
-		// send order confirmation email to merchant
-		emailTemplatesUtils.sendOrderEmail(store.getStoreEmailAddress(), customer, order, locale,
-				language, store, coreConfiguration.getProperty("CONTEXT_PATH"));
-
-
 	}
 
 	@Override
