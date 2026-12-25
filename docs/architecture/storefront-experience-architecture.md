@@ -771,9 +771,9 @@ R3, R4 and R5 do not depend on each other. Each release is one branch and one pu
 ## 18. Decisions needed from the owner
 | # | Decision | Options and trade-off | Recommendation or decision | Affects |
 |---|---|---|---|---|
-| S1 | What may be promoted | (a) Only products saved as non-prescription: safest, rows look empty until products are classified. (b) Everything except known prescription items: fuller, but an unclassified Schedule H medicine could be promoted | **Decided 2026-12-25 (Pramod): (a)**, subject to the lawyer's confirmation before launch **** | R1, R3 |
-| S2 | Scope | (a) R0 to R2 in version 1, the rest after launch. (b) All in version 1: later launch. Both need the product brief updated, since offers, reviews and articles are not in it | **Decided 2026-12-25 (Pramod): (b)**, R0 to R5 in version 1. The recommendation was (a) **** | Everything after R2 |
-| S3 | Phone bottom bar on store pages | (a) Add it, dropping the floating cart bar. (b) Keep the floating cart bar and menu: less work, Orders stays hidden | **Decided 2026-12-25 (Pramod): (a) **** | R2 |
+| S1 | What may be promoted | (a) Only products saved as non-prescription: safest, rows look empty until products are classified. (b) Everything except known prescription items: fuller, but an unclassified Schedule H medicine could be promoted | **Decided 2026-12-25 (Pramod): (a)**, subject to the lawyer's confirmation before launch | R1, R3 |
+| S2 | Scope | (a) R0 to R2 in version 1, the rest after launch. (b) All in version 1: later launch. The product brief was updated for this on the same day | **Decided 2026-12-25 (Pramod): (b)**, R0 to R5 in version 1. The recommendation was (a) | Everything after R2 |
+| S3 | Phone bottom bar on store pages | (a) Add it, dropping the floating cart bar. (b) Keep the floating cart bar and menu: less work, Orders stays hidden | **Decided 2026-12-25 (Pramod): (a)** | R2 |
 | S4 | Who pays for a discount | (a) The pharmacy. (b) Lylac-One, or shared: needs settlements between the two | (a) | R3 |
 | S5 | When reviews appear | (a) At once, checked when reported: fresh, some bad text shows briefly. (b) After approval: safer, daily work for you | (a) | R4 |
 | S6 | Reviews when an account is deleted | (a) Keep the rating without a name. (b) Delete it. The first keeps averages stable; the second is the simplest privacy promise | (b), unless legal advice allows (a) | R4 |
