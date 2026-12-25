@@ -190,6 +190,7 @@ A code shown on the page works in the cart, at checkout and on the invoice. Fixe
 - **The cart's discount line reads "Offer CODE" with the saving,** as the backend sends the code in the line's text.
 - **The stand-in API answers offers always and says the switch is off;** a journey that tests offers answers the features call itself.
 - **The plan's 409 for "two people, one use left" is answered as `OFFER_USED_UP`.**
+- **The stand-in API's SAVE10 terms say "One use per order." only.** They repeated the card's own "Not valid on prescription medicines." line, which the first CI run found as two matches for one check.
 
 ### Tests
 | Check | Result |

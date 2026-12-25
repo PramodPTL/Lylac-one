@@ -362,7 +362,7 @@ let nextOrder = 5001;
 // below answer either way: this server is test data, not every rule.
 const OFFERS = {
   CITYCARE: [
-    { code: "SAVE10", title: "10% off everyday care", terms: "One use per order. Not valid on prescription medicines.",
+    { code: "SAVE10", title: "10% off everyday care", terms: "One use per order.",
       kind: "PERCENT", value: 10, minOrder: 100, maxDiscount: 50, endsAt: "2099-12-31T23:59", categoryIds: [], signInRequired: false },
     { code: "FLAT30", title: "₹30 off", terms: null, kind: "FLAT", value: 30, minOrder: null, maxDiscount: null,
       endsAt: "2099-12-31T23:59", categoryIds: [], signInRequired: false },
