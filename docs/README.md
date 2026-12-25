@@ -13,6 +13,7 @@ This is the entry point for humans and AI agents. **Do not read every document.*
 | [architecture/api-endpoint-catalog.md](architecture/api-endpoint-catalog.md) | Every REST endpoint by category: method, path, access, description | Finding or calling an existing endpoint |
 | [architecture/admin-architecture.md](architecture/admin-architecture.md) | Angular structure, routing, guards, `CrudService`, store context, forms, i18n, UI | Admin frontend |
 | [architecture/storefront-architecture.md](architecture/storefront-architecture.md) | Next.js routes, rendering, API layer, customer auth, theming, cart/checkout, known gaps | Customer storefront |
+| [architecture/storefront-experience-architecture.md](architecture/storefront-experience-architecture.md) | **Proposed** plan: home page sections, UI and UX, offers, reviews, articles, API contracts, releases R0 to R6, decisions S1 to S10 | Planning that work; not a description of current code |
 | [security/tenant-isolation.md](security/tenant-isolation.md) | Store isolation rules, how it works, known leaks, hardening backlog, review checklist | Multi-store isolation |
 | [security/authentication-authorization.md](security/authentication-authorization.md) | Security chains, JWT, customer and admin login, roles, authorization style, CORS, secrets | Authentication and authorization |
 | [development/coding-standards.md](development/coding-standards.md) | Existing patterns vs. rules for new code, review priorities | Code conventions |
@@ -69,6 +70,7 @@ For Claude Code, the root `CLAUDE.md` imports the shared `AGENTS.md`; other agen
 | Architecture change proposal | [system-overview.md](architecture/system-overview.md); [decisions/README.md](decisions/README.md) and the related ADRs; the architecture doc of the affected app | Unrelated app docs |
 | Writing tests | [testing-strategy.md](development/testing-strategy.md) § for that app | Other apps' sections |
 | Branches, commits, PRs | [git-workflow.md](development/git-workflow.md) | Everything else |
+| Home page sections, offers, reviews, articles, store navigation or mini-cart (planned work) | [storefront-experience-architecture.md](architecture/storefront-experience-architecture.md): the release's table in §17 and the sections it names; [storefront-architecture.md](architecture/storefront-architecture.md) for the code as it is | The archived version 1 |
 | v2 ERP planning or review | [v2/README.md](v2/README.md) and the v2 file it points to; [decisions/README.md](decisions/README.md) | v1 storefront and admin UI docs |
 
 If a task is not listed, pick the closest row. When documentation is missing or thin, read the source code; do not guess.
