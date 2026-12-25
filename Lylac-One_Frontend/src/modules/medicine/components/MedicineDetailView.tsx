@@ -268,7 +268,7 @@ export function MedicineDetailView({
                   <div className="flex items-center justify-between">
                     <div className="font-semibold text-sm">{review.firstName}</div>
                     {typeof review.rating === "number" && (
-                      <div className="flex items-center gap-0.5 text-amber-500" aria-label={`${review.rating} out of 5`}>
+                      <div className="flex items-center gap-0.5 text-amber-500" role="img" aria-label={`${review.rating} out of 5`}>
                         {Array.from({ length: Math.round(review.rating) }).map((_, star) => (
                           <Star key={star} className="w-3.5 h-3.5 fill-current" />
                         ))}

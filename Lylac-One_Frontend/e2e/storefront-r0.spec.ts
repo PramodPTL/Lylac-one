@@ -8,7 +8,7 @@ test("a product review shows the rating, text and first name only", async ({ pag
   const reviews = page.getByRole("heading", { level: 2, name: "Reviews" }).locator("..");
   await expect(reviews.getByText("Worked well for my fever.")).toBeVisible();
   await expect(reviews.getByText("Asha", { exact: true })).toBeVisible();
-  await expect(reviews.getByLabel("4 out of 5")).toBeVisible();
+  await expect(reviews.getByRole("img", { name: "4 out of 5" })).toBeVisible();
 });
 
 test("the cart shows no promo code box while codes cannot work", async ({ page }) => {
