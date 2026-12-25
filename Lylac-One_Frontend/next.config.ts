@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'avatars.githubusercontent.com', pathname: '/**' },
     ],
   },
+  // Storefront plan R5: page metadata is worked out before the page starts streaming, for every
+  // visitor and not only for search engines. A page that finds nothing in its metadata (a draft or
+  // switched-off article inside a store) then answers 404; streamed, it answered 200 whenever the
+  // store's loading state was sent first, which depended on how fast the API answered.
+  htmlLimitedBots: /.*/,
   onDemandEntries: {
     maxInactiveAge: 10000,
     pagesBufferLength: 2,
