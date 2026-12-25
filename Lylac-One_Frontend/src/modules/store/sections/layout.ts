@@ -71,3 +71,20 @@ export function arrangedLayout(records: ConfigRecord[], now: Date, signedIn: boo
 export function homeLayout(records: ConfigRecord[], now: Date, signedIn: boolean): PlacedSection[] {
   return isArranged(records) ? arrangedLayout(records, now, signedIn) : defaultLayout(records);
 }
+
+/**
+ * The store's suggested search terms (its SEARCH_TERMS section, storefront plan §8.5), for the
+ * search box before anything is typed. Only an arranged store's live section counts; at most 6
+ * terms of up to 40 characters, as the backend allows.
+ */
+export function suggestedSearchTerms(records: ConfigRecord[], now: Date, signedIn: boolean): string[] {
+  if (!isArranged(records)) return [];
+  const section = arrangedLayout(records, now, signedIn).find((placed) => placed.type === "SEARCH_TERMS");
+  const terms = section?.settings.terms;
+  if (!Array.isArray(terms)) return [];
+  return terms
+    .filter((term): term is string => typeof term === "string")
+    .map((term) => term.trim())
+    .filter((term) => term.length > 0 && term.length <= 40)
+    .slice(0, 6);
+}

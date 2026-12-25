@@ -1,0 +1,43 @@
+.relation {
+  margin-bottom: 1.5rem;
+}
+
+.relation-title {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.hint {
+  display: block;
+  color: #6b7280;
+  font-size: 0.875rem;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.linked,
+.results {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.75rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    justify-content: space-between;
+    padding: 0.375rem 0;
+    border-bottom: 1px solid #e5e7eb;
+  }
+}
+
+.hidden-tag {
+  font-size: 0.75rem;
+  border: 1px solid #9ca3af;
+  border-radius: 0.25rem;
+  padding: 0 0.375rem;
+}
+
+.empty {
+  color: #6b7280;
+}

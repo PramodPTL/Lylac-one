@@ -65,6 +65,29 @@ export class ProductService {
     return this.crudService.put(`/v1/private/product/${id}/pharmacy`, body, { params: this.storeParams() });
   }
 
+  /** The products linked to this one (storefront plan §8.8): RELATED_ITEM or BUNDLED_ITEM, hidden ones too. */
+  getRelations(id: number, type: string): Observable<any> {
+    return this.crudService.get(`/v1/private/product/${id}/related`, this.storeParams({ type }));
+  }
+
+  /** Links another of the store's products; at most 10 of each kind. */
+  addRelation(id: number, relatedId: number, type: string): Observable<any> {
+    return this.crudService.post(`/v1/private/product/${id}/related/${relatedId}`, null, {
+      params: this.storeParams({ type }),
+    });
+  }
+
+  removeRelation(id: number, relatedId: number, type: string): Observable<any> {
+    return this.crudService.delete(`/v1/private/product/${id}/related/${relatedId}`, {
+      params: this.storeParams({ type }),
+    });
+  }
+
+  /** The store's products whose name contains the text, hidden ones included for staff. */
+  searchProducts(name: string): Observable<any> {
+    return this.crudService.get(`/v2/products`, this.storeParams({ name, lang: 'en', count: '10' }));
+  }
+
   /** The drug schedule codes a product may carry (provisional list, ADR 0021). */
   getDrugSchedules(): Observable<string[]> {
     return this.crudService.get(`/v1/private/pharmacy/schedules`, this.storeParams());

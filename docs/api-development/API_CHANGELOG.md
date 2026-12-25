@@ -1,5 +1,12 @@
 # API changelog
 
+## 2026-12-25 (storefront plan R2)
+Additive unless marked.
+- `GET /api/v1/product/{id}/related`: new optional `type`, `RELATED_ITEM` (the default, as before) or `BUNDLED_ITEM` ("Bought together"); any other value answers 400. The `BUNDLED_ITEM` list keeps only products the promotion guard allows (no prescription, and no schedule or OTC). Both lists keep only the store's published products, in the order they were linked.
+- `GET /api/v1/private/product/{id}/related?type=`: new. The product's links of that type for the store's staff, hidden products included, each with `id`, `sku`, `name` and `published`.
+- `POST /api/v1/private/product/{id}/related/{relatedId}?type=`: new. Links another of the store's products; 201. 404 when either product is another store's or missing, 400 for the product itself or for an 11th link of a type, 409 for a link that exists.
+- `DELETE /api/v1/private/product/{id}/related/{relatedId}?type=`: new. Removes the link; 204, 404 when there is none.
+
 ## 2026-12-25 (storefront plan R1b)
 Additive unless marked.
 - `GET /api/v1/products/best-sellers?store=&count=1..12`: new. The store's best sellers by distinct customers over 90 days (at least 5, cancelled and refunded orders left out), promotable products only; 400 for a count outside 1 to 12. An empty list below the threshold.

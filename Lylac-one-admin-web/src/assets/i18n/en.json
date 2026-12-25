@@ -391,11 +391,33 @@
       "PHONE_PICTURE": "A slide has no phone picture, so phones show the wide picture smaller.",
       "CHOOSE_ACTIONS": "Choose at least one button.",
       "FAQ_INCOMPLETE": "Each question needs its answer.",
-      "OFFER_TITLE": "An offer needs a title."
+      "OFFER_TITLE": "An offer needs a title.",
+      "NO_TERMS": "Add at least one search term."
     },
       "CATEGORY_PICTURE": "Category picture",
       "BRAND_LOGO": "Brand logo",
-      "SAVE_FIRST": "Save first, then add the picture."
+      "SAVE_FIRST": "Save first, then add the picture.",
+      "TERM_N": "Search term {{n}}",
+      "ADD_TERM": "Add a search term"
+  },
+  "PRODUCT_RELATED": {
+    "TITLE": "Related products and bought together",
+    "RELATED_ITEM": "Related products",
+    "BUNDLED_ITEM": "Bought together",
+    "HINT_RELATED_ITEM": "Shown on this product's page. Hidden products are not shown to shoppers.",
+    "HINT_BUNDLED_ITEM": "Shown on this product's page. Shoppers see only products saved as needing no prescription, with no schedule or the over-the-counter schedule.",
+    "NONE": "None yet.",
+    "HIDDEN": "Hidden",
+    "SEARCH": "Find one of your products to add",
+    "SEARCHING": "Searching...",
+    "ADD": "Add",
+    "ADD_NAMED": "Add {{name}}",
+    "REMOVE_NAMED": "Remove {{name}}",
+    "ADDED": "{{name}} added.",
+    "REMOVED": "{{name}} removed.",
+    "FULL": "This list holds its {{max}} products. Remove one to add another.",
+    "LOAD_FAILED": "This list could not be loaded.",
+    "SAVE_FAILED": "The change could not be saved. Please try again."
   },
   "STORE_DELIVERY": {
     "TITLE": "Delivery settings",

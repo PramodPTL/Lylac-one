@@ -178,3 +178,9 @@
 
 .cdk-drag-preview { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15); background: #fff; border-radius: 6px; }
 .cdk-drag-placeholder { opacity: 0.3; }
+
+.inline {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}

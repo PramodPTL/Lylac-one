@@ -1,6 +1,7 @@
 'use client';
 
-import { Search, ShoppingCart, X } from 'lucide-react';
+import Link from 'next/link';
+import { Home, LayoutGrid, Package, Search, ShoppingCart, User, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MedicineCard } from './Cards';
 import { previewScreensOn } from '@/lib/previewScreens';
@@ -86,15 +87,90 @@ export function StoreSearchResults({ query, results, total = results.length, loa
 }
 
 interface StoreFloatingActionsProps {
-  /** Off on the cart and checkout pages, where the bar would cover the form. */
-  showCartBar?: boolean;
   store: StoreInfo;
   brand: StoreBrand;
   theme: StoreTheme;
-  cartCount: number;
-  onOpenCart: () => void;
+  /** Off on the cart, checkout and product pages, where it would cover the page's own buttons. */
+  showBottomBar?: boolean;
 }
 
-export function StoreFloatingActions({ store, brand, theme, cartCount, onOpenCart, showCartBar = true }: StoreFloatingActionsProps) {
-  return <>{showCartBar && cartCount > 0 && <><div aria-hidden className="h-20 md:hidden" /><div className="fixed bottom-4 inset-x-4 md:hidden z-30"><button onClick={onOpenCart} className="w-full text-white rounded-full h-12 shadow-glow flex items-center justify-between px-5 font-semibold" style={{ background: theme.primary, color: theme.onPrimary }}><span className="flex min-w-0 items-center gap-2"><ShoppingCart className="w-4 h-4 shrink-0" /><span className="truncate">{cartCount} {cartCount === 1 ? 'item' : 'items'} · {store.name}</span></span><span className="shrink-0">View cart →</span></button></div></>}{brand.whatsapp && <a href={whatsappHref(brand.whatsapp, store.name)} target="_blank" rel="noopener noreferrer" aria-label="Contact store on WhatsApp" className="fixed bottom-20 md:bottom-6 right-4 w-12 h-12 rounded-full flex items-center justify-center shadow-glow z-30" style={{ background: '#25D366' }}><span className="text-white font-bold text-xs">WA</span></a>}</>;
+/**
+ * The WhatsApp button. It sits above the phone's bottom bar when that shows (storefront plan §8.2),
+ * and in the corner otherwise.
+ */
+export function StoreFloatingActions({ store, brand, showBottomBar = true }: StoreFloatingActionsProps) {
+  if (!brand.whatsapp) return null;
+  return (
+    <a
+      href={whatsappHref(brand.whatsapp, store.name)}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Contact store on WhatsApp"
+      className={`fixed ${showBottomBar ? 'bottom-20' : 'bottom-24'} md:bottom-6 right-4 w-12 h-12 rounded-full flex items-center justify-center shadow-glow z-30`}
+      style={{ background: '#25D366' }}
+    >
+      <span className="text-white font-bold text-xs">WA</span>
+    </a>
+  );
+}
+
+interface StoreBottomBarProps {
+  store: StoreInfo;
+  theme: StoreTheme;
+  cartCount: number;
+  signedIn: boolean;
+  /** Which item is the current page. */
+  current: 'home' | 'categories' | 'cart' | 'orders' | 'account' | null;
+}
+
+/**
+ * The phone's bottom bar on store pages (storefront plan §8.2, decision S3 (a)): Home, Categories,
+ * Cart, Orders and Account. It replaces the floating cart bar and is hidden on the cart, checkout
+ * and product pages, where those pages' own buttons sit at the bottom.
+ */
+export function StoreBottomBar({ store, theme, cartCount, signedIn, current }: StoreBottomBarProps) {
+  const next = `/${store.slug}`;
+  const items = [
+    { key: 'home', label: 'Home', href: `/${store.slug}`, icon: Home },
+    { key: 'categories', label: 'Categories', href: `/${store.slug}/categories`, icon: LayoutGrid },
+    { key: 'cart', label: 'Cart', href: `/${store.slug}/cart`, icon: ShoppingCart },
+    { key: 'orders', label: 'Orders', href: signedIn ? '/?view=orders' : `/?view=auth&next=${encodeURIComponent('/?view=orders')}`, icon: Package },
+    { key: 'account', label: 'Account', href: signedIn ? '/?view=profile' : `/?view=auth&next=${encodeURIComponent(next)}`, icon: User },
+  ] as const;
+  return (
+    <>
+      {/* room for the bar, so it never covers the end of the page */}
+      <div aria-hidden className="h-16 md:hidden" />
+      <nav aria-label="Store shortcuts" className="fixed bottom-0 inset-x-0 z-30 md:hidden border-t border-border bg-background/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)]">
+        <ul className="grid grid-cols-5">
+          {items.map(({ key, label, href, icon: Icon }) => {
+            const active = current === key;
+            return (
+              <li key={key}>
+                <Link
+                  href={href}
+                  aria-current={active ? 'page' : undefined}
+                  aria-label={key === 'cart' && cartCount > 0 ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : undefined}
+                  className="relative flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium"
+                  style={active ? { color: theme.primary } : undefined}
+                >
+                  <Icon className="w-5 h-5" aria-hidden />
+                  <span>{label}</span>
+                  {key === 'cart' && cartCount > 0 && (
+                    <span
+                      aria-hidden
+                      className="absolute top-1.5 left-1/2 ml-1.5 min-w-5 h-5 rounded-full px-1 text-xs font-bold flex items-center justify-center"
+                      style={{ background: theme.secondary, color: theme.onSecondary }}
+                    >
+                      {cartCount}
+                    </span>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </>
+  );
 }

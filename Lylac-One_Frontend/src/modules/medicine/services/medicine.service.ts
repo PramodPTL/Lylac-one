@@ -136,9 +136,18 @@ export async function getManufacturer(id: number | string, store: string): Promi
   }
 }
 
-export async function getRelated(id: string, store?: string | number): Promise<NormalizedProduct[]> {
+/** A product's related products, or with BUNDLED_ITEM its "Bought together" list (storefront plan §8.8). */
+export async function getRelated(
+  id: string,
+  store?: string | number,
+  type: "RELATED_ITEM" | "BUNDLED_ITEM" = "RELATED_ITEM",
+): Promise<NormalizedProduct[]> {
   try {
-    const { data } = await api.get<ReadableProduct[]>(`/api/v1/product/${id}/related`, storeParams(store));
+    const params = storeParams(store);
+    const { data } = await api.get<ReadableProduct[]>(`/api/v1/product/${id}/related`, {
+      ...params,
+      params: { ...(params?.params || {}), ...(type === "BUNDLED_ITEM" ? { type } : {}) },
+    });
     return normalizeProducts(data);
   } catch {
     return [];

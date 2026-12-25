@@ -4,7 +4,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const nav = vi.hoisted(() => ({ path: "/city-care" }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.path, useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/modules/medicine/services/medicine.service", () => ({ listProducts: vi.fn(async () => ({ products: [], total: 0 })) }));
+vi.mock("@/modules/medicine/services/medicine.service", () => ({
+  listProducts: vi.fn(async () => ({ products: [], total: 0 })),
+  listManufacturers: vi.fn(async () => []),
+}));
+vi.mock("@/modules/auth/hooks/useAuth", () => ({ useAuth: () => ({ isAuthed: false }) }));
+vi.mock("@/shared/hooks/useCatalog", () => ({ useCategories: () => ({ data: [] }) }));
+vi.mock("./StoreMiniCart", () => ({ StoreMiniCart: () => null }));
 vi.mock("../hooks/useStoreCart", () => ({ useStoreCart: () => ({ cartCount: 0, cartQty: () => 0, addToCart: vi.fn() }) }));
 vi.mock("@/modules/saved/hooks/useAccountLists", () => ({ useWishlist: () => ({ refs: [], account: false, loading: false, toggle: vi.fn(), remove: vi.fn() }) }));
 vi.mock("../lib/storeExperience", () => ({
@@ -15,7 +21,11 @@ vi.mock("./StoreHeader", () => ({
     <input aria-label="search" value={query} onChange={(e) => onQueryChange(e.target.value)} />
   ),
 }));
-vi.mock("./StoreOverlays", () => ({ StoreSearchResults: () => <p>results</p>, StoreFloatingActions: () => null }));
+vi.mock("./StoreOverlays", () => ({
+  StoreSearchResults: () => <p>results</p>,
+  StoreFloatingActions: () => null,
+  StoreBottomBar: () => null,
+}));
 
 import { StoreShell } from "./StoreShell";
 import type { StoreWithConfiguration } from "../services/store.service";

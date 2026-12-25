@@ -11,7 +11,28 @@ import { highlightParts, moveActive, suggestionList, SUGGEST_MIN_CHARS } from ".
 interface Option {
   id: string;
   term: string;
-  group: "recent" | "suggestions" | "all";
+  group: "recent" | "popular" | "suggestions" | "categories" | "brands" | "all";
+  /** A category or brand opens its own page instead of a search. */
+  href?: string;
+}
+
+/** What the store adds to its search box (storefront plan §8.5). */
+export interface SearchExtras {
+  /** The store's own suggested terms (its SEARCH_TERMS section), shown before typing. */
+  popular: string[];
+  categories: { name: string; href: string }[];
+  brands: { name: string; href: string }[];
+  onOpen: (href: string) => void;
+}
+
+const MATCHES_PER_KIND = 3;
+
+/** Up to three names that contain the typed text, case and accents aside. */
+export function nameMatches<T extends { name: string }>(items: T[], typed: string, limit = MATCHES_PER_KIND): T[] {
+  const fold = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const needle = fold(typed.trim());
+  if (!needle) return [];
+  return items.filter((item) => fold(item.name).includes(needle)).slice(0, limit);
 }
 
 // The store header's search field as a WAI-ARIA combobox (customer frontend Phase 1, 1.1).
@@ -30,6 +51,7 @@ export function StoreSearchBox({
   recent,
   primary,
   className,
+  extras,
 }: {
   storeCode: string;
   /** Unique per box: the header renders one for wide screens and one for phones. */
@@ -43,6 +65,7 @@ export function StoreSearchBox({
   recent: string[];
   primary?: string;
   className?: string;
+  extras?: SearchExtras;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -58,10 +81,24 @@ export function StoreSearchBox({
 
   const suggestions = typed.length >= SUGGEST_MIN_CHARS && term === typed ? suggestionList(suggest.data) : [];
   const options: Option[] = !typed
-    ? recent.map((entry, index) => ({ id: `${idPrefix}-recent-${index}`, term: entry, group: "recent" }))
+    ? recent.length
+      ? recent.map((entry, index) => ({ id: `${idPrefix}-recent-${index}`, term: entry, group: "recent" }))
+      : (extras?.popular || []).map((entry, index) => ({ id: `${idPrefix}-popular-${index}`, term: entry, group: "popular" }))
     : typed.length >= SUGGEST_MIN_CHARS
       ? [
           ...suggestions.map((entry, index) => ({ id: `${idPrefix}-suggestion-${index}`, term: entry, group: "suggestions" as const })),
+          ...nameMatches(extras?.categories || [], typed).map((entry, index) => ({
+            id: `${idPrefix}-category-${index}`,
+            term: entry.name,
+            href: entry.href,
+            group: "categories" as const,
+          })),
+          ...nameMatches(extras?.brands || [], typed).map((entry, index) => ({
+            id: `${idPrefix}-brand-${index}`,
+            term: entry.name,
+            href: entry.href,
+            group: "brands" as const,
+          })),
           { id: `${idPrefix}-all`, term: typed, group: "all" },
         ]
       : [];
@@ -72,6 +109,12 @@ export function StoreSearchBox({
   const listId = `${idPrefix}-list`;
 
   const choose = (option: Option | null) => {
+    if (option?.href && extras) {
+      setOpen(false);
+      setActive(-1);
+      extras.onOpen(option.href);
+      return;
+    }
     const value = option ? option.term : typed;
     if (!value) return;
     setOpen(false);
@@ -122,7 +165,7 @@ export function StoreSearchBox({
             {name === "all" ? (
               <>See all results for &quot;{option.term}&quot;</>
             ) : (
-              highlightParts(option.term, name === "suggestions" ? typed : "").map((part, partIndex) =>
+              highlightParts(option.term, ["suggestions", "categories", "brands"].includes(name) ? typed : "").map((part, partIndex) =>
                 part.match ? (
                   <mark key={partIndex} className="bg-transparent font-bold text-inherit">
                     {part.text}
@@ -173,7 +216,10 @@ export function StoreSearchBox({
         className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-border bg-background shadow-lg overflow-hidden py-1"
       >
         {group("recent", "Recent searches")}
+        {group("popular", "Popular searches")}
         {group("suggestions", "Suggestions")}
+        {group("categories", "Categories")}
+        {group("brands", "Brands")}
         {loading && <div className="px-3 py-2 text-sm text-muted-foreground">Looking for suggestions...</div>}
         {failed && <div className="px-3 py-2 text-sm text-muted-foreground">Suggestions are unavailable right now.</div>}
         {group("all", "All results")}

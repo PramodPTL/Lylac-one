@@ -80,6 +80,17 @@ describe('storefront sections', () => {
     expect(needsAttention(dated, lists)).toEqual(['DATES']);
   });
 
+  it('saves suggested search terms trimmed, without empty ones, and asks for at least one (R2)', () => {
+    const terms = newSection('SEARCH_TERMS');
+    expect(needsAttention(terms, lists)).toEqual(['NO_TERMS']);
+    terms.settings.terms = ['  ORS ', '', 'Pain relief balm'];
+    expect(needsAttention(terms, lists)).toEqual([]);
+    expect(settingsOf(toHomepageSection(terms, 0))).toEqual({ v: 1, terms: ['ORS', 'Pain relief balm'] });
+    const saved = toEditorSection(toHomepageSection(terms, 0));
+    expect(saved.known).toBe(true);
+    expect(saved.settings.terms).toEqual(['ORS', 'Pain relief balm']);
+  });
+
   it('counts the product rows switched on', () => {
     const rows = [newSection('PRODUCT_ROW'), { ...newSection('PRODUCT_ROW'), active: false }, newSection('FAQ')];
     expect(activeProductRows(rows)).toBe(1);

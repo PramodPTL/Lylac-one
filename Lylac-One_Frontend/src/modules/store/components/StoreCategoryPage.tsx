@@ -119,7 +119,7 @@ export function StoreCategoryPage({
         />
       ) : (
         <>
-          <StoreProductGrid items={products.data.products} />
+          <StoreProductGrid items={products.data.products} listActions />
           <StorePager
             page={page}
             totalPages={products.data.totalPages}

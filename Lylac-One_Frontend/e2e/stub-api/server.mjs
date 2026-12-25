@@ -103,6 +103,7 @@ const arrangedStores = {
       section(4, "PRODUCT_ROW", 3, { source: "NEWEST", limit: 4 }, { title: "New arrivals" }),
       section(5, "CATEGORIES", 4, {}, { active: false }),
       section(6, "STORE_INFO", 5, { show: ["contact"] }),
+      section(7, "SEARCH_TERMS", 6, { terms: ["Pain relief balm", "ORS"] }),
     ],
   },
 };
@@ -157,6 +158,12 @@ const placedOrders = new Map([
   [5001, { status: "ORDERED" }],
   [5002, { status: "ORDERED" }],
 ]);
+
+// City Care links Vitamin C to its paracetamol; Sunrise sells its balm with its ORS.
+const RELATIONS = {
+  RELATED_ITEM: { 101: [102], 301: [302] },
+  BUNDLED_ITEM: { 301: [302] },
+};
 
 function placedOrderDto(id, state) {
   const store = stores.CITYCARE;
@@ -343,7 +350,7 @@ const shopCard = (store) => ({ storeId: store.id, storeName: store.name, slug: s
 const shopHistories = new Map();
 
 const storeOf = (url) => { const code = url.searchParams.get("store") ?? ""; return stores[code] ?? arrangedStores[code] ?? null; };
-const allProducts = () => Object.values(stores).flatMap((store) => store.products.map((product) => ({ store, product })));
+const allProducts = () => [...Object.values(stores), ...Object.values(arrangedStores)].flatMap((store) => store.products.map((product) => ({ store, product })));
 
 // Carts and orders live in memory for the life of the test run.
 const carts = new Map();
@@ -664,6 +671,10 @@ function route(method, url, body, authed, session) {
         ...storeDto(store),
         ...(store.licences ? { profile: { ...storeDto(store).profile, ...store.licences } } : {}),
         businessHours: store.hours ?? [],
+        // The store's delivery settings, as the details call returns them (free delivery hint, §8.7).
+        ...(store.delivery
+          ? { deliveryConfig: { deliveryEnabled: true, deliveryCharge: store.delivery.charge, freeDeliveryAbove: store.delivery.freeAbove } }
+          : {}),
         homepageSections: store.sections ?? [],
         navigations: [],
         pages: [],
@@ -691,7 +702,18 @@ function route(method, url, body, authed, session) {
   if (method === "GET" && /^\/api\/v1\/product\/101\/reviews$/.test(path) && storeOf(url)?.code === "CITYCARE") {
     return { status: 200, body: [{ id: 1, rating: 4, text: "Worked well for my fever.", month: "2026-11", firstName: "Asha", verified: false, edited: false }] };
   }
-  if (method === "GET" && /^\/api\/v1\/product\/[^/]+\/(related|reviews)$/.test(path)) return { status: 200, body: [] };
+  // Related and bought-together products (ProductRelationshipApi, storefront plan §8.8). Links are
+  // the store's own; BUNDLED_ITEM keeps promotable products only, as the backend does.
+  if (method === "GET" && (match = path.match(/^\/api\/v1\/product\/([^/]+)\/related$/))) {
+    const store = storeOf(url);
+    const type = url.searchParams.get("type") || "RELATED_ITEM";
+    if (!["RELATED_ITEM", "BUNDLED_ITEM"].includes(type)) return { status: 400, body: { message: "Unknown relation type" } };
+    const links = (RELATIONS[type] || {})[match[1]] || [];
+    let found = (store?.products || []).filter((product) => links.includes(product.id));
+    if (type === "BUNDLED_ITEM") found = found.filter(isPromotable);
+    return { status: 200, body: found.map(productDto) };
+  }
+  if (method === "GET" && /^\/api\/v1\/product\/[^/]+\/reviews$/.test(path)) return { status: 200, body: [] };
   // One category of the store (CategoryApi); another store's answers 404.
   if (method === "GET" && (match = path.match(/^\/api\/v1\/category\/id\/(\d+)$/))) {
     const store = storeOf(url);

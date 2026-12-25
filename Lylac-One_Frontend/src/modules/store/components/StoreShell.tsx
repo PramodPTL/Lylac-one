@@ -16,7 +16,13 @@ import { readRecentSearches, recentSearchesKey, rememberSearch } from "../lib/st
 import type { StoreWithConfiguration } from "../services/store.service";
 import { StoreHeader } from "./StoreHeader";
 import { StoreAccountLinks } from "./StoreAccountLinks";
-import { StoreFloatingActions, StoreSearchResults } from "./StoreOverlays";
+import { StoreBottomBar, StoreFloatingActions, StoreSearchResults } from "./StoreOverlays";
+import { StoreMiniCart } from "./StoreMiniCart";
+import { categoryTree } from "../lib/categoryTree";
+import { suggestedSearchTerms } from "../sections/layout";
+import { listManufacturers } from "@/modules/medicine/services/medicine.service";
+import { useCategories } from "@/shared/hooks/useCatalog";
+import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { type ProductId, savedIds } from "@/modules/saved/lib/savedItems";
 import { useWishlist } from "@/modules/saved/hooks/useAccountLists";
 
@@ -83,7 +89,45 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
     setQueryPath(pathname);
     setQuery("");
   }
-  const cart = useStoreCart(store);
+  const { isAuthed } = useAuth();
+  // The mini-cart (storefront plan §8.7): a sheet on wide screens; phones use the cart page.
+  const [miniCart, setMiniCart] = useState(false);
+  const wide = () => typeof window !== "undefined" && typeof window.matchMedia === "function"
+    && window.matchMedia("(min-width: 1024px)").matches;
+  const cart = useStoreCart(store, {
+    onFirstAdd: () => {
+      if (wide()) setMiniCart(true);
+    },
+    addedAction: { label: "Go to cart", onClick: () => router.push(storePaths.cart(store.slug)) },
+  });
+  const categoriesQuery = useCategories(store.code);
+  // The search box's categories and brands are matched on the device as the shopper types (§8.5).
+  const brandsQuery = useQuery({
+    queryKey: ["store-brands", store.code],
+    queryFn: () => listManufacturers(store.code),
+    staleTime: 10 * 60_000,
+  });
+  const searchExtras = {
+    popular: suggestedSearchTerms(store.content?.homepageSections || [], new Date(), isAuthed),
+    categories: (categoriesQuery.data || [])
+      .filter((category) => category.name)
+      .map((category) => ({ name: String(category.name), href: storePaths.category(store.slug, category.id) })),
+    brands: (brandsQuery.data || [])
+      .filter((brand) => brand.id != null && brand.name)
+      .map((brand) => ({
+        name: String(brand.name),
+        href: `${storePaths.search(store.slug)}?brand=${encodeURIComponent(String(brand.id))}`,
+      })),
+    onOpen: (href: string) => {
+      setQuery("");
+      router.push(href);
+    },
+  };
+  const menuCategories = categoryTree(categoriesQuery.data || []).map((category) => ({
+    id: category.id,
+    name: category.name,
+    children: category.children.map((child) => ({ id: child.id, name: child.name })),
+  }));
   const saved = savedStores.includes(store.id);
 
   // Server search within this store (plan module 4.5), so it finds products beyond the
@@ -119,8 +163,19 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
     router.push(storePaths.category(store.slug, category.id));
   const openCart = () => {
     setQuery("");
-    router.push(storePaths.cart(store.slug));
+    if (wide()) setMiniCart(true);
+    else router.push(storePaths.cart(store.slug));
   };
+  // the mini-cart closes when the shopper moves to another page
+  const [cartPath, setCartPath] = useState(pathname);
+  if (cartPath !== pathname) {
+    setCartPath(pathname);
+    if (miniCart) setMiniCart(false);
+  }
+  const path = pathname || "";
+  // the bar would cover the cart's, checkout's and product page's own buttons
+  const showBottomBar = !/\/(cart|checkout)$/.test(path) && !/\/product\//.test(path);
+  const bottomCurrent = path === home ? "home" : /\/(categories|category)(\/|$)/.test(path) ? "categories" : null;
 
   const value: StoreShellValue = {
     ...experience,
@@ -174,6 +229,9 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
           onScroll={goToSection}
           navigation={store.content?.navigation}
           hasOffers={(store.content?.offers ?? []).length > 0}
+          categories={menuCategories}
+          wishlistCount={wishlist.length}
+          searchExtras={searchExtras}
           account={<StoreAccountLinks theme={theme} />}
         />
         {searching && (
@@ -198,13 +256,20 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
           />
         )}
         {!searching && children}
-        <StoreFloatingActions
-          store={store}
-          brand={brand}
+        <StoreFloatingActions store={store} brand={brand} theme={theme} showBottomBar={showBottomBar} />
+        {showBottomBar && (
+          <StoreBottomBar store={store} theme={theme} cartCount={cart.cartCount} signedIn={isAuthed} current={bottomCurrent} />
+        )}
+        <StoreMiniCart
+          open={miniCart}
+          onOpenChange={setMiniCart}
+          storeSlug={store.slug}
           theme={theme}
-          cartCount={cart.cartCount}
-          onOpenCart={openCart}
-          showCartBar={!/\/(cart|checkout)$/.test(pathname || "")}
+          freeDelivery={
+            typeof experience.details.freeDeliveryAbove === "number"
+              ? { storeCode: store.code, above: experience.details.freeDeliveryAbove }
+              : undefined
+          }
         />
       </div>
     </StoreShellContext.Provider>

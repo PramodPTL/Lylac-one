@@ -14,6 +14,7 @@ import {
 } from './storefront-settings';
 import {
   activeProductRows, defaultSections, editorSections, EditorSection, emptySlide, FAQ_MAX, GUARDED_SOURCES,
+  TERM_LENGTH, TERMS_MAX,
   isArranged, LINK_TYPES, needsAttention, newSection, PRODUCT_ROWS_MAX, QUICK_ACTIONS, ROW_SOURCES,
   SECTION_LIBRARY, sectionType, SLIDES_MAX, STORE_INFO_PARTS, StoreLists, toHomepageSection,
 } from './storefront-sections';
@@ -47,6 +48,8 @@ export class StoreStorefrontComponent implements OnInit {
   readonly productRowsMax = PRODUCT_ROWS_MAX;
   readonly slidesMax = SLIDES_MAX;
   readonly faqMax = FAQ_MAX;
+  readonly termsMax = TERMS_MAX;
+  readonly termLength = TERM_LENGTH;
   readonly sidemenuLinks = [
     { id: '0', key: 'COMPONENTS.STORE_BRANDING', link: 'store-branding' },
     { id: '1', key: 'COMPONENTS.STORE_LANDING', link: 'store-landing' },
@@ -251,8 +254,13 @@ export class StoreStorefrontComponent implements OnInit {
       return;
     }
     list.push(key === 'slides' ? emptySlide() : key === 'items' ? { question: '', answer: '' }
-      : { title: '', desc: '', icon: 'Sparkles' });
+      : key === 'terms' ? '' : { title: '', desc: '', icon: 'Sparkles' });
     this.changed();
+  }
+
+  /** Keeps a text box in place while its text, a plain string, changes. */
+  trackByIndex(index: number): number {
+    return index;
   }
 
   removeItem(section: EditorSection, key: string, index: number) {

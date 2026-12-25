@@ -2,7 +2,8 @@
 
 import { toast } from 'sonner';
 import { cart as cartEngine, useCart } from '@/modules/cart/hooks/useCart';
-import { cartCount, errorMessage, type CartProductRef } from '@/modules/cart/lib/cartEngine';
+import { cartCount, type CartProductRef } from '@/modules/cart/lib/cartEngine';
+import { failedChangeMessage } from '../lib/cartMessages';
 import { addRefusal, canAddOneMore, REFUSAL_MESSAGES, type AddableProduct } from '@/modules/cart/lib/canAddToCart';
 
 type StoreRef = {
@@ -15,7 +16,15 @@ type StoreRef = {
 
 // A store page's view of the shared cart (plan modules 5.1 and 6.4): it adds this store's
 // products to this store's cart. Items from other pharmacies stay in the cart beside them.
-export function useStoreCart(store: StoreRef) {
+export function useStoreCart(
+  store: StoreRef,
+  options: {
+    /** After an item goes into an empty cart: the shell opens the mini-cart on wide screens. */
+    onFirstAdd?: () => void;
+    /** The action on the "added to cart" message (phones). */
+    addedAction?: { label: string; onClick: () => void };
+  } = {},
+) {
   const state = useCart();
   const storeRef = { code: store.code, slug: store.slug ?? null, name: store.name ?? null, currency: store.currency ?? null };
 
@@ -25,6 +34,7 @@ export function useStoreCart(store: StoreRef) {
       return;
     }
     const before = cartEngine.quantityOf(medicine.id, store.code);
+    const cartWasEmpty = cartCount(cartEngine.getState()) === 0;
     // Shared add rule (Phase 1, 1.4): no add for an out-of-stock product, no line above the stock.
     if (delta > 0 && typeof medicine.inStock === 'boolean') {
       const product: AddableProduct = { inStock: medicine.inStock, sku: medicine.sku, stock: medicine.stock };
@@ -41,9 +51,13 @@ export function useStoreCart(store: StoreRef) {
     cartEngine
       .add(medicine, storeRef, delta)
       .then(() => {
-        if (delta > 0 && before === 0) toast.success(`${medicine.name || 'Item'} added to cart`);
+        if (delta > 0 && before === 0) {
+          toast.success(`${medicine.name || 'Item'} added to cart`, options.addedAction ? { action: options.addedAction } : undefined);
+          if (cartWasEmpty) options.onFirstAdd?.();
+        }
       })
-      .catch((error) => toast.error(errorMessage(error, 'Could not update your cart')));
+      // The quantity goes back to the backend's; the message names the product (storefront plan §8.7).
+      .catch((error) => toast.error(failedChangeMessage(medicine.name || 'This item', error)));
   };
 
   return {

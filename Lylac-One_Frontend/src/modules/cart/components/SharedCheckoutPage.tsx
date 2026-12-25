@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -86,6 +86,15 @@ export function SharedCheckoutPage({
   const [failure, setFailure] = useState<string | null>(null);
   const [results, setResults] = useState<StoreOrderResult[] | null>(null);
   const [email, setEmail] = useState("");
+  // One submit at a time, even when the button is pressed twice before the page redraws (§8.9).
+  const submitting = useRef(false);
+  // After a refused submit, the first field with an error takes the focus (§8.9).
+  const [focusError, setFocusError] = useState(0);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  useEffect(() => {
+    if (!focusError) return;
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [focusError]);
 
   const carts = filledCarts(state);
   const codes = carts.map((cart) => cart.store.code);
@@ -117,6 +126,7 @@ export function SharedCheckoutPage({
       <main className="container py-12 max-w-xl">
         <div className="text-center">
           <CheckCircle2 className="w-14 h-14 mx-auto mb-4" style={{ color: theme.primary }} />
+          <CheckoutSteps current="Done" />
           <h1 className="text-2xl md:text-3xl font-extrabold">{checkoutSummary(results)}</h1>
           {!authed && email && results.some((result) => result.ok) && (
             <p className="mt-1 text-sm text-muted-foreground">Each pharmacy sends its confirmation to {email}.</p>
@@ -218,9 +228,12 @@ export function SharedCheckoutPage({
     event.preventDefault();
     setFailure(null);
     // A saved address was checked when it was saved; only a typed one is checked here.
+    if (submitting.current) return;
     const found = savedAddress ? {} : validateCheckout(form, !isAuthed);
     setErrors(found);
+    if (Object.keys(found).length > 0) setFocusError((count) => count + 1);
     if (Object.keys(found).length > 0 || blocked.length > 0 || loading || failed || (isAuthed && book.isLoading)) return;
+    submitting.current = true;
     setPlacing(true);
     try {
       // Each amount must be the backend's current total, so read every cart again first.
@@ -288,6 +301,7 @@ export function SharedCheckoutPage({
     } catch (error) {
       setFailure(errorMessage(error, "Your orders could not be placed. Please try again."));
     } finally {
+      submitting.current = false;
       setPlacing(false);
     }
   };
@@ -301,7 +315,13 @@ export function SharedCheckoutPage({
           Your cart has items from {carts.length} pharmacies, so you place {carts.length} orders, one with each.
         </p>
       )}
-      <form className="grid gap-6 lg:grid-cols-[1fr_380px] mt-4" onSubmit={placeOrders} noValidate>
+      <CheckoutSteps current="Details" />
+      <p className="sr-only" role="status">
+        {Object.values(errors).filter(Boolean).length > 0
+          ? `${Object.values(errors).filter(Boolean).length} ${Object.values(errors).filter(Boolean).length === 1 ? "field needs" : "fields need"} your attention.`
+          : ""}
+      </p>
+      <form ref={formRef} className="grid gap-6 lg:grid-cols-[1fr_380px] mt-4" onSubmit={placeOrders} noValidate>
         <div className="space-y-6">
           <section className="rounded-2xl border bg-card p-5" aria-labelledby="checkout-contact">
             <h2 id="checkout-contact" className="font-bold mb-4">
@@ -522,6 +542,24 @@ export function SharedCheckoutPage({
         </aside>
       </form>
     </main>
+  );
+}
+
+const CHECKOUT_STEPS = ["Cart", "Details", "Place order", "Done"] as const;
+
+/** Where the shopper is: Cart, Details, Place order, Done (storefront plan §8.9). */
+function CheckoutSteps({ current }: { current: (typeof CHECKOUT_STEPS)[number] }) {
+  const at = CHECKOUT_STEPS.indexOf(current);
+  return (
+    <ol aria-label="Checkout progress" className="my-3 flex flex-wrap justify-center sm:justify-start gap-x-2 gap-y-1 text-xs text-muted-foreground">
+      {CHECKOUT_STEPS.map((step, index) => (
+        <li key={step} aria-current={index === at ? "step" : undefined} className={index === at ? "font-bold text-foreground" : undefined}>
+          {index > 0 && <span aria-hidden>› </span>}
+          {step}
+          {index < at && <span className="sr-only"> (done)</span>}
+        </li>
+      ))}
+    </ol>
   );
 }
 

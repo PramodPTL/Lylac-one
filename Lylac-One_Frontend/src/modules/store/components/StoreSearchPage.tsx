@@ -8,6 +8,7 @@ import { listProducts } from "@/modules/medicine/services/medicine.service";
 import { useStoreShell } from "./StoreShell";
 import { StorePager, StoreProductGrid } from "./StoreProductGrid";
 import { StoreState } from "./StoreState";
+import { whatsappHref } from "../lib/typedLink";
 import { FilterBar } from "./FilterBar";
 import { EMPTY_LIST_QUERY, hasFilters, listQueryHref, listQueryParams, withListQuery, type ListQuery } from "../lib/listQuery";
 import { usePersistedState } from "@/shared/hooks/usePersistedState";
@@ -17,7 +18,7 @@ export const SEARCH_PAGE_SIZE = 24;
 
 // Every match for a search in this store, page by page (plan module 4.5).
 export function StoreSearchPage({ query, list = EMPTY_LIST_QUERY }: { query: string; list?: ListQuery }) {
-  const { store, theme } = useStoreShell();
+  const { store, theme, brand } = useStoreShell();
   const term = query.trim();
   const page = list.page;
   const base = storePaths.search(store.slug, term);
@@ -85,12 +86,35 @@ export function StoreSearchPage({ query, list = EMPTY_LIST_QUERY }: { query: str
               : undefined
           }
         />
-      ) : (
+      ) : null}
+      {/* Nothing found: other ways on, the shopper's own words go to the pharmacy only if they tap (§8.5). */}
+      {(term || list.brand) && !results.isError && !results.isLoading && results.data && !results.data.products.length && (
+        <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm">
+          <Link
+            href={storePaths.categories(store.slug)}
+            className="inline-flex h-11 items-center rounded-full border px-5 font-semibold"
+            style={{ borderColor: theme.primary, color: theme.primary }}
+          >
+            Browse all categories
+          </Link>
+          {brand.whatsapp && term && (
+            <a
+              href={whatsappHref(brand.whatsapp, store.name, `Hello ${store.name}, do you have ${term}?`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 items-center rounded-full border px-5 font-semibold"
+            >
+              Ask on WhatsApp<span className="sr-only"> (opens WhatsApp)</span>
+            </a>
+          )}
+        </div>
+      )}
+      {!term && !list.brand ? null : results.isError || results.isLoading || !results.data?.products.length ? null : (
         <>
           <p className="text-sm text-muted-foreground mb-6">
             {results.data.total} {results.data.total === 1 ? "product" : "products"} at {store.name}
           </p>
-          <StoreProductGrid items={results.data.products} />
+          <StoreProductGrid items={results.data.products} listActions />
           <StorePager page={page} totalPages={results.data.totalPages} hrefFor={hrefFor} />
         </>
       )}

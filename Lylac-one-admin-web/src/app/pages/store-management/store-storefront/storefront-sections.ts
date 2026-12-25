@@ -46,6 +46,9 @@ export const LINK_TYPES = ['', 'PRODUCT', 'CATEGORY', 'BRAND', 'OFFERS', 'ABOUT'
 export const PRODUCT_ROWS_MAX = 8;
 export const SLIDES_MAX = 8;
 export const FAQ_MAX = 20;
+/** Suggested search terms: 1 to 6, each up to 40 characters (the server's rule). */
+export const TERMS_MAX = 6;
+export const TERM_LENGTH = 40;
 
 export const emptySlide = (): Record<string, any> =>
   ({ image: '', mobileImage: '', alt: '', title: '', text: '', ctaText: '', link: null });
@@ -97,6 +100,10 @@ export const SECTION_LIBRARY: SectionType[] = [
     defaults: () => ({ show: [...STORE_INFO_PARTS] }),
   },
   { type: 'CATALOGUE', keys: [], title: false, subtitle: false, image: false, defaults: () => ({}) },
+  {
+    type: 'SEARCH_TERMS', keys: ['terms'], title: false, subtitle: false, image: false,
+    defaults: () => ({ terms: [''] }),
+  },
 ];
 
 const BY_TYPE = new Map(SECTION_LIBRARY.map(entry => [entry.type, entry]));
@@ -244,6 +251,8 @@ export const toHomepageSection = (section: EditorSection, index: number): Homepa
         const link = cleanLink(slide.link);
         return link ? { ...out, link } : out;
       });
+    } else if (key === 'terms' && Array.isArray(value)) {
+      value = value.map(term => String(term ?? '').trim()).filter(term => term);
     } else if ((key === 'items' || key === 'features') && Array.isArray(value)) {
       value = value.map(cleaned).filter(item => Object.keys(item).length);
     } else if (typeof value === 'string') {
@@ -329,6 +338,13 @@ export const needsAttention = (section: EditorSection, lists: StoreLists): strin
  problems.push('MISSING_GROUP');
 }
       break;
+    case 'SEARCH_TERMS': {
+      const terms = (Array.isArray(s.terms) ? s.terms : []).map(term => String(term ?? '').trim()).filter(term => term);
+      if (!terms.length) {
+        problems.push('NO_TERMS');
+      }
+      break;
+    }
     case 'BANNER_CAROUSEL': {
       const slides = Array.isArray(s.slides) ? s.slides : [];
       if (!slides.length) {
