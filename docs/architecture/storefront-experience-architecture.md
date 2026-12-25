@@ -1,6 +1,6 @@
 # Storefront experience architecture
 
-- **Status:** Proposed. Planning only: nothing here is built. Pramod decided S1, S2 and S3 on 2026-12-25; S4 to S10 in [§18](#18-decisions-needed-from-the-owner) are open.
+- **Status:** Proposed. Planning only: nothing here is built. Pramod decided S1 to S10 in [§18](#18-decisions-needed-from-the-owner) on 2026-12-25.
 - **Version:** 2, 2026-12-25. Version 1 is kept in [the archive](../archive/storefront-experience-architecture-v1-2026-12-25.md); [§2](#2-what-changed-since-version-1) lists the changes.
 - **Checked against:** `main` at `886d31d3` (2026-12-24), plus open pull requests 119 and 120. Findings come from reading source. No build, test or app was run.
 - **Read when:** planning or building home page sections, offers, reviews, articles, store navigation, product cards or the cart experience.
@@ -630,7 +630,7 @@ Do not add Redis or a CDN until measurements show a need (v2 decision D15).
 ## 17. Release roadmap
 **Version 1 is R0 to R5** (decision S2). R6 stays after launch, except the two small metadata fixes marked in its table, which ship with R1.
 
-Because R3, R4 and R5 are now needed for launch, so are the things they wait for: the lawyer (S1, reviews, article liability), the accountant (discounts on GST invoices), decisions S4 to S7, and a named medical reviewer with at least 10 reviewed articles. Start these now; they take longer than the code and can run while R0 to R2 are built. If launch slips, R5 is the release to move out first: nothing else depends on it.
+Because R3, R4 and R5 are now needed for launch, so are the things they wait for: the lawyer (S1, reviews, article liability), the accountant (discounts on GST invoices) and a named medical reviewer with at least 10 reviewed articles. Start these now; they take longer than the code and can run while R0 to R2 are built. If launch slips, R5 is the release to move out first: nothing else depends on it.
 
 | Release | Depends on | Version 1 release |
 |---|---|---|
@@ -774,13 +774,13 @@ R3, R4 and R5 do not depend on each other. Each release is one branch and one pu
 | S1 | What may be promoted | (a) Only products saved as non-prescription: safest, rows look empty until products are classified. (b) Everything except known prescription items: fuller, but an unclassified Schedule H medicine could be promoted | **Decided 2026-12-25 (Pramod): (a)**, subject to the lawyer's confirmation before launch | R1, R3 |
 | S2 | Scope | (a) R0 to R2 in version 1, the rest after launch. (b) All in version 1: later launch. The product brief was updated for this on the same day | **Decided 2026-12-25 (Pramod): (b)**, R0 to R5 in version 1. The recommendation was (a) | Everything after R2 |
 | S3 | Phone bottom bar on store pages | (a) Add it, dropping the floating cart bar. (b) Keep the floating cart bar and menu: less work, Orders stays hidden | **Decided 2026-12-25 (Pramod): (a)** | R2 |
-| S4 | Who pays for a discount | (a) The pharmacy. (b) Lylac-One, or shared: needs settlements between the two | (a) | R3 |
-| S5 | When reviews appear | (a) At once, checked when reported: fresh, some bad text shows briefly. (b) After approval: safer, daily work for you | (a) | R4 |
-| S6 | Reviews when an account is deleted | (a) Keep the rating without a name. (b) Delete it. The first keeps averages stable; the second is the simplest privacy promise | (b), unless legal advice allows (a) | R4 |
-| S7 | Who approves a pharmacy's own articles | (a) Lylac-One's reviewer: consistent, slower. (b) The pharmacy's registered pharmacist: quicker, you carry the platform risk. (c) Library only at first | (c), then (a) | R5 |
-| S8 | Preview before publishing the home page | (a) Save goes live. (b) Draft and publish: needs a second copy of the sections | (a) first | R1 |
-| S9 | List every pharmacy in the public sitemap | (a) Yes: better search results, and anyone can list your customers. (b) Each pharmacy opts in | (b) | R6 |
-| S10 | Compare on product cards | (a) On lists. (b) Product page only, as in C39 | (a) | R2 |
+| S4 | Who pays for a discount | (a) The pharmacy. (b) Lylac-One, or shared: needs settlements between the two | **Decided 2026-12-25 (Pramod):** (a) | R3 |
+| S5 | When reviews appear | (a) At once, checked when reported: fresh, some bad text shows briefly. (b) After approval: safer, daily work for you | **Decided 2026-12-25 (Pramod):** (a) | R4 |
+| S6 | Reviews when an account is deleted | (a) Keep the rating without a name. (b) Delete it. The first keeps averages stable; the second is the simplest privacy promise | **Decided 2026-12-25 (Pramod):** (b), unless legal advice allows (a) | R4 |
+| S7 | Who approves a pharmacy's own articles | (a) Lylac-One's reviewer: consistent, slower. (b) The pharmacy's registered pharmacist: quicker, you carry the platform risk. (c) Library only at first | **Decided 2026-12-25 (Pramod):** (c), then (a) | R5 |
+| S8 | Preview before publishing the home page | (a) Save goes live. (b) Draft and publish: needs a second copy of the sections | **Decided 2026-12-25 (Pramod):** (a) first | R1 |
+| S9 | List every pharmacy in the public sitemap | (a) Yes: better search results, and anyone can list your customers. (b) Each pharmacy opts in | **Decided 2026-12-25 (Pramod):** (b) | R6 |
+| S10 | Compare on product cards | (a) On lists. (b) Product page only, as in C39 | **Decided 2026-12-25 (Pramod):** (a) | R2 |
 
 **Expert advice needed:** lawyer for S1, reviews, analytics and article liability; accountant for the discount on GST invoices and the delivery charge noted in §5.
 
