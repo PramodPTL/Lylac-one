@@ -11,7 +11,7 @@ Each release stacks on the one before. The first starts from `docs/storefront-ex
 |---|---|---|---|
 | Base | `fix/order-confirmation-email-checkout` | 120 | Open; merged into R0's branch |
 | R0 Safety and honesty | `phase/storefront-r0-safety` | [121](https://github.com/PramodPTL/Lylac-one/pull/121) | Built; waiting to merge after all phases |
-| R1a Section renderer and image upload | `phase/storefront-r1a-renderer` | - | In progress |
+| R1a Section renderer and image upload | `phase/storefront-r1a-renderer` | [122](https://github.com/PramodPTL/Lylac-one/pull/122) | Built; CI corrections below |
 | R1b New sections and editor | `phase/storefront-r1b-sections` | - | Not started |
 | R2 Shopping experience | `phase/storefront-r2-shopping` | - | Not started |
 | R3 Offers | `phase/storefront-r3-offers` | - | Not started |
@@ -78,6 +78,8 @@ No visible change for any existing store.
 | Storefront lint (0 errors, 7 warnings), typecheck, Vitest, build | Pass |
 | Backend full suite here: sm-core 113 (6 skipped), lylac-erp 36, sm-shop H2 413 (6 skipped), ERP PostgreSQL 92 (1 skipped) | 654 of 654 pass |
 | Playwright `storefront-r1a.spec.ts` and all journeys | CI only |
+
+- **CI correction (after the PR opened):** the storefront job first failed on lint (`react/display-name` in `SectionRenderer.test.tsx`), fixed in `eca4d667`. It then failed the 768 px journey: `#home` matched two elements just after the page opened. A temporary journey output in CI showed one `#home`, inside the store's page wrapper, once the network was idle, so the second copy exists only while the page loads. The journey now measures the page once it has settled; what it checks is unchanged.
 
 ## Open problems
 - `e2e/product.spec.ts` "medicine information" was flaky in CI on R0 (two structured-data scripts on one page, passed on retry). Not caused by R0; watching it.

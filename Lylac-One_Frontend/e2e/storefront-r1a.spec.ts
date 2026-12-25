@@ -9,22 +9,9 @@ for (const width of WIDTHS) {
   test(`a store with no arranged sections keeps today's order at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/city-care");
-    // TEMPORARY diagnosis of a second #home at 768 px; removed in the next commit.
+    // While the page loads, a second copy of the hero can exist for a moment outside the store's
+    // page wrapper (CI saw it at 768 px; once the page settles there is one). Measure it settled.
     await page.waitForLoadState("networkidle");
-    const info = await page.evaluate(() =>
-      Array.from(document.querySelectorAll("#home")).map((element) => {
-        const chain: string[] = [];
-        let node: Element | null = element;
-        while (node && node !== document.body) {
-          const cls = (node.getAttribute("class") || "").split(" ").slice(0, 4).join(".");
-          chain.push(`${node.tagName}${node.id ? "#" + node.id : ""}${cls ? "." + cls : ""}${(node as HTMLElement).hidden ? "[hidden]" : ""}`);
-          node = node.parentElement;
-        }
-        const box = (element as HTMLElement).getBoundingClientRect();
-        return { top: box.top, height: box.height, chain: chain.reverse().join(" > ") };
-      }),
-    );
-    console.log(`DEBUG-HOME ${width} ${JSON.stringify(info)}`);
     await expect(page.locator("#home")).toBeVisible();
     // The anchors the menu links to, in the order today's page draws them.
     const order = await page.evaluate(() =>
