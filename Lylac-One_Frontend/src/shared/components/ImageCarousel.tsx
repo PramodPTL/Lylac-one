@@ -114,10 +114,13 @@ export function ImageCarousel({
       onTouchStart={() => setPaused(true)}
       onKeyDown={single ? undefined : onKeyDown}
     >
+      {/* The track takes the keyboard focus, so its slides can be moved without a mouse (axe
+          scrollable-region-focusable); the arrow keys work from here through the section. */}
       <div
         ref={track}
         onScroll={onScroll}
-        className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar"
+        tabIndex={0}
+        className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
         style={{ scrollBehavior: "auto" }}
       >
         {slides.map((slide, position) => (
