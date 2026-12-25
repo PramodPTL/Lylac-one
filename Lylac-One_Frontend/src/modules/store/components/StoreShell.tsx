@@ -173,6 +173,7 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
           onMarketplace={() => router.push("/")}
           onScroll={goToSection}
           navigation={store.content?.navigation}
+          hasOffers={(store.content?.offers ?? []).length > 0}
           account={<StoreAccountLinks theme={theme} />}
         />
         {searching && (

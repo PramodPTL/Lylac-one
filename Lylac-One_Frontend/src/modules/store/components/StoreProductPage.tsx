@@ -323,15 +323,15 @@ export function StoreProductPage({ segment }: { segment: string }) {
             {reviewList.map((review, index) => (
               <li key={review.id ?? index} className="rounded-xl border border-border p-4">
                 {typeof review.rating === "number" && (
-                  <div className="flex text-amber-500 mb-1" aria-label={`${review.rating} out of 5`}>
+                  <div className="flex text-amber-500 mb-1" role="img" aria-label={`${review.rating} out of 5`}>
                     {Array.from({ length: Math.round(review.rating) }).map((_, star) => (
                       <Star key={star} className="w-4 h-4 fill-current" />
                     ))}
                   </div>
                 )}
-                {review.description && <p className="text-sm">{review.description}</p>}
-                {review.customer?.firstName && (
-                  <p className="text-xs text-muted-foreground mt-2">{review.customer.firstName}</p>
+                {review.text && <p className="text-sm">{review.text}</p>}
+                {review.firstName && (
+                  <p className="text-xs text-muted-foreground mt-2">{review.firstName}</p>
                 )}
               </li>
             ))}

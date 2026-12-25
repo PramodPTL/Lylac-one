@@ -12,6 +12,7 @@ import com.salesmanager.shop.model.catalog.product.PersistableProductReview;
 import com.salesmanager.shop.model.catalog.product.ProductPriceEntity;
 import com.salesmanager.shop.model.catalog.product.ReadableProduct;
 import com.salesmanager.shop.model.catalog.product.ReadableProductReview;
+import com.salesmanager.shop.model.catalog.product.ReadablePublicReview;
 import com.salesmanager.shop.model.catalog.product.product.PersistableProduct;
 
 public interface ProductCommonFacade {
@@ -171,6 +172,13 @@ public interface ProductCommonFacade {
 	   */
 	  List<ReadableProductReview> getProductReviews(Product product, MerchantStore store,
 	      Language language) throws Exception;
+
+	  /**
+	   * A product's reviews as anyone may read them: rating, text, month and first name only
+	   * (storefront plan R0). The caller checks that the product is published in the store.
+	   */
+	  List<ReadablePublicReview> getPublicProductReviews(Product product, MerchantStore store,
+	      Language language);
 
 	  /**
 	   * validates if product exists

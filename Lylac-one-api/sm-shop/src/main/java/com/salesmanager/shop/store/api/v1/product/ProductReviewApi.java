@@ -2,7 +2,7 @@ package com.salesmanager.shop.store.api.v1.product;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.beans.factory.annotation.Autowired;
+import java.util.Date;
 import java.util.List;
 
 import jakarta.inject.Inject;
@@ -29,7 +29,12 @@ import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.shop.constants.Constants;
 import com.salesmanager.shop.model.catalog.product.PersistableProductReview;
-import com.salesmanager.shop.model.catalog.product.ReadableProductReview;
+import com.salesmanager.shop.model.catalog.product.ReadablePublicReview;
+import com.salesmanager.shop.store.api.exception.ConflictException;
+import com.salesmanager.shop.store.api.exception.ForbiddenException;
+import com.salesmanager.shop.store.api.exception.ResourceNotFoundException;
+import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
+import com.salesmanager.shop.store.facade.product.ProductVisibility;
 import com.salesmanager.shop.store.controller.product.facade.ProductCommonFacade;
 
 import io.swagger.v3.oas.annotations.Parameter;
@@ -40,9 +45,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Controller
 @RequestMapping("/api/v1")
 public class ProductReviewApi {
-
-  @Autowired
-  private com.salesmanager.core.business.services.customer.CustomerService customerService;
 
   @Inject private ProductCommonFacade productCommonFacade;
 
@@ -72,48 +74,37 @@ public class ProductReviewApi {
       HttpServletRequest request,
       HttpServletResponse response) {
 
+    // Customers cannot write product reviews until release R4 ties a review to a delivered order
+    // (storefront plan R0, P8): today anyone linked to the store could review anything.
+    if (isCustomerRoute(request)) {
+      throw new ForbiddenException("Product reviews are closed");
+    }
+
+    // the reviewed product must belong to the request store
+    if (!productInStore(productService.getById(id), merchantStore)) {
+      throw new ResourceNotFoundException("Product id " + id + " does not exists");
+    }
+
+    // rating maximum 5
+    if (review.getRating() > Constants.MAX_REVIEW_RATING_SCORE) {
+      throw new ServiceRuntimeException("400", "Maximum rating score is " + Constants.MAX_REVIEW_RATING_SCORE);
+    }
+
+    // a new review: never an id from the body, which defaults to 0 and was treated as an edit
+    review.setId(null);
+    // the product is the one in the path, never the body's (P10)
+    review.setProductId(id);
+    ProductReview prodReview = productReviewService.getByProductAndCustomer(id, review.getCustomerId());
+    if (prodReview != null) {
+      throw new ConflictException("A review already exist for this customer and product");
+    }
+
     try {
-      // the reviewed product must belong to the request store
-      if (!productInStore(productService.getById(id), merchantStore)) {
-        response.sendError(404, "Product id " + id + " does not exists");
-        return null;
-      }
-
-      if (isCustomerRoute(request)) {
-      	// the author is the signed-in customer, never the id in the body (SEC-10)
-      	review.setId(null);
-      	review.setCustomerId(signedInCustomer(request).getId());
-      }
-      
-      // rating already exist
-      ProductReview prodReview =
-          productReviewService.getByProductAndCustomer(
-              review.getProductId(), review.getCustomerId());
-      if (prodReview != null) {
-        response.sendError(500, "A review already exist for this customer and product");
-        return null;
-      }
-
-      // rating maximum 5
-      if (review.getRating() > Constants.MAX_REVIEW_RATING_SCORE) {
-        response.sendError(503, "Maximum rating score is " + Constants.MAX_REVIEW_RATING_SCORE);
-        return null;
-      }
-
-      review.setProductId(id);
-
       productCommonFacade.saveOrUpdateReview(review, merchantStore, language);
-
       return review;
-
     } catch (Exception e) {
       LOGGER.error("Error while saving product review", e);
-      try {
-        response.sendError(503, "Error while saving product review" + e.getMessage());
-      } catch (Exception ignore) {
-      }
-
-      return null;
+      throw new ServiceRuntimeException("Error while saving product review");
     }
   }
 
@@ -122,35 +113,17 @@ public class ProductReviewApi {
   @ResponseBody
   @Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
 			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
-  public List<ReadableProductReview> getAll(
+  public List<ReadablePublicReview> getAll(
       @PathVariable final Long id,
       @Parameter(hidden = true) MerchantStore merchantStore,
-      @Parameter(hidden = true) Language language,
-      HttpServletResponse response) {
+      @Parameter(hidden = true) Language language) {
 
-    try {
-      // product exist
-      Product product = productService.getById(id);
-
-      if (product == null) {
-        response.sendError(404, "Product id " + id + " does not exists");
-        return null;
-      }
-
-      List<ReadableProductReview> reviews =
-    		  productCommonFacade.getProductReviews(product, merchantStore, language);
-
-      return reviews;
-
-    } catch (Exception e) {
-      LOGGER.error("Error while getting product reviews", e);
-      try {
-        response.sendError(503, "Error while getting product reviews" + e.getMessage());
-      } catch (Exception ignore) {
-      }
-
-      return null;
+    // only a product this store has published (storefront plan R0, P2); anything else is "not found"
+    Product product = productService.retrieveById(id, merchantStore).orElse(null);
+    if (!ProductVisibility.isPublishedIn(product, merchantStore, new Date())) {
+      throw new ResourceNotFoundException("Product id " + id + " does not exists");
     }
+    return productCommonFacade.getPublicProductReviews(product, merchantStore, language);
   }
 
   @RequestMapping(
@@ -172,10 +145,12 @@ public class ProductReviewApi {
       HttpServletRequest request,
       HttpServletResponse response) {
 
+    if (isCustomerRoute(request)) {
+      // closed until release R4, as for new reviews (P8)
+      throw new ForbiddenException("Product reviews are closed");
+    }
+
     try {
-      if (isCustomerRoute(request)) {
-      	review.setCustomerId(signedInCustomer(request).getId());
-      }
       review.setId(reviewId);
       ProductReview prodReview = productReviewService.getById(reviewId);
       if (prodReview == null) {
@@ -277,10 +252,6 @@ public class ProductReviewApi {
 
   private static boolean isCustomerRoute(HttpServletRequest request) {
     return request.getRequestURI().contains("/auth/");
-  }
-
-  private com.salesmanager.core.model.customer.Customer signedInCustomer(HttpServletRequest request) {
-    return customerService.getByNick(request.getUserPrincipal().getName());
   }
 
   private static boolean productInStore(Product product, MerchantStore store) {

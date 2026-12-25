@@ -293,7 +293,7 @@ export function buildStoreExperience(store: StoreWithConfiguration) {
     .map((record) => ({
       title: record.title,
       subtitle: record.subtitle || record.content,
-      code: parseConfiguration(record.configuration).code,
+      // An offer section's typed code is no longer shown: codes do not work until R3 (plan R0, P4).
       color:
         parseConfiguration(record.configuration).color || brand.theme.primary,
     }))

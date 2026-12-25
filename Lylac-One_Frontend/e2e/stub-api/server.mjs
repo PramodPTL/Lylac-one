@@ -645,6 +645,10 @@ function route(method, url, body, authed, session) {
     );
     return found ? { status: 200, body: productDto(found.product) } : { status: 404, body: { message: "Product not found" } };
   }
+  // Public reviews carry safe fields only (storefront plan R0): City Care's paracetamol has one.
+  if (method === "GET" && /^\/api\/v1\/product\/101\/reviews$/.test(path) && storeOf(url)?.code === "CITYCARE") {
+    return { status: 200, body: [{ id: 1, rating: 4, text: "Worked well for my fever.", month: "2026-11", firstName: "Asha", verified: false, edited: false }] };
+  }
   if (method === "GET" && /^\/api\/v1\/product\/[^/]+\/(related|reviews)$/.test(path)) return { status: 200, body: [] };
   if (method === "GET" && path === "/api/v1/category") {
     const store = storeOf(url);

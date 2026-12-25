@@ -1,5 +1,11 @@
 # API changelog
 
+## 2026-12-25 (storefront plan R0)
+- **Breaking:** `GET /api/v1/product/{id}/reviews` returns `ReadablePublicReview` (`id`, `rating`, `text`, `month` as `yyyy-MM`, `firstName`, `verified`, `edited`, `reply`, `repliedAt`) instead of `ReadableProductReview`. The reviewer's email, sign-in name, phone, addresses and last name are no longer returned (problem P1). The product must be published in the store named by `?store=`, else 404 (P2).
+- **Behaviour change:** `POST` and `PUT /api/v1/auth/products/{id}/reviews[/{reviewId}]` answer 403: customers cannot write product reviews until release R4 (P8). A customer can still delete their own review.
+- **Behaviour change:** `POST /api/v1/private/products/{id}/reviews` uses the product in the path for the duplicate check (P10), answers 409 for a duplicate (was 500) and 404 for another store's product. It used to treat every new review as an edit and fail.
+- Fixed: deleting a product review recalculates the product's average and count from the stored reviews (P9).
+
 ## 2026-12-23
 Additive. No existing request or response changed.
 

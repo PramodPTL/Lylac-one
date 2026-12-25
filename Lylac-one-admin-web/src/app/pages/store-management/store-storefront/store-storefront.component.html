@@ -118,10 +118,6 @@
                   <label [for]="'button' + i">{{ 'STOREFRONT.BUTTON_TEXT' | translate }}</label>
                   <input [id]="'button' + i" type="text" class="form-control" formControlName="buttonText" maxlength="60">
                 </div>
-                <div class="field" *ngIf="section.value.sectionType === 'OFFER'">
-                  <label [for]="'code' + i">{{ 'STOREFRONT.OFFER_CODE' | translate }}</label>
-                  <input [id]="'code' + i" type="text" class="form-control" formControlName="offerCode" maxlength="40">
-                </div>
               </div>
               <div class="field" *ngIf="section.value.sectionType === 'FEATURES'">
                 <label [for]="'features' + i">{{ 'STOREFRONT.FEATURES' | translate }}</label>

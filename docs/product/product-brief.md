@@ -39,6 +39,10 @@ In scope:
 - Category and product management per store.
 - Public store pages at lylac-one/<store-slug>.
 - Customer accounts and placing orders.
+- Added by the owner on 2026-12-25: a home page each pharmacy arranges,
+  store offers, reviews from delivered orders, and reviewed health articles.
+  Plan: [storefront-experience-architecture.md](../architecture/storefront-experience-architecture.md),
+  releases R0 to R5.
 
 Out of scope for v1 (keep the design open for them):
 - Delivery, payment processing, inventory integration.

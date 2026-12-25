@@ -57,48 +57,39 @@ public class ProductReviewServiceImpl extends
 	}
 	
 	private void saveOrUpdate(ProductReview review) throws ServiceException {
-		
 
 		Validate.notNull(review,"ProductReview cannot be null");
 		Validate.notNull(review.getProduct(),"ProductReview.product cannot be null");
 		Validate.notNull(review.getCustomer(),"ProductReview.customer cannot be null");
-		
-		
-		//refresh product
-		Product product = productService.getById(review.getProduct().getId());
-		
-		//ajust product rating
-		Integer count = 0;
-		if(product.getProductReviewCount()!=null) {
-			count = product.getProductReviewCount();
-		}
-				
-		
-		
 
-		BigDecimal averageRating = product.getProductReviewAvg();
-		if(averageRating==null) {
-			averageRating = new BigDecimal(0);
-		}
-		//get reviews
-
-		
-		BigDecimal totalRating = averageRating.multiply(new BigDecimal(count));
-		totalRating = totalRating.add(new BigDecimal(review.getReviewRating()));
-		
-		count = count + 1;
-		double avg = totalRating.doubleValue() / count;
-		
-		product.setProductReviewAvg(new BigDecimal(avg));
-		product.setProductReviewCount(count);
 		super.save(review);
-		
-		productService.update(product);
-		
-		review.setProduct(product);
-		
+		review.setProduct(recalculateRating(review.getProduct().getId()));
 	}
-	
+
+	/**
+	 * Sets the product's average and count from the reviews stored now (storefront plan R0, P9).
+	 * Adding to or subtracting from the old average drifts, and a delete used to leave it unchanged.
+	 */
+	private Product recalculateRating(Long productId) throws ServiceException {
+		Product product = productService.getById(productId);
+		List<ProductReview> reviews = productReviewRepository.findByProductNoCustomers(productId);
+		double average = reviews.stream().mapToDouble(ProductReview::getReviewRating).average().orElse(0);
+		product.setProductReviewAvg(BigDecimal.valueOf(average));
+		product.setProductReviewCount(reviews.size());
+		productService.update(product);
+		return product;
+	}
+
+	@Override
+	public void delete(ProductReview review) throws ServiceException {
+		Validate.notNull(review, "ProductReview cannot be null");
+		Long productId = review.getProduct() == null ? null : review.getProduct().getId();
+		super.delete(review);
+		if (productId != null) {
+			recalculateRating(productId);
+		}
+	}
+
 	/**
 	 * Changes the stored review with the same id. The argument only carries the new rating, date and
 	 * text: saving it as it is would insert a second review for the same customer and product.
@@ -123,12 +114,7 @@ public class ProductReviewServiceImpl extends
 		super.save(stored);
 
 		// from the stored rows, so the edited review is not counted twice
-		Product product = productService.getById(stored.getProduct().getId());
-		List<ProductReview> reviews = productReviewRepository.findByProductNoCustomers(product.getId());
-		double average = reviews.stream().mapToDouble(ProductReview::getReviewRating).average().orElse(0);
-		product.setProductReviewAvg(BigDecimal.valueOf(average));
-		product.setProductReviewCount(reviews.size());
-		productService.update(product);
+		recalculateRating(stored.getProduct().getId());
 	}
 	
 	public void create(ProductReview review) throws ServiceException {

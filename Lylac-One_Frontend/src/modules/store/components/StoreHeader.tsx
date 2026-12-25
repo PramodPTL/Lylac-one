@@ -24,12 +24,16 @@ export const STORE_NAV_ITEMS = [
   { id: "home", label: "Home" },
   { id: "medicines", label: "Medicines" },
   { id: "categories", label: "Categories" },
-  { id: "health-products", label: "Health Products" },
-  { id: "rx-upload", label: "Prescription Upload" },
   { id: "offers", label: "Offers" },
   { id: "about", label: "About Us" },
   { id: "contact", label: "Contact Us" },
 ];
+
+// The default menu lists only what the store page really has (storefront plan R0, P13): there is
+// no "Health Products" section, and "Offers" appears only when the store shows an offer.
+export function defaultStoreNavItems({ hasOffers }: { hasOffers: boolean }) {
+  return STORE_NAV_ITEMS.filter((item) => item.id !== "offers" || hasOffers);
+}
 
 interface StoreHeaderProps {
   store: StoreInfo;
@@ -53,6 +57,8 @@ interface StoreHeaderProps {
   navigation?: ConfigRecord[];
   /** Log in and sign up, or the shopper's account. */
   account?: React.ReactNode;
+  /** True when the home page shows at least one offer; the default menu links it only then. */
+  hasOffers?: boolean;
 }
 
 export function StoreHeader({
@@ -73,6 +79,7 @@ export function StoreHeader({
   onScroll,
   navigation = [],
   account,
+  hasOffers = false,
 }: StoreHeaderProps) {
   const [mobileMenu, setMobileMenu] = useState(false);
   const navItems = navigation.length
@@ -90,7 +97,7 @@ export function StoreHeader({
           label: String(item.label),
           url: typeof item.url === "string" ? item.url : undefined,
         }))
-    : STORE_NAV_ITEMS;
+    : defaultStoreNavItems({ hasOffers });
   const initial = (
     <div
       className="w-11 h-11 rounded-2xl flex items-center justify-center text-white text-xl font-bold shadow-lg"
