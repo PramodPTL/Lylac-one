@@ -41,6 +41,7 @@ export interface SectionType {
 export const SWITCHED_SECTIONS = new Map<string, 'offers' | 'reviews' | 'articles'>([
   ['OFFERS', 'offers'],
   ['REVIEWS', 'reviews'],
+  ['ARTICLES', 'articles'],
 ]);
 
 export const QUICK_ACTIONS = ['WHATSAPP', 'CALL', 'BUY_AGAIN', 'CATEGORIES', 'OFFERS', 'ORDERS'];
@@ -96,6 +97,12 @@ export const SECTION_LIBRARY: SectionType[] = [
   // the store's live offer codes (storefront plan R3); offered only while the offers switch is on
   { type: 'OFFERS', keys: ['limit'], title: true, subtitle: false, image: false, defaults: () => ({ limit: 6 }) },
   { type: 'REVIEWS', keys: ['limit'], title: true, subtitle: false, image: false, defaults: () => ({ limit: 5 }) },
+  // published articles from Lylac-One's health library (storefront plan R5);
+  // offered only while the articles switch is on
+  {
+    type: 'ARTICLES', keys: ['articleIds', 'limit'], title: true, subtitle: false, image: false,
+    defaults: () => ({ articleIds: [], limit: 3 }),
+  },
   {
     type: 'FEATURES', keys: ['features'], title: false, subtitle: false, image: false,
     defaults: () => ({ features: [] }),
@@ -322,6 +329,11 @@ export const needsAttention = (section: EditorSection, lists: StoreLists): strin
       if (missing(s.categoryIds, lists.categoryIds)) {
  problems.push('MISSING_CATEGORY');
 };
+      break;
+    case 'ARTICLES':
+      if (!Array.isArray(s.articleIds) || !s.articleIds.length) {
+        problems.push('CHOOSE_ARTICLES');
+      }
       break;
     case 'HEALTH_CONCERNS':
       if (!Array.isArray(s.categoryIds) || !s.categoryIds.length) {

@@ -1,6 +1,6 @@
 import {
   activeProductRows, defaultSections, editorSections, isArranged, needsAttention, newSection, toEditorSection,
-  toHomepageSection,
+  SWITCHED_SECTIONS, toHomepageSection,
 } from './storefront-sections';
 
 const lists = { categoryIds: [40, 41], brandIds: [7], groupCodes: ['FEATURED_ITEM'] };
@@ -64,6 +64,12 @@ describe('storefront sections', () => {
     expect(needsAttention(concerns, lists)).toEqual(['CHOOSE_CATEGORIES']);
     concerns.settings.categoryIds = [40, 99];
     expect(needsAttention(concerns, lists)).toEqual(['MISSING_CATEGORY']);
+
+    const articles = newSection('ARTICLES');
+    expect(needsAttention(articles, lists)).toEqual(['CHOOSE_ARTICLES']);
+    articles.settings.articleIds = [7];
+    expect(needsAttention(articles, lists)).toEqual([]);
+    expect(SWITCHED_SECTIONS.get('ARTICLES')).toBe('articles');
 
     const row = newSection('PRODUCT_ROW');
     row.settings = { source: 'GROUP', groupCode: 'GONE', limit: 8 };

@@ -19,6 +19,7 @@ import { StoreStockComponent } from './store-stock/store-stock.component';
 import { StoreOffersComponent } from './store-offers/store-offers.component';
 import { StoreReviewsComponent } from './store-reviews/store-reviews.component';
 import { PlatformReviewsComponent } from './store-reviews/platform-reviews.component';
+import { PlatformArticlesComponent } from './platform-articles/platform-articles.component';
 
 const routes: Routes = [
   {
@@ -79,6 +80,12 @@ const routes: Routes = [
         // Lylac-One's moderation queue; the API lets only the platform admin in
         path: 'platform-reviews',
         component: PlatformReviewsComponent,
+        canActivate: [SuperuserAdminGuard],
+      },
+      {
+        // storefront plan R5: Lylac-One's health article library; platform admin only
+        path: 'platform-articles',
+        component: PlatformArticlesComponent,
         canActivate: [SuperuserAdminGuard],
       },
       {

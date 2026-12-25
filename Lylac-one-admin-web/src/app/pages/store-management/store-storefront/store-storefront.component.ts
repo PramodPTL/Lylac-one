@@ -77,6 +77,8 @@ export class StoreStorefrontComponent implements OnInit {
   newType = 'BANNER_CAROUSEL';
   categories: Named[] = [];
   brands: Named[] = [];
+  /** Published library articles for the ARTICLES section; loaded only while the articles switch is on. */
+  articles: Named[] = [];
   groups: string[] = [];
   listsLoaded = false;
   /** Products with no pharmacy details yet, which promoted rows leave out (§9.1). */
@@ -131,6 +133,14 @@ export class StoreStorefrontComponent implements OnInit {
     this.storefrontFeatures.features().subscribe(features => {
       this.library = SECTION_LIBRARY.map(entry => entry.type)
         .filter(type => !SWITCHED_SECTIONS.has(type) || features[SWITCHED_SECTIONS.get(type)]);
+      if (features.articles) {
+        this.crud.get('/v1/articles', { count: 12 }).subscribe({
+          next: list => this.articles = (list?.articles || [])
+            .filter((article: any) => typeof article?.id === 'number')
+            .map((article: any) => ({ id: article.id, name: article.title })),
+          error: () => this.articles = [],
+        });
+      }
     });
   }
 
