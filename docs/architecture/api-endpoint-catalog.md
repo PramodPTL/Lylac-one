@@ -149,7 +149,10 @@ Source: `v1/product/ProductApi`, `ProductImageApi`, `ProductRelationshipApi`, `v
 | GET | `/api/v1/product/{id}` \| `/api/v1/products/{id}` | Public | Product by id. |
 | GET | `/api/v1/product/{friendlyUrl}` \| `/api/v1/product/friendly/{friendlyUrl}` | Public | Product by friendly URL. |
 | POST | `/api/v1/product/{id}/price` | Public | Calculate the price for a selected attribute set. |
-| GET | `/api/v1/product/{id}/related` | Public | Related products: the source must be a published product of `?store=` (else 404); lists only that store's published products; `[]` when none. |
+| GET | `/api/v1/product/{id}/related` | Public | Related products: the source must be a published product of `?store=` (else 404); lists only that store's published products; `[]` when none. `type=BUNDLED_ITEM` lists "Bought together", promotable products only; another `type` answers 400 (storefront plan R2). |
+| GET | `/api/v1/private/product/{id}/related` | Store staff (catalogue) | The product's links of `type` (`RELATED_ITEM` or `BUNDLED_ITEM`), hidden products included, with `published` (R2). |
+| POST | `/api/v1/private/product/{id}/related/{relatedId}` | Store staff (catalogue) | Links another product of the store: 201; 404 for another store's product, 400 for itself or more than 10 of a type, 409 when linked (R2). |
+| DELETE | `/api/v1/private/product/{id}/related/{relatedId}` | Store staff (catalogue) | Removes the link: 204, 404 when there is none (R2). |
 | GET | `/api/v1/product/{productId}/images` | Public | Images of a product. |
 | GET | `/api/v1/private/product/unique` | Admin | Check that a SKU is unique. |
 | POST | `/api/v1/private/product` | Admin | Create a product. |

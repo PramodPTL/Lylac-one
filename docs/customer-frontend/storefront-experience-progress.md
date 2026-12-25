@@ -12,8 +12,8 @@ Each release stacks on the one before. The first starts from `docs/storefront-ex
 | Base | `fix/order-confirmation-email-checkout` | 120 | Open; merged into R0's branch |
 | R0 Safety and honesty | `phase/storefront-r0-safety` | [121](https://github.com/PramodPTL/Lylac-one/pull/121) | Built; all three CI jobs pass; waiting to merge after all phases |
 | R1a Section renderer and image upload | `phase/storefront-r1a-renderer` | [122](https://github.com/PramodPTL/Lylac-one/pull/122) | Built; lint fix pushed after CI, see R1a |
-| R1b New sections and editor | `phase/storefront-r1b-sections` | (opening) | Built; checks below |
-| R2 Shopping experience | `phase/storefront-r2-shopping` | - | Not started |
+| R1b New sections and editor | `phase/storefront-r1b-sections` | [123](https://github.com/PramodPTL/Lylac-one/pull/123) | Built; checks below |
+| R2 Shopping experience | `phase/storefront-r2-shopping` | (opening) | Built; checks below |
 | R3 Offers | `phase/storefront-r3-offers` | - | Not started |
 | R4 Reviews | `phase/storefront-r4-reviews` | - | Not started |
 | R5 Articles | `phase/storefront-r5-articles` | - | Not started |
@@ -114,6 +114,45 @@ A pharmacy arranges its own home page ([ADR 0043](../decisions/0043-home-page-se
 | Playwright `storefront-r1b.spec.ts` (arranged order, unknown and hidden sections skipped, axe, carousel by keyboard with reduced motion, 360 px, categories page with counts, category title and canonical) | CI only |
 | Admin build, lint of new and changed files | Pass; the category and brand form `.ts` files keep the 34 lint errors they had before (only their templates changed) |
 | Admin specs `storefront-sections.spec.ts` (6) and `storefront-settings.spec.ts` (7) under Node | 13 of 13 pass |
+| Admin Karma unit tests | CI only |
+
+## R2 Shopping experience
+Finding, adding and buying on a phone. Fixes P14 and P15. No database change.
+
+| Module | Change |
+|---|---|
+| Backend: relations | `GET /product/{id}/related` takes `type` (`RELATED_ITEM`, `BUNDLED_ITEM`); "Bought together" keeps promotable products only (S1). Staff read, add and remove links under `/private/product/{id}/related` (`ProductRelationsFacade`): the store's own products only, not the product itself, no duplicate, at most 10 of each type. |
+| Storefront: header and menu | Home, Medicines, Offers (when shown), About Us, the first six categories with subcategory drop-downs and "All categories". The heart opens the wishlist with a count (P14). Phones: pages, categories, Save pharmacy, theme and Back to Marketplace in the menu sheet. |
+| Storefront: bottom bar and mini-cart | Phone bottom bar (Home, Categories, Cart, Orders, Account), hidden on cart, checkout and product pages. Wide screens: the cart button and the first add to an empty cart open the mini-cart on the one cart engine. Phones get "Go to cart" on the added message. |
+| Storefront: cards | Name on two lines, brand, pack, availability, nothing under 12 px, Rx read as "Prescription needed", 44 px wishlist and stepper. Compare and (wide screens) Quick view on category and search pages. |
+| Storefront: cart and checkout | Free delivery hint from the store's own settings, sticky summary, phone total bar, failed change names the product and goes back, empty cart offers this store's buy again, recently viewed and featured only. Checkout steps, focus on the first error with a spoken count, one submit at a time. |
+| Storefront: search and product page | Suggested terms before typing, then up to 3 categories and 3 brands; no results offers all categories and "Ask on WhatsApp". "Bought together" and a phone Add to cart bar on the product page. Light toast text darker (P15). |
+| Admin | Related products and bought together on the product form, saved as they change, with a product search. Suggested search terms in the home page editor. |
+
+### Choices made (logged for Pramod)
+- **The toast's action says "Go to cart", not "View cart".** An existing journey checks that no "View cart" button shows on the cart and checkout pages at 360 px; the new words keep that true.
+- **Home and Medicines stay in the menu** with the plan's Offers, Articles and About Us. Existing journeys and tests open them, and removing them gave no gain. Categories and Contact Us left the top level: categories have their own drop-downs and page, contact is in About Us.
+- **No spelling hint in search.** The plan mentions one; there is no data to suggest corrections, and inventing them would mislead.
+- **A staff read of a product's links was added** (`GET /private/product/{id}/related`). The plan lists only add and remove, but the product form must show hidden products too, which the public list leaves out.
+- **Articles in the menu wait for R5.** The menu item exists and is shown only when the store has articles, which R5 builds behind its switch.
+- **The phone Add to cart bar on the product page shows only once the page's own button has scrolled away,** so there is one such button in view and one bar at the bottom.
+- **The "no results" WhatsApp message includes the shopper's own search words**, sent only if they tap. The plan's rule that we add no medicine names (§4.2) is about words the app writes; these are the shopper's.
+- **The search box's brands come from the store's brand list** (`/api/v1/manufacturers`, read once and kept 10 minutes); categories from the store's category list. Matching is on the device.
+- **Suggested terms are 1 to 40 characters each**, the server's rule; the storefront reads at most 6.
+- **The stand-in API now returns a store's delivery settings in its details** (`deliveryConfig`), as the backend does, so the free delivery hint can be tested.
+- **`StoreShell.test.tsx` mocks the new pieces** (sign-in state, categories, brands, mini-cart, bottom bar). Its assertions are unchanged.
+
+### Tests
+| Check | Result |
+|---|---|
+| New: `ProductRelationsIntegrationTest` (3 tests, two stores and two customers: public lists and the promotion guard, staff add and remove with 404, 400 and 409, another store's staff refused) | Pass |
+| `RelatedProductsIsolationIntegrationTest` (existing, 4) | Pass |
+| Backend full suite here: sm-core 113 (6 skipped), lylac-erp 36, sm-shop H2 424 (6 skipped), ERP PostgreSQL 92 (1 skipped) | 665 of 665 pass |
+| Storefront lint (0 errors, 7 warnings as before), typecheck, Vitest (83 files, 439 tests), build | Pass |
+| New Vitest: `storefrontR2.test.tsx` (card, bottom bar, free delivery, failed change, search box terms, categories and brands), `layout.test.ts` +2 (suggested terms) | Pass |
+| Playwright `storefront-r2.spec.ts` (mini-cart with two pharmacies, refused change goes back, empty cart of one pharmacy only, related and bought together, suggested terms, no results, checkout steps and focus, 360 px bottom bar and no sideways scroll, phone cart, menu and axe) | CI only |
+| Admin build, lint of new and changed files | Pass |
+| Admin specs under Node: `storefront-sections.spec.ts` (7), `storefront-settings.spec.ts` (7), `product-relations.spec.ts` (3), `pharmacy-details.spec.ts` | 20 of 20 pass |
 | Admin Karma unit tests | CI only |
 
 ## Open problems
