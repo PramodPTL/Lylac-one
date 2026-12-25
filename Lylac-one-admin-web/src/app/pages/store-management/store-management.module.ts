@@ -21,6 +21,7 @@ import { StoreOffersComponent } from './store-offers/store-offers.component';
 import { StoreReviewsComponent } from './store-reviews/store-reviews.component';
 import { PlatformReviewsComponent } from './store-reviews/platform-reviews.component';
 import { PlatformArticlesComponent } from './platform-articles/platform-articles.component';
+import { StoreActivityComponent } from './store-activity/store-activity.component';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { ImagePickerComponent } from './store-storefront/image-picker/image-picker.component';
 
@@ -44,6 +45,7 @@ import { ImagePickerComponent } from './store-storefront/image-picker/image-pick
     StoreReviewsComponent,
     PlatformReviewsComponent,
     PlatformArticlesComponent,
+    StoreActivityComponent,
     ImagePickerComponent,
   ],
   imports: [
