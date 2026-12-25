@@ -21,7 +21,7 @@ describe('ERP side menu', () => {
 
     current = active;
     erp.loadContext().subscribe();
-    expect(shown()).toEqual(['dashboard', 'settings', 'products', 'inventory', 'counts', 'audit']);
+    expect(shown()).toEqual(['dashboard', 'products', 'inventory', 'counts', 'audit', 'settings']);
     shell.ngOnDestroy();
     sub.unsubscribe();
   });
