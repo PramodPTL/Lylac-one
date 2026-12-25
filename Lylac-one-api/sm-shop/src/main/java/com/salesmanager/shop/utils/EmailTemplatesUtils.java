@@ -76,7 +76,9 @@ public class EmailTemplatesUtils {
 	
 
 	/**
-	 * Sends an email to the customer after a completed order
+	 * The order confirmation e-mail for a completed order, to the customer or to the store
+	 * ({@code toEmail}). It is built, not sent: {@code OrderConfirmationEmails} queues it in the outbox
+	 * after the order has committed, from a fresh read of the order, and the job worker sends it.
 	 * @param customer
 	 * @param order
 	 * @param customerLocale
@@ -84,11 +86,8 @@ public class EmailTemplatesUtils {
 	 * @param merchantStore
 	 * @param contextPath
 	 */
-	@Async
-	public void sendOrderEmail(String toEmail, Customer customer, Order order, Locale customerLocale, Language language, MerchantStore merchantStore, String contextPath) {
-			   /** issue with putting that elsewhere **/ 
-		       LOGGER.info( "Sending welcome email to customer" );
-		       try {
+	public Email orderConfirmationEmail(String toEmail, Customer customer, Order order, Locale customerLocale, Language language, MerchantStore merchantStore, String contextPath) throws Exception {
+		       {
 		    	   
 		    	   Map<String,Zone> zones = zoneService.getZones(language);
 		    	   
@@ -248,13 +247,8 @@ public class EmailTemplatesUtils {
 		           email.setTemplateName(EmailConstants.EMAIL_ORDER_TPL);
 		           email.setTemplateTokens(templateTokens);
 
-		           LOGGER.debug( "Sending email to {} for order id {} ",customer.getEmailAddress(), order.getId() );
-		           emailService.sendHtmlEmail(merchantStore, email);
-
-		       } catch (Exception e) {
-		           LOGGER.error("Error occured while sending order confirmation email ",e);
+		           return email;
 		       }
-			
 		}
 	
 	/**
@@ -444,20 +438,18 @@ public class EmailTemplatesUtils {
 	}
 
 	/**
-	 * Send download email instructions to customer
+	 * The download instructions e-mail to the customer. Built, not sent: {@code OrderConfirmationEmails}
+	 * queues it in the outbox with the order confirmation.
 	 * @param customer
 	 * @param order
 	 * @param merchantStore
 	 * @param customerLocale
 	 * @param contextPath
 	 */
-	@Async
-	public void sendOrderDownloadEmail(
+	public Email orderDownloadEmail(
 			Customer customer, Order order, MerchantStore merchantStore,
-			Locale customerLocale, String contextPath) {
-		   /** issue with putting that elsewhere **/ 
-	       LOGGER.info( "Sending download email to customer" );
-	       try {
+			Locale customerLocale, String contextPath) throws Exception {
+	       {
 
 	           Map<String, String> templateTokens = emailUtils.createEmailObjectsMap(contextPath, merchantStore, messages, customerLocale);
 	           templateTokens.put(EmailConstants.LABEL_HI, messages.getMessage("label.generic.hi", customerLocale));
@@ -482,13 +474,8 @@ public class EmailTemplatesUtils {
 	           email.setTemplateName(EmailConstants.EMAIL_ORDER_DOWNLOAD_TPL);
 	           email.setTemplateTokens(templateTokens);
 
-	           LOGGER.debug( "Sending email to {} with download info",customer.getEmailAddress() );
-	           emailService.sendHtmlEmail(merchantStore, email);
-
-	       } catch (Exception e) {
-	           LOGGER.error("Error occured while sending order download email ",e);
+	           return email;
 	       }
-		
 	}
 	
 	/**

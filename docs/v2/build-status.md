@@ -26,7 +26,7 @@
 | V1.6 Entitlements | Built | one plan `ERP_ALL` (D4); `@RequiresFeature`; menu reads features |
 | V1.7 Audit | Built | append-only `erp_audit_event` (trigger refuses UPDATE, DELETE, TRUNCATE); admin sign-in success and failure |
 | V1.8 Document numbering | Built | per branch, type and financial year, row lock; 50 parallel allocations test |
-| V1.9 Jobs and outbox | Partial | job table, worker with back-off and `SKIP LOCKED`, outbox; email channel is a **local stand-in** that logs; v1 password-reset e-mails go through the outbox (channel `SHOP_EMAIL`, sent with the store's mail settings, audit BUG-02); v1 order emails still send inside the request |
+| V1.9 Jobs and outbox | Partial | job table, worker with back-off and `SKIP LOCKED`, outbox; email channel is a **local stand-in** that logs; v1 password-reset e-mails go through the outbox (channel `SHOP_EMAIL`, sent with the store's mail settings, audit BUG-02); v1 order confirmation e-mails go through the outbox too (`OrderConfirmationEmails`, queued after the order commits); v1 registration and contact e-mails still send from the request |
 | V1.10 PostgreSQL test base | Built | Testcontainers, own Surefire execution `erp-postgresql` |
 | V1.11 Admin ERP workspace | Built | lazy `pages/erp`, branch switcher, menu from permissions and plan, dashboard, settings, employees and roles, audit |
 
