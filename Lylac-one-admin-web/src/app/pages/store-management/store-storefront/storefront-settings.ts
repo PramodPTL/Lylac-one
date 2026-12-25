@@ -70,7 +70,6 @@ export interface SectionRow {
   subtitle: string;
   imageUrl: string;
   buttonText: string;
-  offerCode: string;
   features: string;
   active: boolean;
   /** The stored settings, so keys this screen does not edit are kept. */
@@ -126,7 +125,6 @@ export const toSectionRow = (section: HomepageSection): SectionRow => {
     subtitle: section.subtitle || '',
     imageUrl: section.imageUrl || '',
     buttonText: settings.ctaText || '',
-    offerCode: settings.code || '',
     features: featureLines(settings.features),
     active: section.active !== false,
     configuration: section.configuration || '',
@@ -143,7 +141,6 @@ export const toSection = (row: SectionRow, index: number): HomepageSection => {
     }
   };
   set('ctaText', row.buttonText.trim());
-  set('code', row.offerCode.trim());
   if (row.sectionType === 'FEATURES') {
     const icons = new Map((Array.isArray(settings.features) ? settings.features : [])
       .map((f: any) => [f?.title, f?.icon]));

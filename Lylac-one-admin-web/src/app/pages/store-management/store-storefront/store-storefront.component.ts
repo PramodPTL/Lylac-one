@@ -178,7 +178,6 @@ export class StoreStorefrontComponent implements OnInit {
       // the storefront loads pictures over https only
       imageUrl: [row.imageUrl, [Validators.maxLength(500), Validators.pattern(/^https:\/\/\S+$/)]],
       buttonText: [row.buttonText, Validators.maxLength(60)],
-      offerCode: [row.offerCode, Validators.maxLength(40)],
       features: [row.features],
       active: [row.active],
       configuration: [row.configuration],
