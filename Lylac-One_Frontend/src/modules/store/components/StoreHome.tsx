@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -7,15 +8,19 @@ import { useCategories, useProducts } from "@/shared/hooks/useCatalog";
 import { listFeatured } from "@/modules/medicine/services/medicine.service";
 import { offeredMethods, paymentLabel } from "@/modules/order/lib/checkout";
 import { listPaymentMethods } from "@/modules/order/services/order.service";
-import { StoreCatalogSections } from "./StoreCatalogSections";
-import { StoreInformationSections } from "./StoreInformationSections";
-import { BuyAgainRow } from "./BuyAgainRow";
+import { useAuth } from "@/modules/auth/AuthProvider";
+import { SectionRenderer } from "../sections/SectionRenderer";
+import { homeLayout } from "../sections/layout";
+import { StorePageEnd } from "../sections/infoSections";
+import type { HomeContext } from "../sections/context";
 import { StoreHomeSections, useCategoryCoverage } from "./StoreHomeSections";
 import { useStoreShell } from "./StoreShell";
 
-// The store's home page inside StoreShell.
+// The store's home page inside StoreShell: its sections in order (storefront plan §7), then the
+// end of the page. A store that has not arranged its page gets today's layout.
 export function StoreHome() {
   const router = useRouter();
+  const { isAuthed } = useAuth();
   const { store, brand, details, theme, cart, wishlist, toggleWishlist, openMedicine, openCategory, goToSection } =
     useStoreShell();
   const productsQuery = useProducts({ store: store.code, count: 24 });
@@ -42,43 +47,41 @@ export function StoreHome() {
       ? "loading"
       : "ready";
 
+  const records = store.content?.homepageSections;
+  const sections = useMemo(() => homeLayout(records || [], new Date(), isAuthed), [records, isAuthed]);
+
+  const ctx: HomeContext = {
+    store,
+    brand,
+    details,
+    theme,
+    content: store.content,
+    products,
+    categories,
+    offers: store.content?.offers || [],
+    featuredProducts: featuredQuery.data || [],
+    productsState,
+    onRetryProducts: () => productsQuery.refetch(),
+    catalogueCovered: productsState === "ready" && coverage.covered,
+    categoryRows: <StoreHomeSections categories={categories} />,
+    cartQty: cart.cartQty,
+    onOpenMedicine: openMedicine,
+    onAddToCart: cart.addToCart,
+    wishlist,
+    onToggleWishlist: toggleWishlist,
+    onScroll: goToSection,
+    onOpenCategory: openCategory,
+    paymentMethods: offeredMethods(paymentQuery.data).map((method) => paymentLabel(method).label),
+    onMarketplace: () => router.push("/"),
+    onSearchAll: () => router.push("/?view=search"),
+    onNotify: () => toast.success("We will notify you when it is available"),
+    signedIn: isAuthed,
+  };
+
   return (
     <>
-      <StoreCatalogSections
-        store={store}
-        brand={brand}
-        details={details}
-        theme={theme}
-        products={products}
-        categories={categories}
-        offers={store.content?.offers}
-        cartQty={cart.cartQty}
-        onOpenMedicine={openMedicine}
-        onAddToCart={cart.addToCart}
-        wishlist={wishlist}
-        onToggleWishlist={toggleWishlist}
-        onScroll={goToSection}
-        onOpenCategory={openCategory}
-        productsState={productsState}
-        onRetryProducts={() => productsQuery.refetch()}
-        featuredProducts={featuredQuery.data}
-        catalogueCovered={productsState === "ready" && coverage.covered}
-      >
-        <StoreHomeSections categories={categories} />
-      </StoreCatalogSections>
-      <BuyAgainRow />
-      <StoreInformationSections
-        store={store}
-        brand={brand}
-        details={details}
-        theme={theme}
-        onScroll={goToSection}
-        onMarketplace={() => router.push("/")}
-        onSearchAll={() => router.push("/?view=search")}
-        onNotify={() => toast.success("We will notify you when it is available")}
-        content={store.content}
-        paymentMethods={offeredMethods(paymentQuery.data).map((method) => paymentLabel(method).label)}
-      />
+      <SectionRenderer sections={sections} ctx={ctx} />
+      <StorePageEnd ctx={ctx} />
     </>
   );
 }

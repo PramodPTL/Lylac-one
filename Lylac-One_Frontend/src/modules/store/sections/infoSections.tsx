@@ -1,9 +1,12 @@
 "use client";
 
-import { StoreImage } from "./StoreImage";
+// The store information sections, moved here from StoreInformationSections.tsx unchanged
+// (storefront plan R1a): features, the store's details and policies, and the end of the page.
+
+import { StoreImage } from "@/modules/store/components/StoreImage";
 import Link from "next/link";
 import { storePaths } from "@/lib/storeSlug";
-import { OpenNowText } from "./StoreHours";
+import { OpenNowText } from "@/modules/store/components/StoreHours";
 import { useState } from "react";
 import {
   Clock,
@@ -33,35 +36,12 @@ import type {
   StoreInfo,
   StoreTheme,
 } from "../lib/storeExperience";
+import { SectionTitle } from "./common";
+import type { HomeContext } from "./context";
 
-interface StoreInformationSectionsProps {
-  store: StoreInfo;
-  brand: StoreBrand;
-  details: StoreDetails;
-  theme: StoreTheme;
-  content?: StoreContent;
-  /** The names of the ways to pay that checkout offers; none while unknown. */
-  paymentMethods?: string[];
-  onScroll: (id: string) => void;
-  onMarketplace: () => void;
-  onSearchAll: () => void;
-  onNotify: () => void;
-}
-
-export function StoreInformationSections({
-  store,
-  brand,
-  details,
-  theme,
-  content = store.content,
-  paymentMethods = [],
-  onScroll,
-  onMarketplace,
-  onSearchAll,
-  onNotify,
-}: StoreInformationSectionsProps) {
-  // A picture that cannot be loaded is treated as no picture, so the layout closes up.
-  const [failedImage, setFailedImage] = useState<string | null>(null);
+export function FeaturesSection({ ctx }: { ctx: HomeContext }) {
+  const { store, brand, theme } = ctx;
+  const content = ctx.content;
   const homepageSections = content.homepageSections || [];
   const featureSection = homepageSections.find(
     (section) => section.sectionType?.toUpperCase() === "FEATURES",
@@ -76,25 +56,6 @@ export function StoreInformationSections({
           : feature,
       )
     : brand.whyChoose || [];
-  const aboutPage = content.pages?.find(
-    (page) => page.pageType?.toUpperCase() === "ABOUT",
-  );
-  const contactPage = content.pages?.find(
-    (page) => page.pageType?.toUpperCase() === "CONTACT",
-  );
-  const privacyPages = (content.pages || []).filter(
-    (page) => page.pageType?.toUpperCase() !== "ABOUT" &&
-      page.pageType?.toUpperCase() !== "CONTACT",
-  );
-  const standalonePolicies = (content.policies || []).filter(
-    (policy) =>
-      !privacyPages.some(
-        (page) =>
-          page.pageType?.toLowerCase() === policy.policyType?.toLowerCase(),
-      ),
-  );
-
-  const banner = brand.banner === failedImage ? null : brand.banner;
   return (
     <>
       {features.length > 0 && (
@@ -132,7 +93,36 @@ export function StoreInformationSections({
           </div>
         </section>
       )}
+    </>
+  );
+}
 
+export function StoreInfoSection({ ctx }: { ctx: HomeContext }) {
+  const { store, brand, details, theme, paymentMethods = [] } = ctx;
+  const content = ctx.content;
+  // A picture that cannot be loaded is treated as no picture, so the layout closes up.
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const aboutPage = content.pages?.find(
+    (page) => page.pageType?.toUpperCase() === "ABOUT",
+  );
+  const contactPage = content.pages?.find(
+    (page) => page.pageType?.toUpperCase() === "CONTACT",
+  );
+  const privacyPages = (content.pages || []).filter(
+    (page) => page.pageType?.toUpperCase() !== "ABOUT" &&
+      page.pageType?.toUpperCase() !== "CONTACT",
+  );
+  const standalonePolicies = (content.policies || []).filter(
+    (policy) =>
+      !privacyPages.some(
+        (page) =>
+          page.pageType?.toLowerCase() === policy.policyType?.toLowerCase(),
+      ),
+  );
+
+  const banner = brand.banner === failedImage ? null : brand.banner;
+  return (
+    <>
       <section id="about" className="container mt-14">
         <div className="grid md:grid-cols-2 gap-8 items-center">
           <div>
@@ -430,7 +420,16 @@ export function StoreInformationSections({
           </div>
         </section>
       )}
+    </>
+  );
+}
 
+/** The end of every store home page: "can't find it?" and the footer. Not a section. */
+export function StorePageEnd({ ctx }: { ctx: HomeContext }) {
+  const { store, brand, details, theme, onScroll, onMarketplace, onSearchAll, onNotify } = ctx;
+  const content = ctx.content;
+  return (
+    <>
       <section className="container mt-14">
         <NotFoundBlock
           store={store}
@@ -452,21 +451,6 @@ export function StoreInformationSections({
   );
 }
 
-export function SectionTitle({ title, subtitle, theme }: { title?: string; subtitle?: string; theme: StoreTheme }) {
-  return (
-    <div className="mb-4">
-      <h2
-        className="text-xl md:text-2xl font-extrabold tracking-tight"
-        style={{ color: theme.dark || "inherit" }}
-      >
-        {title}
-      </h2>
-      {subtitle && (
-        <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>
-      )}
-    </div>
-  );
-}
 function ConfiguredPageSections({
   page,
   sections = [],
