@@ -208,7 +208,7 @@ function StoreCartGroup({
                   <button
                     type="button"
                     className="text-sm text-muted-foreground hover:underline"
-                    aria-label={`Save ${line.name} for later`}
+                    aria-label={`Save for later: ${line.name}`}
                     onClick={async () => {
                       // Saved first, then taken out of the cart, so a failure never loses the line.
                       try {
