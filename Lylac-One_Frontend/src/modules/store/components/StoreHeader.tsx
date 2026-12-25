@@ -5,34 +5,47 @@ import { useState } from "react";
 import { storePaths } from "@/lib/storeSlug";
 import { isScreenAvailable } from "@/lib/previewScreens";
 import {
+  ChevronDown,
   ChevronLeft,
   Heart,
   Menu,
   Moon,
   Phone,
   ShoppingCart,
+  Store,
   Sun,
   Clock,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { StoreImage } from "./StoreImage";
-import { StoreSearchBox } from "./StoreSearchBox";
+import { StoreSearchBox, type SearchExtras } from "./StoreSearchBox";
 import type { ConfigRecord, StoreBrand, StoreInfo, StoreTheme } from "../lib/storeExperience";
 
 export const STORE_NAV_ITEMS = [
   { id: "home", label: "Home" },
   { id: "medicines", label: "Medicines" },
-  { id: "categories", label: "Categories" },
   { id: "offers", label: "Offers" },
+  { id: "articles", label: "Articles" },
   { id: "about", label: "About Us" },
-  { id: "contact", label: "Contact Us" },
 ];
 
-// The default menu lists only what the store page really has (storefront plan R0, P13): there is
-// no "Health Products" section, and "Offers" appears only when the store shows an offer.
-export function defaultStoreNavItems({ hasOffers }: { hasOffers: boolean }) {
-  return STORE_NAV_ITEMS.filter((item) => item.id !== "offers" || hasOffers);
+/** A category in the store menu, with its subcategories (storefront plan §8.2). */
+export interface MenuCategory {
+  id: number;
+  name: string;
+  children: { id: number; name: string }[];
+}
+
+/** How many categories the desktop bar shows before "All categories". */
+export const MENU_CATEGORIES = 6;
+
+// The default menu lists only what the store page really has (storefront plan R0, P13, and R2
+// §8.2): no "Health Products" section; Offers and Articles only when the store has them.
+export function defaultStoreNavItems({ hasOffers, hasArticles = false }: { hasOffers: boolean; hasArticles?: boolean }) {
+  return STORE_NAV_ITEMS.filter(
+    (item) => (item.id !== "offers" || hasOffers) && (item.id !== "articles" || hasArticles),
+  );
 }
 
 interface StoreHeaderProps {
@@ -59,6 +72,14 @@ interface StoreHeaderProps {
   account?: React.ReactNode;
   /** True when the home page shows at least one offer; the default menu links it only then. */
   hasOffers?: boolean;
+  /** True when the store has published articles (release R5). */
+  hasArticles?: boolean;
+  /** The store's visible categories for the menu, top level first. */
+  categories?: MenuCategory[];
+  /** How many products the shopper keeps in their wishlist. */
+  wishlistCount?: number;
+  /** Suggested terms, categories and brands for the search box (storefront plan §8.5). */
+  searchExtras?: SearchExtras;
 }
 
 export function StoreHeader({
@@ -80,6 +101,10 @@ export function StoreHeader({
   navigation = [],
   account,
   hasOffers = false,
+  hasArticles = false,
+  categories = [],
+  wishlistCount = 0,
+  searchExtras,
 }: StoreHeaderProps) {
   const [mobileMenu, setMobileMenu] = useState(false);
   const navItems = navigation.length
@@ -97,7 +122,10 @@ export function StoreHeader({
           label: String(item.label),
           url: typeof item.url === "string" ? item.url : undefined,
         }))
-    : defaultStoreNavItems({ hasOffers });
+    : defaultStoreNavItems({ hasOffers, hasArticles });
+  // The store's own menu wins; otherwise its categories sit after Home and Medicines.
+  const menuCategories = navigation.length ? [] : categories.slice(0, MENU_CATEGORIES);
+  const moreCategories = !navigation.length && categories.length > MENU_CATEGORIES;
   const initial = (
     <div
       className="w-11 h-11 rounded-2xl flex items-center justify-center text-white text-xl font-bold shadow-lg"
@@ -144,12 +172,6 @@ export function StoreHeader({
                 : "Accepting orders"}
             </span>
           </div>
-          <button
-            onClick={onMarketplace}
-            className="flex items-center gap-1 opacity-80 hover:opacity-100 transition"
-          >
-            <ChevronLeft className="w-3 h-3" /> Back to Marketplace
-          </button>
         </div>
       </div>
 
@@ -176,7 +198,7 @@ export function StoreHeader({
               >
                 {store.name}
               </div>
-              <div className="text-[10px] text-muted-foreground truncate leading-tight italic">
+              <div className="text-xs text-muted-foreground truncate leading-tight italic">
                 {brand.slogan}
               </div>
             </div>
@@ -193,22 +215,31 @@ export function StoreHeader({
               onSearch={(term) => onSubmitSearch?.(term)}
               recent={recentSearches}
               primary={theme.primary}
+              extras={searchExtras}
             />
           </div>
 
           <div className="ml-auto flex items-center gap-1 shrink-0">
-            <button
-              onClick={onToggleSave}
-              className="hidden sm:flex p-2 rounded-full hover:bg-muted"
-              aria-label="Save pharmacy"
+            {/* The heart is the shopper's wishlist (P14); saving the pharmacy is in the menu. */}
+            <Link
+              href="/?view=wishlist"
+              className="relative hidden sm:flex p-2.5 rounded-full hover:bg-muted"
+              aria-label={wishlistCount ? `Wishlist, ${wishlistCount} ${wishlistCount === 1 ? "product" : "products"}` : "Wishlist"}
             >
-              <Heart
-                className={`w-5 h-5 ${saved ? "fill-rose-500 text-rose-500" : ""}`}
-              />
-            </button>
+              <Heart className="w-5 h-5" />
+              {wishlistCount > 0 && (
+                <Badge
+                  aria-hidden
+                  className="absolute -top-0.5 -right-0.5 h-5 min-w-5 flex items-center justify-center px-1 text-xs border-0"
+                  style={{ background: theme.secondary, color: theme.onSecondary }}
+                >
+                  {wishlistCount}
+                </Badge>
+              )}
+            </Link>
             <button
               onClick={onToggleTheme}
-              className="p-2 rounded-full hover:bg-muted"
+              className="hidden sm:flex p-2.5 rounded-full hover:bg-muted"
               aria-label="Toggle theme"
             >
               {darkTheme === "dark" ? (
@@ -219,13 +250,14 @@ export function StoreHeader({
             </button>
             <button
               onClick={onOpenCart}
-              className="relative p-2 rounded-full hover:bg-muted"
-              aria-label="Open cart"
+              className="relative p-2.5 rounded-full hover:bg-muted"
+              aria-label={cartCount ? `Open cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}` : "Open cart"}
             >
               <ShoppingCart className="w-5 h-5" />
               {cartCount > 0 && (
                 <Badge
-                  className="absolute -top-0.5 -right-0.5 h-5 w-5 flex items-center justify-center p-0 text-[10px] text-white border-0"
+                  aria-hidden
+                  className="absolute -top-0.5 -right-0.5 h-5 min-w-5 flex items-center justify-center px-1 text-xs text-white border-0"
                   style={{ background: theme.secondary, color: theme.onSecondary }}
                 >
                   {cartCount}
@@ -236,7 +268,7 @@ export function StoreHeader({
             <Sheet open={mobileMenu} onOpenChange={setMobileMenu}>
               <SheetTrigger asChild>
                 <button
-                  className="md:hidden p-2 rounded-full hover:bg-muted"
+                  className="md:hidden p-2.5 rounded-full hover:bg-muted"
                   aria-label="Open store menu"
                 >
                   <Menu className="w-5 h-5" />
@@ -250,20 +282,66 @@ export function StoreHeader({
                   >
                     {store.name}
                   </div>
-                  {visibleNavItems.map((item) => (
-                    <button
-                      key={item.id}
-                      onClick={() => navigateTo(item.id)}
-                      className="block w-full text-left py-3 border-b border-border font-medium hover:text-primary"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
+                  <nav aria-label="Store menu">
+                    {visibleNavItems.map((item) => (
+                      <button
+                        key={item.id}
+                        onClick={() => navigateTo(item.id)}
+                        className="block w-full text-left py-3 border-b border-border font-medium hover:text-primary"
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                    {(menuCategories.length > 0 || moreCategories) && (
+                      <div className="py-3 border-b border-border">
+                        <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">Categories</div>
+                        <ul>
+                          {menuCategories.map((category) => (
+                            <li key={category.id}>
+                              <Link
+                                href={storePaths.category(store.slug, category.id)}
+                                onClick={() => setMobileMenu(false)}
+                                className="block py-2.5 font-medium"
+                              >
+                                {category.name}
+                              </Link>
+                            </li>
+                          ))}
+                          <li>
+                            <Link
+                              href={storePaths.categories(store.slug)}
+                              onClick={() => setMobileMenu(false)}
+                              className="block py-2.5 font-semibold"
+                              style={{ color: theme.primary }}
+                            >
+                              All categories
+                            </Link>
+                          </li>
+                        </ul>
+                      </div>
+                    )}
+                  </nav>
+                  <button
+                    type="button"
+                    onClick={onToggleSave}
+                    aria-pressed={saved}
+                    className="flex w-full items-center gap-2 text-left py-3 border-b border-border font-medium"
+                  >
+                    <Store className="w-4 h-4" aria-hidden /> {saved ? "Saved pharmacy" : "Save pharmacy"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onToggleTheme}
+                    className="flex w-full items-center gap-2 text-left py-3 border-b border-border font-medium sm:hidden"
+                  >
+                    {darkTheme === "dark" ? <Sun className="w-4 h-4" aria-hidden /> : <Moon className="w-4 h-4" aria-hidden />}
+                    {darkTheme === "dark" ? "Light theme" : "Dark theme"}
+                  </button>
                   <button
                     onClick={onMarketplace}
-                    className="block w-full text-left py-3 mt-4 text-xs text-muted-foreground"
+                    className="flex items-center gap-1 w-full text-left py-3 mt-4 text-sm text-muted-foreground"
                   >
-                    Back to Marketplace
+                    <ChevronLeft className="w-4 h-4" aria-hidden /> Back to Marketplace
                   </button>
                 </div>
               </SheetContent>
@@ -271,18 +349,57 @@ export function StoreHeader({
           </div>
         </div>
 
-        <nav className="hidden md:block border-t border-border">
-          <div className="container flex items-center gap-1 h-11 overflow-x-auto no-scrollbar">
+        <nav className="hidden md:block border-t border-border" aria-label="Store menu">
+          <ul className="container flex flex-wrap items-center gap-1 min-h-11 py-1">
             {visibleNavItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => onScroll(item.id)}
-                className="px-3 py-1.5 rounded-full text-sm font-semibold transition whitespace-nowrap hover:bg-muted"
-              >
-                {item.label}
-              </button>
+              <li key={item.id}>
+                <button
+                  onClick={() => onScroll(item.id)}
+                  className="px-3 py-1.5 rounded-full text-sm font-semibold transition whitespace-nowrap hover:bg-muted"
+                >
+                  {item.label}
+                </button>
+              </li>
             ))}
-          </div>
+            {menuCategories.map((category, index) => (
+              // tablets show the first three, so the bar stays one row
+              <li key={category.id} className={`relative group ${index >= 3 ? "hidden lg:block" : ""}`}>
+                <Link
+                  href={storePaths.category(store.slug, category.id)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap hover:bg-muted"
+                >
+                  {category.name}
+                  {category.children.length > 0 && <ChevronDown className="w-3.5 h-3.5" aria-hidden />}
+                </Link>
+                {category.children.length > 0 && (
+                  // opens on hover and when a link inside has the keyboard focus
+                  <ul
+                    aria-label={`Inside ${category.name}`}
+                    className="absolute left-0 top-full z-50 hidden min-w-48 rounded-xl border border-border bg-background py-1 shadow-lg group-hover:block group-focus-within:block"
+                  >
+                    {category.children.map((child) => (
+                      <li key={child.id}>
+                        <Link href={storePaths.category(store.slug, child.id)} className="block px-3 py-2 text-sm hover:bg-muted">
+                          {child.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+            {(menuCategories.length > 0 || moreCategories) && (
+              <li>
+                <Link
+                  href={storePaths.categories(store.slug)}
+                  className="px-3 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap hover:bg-muted"
+                  style={{ color: theme.primary }}
+                >
+                  All categories
+                </Link>
+              </li>
+            )}
+          </ul>
         </nav>
         <div className="md:hidden container pb-3">
           <StoreSearchBox
@@ -295,6 +412,7 @@ export function StoreHeader({
             onSearch={(term) => onSubmitSearch?.(term)}
             recent={recentSearches}
             primary={theme.primary}
+            extras={searchExtras}
           />
         </div>
       </header>

@@ -163,3 +163,10 @@ layer(base);
     scroll-behavior: auto !important;
   }
 }
+
+/* The light success message's green text on its pale green background failed WCAG AA contrast
+   (storefront plan P15, defect F2); a darker green reaches about 7:1. */
+html [data-sonner-toaster][data-sonner-theme='light'],
+html [data-sonner-toaster][data-theme='light'] {
+  --success-text: hsl(140, 100%, 20%);
+}

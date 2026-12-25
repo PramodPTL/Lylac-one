@@ -199,7 +199,7 @@ export function Navbar({
               <ShoppingCart className="w-5 h-5" />
 
               {cartCount > 0 && (
-                <Badge className="absolute -top-0.5 -right-0.5 h-5 w-5 flex items-center justify-center p-0 text-[10px] bg-secondary">
+                <Badge className="absolute -top-0.5 -right-0.5 h-5 w-5 flex items-center justify-center p-0 text-xs bg-secondary">
                   {cartCount}
                 </Badge>
               )}
@@ -240,7 +240,7 @@ export function Navbar({
             <MapPin className="w-4 h-4 text-primary shrink-0" />
 
             <div className="min-w-0">
-              <div className="text-[10px] text-muted-foreground uppercase font-semibold">
+              <div className="text-xs text-muted-foreground uppercase font-semibold">
                 Deliver to
               </div>
 
@@ -277,7 +277,7 @@ export function Navbar({
               <ShoppingCart className="w-5 h-5" />
 
               {cartCount > 0 && (
-                <Badge className="absolute -top-0.5 -right-0.5 h-5 w-5 flex items-center justify-center p-0 text-[10px] bg-secondary">
+                <Badge className="absolute -top-0.5 -right-0.5 h-5 w-5 flex items-center justify-center p-0 text-xs bg-secondary">
                   {cartCount}
                 </Badge>
               )}
@@ -372,7 +372,7 @@ export function BottomNav({
               />
 
               <span
-                className={`text-[10px] font-medium ${
+                className={`text-xs font-medium ${
                   active ? "text-primary" : "text-muted-foreground"
                 }`}
               >
@@ -434,7 +434,7 @@ function OrderUpdatesBell({ onOpen }: { onOpen: () => void }) {
     >
       <Bell className="w-5 h-5" />
       {unseen > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 rounded-full bg-destructive px-1 text-[10px] font-bold leading-4 text-white text-center" aria-hidden>
+        <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 rounded-full bg-destructive px-1 text-xs font-bold leading-4 text-white text-center" aria-hidden>
           {unseen > 9 ? "9+" : unseen}
         </span>
       )}
