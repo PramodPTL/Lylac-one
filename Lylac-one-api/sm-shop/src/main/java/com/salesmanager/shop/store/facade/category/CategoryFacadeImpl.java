@@ -110,6 +110,19 @@ public class CategoryFacadeImpl implements CategoryFacade {
 			Map<Long, ReadableCategory> readableCategoryMap = readableCategories.stream()
 					.collect(Collectors.toMap(ReadableCategory::getId, Function.identity()));
 
+			// the public list carries how many published products of this store each category holds
+			// (storefront plan §8.4), in one query
+			if (filter != null && filter.contains(VISIBLE_CATEGORY) && !filter.contains(ADMIN_CATEGORY)
+					&& !readableCategoryMap.isEmpty()) {
+				for (Object[] row : categoryService.countPublishedProductsByCategories(store,
+						new java.util.ArrayList<>(readableCategoryMap.keySet()))) {
+					ReadableCategory counted = readableCategoryMap.get(((Number) row[0]).longValue());
+					if (counted != null) {
+						counted.setProductCount(((Number) row[1]).intValue());
+					}
+				}
+			}
+
 			readableCategories.stream()
 					// .filter(ReadableCategory::isVisible)
 					.filter(cat -> Objects.nonNull(cat.getParent()))

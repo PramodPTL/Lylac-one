@@ -75,6 +75,11 @@ public class CategoryServiceImpl extends SalesManagerEntityServiceImpl<Long, Cat
   }
 
   @Override
+  public List<Object[]> countPublishedProductsByCategories(MerchantStore store, List<Long> categoryIds) {
+    return categoryRepository.countPublishedProductsByCategories(store, categoryIds);
+  }
+
+  @Override
   public List<Object[]> countProductsByCategories(MerchantStore store, List<Long> categoryIds)
       throws ServiceException {
 

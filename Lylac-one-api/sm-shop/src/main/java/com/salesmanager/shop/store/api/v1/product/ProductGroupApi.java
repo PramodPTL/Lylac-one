@@ -1,5 +1,9 @@
 package com.salesmanager.shop.store.api.v1.product;
 
+import com.salesmanager.shop.store.controller.pharmacy.PharmacyProductFacade;
+import com.salesmanager.shop.store.facade.storefront.PromotableProducts;
+import org.springframework.web.bind.annotation.RequestParam;
+
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -43,6 +47,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/api/v1")
 @Tag(name = "Product groups management resource (Product Groups Management Api)")
 public class ProductGroupApi {
+
+  @jakarta.inject.Inject
+  private PharmacyProductFacade pharmacyProductFacade;
+
 
   @Inject private ProductService productService;
 
@@ -118,6 +126,8 @@ public class ProductGroupApi {
 			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
   public @ResponseBody ReadableProductList getProductItemsByGroup(
       @PathVariable final String code,
+      // guarded rows of the home page: only products the promotion guard allows (storefront plan §9.1)
+      @RequestParam(value = "promotable", required = false, defaultValue = "false") boolean promotable,
 			@Parameter(hidden = true) MerchantStore merchantStore,
 			@Parameter(hidden = true) Language language,
       HttpServletResponse response)
@@ -130,6 +140,10 @@ public class ProductGroupApi {
         return null;
       }
 
+      if (promotable) {
+        pharmacyProductFacade.attach(list.getProducts());
+        return PromotableProducts.keepPromotable(list);
+      }
       return list;
 
     } catch (Exception e) {

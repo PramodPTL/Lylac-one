@@ -1,5 +1,7 @@
 package com.salesmanager.shop.store.controller.store.facade;
 
+import com.salesmanager.shop.store.facade.storefront.StorefrontSectionValidator;
+
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -39,11 +41,16 @@ public class StorefrontSettingsFacade {
 	private static final int SECTIONS_MAX = 30;
 	private static final int CONFIGURATION_MAX = 10_000;
 	private static final ObjectMapper JSON = new ObjectMapper();
+	/** The types today's editor wrote, which a store may hold in any number. */
+	private static final Set<String> LEGACY_TYPES = Set.of("HERO", "BANNER", "IMAGE", "OFFER", "FEATURES");
 
 	private final MerchantStoreService merchantStoreService;
+	private final StorefrontSectionValidator sectionValidator;
 
-	public StorefrontSettingsFacade(MerchantStoreService merchantStoreService) {
+	public StorefrontSettingsFacade(MerchantStoreService merchantStoreService,
+			StorefrontSectionValidator sectionValidator) {
 		this.merchantStoreService = merchantStoreService;
+		this.sectionValidator = sectionValidator;
 	}
 
 	@Transactional(readOnly = true)
@@ -74,6 +81,8 @@ public class StorefrontSettingsFacade {
 		checkSections(settings.getHomepageSections());
 
 		MerchantStore store = store(storeCode);
+		// the new editor's sections (settings version 1): typed checks per section (storefront plan §7.5)
+		sectionValidator.check(settings.getHomepageSections(), store);
 		if (settings.getThemeConfig() != null) {
 			apply(store, settings.getThemeConfig());
 		}
@@ -146,8 +155,16 @@ public class StorefrontSettingsFacade {
 			section.setActive(source.isActive());
 			fresh.add(section);
 		}
+		// A stored section of a type this server does not know (written by a newer build) is kept,
+		// so an older admin cannot delete it by saving.
+		List<StoreHomepageSection> kept = store.getHomepageSections().stream()
+				.filter(section -> !StorefrontSectionValidator.isKnownType(section.getSectionType())
+						&& !LEGACY_TYPES.contains(section.getSectionType())
+						&& sources.stream().noneMatch(s -> section.getSectionType().equals(s.getSectionType())))
+				.toList();
 		store.getHomepageSections().clear();
 		store.getHomepageSections().addAll(fresh);
+		store.getHomepageSections().addAll(kept);
 	}
 
 	private static void check(PersistableStoreThemeConfig theme) {
