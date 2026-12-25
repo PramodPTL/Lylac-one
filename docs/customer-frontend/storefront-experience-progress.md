@@ -15,7 +15,7 @@ Each release stacks on the one before. The first starts from `docs/storefront-ex
 | R1b New sections and editor | `phase/storefront-r1b-sections` | [123](https://github.com/PramodPTL/Lylac-one/pull/123) | Built; CI correction below |
 | R2 Shopping experience | `phase/storefront-r2-shopping` | [124](https://github.com/PramodPTL/Lylac-one/pull/124) | Built; checks below |
 | R3 Offers | `phase/storefront-r3-offers` | [125](https://github.com/PramodPTL/Lylac-one/pull/125) | Built, switched off; checks below |
-| R4 Reviews | `phase/storefront-r4-reviews` | (opening) | Built, switched off; checks below |
+| R4 Reviews | `phase/storefront-r4-reviews` | [126](https://github.com/PramodPTL/Lylac-one/pull/126) | Built, switched off; checks below |
 | R5 Articles | `phase/storefront-r5-articles` | - | Not started |
 | R6 SEO and analytics | `phase/storefront-r6-seo-analytics` | - | Not started |
 
