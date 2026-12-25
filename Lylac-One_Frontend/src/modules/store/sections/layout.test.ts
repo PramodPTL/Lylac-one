@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrangedLayout, defaultLayout, homeLayout, isArranged } from "./layout";
+import { arrangedLayout, defaultLayout, homeLayout, isArranged, suggestedSearchTerms } from "./layout";
 import { audienceAllows, indiaTime, isLive, parseSettings } from "./settings";
 
 const at = (iso: string) => new Date(iso);
@@ -74,5 +74,24 @@ describe("settings", () => {
     expect(audienceAllows({}, true)).toBe(true);
     expect(audienceAllows({ audience: "SIGNED_IN" }, false)).toBe(false);
     expect(audienceAllows({ audience: "GUEST" }, false)).toBe(true);
+  });
+});
+
+describe("suggested search terms (storefront plan §8.5)", () => {
+  const now = new Date("2026-12-25T10:00:00Z");
+  const record = (sectionType: string, configuration: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
+    sectionType,
+    configuration: JSON.stringify({ v: 1, ...configuration }),
+    ...extra,
+  });
+
+  it("reads an arranged store's live section, trimmed and at most six", () => {
+    const terms = ["ORS", "  Cough syrup ", "", "x".repeat(51), "a", "b", "c", "d", "e"];
+    expect(suggestedSearchTerms([record("SEARCH_TERMS", { terms })], now, false)).toEqual(["ORS", "Cough syrup", "a", "b", "c", "d"]);
+  });
+
+  it("ignores a hidden section and a store that has not arranged its page", () => {
+    expect(suggestedSearchTerms([record("SEARCH_TERMS", { terms: ["ORS"] }, { active: false })], now, false)).toEqual([]);
+    expect(suggestedSearchTerms([{ sectionType: "SEARCH_TERMS", configuration: JSON.stringify({ terms: ["ORS"] }) }], now, false)).toEqual([]);
   });
 });
