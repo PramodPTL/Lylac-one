@@ -25,6 +25,7 @@ import com.salesmanager.shop.application.ShopApplication;
  */
 @SpringBootTest(classes = ShopApplication.class, webEnvironment = WebEnvironment.RANDOM_PORT,
 		properties = "lylac.cors.allowed-origins=https://shop.example.in")
+@org.springframework.test.context.ContextConfiguration(initializers = com.salesmanager.test.shop.common.OwnTestDatabase.Cors.class)
 public class CorsAllowListIntegrationTest {
 
 	private static final String ALLOWED = "https://shop.example.in";
