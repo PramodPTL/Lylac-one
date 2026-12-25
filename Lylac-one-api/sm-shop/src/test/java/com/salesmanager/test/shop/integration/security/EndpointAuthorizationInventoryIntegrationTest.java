@@ -57,7 +57,9 @@ class EndpointAuthorizationInventoryIntegrationTest extends ServicesTestSupport 
       "POST /api/v2/product/{id}/variation", "PUT /api/v1/stock/{code}",
       "POST /api/v1/contact", "POST /api/v1/newsletter", "PUT /api/v1/newsletter/{email}",
       "DELETE /api/v1/newsletter/{email}", "POST /api/v1/store/signup", "DELETE /api/v1/content/folder",
-      "POST /services/public/{store}/contact"));
+      "POST /services/public/{store}/contact",
+      // storefront counters with no personal field, allowed by ADR 0048 (storefront plan R6)
+      "POST /api/v1/store/events"));
 
   @Autowired
   @Qualifier("requestMappingHandlerMapping")
