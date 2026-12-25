@@ -16,7 +16,7 @@ public final class StoreSlugs {
 	public static final int MAX_LENGTH = 60;
 
 	/** Words the storefront uses for its own top-level pages (ADR 0009). */
-	public static final Set<String> RESERVED = Set.of("account", "api", "auth", "cart", "checkout", "help",
+	public static final Set<String> RESERVED = Set.of("account", "api", "auth", "cart", "checkout", "health", "help",
 			"login", "logout", "orders", "register", "search", "store", "stores", "_next", "static", "admin",
 			// the storefront's password reset page is /customer/...
 			"customer");

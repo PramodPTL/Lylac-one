@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.salesmanager.core.business.exception.ReviewRefusedException;
-import com.salesmanager.core.business.exception.ReviewRefusedException.Reason;
+import com.salesmanager.core.business.exception.StorefrontRuleException.Reason;
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.repositories.storefront.review.ProductReviewDetailRepository;
 import com.salesmanager.core.business.repositories.storefront.review.ReviewModerationRepository;
