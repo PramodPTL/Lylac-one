@@ -58,7 +58,7 @@ Not run: no build, test or app was started for this plan. Findings come from rea
 | Reorder into that pharmacy's cart | `modules/order/lib/reorder.ts`, `ReorderButton.tsx` | Built (client side) |
 | Status moves with stock return and ERP reservation release | `OrderServiceImpl.changeStatus`, `OrderStatusFlow` | Built (admin only) |
 | GST sales invoice for an online order, with PDF | `SalesService.invoiceOrder` at dispatch or pickup, `SalesDocuments.issueInvoice`, `DocumentService.pdf`, `InvoicePdf`; ERP-managed stores only | [Verified] Built; staff routes only, no customer route |
-| Order confirmation email | `OrderFacadeImpl.notify` | Built |
+| Order confirmation email | `OrderConfirmationEmails` (called from `OrderFacadeImpl.processOrder` after the order commits, queued through the outbox; a failure is logged and never fails the checkout) | Built |
 | Order status emails through the outbox | `OrderServiceImpl.changeStatus` publishes `OrderStatusChangedEvent`; `OrderStatusEmails` queues the email when `ORDER_EMAIL_API=true` | [Verified] Built (PR 101, merged) |
 | Product gallery, related products section, reviews list | `ProductGallery.tsx`, `StoreProductPage.tsx` | [Verified] Built. Related is normally empty (no code creates `RELATED_ITEM` rows) and its backend has no store check (§8) |
 | Pharmacy product block (prescription needed, schedule, composition, HSN, GST rate) | `PHARMACY_PRODUCT` (V7), `pharmacy` on product reads | Built (schedule, HSN, GST not shown) |

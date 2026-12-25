@@ -88,9 +88,11 @@ class OrderStatusEmailIntegrationTest extends ServicesTestSupport {
     assertEquals(0, queuedFor(email).size());
   }
 
+  /** The status e-mails queued for the recipient, without the order confirmation the checkout queues. */
   private List<OutboxMessage> queuedFor(String recipient) {
     return outbox.findAll().stream()
         .filter(m -> QueuedEmails.CHANNEL.equals(m.getChannel()) && recipient.equals(m.getRecipient()))
+        .filter(m -> !m.getIdempotencyKey().startsWith("order-confirmation:"))
         .toList();
   }
 
