@@ -39,6 +39,16 @@ describe("ImageCarousel", () => {
     expect(current()).toBe(2);
   });
 
+  it("lets the keyboard reach the slides' track and move it from there", () => {
+    reducedMotion(false);
+    const { container } = render(<ImageCarousel label="Offers" slides={slides} />);
+    const track = container.querySelector(".snap-x") as HTMLElement;
+    expect(track.tabIndex).toBe(0);
+    track.focus();
+    fireEvent.keyDown(track, { key: "ArrowRight" });
+    expect(current()).toBe(1);
+  });
+
   it("plays every six seconds, and not at all with reduced motion", () => {
     vi.useFakeTimers();
     reducedMotion(false);
