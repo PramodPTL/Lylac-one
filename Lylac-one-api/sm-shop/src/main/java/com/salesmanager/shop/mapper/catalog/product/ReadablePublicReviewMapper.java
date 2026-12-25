@@ -42,11 +42,11 @@ public class ReadablePublicReviewMapper implements Mapper<ProductReview, Readabl
     return target;
   }
 
-  static String month(Date date) {
+  public static String month(Date date) {
     return date == null ? null : new SimpleDateFormat("yyyy-MM").format(date);
   }
 
-  static String firstName(Customer customer) {
+  public static String firstName(Customer customer) {
     if (customer == null || customer.getBilling() == null) {
       return null;
     }

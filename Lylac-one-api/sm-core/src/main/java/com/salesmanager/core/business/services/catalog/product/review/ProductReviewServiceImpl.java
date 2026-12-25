@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.repositories.catalog.product.review.ProductReviewRepository;
+import com.salesmanager.core.business.repositories.storefront.review.ProductReviewDetailRepository;
+import com.salesmanager.core.business.services.storefront.StorefrontFeatures;
 import com.salesmanager.core.business.services.catalog.product.ProductService;
 import com.salesmanager.core.business.services.common.generic.SalesManagerEntityServiceImpl;
 import com.salesmanager.core.model.catalog.product.Product;
@@ -28,6 +30,12 @@ public class ProductReviewServiceImpl extends
 	
 	@Inject
 	private ProductService productService;
+
+	@Inject
+	private ProductReviewDetailRepository reviewDetails;
+
+	@Inject
+	private StorefrontFeatures features;
 	
 	@Inject
 	public ProductReviewServiceImpl(
@@ -72,10 +80,12 @@ public class ProductReviewServiceImpl extends
 	 */
 	private Product recalculateRating(Long productId) throws ServiceException {
 		Product product = productService.getById(productId);
-		List<ProductReview> reviews = productReviewRepository.findByProductNoCustomers(productId);
-		double average = reviews.stream().mapToDouble(ProductReview::getReviewRating).average().orElse(0);
+		// With reviews on (R4), only published reviews from a delivered order count (§9.3).
+		List<Double> ratings = features.reviews() ? reviewDetails.publishedRatings(productId)
+				: productReviewRepository.findByProductNoCustomers(productId).stream().map(ProductReview::getReviewRating).toList();
+		double average = ratings.stream().mapToDouble(Double::doubleValue).average().orElse(0);
 		product.setProductReviewAvg(BigDecimal.valueOf(average));
-		product.setProductReviewCount(reviews.size());
+		product.setProductReviewCount(ratings.size());
 		productService.update(product);
 		return product;
 	}
@@ -117,6 +127,11 @@ public class ProductReviewServiceImpl extends
 		recalculateRating(stored.getProduct().getId());
 	}
 	
+	@Override
+	public Product recalculate(Long productId) throws ServiceException {
+		return recalculateRating(productId);
+	}
+
 	public void create(ProductReview review) throws ServiceException {
 		this.saveOrUpdate(review);
 	}

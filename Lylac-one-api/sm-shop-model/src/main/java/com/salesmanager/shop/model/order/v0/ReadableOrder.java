@@ -145,4 +145,15 @@ public class ReadableOrder extends OrderEntity implements Serializable {
 	public void setOffer(com.salesmanager.shop.model.storefront.offer.ReadableOrderOffer offer) {
 		this.offer = offer;
 	}
+
+	/** What can be reviewed for this order (storefront plan R4); null while reviews are off. */
+	private com.salesmanager.shop.model.storefront.review.ReadableOrderReview review;
+
+	public com.salesmanager.shop.model.storefront.review.ReadableOrderReview getReview() {
+		return review;
+	}
+
+	public void setReview(com.salesmanager.shop.model.storefront.review.ReadableOrderReview review) {
+		this.review = review;
+	}
 }

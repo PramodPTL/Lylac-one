@@ -75,6 +75,7 @@ public final class OrderTimeline {
 	}
 
 	private static String iso(Date date) {
-		return date == null ? null : DateTimeFormatter.ISO_INSTANT.format(date.toInstant());
+		// from the milliseconds: a date column read back is a java.sql.Date, whose toInstant() throws
+		return date == null ? null : DateTimeFormatter.ISO_INSTANT.format(java.time.Instant.ofEpochMilli(date.getTime()));
 	}
 }
