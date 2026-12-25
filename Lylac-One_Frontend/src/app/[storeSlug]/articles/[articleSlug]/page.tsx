@@ -13,7 +13,9 @@ type Props = { params: Promise<{ storeSlug: string; articleSlug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { articleSlug } = await params;
   const article = await loadPublishedArticle(articleSlug).catch(() => null);
-  return article ? articleMetadata(article, await requestOrigin()) : {};
+  // a draft or a switched-off article answers 404 here, before the store's loading state starts the page
+  if (!article) notFound();
+  return articleMetadata(article, await requestOrigin());
 }
 
 export default async function StoreArticlePage({ params }: Props) {
