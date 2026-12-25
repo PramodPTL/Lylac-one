@@ -344,6 +344,13 @@ Run here on 25 December 2026 against the R6 branch: the backend jar with profile
 
 Found on the walk, not changed: the ERP cannot invoice a product that has no pharmacy details (no HSN code), so dispatch refuses an order holding one (`No GST rate for HSN null`, answered as error 500 text in a 400). A store moving to the ERP needs every product's pharmacy details first. The walk's order used classified products; the cart check still covered a product with no record.
 
+## Merging (25 December 2026)
+PR 120 first, then R0 to R6 in order, with merge commits. Before each merge the PR was pointed at main, updated with main, and merged only once all three CI jobs passed on that update; main's CI was checked after each merge before the next.
+
+- PR 120, then R0 (121), R1a (122) and R1b (123) merged with main green after each, until R1b: **main's backend job failed once after R1b** (`ShopHistoryCheckoutIntegrationTest`, checkout answered 503). That is the shared test database problem already fixed on R3: test classes with their own Spring context rebuilt one H2 database under each other. Merging stopped there.
+- **Fixed through a new PR, [129](https://github.com/PramodPTL/Lylac-one/pull/129):** the two R3 test-only commits (`OwnTestDatabase` and the mail outage test's own context), cherry-picked onto main. Its CI passed and the H2 suite passed here (421 of 421, 6 skipped); merged, then main's CI was waited for before R2.
+- R2 to R6 then followed the same steps (see the PR list at the top for the result).
+
 ## Open problems
 - **While reviews are off, the product API still returns a product's saved average and count** (as Shopizer did before the plan); the storefront and its structured data hide them. The walk saw rating 4.0, count 1, left from the review written while reviews were on. Clearing those fields while the switch is off would touch four product mappers; it is left for your call.
 - **An order holding a product with no pharmacy details cannot be dispatched once the store is on the ERP** (no HSN code for the invoice). This was true before the plan; the admin's classification count (R0) shows how many products still need details.
