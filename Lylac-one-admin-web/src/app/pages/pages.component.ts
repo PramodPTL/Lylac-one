@@ -9,6 +9,8 @@ import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { applyErpAccess, erpMenuItems } from './erp/erp-menu';
 import { ErpService } from './erp/services/erp.service';
+import { StorefrontFeaturesService } from './shared/services/storefront-features.service';
+import { StorefrontFeatures } from './shared/services/storefront-features';
 
 @Component({
     selector: 'ngx-pages',
@@ -34,10 +36,12 @@ export class PagesComponent implements OnDestroy {
     private toastr: ToastrService,
     private router: Router,
     private erp: ErpService,
+    private storefrontFeatures: StorefrontFeaturesService,
   ) {
     this.menu = MENU_ITEMS;
     this.translateMenu(this.menu);
     this.checkAccess(this.menu);
+    this.subs.add(this.storefrontFeatures.features().subscribe(f => this.checkAccess(this.menu, f)));
     this.checkConnection();
     this.translateMenu(this.erpMenu);
     this.translate.onLangChange.subscribe((lang) => {
@@ -60,13 +64,15 @@ export class PagesComponent implements OnDestroy {
     this.erpMode = url.startsWith('/pages/erp') && !url.startsWith('/pages/erp/platform');
   }
 
-  checkAccess(menu) {
+  /** Hides what the admin's roles do not cover, and features switched off (until known, hidden). */
+  checkAccess(menu, features?: StorefrontFeatures) {
     menu.forEach(el => {
-      el.hidden = el.guards && !el.guards.some((guard) => guard());
+      el.hidden = (el.guards && !el.guards.some((guard) => guard()))
+        || (!!el.storefrontFeature && !(features && features[el.storefrontFeature]));
 
       if (!el.hidden) {
         if (el.children && el.children.length) {
-          this.checkAccess(el.children);
+          this.checkAccess(el.children, features);
         }
       }
     });

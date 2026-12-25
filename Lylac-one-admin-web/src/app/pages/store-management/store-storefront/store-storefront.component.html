@@ -299,6 +299,15 @@
                       </div>
                     </div>
 
+                    <!-- live offers (R3) -->
+                    <div class="fields" *ngIf="section.sectionType === 'OFFERS'">
+                      <div class="field">
+                        <label [for]="'olimit' + section.uid">{{ 'STOREFRONT.HOW_MANY' | translate }}</label>
+                        <input [id]="'olimit' + section.uid" type="number" min="1" max="12" class="form-control"
+                          [(ngModel)]="section.settings.limit" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                      </div>
+                    </div>
+
                     <!-- features -->
                     <div *ngIf="section.sectionType === 'FEATURES'">
                       <div class="fields item-row" *ngFor="let feature of section.settings.features; let f = index">

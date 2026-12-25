@@ -1,0 +1,132 @@
+<nb-card class="page-card">
+  <div *ngIf="loading" class="loading-block" [nbSpinner]="loading" nbSpinnerSize="large" nbSpinnerStatus="primary"></div>
+  <nb-card-body *ngIf="!loading">
+    <div class="inner_pages_legacy">
+      <nb-card-header class="main_header">
+        <h1 class="page_title">{{ 'OFFERS.TITLE' | translate }}</h1>
+        <div class="content_spacing" *ngIf="enabled && !loadFailed && !creating && !editing">
+          <button type="button" nbButton class="success_button" (click)="startCreate()">{{ 'OFFERS.NEW' | translate }}</button>
+        </div>
+      </nb-card-header>
+
+      <p *ngIf="!enabled" class="hint" role="status">{{ 'OFFERS.SWITCHED_OFF' | translate }}</p>
+
+      <div *ngIf="enabled && loadFailed" class="load-failed" role="alert">
+        <p>{{ 'OFFERS.LOAD_FAILED' | translate }}</p>
+        <button type="button" nbButton (click)="load()">{{ 'OFFERS.TRY_AGAIN' | translate }}</button>
+      </div>
+
+      <ng-container *ngIf="enabled && !loadFailed">
+        <p class="hint">{{ 'OFFERS.HINT' | translate }}</p>
+
+        <form *ngIf="creating || editing" [formGroup]="form" class="offer-form" (ngSubmit)="save()">
+          <nb-card class="inline-form-card">
+            <nb-card-header>{{ (editing ? 'OFFERS.EDIT' : 'OFFERS.NEW') | translate }}</nb-card-header>
+            <nb-card-body>
+              <p *ngIf="moneyLocked" class="locked" role="note">{{ 'OFFERS.LOCKED' | translate }}</p>
+              <div class="fields">
+                <div class="field">
+                  <label for="offerCode" class="inputLabel">{{ 'OFFERS.CODE' | translate }}</label>
+                  <input id="offerCode" class="form-control inputText code" formControlName="code" maxlength="20" autocomplete="off">
+                  <span class="field-hint">{{ 'OFFERS.RULE_CODE' | translate }}</span>
+                </div>
+                <div class="field wide">
+                  <label for="offerTitle" class="inputLabel">{{ 'OFFERS.OFFER_TITLE' | translate }}</label>
+                  <input id="offerTitle" class="form-control inputText" formControlName="title" maxlength="80">
+                </div>
+                <div class="field">
+                  <label for="offerKind" class="inputLabel">{{ 'OFFERS.KIND' | translate }}</label>
+                  <select id="offerKind" class="form-control inputText" formControlName="kind">
+                    <option value="PERCENT">{{ 'OFFERS.PERCENT' | translate }}</option>
+                    <option value="FLAT">{{ 'OFFERS.FLAT' | translate }}</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="offerValue" class="inputLabel">{{ (form.get('kind').value === 'FLAT' ? 'OFFERS.AMOUNT' : 'OFFERS.PERCENT_VALUE') | translate }}</label>
+                  <input id="offerValue" type="number" min="0.01" step="0.01" class="form-control inputText" formControlName="value">
+                </div>
+                <div class="field">
+                  <label for="offerMin" class="inputLabel">{{ 'OFFERS.MIN_ORDER' | translate }}</label>
+                  <input id="offerMin" type="number" min="0" step="0.01" class="form-control inputText" formControlName="minOrder">
+                </div>
+                <div class="field" *ngIf="form.get('kind').value !== 'FLAT'">
+                  <label for="offerMax" class="inputLabel">{{ 'OFFERS.MAX_DISCOUNT' | translate }}</label>
+                  <input id="offerMax" type="number" min="0.01" step="0.01" class="form-control inputText" formControlName="maxDiscount">
+                </div>
+                <div class="field">
+                  <label for="offerStart" class="inputLabel">{{ 'OFFERS.STARTS' | translate }}</label>
+                  <input id="offerStart" type="datetime-local" class="form-control inputText" formControlName="startsAt">
+                </div>
+                <div class="field">
+                  <label for="offerEnd" class="inputLabel">{{ 'OFFERS.ENDS' | translate }}</label>
+                  <input id="offerEnd" type="datetime-local" class="form-control inputText" formControlName="endsAt">
+                </div>
+                <div class="field">
+                  <label for="offerTotal" class="inputLabel">{{ 'OFFERS.TOTAL_LIMIT' | translate }}</label>
+                  <input id="offerTotal" type="number" min="1" step="1" class="form-control inputText" formControlName="totalLimit">
+                </div>
+                <div class="field">
+                  <label for="offerPerCustomer" class="inputLabel">{{ 'OFFERS.CUSTOMER_LIMIT' | translate }}</label>
+                  <input id="offerPerCustomer" type="number" min="1" step="1" class="form-control inputText" formControlName="customerLimit">
+                  <span class="field-hint">{{ 'OFFERS.CUSTOMER_LIMIT_HINT' | translate }}</span>
+                </div>
+                <div class="field wide">
+                  <label for="offerCategories" class="inputLabel">{{ 'OFFERS.CATEGORIES' | translate }}</label>
+                  <select id="offerCategories" multiple class="form-control inputText categories" formControlName="categoryIds">
+                    <option *ngFor="let c of categories" [ngValue]="c.id">{{ c.name }}</option>
+                  </select>
+                  <span class="field-hint">{{ 'OFFERS.CATEGORIES_HINT' | translate }}</span>
+                </div>
+                <div class="field wide">
+                  <label for="offerTerms" class="inputLabel">{{ 'OFFERS.TERMS' | translate }}</label>
+                  <textarea id="offerTerms" rows="3" class="form-control inputText" formControlName="terms" maxlength="500"></textarea>
+                </div>
+              </div>
+
+              <div class="example" *ngIf="example as e" aria-live="polite">
+                <strong>{{ 'OFFERS.EXAMPLE' | translate }}</strong>
+                {{ 'OFFERS.EXAMPLE_TEXT' | translate: { cart: e.cart, discount: e.discount, pays: e.pays } }}
+                {{ 'OFFERS.NOT_ON_PRESCRIPTION' | translate }}
+              </div>
+
+              <div class="actions">
+                <button type="button" nbButton (click)="cancel()">{{ 'COMMON.CANCEL' | translate }}</button>
+                <button type="submit" nbButton class="success_button" [disabled]="saving">{{ 'COMMON.SAVE' | translate }}</button>
+              </div>
+            </nb-card-body>
+          </nb-card>
+        </form>
+
+        <p *ngIf="offers.length === 0 && !creating" class="hint">{{ 'OFFERS.NONE' | translate }}</p>
+        <table *ngIf="offers.length > 0" class="offers">
+          <caption class="sr-only">{{ 'OFFERS.TITLE' | translate }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'OFFERS.CODE' | translate }}</th>
+              <th scope="col">{{ 'OFFERS.OFFER_TITLE' | translate }}</th>
+              <th scope="col">{{ 'OFFERS.VALUE' | translate }}</th>
+              <th scope="col">{{ 'OFFERS.ENDS' | translate }}</th>
+              <th scope="col">{{ 'OFFERS.USES' | translate }}</th>
+              <th scope="col">{{ 'OFFERS.STATUS' | translate }}</th>
+              <th scope="col"><span class="sr-only">{{ 'OFFERS.ACTIONS' | translate }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let o of offers">
+              <td class="code">{{ o.code }}</td>
+              <td>{{ o.title }}</td>
+              <td>{{ o.kind === 'FLAT' ? ('₹' + o.value) : (o.value + '%') }}<span *ngIf="o.maxDiscount"> ({{ 'OFFERS.UP_TO' | translate }} ₹{{ o.maxDiscount }})</span></td>
+              <td>{{ o.endsAt?.replace('T', ' ') }}</td>
+              <td>{{ usesLabel(o) }}</td>
+              <td>{{ (o.status === 'ENDED' ? 'OFFERS.ENDED' : (o.live ? 'OFFERS.LIVE' : 'OFFERS.NOT_LIVE')) | translate }}</td>
+              <td class="row-actions">
+                <button type="button" nbButton size="small" (click)="startEdit(o)">{{ 'COMMON.EDIT' | translate }}</button>
+                <button type="button" nbButton size="small" status="danger" *ngIf="o.status !== 'ENDED'" (click)="endNow(o)">{{ 'OFFERS.END_NOW' | translate }}</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </ng-container>
+    </div>
+  </nb-card-body>
+</nb-card>
