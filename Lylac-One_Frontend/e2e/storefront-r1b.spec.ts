@@ -1,12 +1,19 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // Storefront plan R1b: a store that arranged its home page gets its sections in its order; an
 // unknown or switched-off section is skipped; the banner carousel moves by keyboard and does not
 // play with reduced motion; "View all" categories has its own page.
 
+// React reveals streamed content a moment after the page loads: until then the page sits in a hidden
+// copy, and for an instant both copies can be in the page. Wait for the reveal before counting by id.
+async function revealed(page: Page) {
+  await page.waitForFunction(() => !document.querySelector("div[hidden][id^='S:']"));
+}
+
 test("an arranged home page follows the store's order and skips unknown sections", async ({ page }) => {
   await page.goto("/sunrise");
+  await revealed(page);
   const carousel = page.getByRole("region", { name: /Sunrise Medicals offers and news/ });
   await expect(carousel).toBeVisible();
   const faq = page.getByRole("button", { name: "Do you deliver?" });
