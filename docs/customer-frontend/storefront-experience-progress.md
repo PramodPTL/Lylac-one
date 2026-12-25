@@ -76,7 +76,7 @@ No visible change for any existing store.
 | New: `StorefrontImageIntegrationTest` (unique names and served file, store role may and order role may not upload, category picture and brand logo own store only, missing picture 404) | Pass |
 | New Vitest: `layout.test.ts`, `SectionRenderer.test.tsx` (default order, arranged order, dates, audience, bad settings, failing and unknown sections) | Pass |
 | Storefront lint (0 errors, 7 warnings), typecheck, Vitest, build | Pass |
-| Backend full suite | Running |
+| Backend full suite here: sm-core 113 (6 skipped), lylac-erp 36, sm-shop H2 413 (6 skipped), ERP PostgreSQL 92 (1 skipped) | 654 of 654 pass |
 | Playwright `storefront-r1a.spec.ts` and all journeys | CI only |
 
 ## Open problems
