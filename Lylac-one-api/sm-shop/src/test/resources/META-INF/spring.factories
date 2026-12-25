@@ -1,0 +1,2 @@
+# Every Spring test context gets its own in-memory database (see OwnTestDatabase).
+org.springframework.test.context.ContextCustomizerFactory=com.salesmanager.test.shop.common.OwnTestDatabase
