@@ -54,7 +54,8 @@ test("an arranged page has no sideways scroll on a 360 px phone", async ({ page 
 test("all categories show with their product counts", async ({ page }) => {
   await page.goto("/city-care/categories");
   await expect(page.getByRole("heading", { name: "All categories" })).toBeVisible();
-  const pain = page.getByRole("link", { name: /Pain relief/ });
+  // the header menu also lists the category since R2, so the card is looked for in the page body
+  const pain = page.getByRole("main").getByRole("link", { name: /Pain relief/ });
   await expect(pain).toHaveAttribute("href", "/city-care/category/110");
   await expect(pain).toContainText("3 products");
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();

@@ -350,7 +350,7 @@ const shopCard = (store) => ({ storeId: store.id, storeName: store.name, slug: s
 const shopHistories = new Map();
 
 const storeOf = (url) => { const code = url.searchParams.get("store") ?? ""; return stores[code] ?? arrangedStores[code] ?? null; };
-const allProducts = () => Object.values(stores).flatMap((store) => store.products.map((product) => ({ store, product })));
+const allProducts = () => [...Object.values(stores), ...Object.values(arrangedStores)].flatMap((store) => store.products.map((product) => ({ store, product })));
 
 // Carts and orders live in memory for the life of the test run.
 const carts = new Map();

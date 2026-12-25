@@ -337,12 +337,13 @@ export function StoreHeader({
                     {darkTheme === "dark" ? <Sun className="w-4 h-4" aria-hidden /> : <Moon className="w-4 h-4" aria-hidden />}
                     {darkTheme === "dark" ? "Light theme" : "Dark theme"}
                   </button>
-                  <button
-                    onClick={onMarketplace}
+                  <Link
+                    href="/"
+                    onClick={(event) => { event.preventDefault(); setMobileMenu(false); onMarketplace(); }}
                     className="flex items-center gap-1 w-full text-left py-3 mt-4 text-sm text-muted-foreground"
                   >
                     <ChevronLeft className="w-4 h-4" aria-hidden /> Back to Marketplace
-                  </button>
+                  </Link>
                 </div>
               </SheetContent>
             </Sheet>

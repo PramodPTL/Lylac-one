@@ -183,7 +183,7 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
     );
   }
   return (
-    <motion.div whileHover={{ y: -2 }} className="bg-card border border-border rounded-2xl overflow-hidden shadow-soft hover:shadow-card transition min-w-[170px] w-[170px] sm:w-auto">
+    <motion.div whileHover={{ y: -2 }} className="relative bg-card border border-border rounded-2xl overflow-hidden shadow-soft hover:shadow-card transition min-w-[170px] w-[170px] sm:w-auto">
       {/* The picture and the text both open the product. Only the text is a tab stop, so a
           keyboard user meets one control per product and the wishlist button is not nested
           inside another control (axe nested-interactive). */}
@@ -201,17 +201,6 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
           )}
           {medicine.rx && <RxMark className="absolute top-2 right-2 bg-card/90 text-xs" />}
         </button>
-        {onToggleWish && (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onToggleWish(); }}
-              className={`absolute bottom-1 right-1 w-11 h-11 rounded-full flex items-center justify-center backdrop-blur-sm transition ${wishlisted ? 'bg-rose-500 text-white' : 'bg-white/90 hover:bg-white text-muted-foreground hover:text-rose-500'}`}
-              aria-label={wishlisted ? `Remove ${medicine.name} from wishlist` : `Add ${medicine.name} to wishlist`}
-              aria-pressed={wishlisted}
-            >
-              <Heart className={`w-4 h-4 ${wishlisted ? 'fill-current' : ''}`} />
-            </button>
-          )}
       </div>
       <button type="button" onClick={onClick} className="block w-full text-left cursor-pointer p-3">
           <h4 className="font-semibold text-sm line-clamp-2">{medicine.name}</h4>
@@ -232,6 +221,21 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
           )}
           {addable && <p className="mt-1 text-xs text-muted-foreground">{availabilityLabel(medicine).text}</p>}
       </button>
+      {/* The wishlist button sits over the picture but comes after the product in the page,
+          so the product is the first control a keyboard or screen reader user meets. */}
+      {onToggleWish && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-square">
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onToggleWish(); }}
+            className={`pointer-events-auto absolute bottom-1 right-1 w-11 h-11 rounded-full flex items-center justify-center backdrop-blur-sm transition ${wishlisted ? 'bg-rose-500 text-white' : 'bg-white/90 hover:bg-white text-muted-foreground hover:text-rose-500'}`}
+            aria-label={wishlisted ? `Remove ${medicine.name} from wishlist` : `Save ${medicine.name} to wishlist`}
+            aria-pressed={wishlisted}
+          >
+            <Heart className={`w-4 h-4 ${wishlisted ? 'fill-current' : ''}`} />
+          </button>
+        </div>
+      )}
       {(onToggleCompare || onQuickView) && (
         <div className="px-3 -mt-1 pb-1 flex items-center justify-between gap-2">
           {onToggleCompare && (
