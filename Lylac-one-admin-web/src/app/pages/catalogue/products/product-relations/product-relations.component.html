@@ -1,0 +1,45 @@
+<nb-card class="nb-card inline-form-card">
+  <nb-card-header class="nb-card-header">{{ 'PRODUCT_RELATED.TITLE' | translate }}</nb-card-header>
+  <nb-card-body class="nb-card-body">
+    <section *ngFor="let list of lists" class="relation" [attr.aria-labelledby]="'rel-' + list.type">
+      <h3 [id]="'rel-' + list.type" class="relation-title">{{ ('PRODUCT_RELATED.' + list.type) | translate }}</h3>
+      <small class="hint">{{ ('PRODUCT_RELATED.HINT_' + list.type) | translate }}</small>
+
+      <div *ngIf="list.failed" class="load-failed" role="alert">
+        <p>{{ 'PRODUCT_RELATED.LOAD_FAILED' | translate }}</p>
+        <button type="button" nbButton size="small" (click)="load(list)">{{ 'PRODUCT_PHARMACY.TRY_AGAIN' | translate }}</button>
+      </div>
+
+      <div *ngIf="!list.failed" [nbSpinner]="list.loading" nbSpinnerStatus="primary">
+        <p *ngIf="!list.loading && !list.items.length" class="empty">{{ 'PRODUCT_RELATED.NONE' | translate }}</p>
+        <ul class="linked" [attr.aria-label]="('PRODUCT_RELATED.' + list.type) | translate">
+          <li *ngFor="let item of list.items">
+            <span>{{ item.name }} <small *ngIf="item.sku">({{ item.sku }})</small></span>
+            <span *ngIf="!item.published" class="hidden-tag">{{ 'PRODUCT_RELATED.HIDDEN' | translate }}</span>
+            <button type="button" nbButton size="tiny" status="danger" (click)="remove(list, item)"
+              [attr.aria-label]="'PRODUCT_RELATED.REMOVE_NAMED' | translate: { name: item.name }">
+              {{ 'STOREFRONT.REMOVE' | translate }}</button>
+          </li>
+        </ul>
+
+        <ng-container *ngIf="list.items.length < max; else full">
+          <label [for]="'rel-search-' + list.type" class="inputLabel">{{ 'PRODUCT_RELATED.SEARCH' | translate }}</label>
+          <input [id]="'rel-search-' + list.type" type="search" class="form-control inputText" autocomplete="off"
+            [value]="list.query" (input)="search(list, $any($event.target).value)">
+          <p *ngIf="list.searching" class="hint" role="status">{{ 'PRODUCT_RELATED.SEARCHING' | translate }}</p>
+          <ul class="results" *ngIf="list.results.length">
+            <li *ngFor="let row of list.results">
+              <span>{{ row.name }} <small *ngIf="row.sku">({{ row.sku }})</small></span>
+              <button type="button" nbButton size="tiny" status="primary" (click)="add(list, row)"
+                [attr.aria-label]="'PRODUCT_RELATED.ADD_NAMED' | translate: { name: row.name }">
+                {{ 'PRODUCT_RELATED.ADD' | translate }}</button>
+            </li>
+          </ul>
+        </ng-container>
+        <ng-template #full>
+          <p class="hint" role="status">{{ 'PRODUCT_RELATED.FULL' | translate: { max: max } }}</p>
+        </ng-template>
+      </div>
+    </section>
+  </nb-card-body>
+</nb-card>

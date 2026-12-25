@@ -386,11 +386,33 @@
         "PHONE_PICTURE": "Une diapositive n'a pas d'image téléphone ; les téléphones montrent l'image large en plus petit.",
         "CHOOSE_ACTIONS": "Choisissez au moins un bouton.",
         "FAQ_INCOMPLETE": "Chaque question a besoin de sa réponse.",
-        "OFFER_TITLE": "Une offre a besoin d'un titre."
+        "OFFER_TITLE": "Une offre a besoin d'un titre.",
+        "NO_TERMS": "Ajoutez au moins un terme de recherche."
       },
         "CATEGORY_PICTURE": "Image de la catégorie",
         "BRAND_LOGO": "Logo de la marque",
-        "SAVE_FIRST": "Enregistrez d'abord, puis ajoutez l'image."
+        "SAVE_FIRST": "Enregistrez d'abord, puis ajoutez l'image.",
+        "TERM_N": "Terme de recherche {{n}}",
+        "ADD_TERM": "Ajouter un terme de recherche"
+    },
+    "PRODUCT_RELATED": {
+      "TITLE": "Produits associés et achetés ensemble",
+      "RELATED_ITEM": "Produits associés",
+      "BUNDLED_ITEM": "Achetés ensemble",
+      "HINT_RELATED_ITEM": "Affichés sur la page de ce produit. Les produits masqués ne sont pas montrés aux clients.",
+      "HINT_BUNDLED_ITEM": "Affichés sur la page de ce produit. Les clients ne voient que les produits enregistrés sans ordonnance, sans liste ou en vente libre.",
+      "NONE": "Aucun pour l'instant.",
+      "HIDDEN": "Masqué",
+      "SEARCH": "Trouver un de vos produits à ajouter",
+      "SEARCHING": "Recherche...",
+      "ADD": "Ajouter",
+      "ADD_NAMED": "Ajouter {{name}}",
+      "REMOVE_NAMED": "Retirer {{name}}",
+      "ADDED": "{{name}} ajouté.",
+      "REMOVED": "{{name}} retiré.",
+      "FULL": "Cette liste contient ses {{max}} produits. Retirez-en un pour en ajouter un autre.",
+      "LOAD_FAILED": "Cette liste n'a pas pu être chargée.",
+      "SAVE_FAILED": "La modification n'a pas pu être enregistrée. Veuillez réessayer."
     },
     "STORE_DELIVERY": {
         "TITLE": "Paramètres de livraison",

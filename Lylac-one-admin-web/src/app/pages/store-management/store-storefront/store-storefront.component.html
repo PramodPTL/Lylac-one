@@ -340,6 +340,21 @@
                         (click)="addItem(section, 'items', faqMax)">{{ 'STOREFRONT.ADD_QUESTION' | translate }}</button>
                     </div>
 
+                    <!-- suggested search terms -->
+                    <div *ngIf="section.sectionType === 'SEARCH_TERMS'">
+                      <div class="field" *ngFor="let term of section.settings.terms; let t = index; trackBy: trackByIndex">
+                        <label [for]="'term' + section.uid + '-' + t">{{ 'STOREFRONT.TERM_N' | translate: { n: t + 1 } }}</label>
+                        <div class="inline">
+                          <input [id]="'term' + section.uid + '-' + t" class="form-control" [maxlength]="termLength"
+                            [(ngModel)]="section.settings.terms[t]" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                          <button type="button" nbButton size="tiny" status="danger" (click)="removeItem(section, 'terms', t)">
+                            {{ 'STOREFRONT.REMOVE' | translate }}</button>
+                        </div>
+                      </div>
+                      <button type="button" nbButton size="small" [disabled]="section.settings.terms?.length >= termsMax"
+                        (click)="addItem(section, 'terms', termsMax)">{{ 'STOREFRONT.ADD_TERM' | translate }}</button>
+                    </div>
+
                     <!-- store information parts -->
                     <fieldset class="checks" *ngIf="section.sectionType === 'STORE_INFO'">
                       <legend>{{ 'STOREFRONT.SHOW_PARTS' | translate }}</legend>

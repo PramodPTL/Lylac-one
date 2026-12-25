@@ -404,6 +404,13 @@
         </div>
       </div>
 
+      <!-- related and bought together (storefront plan §8.8), saved as they change -->
+      <div class="row" *ngIf="product.id">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+          <ngx-product-relations [productId]="product.id"></ngx-product-relations>
+        </div>
+      </div>
+
       <!-- images, options, properties ... -->
       <div class="row" *ngIf="product.id">
 

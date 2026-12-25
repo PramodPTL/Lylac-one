@@ -30,6 +30,7 @@ import { NbDialogModule } from '@nebular/theme';
 import { ProductDiscountComponent } from './product-discount/product-discount.component';
 import { ProductOrderingComponent } from './product-ordering/product-ordering.component';
 import { ProductPharmacyComponent } from './product-pharmacy/product-pharmacy.component';
+import { ProductRelationsComponent } from './product-relations/product-relations.component';
 
 
 import { DragDropModule } from '@angular/cdk/drag-drop';
@@ -57,6 +58,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
         ProductDiscountComponent,
         ProductOrderingComponent,
         ProductPharmacyComponent,
+        ProductRelationsComponent,
     ],
     imports: [
         ProductsRoutingModule,
