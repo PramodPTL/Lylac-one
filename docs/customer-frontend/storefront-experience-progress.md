@@ -144,6 +144,13 @@ Finding, adding and buying on a phone. Fixes P14 and P15. No database change.
 - **Suggested terms are 1 to 40 characters each**, the server's rule; the storefront reads at most 6.
 - **The stand-in API now returns a store's delivery settings in its details** (`deliveryConfig`), as the backend does, so the free delivery hint can be tested.
 - **`StoreShell.test.tsx` mocks the new pieces** (sign-in state, categories, brands, mini-cart, bottom bar). Its assertions are unchanged.
+- **Fixes after the first CI run of PR 124** (seven journeys failed; a temporary diagnostic journey printed what the browser saw, then was removed):
+  - The card's wishlist button now says "Save … to wishlist", not "Add …". A button that starts with "Add" read as an add-to-cart control (the out-of-stock journey counted it), and voice-control users saying "Add" met two buttons per card.
+  - The wishlist button comes after the product in the page and still sits over the picture, so the product is the first control a keyboard user meets (the browse journey clicked the heart instead of the product).
+  - The cart line's Remove and Save for later wrap under the stepper on a phone (they overflowed 360 px by 5 px).
+  - "Back to Marketplace" in the phone menu is a link, since it goes to another page.
+  - The stand-in API found products of the arranged test store (Sunrise) only in lists, not by address, so its product page was "not found".
+  - One existing R1b journey looked for the Pain relief link anywhere on the categories page; since R2 the header menu lists it too. It now looks in the page body. Its assertions (address, product count, axe) are unchanged.
 
 ### Tests
 | Check | Result |

@@ -42,7 +42,7 @@ describe("product card (storefront plan §8.6)", () => {
 
   it("gives the wishlist and stepper buttons 44 px targets with the product's name", () => {
     render(<MedicineCard medicine={product} cartQty={1} onToggleWish={() => undefined} onInc={() => undefined} onDec={() => undefined} />);
-    const wish = screen.getByRole("button", { name: "Add Paracetamol 500 to wishlist" });
+    const wish = screen.getByRole("button", { name: "Save Paracetamol 500 to wishlist" });
     expect(wish.className).toContain("w-11");
     expect(wish.className).toContain("h-11");
     expect(screen.getByRole("button", { name: "Decrease quantity" }).className).toContain("h-11");

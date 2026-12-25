@@ -182,7 +182,7 @@ function StoreCartGroup({
                 <p className="text-sm text-muted-foreground">
                   {line.displayPrice || formatMoney(line.price, currency)} each
                 </p>
-                <div className="mt-2 flex items-center gap-3">
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <div className="flex items-center rounded-full border">
                     <button type="button" aria-label={`One less ${line.name}`} className="h-11 w-11 inline-flex items-center justify-center" onClick={() => change(line, -1)}>
                       <Minus className="w-4 h-4" />
