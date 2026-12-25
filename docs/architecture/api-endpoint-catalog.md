@@ -22,6 +22,12 @@ Lylac-specific endpoint (`store/api/storefront/StoreFrontApi`). Note: it returns
 | Method | Path | Access | Description |
 |---|---|---|---|
 | GET | `/api/store/{storeCode}` | Public | Storefront data (branding, settings) for one pharmacy store. |
+| GET | `/api/v1/storefront/features` | Public | Which features waiting for outside approval are on: `{offers, reviews, articles, analytics}` ([ADR 0044](../decisions/0044-storefront-feature-switches.md)). |
+| GET | `/api/v1/store/offers?store=` | Public | The store's live offer codes with terms; no usage counts. 404 while offers are off (R3, [ADR 0045](../decisions/0045-store-offers-and-invoice-discounts.md)). |
+| GET | `/api/v1/private/offers` | Store staff (`ADMIN_STORE`) | The store's offers, newest first, `status` and paging (count up to 50). 404 while offers are off. |
+| POST | `/api/v1/private/offers` | Store staff (`ADMIN_STORE`) | Creates an offer: 201; 400 names the first problem; 409 for a code in use. |
+| GET | `/api/v1/private/offers/{id}` | Store staff (`ADMIN_STORE`) | One of the store's offers, with `usedCount`, `locked` and `live`; 404 for another store's. |
+| PUT | `/api/v1/private/offers/{id}` | Store staff (`ADMIN_STORE`) | Changes an offer; ending is `status: ENDED`. 409 `OFFER_LOCKED` when a used offer's code, kind, value, minimum, maximum or categories would change. |
 
 ## 2. Authentication and accounts
 Source: `v1/user/AuthenticateUserApi`, `ResetUserPasswordApi`, `v1/customer/AuthenticateCustomerApi`, `ResetCustomerPasswordApi`, `v1/security/SecurityApi`.
@@ -310,7 +316,8 @@ Source: `v1/shoppingCart/ShoppingCartApi`, `AccountCartApi`. Carts are identifie
 | GET | `/api/v1/cart/{code}` | Public | Get a cart. |
 | PUT | `/api/v1/cart/{code}` | Public | Add or update items in a cart. |
 | POST | `/api/v1/cart/{code}/multi` | Public | Add several items. |
-| POST | `/api/v1/cart/{code}/promo/{promo}` | Public | Apply a promo code. |
+| POST | `/api/v1/cart/{code}/promo/{promo}` | Public | Apply an offer code (R3): checked first; 400 with `errorCode` when it gives nothing, nothing stored; 429 after 20 tries in 15 minutes; 404 while offers are off (ADR 0044). |
+| DELETE | `/api/v1/cart/{code}/promo` | Public | Remove the offer code (R3); 404 while offers are off. |
 | DELETE | `/api/v1/cart/{code}/product/{sku}` | Public | Remove an item. |
 | POST | `/api/v1/customers/{id}/cart` | Public (as coded) | Deprecated; always refuses ("no longer supported"). |
 | GET | `/api/v1/auth/customer/carts` | Customer | The caller's open carts, one per pharmacy, newest first: `code`, `storeCode`, `storeName`, `storeSlug`, `currency`, `itemCount`, `updated`. Hidden stores are left out. |
@@ -318,7 +325,8 @@ Source: `v1/shoppingCart/ShoppingCartApi`, `AccountCartApi`. Carts are identifie
 | GET | `/api/v1/auth/cart/{code}` | Customer | The caller's cart, or one with no owner. |
 | PUT | `/api/v1/auth/cart/{code}` | Customer | Sets a line's quantity (0 removes it). 201; 409 when ordered. |
 | DELETE | `/api/v1/auth/cart/{code}/product/{sku}` | Customer | Removes a line; the cart, or no body when it is now empty. |
-| POST | `/api/v1/auth/cart/{code}/promo/{promo}` | Customer | Applies a promo code; 404 for an unknown code. |
+| POST | `/api/v1/auth/cart/{code}/promo/{promo}` | Customer | Applies an offer code, as the public route (R3). |
+| DELETE | `/api/v1/auth/cart/{code}/promo` | Customer | Removes the offer code (R3). |
 | GET | `/api/v1/auth/cart/{code}/delivery` | Customer | Delivery and pickup priced for the caller's cart (as `/api/v1/cart/{code}/delivery`). |
 | POST | `/api/v1/auth/cart/{code}/claim` | Customer | At sign-in: a cart with no owner at `?store=` becomes the caller's, or, when the caller already has an open cart there, its lines are added to that cart (each capped at the stock on hand) and it is deleted. Answers `{cart, merged, reduced}` (`reduced`: SKUs lowered to stock). The caller's own cart answers as is; another customer's, an ordered or an unknown cart 404. Runs under a lock on the customer row; a database index allows one open cart per customer and store. |
 

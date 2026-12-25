@@ -1,5 +1,17 @@
 # API changelog
 
+## 2026-12-25 (storefront plan R3)
+Offers are switched off by default (ADR 0044): while off, every offer route below answers 404 and a code on a cart changes no price.
+- `GET /api/v1/storefront/features`: new, public. `{offers, reviews, articles, analytics}`, each true only when switched on.
+- `GET /api/v1/store/offers?store=`: new, public. The store's live offers (`ReadablePublicOffer`: code, title, terms, kind, value, minOrder, maxDiscount, endsAt in India time, categoryIds, signInRequired); no usage counts.
+- `GET`, `POST /api/v1/private/offers` and `GET`, `PUT /api/v1/private/offers/{id}`: new, store roles (`ADMIN_STORE`) for the store in `?store=`. 400 names the first problem, 409 for a code in use or, after the first use, a change to the code, kind, value, minimum, maximum or categories (`OFFER_LOCKED`). Ending is `status: ENDED`; there is no delete.
+- `POST /api/v1/cart/{code}/promo/{promo}` and `/api/v1/auth/cart/{code}/promo/{promo}`: **behaviour change.** The code is checked first; a code that gives nothing answers 400 with `errorCode` (`OFFER_NOT_FOUND`, `OFFER_ENDED`, `OFFER_NOT_STARTED`, `OFFER_SIGN_IN`, `OFFER_USED_UP`, `OFFER_CUSTOMER_LIMIT`, `OFFER_MIN_ORDER`, `OFFER_NO_ELIGIBLE_ITEMS`) and stores nothing. More than 20 tries per cart in 15 minutes answer 429.
+- `DELETE /api/v1/cart/{code}/promo` and `/api/v1/auth/cart/{code}/promo`: new. Remove the code; answer the cart.
+- `ReadableShoppingCart` adds `offer` (`code`, `title`, `discount`, `valid`, `errorCode`, `message`, `amountToUnlock`). **Behaviour change:** `promoCode` is no longer dropped after a day; the offer's own dates decide.
+- Checkout (`/cart/{code}/checkout`, `/auth/cart/{code}/checkout`): **behaviour change.** The order is priced with the cart's code. A code that stopped working, or whose last use another order took, answers 409 with its `errorCode` and the total without it.
+- `GET /api/v1/auth/orders/{id}` and the checkout confirmation add `offer` (`code`, `title`, `discount`, `status` USED or RELEASED); each product adds `discount`, its share.
+- Invoices (ERP): sales invoice lines add `discountAmount`.
+
 ## 2026-12-25 (storefront plan R2)
 Additive unless marked.
 - `GET /api/v1/product/{id}/related`: new optional `type`, `RELATED_ITEM` (the default, as before) or `BUNDLED_ITEM` ("Bought together"); any other value answers 400. The `BUNDLED_ITEM` list keeps only products the promotion guard allows (no prescription, and no schedule or OTC). Both lists keep only the store's published products, in the order they were linked.
