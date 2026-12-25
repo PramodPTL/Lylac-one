@@ -17,7 +17,7 @@ Each release stacks on the one before. The first starts from `docs/storefront-ex
 | R3 Offers | `phase/storefront-r3-offers` | [125](https://github.com/PramodPTL/Lylac-one/pull/125) | Built, switched off; checks below |
 | R4 Reviews | `phase/storefront-r4-reviews` | [126](https://github.com/PramodPTL/Lylac-one/pull/126) | Built, switched off; checks below |
 | R5 Articles | `phase/storefront-r5-articles` | [127](https://github.com/PramodPTL/Lylac-one/pull/127) | Built, switched off; checks below. **Acceptance open for Pramod:** 10 reviewed articles need a named medical reviewer |
-| R6 SEO and analytics | `phase/storefront-r6-seo-analytics` | (opening) | Built, counters switched off; checks below |
+| R6 SEO and analytics | `phase/storefront-r6-seo-analytics` | [128](https://github.com/PramodPTL/Lylac-one/pull/128) | Built, counters switched off; checks and walkthrough below |
 
 ## What this environment can and cannot run
 - Runs here: backend H2 suite and the ERP PostgreSQL suite (Docker works), storefront lint, typecheck, Vitest and build, admin build and lint.
@@ -311,6 +311,9 @@ Be found, and learn which sections help. Database: V35 (daily counters). **Count
 - **R4: the stand-in API keeps a customer's reviews per signed-in session,** so parallel journeys and retries no longer find each other's reviews; the published list is the fixed one.
 - **R4: the R0 product review journey switches reviews on,** because since R4 product reviews show only while the switch is on. It still checks that only the rating, words and first name show.
 - **R4: "Verified order" uses a darker green** to pass the contrast check on a phone; the order review journey clicks a star's label rather than its hidden text.
+- **R1b: the arranged home page journey waits for React to reveal the streamed page** before it counts sections by id. A diagnostic run showed the page content still in React's hidden streaming copy just after the page loads; for an instant both copies can be in the page, which made "#contact" match twice now and then. What the journey checks is unchanged.
+- **R5: a store's article pages answer a real 404 from the proxy while articles are off** (see R5's choices); the page's own "not found" arrives after the 200 has been sent.
+- **R6: the sender keeps events made before the switch is known** (a product page counts its view before the store shell has read the switch), and sends or drops them once it is. The inventory of public writes now lists `POST /api/v1/store/events`.
 
 ### Tests
 | Check | Result |
@@ -318,11 +321,32 @@ Be found, and learn which sections help. Database: V35 (daily counters). **Count
 | New H2: `StorefrontActivityIntegrationTest` (4: two stores, counts per store, a pharmacy reads only its own, another store's product refused, signed out, a customer, a catalogue admin and store B's admin refused; e-mail, customer id, session id, address, phone and browser fields refused; more than 20, unknown event, target on an event without one, bad section key and another store's offer refused; a search naming a product is kept and free words are not; 30 requests a minute) and `StorefrontActivitySwitchedOffIntegrationTest` (both routes 404, features off) | Pass |
 | New PostgreSQL: `ErpStorefrontActivityIntegrationTest` (2: the same counter adds up across requests; unknown events and negative counts refused). Schema validation checks the entity against V35 | Pass |
 | New Vitest: `events.test.ts` (4: nothing while off; batches per store with only event and target, no credentials; sends at 20 and a failed send changes nothing; switching off drops what waits), `structuredData.test.ts` (3), `SectionRenderer.test.tsx` (wrapper only while on) | Pass |
-| Storefront Vitest (96 files, 486 tests), typecheck, lint (0 errors), build | Pass |
+| Storefront Vitest (97 files, 490 tests in CI), typecheck, lint (0 errors), build | Pass |
+| Backend full suite here (after the R5 merge): sm-core 125 (6 skipped), lylac-erp 36, sm-shop H2 454 (6 skipped), ERP PostgreSQL 100 (1 skipped) | 715 of 715 pass |
 | Playwright `storefront-r6.spec.ts` (Pharmacy and Product data, no rating while reviews are off; off sends nothing; on sends product view and add to cart with only event and target) | CI only |
 | Admin build; lint of new files; Node specs `activity-view.spec.ts` (2) with the R5 specs | 12 of 12 pass |
 
+## Walkthrough after R6 (real backend, PostgreSQL, test data)
+Run here on 25 December 2026 against the R6 branch: the backend jar with profiles `postgres,dev` on a fresh PostgreSQL 16 container (all 35 Flyway migrations applied), the demo pharmacy from `Lylac-one-api/tools/demo-seed/seed.mjs` (GreenLeaf, 57 products, invented names), a second pharmacy and two customers made for the walk, and the storefront's production build pointed at that backend. **No browser can run here**, so the walk used the same API calls the storefront and admin make, plus the storefront's server-rendered pages; the clicking is covered by the Playwright journeys in CI. The article was approved with a reviewer named "Walkthrough Test Reviewer", made in that throwaway database only; nothing of it is in the repository.
+
+| Step | Features on | Features off |
+|---|---|---|
+| Arrange the home page (owner saves six sections; another store's owner refused; public data in the owner's order; page payload in that order) | Pass | Sections stay saved; the switched-off ones are skipped on the page |
+| Browse (16 categories with counts; product page with Product data; the product not found at the other store; all-categories page) | Pass | Pass |
+| Offer (owner creates a 10% code; public list without usage counts; not at the other store; other owner refused) | Pass | Routes 404; a code cannot be applied |
+| Cart with the code (10% off the OTC and no-prescription lines only; schedule H and the product with no pharmacy record not discounted) | Pass | - |
+| Check out, deliver, invoice (COD order; customer B cannot read it; delivered; GST invoice issued, PDF for customer A only) | Pass | Pass, without a code |
+| Cart, order and invoice agree on goods value after discount (cart 116.80, invoice taxable plus GST 116.80, invoice discount 9.20) | Pass | - |
+| Review (pharmacy and product review from the delivered order; customer B refused; public list has first name only, no e-mail, phone, address, username or last name; not at the other store; other owner refused) | Pass | Routes 404; both reviews refused; no rating in the product's structured data |
+| Read an article (/health article with reviewer name and qualification, no registration number; MedicalWebPage data; store articles page; health sitemap) | Pass | /health and store article pages 404; health sitemap empty; not in the sitemap index |
+| Counters (events taken; personal field refused; owner sees approximate activity; other store sees none; other owner refused) | Pass | Routes 404 |
+| Result | 32 of 32 API checks, 11 of 11 page checks | 15 of 15 API checks, 11 of 11 page checks |
+
+Found on the walk, not changed: the ERP cannot invoice a product that has no pharmacy details (no HSN code), so dispatch refuses an order holding one (`No GST rate for HSN null`, answered as error 500 text in a 400). A store moving to the ERP needs every product's pharmacy details first. The walk's order used classified products; the cart check still covered a product with no record.
+
 ## Open problems
+- **While reviews are off, the product API still returns a product's saved average and count** (as Shopizer did before the plan); the storefront and its structured data hide them. The walk saw rating 4.0, count 1, left from the review written while reviews were on. Clearing those fields while the switch is off would touch four product mappers; it is left for your call.
+- **An order holding a product with no pharmacy details cannot be dispatched once the store is on the ERP** (no HSN code for the invoice). This was true before the plan; the admin's classification count (R0) shows how many products still need details.
 - **R3 needs the accountant and the lawyer before offers are switched on:** the accountant to confirm the invoice layout with a discount amount and GST on the reduced value, the lawyer to confirm the offer rules and the promotion guard (S1).
 - **R4 needs the lawyer before reviews are switched on:** the review rules, moderation by Lylac-One, and deleting reviews with the account (S6 (b), or (a) if advice allows).
 - **R5 needs the lawyer and a named medical reviewer before articles are switched on:** the lawyer on liability for health information; the reviewer to check and approve the drafts. R5's acceptance (10 reviewed articles live) stays open: six drafts exist, four more need writing, and none is reviewed.
