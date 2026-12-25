@@ -1,5 +1,14 @@
 # API changelog
 
+## 2026-12-25 (storefront plan R5)
+Articles are switched off by default (ADR 0044): while off, every route below answers 404. Rules in ADR 0047.
+- `GET /api/v1/articles?category=&ids=&page=&count=`: new, public. `ReadableArticleList`: `articles` (`ReadableArticleCard`: `id`, `slug`, `title`, `summary`, `category`, `cover`, `readingMinutes`, `reviewer` with `name` and `qualification`, `publishedAt`, `canonicalPath`), `recordsTotal`, `totalPages`. Published library articles only, no bodies; `ids` keeps the order given, up to 12.
+- `GET /api/v1/articles/{slug}`: new, public. `ReadableArticle`: the card's fields with `blocks` (`HEADING`, `PARAGRAPH`, `LIST`, `IMAGE`, `CALLOUT`), `author`, `reviewedAt`, `metaTitle`, `metaDescription` and up to 3 `related` articles from the same category. 404 for a draft, an article in review, an archived one or one not reviewed for 18 months. The reviewer's registration number is never returned.
+- `GET`, `POST /api/v1/private/platform/articles` and `GET`, `PUT .../{id}`: new, platform admin only. `PersistableArticle` (`slug`, `title`, `summary`, `category`, `cover`, `author`, `metaTitle`, `metaDescription`, `blocks`); answers `ReadableStaffArticle` (with `status`, `reviewerName`, `reviewedAt`, `dueForReview`, `hidden`, the working copy `draftStatus`, `draftTitle`, `draftSummary`, `draftBlocks`, `reviewNote`). 400 `ARTICLE_SLUG`, `ARTICLE_FIELD`, `ARTICLE_BLOCKS`; 409 `ARTICLE_SLUG_TAKEN`, `ARTICLE_IN_REVIEW`. A change to a published article goes to the working copy.
+- `POST .../{id}/submit`, `.../approve` (`{reviewerId}`), `.../reject` (`{note}`), `.../archive`, `.../reopen`: new, platform admin only. 409 `ARTICLE_STATE` out of order, 400 `ARTICLE_REVIEWER` for a reviewer not checked or not active, 409 `ARTICLE_SELF_REVIEW` when the approver wrote the article or the reviewer is its author.
+- `GET`, `POST /api/v1/private/platform/reviewers` and `PUT .../{id}`: new, platform admin only. `name`, `qualification`, `registrationNo`, `council`, `verified`, `active`.
+- `PUT /api/v1/private/store/{code}/storefront`: new section type `ARTICLES` (`articleIds`, published library articles only; `limit` 1 to 12). **Behaviour change:** a typed link of type `ARTICLE` is accepted when it names a published library article (it was refused before).
+
 ## 2026-12-25 (storefront plan R4)
 Reviews are switched off by default (ADR 0044): while off, every new route below answers 404 and customer product reviews stay closed (403) as in R0. Rules in ADR 0046.
 - `GET /api/v1/store/reviews?store=&rating=&page=&count=`: new, public. `ReadableStoreReviewList`: `summary` (`average`, left out under 3 reviews and counting the newest per customer; `count`; `stars`, one to five), `reviews` (`ReadablePublicReview`), `recordsTotal`, `totalPages`. Published reviews only.

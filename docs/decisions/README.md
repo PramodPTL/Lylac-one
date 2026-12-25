@@ -61,6 +61,7 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0044](0044-storefront-feature-switches.md) | Storefront features that wait for outside approval are switched off on the server | Accepted (on Pramod's delegation) | 2026-12-25 |
 | [0045](0045-store-offers-and-invoice-discounts.md) | Store offer codes, and the discount on the GST invoice | Accepted (on Pramod's delegation) | 2026-12-25 |
 | [0046](0046-reviews-from-delivered-orders.md) | Reviews from delivered orders | Accepted (on Pramod's delegation) | 2026-12-25 |
+| [0047](0047-health-articles.md) | Health articles with a medical reviewer | Accepted (on Pramod's delegation) | 2026-12-25 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.
