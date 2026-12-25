@@ -24,6 +24,14 @@ Lylac-specific endpoint (`store/api/storefront/StoreFrontApi`). Note: it returns
 | GET | `/api/store/{storeCode}` | Public | Storefront data (branding, settings) for one pharmacy store. |
 | GET | `/api/v1/storefront/features` | Public | Which features waiting for outside approval are on: `{offers, reviews, articles, analytics}` ([ADR 0044](../decisions/0044-storefront-feature-switches.md)). |
 | GET | `/api/v1/store/offers?store=` | Public | The store's live offer codes with terms; no usage counts. 404 while offers are off (R3, [ADR 0045](../decisions/0045-store-offers-and-invoice-discounts.md)). |
+| GET | `/api/v1/store/reviews?store=` | Public | The pharmacy's published reviews and rating (average left out under 3). 404 while reviews are off (R4, [ADR 0046](../decisions/0046-reviews-from-delivered-orders.md)). |
+| POST, PUT, DELETE | `/api/v1/auth/orders/{id}/review` | Customer | Review the pharmacy for one of the customer's delivered orders; change it within 30 days; delete it (R4). |
+| POST | `/api/v1/auth/reviews/{kind}/{id}/report` | Customer | Report a store or product review with a reason; three customer reports hide it until Lylac-One decides (R4). |
+| GET | `/api/v1/private/reviews` | Staff: store roles | The pharmacy's reviews with first name and order number (R4). |
+| PUT | `/api/v1/private/reviews/{kind}/{id}/reply` | Staff: store roles | Reply to a review, or change the reply (R4). |
+| POST | `/api/v1/private/reviews/{kind}/{id}/report` | Staff: store roles | Report a review to Lylac-One; does not hide it (R4). |
+| GET | `/api/v1/private/platform/reviews` | Platform | Reviews by status, reported first (R4). |
+| PUT | `/api/v1/private/platform/reviews/{kind}/{id}/status` | Platform | Publish or hide a review with a reason; logged; the rating is worked out again (R4). |
 | GET | `/api/v1/private/offers` | Store staff (`ADMIN_STORE`) | The store's offers, newest first, `status` and paging (count up to 50). 404 while offers are off. |
 | POST | `/api/v1/private/offers` | Store staff (`ADMIN_STORE`) | Creates an offer: 201; 400 names the first problem; 409 for a code in use. |
 | GET | `/api/v1/private/offers/{id}` | Store staff (`ADMIN_STORE`) | One of the store's offers, with `usedCount`, `locked` and `live`; 404 for another store's. |
@@ -269,10 +277,10 @@ Source: `v1/product/ProductGroupApi`, `ProductManufacturerApi`, `ProductTypeApi`
 | POST | `/api/v1/private/product/type` | Admin | Create a type. |
 | PUT | `/api/v1/private/product/type/{id}` | Admin | Update a type. |
 | DELETE | `/api/v1/private/product/type/{id}` | Admin | Delete a type. |
-| GET | `/api/v1/product/{id}/reviews` | Public | Reviews of a product the store has published, safe fields only (`ReadablePublicReview`); 404 otherwise. |
-| POST | `/api/v1/private/products/{id}/reviews` \| `/api/v1/auth/products/{id}/reviews` | Admin / Customer | Add a review. The customer route answers 403 until storefront release R4; 409 for a duplicate. |
-| PUT | `/api/v1/private/products/{id}/reviews/{reviewid}` \| `/api/v1/auth/products/{id}/reviews/{reviewid}` | Admin / Customer | Update a review. The customer route answers 403 until storefront release R4. |
-| DELETE | `/api/v1/private/products/{id}/reviews/{reviewid}` \| `/api/v1/auth/products/{id}/reviews/{reviewid}` | Admin / Customer | Delete a review. |
+| GET | `/api/v1/product/{id}/reviews` | Public | Reviews of a product the store has published, safe fields only (`ReadablePublicReview`); 404 otherwise. While reviews are on (R4), only published reviews from delivered orders. |
+| POST | `/api/v1/private/products/{id}/reviews` \| `/api/v1/auth/products/{id}/reviews` | Admin / Customer | Add a review. While reviews are off the customer route answers 403; while on (R4) it needs a delivered order holding the product, and the admin route answers 403. 409 for a duplicate. |
+| PUT | `/api/v1/private/products/{id}/reviews/{reviewid}` \| `/api/v1/auth/products/{id}/reviews/{reviewid}` | Admin / Customer | Update a review. While reviews are off the customer route answers 403; while on (R4) the author edits within 30 days and the admin route answers 403. |
+| DELETE | `/api/v1/private/products/{id}/reviews/{reviewid}` \| `/api/v1/auth/products/{id}/reviews/{reviewid}` | Admin / Customer | Delete a review. While reviews are on (R4), only the author deletes; the admin route answers 403. |
 
 ## 10. Inventory and pricing
 Source: `v1/product/ProductInventoryApi`, `ProductPriceApi`. All Admin.
