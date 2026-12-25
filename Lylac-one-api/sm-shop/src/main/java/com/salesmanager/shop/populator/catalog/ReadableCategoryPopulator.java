@@ -65,6 +65,7 @@ public class ReadableCategoryPopulator extends
         target.setSortOrder(source.getSortOrder());
         target.setVisible(source.isVisible());
         target.setFeatured(source.isFeatured());
+        target.setImage(source.getCategoryImage());
 
         return target;
 

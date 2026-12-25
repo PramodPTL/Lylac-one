@@ -37,6 +37,8 @@ import com.salesmanager.shop.model.content.ContentFolder;
 import com.salesmanager.shop.store.api.exception.RestApiException;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 import com.salesmanager.shop.store.controller.content.facade.ContentFacade;
+import com.salesmanager.shop.store.facade.storefront.StorefrontImageFacade;
+import com.salesmanager.shop.store.facade.storefront.StorefrontImageNames;
 import com.salesmanager.shop.utils.FileNameUtils;
 import com.salesmanager.shop.utils.ImageFilePath;
 
@@ -64,6 +66,9 @@ public class ContentAdministrationApi {
 	
 	@Autowired
 	private FileNameUtils fileNameUtils;
+
+	@Autowired
+	private StorefrontImageFacade storefrontImages;
 	
 	
 	@Inject
@@ -141,18 +146,18 @@ public class ContentAdministrationApi {
 				return fs;
 		    }
 
-			ContentFile cf = new ContentFile();
-			cf.setContentType(qqfile.getContentType());
-			cf.setName(qqfilename);
+			// Stored under a unique name, so a second "banner.jpg" never replaces the first, and the
+			// answer says where the picture is served (storefront plan R1, §12).
 			try {
-				cf.setFile(qqfile.getBytes());
-				contentFacade.addContentFile(cf, merchantStore.getCode());
-				return new FileStatus();
-			} catch (IOException e) {
-				//throw new ServiceRuntimeException("Error while getting file bytes");
-				LOGGER.error("Error when uploadging file",e);
+				String name = storefrontImages.store(qqfile, qqfilename, merchantStore);
 				FileStatus fs = new FileStatus();
-				fs.setError(e.getMessage());
+				fs.setName(name);
+				fs.setPath(StorefrontImageNames.path(merchantStore.getCode(), name));
+				return fs;
+			} catch (ServiceRuntimeException e) {
+				LOGGER.error("Error when uploading file", e);
+				FileStatus fs = new FileStatus();
+				fs.setError(e.getErrorMessage() != null ? e.getErrorMessage() : e.getMessage());
 				fs.setSuccess(false);
 				return fs;
 			}
@@ -272,6 +277,21 @@ public class ContentAdministrationApi {
 		private boolean success = true;
 		private String error = null;
 		private boolean preventRetry = true;
+		/** The stored name and the path it is served at, for a successful upload. */
+		private String name;
+		private String path;
+		public String getName() {
+			return name;
+		}
+		public void setName(String name) {
+			this.name = name;
+		}
+		public String getPath() {
+			return path;
+		}
+		public void setPath(String path) {
+			this.path = path;
+		}
 		public boolean isSuccess() {
 			return success;
 		}

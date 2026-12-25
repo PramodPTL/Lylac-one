@@ -28,6 +28,7 @@ public class ReadableManufacturerMapper implements Mapper<Manufacturer, Readable
     target.setCode(source.getCode());
     target.setId(source.getId());
     target.setOrder(source.getOrder());
+    target.setImage(source.getImage());
     Optional<com.salesmanager.shop.model.catalog.manufacturer.ManufacturerDescription> desc = this.getDescription(source, language, target);
     if(description.isPresent()) {
     	target.setDescription(desc.get());

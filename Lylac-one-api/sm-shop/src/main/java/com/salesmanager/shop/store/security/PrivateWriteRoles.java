@@ -48,6 +48,8 @@ public final class PrivateWriteRoles {
 			new Rule("/private/product", CATALOGUE),
 			new Rule("/private/products", CATALOGUE),
 			new Rule("/private/manufacturer", CATALOGUE),
+			// store pictures for the home page editor: content and store roles (storefront plan R1)
+			new Rule("/private/content/images", with("ADMIN_CONTENT", "ADMIN_STORE")),
 			new Rule("/private/content", CONTENT),
 			new Rule("/private/file", CONTENT),
 			new Rule("/private/files", CONTENT),
