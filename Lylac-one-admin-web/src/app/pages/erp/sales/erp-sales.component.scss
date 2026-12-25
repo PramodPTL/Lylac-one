@@ -1,0 +1,13 @@
+.pos-search {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.pos-highlighted {
+  background: var(--background-basic-color-3, #edf1f7);
+}
+
+.pos-finish {
+  align-items: center;
+  flex-wrap: wrap;
+}

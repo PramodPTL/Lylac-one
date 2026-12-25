@@ -1,6 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
+import { of, Subject, Subscription, timer } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
@@ -15,10 +17,10 @@ type SalesTab = 'counter' | 'invoices' | 'customers' | 'returns' | 'register';
 @Component({
   selector: 'ngx-erp-sales',
   templateUrl: './erp-sales.component.html',
-  styleUrls: ['../erp-page.scss'],
+  styleUrls: ['../erp-page.scss', './erp-sales.component.scss'],
   standalone: false,
 })
-export class ErpSalesComponent implements OnInit {
+export class ErpSalesComponent implements OnInit, OnDestroy {
   tab: SalesTab = 'counter';
   loading = false;
   canSell = false;
@@ -30,6 +32,12 @@ export class ErpSalesComponent implements OnInit {
   counterName = 'Counter 1';
   search = '';
   found: any[] = [];
+  /** The result Enter would add. */
+  highlighted = 0;
+  /** Customer, payment and optional prescription fields: defaults apply until the cashier opens them. */
+  showDetails = false;
+  quoting = false;
+  selling = false;
   cart: any[] = [];
   quote: any = null;
   customerId: number = null;
@@ -111,15 +119,60 @@ export class ErpSalesComponent implements OnInit {
     { key: 'quantity', title: 'ERP.COL.QUANTITY', type: 'number' },
   ];
 
-  constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
+  private readonly queries$ = new Subject<string>();
+  private readonly subs = new Subscription();
+  /** The text the shown results belong to. */
+  private foundFor = '';
+  private addWhenFound = false;
+  private finishWhenQuoted = false;
+  private quoteRun = 0;
+
+  constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService,
+    private host: ElementRef<HTMLElement>) { }
+
+  get canComplete(): boolean {
+    return !!this.quote && !this.quoting && !this.selling && this.paid === this.quote.grandTotal;
+  }
+
+  get needsRx(): boolean {
+    const scheduled = ['H', 'H1', 'X'];
+    return this.cart.some(l => l.prescriptionRequired || scheduled.includes((l.drugSchedule || '').toUpperCase()));
+  }
+
+  get customerName(): string {
+    return this.customers.find(c => c.id === this.customerId)?.name;
+  }
+
+  get paymentSummary(): string {
+    const keys = new Map([['CASH', 'ERP.SAL.CASH'], ['CARD', 'ERP.SAL.CARD'], ['CREDIT', 'ERP.SAL.ON_ACCOUNT']]);
+    return this.payments
+      .map(p => keys.has(p.method) ? this.translate.instant(keys.get(p.method)) : p.method)
+      .join(' + ');
+  }
+
+  get paid(): number {
+    return this.payments.reduce((s, p) => s + (+p.amount || 0), 0);
+  }
 
   ngOnInit() {
     this.canSell = this.erp.can('pos.sell');
     this.canReturn = this.erp.can('sales.return');
     this.canManageCustomers = this.erp.can('customers.manage');
     this.tab = this.canSell ? 'counter' : 'invoices';
+    // search as the cashier types; a newer keystroke drops the older request
+    this.subs.add(this.queries$.pipe(
+      switchMap(q => !q ? of({ q, products: [] }) : timer(200).pipe(
+        switchMap(() => this.erp.get('/sales/pos/products', { q })),
+        map((products: any[]) => ({ q, products })),
+        catchError(() => of({ q, products: [] })),
+      )),
+    ).subscribe(r => this.showFound(r.q, r.products)));
     this.loadCustomers();
     this.load();
+  }
+
+  ngOnDestroy() {
+    this.subs.unsubscribe();
   }
 
   show(tab: SalesTab) {
@@ -136,6 +189,9 @@ export class ErpSalesComponent implements OnInit {
     if (this.tab === 'counter') {
       this.erp.get('/sales/pos/session').subscribe(s => {
  this.session = s.open ? s.session : null; done();
+ if (this.session) {
+ this.focus('search');
+}
 }, done);
     } else if (this.tab === 'invoices') {
       this.erp.get('/sales/invoices').subscribe(i => {
@@ -166,7 +222,10 @@ export class ErpSalesComponent implements OnInit {
 
   openSession() {
     this.erp.post('/sales/pos/sessions', { counterName: this.counterName, openingFloat: this.openFloat })
-      .subscribe(s => this.session = s, e => this.error(e));
+      .subscribe(s => {
+        this.session = s;
+        this.focus('search');
+      }, e => this.error(e));
   }
 
   closeSession() {
@@ -176,45 +235,112 @@ export class ErpSalesComponent implements OnInit {
     }, e => this.error(e));
   }
 
-  find() {
-    this.erp.get('/sales/pos/products', { q: this.search }).subscribe(p => this.found = p);
+  onSearch(text: string) {
+    this.search = text;
+    this.addWhenFound = false;
+    this.queries$.next(text.trim());
+  }
+
+  move(event: Event, step: number) {
+    event.preventDefault();
+    this.highlighted = Math.min(Math.max(this.highlighted + step, 0), Math.max(this.found.length - 1, 0));
+  }
+
+  /** Enter or Tab in the search box: add the medicine, or go on to payment when the box is empty. */
+  onSearchNext(event: Event) {
+    const q = this.search.trim();
+    if (!q) {
+      if (this.cart.length) {
+        event.preventDefault();
+        this.finish();
+      }
+      return;
+    }
+    event.preventDefault();
+    if (this.foundFor === q) {
+      this.addHighlighted();
+    } else {
+      // typed or scanned faster than the search answers
+      this.addWhenFound = true;
+    }
+  }
+
+  /** Enter or Tab on a quantity goes back to the search box for the next medicine. */
+  onQuantityNext(event: Event) {
+    event.preventDefault();
+    this.focus('search');
+  }
+
+  onPrescriptionNext(event: Event, next: string) {
+    event.preventDefault();
+    if (next === 'sell') {
+      this.finish();
+    } else {
+      this.focus(next);
+    }
   }
 
   add(p: any) {
-    const existing = this.cart.find(l => l.productId === p.productId);
-    if (existing) {
-      existing.quantity++;
+    let index = this.cart.findIndex(l => l.productId === p.productId);
+    if (index >= 0) {
+      this.cart[index].quantity++;
     } else {
-      this.cart.push({ productId: p.productId, name: p.name, quantity: 1, discountPercent: 0, available: p.available,
-        drugSchedule: p.drugSchedule, prescriptionRequired: p.prescriptionRequired });
+      index = this.cart.push({ productId: p.productId, name: p.name, quantity: 1, discountPercent: 0,
+        available: p.available, drugSchedule: p.drugSchedule, prescriptionRequired: p.prescriptionRequired }) - 1;
     }
+    this.onSearch('');
     this.reprice();
+    this.focus(`qty-${index}`);
   }
 
   remove(i: number) {
     this.cart.splice(i, 1);
     this.reprice();
+    this.focus('search');
   }
 
   reprice() {
+    const run = ++this.quoteRun;
     if (!this.cart.length) {
       this.quote = null;
+      this.quoting = false;
+      this.finishWhenQuoted = false;
       return;
     }
+    this.quoting = true;
     this.erp.post('/sales/pos/quote', { customerId: this.customerId, lines: this.saleLines() }).subscribe(q => {
+      if (run !== this.quoteRun) {
+        return;
+      }
+      this.quoting = false;
       this.quote = q;
       if (this.payments.length === 1) {
         this.payments[0].amount = q.grandTotal;
       }
-    }, e => this.error(e));
+      if (this.finishWhenQuoted) {
+        this.finishWhenQuoted = false;
+        this.finish();
+      }
+    }, e => {
+      if (run !== this.quoteRun) {
+        return;
+      }
+      this.quoting = false;
+      this.quote = null;
+      this.finishWhenQuoted = false;
+      this.error(e);
+    });
   }
 
-  get needsRx(): boolean {
-    return this.cart.some(l => l.prescriptionRequired || ['H', 'H1', 'X'].includes((l.drugSchedule || '').toUpperCase()));
-  }
-
-  get paid(): number {
-    return this.payments.reduce((s, p) => s + (+p.amount || 0), 0);
+  /** Puts the cursor on whatever is still needed: required prescription details, else the sale button. */
+  finish() {
+    if (this.quoting) {
+      this.finishWhenQuoted = true;
+    } else if (this.quote?.prescriptionNeeded && !(this.rx.prescriberName && this.rx.patientName)) {
+      this.focus(this.rx.prescriberName ? 'patient' : 'prescriber');
+    } else {
+      this.focus('sell');
+    }
   }
 
   addPayment() {
@@ -222,6 +348,10 @@ export class ErpSalesComponent implements OnInit {
   }
 
   sell() {
+    if (!this.canComplete) {
+      return;
+    }
+    this.selling = true;
     const body: any = { sessionId: this.session.id, customerId: this.customerId, lines: this.saleLines(),
       payments: this.payments.filter(p => +p.amount > 0) };
     if (this.rx.prescriberName || this.rx.patientName) {
@@ -232,13 +362,17 @@ export class ErpSalesComponent implements OnInit {
       this.toastr.success(this.translate.instant('ERP.SAL.SOLD', { number: inv.number }));
       this.cart = [];
       this.quote = null;
-      this.found = [];
-      this.search = '';
+      this.selling = false;
+      this.showDetails = false;
+      this.onSearch('');
       this.customerId = null;
       this.payments = [{ method: 'CASH', amount: null, reference: '' }];
       this.rx = { prescriberName: '', prescriberRegistration: '', patientName: '', prescriptionRef: '' };
       this.load();
-    }, e => this.error(e));
+    }, e => {
+      this.selling = false;
+      this.error(e);
+    });
   }
 
   pdf(invoiceId: number, format: string) {
@@ -296,6 +430,32 @@ export class ErpSalesComponent implements OnInit {
 
   onCustomerAction(e: { action: string; row: any }) {
     this.erp.get(`/sales/customers/${e.row.id}/statement`).subscribe(s => this.statement = { ...s, name: e.row.name });
+  }
+
+  private showFound(q: string, products: any[]) {
+    this.found = products;
+    this.foundFor = q;
+    this.highlighted = Math.max(0, products.findIndex(p => p.available > 0));
+    if (this.addWhenFound) {
+      this.addWhenFound = false;
+      this.addHighlighted();
+    }
+  }
+
+  private addHighlighted() {
+    const p = this.found[this.highlighted];
+    if (p && p.available > 0) {
+      this.add(p);
+    }
+  }
+
+  private focus(name: string) {
+    // after the view has drawn the field
+    setTimeout(() => {
+      const el = this.host.nativeElement.querySelector<HTMLInputElement>(`[data-pos="${name}"]`);
+      el?.focus();
+      el?.select?.();
+    });
   }
 
   private saleLines() {
