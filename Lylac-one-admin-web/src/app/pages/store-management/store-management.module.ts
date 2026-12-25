@@ -18,6 +18,8 @@ import { NbDialogModule } from '@nebular/theme';
 import { StoreDeliveryComponent } from './store-delivery/store-delivery.component';
 import { StoreStockComponent } from './store-stock/store-stock.component';
 import { StoreOffersComponent } from './store-offers/store-offers.component';
+import { StoreReviewsComponent } from './store-reviews/store-reviews.component';
+import { PlatformReviewsComponent } from './store-reviews/platform-reviews.component';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { ImagePickerComponent } from './store-storefront/image-picker/image-picker.component';
 
@@ -38,6 +40,8 @@ import { ImagePickerComponent } from './store-storefront/image-picker/image-pick
     StoreDeliveryComponent,
     StoreStockComponent,
     StoreOffersComponent,
+    StoreReviewsComponent,
+    PlatformReviewsComponent,
     ImagePickerComponent,
   ],
   imports: [

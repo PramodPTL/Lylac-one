@@ -17,6 +17,8 @@ import { RetailerStoresComponent } from './retailer-stores/retailer-stores.compo
 import { StoreDeliveryComponent } from './store-delivery/store-delivery.component';
 import { StoreStockComponent } from './store-stock/store-stock.component';
 import { StoreOffersComponent } from './store-offers/store-offers.component';
+import { StoreReviewsComponent } from './store-reviews/store-reviews.component';
+import { PlatformReviewsComponent } from './store-reviews/platform-reviews.component';
 
 const routes: Routes = [
   {
@@ -66,6 +68,18 @@ const routes: Routes = [
         path: 'offers',
         component: StoreOffersComponent,
         canActivate: [SuperuserAdminRetailStoreGuard],
+      },
+      {
+        // storefront plan R4: hidden and refused by the API while the reviews switch is off
+        path: 'reviews',
+        component: StoreReviewsComponent,
+        canActivate: [SuperuserAdminRetailStoreGuard],
+      },
+      {
+        // Lylac-One's moderation queue; the API lets only the platform admin in
+        path: 'platform-reviews',
+        component: PlatformReviewsComponent,
+        canActivate: [SuperuserAdminGuard],
       },
       {
         path: 'retailer',
