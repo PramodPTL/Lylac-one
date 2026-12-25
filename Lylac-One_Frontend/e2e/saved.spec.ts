@@ -44,7 +44,7 @@ test("a guest saves a cart line for later and moves it back, then signs in and k
   await page.getByRole("button", { name: "One more Vitamin C 1000 mg tablets" }).click();
   await expect(page.getByRole("list", { name: /Items from City Care/ }).getByText("2", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "Save Vitamin C 1000 mg tablets for later" }).click();
+  await page.getByRole("button", { name: "Save for later: Vitamin C 1000 mg tablets" }).click();
   await expect(page.getByText("Your cart is empty.")).toBeVisible();
   const later = page.getByRole("region", { name: /Saved for later/ });
   await expect(later.getByText("Vitamin C 1000 mg tablets")).toBeVisible();
@@ -55,7 +55,7 @@ test("a guest saves a cart line for later and moves it back, then signs in and k
   await expect(page.getByRole("region", { name: /Saved for later/ })).toHaveCount(0);
 
   // put aside again, then sign in: the device list moves to the account (decision N2)
-  await page.getByRole("button", { name: "Save Vitamin C 1000 mg tablets for later" }).click();
+  await page.getByRole("button", { name: "Save for later: Vitamin C 1000 mg tablets" }).click();
   await expect(page.getByRole("region", { name: /Saved for later/ }).getByText("Quantity 2")).toBeVisible();
   const imported = page.waitForRequest((r) => r.method() === "POST" && /saved-products\/import/.test(r.url()));
   await signIn(page);
