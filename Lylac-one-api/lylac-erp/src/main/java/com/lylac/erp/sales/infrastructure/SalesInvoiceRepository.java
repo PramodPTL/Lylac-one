@@ -22,6 +22,8 @@ public interface SalesInvoiceRepository extends JpaRepository<SalesInvoice, Long
 	@Query("select i from SalesInvoice i where i.businessId = :businessId and i.id = :id")
 	Optional<SalesInvoice> lock(Integer businessId, Long id);
 
+	Optional<SalesInvoice> findByBusinessIdAndIdempotencyKey(Integer businessId, String idempotencyKey);
+
 	Optional<SalesInvoice> findByBusinessIdAndOrderId(Integer businessId, Long orderId);
 
 	@Query("select i from SalesInvoice i where i.businessId = :businessId and i.branchId = :branchId "
