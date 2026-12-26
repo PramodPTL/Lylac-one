@@ -1,10 +1,13 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { NbMenuService, NbSidebarService } from '@nebular/theme';
 import { LayoutService } from '../../../@core/utils';
 import { AuthService } from '../../../pages/auth/services/auth.service';
 import { UserService } from '../../../pages/shared/services/user.service';
+import { CurrentStoreService } from '../../../pages/shared/services/current-store.service';
+import { SecurityService } from '../../../pages/shared/services/security.service';
+import { StoreStatus, storeStatus } from '../../../pages/shared/utils/store-status';
 import { environment } from '../../../../environments/environment';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -16,9 +19,10 @@ import { TranslateService } from '@ngx-translate/core';
 })
 export class HeaderComponent implements OnInit {
 
-  @Input() position = 'normal';
+  readonly isSuperAdmin = !!this.security.isSuperAdmin();
+  readonly store$ = this.currentStore.store$;
 
-  user: string;
+  user = '';
   language: string;
 
   userMenu = [
@@ -37,7 +41,9 @@ export class HeaderComponent implements OnInit {
               private layoutService: LayoutService,
               private authService: AuthService,
               private router: Router,
-              private translate: TranslateService) {
+              private translate: TranslateService,
+              private security: SecurityService,
+              private currentStore: CurrentStoreService) {
 
     this.getLanguageArray();
     menuService.onItemClick().subscribe((el) => {
@@ -70,6 +76,14 @@ export class HeaderComponent implements OnInit {
       });
   }
 
+  status(store: any): StoreStatus {
+    return storeStatus(store.profile);
+  }
+
+  liveUrl(store: any): string {
+    return this.currentStore.liveUrl(store);
+  }
+
   translateMenu(array) {
     return array.map((el, index) => ({
       ...el,
@@ -96,13 +110,8 @@ export class HeaderComponent implements OnInit {
     this.language = lang;
   }
 
-  toggleSidebar(): boolean {
+  toggleSidebar() {
     this.sidebarService.toggle(true, 'menu-sidebar');
     this.layoutService.changeLayoutSize();
-    return false;
-  }
-
-  goToHome() {
-    this.menuService.navigateHome();
   }
 }

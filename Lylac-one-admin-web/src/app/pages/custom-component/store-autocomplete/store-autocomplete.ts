@@ -42,8 +42,11 @@ export class storeAutoCompleteComponent implements OnInit {
                 this._stores = storeData;
             });
     }
+    /** The control also reports "nothing chosen" when it loads; the lists would then ask for a store "null". */
     onSelectStore(event) {
-        this.onStore.emit(event);
+        if (event) {
+            this.onStore.emit(event);
+        }
     }
 
     //   onValueChange(value) {

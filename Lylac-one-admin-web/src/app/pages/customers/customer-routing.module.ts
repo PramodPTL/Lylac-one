@@ -15,6 +15,11 @@ const routes: Routes = [{
   component: CustomersComponent,
   children: [
     {
+      path: '',
+      redirectTo: 'list',
+      pathMatch: 'full',
+    },
+    {
       path: 'list',
       component: ListComponent,
     },

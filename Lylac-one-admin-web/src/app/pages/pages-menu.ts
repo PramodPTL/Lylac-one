@@ -2,579 +2,144 @@ import { MenuItem } from './menu-item';
 import { environment } from '../../environments/environment';
 
 /**
- * Security
- * superadmin
- * adminretail
- * admin
- * other admins
+ * Side menus: the store's own (daily work first, set-up under "Advanced") and the platform admin's.
+ * Guards only shape the menu; the route guards and the API decide what a role may do.
  */
+type Role = 'isSuperadmin' | 'isAdmin' | 'isAdminRetail' | 'isAdminStore' | 'isAdminCatalogue'
+  | 'isAdminOrder' | 'isAdminContent';
 
-const IsAccessToOrder = () => (JSON.parse(localStorage.getItem('roles'))).canAccessToOrder;
-
-const IsSuperadmin = () => (JSON.parse(localStorage.getItem('roles'))).isSuperadmin;
-
-const IsAdmin = () => {
-  if (
-    (JSON.parse(localStorage.getItem('roles'))).isAdmin ||
-    (JSON.parse(localStorage.getItem('roles'))).isAdminRetail
-  ) {
-    return true;
-  } else {
-    return false;
-  }
+const has = (...roles: Role[]) => () => {
+  const mine = JSON.parse(localStorage.getItem('roles')) || {};
+  return roles.some(role => mine[role]);
 };
 
-const IsAdminCatalogue = () => (JSON.parse(localStorage.getItem('roles'))).isAdminCatalogue;
+const ADMINS: Role[] = ['isSuperadmin', 'isAdmin', 'isAdminRetail'];
+const anAdmin = has(...ADMINS);
+const storeRole = has(...ADMINS, 'isAdminStore');
+const catalogueRole = has(...ADMINS, 'isAdminCatalogue');
+const orderRole = has(...ADMINS, 'isAdminOrder');
+const contentRole = has(...ADMINS, 'isAdminContent');
+/** In marketplace mode categories are shared by all stores, so only the platform admin edits them. */
+const categoryRole = environment.mode === 'MARKETPLACE' ? has('isSuperadmin') : anAdmin;
 
-const IsAdminStore = () => (JSON.parse(localStorage.getItem('roles'))).isAdminStore;
+const item = (key: string, link: string, guard?: () => boolean, more: Partial<MenuItem> = {}): MenuItem =>
+  ({ key, title: key, link, guards: guard && [guard], ...more } as MenuItem);
 
-const IsAdminOrder = () => (JSON.parse(localStorage.getItem('roles'))).isAdminOrder;
+const group = (key: string, children: MenuItem[], more: Partial<MenuItem> = {}): MenuItem =>
+  ({ key, title: key, children, ...more } as MenuItem);
 
-const IsAdminContent = () => (JSON.parse(localStorage.getItem('roles'))).isAdminContent;
+/** Also highlighted while one of the area's inner pages is open. */
+const area = (icon: string): Partial<MenuItem> => ({ icon, pathMatch: 'prefix' });
 
-const IsCustomer = () => (JSON.parse(localStorage.getItem('roles'))).isCustomer;
+const orders = () => item('NAV.ORDERS', '/pages/orders', orderRole, area('shopping-cart-outline'));
+const products = () => item('NAV.PRODUCTS', '/pages/catalogue/products', catalogueRole, area('pricetags-outline'));
+const categories = () => item('NAV.CATEGORIES', '/pages/catalogue/categories', categoryRole, area('folder-outline'));
+const customers = () => item('NAV.CUSTOMERS', '/pages/customer', orderRole, area('people-outline'));
 
-const isCategoryManagementVisible = () => {
-  if ('MARKETPLACE' === environment.mode) {
-    if (IsSuperadmin()) {
-      return true;
-    }
-  } else {//Normal multi stores
-    if (IsAdminRetail() || IsAdmin()) {
-      return true;
-    } else {
-      'Not admin retail';
-    }
-  }
+const catalogueSetUp = () => group('NAV.CATALOGUE_SETUP', [
+  item('COMPONENTS.PRODUCT_ORDERING', '/pages/catalogue/products/product-ordering', catalogueRole),
+  item('COMPONENTS.CATEGORIES_HIERARCHY', '/pages/catalogue/categories/categories-hierarchy', categoryRole),
+  item('COMPONENTS.BRANDS', '/pages/catalogue/brands/brands-list', catalogueRole),
+  item('COMPONENTS.PRODUCTS_GROUPS', '/pages/catalogue/products-groups/groups-list', catalogueRole),
+  item('COMPONENTS.OPTIONS_LIST', '/pages/catalogue/options/options-list', catalogueRole),
+  item('COMPONENTS.OPTIONS_VALUES_LIST', '/pages/catalogue/options/options-values-list', catalogueRole),
+  item('COMPONENTS.OPTION_SET_LIST', '/pages/catalogue/options/options-set-list', catalogueRole),
+  item('COMPONENTS.VARIATIONS_LIST', '/pages/catalogue/options/variations/list', catalogueRole),
+  item('COMPONENTS.PRODUCT_TYPES', '/pages/catalogue/types/types-list', catalogueRole),
+], { guards: [catalogueRole] });
 
-};
+const content = () => group('COMPONENTS.CONTENT', [
+  item('COMPONENTS.CONTENT_PAGES', '/pages/content/pages/list'),
+  item('COMPONENTS.CONTENT_BOXES', '/pages/content/boxes/list'),
+  item('COMPONENTS.CONTENT_IMAGES', '/pages/content/images/list'),
+], { guards: [contentRole] });
 
-const IsAdminRetail = () => {
-  if (
-    JSON.parse(localStorage.getItem('roles')).isSuperadmin ||
-    JSON.parse(localStorage.getItem('roles')).isAdminRetail ||
-    JSON.parse(localStorage.getItem('roles')).isAdmin
-  ) {
-    return true;
-  } else {
-    return false;
-  }
-};
+const shipping = () => group('COMPONENTS.SHIPPING', [
+  item('SHIPPING.EXPEDITION', '/pages/shipping/config'),
+  item('COMPONENTS.METHODS', '/pages/shipping/methods'),
+  item('SHIPPING.ORIGIN', '/pages/shipping/origin'),
+  item('SHIPPING.PACKAGING', '/pages/shipping/packaging'),
+], { guards: [storeRole] });
 
-const IsOrderManagementVisible = () => {
-  if (
-    (JSON.parse(localStorage.getItem('roles'))).isSuperadmin ||
-    (JSON.parse(localStorage.getItem('roles'))).isAdminRetail ||
-    (JSON.parse(localStorage.getItem('roles'))).isAdminOrder ||
-    (JSON.parse(localStorage.getItem('roles'))).isAdmin
-  ) {
-    return true;
-  } else {
-    return false;
-  }
-};
+const tax = () => group('NAV.TAX', [
+  item('COMPONENTS.TAX_CLASS', '/pages/tax-management/classes-list'),
+  item('COMPONENTS.TAX_RATE', '/pages/tax-management/rate-list'),
+], { guards: [storeRole] });
 
-/** Pharmacy users (not platform admins) can open the ERP; the backend decides what they see. */
-const IsPharmacyStaff = () => !IsSuperadmin();
+const payment = () => item('COMPONENTS.PAYMENT', '/pages/payment/methods', storeRole);
 
-export const MENU_ITEMS: MenuItem[] = [
-  {
-    title: 'COMPONENTS.HOME',
-    key: 'COMPONENTS.HOME',
-    icon: 'home',
-    link: '/pages/home',
-    home: true,
-  },
+const users = () => group('COMPONENTS.USERS', [
+  item('COMPONENTS.USER_LIST', '/pages/user-management/users'),
+  item('COMPONENTS.CREATE_USER', '/pages/user-management/create-user'),
+], { guards: [anAdmin] });
+
+/** Each is shown only while its storefront switch is on (ADR 0044). */
+const offers = (icon?: string) =>
+  item('COMPONENTS.STORE_OFFERS', '/pages/store-management/offers', storeRole, { icon, storefrontFeature: 'offers' });
+const reviews = (icon?: string) =>
+  item('COMPONENTS.STORE_REVIEWS', '/pages/store-management/reviews', storeRole, { icon, storefrontFeature: 'reviews' });
+const activity = (icon?: string) => item('COMPONENTS.STORE_ACTIVITY', '/pages/store-management/activity', storeRole,
+  { icon, storefrontFeature: 'analytics' });
+
+export const storeMenu = (store: string): MenuItem[] => [
+  item('NAV.DASHBOARD', '/pages/home', undefined, { icon: 'home-outline', home: true }),
+  orders(),
+  products(),
+  categories(),
+  customers(),
+  item('NAV.STOREFRONT', `/pages/store-management/store-landing/${store}`, storeRole, { icon: 'browser-outline' }),
+  offers('gift-outline'),
+  reviews('star-outline'),
+  activity('activity-outline'),
+  item('NAV.SETTINGS', '/pages/store-management/store', storeRole, { icon: 'settings-2-outline' }),
   {
     // v2 ERP workspace, opened in its own tab; it has its own side menu (erp/erp-menu.ts)
     title: 'COMPONENTS.ERP',
     key: 'COMPONENTS.ERP',
-    icon: 'briefcase',
+    icon: 'briefcase-outline',
     url: '#/pages/erp/dashboard',
     target: '_blank',
-    hidden: false,
-    guards: [IsPharmacyStaff],
-  },
-  {
-    // the platform at a glance: orders today, drug licences, pharmacies gone quiet
-    title: 'COMPONENTS.PLATFORM_OVERVIEW',
-    key: 'COMPONENTS.PLATFORM_OVERVIEW',
-    icon: 'activity',
-    link: '/pages/erp/platform/overview',
-    hidden: false,
-    guards: [IsSuperadmin],
-  },
-  {
-    // v2 platform ERP: Lylac-One's own books, platform permissions and support access (phase 11)
-    title: 'COMPONENTS.PLATFORM_ERP',
-    key: 'COMPONENTS.PLATFORM_ERP',
-    icon: 'layers',
-    link: '/pages/erp/platform',
-    hidden: false,
-    guards: [IsSuperadmin],
-  },
-  {
-    title: 'COMPONENTS.USER_MANAGEMENT',
-    key: 'COMPONENTS.USER_MANAGEMENT',
-    icon: 'person',
-    children: [
-      {
-        title: 'COMPONENTS.MY_PROFILE',
-        key: 'COMPONENTS.MY_PROFILE',
-        link: '/pages/user-management/profile',
-        hidden: false,
-      },
-      {
-        title: 'COMPONENTS.CREATE_USER',
-        key: 'COMPONENTS.CREATE_USER',
-        link: '/pages/user-management/create-user',
-        hidden: false,
-        guards: [IsAdmin],
-      },
-      {
-        title: 'COMPONENTS.USER_LIST',
-        key: 'COMPONENTS.USER_LIST',
-        link: '/pages/user-management/users',
-        hidden: false,
-        guards: [IsAdmin],
-      },
-    ],
-  },
-  {
-    title: 'COMPONENTS.STORE_MANAGEMENT',
-    key: 'COMPONENTS.STORE_MANAGEMENT',
-    icon: 'shopping-bag',
-    link: '',
-    hidden: false,
-    guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminStore],
-    children: [
-      {
-        title: 'COMPONENTS.STORE',
-        key: 'COMPONENTS.STORE',
-        link: '/pages/store-management/store',
-        hidden: false,
-        guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminStore],
-      },
-      {
-        title: 'COMPONENTS.STORES_LIST',
-        key: 'COMPONENTS.STORES_LIST',
-        link: '/pages/store-management/stores-list',
-        hidden: false,
-        guards: [IsAdmin],
-      },
-      {
-        title: 'COMPONENTS.CREATE_STORE',
-        key: 'COMPONENTS.CREATE_STORE',
-        link: '/pages/store-management/create-store',
-        hidden: false,
-        // only the platform admin opens stores (owner's decision of 2026-12-22, QA-BUG-013)
-        guards: [IsSuperadmin],
-      },
-      {
-        title: 'COMPONENTS.STORE_OFFERS',
-        key: 'COMPONENTS.STORE_OFFERS',
-        link: '/pages/store-management/offers',
-        hidden: true,
-        guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminStore],
-        // storefront plan R3: shown only while the offers switch is on
-        storefrontFeature: 'offers',
-      },
-      {
-        title: 'COMPONENTS.STORE_REVIEWS',
-        key: 'COMPONENTS.STORE_REVIEWS',
-        link: '/pages/store-management/reviews',
-        hidden: true,
-        guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminStore],
-        // storefront plan R4: shown only while the reviews switch is on
-        storefrontFeature: 'reviews',
-      },
-      {
-        title: 'COMPONENTS.STORE_ACTIVITY',
-        key: 'COMPONENTS.STORE_ACTIVITY',
-        link: '/pages/store-management/activity',
-        hidden: true,
-        guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminStore],
-        // storefront plan R6: shown only while the analytics switch is on
-        storefrontFeature: 'analytics',
-      },
-      {
-        title: 'COMPONENTS.PLATFORM_REVIEWS',
-        key: 'COMPONENTS.PLATFORM_REVIEWS',
-        link: '/pages/store-management/platform-reviews',
-        hidden: true,
-        guards: [IsSuperadmin],
-        storefrontFeature: 'reviews',
-      },
-      {
-        title: 'COMPONENTS.PLATFORM_ARTICLES',
-        key: 'COMPONENTS.PLATFORM_ARTICLES',
-        link: '/pages/store-management/platform-articles',
-        hidden: true,
-        guards: [IsSuperadmin],
-        // storefront plan R5: shown only while the articles switch is on
-        storefrontFeature: 'articles',
-      },
-    ],
-  },
-  {
-    title: 'COMPONENTS.CATALOUGE_MANAGEMENT',
-    key: 'COMPONENTS.CATALOUGE_MANAGEMENT',
-    icon: 'pricetags',
-    hidden: false,
-    guards: [IsAdminRetail, IsAdmin, IsAdminCatalogue],
-    children: [
-      {
-        title: 'COMPONENTS.CATEGORIES',
-        key: 'COMPONENTS.CATEGORIES',
-        hidden: false,
-        guards: [isCategoryManagementVisible],
-        children: [
-          {
-            title: 'COMPONENTS.CATEGORIES_LIST',
-            key: 'COMPONENTS.CATEGORIES_LIST',
-            link: '/pages/catalogue/categories/categories-list',
-            guards: [isCategoryManagementVisible],
-            hidden: false,
-          },
-          {
-            title: 'COMPONENTS.CREATE_CATEGORY',
-            key: 'COMPONENTS.CREATE_CATEGORY',
-            link: '/pages/catalogue/categories/create-category',
-            hidden: false,
-            guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-          },
-          {
-            title: 'COMPONENTS.CATEGORIES_HIERARCHY',
-            key: 'COMPONENTS.CATEGORIES_HIERARCHY',
-            link: '/pages/catalogue/categories/categories-hierarchy',
-            hidden: false,
-            guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-          },
-        ],
-      },
-      {
-        title: 'COMPONENTS.PRODUCTS',
-        key: 'COMPONENTS.PRODUCTS',
-        hidden: false,
-        guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-        children: [
-          {
-            title: 'COMPONENTS.PRODUCTS_LIST',
-            key: 'COMPONENTS.PRODUCTS_LIST',
-            link: '/pages/catalogue/products/products-list',
-            hidden: false,
-            guards: [IsAdmin, IsAdminRetail, IsAdminCatalogue],
-          },
-          {
-            title: 'COMPONENTS.PRODUCT_ORDERING',
-            key: 'COMPONENTS.PRODUCT_ORDERING',
-            link: '/pages/catalogue/products/product-ordering',
-            hidden: false,
-            guards: [IsAdmin, IsAdminRetail, IsAdminCatalogue],
-          },
-        ],
-      },
-      {
-        title: 'COMPONENTS.OPTIONS',
-        key: 'COMPONENTS.OPTIONS',
-        hidden: false,
-        guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-        children: [
-          {
-            title: 'COMPONENTS.OPTIONS_LIST',
-            key: 'COMPONENTS.OPTIONS_LIST',
-            link: '/pages/catalogue/options/options-list',
-            hidden: false,
-            guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-          },
-          {
-            title: 'COMPONENTS.OPTIONS_VALUES_LIST',
-            key: 'COMPONENTS.OPTIONS_VALUES_LIST',
-            link: '/pages/catalogue/options/options-values-list',
-            hidden: false,
-            guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-          },
-          {
-            title: 'COMPONENTS.OPTION_SET_LIST',
-            key: 'COMPONENTS.OPTION_SET_LIST',
-            link: '/pages/catalogue/options/options-set-list',
-            hidden: false,
-            guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-          },
-          {
-            title: 'COMPONENTS.VARIATIONS_LIST',
-            key: 'COMPONENTS.VARIATIONS_LIST',
-            link: '/pages/catalogue/options/variations/list',
-            hidden: false,
-            guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-          },
-        ],
-      },
-      {
-        title: 'COMPONENTS.BRANDS',
-        key: 'COMPONENTS.BRANDS',
-        hidden: false,
-        guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-        children: [
-          {
-            title: 'COMPONENTS.BRANDS_LIST',
-            key: 'COMPONENTS.BRANDS_LIST',
-            link: '/pages/catalogue/brands/brands-list',
-            hidden: false,
-            guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-          },
-          {
-            title: 'COMPONENTS.CREATE_BRAND',
-            key: 'COMPONENTS.CREATE_BRAND',
-            link: '/pages/catalogue/brands/create-brand',
-            hidden: false,
-            guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-          },
-        ],
-      },
-      {
-        title: 'COMPONENTS.PRODUCTS_GROUPS',
-        key: 'COMPONENTS.PRODUCTS_GROUPS',
-        hidden: false,
-        guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-        children: [
+  } as MenuItem,
+  group('NAV.ADVANCED', [
+    catalogueSetUp(),
+    content(),
+    shipping(),
+    payment(),
+    tax(),
+    users(),
+    item('COMPONENTS.STORES_LIST', '/pages/store-management/stores-list', anAdmin),
+  ], { icon: 'options-2-outline' }),
+];
 
-          {
-            title: 'COMPONENTS.PRODUCTS_GROUPS_LIST',
-            key: 'COMPONENTS.PRODUCTS_GROUPS_LIST',
-            link: '/pages/catalogue/products-groups/groups-list',
-            hidden: false,
-            guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-          },
-          // {
-          //   title: 'COMPONENTS.CREATE_PRODUCTS_GROUPS',
-          //   key: 'COMPONENTS.CREATE_PRODUCTS_GROUPS',
-          //   link: '/pages/catalogue/products-groups/create-products-group',
-          //   hidden: false,
-          //   guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-          // }
-        ],
-      },
-      {
-        title: 'COMPONENTS.PRODUCT_TYPES',
-        key: 'COMPONENTS.PRODUCT_TYPES',
-        hidden: false,
-        guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-        children: [
-
-          {
-            title: 'PRODUCT_TYPE.PRODUCT_TYPE_LIST',
-            key: 'PRODUCT_TYPE.PRODUCT_TYPE_LIST',
-            link: '/pages/catalogue/types/types-list',
-            hidden: false,
-            guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-          },
-        ],
-      },
-
-      /**
-      {
-        title: 'COMPONENTS.CATALOGUES',
-        key: 'COMPONENTS.CATALOGUES',
-        hidden: false,
-        guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-        children: [
-
-          {
-            title: 'COMPONENTS.CATALOGUES_LIST',
-            key: 'COMPONENTS.CATALOGUES_LIST',
-            link: '/pages/catalogue/catalogues/catalogues-list',
-            hidden: false,
-            guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminCatalogue],
-          }
-        ],
-      },
-       **/
-
-    ],
-  },
-  {
-    title: 'COMPONENTS.CONTENT_MANAGEMENT',
-    key: 'COMPONENTS.CONTENT_MANAGEMENT',
-    guards: [IsSuperadmin, IsAdmin, IsAdminContent],
-    icon: 'edit-2',
-    children: [
-      {
-        title: 'COMPONENTS.CONTENT_PAGES',
-        key: 'COMPONENTS.CONTENT_PAGES',
-        link: '/pages/content/pages/list',
-      },
-      {
-        title: 'COMPONENTS.CONTENT_BOXES',
-        key: 'COMPONENTS.CONTENT_BOXES',
-        link: '/pages/content/boxes/list',
-      },
-      {
-        title: 'COMPONENTS.CONTENT_IMAGES',
-        key: 'COMPONENTS.CONTENT_IMAGES',
-        link: '/pages/content/images/list',
-      },
-      // {
-      //   title: 'COMPONENTS.CONTENT_FILES',
-      //   key: 'COMPONENTS.CONTENT_FILES',
-      //   link: '/pages/content/files/list',
-      // },
-    ],
-  },
-  {
-    title: 'COMPONENTS.SHIPPING_MANAGEMENT',
-    key: 'COMPONENTS.SHIPPING_MANAGEMENT',
-    guards: [IsSuperadmin, IsAdmin, IsAdminStore],
-    icon: 'car',
-    children: [
-      {
-        title: 'SHIPPING.EXPEDITION',
-        key: 'SHIPPING.EXPEDITION',
-        link: '/pages/shipping/config',
-      },
-      {
-        title: 'COMPONENTS.METHODS',
-        key: 'COMPONENTS.METHODS',
-        link: '/pages/shipping/methods',
-      },
-      {
-        title: 'SHIPPING.ORIGIN',
-        key: 'SHIPPING.ORIGIN',
-        link: '/pages/shipping/origin',
-      },
-      {
-        title: 'SHIPPING.PACKAGING',
-        key: 'SHIPPING.PACKAGING',
-        link: '/pages/shipping/packaging',
-      },
-      /**
-      {
-        title: 'COMPONENTS.RULES',
-        key: 'COMPONENTS.RULES',
-        link: '/pages/shipping/rules',
-      },
-       */
-
-      // {
-      //   title: 'Options',
-      //   key: 'sideNav.options',
-      //   link: '/pages/shipping/config',
-      // },
-      // {
-      //   title: 'Packaging',
-      //   key: 'sideNav.packaging',
-      //   link: '/pages/shipping/config',
-      // }
-    ],
-  },
-  {
-    title: 'COMPONENTS.PAYMENT',
-    key: 'COMPONENTS.PAYMENT',
-    guards: [IsSuperadmin, IsAdmin, IsAdminStore],
-    icon: 'credit-card',
-    link: '/pages/payment/methods',
-  },
-  {
-    title: 'COMPONENTS.TAX_MANAGEMENT',
-    key: 'COMPONENTS.TAX_MANAGEMENT',
-    guards: [IsSuperadmin, IsAdmin, IsAdminStore],
-    icon: 'file-text',
-    children: [
-      {
-        title: 'COMPONENTS.TAX_CLASS',
-        key: 'COMPONENTS.TAX_CLASS',
-        link: '/pages/tax-management/classes-list',
-      },
-      {
-        title: 'COMPONENTS.TAX_RATE',
-        key: 'COMPONENTS.TAX_RATE',
-        link: '/pages/tax-management/rate-list',
-      },
-    ],
-  },
-  // {
-  //   title: 'Payment',
-  //   // icon: 'fas fa-shopping-cart',
-  //   link: '',
-  // },
-  {
-    title: 'COMPONENTS.CUSTOMER_MANAGEMENT',
-    key: 'COMPONENTS.CUSTOMER_MANAGEMENT',
-    guards: [IsSuperadmin, IsAdmin, IsAdminOrder],
-    icon: 'people',
-    children: [
-      {
-        title: 'COMPONENTS.CUSTOMER_LIST',
-        key: 'COMPONENTS.CUSTOMER_LIST',
-        link: '/pages/customer/list',
-      },
-      // {
-      //   title: 'COMPONENTS.OPTIONS',
-      //   key: 'COMPONENTS.OPTIONS',
-      //   link: '/pages/customer/option/list',
-      // },
-      // {
-      //   title: 'COMPONENTS.OPTIONS_VALUE',
-      //   key: 'COMPONENTS.OPTIONS_VALUE',
-      //   link: '/pages/customer/value/list',
-      // },
-      // {
-      //   title: 'COMPONENTS.MANAGE_OPTIONS',
-      //   key: 'COMPONENTS.MANAGE_OPTIONS',
-      //   link: '/pages/customer/manage/list',
-      // }
-    ],
-  },
-  // {
-  //   title: 'Shipping',
-  //   // icon: 'fas fa-shopping-cart',
-  //   link: '',
-  // },
-  // {
-  //   title: 'Payment',
-  //   // icon: 'fas fa-shopping-cart',
-  //   link: '',
-  // },
-  // {
-  //   title: 'Customers',
-  //   // icon: 'fas fa-shopping-cart',
-  //   link: '',
-  // },
-  {
-    title: 'COMPONENTS.ORDER_MANAGEMENT',
-    key: 'COMPONENTS.ORDER_MANAGEMENT',
-    icon: 'shopping-cart',
-    // link: '/pages/orders',
-    // pathMatch: 'prefix',
-    hidden: false,
-    guards: [IsOrderManagementVisible],
-    children: [
-      {
-        title: 'COMPONENTS.ORDERS',
-        key: 'COMPONENTS.ORDERS',
-        link: '/pages/orders',
-        guards: [IsOrderManagementVisible],
-      },
-    ],
-  },
-  // {
-  //   title: 'Manage taxes',
-  //   // icon: 'fas fa-shopping-cart',
-  //   link: '',
-  // },
-  // {
-  //   title: 'Cache management',
-  //   // icon: 'fas fa-shopping-cart',
-  //   link: '',
-  // },
-  // {
-  //   title: 'Security',
-  //   // icon: 'fas fa-shopping-cart',
-  //   link: '',
-  // },
-  // {
-  //   title: 'Configurations',
-  //   // icon: 'fas fa-shopping-cart',
-  //   link: '',
-  // },
+export const platformMenu = (): MenuItem[] => [
+  // the platform at a glance: orders today, drug licences, pharmacies gone quiet
+  item('NAV.OVERVIEW', '/pages/erp/platform/overview', undefined, { icon: 'home-outline' }),
+  item('NAV.STORES', '/pages/store-management/stores-list', undefined, { icon: 'shopping-bag-outline' }),
+  orders(),
+  products(),
+  categories(),
+  customers(),
+  item('NAV.USERS_AND_ROLES', '/pages/user-management/users', undefined, { icon: 'person-outline' }),
+  group('NAV.PLATFORM_SETTINGS', [
+    item('COMPONENTS.PLATFORM_ARTICLES', '/pages/store-management/platform-articles', undefined,
+      { storefrontFeature: 'articles' }),
+    item('COMPONENTS.PLATFORM_REVIEWS', '/pages/store-management/platform-reviews', undefined,
+      { storefrontFeature: 'reviews' }),
+    payment(),
+    shipping(),
+    tax(),
+  ], { icon: 'settings-2-outline' }),
+  // v2 platform ERP: Lylac-One's own books, platform permissions and support access (phase 11)
+  item('COMPONENTS.PLATFORM_ERP', '/pages/erp/platform', undefined, { icon: 'layers-outline' }),
+  group('NAV.ADVANCED', [
+    // only the platform admin opens stores (owner's decision of 2026-12-22, QA-BUG-013)
+    item('COMPONENTS.CREATE_STORE', '/pages/store-management/create-store'),
+    item('COMPONENTS.STORE', '/pages/store-management/store'),
+    offers(),
+    reviews(),
+    activity(),
+    catalogueSetUp(),
+    content(),
+    item('COMPONENTS.CREATE_USER', '/pages/user-management/create-user'),
+  ], { icon: 'options-2-outline' }),
 ];

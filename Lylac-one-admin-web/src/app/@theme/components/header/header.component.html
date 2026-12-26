@@ -1,20 +1,36 @@
-<div class="header-container">
-  <div class="logo-container">
-    <a (click)="toggleSidebar()" href="#" class="sidebar-toggle">
-      <nb-icon icon="menu-2-outline"></nb-icon>
-    </a>
-    <a class="logo" href="#" (click)="goToHome()"><img src="../../../../assets/img/shopizer-logo.png" alt="" /></a>
+<div class="ly-header-start">
+  <button type="button" class="ly-icon-button" [attr.aria-label]="'HEADER.TOGGLE_MENU' | translate" (click)="toggleSidebar()">
+    <nb-icon icon="menu-2-outline"></nb-icon>
+  </button>
+  <a class="ly-logo" routerLink="/pages/home">
+    <img src="assets/img/shopizer-logo.png" alt="Lylac-One">
+  </a>
+  <div class="ly-store">
+    <ng-container *ngIf="!isSuperAdmin; else platform">
+      <ng-container *ngIf="store$ | async as store">
+        <span class="ly-store-name">{{ store.name }}</span>
+        <ngx-status-badge [label]="status(store).label | translate" [tone]="status(store).tone"></ngx-status-badge>
+      </ng-container>
+    </ng-container>
+    <ng-template #platform><span class="ly-store-name">{{ 'HEADER.PLATFORM' | translate }}</span></ng-template>
   </div>
 </div>
 
-<div class="header-container">
-  <nb-actions class="header-action" size="medium" [class.right]="position === 'normal'" [class.left]="position === 'inverse'">
-    <nb-action size="large" [nbContextMenu]="languages" nbContextMenuTag="language">
-      <span class="language-full">{{ 'COMMON.LANGUAGES' | translate}}  - ({{'LANG.' + language | translate}})</span>
-      <span class="language-short">{{'LANG.' + language | translate}}</span>
-    </nb-action>
-    <nb-action *nbIsGranted="['view', 'user']">
-      <nb-user [nbContextMenu]="localedMenu" [name]="user"></nb-user>
-    </nb-action>
-  </nb-actions>
+<div class="ly-header-end">
+  <ng-container *ngIf="!isSuperAdmin">
+    <ng-container *ngIf="store$ | async as store">
+      <a *ngIf="liveUrl(store) as url" class="ly-live" [href]="url" target="_blank" rel="noopener"
+        [attr.aria-label]="'HEADER.VIEW_STORE' | translate">
+        <nb-icon icon="external-link-outline"></nb-icon><span>{{ 'HEADER.VIEW_STORE' | translate }}</span>
+      </a>
+    </ng-container>
+  </ng-container>
+  <button type="button" class="ly-icon-button" [nbContextMenu]="languages" nbContextMenuTag="language"
+    [attr.aria-label]="('COMMON.LANGUAGE' | translate) + ': ' + ('LANG.' + language | translate)">
+    <nb-icon icon="globe-outline"></nb-icon>
+  </button>
+  <button type="button" class="ly-user" [nbContextMenu]="localedMenu" [attr.aria-label]="user">
+    <nb-user size="small" [name]="user" onlyPicture></nb-user>
+    <span>{{ user }}</span>
+  </button>
 </div>

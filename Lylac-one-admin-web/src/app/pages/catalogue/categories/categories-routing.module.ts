@@ -13,6 +13,11 @@ const routes: Routes = [
     component: CategoriesComponent,
     children: [
       {
+        path: '',
+        redirectTo: 'categories-list',
+        pathMatch: 'full',
+      },
+      {
         path: 'create-category',
         component: CategoryCreationComponent,
         // canActivate: [SuperadminGuard]

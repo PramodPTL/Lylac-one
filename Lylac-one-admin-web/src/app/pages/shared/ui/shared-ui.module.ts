@@ -1,9 +1,9 @@
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { NbDialogModule } from '@nebular/theme';
+import { CommonModule } from '@angular/common';
+import { NbButtonModule, NbDialogModule, NbIconModule } from '@nebular/theme';
 import { TranslateModule } from '@ngx-translate/core';
 
-import { ThemeModule } from '../../../@theme/theme.module';
 import { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog.component';
 import { ConfirmService } from './confirm-dialog/confirm.service';
 import { CellDirective } from './data-table/cell.directive';
@@ -29,10 +29,10 @@ const PARTS = [
   StatusBadgeComponent,
 ];
 
-/** Building blocks of the token-based screens. SharedModule re-exports it. */
+/** Building blocks of the token-based screens. SharedModule re-exports it; the theme's header uses it too. */
 @NgModule({
   declarations: PARTS,
-  imports: [NbDialogModule.forChild(), RouterModule, ThemeModule, TranslateModule],
+  imports: [CommonModule, NbButtonModule, NbDialogModule.forChild(), NbIconModule, RouterModule, TranslateModule],
   exports: PARTS,
   providers: [ConfirmService],
 })

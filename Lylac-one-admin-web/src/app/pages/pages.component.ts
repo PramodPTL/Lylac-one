@@ -1,6 +1,6 @@
 import { Component, OnDestroy } from '@angular/core';
 
-import { MENU_ITEMS } from './pages-menu';
+import { platformMenu, storeMenu } from './pages-menu';
 import { TranslateService } from '@ngx-translate/core';
 import { ConnectionStatusService } from './shared/services/connection-status.service';
 import { ToastrService } from 'ngx-toastr';
@@ -9,6 +9,7 @@ import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { applyErpAccess, erpMenuItems } from './erp/erp-menu';
 import { ErpService } from './erp/services/erp.service';
+import { SecurityService } from './shared/services/security.service';
 import { StorefrontFeaturesService } from './shared/services/storefront-features.service';
 import { StorefrontFeatures } from './shared/services/storefront-features';
 
@@ -37,8 +38,9 @@ export class PagesComponent implements OnDestroy {
     private router: Router,
     private erp: ErpService,
     private storefrontFeatures: StorefrontFeaturesService,
+    private security: SecurityService,
   ) {
-    this.menu = MENU_ITEMS;
+    this.menu = this.security.isSuperAdmin() ? platformMenu() : storeMenu(localStorage.getItem('merchant'));
     this.translateMenu(this.menu);
     this.checkAccess(this.menu);
     this.subs.add(this.storefrontFeatures.features().subscribe(f => this.checkAccess(this.menu, f)));
@@ -70,10 +72,10 @@ export class PagesComponent implements OnDestroy {
       el.hidden = (el.guards && !el.guards.some((guard) => guard()))
         || (!!el.storefrontFeature && !(features && features[el.storefrontFeature]));
 
-      if (!el.hidden) {
-        if (el.children && el.children.length) {
-          this.checkAccess(el.children, features);
-        }
+      if (!el.hidden && el.children?.length) {
+        this.checkAccess(el.children, features);
+        // a group with nothing left to open would be a dead entry
+        el.hidden = el.children.every(child => child.hidden);
       }
     });
   }

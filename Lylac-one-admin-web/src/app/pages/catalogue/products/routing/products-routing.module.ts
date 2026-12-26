@@ -20,6 +20,11 @@ const routes: Routes = [
     component: ProductsComponent,
     children: [
       {
+        path: '',
+        redirectTo: 'products-list',
+        pathMatch: 'full',
+      },
+      {
         path: 'create-product',
         // canDeactivate: [ExitGuard],
         component: ProductCreationComponent,

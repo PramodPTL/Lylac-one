@@ -138,7 +138,10 @@
   },
   "HEADER": {
     "PROFILE": "Profile",
-    "LOGOUT": "Log out"
+    "LOGOUT": "Log out",
+    "TOGGLE_MENU": "Show or hide the menu",
+    "PLATFORM": "Platform admin",
+    "VIEW_STORE": "View live store"
   },
   "HOME": {
     "STORE_INFORMATION": "Store information",
@@ -1923,5 +1926,28 @@
     "YES": "Yes",
     "NO": "No",
     "CLEAR_FILTERS": "Clear filters"
+  },
+  "NAV": {
+    "DASHBOARD": "Dashboard",
+    "OVERVIEW": "Overview",
+    "STORES": "Stores",
+    "ORDERS": "Orders",
+    "PRODUCTS": "Products",
+    "CATEGORIES": "Categories",
+    "CUSTOMERS": "Customers",
+    "STOREFRONT": "Storefront",
+    "SETTINGS": "Settings",
+    "ADVANCED": "Advanced",
+    "CATALOGUE_SETUP": "Catalogue set-up",
+    "TAX": "Tax",
+    "USERS_AND_ROLES": "Users and roles",
+    "PLATFORM_SETTINGS": "Platform settings"
+  },
+  "STORE_STATUS": {
+    "LIVE": "Live",
+    "LIVE_CLOSED": "Live, not taking orders",
+    "SUSPENDED": "Suspended, store hidden",
+    "DELETED": "Deleted, store hidden",
+    "UNAVAILABLE": "Unavailable"
   }
 }

@@ -27,4 +27,12 @@ describe('storeAutoCompleteComponent', () => {
     expect(component._stores).toEqual([]);
     expect(component.isSuperadmin).toBeFalse();
   });
+
+  it('reports a chosen store, not the empty value it starts with', () => {
+    const { component } = create(true);
+    const chosen: string[] = [];
+    component.onStore.subscribe(code => chosen.push(code));
+    [null, undefined, '', 'ABC'].forEach(value => component.onSelectStore(value));
+    expect(chosen).toEqual(['ABC']);
+  });
 });

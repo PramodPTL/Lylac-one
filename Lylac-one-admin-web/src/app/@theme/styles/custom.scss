@@ -1107,6 +1107,13 @@ angular2-st-tbody-custom {
 }
 
 
+// Phones: the page needs the width more than the margins do
+@media (max-width: 767.98px) {
+  .nb-theme-corporate nb-layout .layout .layout-container .content .columns nb-layout-column {
+    padding: 1rem;
+  }
+}
+
 // Phones: put the page title on its own line above the header's controls, which otherwise
 // cover it (the title is absolutely positioned for wide screens).
 @media (max-width: 575.98px) {
