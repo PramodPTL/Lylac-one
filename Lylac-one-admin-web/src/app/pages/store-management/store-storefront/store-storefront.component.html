@@ -1,6 +1,4 @@
 <ngx-page-header [heading]="'STOREFRONT.TITLE' | translate" [text]="'STOREFRONT.INTRO' | translate">
-  <a *ngIf="liveUrl" class="ly-live" [href]="liveUrl" target="_blank" rel="noopener">
-    {{ 'STOREFRONT.OPEN_STORE' | translate }}</a>
 </ngx-page-header>
 
 <ngx-error-state *ngIf="loadFailed" [heading]="'STOREFRONT.LOAD_FAILED' | translate" (retry)="load()"></ngx-error-state>
@@ -132,5 +130,6 @@
   <aside class="ly-side">
     <ngx-storefront-preview [store]="previewStore" [settings]="theme.value" [sections]="sections">
     </ngx-storefront-preview>
+    <ngx-share-store *ngIf="liveUrl" [code]="code" [name]="store?.name" [url]="liveUrl"></ngx-share-store>
   </aside>
 </div>

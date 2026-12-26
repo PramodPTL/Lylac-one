@@ -4,10 +4,6 @@
   display: block;
 }
 
-.ly-live {
-  @include ly.link;
-}
-
 .ly-builder {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);

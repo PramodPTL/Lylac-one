@@ -6,6 +6,7 @@ import { Observable, Subscription } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { CategoryService } from '../../catalogue/categories/services/category.service';
 import { CurrentStoreService } from '../../shared/services/current-store.service';
+import { copyLink, wasShared } from '../../shared/utils/share-link';
 import { StoreService } from '../../store-management/services/store.service';
 
 const ENOUGH_PRODUCTS = 5;
@@ -51,10 +52,6 @@ export class SetupChecklistComponent implements OnInit, OnChanges, OnDestroy {
     return this.steps.length > 0 && this.steps.some(step => step.done === false);
   }
 
-  private get sharedKey(): string {
-    return `ly.link-copied.${this.store.code}`;
-  }
-
   ngOnInit() {
     const code = this.store.code;
     const ownCategories = environment.mode !== 'MARKETPLACE';
@@ -65,7 +62,7 @@ export class SetupChecklistComponent implements OnInit, OnChanges, OnDestroy {
       ...(ownCategories ? [{ id: 'categories', link: '/pages/catalogue/categories', done: null } as Step] : []),
       { id: 'products', link: '/pages/catalogue/products', done: null },
       // only this browser knows that the link was copied
-      ...(this.url ? [{ id: 'share', done: localStorage.getItem(this.sharedKey) === 'true' } as Step] : []),
+      ...(this.url ? [{ id: 'share', done: wasShared(code) } as Step] : []),
     ];
     this.check('theme', this.stores.getStorefrontSettings(code), answer => !!answer?.themeConfig);
     if (ownCategories) {
@@ -87,13 +84,10 @@ export class SetupChecklistComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   async share() {
-    try {
-      await navigator.clipboard.writeText(this.url);
-    } catch {
+    if (!await copyLink(this.store.code, this.url)) {
       this.toastr.error(this.translate.instant('SETUP.COPY_FAILED'));
       return;
     }
-    localStorage.setItem(this.sharedKey, 'true');
     this.steps.find(step => step.id === 'share').done = true;
     this.toastr.success(this.translate.instant('SETUP.COPIED'));
   }

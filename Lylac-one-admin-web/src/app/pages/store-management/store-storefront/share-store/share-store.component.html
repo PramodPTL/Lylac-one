@@ -1,0 +1,11 @@
+<section class="ly-share" aria-labelledby="storefront-share">
+  <h2 id="storefront-share">{{ 'STOREFRONT.SHARE' | translate }}</h2>
+  <a class="ly-address" [href]="url" target="_blank" rel="noopener"
+    [attr.aria-label]="('STOREFRONT.OPEN_STORE' | translate) + ': ' + url">{{ url }}</a>
+  <div class="ly-share-actions">
+    <button type="button" nbButton size="small" status="primary" outline (click)="copy()">
+      {{ 'SETUP.COPY' | translate }}</button>
+    <a nbButton size="small" status="primary" outline [href]="whatsapp" target="_blank" rel="noopener" (click)="sent()">
+      {{ 'STOREFRONT.SHARE_WHATSAPP' | translate }}</a>
+  </div>
+</section>

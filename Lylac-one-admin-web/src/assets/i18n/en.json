@@ -337,8 +337,6 @@
     "SECTION_LIBRARY": "New section",
     "RESET": "Reset to today's page",
     "RESET_CONFIRM": "Replace your arrangement with today's page? Nothing changes for shoppers until you save.",
-    "PREVIEW": "See your store:",
-    "SAVED_PREVIEW": "Saved. See it on your store:",
     "OPEN_STORE": "Open the store in a new tab",
     "CHANGES_MINUTE": "Changes appear on your store within a minute.",
     "LINK": "Leads to",
@@ -452,7 +450,10 @@
     "PREVIEW_WELCOME": "Welcome to {{name}}",
     "PREVIEW_TAGLINE": "Shop healthcare essentials from {{name}}.",
     "PREVIEW_SHOP": "Shop Medicines",
-    "PREVIEW_ADD": "Add"
+    "PREVIEW_ADD": "Add",
+    "SHARE": "Share your store",
+    "SHARE_WHATSAPP": "Share on WhatsApp",
+    "SHARE_MESSAGE": "Order your medicines from {{name}} online: {{url}}"
   },
   "PRODUCT_RELATED": {
     "TITLE": "Related products and bought together",
