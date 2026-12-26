@@ -1,0 +1,12 @@
+<ngx-page-header [heading]="'NAV.SETTINGS' | translate"></ngx-page-header>
+<ul class="ly-cards">
+  <li *ngFor="let card of cards">
+    <a [routerLink]="card.link">
+      <nb-icon [icon]="card.icon"></nb-icon>
+      <span>
+        <strong>{{ 'SETTINGS.' + card.key | translate }}</strong>
+        <small>{{ 'SETTINGS.' + card.key + '_TEXT' | translate }}</small>
+      </span>
+    </a>
+  </li>
+</ul>

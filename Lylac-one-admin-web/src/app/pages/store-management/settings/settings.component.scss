@@ -1,0 +1,48 @@
+@use '../../../@theme/styles/ly';
+
+.ly-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    @include ly.card;
+    @include ly.focus-ring;
+
+    display: flex;
+    gap: 0.875rem;
+    height: 100%;
+    color: var(--ly-color-text);
+    text-decoration: none;
+
+    &:hover {
+      border-color: var(--ly-color-accent);
+    }
+  }
+
+  nb-icon {
+    flex: none;
+    color: var(--ly-color-accent);
+    font-size: 1.5rem;
+  }
+
+  strong {
+    @include ly.card-title;
+
+    display: block;
+  }
+
+  small {
+    @include ly.muted;
+  }
+}
+
+@include ly.phone {
+  .ly-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+}

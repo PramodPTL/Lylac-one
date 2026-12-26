@@ -1,5 +1,6 @@
 <ngx-page-header [heading]="store?.name || ('STORES.DETAILS' | translate)" [text]="store ? ('STORES.CODE_IS' | translate:{ code: store.code }) : ''"
-  [backLink]="opened && isAnAdmin ? '/pages/store-management/stores-list' : null" [backLabel]="'NAV.STORES' | translate">
+  [backLink]="opened && isAnAdmin ? '/pages/store-management/stores-list' : isSuperAdmin ? null : '/pages/store-management/settings'"
+  [backLabel]="(opened && isAnAdmin ? 'NAV.STORES' : 'NAV.SETTINGS') | translate">
   <ngx-status-badge *ngIf="store" beside [label]="status(store.profile).label | translate"
     [tone]="status(store.profile).tone"></ngx-status-badge>
   <button *ngIf="store && canDelete" type="button" nbButton ghost status="danger" (click)="remove()">

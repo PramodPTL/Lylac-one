@@ -19,11 +19,17 @@ import { StoreOffersComponent } from './store-offers/store-offers.component';
 import { StoreReviewsComponent } from './store-reviews/store-reviews.component';
 import { PlatformReviewsComponent } from './store-reviews/platform-reviews.component';
 import { PlatformArticlesComponent } from './platform-articles/platform-articles.component';
+import { SettingsComponent } from './settings/settings.component';
 import { StoreActivityComponent } from './store-activity/store-activity.component';
 
 const routes: Routes = [
   {
     path: '', component: StoreManagementComponent, children: [
+      {
+        path: 'settings',
+        component: SettingsComponent,
+        canActivate: [SuperuserAdminRetailStoreGuard],
+      },
       {
         path: 'store',
         component: StoreDetailInfoComponent,

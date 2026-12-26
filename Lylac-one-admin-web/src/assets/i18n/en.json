@@ -2383,5 +2383,19 @@
     "AREA_CONTENT": "Pages, boxes and files",
     "AREA_USERS": "Users",
     "AREA_PLATFORM": "Opening stores, platform reviews and articles"
+  },
+  "SETTINGS": {
+    "STORE": "Store details",
+    "STORE_TEXT": "Name, web address, phone, address and licences.",
+    "DELIVERY": "Delivery",
+    "DELIVERY_TEXT": "Home delivery and pickup, charges and PIN code zones.",
+    "STOCK": "Stock import",
+    "STOCK_TEXT": "Upload stock counts and set the low-stock level.",
+    "PAYMENT": "Payment",
+    "PAYMENT_TEXT": "How customers can pay.",
+    "USERS": "Users and roles",
+    "USERS_TEXT": "Who can sign in to this admin, and what they may do.",
+    "PROFILE": "My profile",
+    "PROFILE_TEXT": "Your name, email and password."
   }
 }

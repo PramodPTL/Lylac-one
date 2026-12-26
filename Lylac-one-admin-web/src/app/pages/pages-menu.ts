@@ -71,11 +71,6 @@ const tax = () => group('NAV.TAX', [
 
 const payment = () => item('COMPONENTS.PAYMENT', '/pages/payment/methods', storeRole);
 
-const users = () => group('COMPONENTS.USERS', [
-  item('COMPONENTS.USER_LIST', '/pages/user-management/users'),
-  item('COMPONENTS.CREATE_USER', '/pages/user-management/create-user'),
-], { guards: [anAdmin] });
-
 /** Each is shown only while its storefront switch is on (ADR 0044). */
 const offers = (icon?: string) =>
   item('COMPONENTS.STORE_OFFERS', '/pages/store-management/offers', storeRole, { icon, storefrontFeature: 'offers' });
@@ -94,16 +89,14 @@ export const storeMenu = (store: string): MenuItem[] => [
   offers('gift-outline'),
   reviews('star-outline'),
   activity('activity-outline'),
-  item('NAV.SETTINGS', '/pages/store-management/store', storeRole, { icon: 'settings-2-outline' }),
+  item('NAV.SETTINGS', '/pages/store-management/settings', storeRole, { icon: 'settings-2-outline' }),
   // v2 ERP: hidden until the API says what this user may see there (pages.component.ts)
   group(ERP_GROUP, erpMenuItems(), { icon: 'briefcase-outline' }),
   group('NAV.ADVANCED', [
     catalogueSetUp(),
     content(),
     shipping(),
-    payment(),
     tax(),
-    users(),
     item('COMPONENTS.STORES_LIST', '/pages/store-management/stores-list', anAdmin),
   ], { icon: 'options-2-outline' }),
 ];
