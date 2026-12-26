@@ -62,7 +62,7 @@
 
         &:hover,
         &.selected {
-          background: #e6f3ff !important;
+          background: var(--ly-color-accent-soft) !important;
         }
 
         a.angular2-smart-action:not(:last-child) {
@@ -157,7 +157,7 @@ tbody {
 
     &:hover,
     &.selected {
-      background: #e6f3ff;
+      background: var(--ly-color-accent-soft);
     }
 
     .file-name {

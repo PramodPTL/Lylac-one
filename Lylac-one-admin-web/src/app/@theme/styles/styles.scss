@@ -39,7 +39,7 @@
 }
 
 .nb-theme-corporate nb-layout .layout {
-  background-color: #e3e9ee !important;
+  background-color: var(--ly-color-bg) !important;
 }
 
 .image-content {
@@ -210,10 +210,10 @@
   }
 
   .file-preview .fa-plus {
-    color: #36f !important;
+    color: var(--ly-color-accent) !important;
 
     &:hover {
-      color: #598bff !important;
+      color: var(--ly-color-accent-hover) !important;
     }
   }
 

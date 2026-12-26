@@ -110,8 +110,8 @@
     border-bottom: 2px solid transparent;
 
     &.active {
-      color: #3366ff;
-      border-bottom-color: #3366ff;
+      color: var(--ly-color-accent);
+      border-bottom-color: var(--ly-color-accent);
     }
   }
 }

@@ -18,7 +18,7 @@ html {
         letter-spacing: 1rem;
         line-height: 1.1;
         margin-bottom: 30px;
-        color: #598bff96;
+        color: var(--ly-color-border-control);
     }
 
     h2 {
@@ -35,8 +35,8 @@ html {
 
     a {
         width: 100%;
-        background-color: #36f !important;
-        border-color: #36f !important;
+        background-color: var(--ly-color-accent) !important;
+        border-color: var(--ly-color-accent) !important;
         color: #fff !important;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24) !important;
         text-transform: uppercase !important;
@@ -471,8 +471,8 @@ input:focus {
 .login100-form-btn {
     width: 100%;
     // padding: 0.8125rem 1.125rem;
-    background-color: #36f !important;
-    border-color: #36f !important;
+    background-color: var(--ly-color-accent) !important;
+    border-color: var(--ly-color-accent) !important;
     color: #fff !important;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24) !important;
     text-transform: uppercase !important;
@@ -481,23 +481,23 @@ input:focus {
     padding: 0.6875rem 1.125rem;
 
     &:disabled {
-        background-color: #598bff96 !important;
-        border-color: #598bff96 !important;
+        background-color: var(--ly-color-border-control) !important;
+        border-color: var(--ly-color-border-control) !important;
 
         &:hover {
-            background-color: #598bff96 !important;
-            border-color: #598bff96 !important;
+            background-color: var(--ly-color-border-control) !important;
+            border-color: var(--ly-color-border-control) !important;
         }
     }
 
     &:hover {
-        background-color: #598bff !important;
-        border-color: #598bff !important;
+        background-color: var(--ly-color-accent-hover) !important;
+        border-color: var(--ly-color-accent-hover) !important;
         box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25) !important;
     }
 
-    // background-color: #36f;
-    // border-color: #36f;
+    // background-color: var(--ly-color-accent);
+    // border-color: var(--ly-color-accent);
     // color: #fff;
     // padding: 0.8125rem 1.125rem;
     // border-style: solid;
@@ -516,8 +516,8 @@ input:focus {
     // box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
 
     // &:hover {
-    //     // background-color: #598bff;
-    //     // border-color: #598bff;
+    //     // background-color: var(--ly-color-accent-hover);
+    //     // border-color: var(--ly-color-accent-hover);
     //     box-shadow: 0px 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
     // }
 }

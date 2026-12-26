@@ -173,8 +173,7 @@ angular2-st-tbody-custom {
 
 .nb-theme-corporate nb-card {
   background-color: #ffffff !important;
-  border-top: 3px solid grey !important;
-  border: 0;
+  border: 1px solid var(--ly-color-border);
   // height: 100% !important;
 }
 
@@ -210,11 +209,11 @@ angular2-st-tbody-custom {
 
           &.active {
             span {
-              background-color: #f79828;
+              background-color: var(--ly-color-accent);
               padding: 12px 16px 10px;
 
               &:hover {
-                background-color: #f79828;
+                background-color: var(--ly-color-accent);
               }
             }
           }
@@ -222,7 +221,7 @@ angular2-st-tbody-custom {
 
         .page-item.disabled {
           .page-link {
-            background-color: #e3e9ee;
+            background-color: var(--ly-color-neutral-bg);
           }
         }
       }
@@ -267,7 +266,7 @@ angular2-st-tbody-custom {
 
         &::placeholder {
           /* Chrome, Firefox, Opera, Safari 10.1+ */
-          color: #f79827;
+          color: var(--ly-color-accent);
           opacity: 1;
           font-size: 16px !important;
           /* Firefox */
@@ -275,13 +274,13 @@ angular2-st-tbody-custom {
 
         &:-ms-input-placeholder {
           /* Internet Explorer 10-11 */
-          color: #f79827;
+          color: var(--ly-color-accent);
           font-size: 16px !important;
         }
 
         &::-ms-input-placeholder {
           /* Microsoft Edge */
-          color: #f79827;
+          color: var(--ly-color-accent);
           font-size: 16px !important;
         }
       }
@@ -295,7 +294,7 @@ angular2-st-tbody-custom {
       border-radius: 5px !important;
       min-width: 150px;
       padding: 12px 20px !important;
-      background-color: #f79827 !important;
+      background-color: var(--ly-color-accent) !important;
       cursor: pointer !important;
     }
   }
@@ -449,7 +448,7 @@ angular2-st-tbody-custom {
       margin-top: 20px;
 
       .success_button {
-        background-color: #0059b3 !important;
+        background-color: var(--ly-color-accent) !important;
       }
     }
 
@@ -495,7 +494,7 @@ angular2-st-tbody-custom {
       border-top-left-radius: 0.25rem;
       border-top-right-radius: 0.25rem;
       color: #192038;
-      font-family: Open Sans, sans-serif;
+      font-family: var(--ly-font);
       font-size: 15px;
       font-weight: 600;
       line-height: 1.5rem;
@@ -536,7 +535,7 @@ angular2-st-tbody-custom {
     //                 border-color: transparent !important;
 
     //                 &:hover {
-    //                   background-color: #e6f3ff !important;
+    //                   background-color: var(--ly-color-accent-soft) !important;
     //                   border-color: transparent !important;
     //                 }
     //               }
@@ -664,7 +663,7 @@ angular2-st-tbody-custom {
   margin-bottom: 15px;
   border: 2px dashed #d1e9ff !important;
   font-size: 15px !important;
-  font-family: 'Saira Semi Condensed', sans-serif !important;
+  font-family: var(--ly-font) !important;
 }
 
 .create_manage_page {
@@ -811,7 +810,7 @@ angular2-st-tbody-custom {
 
 .nb-theme-corporate nb-card.select.primary nb-option.selected,
 .nb-theme-corporate nb-card.select.primary nb-option:hover {
-  background-color: #0088cc;
+  background-color: var(--ly-color-accent);
 }
 
 /** category hierarchy **/
@@ -894,7 +893,7 @@ angular2-st-tbody-custom {
 
         &:hover,
         &.selected {
-          background: #e6f3ff !important;
+          background: var(--ly-color-accent-soft) !important;
         }
 
         a.angular2-smart-action:not(:last-child) {
@@ -969,8 +968,8 @@ angular2-st-tbody-custom {
 
     .content_spacing {
       .success_button {
-        background-color: #36f;
-        border-color: #36f;
+        background-color: var(--ly-color-accent);
+        border-color: var(--ly-color-accent);
         color: #fff;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
         text-transform: uppercase;
@@ -978,35 +977,31 @@ angular2-st-tbody-custom {
         font-size: 0.875rem;
 
         &:disabled {
-          background-color: #598bff96;
+          background-color: var(--ly-color-border-control);
 
           &:hover {
-            background-color: #598bff96;
-            border-color: #598bff96;
+            background-color: var(--ly-color-border-control);
+            border-color: var(--ly-color-border-control);
           }
         }
 
         &:hover {
-          background-color: #598bff;
-          border-color: #598bff;
+          background-color: var(--ly-color-accent-hover);
+          border-color: var(--ly-color-accent-hover);
           box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
         }
       }
 
       .cancel_button {
-        background-color: #ffaa00;
-        border-color: #ffaa00;
-        color: #ffffff;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
-
+        background-color: var(--ly-color-surface);
+        border: 1px solid var(--ly-color-border-control) !important;
+        color: var(--ly-color-text);
         text-transform: uppercase;
         font-weight: 600;
         font-size: 0.875rem;
 
         &:hover {
-          background-color: #ffc94d;
-          border-color: #ffc94d;
-          box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
+          background-color: var(--ly-color-neutral-bg);
         }
       }
 
