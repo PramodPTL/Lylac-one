@@ -7,6 +7,7 @@
 <section class="ly-list">
   <ngx-filter-bar [searchLabel]="'PRODUCTS.SEARCH' | translate" [search]="search" [selects]="selects" [values]="chosen"
     (searchChange)="show({ q: $event })" (valuesChange)="show($event)" (cleared)="clear()"></ngx-filter-bar>
+  <ngx-saved-filters [storageKey]="filterKey" [current]="filters" (applied)="apply($event)"></ngx-saved-filters>
 
   <ngx-data-table [columns]="columns" [rows]="products" [actions]="actions" [loading]="loading" [failed]="failed"
     [page]="page" [perPage]="perPage" [total]="total"

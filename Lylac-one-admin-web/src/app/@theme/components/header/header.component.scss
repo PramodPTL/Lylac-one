@@ -87,6 +87,34 @@
   padding: 0 0.5rem;
 }
 
+// Ctrl+K needs a keyboard, and phones have no room for the button
+.ly-find {
+  @include ly.focus-ring;
+
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  background: var(--ly-color-bg);
+  border: 1px solid var(--ly-color-border);
+  border-radius: var(--ly-radius);
+  color: var(--ly-color-text-muted);
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  kbd {
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-size: 0.75rem;
+  }
+
+  @media (min-width: 992px) {
+    display: inline-flex;
+  }
+}
+
 @include ly.phone {
   :host,
   .ly-header-start,

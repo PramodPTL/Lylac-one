@@ -1,5 +1,8 @@
-import { Component, OnDestroy } from '@angular/core';
+import { Component, HostListener, OnDestroy } from '@angular/core';
+import { NbDialogService } from '@nebular/theme';
 
+import { CommandPaletteComponent } from './command-palette/command-palette.component';
+import { menuEntries } from './command-palette/palette-entries';
 import { ERP_GROUP, platformMenu, storeMenu } from './pages-menu';
 import { TranslateService } from '@ngx-translate/core';
 import { ConnectionStatusService } from './shared/services/connection-status.service';
@@ -7,6 +10,7 @@ import { ToastrService } from 'ngx-toastr';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { applyErpAccess } from './erp/erp-menu';
+import { CommandPaletteService } from './shared/services/command-palette.service';
 import { ErpService } from './erp/services/erp.service';
 import { SecurityService } from './shared/services/security.service';
 import { StorefrontFeaturesService } from './shared/services/storefront-features.service';
@@ -36,6 +40,8 @@ export class PagesComponent implements OnDestroy {
     private erp: ErpService,
     private storefrontFeatures: StorefrontFeaturesService,
     private security: SecurityService,
+    private dialogs: NbDialogService,
+    palette: CommandPaletteService,
   ) {
     // left over from whoever was signed in before in this tab
     this.erp.context$.next(null);
@@ -51,10 +57,28 @@ export class PagesComponent implements OnDestroy {
       // staff without the ERP get "not found" here, and no ERP group
       this.subs.add(this.erp.loadContext().subscribe({ error: () => { } }));
     }
+    this.subs.add(palette.asked$.subscribe(() => this.openPalette()));
     this.checkConnection();
     this.translate.onLangChange.subscribe((lang) => {
       this.translateMenu(this.menu);
     });
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKey(event: KeyboardEvent) {
+    if (!(event.ctrlKey || event.metaKey) || event.key?.toLowerCase() !== 'k') {
+      return;
+    }
+    // a rich text editor uses the same keys for a link; an open drawer or dialog comes first
+    if ((event.target as HTMLElement).isContentEditable || document.querySelector('.cdk-overlay-backdrop')) {
+      return;
+    }
+    event.preventDefault();
+    this.openPalette();
+  }
+
+  openPalette() {
+    this.dialogs.open(CommandPaletteComponent, { context: { entries: menuEntries(this.menu) } });
   }
 
   ngOnDestroy() {

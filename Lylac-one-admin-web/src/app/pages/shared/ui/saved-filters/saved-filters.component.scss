@@ -1,0 +1,68 @@
+@use '../../../../@theme/styles/ly';
+
+.ly-saved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--ly-color-border);
+}
+
+.ly-chip {
+  display: inline-flex;
+  max-width: 100%;
+  background: var(--ly-color-neutral-bg);
+  border: 1px solid transparent;
+  border-radius: var(--ly-radius);
+
+  button {
+    @include ly.focus-ring;
+
+    min-height: 2rem;
+    padding: 0 0.25rem 0 0.75rem;
+    overflow-wrap: anywhere;
+    background: none;
+    border: 0;
+    border-radius: var(--ly-radius);
+    color: var(--ly-color-neutral-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ly-remove {
+    flex: none;
+    min-width: 2rem;
+    padding: 0;
+  }
+}
+
+.ly-on {
+  background: var(--ly-color-accent-soft);
+  border-color: var(--ly-color-accent);
+
+  button {
+    color: var(--ly-color-accent);
+  }
+}
+
+.ly-save {
+  @include ly.link;
+
+  min-height: 2rem;
+  font-size: 0.875rem;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  input {
+    @include ly.control;
+
+    width: 14rem;
+    max-width: 100%;
+  }
+}

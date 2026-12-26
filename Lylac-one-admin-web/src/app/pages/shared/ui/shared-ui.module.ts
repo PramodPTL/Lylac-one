@@ -12,6 +12,7 @@ import { DataTableComponent } from './data-table/data-table.component';
 import { DrawerComponent } from './drawer/drawer.component';
 import { FilterBarComponent } from './filter-bar/filter-bar.component';
 import { PageHeaderComponent } from './page-header/page-header.component';
+import { SavedFiltersComponent } from './saved-filters/saved-filters.component';
 import { StatCardComponent } from './stat-card/stat-card.component';
 import { EmptyStateComponent } from './states/empty-state.component';
 import { ErrorStateComponent } from './states/error-state.component';
@@ -28,6 +29,7 @@ const PARTS = [
   ErrorStateComponent,
   FilterBarComponent,
   PageHeaderComponent,
+  SavedFiltersComponent,
   SkeletonComponent,
   StatCardComponent,
   StatusBadgeComponent,

@@ -17,6 +17,9 @@
 </div>
 
 <div class="ly-header-end">
+  <button type="button" class="ly-find" (click)="palette.asked$.next()" aria-keyshortcuts="Control+K">
+    <nb-icon icon="search-outline"></nb-icon><span>{{ 'HEADER.FIND' | translate }}</span><kbd>Ctrl K</kbd>
+  </button>
   <ng-container *ngIf="!isSuperAdmin">
     <ng-container *ngIf="store$ | async as store">
       <a *ngIf="liveUrl(store) as url" class="ly-live" [href]="url" target="_blank" rel="noopener"

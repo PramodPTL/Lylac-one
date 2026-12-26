@@ -150,7 +150,8 @@
     "PLATFORM": "Platform admin",
     "VIEW_STORE": "View live store",
     "SKIP": "Skip to the content",
-    "MENU": "Menu"
+    "MENU": "Menu",
+    "FIND": "Find"
   },
   "HOME": {
     "STORE_INFORMATION": "Store information",
@@ -2047,7 +2048,11 @@
     "DISCARD": "Discard your changes?",
     "DISCARD_TEXT": "What you changed here has not been saved.",
     "DISCARD_CONFIRM": "Discard",
-    "KEEP_EDITING": "Keep editing"
+    "KEEP_EDITING": "Keep editing",
+    "SAVED_FILTERS": "Saved filters",
+    "SAVE_FILTER": "Save these filters",
+    "FILTER_NAME": "Name of the filter",
+    "REMOVE_FILTER": "Remove the filter {{name}}"
   },
   "NAV": {
     "DASHBOARD": "Dashboard",
@@ -2447,5 +2452,13 @@
     "BACKGROUND": "Background colour",
     "HEADER": "Heading",
     "ALIGN": "Alignment"
+  },
+  "PALETTE": {
+    "TITLE": "Find a page",
+    "HINT": "Type a page, an order number or a product",
+    "NONE": "Nothing found.",
+    "OPEN_ORDER": "Open order #{{number}}",
+    "FIND_ORDERS": "Search orders for \"{{text}}\"",
+    "FIND_PRODUCTS": "Search products for \"{{text}}\""
   }
 }

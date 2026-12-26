@@ -44,6 +44,10 @@ export class ProductsListComponent implements OnInit, OnDestroy {
   /** Chosen values of the selects: category, brand, shown. */
   chosen: Record<string, string> = {};
   selects: FilterSelect[] = [];
+  /** Search and selects together, to save them under a name. */
+  filters: Record<string, string> = {};
+  /** Categories and brands belong to a store, so saved filters do too. */
+  filterKey = '';
   page = 1;
 
   products: any[] = [];
@@ -119,7 +123,11 @@ export class ProductsListComponent implements OnInit, OnDestroy {
   }
 
   clear() {
-    this.show({ q: null, category: null, brand: null, shown: null });
+    this.apply({});
+  }
+
+  apply(filters: Record<string, string>) {
+    this.show({ q: null, category: null, brand: null, shown: null, ...filters });
   }
 
   /** Opens the drawer: a product of the list, or a new one. */
@@ -195,6 +203,8 @@ export class ProductsListComponent implements OnInit, OnDestroy {
     const store = this.chosenStore.of(params);
     this.search = params.get('q') || '';
     this.chosen = Object.fromEntries(['category', 'brand', 'shown'].map(key => [key, params.get(key) || '']));
+    this.filters = { q: this.search, ...this.chosen };
+    this.filterKey = `ly-filters:products:${this.storage.getUserId()}:${store}`;
     this.page = Math.max(1, Number(params.get('page')) || 1);
     this.loading = true;
     if (store !== this.store) {

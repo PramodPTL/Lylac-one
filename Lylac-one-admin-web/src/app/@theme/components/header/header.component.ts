@@ -6,6 +6,7 @@ import { LayoutService } from '../../../@core/utils';
 import { AuthService } from '../../../pages/auth/services/auth.service';
 import { UserService } from '../../../pages/shared/services/user.service';
 import { CurrentStoreService } from '../../../pages/shared/services/current-store.service';
+import { CommandPaletteService } from '../../../pages/shared/services/command-palette.service';
 import { SecurityService } from '../../../pages/shared/services/security.service';
 import { StoreStatus, storeStatus } from '../../../pages/shared/utils/store-status';
 import { environment } from '../../../../environments/environment';
@@ -43,7 +44,8 @@ export class HeaderComponent implements OnInit {
               private router: Router,
               private translate: TranslateService,
               private security: SecurityService,
-              private currentStore: CurrentStoreService) {
+              private currentStore: CurrentStoreService,
+              public palette: CommandPaletteService) {
 
     this.getLanguageArray();
     menuService.onItemClick().subscribe((el) => {

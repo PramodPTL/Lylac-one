@@ -1,0 +1,16 @@
+<div *ngIf="saved.length || canSave" class="ly-saved" role="group" [attr.aria-label]="'UI.SAVED_FILTERS' | translate">
+  <span *ngFor="let filter of saved" class="ly-chip" [class.ly-on]="isCurrent(filter)">
+    <button type="button" [attr.aria-pressed]="isCurrent(filter)" (click)="applied.emit(filter.values)">{{ filter.name }}</button>
+    <button type="button" class="ly-remove" (click)="remove(filter)"
+      [attr.aria-label]="'UI.REMOVE_FILTER' | translate:{ name: filter.name }"><nb-icon icon="close-outline"></nb-icon></button>
+  </span>
+  <button *ngIf="canSave && !naming" type="button" class="ly-save" (click)="naming = true">
+    {{ 'UI.SAVE_FILTER' | translate }}</button>
+  <form *ngIf="canSave && naming" (submit)="save(name.value); $event.preventDefault()">
+    <input #name type="text" maxlength="40" [attr.aria-label]="'UI.FILTER_NAME' | translate"
+      [placeholder]="'UI.FILTER_NAME' | translate" (keydown.escape)="naming = false">
+    <button type="submit" nbButton size="small" status="primary">{{ 'COMMON.SAVE' | translate }}</button>
+    <button type="button" nbButton ghost size="small" status="basic" (click)="naming = false">
+      {{ 'COMMON.CANCEL' | translate }}</button>
+  </form>
+</div>
