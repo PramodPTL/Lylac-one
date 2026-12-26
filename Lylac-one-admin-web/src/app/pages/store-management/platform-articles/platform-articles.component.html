@@ -1,173 +1,241 @@
-<nb-card>
-  <nb-card-header>{{ 'ARTICLES.TITLE' | translate }}</nb-card-header>
-  <nb-card-body>
-    <p *ngIf="!enabled && !loading" class="note">{{ 'ARTICLES.OFF' | translate }}</p>
-    <ng-container *ngIf="enabled">
-      <p class="note">{{ 'ARTICLES.INTRO' | translate }}</p>
-      <div class="toolbar">
-        <label for="articleStatus">{{ 'ARTICLES.STATUS' | translate }}</label>
-        <select id="articleStatus" class="form-control" [(ngModel)]="status" (ngModelChange)="load()">
-          <option value="">{{ 'ARTICLES.STATUS_ALL' | translate }}</option>
-          <option value="DRAFT">{{ 'ARTICLES.STATUS_DRAFT' | translate }}</option>
-          <option value="IN_REVIEW">{{ 'ARTICLES.STATUS_IN_REVIEW' | translate }}</option>
-          <option value="PUBLISHED">{{ 'ARTICLES.STATUS_PUBLISHED' | translate }}</option>
-          <option value="ARCHIVED">{{ 'ARTICLES.STATUS_ARCHIVED' | translate }}</option>
-        </select>
-        <button type="button" class="btn btn-primary" (click)="startCreate()">{{ 'ARTICLES.NEW' | translate }}</button>
+<ng-container *ngIf="!editing; else editor">
+  <ngx-page-header [heading]="'ARTICLES.TITLE' | translate" [text]="'ARTICLES.INTRO' | translate">
+    <button *ngIf="enabled" type="button" nbButton status="primary" (click)="startCreate()">
+      {{ 'ARTICLES.NEW' | translate }}</button>
+  </ngx-page-header>
+
+  <section *ngIf="!enabled && !loading" class="ly-list">
+    <ngx-empty-state [heading]="'ARTICLES.OFF' | translate"></ngx-empty-state>
+  </section>
+
+  <section *ngIf="enabled || loading" class="ly-list">
+    <label class="ly-status">
+      <span class="ly-label">{{ 'ARTICLES.STATUS' | translate }}</span>
+      <select [(ngModel)]="status" (ngModelChange)="load()">
+        <option value="">{{ 'ARTICLES.STATUS_ALL' | translate }}</option>
+        <option value="DRAFT">{{ 'ARTICLES.STATUS_DRAFT' | translate }}</option>
+        <option value="IN_REVIEW">{{ 'ARTICLES.STATUS_IN_REVIEW' | translate }}</option>
+        <option value="PUBLISHED">{{ 'ARTICLES.STATUS_PUBLISHED' | translate }}</option>
+        <option value="ARCHIVED">{{ 'ARTICLES.STATUS_ARCHIVED' | translate }}</option>
+      </select>
+    </label>
+    <ngx-data-table [columns]="columns" [rows]="articles" [actions]="actions" [loading]="loading" [failed]="loadFailed"
+      [emptyHeading]="'ARTICLES.NONE' | translate" (action)="act($event.action, $event.row)" (retry)="load()">
+      <ng-template ngxCell="title" let-article>
+        <div class="ly-article">
+          <strong>{{ article.title }}</strong>
+          <small>/health/{{ article.slug }} · {{ article.category }}</small>
+          <small *ngIf="article.reviewNote" class="ly-sent-back">
+            {{ 'ARTICLES.NOTE_FROM_REVIEWER' | translate }} {{ article.reviewNote }}</small>
+        </div>
+      </ng-template>
+      <ng-template ngxCell="status" let-article>
+        <div class="ly-states">
+          <ngx-status-badge [label]="'ARTICLES.STATUS_' + article.status | translate" [tone]="tone(article)"></ngx-status-badge>
+          <ngx-status-badge *ngIf="article.draftStatus" tone="pending"
+            [label]="'ARTICLES.CHANGES_' + article.draftStatus | translate"></ngx-status-badge>
+          <ngx-status-badge *ngIf="article.dueForReview" tone="pending" [label]="'ARTICLES.DUE' | translate"></ngx-status-badge>
+          <ngx-status-badge *ngIf="article.hidden" tone="danger" [label]="'ARTICLES.HIDDEN' | translate"></ngx-status-badge>
+        </div>
+      </ng-template>
+      <ng-template ngxCell="reviewer" let-article>
+        <div class="ly-article">{{ article.reviewerName || '-' }}
+          <small *ngIf="article.reviewedAt">{{ article.reviewedAt }}</small></div>
+      </ng-template>
+    </ngx-data-table>
+  </section>
+
+  <section *ngIf="enabled" class="ly-list">
+    <header class="ly-section-head">
+      <div>
+        <h2>{{ 'ARTICLES.REVIEWERS' | translate }}</h2>
+        <p>{{ 'ARTICLES.REVIEWERS_HINT' | translate }}</p>
       </div>
-
-      <p *ngIf="loading">{{ 'ARTICLES.LOADING' | translate }}</p>
-      <p *ngIf="loadFailed" class="error" role="alert">{{ 'ARTICLES.LOAD_FAILED' | translate }}
-        <button type="button" class="btn btn-link" (click)="load()">{{ 'ARTICLES.RETRY' | translate }}</button></p>
-
-      <table class="table" *ngIf="!loading && articles.length">
-        <thead>
-          <tr>
-            <th scope="col">{{ 'ARTICLES.ARTICLE' | translate }}</th>
-            <th scope="col">{{ 'ARTICLES.STATUS' | translate }}</th>
-            <th scope="col">{{ 'ARTICLES.REVIEWED' | translate }}</th>
-            <th scope="col"><span class="sr-only">{{ 'ARTICLES.ACTIONS' | translate }}</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let article of articles">
-            <td><strong>{{ article.title }}</strong><br><span class="muted">/health/{{ article.slug }} · {{ article.category }}</span>
-              <p *ngIf="article.reviewNote" class="note-back">{{ 'ARTICLES.NOTE_FROM_REVIEWER' | translate }} {{ article.reviewNote }}</p></td>
-            <td>{{ ('ARTICLES.STATUS_' + article.status) | translate }}
-              <span *ngIf="article.draftStatus" class="muted"><br>{{ ('ARTICLES.CHANGES_' + article.draftStatus) | translate }}</span>
-              <span *ngIf="article.dueForReview" class="warn"><br>{{ 'ARTICLES.DUE' | translate }}</span>
-              <span *ngIf="article.hidden" class="warn"><br>{{ 'ARTICLES.HIDDEN' | translate }}</span></td>
-            <td>{{ article.reviewerName || '-' }}<span *ngIf="article.reviewedAt" class="muted"><br>{{ article.reviewedAt }}</span></td>
-            <td class="actions">
-              <button type="button" class="btn btn-outline-primary btn-sm" *ngIf="article.status !== 'IN_REVIEW' && article.draftStatus !== 'IN_REVIEW'"
-                (click)="startEdit(article)">{{ 'ARTICLES.EDIT' | translate }}</button>
-              <button type="button" class="btn btn-outline-primary btn-sm" *ngIf="article.status === 'DRAFT' || article.draftStatus === 'DRAFT'"
-                (click)="submit(article)">{{ 'ARTICLES.SUBMIT' | translate }}</button>
-              <ng-container *ngIf="article.status === 'IN_REVIEW' || article.draftStatus === 'IN_REVIEW'">
-                <button type="button" class="btn btn-outline-success btn-sm" (click)="startApprove(article)">{{ 'ARTICLES.APPROVE' | translate }}</button>
-                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="startReject(article)">{{ 'ARTICLES.SEND_BACK' | translate }}</button>
-              </ng-container>
-              <button type="button" class="btn btn-outline-danger btn-sm" *ngIf="article.status === 'PUBLISHED'" (click)="archive(article)">{{ 'ARTICLES.ARCHIVE' | translate }}</button>
-              <button type="button" class="btn btn-outline-secondary btn-sm" *ngIf="article.status === 'ARCHIVED'" (click)="reopen(article)">{{ 'ARTICLES.REOPEN' | translate }}</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <form *ngIf="approving" class="panel" (ngSubmit)="approve()">
-        <h3>{{ 'ARTICLES.APPROVE_TITLE' | translate: { title: approving.title } }}</h3>
-        <p class="note">{{ 'ARTICLES.APPROVE_HINT' | translate }}</p>
-        <p *ngIf="!checkedReviewers.length" class="warn">{{ 'ARTICLES.NO_REVIEWERS' | translate }}</p>
-        <label for="approveReviewer">{{ 'ARTICLES.REVIEWER' | translate }}</label>
-        <select id="approveReviewer" name="reviewer" class="form-control" [(ngModel)]="approveReviewerId">
-          <option [ngValue]="null">-</option>
-          <option *ngFor="let r of checkedReviewers" [ngValue]="r.id">{{ r.name }}, {{ r.qualification }}</option>
-        </select>
-        <div class="buttons">
-          <button type="submit" class="btn btn-success" [disabled]="saving">{{ 'ARTICLES.APPROVE' | translate }}</button>
-          <button type="button" class="btn btn-link" (click)="closeAll()">{{ 'ARTICLES.CANCEL' | translate }}</button>
+      <button type="button" nbButton size="small" status="basic" (click)="startReviewer()">
+        {{ 'ARTICLES.ADD_REVIEWER' | translate }}</button>
+    </header>
+    <ngx-data-table [columns]="reviewerColumns" [rows]="reviewers" [loading]="reviewersLoading" [failed]="reviewersFailed"
+      [emptyHeading]="'ARTICLES.NO_REVIEWER_YET' | translate" (rowClick)="startReviewer($event)" (retry)="loadReviewers()">
+      <ng-template ngxCell="registration" let-r>{{ r.council }} {{ r.registrationNo }}</ng-template>
+      <ng-template ngxCell="state" let-r>
+        <div class="ly-states">
+          <ngx-status-badge [label]="(r.verified ? 'ARTICLES.CHECKED' : 'ARTICLES.NOT_CHECKED') | translate"
+            [tone]="r.verified ? 'success' : 'pending'"></ngx-status-badge>
+          <ngx-status-badge *ngIf="!r.active" [label]="'ARTICLES.INACTIVE' | translate"></ngx-status-badge>
         </div>
-      </form>
+      </ng-template>
+    </ngx-data-table>
+  </section>
+</ng-container>
 
-      <form *ngIf="rejecting" class="panel" (ngSubmit)="reject()">
-        <h3>{{ 'ARTICLES.SEND_BACK_TITLE' | translate: { title: rejecting.title } }}</h3>
-        <label for="rejectNote">{{ 'ARTICLES.NOTE' | translate }}</label>
-        <textarea id="rejectNote" name="note" class="form-control" rows="3" maxlength="500" [(ngModel)]="rejectNote"></textarea>
-        <div class="buttons">
-          <button type="submit" class="btn btn-primary" [disabled]="saving">{{ 'ARTICLES.SEND_BACK' | translate }}</button>
-          <button type="button" class="btn btn-link" (click)="closeAll()">{{ 'ARTICLES.CANCEL' | translate }}</button>
+<ngx-drawer [open]="!!approving" [heading]="'ARTICLES.APPROVE_TITLE' | translate: { title: approving?.title }"
+  [dirty]="dirty" (closed)="closeAll()">
+  <ng-template>
+    <form (input)="problem = null" (ngSubmit)="approve()">
+      <div class="ly-body">
+        <p class="ly-note">{{ 'ARTICLES.APPROVE_HINT' | translate }}</p>
+        <p *ngIf="!checkedReviewers.length" class="ly-problem">{{ 'ARTICLES.NO_REVIEWERS' | translate }}</p>
+        <label class="ly-field">
+          <span class="ly-label">{{ 'ARTICLES.REVIEWER' | translate }}</span>
+          <select name="reviewer" [(ngModel)]="approveReviewerId">
+            <option [ngValue]="null">-</option>
+            <option *ngFor="let r of checkedReviewers" [ngValue]="r.id">{{ r.name }}, {{ r.qualification }}</option>
+          </select>
+        </label>
+      </div>
+      <div class="ly-form-actions">
+        <p *ngIf="problem" class="ly-problem" role="alert">{{ problem | translate }}</p>
+        <button type="button" nbButton ghost status="basic" (click)="closeAll()">{{ 'ARTICLES.CANCEL' | translate }}</button>
+        <button type="submit" nbButton status="primary" [disabled]="saving">{{ 'ARTICLES.APPROVE' | translate }}</button>
+      </div>
+    </form>
+  </ng-template>
+</ngx-drawer>
+
+<ngx-drawer [open]="!!rejecting" [heading]="'ARTICLES.SEND_BACK_TITLE' | translate: { title: rejecting?.title }"
+  [dirty]="dirty" (closed)="closeAll()">
+  <ng-template>
+    <form (input)="problem = null" (ngSubmit)="reject()">
+      <div class="ly-body">
+        <label class="ly-field">
+          <span class="ly-label">{{ 'ARTICLES.NOTE' | translate }}</span>
+          <textarea name="note" rows="4" maxlength="500" [(ngModel)]="rejectNote"></textarea>
+        </label>
+      </div>
+      <div class="ly-form-actions">
+        <p *ngIf="problem" class="ly-problem" role="alert">{{ problem | translate }}</p>
+        <button type="button" nbButton ghost status="basic" (click)="closeAll()">{{ 'ARTICLES.CANCEL' | translate }}</button>
+        <button type="submit" nbButton status="primary" [disabled]="saving">{{ 'ARTICLES.SEND_BACK' | translate }}</button>
+      </div>
+    </form>
+  </ng-template>
+</ngx-drawer>
+
+<ngx-drawer [open]="!!reviewerForm" [heading]="(reviewerForm?.id ? 'ARTICLES.EDIT_REVIEWER' : 'ARTICLES.ADD_REVIEWER') | translate"
+  [dirty]="dirty" (closed)="closeAll()">
+  <ng-template>
+    <form (input)="problem = null" (ngSubmit)="saveReviewer()">
+      <div class="ly-body">
+        <div class="ly-fields">
+          <label class="ly-field ly-wide">
+            <span class="ly-label">{{ 'ARTICLES.R_NAME' | translate }}</span>
+            <input type="text" name="rName" maxlength="120" [(ngModel)]="reviewerForm.name">
+          </label>
+          <label class="ly-field ly-wide">
+            <span class="ly-label">{{ 'ARTICLES.R_QUALIFICATION' | translate }}</span>
+            <input type="text" name="rQual" maxlength="120" [(ngModel)]="reviewerForm.qualification">
+          </label>
+          <label class="ly-field">
+            <span class="ly-label">{{ 'ARTICLES.R_COUNCIL' | translate }}</span>
+            <input type="text" name="rCouncil" maxlength="120" [(ngModel)]="reviewerForm.council">
+          </label>
+          <label class="ly-field">
+            <span class="ly-label">{{ 'ARTICLES.R_REGISTRATION' | translate }}</span>
+            <input type="text" name="rReg" maxlength="60" [(ngModel)]="reviewerForm.registrationNo">
+          </label>
         </div>
-      </form>
+        <label class="ly-check"><input type="checkbox" name="rVerified" [(ngModel)]="reviewerForm.verified">
+          <span>{{ 'ARTICLES.R_VERIFIED' | translate }}</span></label>
+        <label class="ly-check"><input type="checkbox" name="rActive" [(ngModel)]="reviewerForm.active">
+          <span>{{ 'ARTICLES.R_ACTIVE' | translate }}</span></label>
+      </div>
+      <div class="ly-form-actions">
+        <p *ngIf="problem" class="ly-problem" role="alert">{{ problem | translate }}</p>
+        <button type="button" nbButton ghost status="basic" (click)="closeAll()">{{ 'ARTICLES.CANCEL' | translate }}</button>
+        <button type="submit" nbButton status="primary" [disabled]="saving">{{ 'ARTICLES.SAVE' | translate }}</button>
+      </div>
+    </form>
+  </ng-template>
+</ngx-drawer>
 
-      <form *ngIf="editing" class="panel" (ngSubmit)="save()">
-        <h3>{{ (editingId ? 'ARTICLES.EDIT_TITLE' : 'ARTICLES.NEW') | translate }}</h3>
-        <p *ngIf="editingPublished" class="note">{{ 'ARTICLES.PUBLISHED_COPY_HINT' | translate }}</p>
-        <div class="grid">
-          <div class="field"><label for="aTitle">{{ 'ARTICLES.FIELD_TITLE' | translate }}</label>
-            <input id="aTitle" name="title" class="form-control" maxlength="160" [(ngModel)]="editing.title" (blur)="fillSlug()"></div>
-          <div class="field"><label for="aSlug">{{ 'ARTICLES.FIELD_SLUG' | translate }}</label>
-            <input id="aSlug" name="slug" class="form-control" maxlength="120" [(ngModel)]="editing.slug" [disabled]="!!editingId"></div>
-          <div class="field wide"><label for="aSummary">{{ 'ARTICLES.FIELD_SUMMARY' | translate }}</label>
-            <input id="aSummary" name="summary" class="form-control" maxlength="300" [(ngModel)]="editing.summary"></div>
-          <div class="field"><label for="aCategory">{{ 'ARTICLES.FIELD_CATEGORY' | translate }}</label>
-            <input id="aCategory" name="category" class="form-control" maxlength="60" [(ngModel)]="editing.category"></div>
-          <div class="field"><label for="aAuthor">{{ 'ARTICLES.FIELD_AUTHOR' | translate }}</label>
-            <input id="aAuthor" name="author" class="form-control" maxlength="120" [(ngModel)]="editing.author"></div>
-          <div class="field"><label for="aCover">{{ 'ARTICLES.FIELD_COVER' | translate }}</label>
-            <input id="aCover" name="cover" class="form-control" maxlength="500" placeholder="/static/..." [(ngModel)]="editing.cover"></div>
-          <div class="field"><label for="aMetaTitle">{{ 'ARTICLES.FIELD_META_TITLE' | translate }}</label>
-            <input id="aMetaTitle" name="metaTitle" class="form-control" maxlength="70" [(ngModel)]="editing.metaTitle"></div>
-          <div class="field wide"><label for="aMetaDescription">{{ 'ARTICLES.FIELD_META_DESCRIPTION' | translate }}</label>
-            <input id="aMetaDescription" name="metaDescription" class="form-control" maxlength="160" [(ngModel)]="editing.metaDescription"></div>
-        </div>
+<ng-template #editor>
+  <ngx-page-header [heading]="(editingId ? 'ARTICLES.EDIT_TITLE' : 'ARTICLES.NEW') | translate"
+    [text]="editingPublished ? ('ARTICLES.PUBLISHED_COPY_HINT' | translate) : ''"></ngx-page-header>
+  <form class="ly-editor" (input)="problem = null" (ngSubmit)="save()">
+    <section class="ly-card">
+      <div class="ly-fields">
+        <label class="ly-field">
+          <span class="ly-label">{{ 'ARTICLES.FIELD_TITLE' | translate }}</span>
+          <input type="text" name="title" maxlength="160" [(ngModel)]="editing.title" (blur)="fillSlug()">
+        </label>
+        <label class="ly-field">
+          <span class="ly-label">{{ 'ARTICLES.FIELD_SLUG' | translate }}</span>
+          <input type="text" name="slug" maxlength="120" [(ngModel)]="editing.slug" [disabled]="!!editingId">
+        </label>
+        <label class="ly-field ly-wide">
+          <span class="ly-label">{{ 'ARTICLES.FIELD_SUMMARY' | translate }}</span>
+          <input type="text" name="summary" maxlength="300" [(ngModel)]="editing.summary">
+        </label>
+        <label class="ly-field">
+          <span class="ly-label">{{ 'ARTICLES.FIELD_CATEGORY' | translate }}</span>
+          <input type="text" name="category" maxlength="60" [(ngModel)]="editing.category">
+        </label>
+        <label class="ly-field">
+          <span class="ly-label">{{ 'ARTICLES.FIELD_AUTHOR' | translate }}</span>
+          <input type="text" name="author" maxlength="120" [(ngModel)]="editing.author">
+        </label>
+        <label class="ly-field">
+          <span class="ly-label">{{ 'ARTICLES.FIELD_COVER' | translate }}</span>
+          <input type="text" name="cover" maxlength="500" [(ngModel)]="editing.cover" placeholder="/static/...">
+        </label>
+        <label class="ly-field">
+          <span class="ly-label">{{ 'ARTICLES.FIELD_META_TITLE' | translate }}</span>
+          <input type="text" name="metaTitle" maxlength="70" [(ngModel)]="editing.metaTitle">
+        </label>
+        <label class="ly-field ly-wide">
+          <span class="ly-label">{{ 'ARTICLES.FIELD_META_DESCRIPTION' | translate }}</span>
+          <input type="text" name="metaDescription" maxlength="160" [(ngModel)]="editing.metaDescription">
+        </label>
+      </div>
+    </section>
 
-        <h4>{{ 'ARTICLES.BODY' | translate }}</h4>
-        <p class="note">{{ 'ARTICLES.BODY_HINT' | translate }}</p>
-        <ol class="blocks">
-          <li *ngFor="let block of editing.blocks; let i = index" class="block">
-            <div class="block-head">
-              <strong>{{ ('ARTICLES.BLOCK_' + block.type) | translate }}</strong>
-              <button type="button" class="btn btn-link btn-sm" [disabled]="i === 0" (click)="move(i, -1)">{{ 'ARTICLES.UP' | translate }}</button>
-              <button type="button" class="btn btn-link btn-sm" [disabled]="i === editing.blocks.length - 1" (click)="move(i, 1)">{{ 'ARTICLES.DOWN' | translate }}</button>
-              <button type="button" class="btn btn-link btn-sm" (click)="removeBlock(i)">{{ 'ARTICLES.REMOVE' | translate }}</button>
+    <section class="ly-card">
+      <h2>{{ 'ARTICLES.BODY' | translate }}</h2>
+      <p class="ly-note">{{ 'ARTICLES.BODY_HINT' | translate }}</p>
+      <ol>
+        <li *ngFor="let block of editing.blocks; let i = index">
+          <div class="ly-block-head">
+            <strong>{{ 'ARTICLES.BLOCK_' + block.type | translate }}</strong>
+            <button type="button" nbButton ghost size="small" status="basic" [disabled]="i === 0" (click)="move(i, -1)"
+              [attr.aria-label]="'ARTICLES.UP' | translate"><nb-icon icon="arrow-upward-outline"></nb-icon></button>
+            <button type="button" nbButton ghost size="small" status="basic" [disabled]="i === editing.blocks.length - 1"
+              (click)="move(i, 1)" [attr.aria-label]="'ARTICLES.DOWN' | translate">
+              <nb-icon icon="arrow-downward-outline"></nb-icon></button>
+            <button type="button" nbButton ghost size="small" status="danger" (click)="removeBlock(i)">
+              {{ 'ARTICLES.REMOVE' | translate }}</button>
+          </div>
+          <ng-container [ngSwitch]="block.type">
+            <label *ngSwitchCase="'LIST'" class="ly-field">
+              <span class="ly-label">{{ 'ARTICLES.LIST_ITEMS' | translate }}</span>
+              <textarea [name]="'b' + i" rows="4" [ngModel]="listText(block)"
+                (ngModelChange)="setListText(block, $event)"></textarea>
+            </label>
+            <div *ngSwitchCase="'IMAGE'" class="ly-fields">
+              <label class="ly-field">
+                <span class="ly-label">{{ 'ARTICLES.IMAGE_SRC' | translate }}</span>
+                <input type="text" [name]="'bs' + i" placeholder="/static/..." [(ngModel)]="block.src">
+              </label>
+              <label class="ly-field">
+                <span class="ly-label">{{ 'ARTICLES.IMAGE_ALT' | translate }}</span>
+                <input type="text" [name]="'ba' + i" maxlength="200" [(ngModel)]="block.alt">
+              </label>
             </div>
-            <ng-container [ngSwitch]="block.type">
-              <ng-container *ngSwitchCase="'LIST'">
-                <label [for]="'b' + i">{{ 'ARTICLES.LIST_ITEMS' | translate }}</label>
-                <textarea [id]="'b' + i" [name]="'b' + i" class="form-control" rows="4" [ngModel]="listText(block)"
-                  (ngModelChange)="setListText(block, $event)"></textarea>
-              </ng-container>
-              <ng-container *ngSwitchCase="'IMAGE'">
-                <label [for]="'bs' + i">{{ 'ARTICLES.IMAGE_SRC' | translate }}</label>
-                <input [id]="'bs' + i" [name]="'bs' + i" class="form-control" placeholder="/static/..." [(ngModel)]="block.src">
-                <label [for]="'ba' + i">{{ 'ARTICLES.IMAGE_ALT' | translate }}</label>
-                <input [id]="'ba' + i" [name]="'ba' + i" class="form-control" maxlength="200" [(ngModel)]="block.alt">
-              </ng-container>
-              <ng-container *ngSwitchDefault>
-                <label [for]="'b' + i" class="sr-only">{{ ('ARTICLES.BLOCK_' + block.type) | translate }}</label>
-                <textarea [id]="'b' + i" [name]="'b' + i" class="form-control" [rows]="block.type === 'PARAGRAPH' ? 4 : 2"
-                  [(ngModel)]="block.text"></textarea>
-              </ng-container>
-            </ng-container>
-          </li>
-        </ol>
-        <div class="add">
-          <span>{{ 'ARTICLES.ADD_BLOCK' | translate }}</span>
-          <button *ngFor="let type of blockTypes" type="button" class="btn btn-outline-secondary btn-sm" (click)="addBlock(type)">
-            {{ ('ARTICLES.BLOCK_' + type) | translate }}</button>
-        </div>
-        <div class="buttons">
-          <button type="submit" class="btn btn-primary" [disabled]="saving">{{ 'ARTICLES.SAVE' | translate }}</button>
-          <button type="button" class="btn btn-link" (click)="closeAll()">{{ 'ARTICLES.CANCEL' | translate }}</button>
-        </div>
-      </form>
+            <textarea *ngSwitchDefault [name]="'b' + i" [rows]="block.type === 'PARAGRAPH' ? 4 : 2"
+              [attr.aria-label]="'ARTICLES.BLOCK_' + block.type | translate" [(ngModel)]="block.text"></textarea>
+          </ng-container>
+        </li>
+      </ol>
+      <div class="ly-add">
+        <span>{{ 'ARTICLES.ADD_BLOCK' | translate }}</span>
+        <button *ngFor="let type of blockTypes" type="button" nbButton size="small" status="basic" (click)="addBlock(type)">
+          {{ 'ARTICLES.BLOCK_' + type | translate }}</button>
+      </div>
+    </section>
 
-      <h3 class="section">{{ 'ARTICLES.REVIEWERS' | translate }}</h3>
-      <p class="note">{{ 'ARTICLES.REVIEWERS_HINT' | translate }}</p>
-      <ul class="reviewers">
-        <li *ngFor="let r of reviewers">{{ r.name }}, {{ r.qualification }} · {{ r.council }} {{ r.registrationNo }}
-          <span class="muted">· {{ (r.verified ? 'ARTICLES.CHECKED' : 'ARTICLES.NOT_CHECKED') | translate }}{{ r.active ? '' : ' · ' + ('ARTICLES.INACTIVE' | translate) }}</span>
-          <button type="button" class="btn btn-link btn-sm" (click)="startReviewer(r)">{{ 'ARTICLES.EDIT' | translate }}</button></li>
-      </ul>
-      <button type="button" class="btn btn-outline-primary" (click)="startReviewer()">{{ 'ARTICLES.ADD_REVIEWER' | translate }}</button>
-      <form *ngIf="reviewerForm" class="panel" (ngSubmit)="saveReviewer()">
-        <div class="grid">
-          <div class="field"><label for="rName">{{ 'ARTICLES.R_NAME' | translate }}</label>
-            <input id="rName" name="rName" class="form-control" maxlength="120" [(ngModel)]="reviewerForm.name"></div>
-          <div class="field"><label for="rQual">{{ 'ARTICLES.R_QUALIFICATION' | translate }}</label>
-            <input id="rQual" name="rQual" class="form-control" maxlength="120" [(ngModel)]="reviewerForm.qualification"></div>
-          <div class="field"><label for="rReg">{{ 'ARTICLES.R_REGISTRATION' | translate }}</label>
-            <input id="rReg" name="rReg" class="form-control" maxlength="60" [(ngModel)]="reviewerForm.registrationNo"></div>
-          <div class="field"><label for="rCouncil">{{ 'ARTICLES.R_COUNCIL' | translate }}</label>
-            <input id="rCouncil" name="rCouncil" class="form-control" maxlength="120" [(ngModel)]="reviewerForm.council"></div>
-        </div>
-        <label class="check"><input type="checkbox" name="rVerified" [(ngModel)]="reviewerForm.verified"> {{ 'ARTICLES.R_VERIFIED' | translate }}</label>
-        <label class="check"><input type="checkbox" name="rActive" [(ngModel)]="reviewerForm.active"> {{ 'ARTICLES.R_ACTIVE' | translate }}</label>
-        <div class="buttons">
-          <button type="submit" class="btn btn-primary" [disabled]="saving">{{ 'ARTICLES.SAVE' | translate }}</button>
-          <button type="button" class="btn btn-link" (click)="closeAll()">{{ 'ARTICLES.CANCEL' | translate }}</button>
-        </div>
-      </form>
-    </ng-container>
-  </nb-card-body>
-</nb-card>
+    <div class="ly-form-actions">
+      <p *ngIf="problem" class="ly-problem" role="alert">{{ problem | translate }}</p>
+      <button type="button" nbButton ghost status="basic" (click)="leaveEditor()">{{ 'ARTICLES.CANCEL' | translate }}</button>
+      <button type="submit" nbButton status="primary" [disabled]="saving">{{ 'ARTICLES.SAVE' | translate }}</button>
+    </div>
+  </form>
+</ng-template>

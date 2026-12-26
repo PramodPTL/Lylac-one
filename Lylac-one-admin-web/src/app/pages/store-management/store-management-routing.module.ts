@@ -105,6 +105,7 @@ const routes: Routes = [
         path: 'platform-articles',
         component: PlatformArticlesComponent,
         canActivate: [SuperuserAdminGuard],
+        canDeactivate: [ExitGuard],
       },
       {
         path: 'retailer',
