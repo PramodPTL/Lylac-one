@@ -4,6 +4,7 @@ import { NgModule } from '@angular/core';
 import { SharedModule } from '../../shared/shared.module';
 import { ProductsComponent } from './products.component';
 import { ProductsListComponent } from './products-list/products-list.component';
+import { InlineNumberComponent } from './inline-number/inline-number.component';
 import { ProductEditorComponent } from './product-editor/product-editor.component';
 import { ProductCreationComponent } from './product-creation/product-creation.component';
 import { ProductDetailsComponent } from './product-details/product-details.component';
@@ -40,6 +41,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
         ProductsComponent,
         ProductsListComponent,
         ProductEditorComponent,
+        InlineNumberComponent,
         ProductCreationComponent,
         ProductFormComponent,
         ProductDetailsComponent,

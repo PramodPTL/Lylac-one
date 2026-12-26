@@ -1,0 +1,42 @@
+@use '../../../../@theme/styles/ly';
+
+.ly-value {
+  @include ly.focus-ring;
+
+  min-height: 2rem;
+  margin: -0.25rem -0.5rem;
+  padding: 0.25rem 0.5rem;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--ly-radius);
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  text-decoration: underline dotted var(--ly-color-border-control);
+  text-underline-offset: 0.25rem;
+  cursor: text;
+
+  &:hover {
+    border-color: var(--ly-color-border-control);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: progress;
+  }
+}
+
+input {
+  @include ly.control;
+
+  width: 6.5rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  text-align: right;
+}
+
+.ly-wrong {
+  display: block;
+  color: var(--ly-color-danger-text);
+  font-size: 0.8125rem;
+}

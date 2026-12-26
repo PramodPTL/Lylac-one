@@ -26,7 +26,7 @@ describe('ProductsListComponent', () => {
 
   const open = async (query = '', roles: Record<string, boolean> = { isAdmin: true }) => {
     signInTestAdmin(roles);
-    products = jasmine.createSpyObj('ProductService', ['getListOfProducts', 'setAvailable', 'deleteProduct']);
+    products = jasmine.createSpyObj('ProductService', ['getListOfProducts', 'changeInList', 'deleteProduct']);
     products.getListOfProducts.and.callFake((params: any) =>
       of(params.name === 'DOLO6' ? { recordsTotal: 0, products: [] } : { recordsTotal: 41, products: [DOLO()] }));
     ask = jasmine.createSpy('ask').and.returnValue(of(true));
@@ -36,7 +36,7 @@ describe('ProductsListComponent', () => {
         provideRouter([{ path: 'pages/catalogue/products/products-list', component: ProductsListComponent }]),
         { provide: ProductService, useValue: products },
         { provide: ConfirmService, useValue: { ask } },
-        { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success']) },
+        { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'warning']) },
         {
           provide: CategoryService, useValue: {
             getListOfCategories: () =>
@@ -90,18 +90,33 @@ describe('ProductsListComponent', () => {
 
   it('moves the switch after the save, and leaves it when the save fails', async () => {
     const { page, render } = await open();
-    const answer = new Subject<number>();
+    const answer = new Subject<any>();
     const box = () => render().querySelector<HTMLInputElement>('input[role=switch]');
-    products.setAvailable.and.returnValue(answer);
+    products.changeInList.and.returnValue(answer);
     box().click();
-    expect(products.setAvailable).toHaveBeenCalledOnceWith(5, false, undefined);
+    expect(products.changeInList).toHaveBeenCalledOnceWith(5, { available: false }, undefined);
     expect([box().checked, box().disabled]).toEqual([true, true]);
-    answer.next(2);
+    answer.next({ available: false, quantity: 2 });
     expect([box().checked, box().disabled, page.products[0].quantity]).toEqual([false, false, 2]);
 
-    products.setAvailable.and.returnValue(throwError(() => ({ status: 500 })));
+    products.changeInList.and.returnValue(throwError(() => ({ status: 500 })));
     box().click();
     expect([box().checked, box().disabled]).toEqual([false, false]);
+  });
+
+  it('saves price and stock from the list, but no price below a running discount', async () => {
+    const { page } = await open();
+    const product: any = { ...DOLO(), discounted: true, originalPrice: '₹32.00' };
+    products.changeInList.and.returnValue(of({ available: true, quantity: 9 }));
+    page.setQuantity(product, 9);
+    expect(products.changeInList).toHaveBeenCalledOnceWith(5, { quantity: 9 }, undefined);
+    expect(product.quantity).toBe(9);
+
+    page.setPrice(product, 30);
+    expect(products.changeInList).toHaveBeenCalledTimes(1);
+    page.setPrice(product, 35);
+    expect(products.changeInList.calls.mostRecent().args[1]).toEqual({ price: 35 });
+    expect(products.getListOfProducts).toHaveBeenCalledTimes(2);
   });
 
   it('deletes after a question that names the product', async () => {
@@ -133,10 +148,10 @@ describe('ProductsListComponent', () => {
 
   it('works on the store the platform admin chose, and only for them', async () => {
     const { page } = await open('?store=OTHER', { isSuperadmin: true });
-    products.setAvailable.and.returnValue(of(3));
+    products.changeInList.and.returnValue(of({ available: false, quantity: 3 }));
     page.setShown(DOLO(), false);
     expect(lastQuery().store).toBe('OTHER');
-    expect(products.setAvailable.calls.mostRecent().args[2]).toBe('OTHER');
+    expect(products.changeInList.calls.mostRecent().args[2]).toBe('OTHER');
     TestBed.resetTestingModule();
 
     await open('?store=OTHER', { isAdmin: true });

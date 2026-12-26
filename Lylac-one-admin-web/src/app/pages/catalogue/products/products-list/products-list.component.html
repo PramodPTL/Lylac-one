@@ -25,10 +25,14 @@
       </span>
     </ng-template>
     <ng-template ngxCell="price" let-product>
-      <span>{{ product.finalPrice }}<s *ngIf="product.discounted" class="ly-was">{{ product.originalPrice }}</s></span>
+      <ngx-inline-number [value]="regularPrice(product)" [decimals]="true" [min]="0.01" [busy]="saving.has(product.id)"
+        [label]="'PRODUCTS.PRICE_OF' | translate:{ name: product.description?.name, value: product.finalPrice }"
+        [rule]="'PRODUCT_EDITOR.PRICE_WRONG' | translate" (changed)="setPrice(product, $event)">{{ product.finalPrice }}<s *ngIf="product.discounted" class="ly-was">{{ product.originalPrice }}</s></ngx-inline-number>
     </ng-template>
     <ng-template ngxCell="quantity" let-product>
-      <span [class.ly-none-left]="product.quantity <= 0">{{ product.quantity | number }}</span>
+      <ngx-inline-number [value]="product.quantity" [busy]="saving.has(product.id)" [class.ly-none-left]="product.quantity <= 0"
+        [label]="'PRODUCTS.STOCK_OF' | translate:{ name: product.description?.name, value: product.quantity }"
+        [rule]="'PRODUCT_EDITOR.WHOLE_WRONG' | translate" (changed)="setQuantity(product, $event)">{{ product.quantity | number }}</ngx-inline-number>
     </ng-template>
     <ng-template ngxCell="available" let-product>
       <ngx-switch [checked]="product.available" [busy]="saving.has(product.id)"

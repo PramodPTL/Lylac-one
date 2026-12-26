@@ -2108,7 +2108,12 @@
     "NOW_SHOWN": "{{name}} is shown in your store",
     "NOW_HIDDEN": "{{name}} is hidden from your store",
     "DELETE": "Delete {{name}}?",
-    "DELETE_TEXT": "The product, its images and its prices are removed. Hide it instead if you will sell it again."
+    "DELETE_TEXT": "The product, its images and its prices are removed. Hide it instead if you will sell it again.",
+    "PRICE_OF": "Price of {{name}}: {{value}}. Press to change.",
+    "STOCK_OF": "Stock of {{name}}: {{value}}. Press to change.",
+    "PRICE_SAVED": "Price of {{name}} saved",
+    "STOCK_SAVED": "Stock of {{name}} saved",
+    "BELOW_DISCOUNT": "The price must stay above the discount price {{price}}. Change the discount first."
   },
   "PRODUCT_EDITOR": {
     "NEW": "Add a product",

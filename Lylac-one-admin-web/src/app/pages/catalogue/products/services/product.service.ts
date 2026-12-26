@@ -44,13 +44,17 @@ export class ProductService {
   }
 
   /**
-   * Shows or hides a product and gives its stock. The call also writes the quantity, so that is read
-   * right before: the one in an open list may be older than the last order.
+   * Changes one or more of these and gives what is stored now. The API always writes all but the price, so
+   * the others are read right before: those in an open list may be older than the last order.
    */
-  setAvailable(id: any, available: boolean, store?: string): Observable<number> {
+  changeInList(
+    id: any, change: { available?: boolean; quantity?: number; price?: number }, store?: string,
+  ): Observable<{ available: boolean; quantity: number }> {
     return this.getProductDefinitionById(id, store).pipe(
-      map(product => product?.inventory?.quantity ?? 0),
-      switchMap(quantity => this.updateProductFromTable(id, { available, quantity }, store).pipe(map(() => quantity))),
+      switchMap(product => {
+        const now = { available: product.visible, quantity: product.inventory?.quantity ?? 0, ...change };
+        return this.updateProductFromTable(id, now, store).pipe(map(() => now));
+      }),
     );
   }
 

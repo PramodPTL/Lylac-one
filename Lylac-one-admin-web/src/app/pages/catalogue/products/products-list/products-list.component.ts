@@ -13,6 +13,7 @@ import { FilterSelect } from '../../../shared/ui/filter-bar/filter-bar.component
 import { asList } from '../../../shared/utils/as-list';
 import { categoryOptions } from '../../../shared/utils/category-tree';
 import { CategoryService } from '../../categories/services/category.service';
+import { amountOf, regularPrice } from '../price/amount';
 import { ProductEditorComponent } from '../product-editor/product-editor.component';
 import { ProductService } from '../services/product.service';
 
@@ -34,6 +35,8 @@ export class ProductsListComponent implements OnInit, OnDestroy {
     { key: 'available', title: 'PRODUCTS.SHOWN' },
   ];
   readonly actions: RowAction[] = [{ id: 'delete', label: 'COMMON.DELETE' }];
+
+  readonly regularPrice = regularPrice;
 
   store: string;
   search = '';
@@ -133,16 +136,20 @@ export class ProductsListComponent implements OnInit, OnDestroy {
 
   /** The switch moves only when the API has saved it. */
   setShown(product: any, available: boolean) {
-    this.saving.add(product.id);
-    this.subs.add(this.productService.setAvailable(product.id, available, this.storeParam).subscribe({
-      next: quantity => {
-        this.saving.delete(product.id);
-        Object.assign(product, { available, quantity });
-        this.toastr.success(this.translate.instant(available ? 'PRODUCTS.NOW_SHOWN' : 'PRODUCTS.NOW_HIDDEN',
-          { name: product.description?.name }));
-      },
-      error: () => this.saving.delete(product.id),
-    }));
+    this.change(product, { available }, available ? 'PRODUCTS.NOW_SHOWN' : 'PRODUCTS.NOW_HIDDEN');
+  }
+
+  setQuantity(product: any, quantity: number) {
+    this.change(product, { quantity }, 'PRODUCTS.STOCK_SAVED');
+  }
+
+  /** During a sale this is still the regular price; the discount is changed in the drawer. */
+  setPrice(product: any, price: number) {
+    if (product.discounted && price <= Number(amountOf(product.finalPrice))) {
+      this.toastr.warning(this.translate.instant('PRODUCTS.BELOW_DISCOUNT', { price: product.finalPrice }));
+      return;
+    }
+    this.change(product, { price }, 'PRODUCTS.PRICE_SAVED');
   }
 
   remove(product: any) {
@@ -163,6 +170,22 @@ export class ProductsListComponent implements OnInit, OnDestroy {
         }
       },
       error: () => { },
+    }));
+  }
+
+  private change(product: any, change: { available?: boolean; quantity?: number; price?: number }, done: string) {
+    this.saving.add(product.id);
+    this.subs.add(this.productService.changeInList(product.id, change, this.storeParam).subscribe({
+      next: now => {
+        this.saving.delete(product.id);
+        Object.assign(product, now);
+        this.toastr.success(this.translate.instant(done, { name: product.description?.name }));
+        if (change.price) {
+          // the API writes the price with its currency
+          this.reload();
+        }
+      },
+      error: () => this.saving.delete(product.id),
     }));
   }
 
