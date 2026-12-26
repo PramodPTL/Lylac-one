@@ -98,14 +98,14 @@ Controllers are in `Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/st
 | Screen | Feature | Endpoint | Controller | Status | Fallback |
 |---|---|---|---|---|---|
 | Overview | Platform figures | `GET /private/erp/platform/reports/overview` | `PlatformApi` | exists | |
-| Overview | Recent signups | creation date in `/private/stores` | `MerchantStoreApi` | UNVERIFIED | omit |
-| Stores | List, filter | `GET /private/stores` | `MerchantStoreApi` | exists | |
+| Overview | Recent signups | creation date in `/private/stores` | `MerchantStoreApi` | missing: `readableAudit.created` is always null | omitted |
+| Stores | List, filter | `GET /private/stores?page&count&name` | `MerchantStoreApi` | exists; only `name` filters (part of the name, exact capitals), no sort | |
 | Stores | Detail | `GET /private/store/{code}` | `MerchantStoreApi` | exists | |
 | Stores | Owner user | `GET /private/users?store=` | `UserApi` | UNVERIFIED as "owner" | store email |
 | Stores | Change status | | | missing | read-only (B1) |
 | Stores | Create, delete | `POST /private/store`, `DELETE /private/store/{code}` | `MerchantStoreApi` | exists | |
-| Users | List, create, update, enable | `/private/users`, `/private/user…` | `UserApi` | exists | |
-| Users | Role list | `GET /sec/private/groups` | `SecurityApi` | exists | |
+| Users | List, create, update, enable | `/private/users`, `/private/user…` | `UserApi` | exists; one store at a time, only `emailAddress` filters, groups are repeated | |
+| Users | Role list | `GET /sec/private/groups` | `SecurityApi` | exists; its preflight request is answered 401 (B12) | error with retry when the admin has another origin |
 | Users | Effective permission matrix | | | missing | static copy of `PrivateWriteRoles` (B9) |
 | Platform | Review moderation | `/private/platform/reviews` | `StoreReviewApi` | exists (switch) | hidden |
 | Platform | Articles and reviewers | `/private/platform/articles`, `/reviewers` | `ArticleApi` | exists (switch) | hidden |

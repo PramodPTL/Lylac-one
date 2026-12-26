@@ -465,6 +465,7 @@ Separate work, each with its own plan, tests and owner approval. No UI phase wai
 | B9 | API describing effective role rules | static matrix |
 | B10 | **Data loss:** `DELETE /private/category/{id}` also deletes every product in the category, even one that is in other categories (`CategoryServiceImpl.delete`) | a category with products cannot be deleted in the admin |
 | B11 | `PUT /private/category/{id}/move/{parent}` leaves the subcategories with their old depth and lineage | the admin saves with `PUT` instead |
+| B12 | The browser's preflight request to `/v1/sec/private/groups` is answered 401, so no user can be created when the admin and the API have different origins | an error with a retry in the user form |
 
 ## 8. Roadmap
 
@@ -539,10 +540,10 @@ All paths under `pages/catalogue/`.
 
 | Task | Work | Files | Size |
 |---|---|---|---|
-| 5.1 | Overview | `pages/home/` (SA view) using platform report data | S |
-| 5.2 | Stores list and detail | `pages/store-management/stores-list/`, `store-detail-info/` | M |
-| 5.3 | Users, role assignment, static matrix | `pages/user-management/` | M |
-| 5.4 | Store selector kept across orders, products, categories | `pages/shared/` | S |
+| 5.1 ✓ | Overview | `pages/home/` (SA view) using platform report data | S |
+| 5.2 ✓ | Stores list and detail | `pages/store-management/stores-list/`, `store-detail-info/` | M |
+| 5.3 ✓ | Users, role assignment, static matrix | `pages/user-management/` | M |
+| 5.4 ✓ | Store selector kept across orders, products, categories | `pages/shared/` | S |
 
 ### Phase 6 — Customers, settings, offers, reviews, articles
 **Depends on:** 1 (and 2.1 for the order history table).
@@ -683,3 +684,12 @@ Run on Node 26.15; the project names Node 24.
 - **4.2:** the preview is a sketch with placeholders for products and categories. Below 1200px it is folded. Its standard colours repeat the storefront's and have to be changed together with them.
 - **4.3:** copy and WhatsApp. **No QR code:** it needs a library and Q1 is not approved.
 - Checks: build passes, 298 of 298 specs pass, no new lint or style findings (ESLint 845, baseline 1,052). Browser at 1280px and 360px as store owner and platform admin, and at 360px as store staff: logo upload and removal, save and reload, section added, reset, warning before leaving, wrong colour, old address, copied link. Not checked: the saved result on the real storefront, and a cover picture from the test backend, whose picture address is not reachable.
+
+### Phase 5, platform admin (2026-12-26, branch `phase/admin-ui-5-super-admin`)
+
+- **5.1:** the platform admin's Home is the platform overview; the old address leads there. No "recent stores", because the API never fills the creation date.
+- **5.2:** one page per store and one form for the own store, another store and a new one. The old form put the country, currency, languages and units of the signed-in store into every other store that was edited; only a new store takes them now. It also never finished loading for store staff, because it read the list of all stores. Short text, description and cover left this form: they are on the storefront page. The store search tells capital letters apart (API), and the empty result says so.
+- **5.3:** roles have names and a sentence each. "Group admin" is offered to the platform admin only, because the API refuses it to a store admin. Switching off a user asks first. A platform admin can now open users of other stores. The table of roles is a reference copy and says so.
+- **5.4:** the choice holds across orders, products, categories and users until sign-out. The old picker offered the first ten stores only and did not search. The full product editor works in the signed-in store only, so its link is hidden for other stores; the drawer covers price, stock, category, pharmacy details and the first picture.
+- **Backend fault (not changed):** the preflight fault of phase 1 is now B12.
+- Checks: build passes, 346 of 346 specs pass, no new lint or style findings (ESLint 729, baseline 1,052; stylelint 62, baseline 70). Browser at 1280px and 360px as platform admin and store owner, and at 360px as store and order staff: create, edit and delete a store and a user, leave with unsaved changes, choose a store. The overview figures were simulated, because the report's SQL needs PostgreSQL; the role list was simulated because of B12.
