@@ -10,7 +10,8 @@ import { asList } from '../../shared/utils/as-list';
 @Component({
   selector: 'ngx-erp-platform',
   templateUrl: './erp-platform.component.html',
-  styleUrls: ['../erp-page.scss'],
+  // the shell's stylesheet keeps the title in the header row
+  styleUrls: ['../erp.component.scss', '../erp-page.scss'],
   standalone: false,
 })
 export class ErpPlatformComponent implements OnInit {
@@ -38,7 +39,7 @@ export class ErpPlatformComponent implements OnInit {
     { key: 'status', title: 'ERP.COL.STATUS', type: 'badge' },
   ];
   businessColumns: ErpColumn[] = [
-    { key: 'business_id', title: 'ERP.PLAT.ID', type: 'number' },
+    { key: 'business_id', title: 'ERP.PLAT.ID' },
     { key: 'legal_name', title: 'ERP.COL.NAME' },
     { key: 'gst_scheme', title: 'ERP.PLAT.SCHEME' },
     { key: 'branches', title: 'ERP.BRANCHES', type: 'number' },
@@ -46,7 +47,7 @@ export class ErpPlatformComponent implements OnInit {
     { key: 'support_open', title: 'ERP.PLAT.SUPPORT_OPEN', type: 'bool' },
   ];
   grantColumns: ErpColumn[] = [
-    { key: 'businessId', title: 'ERP.PLAT.ID', type: 'number' },
+    { key: 'businessId', title: 'ERP.PLAT.ID' },
     { key: 'reason', title: 'ERP.PLAT.REASON' },
     { key: 'grantedBy', title: 'ERP.PLAT.GRANTED_BY' },
     { key: 'expiresAt', title: 'ERP.PLAT.EXPIRES', type: 'datetime' },

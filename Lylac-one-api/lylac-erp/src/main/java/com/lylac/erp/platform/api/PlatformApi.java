@@ -147,6 +147,11 @@ public class PlatformApi {
 		return reports.businesses();
 	}
 
+	@GetMapping("/reports/overview")
+	public Map<String, Object> overview() {
+		return reports.overview();
+	}
+
 	@GetMapping("/support/grants")
 	public List<GrantView> openGrants() {
 		return support.open().stream().map(GrantView::of).toList();

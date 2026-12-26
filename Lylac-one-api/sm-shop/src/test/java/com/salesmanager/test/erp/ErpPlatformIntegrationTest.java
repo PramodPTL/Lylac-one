@@ -185,7 +185,42 @@ class ErpPlatformIntegrationTest extends ErpPostgresTestSupport {
 				+ "and after_json like '%platform.support.read%'", Integer.class, String.valueOf(support)));
 	}
 
+	@Test
+	void theOverviewFlagsLicencesPerBranchAndShowsTheLastSignIn() throws Exception {
+		HttpHeaders admin = login("admin@shopizer.com", "password");
+		Pharmacy p = activatedPharmacy("PLO");
+		Integer branch = addBranch(p, "Station Road branch");
+		String licence = "update salesmanager.merchant_store set drug_license_number = ?, license_expiry_date = ? where merchant_id = ?";
+		jdbc.update(licence, "RJ-20B-1", java.sql.Date.valueOf(LocalDate.now().plusDays(200)), p.businessId());
+		jdbc.update(licence, "RJ-20B-2", java.sql.Date.valueOf(LocalDate.now().minusDays(1)), branch);
+
+		Map<String, Object> main = overviewStore(admin, p.businessId());
+		Map<String, Object> second = overviewStore(admin, branch);
+		assertEquals("VALID", main.get("license_state"));
+		assertEquals("EXPIRED", second.get("license_state"));
+		assertEquals(-1, ((Number) second.get("license_days_left")).intValue());
+		assertEquals(p.businessId(), second.get("business_id"));
+		assertEquals(Boolean.TRUE, second.get("branch"));
+		assertTrue(main.get("last_sign_in") != null, "the owner has just signed in");
+		jdbc.update(licence, "RJ-20B-2", java.sql.Date.valueOf(LocalDate.now().plusDays(60)), branch);
+		assertEquals("EXPIRING", overviewStore(admin, branch).get("license_state"));
+		jdbc.update(licence, " ", null, branch);
+		assertEquals("MISSING", overviewStore(admin, branch).get("license_state"));
+
+		// only platform users who may see platform reports, and never a pharmacy
+		String agent = unique("viewer").toLowerCase() + "@example.com";
+		platformUser(agent);
+		assertEquals(403, status(HttpMethod.GET, PLAT + "/reports/overview", login(agent, PASSWORD), null));
+		assertEquals(404, status(HttpMethod.GET, PLAT + "/reports/overview", p.owner(), null));
+	}
+
 	// ---------------------------------------------------------------- helpers
+
+	@SuppressWarnings("unchecked")
+	private Map<String, Object> overviewStore(HttpHeaders admin, Integer storeId) {
+		return ((List<Map<String, Object>>) get(PLAT + "/reports/overview", admin).get("stores")).stream()
+				.filter(s -> storeId.equals(s.get("store_id"))).findFirst().orElseThrow();
+	}
 
 	/** A second platform (SUPERADMIN) user in the platform store, as an installation would add one. */
 	private Long platformUser(String email) {

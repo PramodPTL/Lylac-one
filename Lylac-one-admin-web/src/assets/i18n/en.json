@@ -116,7 +116,8 @@
     "VARIATIONS_LIST": "Variations List",
     "ADD_VARIATIONS": "Add Variation",
     "ERP": "ERP",
-    "PLATFORM_ERP": "Platform books"
+    "PLATFORM_ERP": "Platform books",
+    "PLATFORM_OVERVIEW": "Platform overview"
   },
   "LOGIN": {
     "INVALID_DATA": "Invalid username or password",
@@ -1651,6 +1652,32 @@
       "EXPIRES": "Ends",
       "USERS": "Platform users",
       "FIRST_ADMIN": "First admin"
+    },
+    "OVERVIEW": {
+      "TITLE": "Platform overview",
+      "FAILED": "The overview could not be loaded.",
+      "ORDERS_TODAY": "Online orders today",
+      "PHARMACIES": "Pharmacies",
+      "OPEN": "Open for orders",
+      "ERP_ACTIVE": "Using the ERP",
+      "LICENCE_PROBLEMS": "Licences to act on",
+      "QUIET": "No sign-in for {{days}} days",
+      "LICENCES": "Drug licences to act on",
+      "LICENCES_NOTE": "Expired, ending within {{days}} days, or not filled in. Each branch holds its own licence.",
+      "LICENCES_OK": "Every drug licence is up to date.",
+      "QUIET_NOTE": "Nobody from these pharmacies, their staff included, has signed in to the admin for {{days}} days or more.",
+      "QUIET_OK": "Every pharmacy has signed in this week.",
+      "STORE": "Store",
+      "BUSINESS": "Pharmacy",
+      "LICENCE": "Drug licence",
+      "EXPIRY": "Expiry date",
+      "STATE": "Status",
+      "LAST_SIGN_IN": "Last sign-in",
+      "NEVER": "None recorded",
+      "MISSING": "Not filled in",
+      "EXPIRED": "Expired",
+      "EXPIRING": "Days left: {{days}}",
+      "OPEN_STORE": "Open store"
     },
     "SUPPORT": {
       "TITLE": "Support access",

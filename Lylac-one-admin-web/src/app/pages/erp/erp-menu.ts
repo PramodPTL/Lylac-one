@@ -13,7 +13,6 @@ const item = (path: string, key: string, icon: string, feature?: string, permiss
 /** Side menu of the ERP workspace, which replaces the store admin menu while an ERP screen is open. */
 export const erpMenuItems = (): ErpMenuItem[] => [
   { ...item('dashboard', 'ERP.NAV.DASHBOARD', 'home'), home: true },
-  item('settings', 'ERP.NAV.SETTINGS', 'settings-2'),
   item('products', 'ERP.NAV.PRODUCTS', 'pricetags', 'inventory', 'inventory.view'),
   item('inventory', 'ERP.NAV.INVENTORY', 'cube', 'inventory', 'inventory.view'),
   item('counts', 'ERP.NAV.COUNTS', 'checkmark-square-2', 'inventory', 'inventory.count'),
@@ -27,6 +26,7 @@ export const erpMenuItems = (): ErpMenuItem[] => [
   item('imports', 'ERP.NAV.IMPORTS', 'upload', 'import', 'import.manage'),
   item('employees', 'ERP.NAV.EMPLOYEES', 'people', 'employees', 'employees.manage'),
   item('audit', 'ERP.NAV.AUDIT', 'shield', undefined, 'audit.view'),
+  item('settings', 'ERP.NAV.SETTINGS', 'settings-2'),
 ];
 
 /** Hides what the business has not activated, the plan lacks or the user may not see. */
