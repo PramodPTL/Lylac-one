@@ -53,10 +53,10 @@ export class AddComponent implements OnInit {
     phone: '',
   };
   customerID: any;
-  private readonly isSuperAdmin = !!this.securityService.isSuperAdmin();
   defaultCountry: any;
   //title: any = 'Create Customer'
   buttonText: any = 'Save';
+  private readonly isSuperAdmin = !!this.securityService.isSuperAdmin();
   constructor(
     private customersService: CustomersService,
     private configService: ConfigService,
