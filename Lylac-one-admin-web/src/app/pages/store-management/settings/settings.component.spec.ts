@@ -26,7 +26,10 @@ describe('SettingsComponent', () => {
     ]);
   });
 
-  it('does not lead store staff to the users, which they may not open', () => {
-    expect(linksAs({ isAdminStore: true })).not.toContain('/pages/user-management/users');
+  it('does not lead store staff to the users and stock counts, which the API refuses them', () => {
+    expect(linksAs({ isAdminStore: true })).toEqual([
+      '/pages/store-management/store', '/pages/store-management/store-delivery/TEST_STORE', '/pages/payment/methods',
+      '/pages/user-management/profile',
+    ]);
   });
 });

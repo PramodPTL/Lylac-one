@@ -68,11 +68,13 @@ const routes: Routes = [
         path: 'store-delivery/:code',
         component: StoreDeliveryComponent,
         canActivate: [SuperuserAdminRetailStoreGuard],
+        canDeactivate: [ExitGuard],
       },
       {
         path: 'store-stock/:code',
+        // the API refuses store staff (PrivateWriteRoles)
         component: StoreStockComponent,
-        canActivate: [SuperuserAdminRetailStoreGuard],
+        canActivate: [SuperuserAdminGuard],
       },
       {
         // storefront plan R3: hidden and refused by the API while the offers switch is off

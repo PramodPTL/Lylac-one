@@ -1,11 +1,10 @@
 import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import { NbDialogService } from '@nebular/theme';
+import { ActivatedRoute } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { StoreService } from '../services/store.service';
 import { SecurityService } from '../../shared/services/security.service';
-import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
+import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
 import {
   MAX_LINES, StockImportResult, StockSettings, countLines, skippedGroups, toCountedAt, toThreshold,
 } from './stock-import';
@@ -25,16 +24,11 @@ const MAX_FILE_BYTES = 1024 * 1024;
 })
 export class StoreStockComponent implements OnInit {
   code: string;
+  /** A platform admin comes from a store's page, everybody else from the settings. */
+  back = { link: ['/pages/store-management/settings'], label: 'NAV.SETTINGS' };
   loading = false;
   loadFailed = false;
-  selectedItem = '4';
   maxLines = MAX_LINES;
-  sidemenuLinks = [
-    { id: '1', title: 'Storefront', key: 'COMPONENTS.STORE_LANDING', link: 'store-landing' },
-    { id: '2', title: 'Store details', key: 'COMPONENTS.STORE_DETAILS', link: 'store' },
-    { id: '3', title: 'Delivery settings', key: 'COMPONENTS.STORE_DELIVERY', link: 'store-delivery' },
-    { id: '4', title: 'Stock import', key: 'COMPONENTS.STORE_STOCK', link: 'store-stock' },
-  ];
 
   settings: StockSettings = {};
   threshold = '';
@@ -54,15 +48,17 @@ export class StoreStockComponent implements OnInit {
   constructor(
     private storeService: StoreService,
     private securityService: SecurityService,
-    private dialogService: NbDialogService,
+    private confirm: ConfirmService,
     private toastr: ToastrService,
     private translate: TranslateService,
-    private router: Router,
     private activatedRoute: ActivatedRoute,
   ) {}
 
   ngOnInit() {
     this.code = this.activatedRoute.snapshot.paramMap.get('code');
+    if (this.securityService.isSuperAdmin()) {
+      this.back = { link: ['/pages/store-management/store', this.code], label: 'STORES.DETAILS' };
+    }
     try {
       this.canManageKey = this.securityService.isAnAdmin();
     } catch (e) {
@@ -82,10 +78,6 @@ export class StoreStockComponent implements OnInit {
         this.loadFailed = true;
         this.loading = false;
       });
-  }
-
-  route(link) {
-    this.router.navigate(['pages/store-management/' + link + '/', this.code]);
   }
 
   get lineCount(): number {
@@ -167,8 +159,8 @@ export class StoreStockComponent implements OnInit {
   }
 
   makeKey() {
-    const question = this.settings.keySet ? 'STORE_STOCK.REPLACE_KEY_QUESTION' : 'STORE_STOCK.NEW_KEY_QUESTION';
-    this.confirm(question, () => {
+    const replace = !!this.settings.keySet;
+    this.sure(replace ? 'REPLACE_KEY' : 'NEW_KEY', replace, () => {
       this.keyBusy = true;
       this.storeService.newStockKey(this.code)
         .subscribe(key => {
@@ -183,7 +175,7 @@ export class StoreStockComponent implements OnInit {
   }
 
   removeKey() {
-    this.confirm('STORE_STOCK.REMOVE_KEY_QUESTION', () => {
+    this.sure('REMOVE_KEY', true, () => {
       this.keyBusy = true;
       this.storeService.removeStockKey(this.code)
         .subscribe(() => {
@@ -207,10 +199,10 @@ export class StoreStockComponent implements OnInit {
       .catch(() => this.toastr.error(this.translate.instant('STORE_STOCK.KEY_COPY_FAILED')));
   }
 
-  private confirm(questionKey: string, then: () => void) {
-    this.dialogService.open(ShowcaseDialogComponent, {
-      context: { title: '', text: '', actionText: this.translate.instant(questionKey) },
-    }).onClose.subscribe(yes => {
+  private sure(key: string, danger: boolean, then: () => void) {
+    this.confirm.ask({
+      heading: `STORE_STOCK.${key}_ASK`, text: `STORE_STOCK.${key}_TEXT`, confirm: `STORE_STOCK.${key}`, danger,
+    }).subscribe(yes => {
       if (yes) {
         then();
       }

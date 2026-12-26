@@ -19,7 +19,7 @@
       <a routerLink="/pages/catalogue/categories" [queryParams]="{ store: store.code }">{{ 'NAV.CATEGORIES' | translate }}</a>
     </ng-container>
     <a [routerLink]="['/pages/store-management/store-delivery', store.code]">{{ 'COMPONENTS.STORE_DELIVERY' | translate }}</a>
-    <a [routerLink]="['/pages/store-management/store-stock', store.code]">{{ 'COMPONENTS.STORE_STOCK' | translate }}</a>
+    <a *ngIf="isAnAdmin" [routerLink]="['/pages/store-management/store-stock', store.code]">{{ 'COMPONENTS.STORE_STOCK' | translate }}</a>
     <a *ngIf="liveUrl" [href]="liveUrl" target="_blank" rel="noopener">{{ 'STORES.OPEN_LIVE' | translate }}
       <nb-icon icon="external-link-outline"></nb-icon></a>
   </nav>
