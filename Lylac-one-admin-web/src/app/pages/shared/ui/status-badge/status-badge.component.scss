@@ -1,0 +1,32 @@
+:host {
+  display: inline-flex;
+}
+
+.ly-badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.ly-badge-neutral {
+  background: var(--ly-color-neutral-bg);
+  color: var(--ly-color-neutral-text);
+}
+
+.ly-badge-success {
+  background: var(--ly-color-success-bg);
+  color: var(--ly-color-success-text);
+}
+
+.ly-badge-pending {
+  background: var(--ly-color-pending-bg);
+  color: var(--ly-color-pending-text);
+}
+
+.ly-badge-danger {
+  background: var(--ly-color-danger-bg);
+  color: var(--ly-color-danger-text);
+}

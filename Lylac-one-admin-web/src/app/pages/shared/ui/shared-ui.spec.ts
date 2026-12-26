@@ -1,0 +1,144 @@
+import { Component } from '@angular/core';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { NbDialogService, NbThemeModule } from '@nebular/theme';
+import { TranslateModule } from '@ngx-translate/core';
+import { of } from 'rxjs';
+
+import { ConfirmService } from './confirm-dialog/confirm.service';
+import { DataTableComponent } from './data-table/data-table.component';
+import { FilterBarComponent } from './filter-bar/filter-bar.component';
+import { SharedUiModule } from './shared-ui.module';
+import { StatCardComponent } from './stat-card/stat-card.component';
+
+@Component({
+  template: `
+    <ngx-data-table [columns]="columns" [rows]="rows" [rowLink]="link" [failed]="failed"
+      [page]="2" [perPage]="2" [total]="5" (pageChange)="page = $event" (retry)="retried = true">
+      <ng-template ngxCell="name" let-row>«{{ row.name }}»</ng-template>
+    </ngx-data-table>`,
+  standalone: false,
+})
+class TableHostComponent {
+  columns = [
+    { key: 'id', title: 'ID' }, { key: 'name', title: 'NAME' }, { key: 'price', title: 'PRICE', type: 'money' },
+  ];
+  rows: any = [{ id: 7, name: 'Dolo', price: 30 }, { id: 8, name: 'Crocin', price: 1200.5 }];
+  failed = false;
+  page = 0;
+  retried = false;
+  link = (row: any) => ['/orders', row.id];
+}
+
+describe('shared UI', () => {
+  const dialogs = jasmine.createSpyObj('NbDialogService', ['open']);
+
+  beforeEach(() => TestBed.configureTestingModule({
+    declarations: [TableHostComponent],
+    imports: [NbThemeModule.forRoot(), TranslateModule.forRoot(), SharedUiModule],
+    providers: [provideRouter([]), { provide: NbDialogService, useValue: dialogs }],
+  }));
+
+  const text = (f: ComponentFixture<unknown>) => (f.nativeElement as HTMLElement).textContent;
+  const all = (f: ComponentFixture<unknown>, css: string) =>
+    [...(f.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(css)];
+
+  describe('data table', () => {
+    let fixture: ComponentFixture<TableHostComponent>;
+    beforeEach(() => {
+      fixture = TestBed.createComponent(TableHostComponent);
+      fixture.detectChanges();
+    });
+
+    it('shows own cell content, money and a keyboard link per row', () => {
+      expect(text(fixture)).toContain('«Dolo»');
+      expect(text(fixture)).toContain('1,200.50');
+      expect(all(fixture, 'td a').map(a => a.getAttribute('href'))).toEqual(['/orders/7', '/orders/8']);
+    });
+
+    it('opens the row from a click outside its link', () => {
+      const navigate = spyOn(TestBed.inject(Router), 'navigate');
+      all(fixture, 'tbody tr')[1].querySelectorAll('td')[2].click();
+      expect(navigate).toHaveBeenCalledOnceWith(['/orders', 8]);
+    });
+
+    it('asks the parent for the next page and stops at the last one', () => {
+      const [previous, next] = all(fixture, '.ly-pager button') as HTMLButtonElement[];
+      next.click();
+      expect(fixture.componentInstance.page).toBe(3);
+      previous.click();
+      expect(fixture.componentInstance.page).toBe(1);
+
+      const table = new DataTableComponent(null);
+      Object.assign(table, { page: 3, perPage: 2, total: 5 });
+      expect([table.from, table.to, table.pages]).toEqual([5, 5, 3]);
+    });
+
+    it('shows the empty state for no rows, also when they are not a list', () => {
+      fixture.componentInstance.rows = { message: 'x' };
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      expect(all(fixture, 'ngx-empty-state').length).toBe(1);
+      expect(all(fixture, 'table').length).toBe(0);
+    });
+
+    it('offers to try again after a failure', () => {
+      fixture.componentInstance.failed = true;
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      all(fixture, 'ngx-error-state button')[0].click();
+      expect(fixture.componentInstance.retried).toBeTrue();
+    });
+
+    it('tells a date from the label of a totals row', () => {
+      const table = new DataTableComponent(null);
+      expect(table.isDate('2026-12-23')).toBeTrue();
+      expect(table.isDate(null)).toBeTrue();
+      expect(table.isDate('Total')).toBeFalse();
+    });
+  });
+
+  describe('filter bar', () => {
+    it('waits for a pause in typing, then clears everything at once', fakeAsync(() => {
+      const fixture = TestBed.createComponent(FilterBarComponent);
+      const bar = fixture.componentInstance;
+      const searches: string[] = [];
+      let cleared = 0;
+      bar.searchLabel = 'Search';
+      bar.searchChange.subscribe(t => searches.push(t));
+      bar.cleared.subscribe(() => cleared++);
+      fixture.detectChanges();
+
+      bar.type('do');
+      bar.type('dolo ');
+      tick(400);
+      expect(searches).toEqual(['dolo']);
+
+      bar.choose('brand', '4');
+      expect(bar.active).toBeTrue();
+      bar.clear();
+      tick(400);
+      expect([bar.active, cleared, searches.length]).toEqual([false, 1, 1]);
+      fixture.destroy();
+    }));
+  });
+
+  it('a stat card shows a dash until there is a number, and keeps zero', () => {
+    const fixture = TestBed.createComponent(StatCardComponent);
+    fixture.componentInstance.label = 'New';
+    fixture.detectChanges();
+    expect(text(fixture)).toContain('–');
+    fixture.componentRef.setInput('value', 0);
+    fixture.detectChanges();
+    expect(text(fixture)).toContain('0');
+  });
+
+  it('a confirmation is true only for the action button', () => {
+    const answers: boolean[] = [];
+    [true, false, undefined].forEach(answer => {
+      dialogs.open.and.returnValue({ onClose: of(answer) });
+      TestBed.inject(ConfirmService).ask({ heading: 'H', text: 'T', confirm: 'OK' }).subscribe(a => answers.push(a));
+    });
+    expect(answers).toEqual([true, false, false]);
+  });
+});

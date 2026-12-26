@@ -1,0 +1,71 @@
+<ngx-error-state *ngIf="failed && !loading; else table" (retry)="retry.emit()"></ngx-error-state>
+
+<ng-template #table>
+  <ngx-skeleton *ngIf="loading && !rows.length" class="ly-table-loading" [rows]="6"></ngx-skeleton>
+
+  <ngx-empty-state *ngIf="!loading && !rows.length" [heading]="emptyHeading" [text]="emptyText">
+    <ng-content select="[empty]"></ng-content>
+  </ngx-empty-state>
+
+  <div *ngIf="rows.length" class="ly-table-wrap" [class.ly-table-busy]="loading" [attr.aria-busy]="loading">
+    <table class="ly-table">
+      <thead>
+        <tr>
+          <th *ngFor="let c of columns" scope="col" [class.ly-num]="isNumeric(c)">{{ c.title | translate }}</th>
+          <th *ngIf="actions?.length" scope="col"><span class="ly-sr">{{ 'UI.ACTIONS' | translate }}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let row of rows" [class.ly-row-opens]="opens" (click)="onRow($event, row)">
+          <td *ngFor="let c of columns; first as isFirst" [class.ly-num]="isNumeric(c)" [class.ly-first]="isFirst"
+            [attr.data-label]="c.title | translate">
+            <a *ngIf="isFirst && rowLink; else notLink" class="ly-open" [routerLink]="rowLink(row)">
+              <ng-container *ngTemplateOutlet="cell; context: { row: row, c: c }"></ng-container>
+            </a>
+            <ng-template #notLink>
+              <button *ngIf="isFirst && opens; else plainCell" type="button" class="ly-open" (click)="open(row)">
+                <ng-container *ngTemplateOutlet="cell; context: { row: row, c: c }"></ng-container>
+              </button>
+              <ng-template #plainCell>
+                <ng-container *ngTemplateOutlet="cell; context: { row: row, c: c }"></ng-container>
+              </ng-template>
+            </ng-template>
+          </td>
+          <td *ngIf="actions?.length" class="ly-row-actions">
+            <button *ngFor="let a of visibleActions(row)" type="button" nbButton size="tiny" status="basic"
+              (click)="action.emit({ action: a.id, row: row })">{{ a.label | translate }}</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <nav *ngIf="rows.length && total > perPage" class="ly-pager" [attr.aria-label]="'UI.PAGES' | translate">
+    <span>{{ 'UI.RANGE' | translate:{ from: from, to: to, total: total } }}</span>
+    <button type="button" nbButton size="small" status="basic" [disabled]="loading || page <= 1"
+      (click)="pageChange.emit(page - 1)">{{ 'UI.PREVIOUS' | translate }}</button>
+    <button type="button" nbButton size="small" status="basic" [disabled]="loading || page >= pages"
+      (click)="pageChange.emit(page + 1)">{{ 'UI.NEXT' | translate }}</button>
+  </nav>
+</ng-template>
+
+<ng-template #cell let-row="row" let-c="c">
+  <ng-container *ngIf="template(c.key) as own; else standard">
+    <ng-container *ngTemplateOutlet="own; context: { $implicit: row }"></ng-container>
+  </ng-container>
+  <ng-template #standard>
+    <ng-container [ngSwitch]="c.type">
+      <span *ngSwitchCase="'money'">{{ value(row, c.key) | number:'1.2-2' }}</span>
+      <span *ngSwitchCase="'number'">{{ value(row, c.key) | number }}</span>
+      <span *ngSwitchCase="'date'">{{ isDate(value(row, c.key))
+        ? (value(row, c.key) | date:'dd MMM yyyy') : value(row, c.key) }}</span>
+      <span *ngSwitchCase="'datetime'">{{ isDate(value(row, c.key))
+        ? (value(row, c.key) | date:'dd MMM yyyy, HH:mm') : value(row, c.key) }}</span>
+      <ng-container *ngSwitchCase="'badge'">
+        <ngx-status-badge *ngIf="value(row, c.key) as v" [label]="v" [tone]="tones[v]"></ngx-status-badge>
+      </ng-container>
+      <span *ngSwitchCase="'bool'">{{ (value(row, c.key) ? 'UI.YES' : 'UI.NO') | translate }}</span>
+      <span *ngSwitchDefault>{{ value(row, c.key) }}</span>
+    </ng-container>
+  </ng-template>
+</ng-template>

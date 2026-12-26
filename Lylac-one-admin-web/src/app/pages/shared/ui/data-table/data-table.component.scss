@@ -1,0 +1,164 @@
+@use '../../../../@theme/styles/ly';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ly-table-loading {
+  padding: 1rem;
+}
+
+.ly-table-wrap {
+  overflow-x: auto;
+}
+
+.ly-table-busy {
+  opacity: 0.6;
+}
+
+.ly-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--ly-color-text);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+
+  th,
+  td {
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid var(--ly-color-border);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  th {
+    color: var(--ly-color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .ly-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.ly-row-opens {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ly-color-bg);
+  }
+}
+
+.ly-open {
+  @include ly.link;
+}
+
+.ly-row-actions {
+  white-space: nowrap;
+
+  button {
+    margin-left: 0.25rem;
+  }
+}
+
+.ly-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.ly-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-top: 1px solid var(--ly-color-border);
+
+  span {
+    @include ly.muted;
+
+    margin-right: auto;
+  }
+}
+
+// Phones: one card per row, each value with its column name, so nothing hides off the right edge
+@include ly.phone {
+  .ly-table-wrap {
+    overflow-x: visible;
+  }
+
+  .ly-table {
+    display: block;
+
+    thead {
+      display: none;
+    }
+
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+
+    tr {
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--ly-color-border);
+    }
+
+    tr:last-child {
+      border-bottom: 0;
+    }
+
+    td,
+    .ly-num {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.1875rem 0;
+      border-bottom: 0;
+      text-align: right;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    td[data-label]::before {
+      content: attr(data-label);
+      flex: none;
+      max-width: 45%;
+      color: var(--ly-color-text-muted);
+      font-size: 0.8125rem;
+      text-align: left;
+    }
+
+    td.ly-first {
+      justify-content: flex-start;
+      font-size: 1rem;
+      text-align: left;
+
+      &::before {
+        display: none;
+      }
+    }
+
+    td.ly-row-actions {
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      padding-top: 0.375rem;
+    }
+  }
+}

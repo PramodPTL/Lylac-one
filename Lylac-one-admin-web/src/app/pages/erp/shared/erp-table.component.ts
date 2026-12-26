@@ -1,33 +1,24 @@
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 
-import { asList } from '../../shared/utils/as-list';
+import { DataColumn, RowAction } from '../../shared/ui/data-table/data-table.component';
+import { Tone } from '../../shared/ui/status-badge/status-badge.component';
 
-export interface ErpColumn {
-  key: string;
-  /** Translation key of the column title. */
-  title: string;
-  type?: 'text' | 'number' | 'money' | 'date' | 'datetime' | 'badge' | 'bool';
-}
+export type ErpColumn = DataColumn;
+export type ErpRowAction = RowAction;
 
-export interface ErpRowAction {
-  id: string;
-  /** Translation key of the button label. */
-  label: string;
-  /** Shows the button only for rows where this returns true. */
-  when?: (row: any) => boolean;
-}
+const toned = (tone: Tone, values: string[]): Record<string, Tone> =>
+  Object.fromEntries(values.map(v => [v, tone]));
 
-/**
- * Dense read-only grid for ERP lists (many numeric columns, right-aligned money). Kept simple on
- * purpose: sorting, paging and filtering happen on the server.
- */
+/** The shared data table with the ERP's status colours and empty text. */
 @Component({
   selector: 'ngx-erp-table',
-  templateUrl: './erp-table.component.html',
-  styleUrls: ['./erp-table.component.scss'],
+  template: `
+    <ngx-data-table [columns]="columns" [rows]="rows" [actions]="actions" [loading]="loading" [tones]="tones"
+      [emptyHeading]="emptyText | translate" (action)="action.emit($event)"></ngx-data-table>
+  `,
   standalone: false,
 })
-export class ErpTableComponent implements OnChanges {
+export class ErpTableComponent {
   @Input() columns: ErpColumn[] = [];
   @Input() rows: any[] = [];
   @Input() actions: ErpRowAction[] = [];
@@ -35,20 +26,9 @@ export class ErpTableComponent implements OnChanges {
   @Input() emptyText = 'ERP.EMPTY';
   @Output() action = new EventEmitter<{ action: string; row: any }>();
 
-  ngOnChanges() {
-    this.rows = asList(this.rows);
-  }
-
-  value(row: any, key: string): any {
-    return key.split('.').reduce((v, k) => (v == null ? v : v[k]), row);
-  }
-
-  /** A totals row puts its label under a date column; the date pipe throws on anything but a date. */
-  isDate(value: unknown): boolean {
-    return typeof value !== 'string' || !isNaN(Date.parse(value));
-  }
-
-  visibleActions(row: any): ErpRowAction[] {
-    return this.actions.filter(a => !a.when || a.when(row));
-  }
+  readonly tones: Record<string, Tone> = {
+    ...toned('danger', ['EXPIRED', 'FAILED', 'RECALLED', 'CANCELLED']),
+    ...toned('pending', ['NEAR_EXPIRY', 'QUARANTINED', 'PENDING_APPROVAL', 'PENDING']),
+    ...toned('success', ['ACTIVE', 'POSTED', 'PAID', 'DONE', 'OPEN']),
+  };
 }

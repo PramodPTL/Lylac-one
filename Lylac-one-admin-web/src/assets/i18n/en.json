@@ -410,11 +410,11 @@
       "OFFER_TITLE": "An offer needs a title.",
       "NO_TERMS": "Add at least one search term."
     },
-      "CATEGORY_PICTURE": "Category picture",
-      "BRAND_LOGO": "Brand logo",
-      "SAVE_FIRST": "Save first, then add the picture.",
-      "TERM_N": "Search term {{n}}",
-      "ADD_TERM": "Add a search term"
+    "CATEGORY_PICTURE": "Category picture",
+    "BRAND_LOGO": "Brand logo",
+    "SAVE_FIRST": "Save first, then add the picture.",
+    "TERM_N": "Search term {{n}}",
+    "ADD_TERM": "Add a search term"
   },
   "PRODUCT_RELATED": {
     "TITLE": "Related products and bought together",
@@ -1908,5 +1908,20 @@
     "COPIED": "Copied",
     "APPLIED": "Applied to a cart",
     "NONE": "Nothing counted in this period."
+  },
+  "UI": {
+    "EMPTY": "Nothing here yet",
+    "LOADING": "Loading",
+    "LOAD_FAILED": "This could not be loaded",
+    "LOAD_FAILED_TEXT": "Check your connection and try again.",
+    "RETRY": "Try again",
+    "ACTIONS": "Actions",
+    "PAGES": "Pages",
+    "RANGE": "{{from}}–{{to}} of {{total}}",
+    "PREVIOUS": "Previous",
+    "NEXT": "Next",
+    "YES": "Yes",
+    "NO": "No",
+    "CLEAR_FILTERS": "Clear filters"
   }
 }
