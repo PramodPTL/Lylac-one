@@ -1995,7 +1995,10 @@
     "DELIVERY": "Delivery",
     "PICKUP": "Pickup",
     "PICKUP_TEXT": "The customer collects this order at the store.",
-    "PAYMENT": "Payment"
+    "PAYMENT": "Payment",
+    "HISTORY": "What happened",
+    "NOTE": "Note for your staff (optional)",
+    "NOTE_HINT": "Saved with the next step. The customer does not see it."
   },
   "ORDER_TOTAL": {
     "subtotal": "Subtotal",
@@ -2042,5 +2045,21 @@
     "NO_STATE": "Not given",
     "REQUIRED": "This is needed.",
     "PHONE_WRONG": "Enter at least 10 digits."
+  },
+  "ORDER_STEP": {
+    "PROCESSED": "Accept order",
+    "OUT_FOR_DELIVERY": "Out for delivery",
+    "READY_FOR_PICKUP": "Ready for pickup",
+    "DELIVERED": "Mark as delivered",
+    "CANCELED": "Cancel order",
+    "REFUNDED": "Mark as refunded",
+    "BACK": "Back to preparing",
+    "ASK": "Order #{{id}}",
+    "NOT_NOW": "Not now",
+    "DONE": "Order #{{id}}: {{status}}",
+    "DELIVERED_TEXT": "Does the customer have the order? After this it can no longer be cancelled.",
+    "CANCELED_TEXT": "The items go back into your stock and the customer is told by email. A cancelled order cannot be opened again.",
+    "REFUNDED_TEXT": "This changes the status only and tells the customer by email. Pay the money back yourself. This cannot be undone.",
+    "CHANGED": "This order was changed in the meantime. The page now shows its current status."
   }
 }

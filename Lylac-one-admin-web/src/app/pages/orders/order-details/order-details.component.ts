@@ -2,10 +2,13 @@ import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NbDialogService } from '@nebular/theme';
 import { TranslateService } from '@ngx-translate/core';
-import { Subscription } from 'rxjs';
+import { ToastrService } from 'ngx-toastr';
+import { of, Subscription } from 'rxjs';
+import { filter, switchMap, tap } from 'rxjs/operators';
 
 import { asList } from '../../shared/utils/as-list';
-import { orderStatusTone } from '../../shared/utils/order-status';
+import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
+import { OrderStep, orderSteps, orderStatusTone } from '../../shared/utils/order-status';
 import { StorageService } from '../../shared/services/storage.service';
 import { OrderEditComponent } from '../order-edit/order-edit.component';
 import { OrderInvoiceComponent } from '../order-invoice/order-invoice';
@@ -25,14 +28,16 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
   /** Only for the platform admin, who can open an order of any store. */
   store: string;
   order: any;
+  steps: OrderStep[] = [];
   history: any[] = [];
   payments: any[] = [];
   loading = true;
   failed = false;
   notFound = false;
   editing = false;
-  nextStatus = '';
-  comment = '';
+  /** Kept with the next step, for the staff only. */
+  note = '';
+  moving = false;
 
   @ViewChild(OrderEditComponent) edit: OrderEditComponent;
 
@@ -45,6 +50,8 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
     private dialogs: NbDialogService,
     private translate: TranslateService,
     private storage: StorageService,
+    private confirm: ConfirmService,
+    private toastr: ToastrService,
   ) { }
 
   /** DELIVERY or PICKUP, which checkout keeps as an order attribute. */
@@ -55,7 +62,7 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
   /** When the order was placed; `datePurchased` has the day only. */
   get placedAt(): Date | null {
     const first = this.history[0]?.date || this.order?.datePurchased;
-    return first ? new Date(first) : null;
+    return first ? this.asDate(first) : null;
   }
 
   ngOnInit() {
@@ -84,6 +91,7 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
       next: order => {
         if (id === this.id) {
           this.order = order;
+          this.steps = orderSteps(order.orderStatus, order.nextStatuses, this.deliveryMethod);
           this.loading = false;
           this.loadHistory();
           this.loadPayments();
@@ -111,6 +119,11 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
     return text === key ? code : text;
   }
 
+  asDate(value: string): Date | null {
+    const date = new Date(value);
+    return isNaN(date.getTime()) ? null : date;
+  }
+
   maker(item: any): string {
     return [item.product?.manufacturer?.description?.name, item.sku].filter(Boolean).join(' · ');
   }
@@ -123,13 +136,34 @@ export class OrderDetailsComponent implements OnInit, OnDestroy {
     return [address?.city, address?.stateProvince || address?.provinceName, address?.postalCode].filter(Boolean).join(', ');
   }
 
-  changeStatus() {
-    this.subs.add(this.orders.addHistory(this.id,
-      { status: this.nextStatus, comments: this.comment, date: new Date().toISOString().slice(0, 10) }, this.store)
-      .subscribe(() => {
-        this.nextStatus = this.comment = '';
+  take(step: OrderStep) {
+    const go = step.confirm
+      ? this.confirm.ask({
+        heading: 'ORDER_STEP.ASK', text: step.confirm, confirm: step.label, params: { id: this.id },
+        cancel: 'ORDER_STEP.NOT_NOW', danger: step.look === 'danger',
+      })
+      : of(true);
+    this.subs.add(go.pipe(
+      filter(yes => yes),
+      tap(() => this.moving = true),
+      switchMap(() => this.orders.addHistory(this.id,
+        { status: step.status, comments: this.note.trim(), date: new Date().toISOString().slice(0, 10) }, this.store)),
+    ).subscribe({
+      next: () => {
+        this.moving = false;
+        this.note = '';
+        this.toastr.success(this.translate.instant('ORDER_STEP.DONE',
+          { id: this.id, status: this.label('ORDER_STATUS', step.status) }));
         this.load();
-      }));
+      },
+      error: error => {
+        this.moving = false;
+        if (error?.status === 409) {
+          this.toastr.warning(this.translate.instant('ORDER_STEP.CHANGED'));
+          this.load();
+        }
+      },
+    }));
   }
 
   onEdited() {

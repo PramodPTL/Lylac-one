@@ -44,3 +44,31 @@ export const orderSearch = (text: string): { id?: string; phone?: string; email?
   const id = value.replace(/^#/, '');
   return /^\d+$/.test(id) ? { id } : { name: oneName(value) };
 };
+
+export interface OrderStep {
+  status: string;
+  /** Translation key of the button. */
+  label: string;
+  look: 'primary' | 'basic' | 'danger';
+  /** Translation key of the text to confirm first, for steps that are hard to undo. */
+  confirm?: string;
+}
+
+/** The buttons for the steps the API allows next: the usual one stands out and comes last. */
+export const orderSteps = (status: string, next: string[] | null, deliveryMethod?: string): OrderStep[] => {
+  const unusual = deliveryMethod === 'PICKUP' ? 'OUT_FOR_DELIVERY' : 'READY_FOR_PICKUP';
+  const steps = (next || []).map((to): OrderStep => {
+    if (to === 'CANCELED' || to === 'REFUNDED') {
+      return { status: to, label: `ORDER_STEP.${to}`, look: 'danger', confirm: `ORDER_STEP.${to}_TEXT` };
+    }
+    if (status === 'OUT_FOR_DELIVERY' && to === 'PROCESSED') {
+      return { status: to, label: 'ORDER_STEP.BACK', look: 'basic' };
+    }
+    return {
+      status: to, label: `ORDER_STEP.${to}`, look: to === unusual ? 'basic' : 'primary',
+      ...(to === 'DELIVERED' ? { confirm: 'ORDER_STEP.DELIVERED_TEXT' } : {}),
+    };
+  });
+  const rank = { danger: 0, basic: 1, primary: 2 };
+  return steps.sort((a, b) => rank[a.look] - rank[b.look]);
+};

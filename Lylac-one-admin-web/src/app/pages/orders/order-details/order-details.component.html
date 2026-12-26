@@ -6,6 +6,8 @@
   <ng-container *ngIf="order">
     <button type="button" nbButton status="basic" (click)="showInvoice()">{{ 'ORDER_FORM.VIEW_INVOICE' | translate }}</button>
     <button type="button" nbButton status="basic" (click)="editing = true">{{ 'ORDER_PAGE.EDIT' | translate }}</button>
+    <button *ngFor="let step of steps" type="button" nbButton [status]="step.look" [disabled]="moving || loading"
+      [outline]="step.look === 'danger'" (click)="take(step)">{{ step.label | translate }}</button>
   </ng-container>
 </ngx-page-header>
 
@@ -45,18 +47,19 @@
     </section>
 
     <section class="ly-card">
-      <h2>{{ 'ORDER_PAGE.STATUS' | translate }}</h2>
-      <form class="ly-status" #statusForm="ngForm" (ngSubmit)="changeStatus()">
-        <select [(ngModel)]="nextStatus" name="status" required [attr.aria-label]="'ORDER_PAGE.STATUS' | translate">
-          <option value="" disabled>{{ 'ORDER_FORM.SELECT_STATUS' | translate }}</option>
-          <option *ngFor="let s of order.nextStatuses" [value]="s">{{ 'ORDER_STATUS.' + s | translate }}</option>
-        </select>
-        <input type="text" [(ngModel)]="comment" name="comment" [placeholder]="'ORDER_FORM.STATUS_COMMENT' | translate"
-          [attr.aria-label]="'ORDER_FORM.STATUS_COMMENT' | translate">
-        <button nbButton status="primary" [disabled]="!nextStatus">{{ 'ORDER_FORM.UPDATE_STATUS' | translate }}</button>
-      </form>
-      <p *ngFor="let step of history">{{ 'ORDER_STATUS.' + step.orderStatus | translate }} · {{ step.date }}
-        <span *ngIf="step.comments">· {{ step.comments }}</span></p>
+      <h2>{{ 'ORDER_PAGE.HISTORY' | translate }}</h2>
+      <ol class="ly-timeline">
+        <li *ngFor="let step of history">
+          <strong>{{ label('ORDER_STATUS', step.orderStatus) }}</strong>
+          <time>{{ asDate(step.date) | date:'dd MMM yyyy, HH:mm' }}</time>
+          <p *ngIf="step.comments">{{ step.comments }}</p>
+        </li>
+      </ol>
+      <label class="ly-field" *ngIf="steps.length">
+        <span class="ly-label">{{ 'ORDER_PAGE.NOTE' | translate }}</span>
+        <textarea rows="2" [(ngModel)]="note" name="note" maxlength="1000"></textarea>
+        <span class="ly-hint">{{ 'ORDER_PAGE.NOTE_HINT' | translate }}</span>
+      </label>
     </section>
   </div>
 

@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NbEvaIconsModule } from '@nebular/eva-icons';
+import { NbDialogService } from '@nebular/theme';
+import { ToastrService } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 
 import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../testing/admin-testing';
@@ -43,6 +45,7 @@ describe('OrderDetailsComponent', () => {
           { path: 'pages/orders/order-list', children: [] },
         ]),
         { provide: OrdersService, useValue: orders },
+        { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success', 'warning']) },
       ],
     }));
     const harness = await RouterTestingHarness.create(url);
@@ -93,6 +96,45 @@ describe('OrderDetailsComponent', () => {
 
     view = await open('/pages/orders/order-details/9', undefined, throwError(() => ({ status: 500 })));
     expect(view.render().querySelector('ngx-error-state')).not.toBeNull();
+  });
+
+  describe('steps', () => {
+    const press = (el: HTMLElement, label: string) =>
+      [...el.querySelectorAll('button')].find(button => button.textContent.trim() === label).click();
+    const ask = (answer: boolean) => TestBed.inject(NbDialogService).open = jasmine.createSpy('open')
+      .and.returnValue({ onClose: of(answer) });
+
+    it('offers only what the API allows and accepts an order with one press', async () => {
+      const { render, page } = await open('/pages/orders/order-details/42');
+      expect(page.steps.map(step => step.status)).toEqual(['CANCELED', 'PROCESSED']);
+      page.note = ' call first ';
+      press(render(), 'ORDER_STEP.PROCESSED');
+
+      const [id, body] = orders.addHistory.calls.mostRecent().args;
+      expect([id, body.status, body.comments]).toEqual(['42', 'PROCESSED', 'call first']);
+      expect(orders.getOrderDetails).toHaveBeenCalledTimes(2);
+      expect(page.note).toBe('');
+    });
+
+    it('cancels only after a yes', async () => {
+      const { render } = await open('/pages/orders/order-details/42');
+      ask(false);
+      press(render(), 'ORDER_STEP.CANCELED');
+      expect(orders.addHistory).not.toHaveBeenCalled();
+      ask(true);
+      press(render(), 'ORDER_STEP.CANCELED');
+      expect(orders.addHistory.calls.mostRecent().args[1].status).toBe('CANCELED');
+    });
+
+    it('shows the order as it is now when someone else moved it, and keeps the note', async () => {
+      const { render, page } = await open('/pages/orders/order-details/42');
+      orders.addHistory.and.returnValue(throwError(() => ({ status: 409 })));
+      page.note = 'call first';
+      press(render(), 'ORDER_STEP.PROCESSED');
+      expect(orders.getOrderDetails).toHaveBeenCalledTimes(2);
+      expect([page.note, page.moving]).toEqual(['call first', false]);
+      expect(TestBed.inject(ToastrService).warning).toHaveBeenCalledOnceWith('ORDER_STEP.CHANGED');
+    });
   });
 
   it('names another store only for the platform admin', async () => {
