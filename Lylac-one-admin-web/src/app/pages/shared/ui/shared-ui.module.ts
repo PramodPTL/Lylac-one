@@ -17,6 +17,7 @@ import { EmptyStateComponent } from './states/empty-state.component';
 import { ErrorStateComponent } from './states/error-state.component';
 import { SkeletonComponent } from './states/skeleton.component';
 import { StatusBadgeComponent } from './status-badge/status-badge.component';
+import { SwitchComponent } from './switch/switch.component';
 
 const PARTS = [
   CellDirective,
@@ -30,6 +31,7 @@ const PARTS = [
   SkeletonComponent,
   StatCardComponent,
   StatusBadgeComponent,
+  SwitchComponent,
 ];
 
 /** Building blocks of the token-based screens. SharedModule re-exports it; the theme's header uses it too. */

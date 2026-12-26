@@ -1,40 +1,130 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { ToastrService } from 'ngx-toastr';
+import { of, Subject, throwError } from 'rxjs';
 
 import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../../testing/admin-testing';
+import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.service';
+import { SharedUiModule } from '../../../shared/ui/shared-ui.module';
+import { BrandService } from '../../brands/services/brand.service';
+import { CategoryService } from '../../categories/services/category.service';
 import { ProductService } from '../services/product.service';
 import { ProductsListComponent } from './products-list.component';
 
+const DOLO = () => ({
+  id: 5, sku: 'DOLO650', quantity: 3, available: true, description: { name: 'Dolo 650' }, finalPrice: '₹30.00',
+  manufacturer: { description: { name: 'Micro Labs' } },
+});
+const URL = '/pages/catalogue/products/products-list';
+
 describe('ProductsListComponent', () => {
   let products: jasmine.SpyObj<ProductService>;
+  let ask: jasmine.Spy;
 
-  beforeEach(() => {
-    signInTestAdmin();
-    products = jasmine.createSpyObj('ProductService', {
-      getListOfProducts: of({
-        recordsTotal: 1,
-        products: [{ id: 5, sku: 'DOLO', quantity: 3, available: true, description: { name: 'Dolo 650' }, price: 30 }],
-      }),
-    });
+  const open = async (query = '', roles: Record<string, boolean> = { isAdmin: true }) => {
+    signInTestAdmin(roles);
+    products = jasmine.createSpyObj('ProductService', ['getListOfProducts', 'setAvailable', 'deleteProduct']);
+    products.getListOfProducts.and.callFake((params: any) =>
+      of(params.name === 'DOLO6' ? { recordsTotal: 0, products: [] } : { recordsTotal: 41, products: [DOLO()] }));
+    ask = jasmine.createSpy('ask').and.returnValue(of(true));
     TestBed.configureTestingModule(adminTestingModule(ProductsListComponent, {
-      providers: [{ provide: ProductService, useValue: products }],
+      imports: [SharedUiModule],
+      providers: [
+        provideRouter([{ path: 'pages/catalogue/products/products-list', component: ProductsListComponent }]),
+        { provide: ProductService, useValue: products },
+        { provide: ConfirmService, useValue: { ask } },
+        { provide: ToastrService, useValue: jasmine.createSpyObj('ToastrService', ['success']) },
+        {
+          provide: CategoryService, useValue: {
+            getListOfCategories: () =>
+              of({ categories: [{ id: 1, code: 'fever', children: [{ id: 4, code: 'syrups' }] }] }),
+          },
+        },
+        { provide: BrandService, useValue: { getListOfBrands: () => throwError(() => ({ status: 500 })) } },
+      ],
     }));
-  });
+    const harness = await RouterTestingHarness.create(URL + query);
+    const page = harness.routeDebugElement.componentInstance as ProductsListComponent;
+    const render = () => {
+      harness.routeDebugElement.injector.get(ChangeDetectorRef).markForCheck();
+      harness.detectChanges();
+      return harness.routeNativeElement;
+    };
+    return { harness, page, render };
+  };
+  const lastQuery = () => products.getListOfProducts.calls.mostRecent().args[0] as any;
 
   afterEach(() => {
     TestBed.resetTestingModule();
     signOutTestAdmin();
   });
 
-  it('lists the products of the signed-in store', () => {
-    const component = TestBed.createComponent(ProductsListComponent).componentInstance;
-    component.getList();
+  it('asks the server with the filters of the address', async () => {
+    const { page, render } = await open('?category=4&shown=false&page=3');
+    expect(lastQuery()).toEqual(jasmine.objectContaining(
+      { store: 'TEST_STORE', categoryIds: '4', available: 'false', page: 2, sort: 'NEWEST' }));
+    expect(render().textContent).toContain('Dolo 650');
+    expect(render().textContent).toContain('Micro Labs');
+    // the brand filter could not be read, so it is left out
+    expect(page.selects.map(select => select.key)).toEqual(['category', 'shown']);
+    expect(page.selects[0].options.map(option => option.label)).toEqual(['fever', '– syrups']);
+  });
 
-    const params = products.getListOfProducts.calls.mostRecent().args[0] as any;
-    expect(params.store).toBe('TEST_STORE');
-    expect(params.page).toBe(0);
-    expect(component.totalCount).toBe(1);
-    expect(component.products[0].name).toBe('Dolo 650');
-    expect(component.loadingList).toBeFalse();
+  it('tries the SKU when no name matches', async () => {
+    const { page } = await open('?q=DOLO6');
+    expect(products.getListOfProducts).toHaveBeenCalledTimes(2);
+    expect(lastQuery().sku).toBe('DOLO6');
+    expect(lastQuery().name).toBeUndefined();
+    expect(page.products.length).toBe(1);
+  });
+
+  it('starts at the first page when a filter changes', async () => {
+    const { harness, page } = await open('?page=3');
+    page.show({ category: '4' });
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe(`${URL}?category=4`);
+  });
+
+  it('moves the switch after the save, and leaves it when the save fails', async () => {
+    const { page, render } = await open();
+    const answer = new Subject<number>();
+    const box = () => render().querySelector<HTMLInputElement>('input[role=switch]');
+    products.setAvailable.and.returnValue(answer);
+    box().click();
+    expect(products.setAvailable).toHaveBeenCalledOnceWith(5, false, undefined);
+    expect([box().checked, box().disabled]).toEqual([true, true]);
+    answer.next(2);
+    expect([box().checked, box().disabled, page.products[0].quantity]).toEqual([false, false, 2]);
+
+    products.setAvailable.and.returnValue(throwError(() => ({ status: 500 })));
+    box().click();
+    expect([box().checked, box().disabled]).toEqual([false, false]);
+  });
+
+  it('deletes after a question that names the product', async () => {
+    const { page } = await open();
+    products.deleteProduct.and.returnValue(of(null));
+    ask.and.returnValue(of(false));
+    page.remove(DOLO());
+    expect(products.deleteProduct).not.toHaveBeenCalled();
+    ask.and.returnValue(of(true));
+    page.remove(DOLO());
+    expect(ask.calls.mostRecent().args[0].params).toEqual({ name: 'Dolo 650' });
+    expect(products.deleteProduct).toHaveBeenCalledOnceWith(5, undefined);
+    expect(products.getListOfProducts).toHaveBeenCalledTimes(2);
+  });
+
+  it('works on the store the platform admin chose, and only for them', async () => {
+    const { page } = await open('?store=OTHER', { isSuperadmin: true });
+    products.setAvailable.and.returnValue(of(3));
+    page.setShown(DOLO(), false);
+    expect(lastQuery().store).toBe('OTHER');
+    expect(products.setAvailable.calls.mostRecent().args[2]).toBe('OTHER');
+    TestBed.resetTestingModule();
+
+    await open('?store=OTHER', { isAdmin: true });
+    expect(lastQuery().store).toBe('TEST_STORE');
   });
 });

@@ -1,29 +1,40 @@
-<nb-card class="page-card inner_pages">
-  <nb-card-body [nbSpinner]="loadingList" nbSpinnerSize="large" nbSpinnerStatus="primary" class="userList">
-    <div class="inner_pages_legacy">
-      <nb-card-header class="main_header">
-        <h1 class="page_title">{{ 'COMPONENTS.PRODUCTS' | translate }}</h1>
-        <div class="content_spacing_empty"></div>
-      </nb-card-header>
+<ngx-page-header [heading]="'NAV.PRODUCTS' | translate">
+  <ngx-store-autocomplete *ngIf="isSuperAdmin" (onStore)="show({ store: $event, category: null, brand: null })"></ngx-store-autocomplete>
+  <a nbButton status="primary" routerLink="/pages/catalogue/products/create-product">{{ 'PRODUCTS.ADD' | translate }}</a>
+</ngx-page-header>
+<p *ngIf="isSuperAdmin" class="ly-scope">{{ 'PRODUCTS.OF_STORE' | translate:{ store: store } }}</p>
 
-      <form class="form-inline filter_section">
-        <div class="filter_left_section">
-        </div>
-        <div class="filter_right_section">
-          <ngx-store-autocomplete (onStore)="choseStore($event)"></ngx-store-autocomplete>
+<section class="ly-list">
+  <ngx-filter-bar [searchLabel]="'PRODUCTS.SEARCH' | translate" [search]="search" [selects]="selects" [values]="chosen"
+    (searchChange)="show({ q: $event })" (valuesChange)="show($event)" (cleared)="clear()"></ngx-filter-bar>
 
-            <a class="createBtn" [routerLink]="['/pages/catalogue/products/create-product']">
-              <img class="pointer sda add" src="../../../../assets/img/plus.png" title="{{ 'COMPONENTS.CREATE_PRODUCT' | translate}}"
-                alt="">
-              <label>{{ 'COMPONENTS.CREATE_PRODUCT' | translate}}</label>
-            </a>
-        </div>
-      </form>
-
-      <angular2-smart-table [settings]="settings" [source]="source" (custom)="route($event)" class="home-table"></angular2-smart-table>
-      <ngx-paginator (changePage)="changePage($event)" [pagesToShow]="5" [currentPage]="currentPage" [perPage]="perPage"
-        [count]="totalCount">
-      </ngx-paginator>
-    </div>
-  </nb-card-body>
-</nb-card>
+  <ngx-data-table [columns]="columns" [rows]="products" [actions]="actions" [loading]="loading" [failed]="failed"
+    [rowLink]="rowLink" [page]="page" [perPage]="perPage" [total]="total"
+    [emptyHeading]="(filtered ? 'PRODUCTS.NONE_FOUND' : 'PRODUCTS.NONE') | translate"
+    [emptyText]="(filtered ? 'PRODUCTS.NONE_FOUND_TEXT' : 'PRODUCTS.NONE_TEXT') | translate"
+    (action)="remove($event.row)" (pageChange)="show({ page: $event })" (retry)="reload()">
+    <ng-template ngxCell="name" let-product>
+      <span class="ly-product">
+        <span class="ly-thumb">
+          <img *ngIf="product.images?.[0]?.imageUrl as url" [src]="url" alt="" loading="lazy" (error)="$any($event.target).remove()">
+        </span>
+        <span class="ly-names">
+          <span>{{ product.description?.name || product.sku }}</span>
+          <small>{{ product.sku }}</small>
+        </span>
+      </span>
+    </ng-template>
+    <ng-template ngxCell="price" let-product>
+      <span>{{ product.finalPrice }}</span>
+      <s *ngIf="product.discounted" class="ly-was">{{ product.originalPrice }}</s>
+    </ng-template>
+    <ng-template ngxCell="quantity" let-product>
+      <span [class.ly-none-left]="product.quantity <= 0">{{ product.quantity | number }}</span>
+    </ng-template>
+    <ng-template ngxCell="available" let-product>
+      <ngx-switch [checked]="product.available" [busy]="saving.has(product.id)"
+        [label]="'PRODUCTS.SHOW_ONE' | translate:{ name: product.description?.name }"
+        (toggled)="setShown(product, $event)"></ngx-switch>
+    </ng-template>
+  </ngx-data-table>
+</section>

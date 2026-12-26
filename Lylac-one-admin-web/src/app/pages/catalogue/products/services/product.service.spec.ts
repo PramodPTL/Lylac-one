@@ -39,4 +39,14 @@ describe('ProductService store context', () => {
     service.getProductDefinitionById(5).subscribe();
     expect(crud.get).toHaveBeenCalledWith('/v2/private/product/5', { store: 'MY_STORE', lang: '_all' });
   });
+
+  it('shows or hides a product with the stock of this moment and without a price', () => {
+    crud.get.and.returnValue(of({ inventory: { quantity: 7, price: '32.00' } }));
+    let stock: number;
+    service.setAvailable(5, false, 'OTHER').subscribe(quantity => stock = quantity);
+    expect(crud.get).toHaveBeenCalledWith('/v2/private/product/5', { store: 'OTHER', lang: '_all' });
+    expect(crud.patch).toHaveBeenCalledOnceWith(
+      '/v1/private/product/5', { available: false, quantity: 7 }, { params: { store: 'OTHER' } });
+    expect(stock).toBe(7);
+  });
 });

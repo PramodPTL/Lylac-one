@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 
 import { CrudService } from '../../../shared/services/crud.service';
 import { Observable } from 'rxjs';
+import { map, switchMap } from 'rxjs/operators';
 import { StorageService } from '../../../shared/services/storage.service';
 import { UrlTree, UrlSegment, UrlSegmentGroup, Router, PRIMARY_OUTLET } from '@angular/router';
 import { Location } from '@angular/common';
@@ -16,7 +17,7 @@ export class ProductService {
   ) {}
 
   getListOfProducts(
-    params: { store: string | null; lang: string; count: number; page?: number; origin?: string; start?: number },
+    params: { [more: string]: any; store: string | null; lang: string; count: number; page?: number },
   ): Observable<any> {
     //release 3.2.1 use V2
     return this.crudService.get(`/v2/products`, params);
@@ -35,8 +36,22 @@ export class ProductService {
     );
   }
 
-  updateProductFromTable(id: any, product: { available: any; price: any; quantity: any }): Observable<any> {
-    return this.crudService.patch(`/v1/private/product/${id}`, product, { params: this.storeParams() });
+  /** The API always writes `available` and `quantity`; without a price it keeps the price. */
+  updateProductFromTable(
+    id: any, product: { available: any; price?: any; quantity: any }, store?: string,
+  ): Observable<any> {
+    return this.crudService.patch(`/v1/private/product/${id}`, product, { params: this.storeParams({}, store) });
+  }
+
+  /**
+   * Shows or hides a product and gives its stock. The call also writes the quantity, so that is read
+   * right before: the one in an open list may be older than the last order.
+   */
+  setAvailable(id: any, available: boolean, store?: string): Observable<number> {
+    return this.getProductDefinitionById(id, store).pipe(
+      map(product => product?.inventory?.quantity ?? 0),
+      switchMap(quantity => this.updateProductFromTable(id, { available, quantity }, store).pipe(map(() => quantity))),
+    );
   }
 
   updateProduct(id: any, product: any): Observable<any> {
@@ -93,8 +108,8 @@ export class ProductService {
     return this.crudService.get(`/v1/private/pharmacy/schedules`, this.storeParams());
   }
 
-  getProductDefinitionById(id: any): Observable<any> {
-    const params = this.storeParams({ lang: '_all' });
+  getProductDefinitionById(id: any, store?: string): Observable<any> {
+    const params = this.storeParams({ lang: '_all' }, store);
     return this.crudService.get(`/v2/private/product/${id}`, params);
   }
 
@@ -112,8 +127,8 @@ export class ProductService {
     return this.crudService.post(`/v2/private/product`, product, { params });
   }
 
-  deleteProduct(id: any): Observable<any> {
-    return this.crudService.delete(`/v1/private/product/${id}`, { params: this.storeParams() });
+  deleteProduct(id: any, store?: string): Observable<any> {
+    return this.crudService.delete(`/v1/private/product/${id}`, { params: this.storeParams({}, store) });
   }
 
   getProductTypes(): Observable<any> {
@@ -155,7 +170,7 @@ export class ProductService {
   }
 
   /** Admin (/private) calls must name the store, otherwise the backend resolves DEFAULT and refuses a store owner. */
-  private storeParams(extra: { [param: string]: string } = {}) {
-    return { store: this.storageService.getMerchant(), ...extra };
+  private storeParams(extra: { [param: string]: string } = {}, store?: string) {
+    return { store: store || this.storageService.getMerchant(), ...extra };
   }
 }

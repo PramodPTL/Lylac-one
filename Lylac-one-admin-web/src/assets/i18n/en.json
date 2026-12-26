@@ -976,7 +976,8 @@
     "SEO_DETAILS": "SEO Details",
     "IS_REQUIRED": "is required",
     "SUCCESS_REMOVE": "Data updated successfully",
-    "SUCCESS_ADDED": "Data added successfully"
+    "SUCCESS_ADDED": "Data added successfully",
+    "DELETE": "Delete"
   },
   "DESCRIPTION_FORM": {
     "NAME": "Name",
@@ -2084,5 +2085,29 @@
     "COPY": "Copy link",
     "COPIED": "Link copied. Send it to your customers.",
     "COPY_FAILED": "The link could not be copied. Select it on this page and copy it yourself."
+  },
+  "PRODUCTS": {
+    "ADD": "Add product",
+    "OF_STORE": "Products of store {{store}}",
+    "SEARCH": "Search by name or SKU",
+    "PRODUCT": "Product",
+    "BRAND": "Brand",
+    "CATEGORY": "Category",
+    "PRICE": "Price",
+    "STOCK": "Stock",
+    "SHOWN": "Shown in store",
+    "HIDDEN": "Hidden",
+    "SHOWN_AND_HIDDEN": "Shown and hidden",
+    "ALL_CATEGORIES": "All categories",
+    "ALL_BRANDS": "All brands",
+    "NONE": "No products yet",
+    "NONE_TEXT": "Add your first product so that customers can order it.",
+    "NONE_FOUND": "No product matches",
+    "NONE_FOUND_TEXT": "Try fewer letters or clear the filters.",
+    "SHOW_ONE": "Show {{name}} in the store",
+    "NOW_SHOWN": "{{name}} is shown in your store",
+    "NOW_HIDDEN": "{{name}} is hidden from your store",
+    "DELETE": "Delete {{name}}?",
+    "DELETE_TEXT": "The product, its images and its prices are removed. Hide it instead if you will sell it again."
   }
 }

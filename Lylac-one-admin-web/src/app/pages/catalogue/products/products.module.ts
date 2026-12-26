@@ -7,7 +7,6 @@ import { ProductsListComponent } from './products-list/products-list.component';
 import { ProductCreationComponent } from './product-creation/product-creation.component';
 import { ProductDetailsComponent } from './product-details/product-details.component';
 import { ProductFormComponent } from './product-form/product-form.component';
-import { AvailableButtonComponent } from './products-list/available-button.component';
 import { QuillModule } from 'ngx-quill';
 import { ManageInventoryComponent } from './inventory/manage-inventory/manage-inventory.component';
 import { InventoryFormComponent } from './inventory/inventory-form/inventory-form.component';
@@ -43,7 +42,6 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
         ProductFormComponent,
         ProductDetailsComponent,
         ProductToCategoryComponent,
-        AvailableButtonComponent,
         ManageInventoryComponent,
         InventoryDetailsComponent,
         InventoryCreationComponent,

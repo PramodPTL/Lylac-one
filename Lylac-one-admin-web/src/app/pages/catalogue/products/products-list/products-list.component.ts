@@ -1,263 +1,221 @@
-import { Component, OnInit } from '@angular/core';
-import { ProductService } from '../services/product.service';
-import { LocalDataSource } from 'angular2-smart-table';
-import { AvailableButtonComponent } from './available-button.component';
-import { ShowcaseDialogComponent } from '../../../shared/components/showcase-dialog/showcase-dialog.component';
-import { NbDialogService } from '@nebular/theme';
-import { UserService } from '../../../shared/services/user.service';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
-import { StorageService } from '../../../shared/services/storage.service';
 import { ToastrService } from 'ngx-toastr';
-import { Router } from '@angular/router';
-import { ListingService } from '../../../shared/services/listing.service';
+import { combineLatest, Observable, of, Subject, Subscription } from 'rxjs';
+import { catchError, filter, startWith, switchMap, tap } from 'rxjs/operators';
+
+import { StorageService } from '../../../shared/services/storage.service';
+import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.service';
+import { DataColumn, RowAction } from '../../../shared/ui/data-table/data-table.component';
+import { FilterSelect } from '../../../shared/ui/filter-bar/filter-bar.component';
 import { asList } from '../../../shared/utils/as-list';
-import { regularPrice } from '../price/amount';
+import { categoryOptions } from '../../../shared/utils/category-tree';
+import { BrandService } from '../../brands/services/brand.service';
+import { CategoryService } from '../../categories/services/category.service';
+import { ProductService } from '../services/product.service';
 
+/** The store's products. Search, filters, page and (platform admin) store are in the address. */
 @Component({
-    selector: 'ngx-products-list',
-    templateUrl: './products-list.component.html',
-    styleUrls: ['./products-list.component.scss'],
-    standalone: false,
+  selector: 'ngx-products-list',
+  templateUrl: './products-list.component.html',
+  styleUrls: ['./products-list.component.scss'],
+  standalone: false,
 })
-export class ProductsListComponent implements OnInit {
-  products: any[] = [];
-  source: LocalDataSource = new LocalDataSource();
-  listingService: ListingService;
-  loadingList = false;
-  loading = false;
-  isSuperadmin: boolean;
-  selectedStore: string | null = '';
-  // paginator
-  perPage = 20;
-  currentPage = 1;
-  totalCount = 0;
-  merchant: any;
+export class ProductsListComponent implements OnInit, OnDestroy {
+  readonly perPage = 20;
+  readonly isSuperAdmin = !!this.storage.getUserRoles()?.isSuperadmin;
+  readonly columns: DataColumn[] = [
+    { key: 'name', title: 'PRODUCTS.PRODUCT' },
+    { key: 'manufacturer.description.name', title: 'PRODUCTS.BRAND' },
+    { key: 'price', title: 'PRODUCTS.PRICE', type: 'money' },
+    { key: 'quantity', title: 'PRODUCTS.STOCK', type: 'number' },
+    { key: 'available', title: 'PRODUCTS.SHOWN' },
+  ];
+  readonly actions: RowAction[] = [{ id: 'delete', label: 'COMMON.DELETE' }];
 
-  // server params
-  params = this.loadParams();
-  settings = {};
+  store: string;
+  search = '';
+  /** Chosen values of the selects: category, brand, shown. */
+  chosen: Record<string, string> = {};
+  selects: FilterSelect[] = [];
+  page = 1;
+
+  products: any[] = [];
+  total = 0;
+  loading = true;
+  failed = false;
+  /** Products whose switch is being saved. */
+  saving = new Set<number>();
+
+  private categories: { value: string; label: string }[] = [];
+  private brands: { value: string; label: string }[] = [];
+  private again = new Subject<void>();
+  private subs = new Subscription();
 
   constructor(
-    private userService: UserService,
     private productService: ProductService,
-    private dialogService: NbDialogService,
-    private translate: TranslateService,
-    private storageService: StorageService,
-    private toastr: ToastrService,
+    private categoryService: CategoryService,
+    private brandService: BrandService,
+    private storage: StorageService,
+    private route: ActivatedRoute,
     private router: Router,
-  ) {
-    this.selectedStore = this.storageService.getMerchant();
-    this.isSuperadmin = this.storageService.getUserRoles().isSuperadmin;
-    this.listingService = new ListingService();
-  }
+    private confirm: ConfirmService,
+    private translate: TranslateService,
+    private toastr: ToastrService,
+  ) { }
 
-  loadParams() {
-    return {
-      store: this.storageService.getMerchant(),
-      lang: this.storageService.getLanguage(),
-      count: this.perPage,
-      origin: 'admin', //does not load attributes in listing
-      page: 0,
-    };
+  get filtered(): boolean {
+    return !!this.search || Object.values(this.chosen).some(value => !!value);
   }
 
   ngOnInit() {
-    this.getList();
-    this.translate.onLangChange.subscribe((lang) => {
-      this.params.lang = this.storageService.getLanguage();
-      this.getList();
+    this.subs.add(combineLatest([this.route.queryParamMap, this.again.pipe(startWith(null))]).pipe(
+      tap(([params]) => this.read(params)),
+      switchMap(() => this.find()),
+    ).subscribe(answer => {
+      this.loading = false;
+      this.failed = !answer;
+      this.products = asList(answer?.products);
+      this.total = answer?.recordsTotal ?? 0;
+    }));
+    this.subs.add(this.translate.onLangChange.subscribe(() => {
+      this.loadChoices();
+      this.reload();
+    }));
+  }
+
+  ngOnDestroy() {
+    this.subs.unsubscribe();
+  }
+
+  reload() {
+    this.again.next();
+  }
+
+  /** Changes the address; the list follows it. A new filter starts at page 1. */
+  show(change: Record<string, any>) {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParamsHandling: 'merge',
+      queryParams: Object.fromEntries(
+        Object.entries({ page: null, ...change }).map(([key, value]) => [key, value || null])),
     });
-
-
-    //ng2-smart-table server side filter //list in field
-    this.source.onChanged().subscribe((change) => {
-      if (!this.loadingList) {//listing service
-        //callback from filter
-        this.listingService.filterDetect(this.params, change, this.loadList.bind(this), this.resetList.bind(this));
-      }
-    });
   }
 
-  fetchTableData(){
-    this.loadingList = true;
-    this.productService.getListOfProducts(this.params)
-      .subscribe(res => {
-        const products = asList(res?.products);
-        this.totalCount = res.recordsTotal;
-        products.forEach((el: any) => {
-          el.name = el.description.name;
-          el.price = regularPrice(el);
-        });
-        this.products = [...products];
-        this.source.load(products);
-        this.loadingList = false;
-      });
-
- }
-
-  /** callback methods for table list*/
-  private loadList(newParams: any) {
-    console.log(JSON.stringify(newParams));
-    this.currentPage = 1; //back to page 1
-    this.params = newParams;
-    this.fetchTableData();
+  clear() {
+    this.show({ q: null, category: null, brand: null, shown: null });
   }
 
-  private resetList() {
-    this.currentPage = 1;//back to page 1
-    this.params = this.loadParams();
-    this.getList();
-  }
-  /** */
+  rowLink = (product: any) => ['/pages/catalogue/products/product', product.id];
 
-  getList() {
-    const startFrom = this.currentPage - 1;
-    this.params.page = startFrom;
-    this.fetchTableData();
-    this.setSettings();
-  }
-
-  setSettings() {
-    this.settings = {
-      actions: {
-        columnTitle: this.translate.instant('ORDER.ACTIONS'),
-        add: false,
-        edit: false,
-        delete: false,
-        position: 'right',
-        sort: true,
-        custom: [
-          { name: 'edit', title: '<i class="nb-edit"></i>' },
-          { name: 'remove', title: '<i class="nb-trash"></i>' },
-        ],
+  /** The switch moves only when the API has saved it. */
+  setShown(product: any, available: boolean) {
+    this.saving.add(product.id);
+    this.subs.add(this.productService.setAvailable(product.id, available, this.storeParam).subscribe({
+      next: quantity => {
+        this.saving.delete(product.id);
+        Object.assign(product, { available, quantity });
+        this.toastr.success(this.translate.instant(available ? 'PRODUCTS.NOW_SHOWN' : 'PRODUCTS.NOW_HIDDEN',
+          { name: product.description?.name }));
       },
-      pager: {
-        display: false,
-        perPage: Number.MAX_SAFE_INTEGER,
+      error: () => this.saving.delete(product.id),
+    }));
+  }
+
+  remove(product: any) {
+    this.subs.add(this.confirm.ask({
+      heading: 'PRODUCTS.DELETE', text: 'PRODUCTS.DELETE_TEXT', confirm: 'COMMON.DELETE', danger: true,
+      params: { name: product.description?.name },
+    }).pipe(
+      filter(yes => yes),
+      switchMap(() => this.productService.deleteProduct(product.id, this.storeParam)),
+    ).subscribe({
+      next: () => {
+        this.toastr.success(this.translate.instant('PRODUCT.PRODUCT_REMOVED'));
+        // the last one of a page takes the page with it
+        if (this.products.length === 1 && this.page > 1) {
+          this.show({ page: this.page - 1 });
+        } else {
+          this.reload();
+        }
       },
-      columns: {
-        id: {
-          title: this.translate.instant('COMMON.ID'),
-          type: 'number',
-          isEditable: false,
-          isFilterable: false,
-        },
-        sku: {
-          title: this.translate.instant('PRODUCT.SKU'),
-          type: 'string',
-          isEditable: false,
-          isFilterable: true,
-        },
-        name: {
-          title: this.translate.instant('PRODUCT.PRODUCT_NAME'),
-          type: 'html',
-          isFilterable: true,
-          isEditable: false,
-        },
-        quantity: {
-          title: this.translate.instant('PRODUCT.QTY'),
-          type: 'number',
-          isEditable: true,
-          isFilterable: false,
-        },
-        available: {
-          isFilterable: false,
-          title: this.translate.instant('COMMON.AVAILABLE'),
-          type: 'custom',
-          renderComponent: AvailableButtonComponent,
-          componentInitFunction: (instance: any, cell: any) => {
-            instance.value = cell.getValue();
-            instance.rowData = cell.getRow().getData();
-          },
-          defaultValue: false,
-          isEditable: true,
-          editor: {
-            type: 'checkbox',
-          },
-        },
-        price: {
-          title: this.translate.instant('PRODUCT.PRICE'),
-          type: 'string',
-          isEditable: true,
-          isFilterable: false,
-        },
-        creationDate: {
-          title: this.translate.instant('PRODUCT.CREATION_DATE'),
-          type: 'string',
-          isEditable: false,
-          isFilterable: false,
-        },
-      },
-    };
+      error: () => { },
+    }));
   }
 
-  updateRecord(event: any) {
-    const product = {
-      available: event.newData.available,
-      price: event.newData.price,
-      quantity: event.newData.quantity,
-    };
-    event.confirm.resolve(event.newData);
-    this.productService.updateProductFromTable(event.newData.id, product)
-      .subscribe(res => {
-        event.confirm.resolve(event.newData);
-        this.toastr.success(this.translate.instant('PRODUCT.PRODUCT_UPDATED'));
-      }, error => {
-        console.log(error.error.message);
-      });
+  /** Only when it is not the signed-in store (platform admin). */
+  private get storeParam(): string | undefined {
+    return this.isSuperAdmin ? this.store : undefined;
   }
 
-  deleteRecord(event: any) {
-    this.dialogService.open(ShowcaseDialogComponent, {})
-      .onClose.subscribe(res => {
-        if (res) {
-          this.productService.deleteProduct(event.data.id)
-            .subscribe(result => {
-              this.toastr.success(this.translate.instant('PRODUCT.PRODUCT_REMOVED'));
-              this.getList();
-              // event.confirm.resolve();
-            });
-        } else {}
-      });
-  }
-
-  choseStore(event: any) {
-    this.params.store = event;
-    this.getList();
-
-  }
-
-  // paginator
-  changePage(event: any) {
-    switch (event.action) {
-      case 'onPage': {
-        this.currentPage = event.data;
-        break;
-      }
-      case 'onPrev': {
-        this.currentPage--;
-        break;
-      }
-      case 'onNext': {
-        this.currentPage++;
-        break;
-      }
-      case 'onFirst': {
-        this.currentPage = 1;
-        break;
-      }
-      case 'onLast': {
-        this.currentPage = event.data;
-        break;
-      }
+  private read(params: ParamMap) {
+    const store = (this.isSuperAdmin && params.get('store')) || this.storage.getMerchant();
+    this.search = params.get('q') || '';
+    this.chosen = Object.fromEntries(['category', 'brand', 'shown'].map(key => [key, params.get(key) || '']));
+    this.page = Math.max(1, Number(params.get('page')) || 1);
+    this.loading = true;
+    if (store !== this.store) {
+      this.store = store;
+      this.products = [];
+      this.loadChoices();
     }
-    this.getList();
   }
-  route(e: any) {
-    if (e.action == 'remove') {
-      this.deleteRecord(e);
-    } else {
-      this.router.navigate(['pages/catalogue/products/product/' + e.data.id]);
-    }
+
+  /** The API joins name and SKU with "and", so the SKU is tried when no name matches. */
+  private find(): Observable<any> {
+    const query = {
+      store: this.store,
+      lang: this.storage.getLanguage(),
+      count: this.perPage,
+      page: this.page - 1,
+      origin: 'admin',
+      // newest first; the API answers 500 to a category filter without a sort for this origin
+      sort: 'NEWEST',
+      ...(this.chosen.category ? { categoryIds: this.chosen.category } : {}),
+      ...(this.chosen.brand ? { manufacturerId: this.chosen.brand } : {}),
+      ...(this.chosen.shown ? { available: this.chosen.shown } : {}),
+    };
+    const list = (more: Record<string, string>) => this.productService.getListOfProducts({ ...query, ...more });
+    return (this.search
+      ? list({ name: this.search }).pipe(
+        switchMap(answer => answer?.recordsTotal ? of(answer) : list({ sku: this.search })))
+      : list({})
+    ).pipe(catchError(() => of(null)));
+  }
+
+  private loadChoices() {
+    const query = { lang: this.storage.getLanguage(), store: this.store, count: 200, page: 0 };
+    this.categories = this.brands = [];
+    this.buildSelects();
+    // a filter whose choices cannot be read is left out; the list still works
+    this.subs.add(this.categoryService.getListOfCategories(query).subscribe({
+      next: answer => {
+        this.categories = categoryOptions(answer?.categories);
+        this.buildSelects();
+      },
+      error: () => { },
+    }));
+    this.subs.add(this.brandService.getListOfBrands(query).subscribe({
+      next: answer => {
+        this.brands = asList<any>(answer?.manufacturers)
+          .map(brand => ({ value: `${brand.id}`, label: brand.description?.name || brand.code }))
+          .sort((a, b) => a.label.localeCompare(b.label));
+        this.buildSelects();
+      },
+      error: () => { },
+    }));
+  }
+
+  private buildSelects() {
+    const say = (key: string) => this.translate.instant(`PRODUCTS.${key}`);
+    this.selects = [
+      { key: 'category', label: say('CATEGORY'), all: say('ALL_CATEGORIES'), options: this.categories },
+      { key: 'brand', label: say('BRAND'), all: say('ALL_BRANDS'), options: this.brands },
+      {
+        key: 'shown', label: say('SHOWN'), all: say('SHOWN_AND_HIDDEN'),
+        options: [{ value: 'true', label: say('SHOWN') }, { value: 'false', label: say('HIDDEN') }],
+      },
+    ].filter(select => select.options.length);
   }
 }

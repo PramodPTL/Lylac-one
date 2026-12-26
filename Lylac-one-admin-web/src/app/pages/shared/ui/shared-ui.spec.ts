@@ -10,6 +10,7 @@ import { DataTableComponent } from './data-table/data-table.component';
 import { FilterBarComponent } from './filter-bar/filter-bar.component';
 import { SharedUiModule } from './shared-ui.module';
 import { StatCardComponent } from './stat-card/stat-card.component';
+import { SwitchComponent } from './switch/switch.component';
 
 @Component({
   template: `
@@ -140,5 +141,19 @@ describe('shared UI', () => {
       TestBed.inject(ConfirmService).ask({ heading: 'H', text: 'T', confirm: 'OK' }).subscribe(a => answers.push(a));
     });
     expect(answers).toEqual([true, false, false]);
+  });
+
+  it('switch asks for the other value and moves only when the parent says so', () => {
+    const fixture = TestBed.createComponent(SwitchComponent);
+    const asked: boolean[] = [];
+    fixture.componentInstance.toggled.subscribe(value => asked.push(value));
+    fixture.componentRef.setInput('checked', true);
+    fixture.detectChanges();
+    const [box] = all(fixture, 'input') as HTMLInputElement[];
+    box.click();
+    expect([asked, box.checked]).toEqual([[false], true]);
+    fixture.componentRef.setInput('checked', false);
+    fixture.detectChanges();
+    expect(box.checked).toBeFalse();
   });
 });

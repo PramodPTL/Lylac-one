@@ -6,7 +6,8 @@
   <ngx-stat-card [label]="'HOME.PREPARING' | translate" [value]="orderCount('PROCESSED')" [loading]="counting && !numbers"
     link="/pages/orders/order-list" [queryParams]="{ status: 'PROCESSED' }"></ngx-stat-card>
   <ngx-stat-card [label]="'HOME.LISTED' | translate" [value]="numbers?.products?.listed" [loading]="counting && !numbers"
-    [link]="seesProducts ? '/pages/catalogue/products/products-list' : null"></ngx-stat-card>
+    [link]="seesProducts ? '/pages/catalogue/products/products-list' : null"
+    [queryParams]="{ shown: 'true' }"></ngx-stat-card>
   <!-- no link: the product list has no filter for this -->
   <ngx-stat-card [label]="'HOME.OUT_OF_STOCK' | translate" [value]="numbers?.products?.outOfStock"
     [loading]="counting && !numbers"></ngx-stat-card>
