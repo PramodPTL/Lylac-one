@@ -151,7 +151,7 @@ export class OrderDetailsComponent implements OnInit {
       });
   }
   onBillingChange(value: any, flag: number) {
-    this.ordersService.getBillingZone(value)
+    this.ordersService.getZones(value)
       .subscribe(data => {
         if (data.length > 0) {
 
@@ -174,7 +174,7 @@ export class OrderDetailsComponent implements OnInit {
   }
   onShippingChange(value: any, flag: number) {
 
-    this.ordersService.getShippingZone(value)
+    this.ordersService.getZones(value)
       .subscribe(data => {
         if (data.length > 0) {
 

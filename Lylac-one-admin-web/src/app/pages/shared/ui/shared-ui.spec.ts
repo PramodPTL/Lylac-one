@@ -59,7 +59,7 @@ describe('shared UI', () => {
     it('opens the row from a click outside its link', () => {
       const navigate = spyOn(TestBed.inject(Router), 'navigate');
       all(fixture, 'tbody tr')[1].querySelectorAll('td')[2].click();
-      expect(navigate).toHaveBeenCalledOnceWith(['/orders', 8]);
+      expect(navigate).toHaveBeenCalledOnceWith(['/orders', 8], { queryParams: undefined });
     });
 
     it('asks the parent for the next page and stops at the last one', () => {

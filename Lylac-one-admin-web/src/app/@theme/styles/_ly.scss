@@ -116,3 +116,43 @@
     @content;
   }
 }
+
+/// A row of filter tabs that scrolls sideways when it does not fit.
+@mixin tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--ly-color-border);
+  scrollbar-width: thin;
+
+  a,
+  button {
+    flex: none;
+    padding: 0.625rem 0.75rem;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--ly-color-neutral-text);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--ly-color-text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ly-color-accent) !important;
+      outline-offset: -2px;
+    }
+
+    &.ly-active {
+      border-bottom-color: var(--ly-color-accent);
+      color: var(--ly-color-accent);
+    }
+  }
+}

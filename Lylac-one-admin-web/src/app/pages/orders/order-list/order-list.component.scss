@@ -1,119 +1,30 @@
-@import '../../../@theme/styles/themes';
+@use '../../../@theme/styles/ly';
 
-@include nb-install-component() {
-    nb-card {
-        transform: translate3d(0, 0, 0);
-    }
+.ly-scope {
+  @include ly.muted;
+
+  margin: -0.75rem 0 1rem;
 }
 
-.page-card {
-    background: transparent;
-    border: none;
+.ly-list {
+  @include ly.card(0);
 
-    .orderList {
-        .main_header {
-            padding: 0 30px 10px 0;
-
-            .page_title {
-                margin-top: -25px;
-                font-weight: 600;
-            }
-        }
-
-        .pointer {
-            height: 18px;
-            width: 18px;
-            margin-left: 20px;
-            cursor: pointer;
-        }
-
-        .filter_section {
-            background: #fff;
-            padding: 10px 15px;
-            margin: -10px 0 10px;
-        }
-    }
+  overflow: hidden;
 }
 
-:host ::ng-deep .orderList {
-    .filter_section {
-        .filter_right_section {
-            button {
-                font-weight: 600 !important;
-                font-size: 14px !important;
-            }
-        }
-    }
+.ly-tabs {
+  @include ly.tabs;
 
-    .home-table {
-        thead {
-            .angular2-smart-titles {
-                th {
-                    a {
-                        font-weight: 600;
-                    }
-                }
-            }
-        }
-
-        tbody {
-            tr {
-                cursor: pointer;
-
-                &:hover,
-                &.selected {
-                    background: var(--ly-color-accent-soft) !important;
-                }
-
-                a.angular2-smart-action:not(:last-child) {
-                    padding-right: 0 !important;
-                    margin-right: 0 !important;
-                }
-            }
-        }
-    }
+  padding: 0 0.5rem;
 }
 
-.buttons-row {
-    float: right;
+.ly-count {
+  margin-left: 0.375rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
-.filter_section {
-    width: 100%;
-
-    .filter_left_section {
-        width: 84%;
-
-        .sda {
-            height: 18px;
-            width: 18px;
-            margin-left: 20px;
-            cursor: pointer;
-        }
-    }
-
-    .filter_right_section {
-
-        width: 100%;
-        text-align: right;
-        display: flex;
-        justify-content: flex-end;
-        padding-left: 0;
-        padding-right: 0;
-
-    }
-}
-
-thead,
-tbody {
-    display: block;
-}
-
-tbody {
-    height: 100px;
-    /* Just for the demo          */
-    overflow-y: auto;
-    /* Trigger vertical scroll    */
-    overflow-x: hidden;
-    /* Hide the horizontal scroll */
+ngx-filter-bar {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--ly-color-border);
 }

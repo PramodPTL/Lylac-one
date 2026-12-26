@@ -45,6 +45,8 @@ export class DataTableComponent implements OnChanges {
   /** Colour of a `badge` column's values. */
   @Input() tones: Record<string, Tone> = {};
   @Input() rowLink: (row: any) => any[];
+  /** Query parameters of the row links. */
+  @Input() rowParams: Record<string, any> | null;
   @Input() page = 1;
   @Input() perPage = 20;
   /** Number of rows on all pages; without it there is no pager. */
@@ -111,7 +113,7 @@ export class DataTableComponent implements OnChanges {
 
   open(row: any) {
     if (this.rowLink) {
-      this.router.navigate(this.rowLink(row));
+      this.router.navigate(this.rowLink(row), { queryParams: this.rowParams });
     } else {
       this.rowClick.emit(row);
     }

@@ -19,7 +19,7 @@
         <tr *ngFor="let row of rows" [class.ly-row-opens]="opens" (click)="onRow($event, row)">
           <td *ngFor="let c of columns; first as isFirst" [class.ly-num]="isNumeric(c)" [class.ly-first]="isFirst"
             [attr.data-label]="c.title | translate">
-            <a *ngIf="isFirst && rowLink; else notLink" class="ly-open" [routerLink]="rowLink(row)">
+            <a *ngIf="isFirst && rowLink; else notLink" class="ly-open" [routerLink]="rowLink(row)" [queryParams]="rowParams">
               <ng-container *ngTemplateOutlet="cell; context: { row: row, c: c }"></ng-container>
             </a>
             <ng-template #notLink>

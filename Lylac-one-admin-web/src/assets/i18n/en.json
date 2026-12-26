@@ -1949,5 +1949,30 @@
     "SUSPENDED": "Suspended, store hidden",
     "DELETED": "Deleted, store hidden",
     "UNAVAILABLE": "Unavailable"
+  },
+  "ORDERS": {
+    "NUMBER": "Order",
+    "CUSTOMER": "Customer",
+    "PHONE": "Phone",
+    "VALUE": "Value",
+    "DATE": "Date",
+    "STATUS": "Status",
+    "ALL": "All",
+    "SEARCH": "Search order number, name, phone or email",
+    "OF_STORE": "Orders of {{store}}",
+    "NONE": "No orders yet",
+    "NONE_TEXT": "Orders appear here as soon as customers place them. Share your store link to get the first one.",
+    "NONE_IN_STATUS": "No orders in this status",
+    "NONE_FOUND": "No order matches your search",
+    "NONE_FOUND_TEXT": "Check the number, or try only the first or last name as it was written on the order."
+  },
+  "ORDER_STATUS": {
+    "ORDERED": "New",
+    "PROCESSED": "Preparing",
+    "OUT_FOR_DELIVERY": "Out for delivery",
+    "READY_FOR_PICKUP": "Ready for pickup",
+    "DELIVERED": "Delivered",
+    "CANCELED": "Cancelled",
+    "REFUNDED": "Refunded"
   }
 }
