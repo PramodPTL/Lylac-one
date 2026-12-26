@@ -13,6 +13,7 @@ import { FilterBar } from "./FilterBar";
 import { EMPTY_LIST_QUERY, hasFilters, listQueryHref, listQueryParams, withListQuery, type ListQuery } from "../lib/listQuery";
 import { usePersistedState } from "@/shared/hooks/usePersistedState";
 import { readRecentSearches, RECENT_SEARCHES_KEY, rememberSearch } from "@/modules/search/lib/recentSearches";
+import { track } from "@/modules/analytics/lib/events";
 
 export const SEARCH_PAGE_SIZE = 24;
 
@@ -41,6 +42,14 @@ export function StoreSearchPage({ query, list = EMPTY_LIST_QUERY }: { query: str
     enabled: term.length > 0 || Boolean(list.brand),
     staleTime: 60_000,
   });
+  // a search is counted once its first page answers; the server keeps the words only when they
+  // name one of the store's products, categories or brands (storefront plan R6)
+  const total = results.data?.total;
+  useEffect(() => {
+    if (!term || page > 1 || typeof total !== "number") return;
+    track(store.code, "SEARCH", term);
+    if (total === 0) track(store.code, "SEARCH_NO_RESULT");
+  }, [term, total, page, store.code]);
   const hrefFor = (next: number) => listQueryHref(base, withListQuery(list, { page: next }));
 
   return (

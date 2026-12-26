@@ -24,7 +24,7 @@ export function OffersSection({ ctx, section }: { ctx: HomeContext; section: Pla
           </Link>
         )}
       </div>
-      <OffersList offers={offers.slice(0, limit)} currency={ctx.store.currency} accent={ctx.theme.primary} />
+      <OffersList offers={offers.slice(0, limit)} currency={ctx.store.currency} accent={ctx.theme.primary} storeCode={ctx.store.code} />
     </section>
   );
 }

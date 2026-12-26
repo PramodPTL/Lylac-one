@@ -17,7 +17,7 @@ Each release stacks on the one before. The first starts from `docs/storefront-ex
 | R3 Offers | `phase/storefront-r3-offers` | [125](https://github.com/PramodPTL/Lylac-one/pull/125) | Built, switched off; checks below |
 | R4 Reviews | `phase/storefront-r4-reviews` | [126](https://github.com/PramodPTL/Lylac-one/pull/126) | Built, switched off; checks below |
 | R5 Articles | `phase/storefront-r5-articles` | [127](https://github.com/PramodPTL/Lylac-one/pull/127) | Built, switched off; checks below. **Acceptance open for Pramod:** 10 reviewed articles need a named medical reviewer |
-| R6 SEO and analytics | `phase/storefront-r6-seo-analytics` | - | Not started |
+| R6 SEO and analytics | `phase/storefront-r6-seo-analytics` | [128](https://github.com/PramodPTL/Lylac-one/pull/128) | Built, counters switched off; checks and walkthrough below |
 
 ## What this environment can and cannot run
 - Runs here: backend H2 suite and the ERP PostgreSQL suite (Docker works), storefront lint, typecheck, Vitest and build, admin build and lint.
@@ -283,9 +283,80 @@ Reviewed health information a pharmacy can show without writing it. Database: V3
 | Admin specs under Node: `article-form.spec.ts` (3), `storefront-sections.spec.ts` (with the ARTICLES case), `review-list.spec.ts` | 15 of 15 pass |
 | Admin Karma unit tests | CI only |
 
+## R6 SEO and analytics
+Be found, and learn which sections help. Database: V35 (daily counters). **Counters switched off by default** ([ADR 0044](../decisions/0044-storefront-feature-switches.md)); the public write is allowed by [ADR 0048](../decisions/0048-storefront-counters.md). Category metadata and the product canonical address were already fixed in R1, as the plan asked.
+
+| Module | Change |
+|---|---|
+| Backend: model and database | `StorefrontDailyCount` in `lylac_storefront` (V35): store, India day, event, target type and target, count. Checks for known events and targets and counts of 0 or more. No column can hold a person. |
+| Backend: rules | `StorefrontActivityService`: nine known events; products and offer codes must be the store's own; search words kept only when they name a published product, visible category or brand of the store; same counters in one request added together; insert-or-add per counter (PostgreSQL `on conflict`, H2 `merge`). Reads by day range, up to 90 days. |
+| Backend: routes | `StorefrontActivityApi`: public `POST /store/events` (202; any field but `event` and `target` refused; 20 events at most; 30 requests a minute from one address, kept in memory only) and `GET /private/activity` for store roles. Both 404 while the switch is off. |
+| Admin | "Storefront activity" page for the store's staff: searches, searches with no result, checkouts started; sections with views, banner clicks and clicks per 100 views (named from the saved home page); top products; searches that name the store's products; offer codes copied and applied. Labelled approximate. Shown only while the switch is on. |
+| Storefront | `modules/analytics`: a sender that waits a few seconds or until the page is hidden and sends batches of at most 20 per store, without credentials, and drops a failed send; nothing while the switch is off. Counts seen sections (half in view, once per page view), banner clicks, product views, adds to cart, searches and searches with nothing found, offer codes copied and applied, checkout started. `Pharmacy` data on the store home, `BreadcrumbList` on category pages, `MedicalWebPage` on health articles; a product's rating in its data only while reviews are on; the store sitemap lists the offers page while offers are on. |
+
+### Choices made (logged for Pramod)
+- **V35, not V34:** R5's drafts took V34.
+- **Health articles use `MedicalWebPage`,** not `Article`: it is the schema.org page type that carries a reviewer and a review date (`reviewedBy`, `lastReviewed`), which the plan asks to show.
+- **A product's rating is left out of its structured data while reviews are switched off,** so search engines are never told about ratings the page does not show (plan §16.2, "rating only from published reviews").
+- **The day is India time** for every counter.
+- **The `day` column is quoted** in SQL: `DAY` is a keyword in H2.
+- **The section a counter names is its saved id** (or its place in today's default page), and a banner click adds the slide's number (`12:0`). The activity page turns these into the section's name.
+- **The wrapper that sees a section is added only while analytics are on,** so the page is unchanged while the switch is off.
+- **The request limit counts by address in memory for one minute** and stores nothing.
+- **Search words are compared whole and without case** with the store's names; part words are not kept.
+
+### Corrections found by CI on earlier phases (fixed on their own branches and merged forward)
+- **R3: "Save for later" button name** now starts with its visible text (axe `label-content-name-mismatch` on the cart). The saved-for-later journey looks it up by the new name.
+- **R3: every Spring test context gets its own in-memory database** (`OwnTestDatabase`, registered in the tests' `spring.factories`). Several test classes start their own context, and each rebuilt the shared database's tables and id sequences under the others; later checkouts then hit duplicate keys in CI depending on the order the classes ran in. No assertion changed. The password reset mail outage test was given its own context, because its worker sends the 20 oldest pending messages and, without the old resets, other classes' unsent e-mails were ahead of its own.
+- **R4: the stand-in API keeps a customer's reviews per signed-in session,** so parallel journeys and retries no longer find each other's reviews; the published list is the fixed one.
+- **R4: the R0 product review journey switches reviews on,** because since R4 product reviews show only while the switch is on. It still checks that only the rating, words and first name show.
+- **R4: "Verified order" uses a darker green** to pass the contrast check on a phone; the order review journey clicks a star's label rather than its hidden text.
+- **R1b: the arranged home page journey waits for React to reveal the streamed page** before it counts sections by id. A diagnostic run showed the page content still in React's hidden streaming copy just after the page loads; for an instant both copies can be in the page, which made "#contact" match twice now and then. What the journey checks is unchanged.
+- **R5: a store's article pages answer a real 404 from the proxy while articles are off** (see R5's choices); the page's own "not found" arrives after the 200 has been sent.
+- **R6: the sender keeps events made before the switch is known** (a product page counts its view before the store shell has read the switch), and sends or drops them once it is. The inventory of public writes now lists `POST /api/v1/store/events`.
+
+### Tests
+| Check | Result |
+|---|---|
+| New H2: `StorefrontActivityIntegrationTest` (4: two stores, counts per store, a pharmacy reads only its own, another store's product refused, signed out, a customer, a catalogue admin and store B's admin refused; e-mail, customer id, session id, address, phone and browser fields refused; more than 20, unknown event, target on an event without one, bad section key and another store's offer refused; a search naming a product is kept and free words are not; 30 requests a minute) and `StorefrontActivitySwitchedOffIntegrationTest` (both routes 404, features off) | Pass |
+| New PostgreSQL: `ErpStorefrontActivityIntegrationTest` (2: the same counter adds up across requests; unknown events and negative counts refused). Schema validation checks the entity against V35 | Pass |
+| New Vitest: `events.test.ts` (4: nothing while off; batches per store with only event and target, no credentials; sends at 20 and a failed send changes nothing; switching off drops what waits), `structuredData.test.ts` (3), `SectionRenderer.test.tsx` (wrapper only while on) | Pass |
+| Storefront Vitest (97 files, 490 tests in CI), typecheck, lint (0 errors), build | Pass |
+| Backend full suite here (after the R5 merge): sm-core 125 (6 skipped), lylac-erp 36, sm-shop H2 454 (6 skipped), ERP PostgreSQL 100 (1 skipped) | 715 of 715 pass |
+| Playwright `storefront-r6.spec.ts` (Pharmacy and Product data, no rating while reviews are off; off sends nothing; on sends product view and add to cart with only event and target) | CI only |
+| Admin build; lint of new files; Node specs `activity-view.spec.ts` (2) with the R5 specs | 12 of 12 pass |
+
+## Walkthrough after R6 (real backend, PostgreSQL, test data)
+Run here on 25 December 2026 against the R6 branch: the backend jar with profiles `postgres,dev` on a fresh PostgreSQL 16 container (all 35 Flyway migrations applied), the demo pharmacy from `Lylac-one-api/tools/demo-seed/seed.mjs` (GreenLeaf, 57 products, invented names), a second pharmacy and two customers made for the walk, and the storefront's production build pointed at that backend. **No browser can run here**, so the walk used the same API calls the storefront and admin make, plus the storefront's server-rendered pages; the clicking is covered by the Playwright journeys in CI. The article was approved with a reviewer named "Walkthrough Test Reviewer", made in that throwaway database only; nothing of it is in the repository.
+
+| Step | Features on | Features off |
+|---|---|---|
+| Arrange the home page (owner saves six sections; another store's owner refused; public data in the owner's order; page payload in that order) | Pass | Sections stay saved; the switched-off ones are skipped on the page |
+| Browse (16 categories with counts; product page with Product data; the product not found at the other store; all-categories page) | Pass | Pass |
+| Offer (owner creates a 10% code; public list without usage counts; not at the other store; other owner refused) | Pass | Routes 404; a code cannot be applied |
+| Cart with the code (10% off the OTC and no-prescription lines only; schedule H and the product with no pharmacy record not discounted) | Pass | - |
+| Check out, deliver, invoice (COD order; customer B cannot read it; delivered; GST invoice issued, PDF for customer A only) | Pass | Pass, without a code |
+| Cart, order and invoice agree on goods value after discount (cart 116.80, invoice taxable plus GST 116.80, invoice discount 9.20) | Pass | - |
+| Review (pharmacy and product review from the delivered order; customer B refused; public list has first name only, no e-mail, phone, address, username or last name; not at the other store; other owner refused) | Pass | Routes 404; both reviews refused; no rating in the product's structured data |
+| Read an article (/health article with reviewer name and qualification, no registration number; MedicalWebPage data; store articles page; health sitemap) | Pass | /health and store article pages 404; health sitemap empty; not in the sitemap index |
+| Counters (events taken; personal field refused; owner sees approximate activity; other store sees none; other owner refused) | Pass | Routes 404 |
+| Result | 32 of 32 API checks, 11 of 11 page checks | 15 of 15 API checks, 11 of 11 page checks |
+
+Found on the walk, not changed: the ERP cannot invoice a product that has no pharmacy details (no HSN code), so dispatch refuses an order holding one (`No GST rate for HSN null`, answered as error 500 text in a 400). A store moving to the ERP needs every product's pharmacy details first. The walk's order used classified products; the cart check still covered a product with no record.
+
+## Merging (25 December 2026)
+PR 120 first, then R0 to R6 in order, with merge commits. Before each merge the PR was pointed at main, updated with main, and merged only once all three CI jobs passed on that update; main's CI was checked after each merge before the next.
+
+- PR 120, then R0 (121), R1a (122) and R1b (123) merged with main green after each, until R1b: **main's backend job failed once after R1b** (`ShopHistoryCheckoutIntegrationTest`, checkout answered 503). That is the shared test database problem already fixed on R3: test classes with their own Spring context rebuilt one H2 database under each other. Merging stopped there.
+- **Fixed through a new PR, [129](https://github.com/PramodPTL/Lylac-one/pull/129):** the two R3 test-only commits (`OwnTestDatabase` and the mail outage test's own context), cherry-picked onto main. Its CI passed and the H2 suite passed here (421 of 421, 6 skipped); merged, then main's CI was waited for before R2.
+- R2 to R6 then followed the same steps (see the PR list at the top for the result).
+
 ## Open problems
+- **While reviews are off, the product API still returns a product's saved average and count** (as Shopizer did before the plan); the storefront and its structured data hide them. The walk saw rating 4.0, count 1, left from the review written while reviews were on. Clearing those fields while the switch is off would touch four product mappers; it is left for your call.
+- **An order holding a product with no pharmacy details cannot be dispatched once the store is on the ERP** (no HSN code for the invoice). This was true before the plan; the admin's classification count (R0) shows how many products still need details.
 - **R3 needs the accountant and the lawyer before offers are switched on:** the accountant to confirm the invoice layout with a discount amount and GST on the reduced value, the lawyer to confirm the offer rules and the promotion guard (S1).
 - **R4 needs the lawyer before reviews are switched on:** the review rules, moderation by Lylac-One, and deleting reviews with the account (S6 (b), or (a) if advice allows).
 - **R5 needs the lawyer and a named medical reviewer before articles are switched on:** the lawyer on liability for health information; the reviewer to check and approve the drafts. R5's acceptance (10 reviewed articles live) stays open: six drafts exist, four more need writing, and none is reviewed.
 - **Before deploying R5, check that no store uses the address `health`;** new stores can no longer take it.
+- **R6 needs the lawyer before counters are switched on:** to confirm that counters with no personal data need no consent banner.
 - `e2e/product.spec.ts` "medicine information" was flaky in CI on R0 (two structured-data scripts on one page, passed on retry). Not caused by R0; watching it.

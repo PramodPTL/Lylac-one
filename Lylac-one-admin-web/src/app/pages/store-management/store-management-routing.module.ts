@@ -20,6 +20,7 @@ import { StoreOffersComponent } from './store-offers/store-offers.component';
 import { StoreReviewsComponent } from './store-reviews/store-reviews.component';
 import { PlatformReviewsComponent } from './store-reviews/platform-reviews.component';
 import { PlatformArticlesComponent } from './platform-articles/platform-articles.component';
+import { StoreActivityComponent } from './store-activity/store-activity.component';
 
 const routes: Routes = [
   {
@@ -81,6 +82,12 @@ const routes: Routes = [
         path: 'platform-reviews',
         component: PlatformReviewsComponent,
         canActivate: [SuperuserAdminGuard],
+      },
+      {
+        // storefront plan R6: approximate counters; hidden and refused by the API while analytics are off
+        path: 'activity',
+        component: StoreActivityComponent,
+        canActivate: [SuperuserAdminRetailStoreGuard],
       },
       {
         // storefront plan R5: Lylac-One's health article library; platform admin only

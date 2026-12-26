@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { jsonLdText, nonceFromPolicy } from "@/modules/product/lib/productInfo";
+import { breadcrumbData } from "@/modules/seo/structuredData";
 import { storePaths } from "@/lib/storeSlug";
 import { StoreCategoryPage } from "@/modules/store/components/StoreCategoryPage";
 import { parseListQuery, type ListSearchParams } from "@/modules/store/lib/listQuery";
@@ -42,7 +45,29 @@ export async function generateMetadata({ params }: Pick<CategoryRouteProps, "par
 }
 
 export default async function CategoryPage({ params, searchParams }: CategoryRouteProps) {
-  const { categoryId } = await params;
+  const { storeSlug, categoryId } = await params;
   if (!/^\d+$/.test(categoryId)) notFound();
-  return <StoreCategoryPage categoryId={categoryId} query={parseListQuery(await searchParams)} />;
+  const page = <StoreCategoryPage categoryId={categoryId} query={parseListQuery(await searchParams)} />;
+  // the store and the category for search engines (storefront plan §16.2, R6)
+  const crumbs = await categoryCrumbs(storeSlug, Number(categoryId)).catch(() => null);
+  if (!crumbs) return page;
+  const nonce = nonceFromPolicy((await headers()).get("content-security-policy"));
+  return (
+    <>
+      <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: jsonLdText(crumbs) }} />
+      {page}
+    </>
+  );
+}
+
+async function categoryCrumbs(storeSlug: string, categoryId: number) {
+  const store = await loadStoreBySlug(storeSlug);
+  if (!store) return null;
+  const category = await loadStoreCategory(store.code, categoryId);
+  if (!category) return null;
+  const origin = await requestOrigin();
+  return breadcrumbData([
+    { name: store.name || store.code, url: origin + storePaths.home(store.slug) },
+    { name: category.description?.name || category.code || "Category", url: origin + storePaths.category(store.slug, categoryId) },
+  ]);
 }

@@ -2,6 +2,7 @@ import { listCategories, listProducts } from "@/modules/medicine/services/medici
 import { productSegment, storePaths } from "@/lib/storeSlug";
 import { MAX_SITEMAP_PRODUCTS, siteOrigin, urlset, XML_HEADERS, type SitemapEntry } from "@/lib/sitemap";
 import { loadStoreBySlug } from "../storeLoader";
+import { getStorefrontFeatures, listStoreOffers } from "@/modules/offers/services/offers.service";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,11 @@ async function storeSitemap(request: Request, storeSlug: string): Promise<Respon
     // The store information page (customer frontend 6.8).
     { path: storePaths.about(slug), changeFrequency: "monthly", priority: 0.5 },
   ];
+  // the offers page while offers are on and the store has some (storefront plan §16.2, R6); its
+  // reviews are on the information page above; library articles live at /health, not here
+  if ((await getStorefrontFeatures()).offers && (await listStoreOffers(store.code).catch(() => [])).length > 0) {
+    entries.push({ path: storePaths.offers(slug), changeFrequency: "weekly", priority: 0.4 });
+  }
 
   const categories = await listCategories(store.code);
   for (const category of categories) {

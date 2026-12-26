@@ -1,0 +1,88 @@
+<nb-card>
+  <nb-card-header>{{ 'ACTIVITY.TITLE' | translate }}</nb-card-header>
+  <nb-card-body>
+    <p *ngIf="!enabled && !loading" class="note">{{ 'ACTIVITY.OFF' | translate }}</p>
+    <ng-container *ngIf="enabled">
+      <p class="note">{{ 'ACTIVITY.INTRO' | translate }}</p>
+      <div class="toolbar">
+        <label for="activityDays">{{ 'ACTIVITY.PERIOD' | translate }}</label>
+        <select id="activityDays" class="form-control" [(ngModel)]="days" (ngModelChange)="load()">
+          <option [ngValue]="7">{{ 'ACTIVITY.LAST_7' | translate }}</option>
+          <option [ngValue]="30">{{ 'ACTIVITY.LAST_30' | translate }}</option>
+          <option [ngValue]="90">{{ 'ACTIVITY.LAST_90' | translate }}</option>
+        </select>
+      </div>
+      <p *ngIf="loading">{{ 'ACTIVITY.LOADING' | translate }}</p>
+      <p *ngIf="loadFailed" class="error" role="alert">{{ 'ACTIVITY.LOAD_FAILED' | translate }}
+        <button type="button" class="btn btn-link" (click)="load()">{{ 'ACTIVITY.RETRY' | translate }}</button></p>
+
+      <ng-container *ngIf="activity && !loading">
+        <p class="muted">{{ 'ACTIVITY.RANGE' | translate: { from: activity.from, to: activity.to } }}</p>
+        <div class="figures">
+          <div><strong>{{ activity.searches?.total || 0 }}</strong><span>{{ 'ACTIVITY.SEARCHES' | translate }}</span></div>
+          <div><strong>{{ activity.searches?.noResult || 0 }}</strong><span>{{ 'ACTIVITY.NO_RESULT' | translate }}</span></div>
+          <div><strong>{{ activity.checkoutsStarted || 0 }}</strong><span>{{ 'ACTIVITY.CHECKOUTS' | translate }}</span></div>
+        </div>
+
+        <h3>{{ 'ACTIVITY.SECTIONS' | translate }}</h3>
+        <table class="table" *ngIf="sections.length; else noSections">
+          <thead><tr>
+            <th scope="col">{{ 'ACTIVITY.SECTION' | translate }}</th>
+            <th scope="col">{{ 'ACTIVITY.SEEN' | translate }}</th>
+            <th scope="col">{{ 'ACTIVITY.CLICKS' | translate }}</th>
+            <th scope="col">{{ 'ACTIVITY.RATE' | translate }}</th>
+          </tr></thead>
+          <tbody>
+            <tr *ngFor="let section of sections">
+              <td>{{ label(section.section) }}</td>
+              <td>{{ section.seen }}</td>
+              <td>{{ section.clicks }}</td>
+              <td>{{ clickRate(section) === null ? '-' : clickRate(section) + '%' }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <ng-template #noSections><p>{{ 'ACTIVITY.NONE' | translate }}</p></ng-template>
+
+        <h3>{{ 'ACTIVITY.PRODUCTS' | translate }}</h3>
+        <table class="table" *ngIf="activity.products?.length; else noProducts">
+          <thead><tr>
+            <th scope="col">{{ 'ACTIVITY.PRODUCT' | translate }}</th>
+            <th scope="col">{{ 'ACTIVITY.VIEWS' | translate }}</th>
+            <th scope="col">{{ 'ACTIVITY.ADDED' | translate }}</th>
+          </tr></thead>
+          <tbody>
+            <tr *ngFor="let product of activity.products">
+              <td>{{ product.name || ('#' + product.productId) }}</td>
+              <td>{{ product.views }}</td>
+              <td>{{ product.addedToCart }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <ng-template #noProducts><p>{{ 'ACTIVITY.NONE' | translate }}</p></ng-template>
+
+        <h3>{{ 'ACTIVITY.TERMS' | translate }}</h3>
+        <p class="note">{{ 'ACTIVITY.TERMS_HINT' | translate }}</p>
+        <ul *ngIf="activity.searches?.terms?.length; else noTerms" class="terms">
+          <li *ngFor="let term of activity.searches.terms">{{ term.term }} <span class="muted">({{ term.count }})</span></li>
+        </ul>
+        <ng-template #noTerms><p>{{ 'ACTIVITY.NONE' | translate }}</p></ng-template>
+
+        <ng-container *ngIf="activity.offers?.length">
+          <h3>{{ 'ACTIVITY.OFFERS' | translate }}</h3>
+          <table class="table">
+            <thead><tr>
+              <th scope="col">{{ 'ACTIVITY.OFFER' | translate }}</th>
+              <th scope="col">{{ 'ACTIVITY.COPIED' | translate }}</th>
+              <th scope="col">{{ 'ACTIVITY.APPLIED' | translate }}</th>
+            </tr></thead>
+            <tbody>
+              <tr *ngFor="let offer of activity.offers">
+                <td>{{ offer.code }}</td><td>{{ offer.copied }}</td><td>{{ offer.applied }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </ng-container>
+      </ng-container>
+    </ng-container>
+  </nb-card-body>
+</nb-card>

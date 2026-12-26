@@ -4,6 +4,8 @@ import { Component, Fragment, type ErrorInfo, type ReactNode } from "react";
 import type { HomeContext } from "./context";
 import type { PlacedSection } from "./layout";
 import { sectionComponent } from "./registry";
+import { SeenTracker, sectionTarget } from "@/modules/analytics/components/SeenTracker";
+import { useStorefrontFeatures } from "@/modules/offers/hooks/useOffers";
 
 const development = process.env.NODE_ENV !== "production";
 
@@ -26,6 +28,8 @@ class SectionBoundary extends Component<{ type: string; children: ReactNode }, {
 
 /** Draws the home page sections in order, each inside its own error boundary. */
 export function SectionRenderer({ sections, ctx }: { sections: PlacedSection[]; ctx: HomeContext }) {
+  // a section is counted when seen only while analytics are switched on (storefront plan R6)
+  const counting = useStorefrontFeatures().analytics;
   return (
     <>
       {sections.map((section) => {
@@ -36,7 +40,9 @@ export function SectionRenderer({ sections, ctx }: { sections: PlacedSection[]; 
         }
         return (
           <SectionBoundary key={section.key} type={section.type}>
-            <Section ctx={ctx} section={section} />
+            <SeenTracker store={ctx.store?.code ?? ""} target={sectionTarget(section)} on={counting}>
+              <Section ctx={ctx} section={section} />
+            </SeenTracker>
           </SectionBoundary>
         );
       })}

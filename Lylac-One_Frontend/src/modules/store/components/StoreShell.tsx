@@ -26,6 +26,7 @@ import { useCategories } from "@/shared/hooks/useCatalog";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { type ProductId, savedIds } from "@/modules/saved/lib/savedItems";
 import { useWishlist } from "@/modules/saved/hooks/useAccountLists";
+import { useAnalyticsSwitch } from "@/modules/analytics/useAnalyticsSwitch";
 
 // How many matches the header search shows before "See all" (plan module 4.5).
 export const HEADER_SEARCH_COUNT = 15;
@@ -152,6 +153,8 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
   const liveOffers = useStoreOffers(store.code).offers.length;
   // Lylac-One's health library (storefront plan R5): in the menu only while articles are switched on
   const articlesOn = useStorefrontFeatures().articles;
+  // counters for the pharmacy's activity page follow the analytics switch (storefront plan R6)
+  useAnalyticsSwitch();
   const goToSection = (id: string) => {
     setQuery("");
     if (id === "articles" && articlesOn) {

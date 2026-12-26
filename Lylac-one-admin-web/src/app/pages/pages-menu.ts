@@ -180,6 +180,15 @@ export const MENU_ITEMS: MenuItem[] = [
         storefrontFeature: 'reviews',
       },
       {
+        title: 'COMPONENTS.STORE_ACTIVITY',
+        key: 'COMPONENTS.STORE_ACTIVITY',
+        link: '/pages/store-management/activity',
+        hidden: true,
+        guards: [IsSuperadmin, IsAdmin, IsAdminRetail, IsAdminStore],
+        // storefront plan R6: shown only while the analytics switch is on
+        storefrontFeature: 'analytics',
+      },
+      {
         title: 'COMPONENTS.PLATFORM_REVIEWS',
         key: 'COMPONENTS.PLATFORM_REVIEWS',
         link: '/pages/store-management/platform-reviews',

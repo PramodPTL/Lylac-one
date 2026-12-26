@@ -5,6 +5,7 @@ import { storePaths, productSegment } from "@/lib/storeSlug";
 import { siteOrigin } from "@/lib/sitemap";
 import { jsonLdText, nonceFromPolicy, productJsonLd } from "@/modules/product/lib/productInfo";
 import { StoreProductPage } from "@/modules/store/components/StoreProductPage";
+import { getStorefrontFeatures } from "@/modules/offers/services/offers.service";
 import { loadStoreBySlug, loadStoreProduct, requestOrigin } from "../../storeLoader";
 
 type ProductRouteParams = { params: Promise<{ storeSlug: string; productSlug: string }> };
@@ -46,6 +47,7 @@ export default async function ProductPage({ params }: ProductRouteParams) {
   if (!store || !product) notFound();
   // schema.org Product data for search engines (customer frontend 5.5), with the nonce of the
   // page's Content Security Policy (src/proxy.ts); the JSON is escaped so it cannot end the script.
+  const reviewsOn = (await getStorefrontFeatures()).reviews;
   const requestHeaders = await headers();
   const host = requestHeaders.get("x-forwarded-host") || requestHeaders.get("host") || "localhost";
   const proto = requestHeaders.get("x-forwarded-proto") || "http";
@@ -60,8 +62,9 @@ export default async function ProductPage({ params }: ProductRouteParams) {
     price: product.price,
     inStock: product.inStock,
     storeName: store.name,
-    rating: product.rating,
-    ratingCount: product.reviews,
+    // a rating only from published reviews, so none while reviews are switched off (§16.2, R6)
+    rating: reviewsOn ? product.rating : undefined,
+    ratingCount: reviewsOn ? product.reviews : undefined,
   });
   return (
     <>
