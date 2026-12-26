@@ -16,7 +16,7 @@ Each release stacks on the one before. The first starts from `docs/storefront-ex
 | R2 Shopping experience | `phase/storefront-r2-shopping` | [124](https://github.com/PramodPTL/Lylac-one/pull/124) | Built; checks below |
 | R3 Offers | `phase/storefront-r3-offers` | [125](https://github.com/PramodPTL/Lylac-one/pull/125) | Built, switched off; checks below |
 | R4 Reviews | `phase/storefront-r4-reviews` | [126](https://github.com/PramodPTL/Lylac-one/pull/126) | Built, switched off; checks below |
-| R5 Articles | `phase/storefront-r5-articles` | - | Not started |
+| R5 Articles | `phase/storefront-r5-articles` | [127](https://github.com/PramodPTL/Lylac-one/pull/127) | Built, switched off; checks below. **Acceptance open for Pramod:** 10 reviewed articles need a named medical reviewer |
 | R6 SEO and analytics | `phase/storefront-r6-seo-analytics` | - | Not started |
 
 ## What this environment can and cannot run
@@ -244,7 +244,48 @@ Believable ratings from real orders. Fixes P8 fully. Database: V32 (pharmacy rev
 | Admin specs under Node: `review-list.spec.ts` (5), with `storefront-sections`, `offer-form`, `storefront-features` | 18 of 18 pass |
 | Admin Karma unit tests | CI only |
 
+## R5 Articles
+Reviewed health information a pharmacy can show without writing it. Database: V33 (medical reviewers, articles), V34 (six original drafts). **Switched off by default** ([ADR 0044](../decisions/0044-storefront-feature-switches.md)); the rules are in [ADR 0047](../decisions/0047-health-articles.md).
+
+| Module | Change |
+|---|---|
+| Backend: model and database | `MedicalReviewer` and `Article` in `lylac_storefront` (V33): blocks and the working copy as JSON; the database refuses a published article with no reviewer or dates, a bad address, an unknown status and a second library article at one address. V34 adds six original library drafts with no reviewer. |
+| Backend: rules | `ArticleService`: draft, review, published, archived; approval only from review, only with an active checked reviewer, never by the admin who wrote it or a reviewer named as the author; send back with a note; a change to a published article goes to the working copy; due for review after 12 months, hidden after 18. `ArticleBlocks`: five block types, 100 at most, plain text, pictures from `/static/` only, unknown fields dropped. `StorefrontRuleException` now carries the 404/409/400/429 answers for reviews and articles. |
+| Backend: routes | `ArticleApi`: public list and article; platform library, workflow and reviewers (SUPERADMIN). `ARTICLES` home section (published library articles, 1 to 12) and `ARTICLE` typed links. `health` reserved as a store address on both sides. |
+| Admin | Health articles screen for the platform admin: status filter, block editor (add, move, remove), send for review, approve with a checked reviewer, send back with a note, archive, reopen; reviewers list and form with "I have checked this registration". Health articles section in the home page editor. All shown only while the switch is on. |
+| Storefront | `/health` and `/health/<slug>`: list, article with author, reviewer and dates, the advice note, related articles; ids from home-page links are sent to the article's address. `/<store>/articles` and `/<store>/articles/<slug>` show the same articles in the store's pages with `/health/<slug>` as their canonical address. `ARTICLES` home section, "Articles" in the store menu, `/health/sitemap.xml` in the sitemap index. Not found or hidden while the switch is off. |
+
+### Choices made (logged for Pramod)
+- **Library only (S7 (c)).** No route writes a pharmacy's own article and the plan's `/private/articles` store routes are not built; the table can hold one later for S7 (a).
+- **No reviewer, review or approval was invented.** The six drafts in V34 are original, written for Lylac-One, author "Lylac-One editorial team", status `DRAFT`, no reviewer. They need a real reviewer and your check before anything is public. "At least 10 reviewed articles are live" stays open.
+- **The working copy has title and summary as well as blocks** (`draft_title`, `draft_summary`), beyond the plan's `draft_blocks`, so the public article stays whole until the copy is approved.
+- **The author check compares names as well as accounts:** the admin who wrote the article cannot approve it, and neither can a reviewer whose name is the article's author.
+- **Drafts take V34, so R6's table moves to V35.**
+- **`ids` keeps the order given and stops at 12;** an article page shows up to 3 related articles from the same category.
+- **Store article pages use `/<store>/articles/<slug>`** for library articles too, with `/health/<slug>` as the canonical address and no store sitemap entry, as the plan's address table says.
+- **A home-page `ARTICLE` link goes to `/health?article=<id>`,** which sends the shopper on to the article's address: a typed link carries an id, the address needs the slug.
+- **The /health pages render on the server,** so the journeys cannot switch articles on for them. Their on state is tested with Vitest and will be walked through against the real backend after R6.
+- **Pictures in articles must be uploaded to Lylac-One** (`/static/...`). Links to other sites are refused.
+- **The proxy answers a store's article pages with a real 404 while articles are off.** Store pages render inside the store's loading screen, so a "not found" from the article page itself arrived after the 200 had been sent (CI saw 200; here the API answered fast enough for 404). `src/proxy.ts` reads the switch at most every 30 seconds, only for `/<store>/articles`, and rewrites those addresses to the site's 404 page. If the backend cannot answer, the page decides, as before. A draft or unknown article inside a store, with the switch on, still shows the not-found page with a 200 and `noindex`, which is how Next.js handles a not-found found after streaming starts.
+
+### Tests
+| Check | Result |
+|---|---|
+| New H2: `ArticleIntegrationTest` (5: draft and in review not found; approval only from review; an unchecked reviewer refused; the writing admin and a reviewer named as the author refused; published shows reviewer name and qualification and no registration number; blocks come back as text; lists carry no bodies. A change to a published article keeps the public text until approved; locked while with the reviewer; archive and reopen. Due after 12 months, hidden after 18. Store admin, content admin, store B admin and a customer refused on the platform routes; unknown block, outside picture, more than 100 blocks, bad and taken addresses refused; unknown block fields dropped. The ARTICLES section takes published articles only) and `ArticleSwitchedOffIntegrationTest` (every article route 404, features off) | Pass |
+| Existing `StorefrontSectionValidationIntegrationTest` and the R4 review tests after the shared exception change | Pass |
+| New PostgreSQL: `ErpArticleIntegrationTest` (2: the six drafts arrive as drafts with no reviewer and nothing published; the database refuses a published article with no reviewer, a bad address, an unknown status and a second library article at one address, and allows a store's article at a library address) | Pass |
+| Backend full suite here: sm-core 125 (6 skipped), lylac-erp 36, sm-shop H2 449 (6 skipped), ERP PostgreSQL 100 (1 skipped) | 710 of 710 pass |
+| Storefront lint (0 errors, 8 warnings: one more picture warning, as for other pictures), typecheck, Vitest (95 files, 481 tests), build | Pass |
+| New Vitest `proxy.test.ts` (3: store article addresses go to the 404 page while off, keep their policy; left alone while on, switch read once; other pages never ask, backend down lets the page decide). The article page tests now unmount what they render (CI once threw "window is not defined" after a file closed) | Pass |
+| New Vitest: `articleText.test.ts` (3), `articles.service.test.ts` (2), `articles.test.tsx` (2: blocks as text, card with reviewer), `health.test.tsx` (6: off not found and empty sitemap; on list, link by id, article with reviewer and note, draft and bad address not found, sitemap), store `articles.test.tsx` (2) | Pass |
+| Playwright `storefront-r5.spec.ts` (off: /health, an article, the store list not found, no sitemap entry, no section, no menu link; on: section with reviewer and store links, menu goes to the store's articles, axe; 360 px fits and passes axe) | CI only |
+| Admin build; lint of new and changed files | Pass |
+| Admin specs under Node: `article-form.spec.ts` (3), `storefront-sections.spec.ts` (with the ARTICLES case), `review-list.spec.ts` | 15 of 15 pass |
+| Admin Karma unit tests | CI only |
+
 ## Open problems
 - **R3 needs the accountant and the lawyer before offers are switched on:** the accountant to confirm the invoice layout with a discount amount and GST on the reduced value, the lawyer to confirm the offer rules and the promotion guard (S1).
 - **R4 needs the lawyer before reviews are switched on:** the review rules, moderation by Lylac-One, and deleting reviews with the account (S6 (b), or (a) if advice allows).
+- **R5 needs the lawyer and a named medical reviewer before articles are switched on:** the lawyer on liability for health information; the reviewer to check and approve the drafts. R5's acceptance (10 reviewed articles live) stays open: six drafts exist, four more need writing, and none is reviewed.
+- **Before deploying R5, check that no store uses the address `health`;** new stores can no longer take it.
 - `e2e/product.spec.ts` "medicine information" was flaky in CI on R0 (two structured-data scripts on one page, passed on retry). Not caused by R0; watching it.

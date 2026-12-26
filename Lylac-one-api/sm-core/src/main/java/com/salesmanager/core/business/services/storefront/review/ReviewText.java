@@ -3,7 +3,7 @@ package com.salesmanager.core.business.services.storefront.review;
 import java.util.regex.Pattern;
 
 import com.salesmanager.core.business.exception.ReviewRefusedException;
-import com.salesmanager.core.business.exception.ReviewRefusedException.Reason;
+import com.salesmanager.core.business.exception.StorefrontRuleException.Reason;
 
 /**
  * The rules for a review's words (storefront plan §9.3): plain text up to 1,000 characters, with no

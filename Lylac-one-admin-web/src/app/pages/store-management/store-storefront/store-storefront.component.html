@@ -318,6 +318,22 @@
                       </div>
                     </div>
 
+                    <!-- health articles (R5): published articles from Lylac-One's library -->
+                    <div class="fields" *ngIf="section.sectionType === 'ARTICLES'">
+                      <div class="field">
+                        <label [for]="'arts' + section.uid">{{ 'STOREFRONT.ARTICLES_PICK' | translate }}</label>
+                        <select [id]="'arts' + section.uid" class="form-control" multiple size="6" (change)="pickIds(section, 'articleIds', $event)">
+                          <option *ngFor="let article of articles" [value]="article.id" [selected]="hasValue(section, 'articleIds', article.id)">{{ article.name }}</option>
+                        </select>
+                        <span class="hint">{{ (articles.length ? 'STOREFRONT.MULTI_HINT' : 'STOREFRONT.ARTICLES_NONE') | translate }}</span>
+                      </div>
+                      <div class="field">
+                        <label [for]="'alimit' + section.uid">{{ 'STOREFRONT.HOW_MANY' | translate }}</label>
+                        <input [id]="'alimit' + section.uid" type="number" min="1" max="12" class="form-control"
+                          [(ngModel)]="section.settings.limit" [ngModelOptions]="{ standalone: true }" (ngModelChange)="changed()">
+                      </div>
+                    </div>
+
                     <!-- features -->
                     <div *ngIf="section.sectionType === 'FEATURES'">
                       <div class="fields item-row" *ngFor="let feature of section.settings.features; let f = index">

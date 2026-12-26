@@ -12,7 +12,10 @@ vi.mock("@/modules/auth/hooks/useAuth", () => ({ useAuth: () => ({ isAuthed: fal
 vi.mock("@/shared/hooks/useCatalog", () => ({ useCategories: () => ({ data: [] }) }));
 vi.mock("./StoreMiniCart", () => ({ StoreMiniCart: () => null }));
 vi.mock("../hooks/useStoreCart", () => ({ useStoreCart: () => ({ cartCount: 0, cartQty: () => 0, addToCart: vi.fn() }) }));
-vi.mock("@/modules/offers/hooks/useOffers", () => ({ useStoreOffers: () => ({ enabled: false, offers: [], loading: false, error: false }) }));
+vi.mock("@/modules/offers/hooks/useOffers", () => ({
+  useStoreOffers: () => ({ enabled: false, offers: [], loading: false, error: false }),
+  useStorefrontFeatures: () => ({ offers: false, reviews: false, articles: false, analytics: false }),
+}));
 vi.mock("@/modules/saved/hooks/useAccountLists", () => ({ useWishlist: () => ({ refs: [], account: false, loading: false, toggle: vi.fn(), remove: vi.fn() }) }));
 vi.mock("../lib/storeExperience", () => ({
   buildStoreExperience: () => ({ store: { id: "live-CITY", code: "CITY", slug: "city-care", name: "City Care" }, brand: { theme: {} }, details: {} }),

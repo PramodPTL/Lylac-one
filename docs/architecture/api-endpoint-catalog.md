@@ -32,6 +32,12 @@ Lylac-specific endpoint (`store/api/storefront/StoreFrontApi`). Note: it returns
 | POST | `/api/v1/private/reviews/{kind}/{id}/report` | Staff: store roles | Report a review to Lylac-One; does not hide it (R4). |
 | GET | `/api/v1/private/platform/reviews` | Platform | Reviews by status, reported first (R4). |
 | PUT | `/api/v1/private/platform/reviews/{kind}/{id}/status` | Platform | Publish or hide a review with a reason; logged; the rating is worked out again (R4). |
+| GET | `/api/v1/articles` | Public | Published health articles from Lylac-One's library, without bodies; `ids` keeps the order given. 404 while articles are off (R5, [ADR 0047](../decisions/0047-health-articles.md)). |
+| GET | `/api/v1/articles/{slug}` | Public | A published article with its blocks, reviewer (name and qualification) and related articles; 404 unless published and reviewed in the last 18 months (R5). |
+| GET, POST | `/api/v1/private/platform/articles` | Platform | The article library by status; write a draft (R5). |
+| GET, PUT | `/api/v1/private/platform/articles/{id}` | Platform | One article; a change to a published one goes to its working copy (R5). |
+| POST | `/api/v1/private/platform/articles/{id}/submit`, `/approve`, `/reject`, `/archive`, `/reopen` | Platform | The review workflow; approval needs a checked reviewer and never the author (R5). |
+| GET, POST, PUT | `/api/v1/private/platform/reviewers[/{id}]` | Platform | Medical reviewers; the registration number stays private (R5). |
 | GET | `/api/v1/private/offers` | Store staff (`ADMIN_STORE`) | The store's offers, newest first, `status` and paging (count up to 50). 404 while offers are off. |
 | POST | `/api/v1/private/offers` | Store staff (`ADMIN_STORE`) | Creates an offer: 201; 400 names the first problem; 409 for a code in use. |
 | GET | `/api/v1/private/offers/{id}` | Store staff (`ADMIN_STORE`) | One of the store's offers, with `usedCount`, `locked` and `live`; 404 for another store's. |

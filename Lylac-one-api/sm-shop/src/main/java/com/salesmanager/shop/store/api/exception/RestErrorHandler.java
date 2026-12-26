@@ -202,10 +202,10 @@ public class RestErrorHandler {
         return errorEntity;
     }
 
-    /** A review step the rules refuse (storefront plan R4): the status follows the reason, the code names it. */
+    /** A review or article step the rules refuse (storefront plan R4, R5): the status follows the reason, the code names it. */
     @RequestMapping(produces = "application/json")
-    @ExceptionHandler(com.salesmanager.core.business.exception.ReviewRefusedException.class)
-    public ResponseEntity<ErrorEntity> handleReviewRefused(com.salesmanager.core.business.exception.ReviewRefusedException exception) {
+    @ExceptionHandler(com.salesmanager.core.business.exception.StorefrontRuleException.class)
+    public ResponseEntity<ErrorEntity> handleStorefrontRule(com.salesmanager.core.business.exception.StorefrontRuleException exception) {
         log.warn(exception.getMessage());
         HttpStatus status = switch (exception.getReason()) {
             case NOT_FOUND -> HttpStatus.NOT_FOUND;

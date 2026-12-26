@@ -22,7 +22,7 @@ describe("typed links", () => {
     expect(linkTarget({ type: "CALL" }, store, {})).toBeNull();
     expect(linkTarget({ type: "WHATSAPP" }, store, {})).toBeNull();
     // articles arrive in R5
-    expect(linkTarget({ type: "ARTICLE", id: 3 }, store, {})).toBeNull();
+    expect(linkTarget({ type: "ARTICLE", id: 3 }, store, {})).toEqual({ href: "/health?article=3", external: false });
   });
 
   it("opens WhatsApp with a greeting naming the store and no medicine", () => {

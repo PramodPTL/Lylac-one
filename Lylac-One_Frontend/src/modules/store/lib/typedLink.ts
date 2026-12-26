@@ -68,7 +68,8 @@ export function linkTarget(
     case "OFFERS":
       return { href: storePaths.section(store.slug, "offers"), external: false };
     case "ARTICLE":
-      return null;
+      // Lylac-One's health library (R5); /health finds the article's address from its id
+      return { href: `/health?article=${link.id}`, external: false };
     case "CALL":
       return contact.phone ? { href: `tel:${contact.phone.replace(/[^\d+]/g, "")}`, external: true } : null;
     case "WHATSAPP":

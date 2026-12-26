@@ -187,6 +187,15 @@ export const MENU_ITEMS: MenuItem[] = [
         guards: [IsSuperadmin],
         storefrontFeature: 'reviews',
       },
+      {
+        title: 'COMPONENTS.PLATFORM_ARTICLES',
+        key: 'COMPONENTS.PLATFORM_ARTICLES',
+        link: '/pages/store-management/platform-articles',
+        hidden: true,
+        guards: [IsSuperadmin],
+        // storefront plan R5: shown only while the articles switch is on
+        storefrontFeature: 'articles',
+      },
     ],
   },
   {

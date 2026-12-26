@@ -68,6 +68,7 @@ public class StorefrontSectionValidator {
       // the store's live offer codes (storefront plan R3); hidden while the offers switch is off
       Map.entry("OFFERS", Set.of("limit")),
       Map.entry("REVIEWS", Set.of("limit")),
+      Map.entry("ARTICLES", Set.of("articleIds", "limit")),
       Map.entry("FEATURES", Set.of("features")),
       Map.entry("FAQ", Set.of("items")),
       Map.entry("SEARCH_TERMS", Set.of("terms")),
@@ -85,14 +86,17 @@ public class StorefrontSectionValidator {
   private final ProductService productService;
   private final ProductRelationshipService relationshipService;
   private final PromotionGuard promotionGuard;
+  private final com.salesmanager.core.business.services.storefront.article.ArticleService articleService;
 
   public StorefrontSectionValidator(CategoryService categoryService, ManufacturerService manufacturerService,
-      ProductService productService, ProductRelationshipService relationshipService, PromotionGuard promotionGuard) {
+      ProductService productService, ProductRelationshipService relationshipService, PromotionGuard promotionGuard,
+      com.salesmanager.core.business.services.storefront.article.ArticleService articleService) {
     this.categoryService = categoryService;
     this.manufacturerService = manufacturerService;
     this.productService = productService;
     this.relationshipService = relationshipService;
     this.promotionGuard = promotionGuard;
+    this.articleService = articleService;
   }
 
   /** The types this server knows; a stored section of any other type is kept as it is on save. */
@@ -173,6 +177,14 @@ public class StorefrontSectionValidator {
       case "BUY_AGAIN", "RECENTLY_VIEWED" -> limit(settings, 1, 20, where);
       case "OFFERS" -> limit(settings, 1, 12, where);
       case "REVIEWS" -> limit(settings, 3, 10, where);
+      case "ARTICLES" -> {
+        // chosen library articles, which must be published; none chosen shows the latest (§9.4)
+        java.util.Set<Long> chosen = ids(settings, "articleIds", 0, 12, where);
+        if (!articleService.allLive(chosen)) {
+          throw invalid(where + ": choose published articles from the library.");
+        }
+        limit(settings, 1, 12, where);
+      }
       case "OFFER" -> {
         if (StringUtils.isBlank(section.getTitle())) {
           throw invalid(where + ": an offer needs a title.");
@@ -334,8 +346,13 @@ public class StorefrontSectionValidator {
           throw invalid(where + ": a search link needs a term of up to 100 characters.");
         }
       }
-      // Articles arrive in release R5; until then there is nothing to link to.
-      case "ARTICLE" -> throw invalid(where + ": articles are not available yet.");
+      // a published library article (release R5)
+      case "ARTICLE" -> {
+        long id = required(link, "id", where);
+        if (!articleService.allLive(java.util.List.of(id))) {
+          throw invalid(where + ": article " + id + " is not a published library article.");
+        }
+      }
       default -> {
         // OFFERS, ABOUT, CALL and WHATSAPP need nothing more
       }
