@@ -1,52 +1,45 @@
 import { Component, OnInit } from '@angular/core';
-import { PaymentService } from '../services/payment.service';
-import { Router } from '@angular/router';
-import { DomSanitizer } from '@angular/platform-browser';
 
-import { TranslateService } from '@ngx-translate/core';
+import { SecurityService } from '../../shared/services/security.service';
 import { asList } from '../../shared/utils/as-list';
+import { PAYMENT_FIELDS } from '../payment-fields';
+import { PaymentService } from '../services/payment.service';
 
+/** The payment methods the country of the store allows, and which of them customers can use. */
 @Component({
-    selector: 'ngx-payment-methods',
-    templateUrl: './methods.component.html',
-    styleUrls: ['./methods.component.scss'],
-    standalone: false,
+  selector: 'ngx-payment-methods',
+  templateUrl: './methods.component.html',
+  styleUrls: ['./methods.component.scss'],
+  standalone: false,
 })
 export class PaymentMethodsComponent implements OnInit {
-  loadingList = false;
-  paymentData: Array<any> = [];
-  constructor(
-    private paymentService: PaymentService,
-    private router: Router,
-    private translate: TranslateService,
-    private sanitizer: DomSanitizer,
-  ) {
-    this.getPaymentMethodsList();
-  }
+  readonly fields = PAYMENT_FIELDS;
+  readonly store = localStorage.getItem('merchant');
+  /** The platform admin has no settings page; the way back is the menu. */
+  readonly back = this.security.isSuperAdmin() ? null : '/pages/store-management/settings';
+
+  methods: any[] = [];
+  loading = true;
+  failed = false;
+
+  constructor(private paymentService: PaymentService, private security: SecurityService) { }
 
   ngOnInit() {
-
-
-  }
-  getPaymentMethodsList() {
-    this.loadingList = true;
-    this.paymentService.getPaymentModules()
-      .subscribe(data => {
-        console.log(data);
-        this.loadingList = false;
-        this.paymentData = asList(data);
-      }, error => {
-        this.loadingList = false;
-      });
-  }
-  onClickConfigure(value) {
-    this.router.navigate(['pages/payment/configure/' + value]);
+    this.load();
   }
 
-  transformImage(img){
-    const encoded = 'data:image/png;base64,'+ img;
-    return this.sanitizer.bypassSecurityTrustResourceUrl(encoded);
+  load() {
+    this.loading = true;
+    this.failed = false;
+    this.paymentService.getPaymentModules().subscribe({
+      next: list => {
+        this.methods = asList(list);
+        this.loading = false;
+      },
+      error: () => {
+        this.failed = true;
+        this.loading = false;
+      },
+    });
   }
-
-
 }

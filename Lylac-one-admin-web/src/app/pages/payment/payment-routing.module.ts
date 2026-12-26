@@ -4,6 +4,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { PaymentComponent } from './payment.component';
 import { PaymentMethodsComponent } from './methods/methods.component';
 import { ConfigureComponent } from './configure-form/configure.component';
+import { ExitGuard } from '../shared/guards/exit.guard';
 import { NotFoundComponent } from '../shared/components/not-found/not-found.component';
 
 
@@ -12,7 +13,7 @@ const routes: Routes = [
     path: '', component: PaymentComponent, children: [
       {
         path: '',
-        redirectTo: 'payment-methods',
+        redirectTo: 'methods',
         pathMatch: 'full',
       },
       {
@@ -22,19 +23,8 @@ const routes: Routes = [
       {
         path: 'configure/:id',
         component: ConfigureComponent,
+        canDeactivate: [ExitGuard],
       },
-      // {
-      //   path: 'classes-add',
-      //   component: TaxClassAddComponent,
-      // },
-      // {
-      //   path: 'rate-list',
-      //   component: TaxRateListComponent,
-      // },
-      // {
-      //   path: 'rate-add',
-      //   component: TaxRateAddComponent,
-      // },
       {
         path: '**',
         component: NotFoundComponent,
