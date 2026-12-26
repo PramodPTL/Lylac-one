@@ -10,6 +10,7 @@ import { CurrentStoreService } from '../../shared/services/current-store.service
 import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
 import { checkFile, imageSrc } from '../../shared/utils/storefront-images';
 import { StoreService } from '../services/store.service';
+import { PreviewStore } from './storefront-preview/storefront-preview.component';
 import {
   COLOR_FIELDS, CORNERS, FONTS, HEADER_STYLES, incompleteDays, StorefrontSettings,
   ThemeSettings, toBusinessHours, toDayRows, toTheme,
@@ -87,6 +88,14 @@ export class StoreStorefrontComponent implements OnInit {
 
   get liveUrl(): string {
     return this.currentStore.liveUrl(this.store);
+  }
+
+  /** The store as it stands in the form, saved or not. */
+  get previewStore(): PreviewStore {
+    const { name, shortDescription, description, coverImageUrl } = this.details.value;
+    return {
+      name, shortDescription, description, cover: coverImageUrl, logo: this.logo, phone: this.store?.phone || '',
+    };
   }
 
   get lookChanged(): boolean {

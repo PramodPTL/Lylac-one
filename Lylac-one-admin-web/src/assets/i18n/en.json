@@ -441,7 +441,18 @@
     "HEADER_minimal": "Plain: no shadow",
     "HEADER_classic": "Classic: line in your main colour",
     "UNSAVED": "You have unsaved changes",
-    "SAVING": "Saving…"
+    "SAVING": "Saving…",
+    "PREVIEW_TITLE": "Preview",
+    "PREVIEW_DEVICE": "Screen size",
+    "DESKTOP": "Desktop",
+    "PHONE": "Phone",
+    "PREVIEW_SHOW": "Show preview",
+    "PREVIEW_HIDE": "Hide preview",
+    "PREVIEW_NOTE": "A sketch with your unsaved changes. Products and categories are placeholders.",
+    "PREVIEW_WELCOME": "Welcome to {{name}}",
+    "PREVIEW_TAGLINE": "Shop healthcare essentials from {{name}}.",
+    "PREVIEW_SHOP": "Shop Medicines",
+    "PREVIEW_ADD": "Add"
   },
   "PRODUCT_RELATED": {
     "TITLE": "Related products and bought together",

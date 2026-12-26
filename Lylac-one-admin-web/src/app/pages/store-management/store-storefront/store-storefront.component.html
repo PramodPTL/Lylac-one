@@ -128,4 +128,9 @@
         {{ (saving ? 'STOREFRONT.SAVING' : 'COMMON.SAVE') | translate }}</button>
     </div>
   </div>
+
+  <aside class="ly-side">
+    <ngx-storefront-preview [store]="previewStore" [settings]="theme.value" [sections]="sections">
+    </ngx-storefront-preview>
+  </aside>
 </div>

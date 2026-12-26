@@ -23,6 +23,7 @@ import { PlatformArticlesComponent } from './platform-articles/platform-articles
 import { StoreActivityComponent } from './store-activity/store-activity.component';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { SectionsEditorComponent } from './store-storefront/sections-editor/sections-editor.component';
+import { StorefrontPreviewComponent } from './store-storefront/storefront-preview/storefront-preview.component';
 import { ImagePickerComponent } from './store-storefront/image-picker/image-picker.component';
 
 @NgModule({
@@ -33,6 +34,7 @@ import { ImagePickerComponent } from './store-storefront/image-picker/image-pick
     StoresListComponent,
     StoreFormComponent,
     SectionsEditorComponent,
+    StorefrontPreviewComponent,
     StoreFormComponent,
     StoreStorefrontComponent,
     StoreDetailInfoComponent,

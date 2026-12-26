@@ -8,6 +8,29 @@
   @include ly.link;
 }
 
+.ly-builder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+  align-items: start;
+  gap: 1rem;
+
+  // one column: the preview comes first, folded
+  @media (max-width: 1199.98px) {
+    grid-template-columns: minmax(0, 1fr);
+
+    .ly-side {
+      position: static;
+      order: -1;
+    }
+  }
+}
+
+.ly-side {
+  position: sticky;
+  top: 6rem;
+  min-width: 0;
+}
+
 .ly-controls {
   @include ly.form;
 
