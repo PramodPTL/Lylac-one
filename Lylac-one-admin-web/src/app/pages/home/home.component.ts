@@ -51,6 +51,9 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly seesOrders = this.is('isSuperadmin', 'isAdmin', 'isAdminRetail', 'isAdminOrder');
   readonly seesProducts = this.is('isSuperadmin', 'isAdmin', 'isAdminRetail', 'isAdminCatalogue');
 
+  /** The owner; the platform admin's own store is not a pharmacy. */
+  readonly setsUp = this.is('isAdmin', 'isAdminRetail') && !this.is('isSuperadmin');
+
   numbers: any = null;
   counting = true;
   queue: Part = { rows: [], loading: true, failed: false };

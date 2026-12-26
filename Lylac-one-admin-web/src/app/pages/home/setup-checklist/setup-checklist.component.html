@@ -1,0 +1,14 @@
+<section *ngIf="shown" class="ly-setup">
+  <h2>{{ 'SETUP.HEADING' | translate }}</h2>
+  <p>{{ 'SETUP.PROGRESS' | translate:{ done: doneCount, all: steps.length } }}</p>
+  <ul>
+    <li *ngFor="let step of steps" [class.ly-done]="step.done">
+      <nb-icon [icon]="step.done ? 'checkmark-circle-2' : 'radio-button-off-outline'"></nb-icon>
+      <span class="ly-sr">{{ (step.done ? 'SETUP.IS_DONE' : 'SETUP.IS_OPEN') | translate }}</span>
+      <a *ngIf="step.link && !step.done; else noLink" [routerLink]="step.link">{{ 'SETUP.' + step.id | translate }}</a>
+      <ng-template #noLink><span>{{ 'SETUP.' + step.id | translate }}</span></ng-template>
+      <button *ngIf="step.id === 'share' && !step.done" type="button" nbButton size="tiny" status="basic"
+        (click)="share()">{{ 'SETUP.COPY' | translate }}</button>
+    </li>
+  </ul>
+</section>

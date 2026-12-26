@@ -48,8 +48,9 @@
     </section>
   </div>
 
-  <div class="ly-side">
-    <section class="ly-panel ly-store" *ngIf="store$ | async as store">
+  <div class="ly-side" *ngIf="store$ | async as store">
+    <ngx-setup-checklist *ngIf="setsUp" [store]="store" [products]="numbers?.products?.total"></ngx-setup-checklist>
+    <section class="ly-panel ly-store">
       <h2>{{ store.name }}</h2>
       <p *ngIf="place(store) as address">{{ address }}</p>
       <p *ngIf="store.phone">{{ store.phone }}</p>

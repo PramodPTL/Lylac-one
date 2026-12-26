@@ -2070,5 +2070,19 @@
     "CANCELED_TEXT": "The items go back into your stock and the customer is told by email. A cancelled order cannot be opened again.",
     "REFUNDED_TEXT": "This changes the status only and tells the customer by email. Pay the money back yourself. This cannot be undone.",
     "CHANGED": "This order was changed in the meantime. The page now shows its current status."
+  },
+  "SETUP": {
+    "HEADING": "Set up your store",
+    "PROGRESS": "{{done}} of {{all}} done",
+    "IS_DONE": "Done:",
+    "IS_OPEN": "To do:",
+    "logo": "Add your logo",
+    "theme": "Choose your colours",
+    "categories": "Add categories",
+    "products": "Add at least 5 products",
+    "share": "Share your store link",
+    "COPY": "Copy link",
+    "COPIED": "Link copied. Send it to your customers.",
+    "COPY_FAILED": "The link could not be copied. Select it on this page and copy it yourself."
   }
 }
