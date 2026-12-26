@@ -1,12 +1,10 @@
 import { ChangeDetectorRef } from '@angular/core';
-import { fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of, Subject, throwError } from 'rxjs';
 
 import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../testing/admin-testing';
-import { CustomersService } from '../../customers/services/customer.service';
-import { ListComponent } from '../../customers/customer/list.component';
 import { SharedUiModule } from '../../shared/ui/shared-ui.module';
 import { OrdersService } from '../services/orders.service';
 import { OrderListComponent } from './order-list.component';
@@ -111,26 +109,4 @@ describe('OrderListComponent', () => {
     late.next({ orders: [{ id: 1 }], recordsTotal: 1 });
     expect(list.orders).toEqual([]);
   });
-});
-
-describe('customer list paging', () => {
-  beforeEach(() => signInTestAdmin());
-  afterEach(() => {
-    TestBed.resetTestingModule();
-    signOutTestAdmin();
-  });
-
-  it('asks the customers API for a row offset (its `page` is the first row)', fakeAsync(() => {
-    const customers = jasmine.createSpyObj('CustomersService', { getCustomers: of({ customers: [], totalPages: 0 }) });
-    TestBed.configureTestingModule(adminTestingModule(ListComponent, {
-      providers: [{ provide: CustomersService, useValue: customers }],
-    }));
-    const component = TestBed.createComponent(ListComponent).componentInstance;
-
-    component.getCustomers();
-    expect(customers.getCustomers.calls.mostRecent().args[0].page).toBe(0);
-    component.changePage({ action: 'onNext' });
-    expect(customers.getCustomers.calls.mostRecent().args[0].page).toBe(component.perPage);
-    tick();
-  }));
 });

@@ -1,18 +1,26 @@
 import { NgModule } from '@angular/core';
-import { CustomersRoutingModule, routedComponents } from './customer-routing.module';
-import { SharedModule } from '../shared/shared.module';
-import { NbDialogModule } from '@nebular/theme';
+
 import { CustomModule } from '../custom-component/custom.module';
+import { SharedModule } from '../shared/shared.module';
+import { CustomerCreateComponent } from './customer-create/customer-create.component';
+import { CustomerDetailsComponent } from './customer-details/customer-details.component';
+import { CustomerFormComponent } from './customer-form/customer-form.component';
+import { CustomerListComponent } from './customer-list/customer-list.component';
+import { CustomersRoutingModule } from './customer-routing.module';
+import { CustomersComponent } from './customer.component';
+
 @NgModule({
   declarations: [
-    ...routedComponents,
+    CustomersComponent,
+    CustomerListComponent,
+    CustomerDetailsComponent,
+    CustomerCreateComponent,
+    CustomerFormComponent,
   ],
   imports: [
     CustomersRoutingModule,
     SharedModule,
-    NbDialogModule.forChild(),
     CustomModule,
   ],
-  exports: [],
 })
 export class CustomersModule { }

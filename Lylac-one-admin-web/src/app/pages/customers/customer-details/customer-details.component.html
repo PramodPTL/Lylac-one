@@ -1,0 +1,68 @@
+<ngx-page-header [heading]="name || ('CUSTOMERS.DETAILS' | translate)" backLink="/pages/customer/list"
+  [backParams]="storeParams" [backLabel]="'NAV.CUSTOMERS' | translate">
+  <ng-container *ngIf="customer && isSuperAdmin">
+    <button type="button" nbButton ghost status="danger" (click)="remove()">
+      {{ 'CUSTOMERS.DELETE_CONFIRM' | translate }}</button>
+    <button type="button" nbButton status="basic" (click)="editing = true">{{ 'ORDER_PAGE.EDIT' | translate }}</button>
+  </ng-container>
+</ngx-page-header>
+
+<ngx-error-state *ngIf="failed" (retry)="load()"></ngx-error-state>
+<ngx-empty-state *ngIf="notFound" [heading]="'CUSTOMERS.NOT_FOUND' | translate"
+  [text]="'CUSTOMERS.NOT_FOUND_TEXT' | translate">
+  <a nbButton size="small" status="primary" routerLink="/pages/customer/list">{{ 'CUSTOMERS.ALL' | translate }}</a>
+</ngx-empty-state>
+<section *ngIf="loading && !customer" class="ly-card"><ngx-skeleton [rows]="6"></ngx-skeleton></section>
+
+<div *ngIf="customer && !failed && !notFound" class="ly-customer" [attr.aria-busy]="loading">
+  <section class="ly-orders">
+    <h2>{{ 'CUSTOMERS.ORDERS' | translate }}</h2>
+    <ngx-data-table [columns]="columns" [rows]="orders" [loading]="ordersLoading" [failed]="ordersFailed"
+      [rowLink]="orderLink" [rowParams]="storeParams" [page]="page" [perPage]="perPage" [total]="total"
+      [emptyHeading]="'CUSTOMERS.NO_ORDERS' | translate"
+      [emptyText]="'CUSTOMERS.NO_ORDERS_TEXT' | translate:{ email: customer.emailAddress }"
+      (pageChange)="loadOrders($event)" (retry)="loadOrders()">
+      <ng-template ngxCell="id" let-order>#{{ order.id }}</ng-template>
+      <ng-template ngxCell="total" let-order>{{ order.total?.value | currency:order.currency:'symbol-narrow' }}</ng-template>
+      <ng-template ngxCell="orderStatus" let-order>
+        <ngx-status-badge [label]="'ORDER_STATUS.' + order.orderStatus | translate"
+          [tone]="tone(order.orderStatus)"></ngx-status-badge>
+      </ng-template>
+    </ngx-data-table>
+  </section>
+
+  <div class="ly-side">
+    <section class="ly-card">
+      <h2>{{ 'CUSTOMERS.CONTACT' | translate }}</h2>
+      <p *ngIf="customer.billing?.phone"><a class="ly-link" [href]="'tel:' + customer.billing.phone">
+        {{ customer.billing.phone }}</a></p>
+      <p><a class="ly-link" [href]="'mailto:' + customer.emailAddress">{{ customer.emailAddress }}</a></p>
+      <p *ngIf="customer.userName && customer.userName !== customer.emailAddress" class="ly-muted">
+        {{ 'CUSTOMERS.SIGNS_IN_WITH' | translate:{ name: customer.userName } }}</p>
+    </section>
+    <section class="ly-card" *ngIf="customer.billing as at">
+      <h2>{{ 'CUSTOMERS.ADDRESS' | translate }}</h2>
+      <p *ngIf="at.company">{{ at.company }}</p>
+      <p>{{ at.address }}</p>
+      <p>{{ place(at) }}</p>
+      <p *ngIf="!at.address && !place(at)" class="ly-muted">{{ 'CUSTOMERS.NO_ADDRESS' | translate }}</p>
+    </section>
+    <section class="ly-card" *ngIf="customer.delivery?.address && customer.delivery as to">
+      <h2>{{ 'ORDER_EDIT.DELIVERY' | translate }}</h2>
+      <p>{{ to.firstName }} {{ to.lastName }}</p>
+      <p *ngIf="to.company">{{ to.company }}</p>
+      <p>{{ to.address }}</p>
+      <p>{{ place(to) }}</p>
+      <p *ngIf="to.phone && to.phone !== customer.billing?.phone">
+        <a class="ly-link" [href]="'tel:' + to.phone">{{ to.phone }}</a></p>
+    </section>
+  </div>
+</div>
+
+<ngx-drawer [open]="editing" [heading]="'CUSTOMERS.EDIT_HEADING' | translate:{ name: name }"
+  [dirty]="editForm?.form?.dirty" (closed)="editing = false">
+  <ng-template>
+    <ngx-customer-form [customer]="customer" [store]="store" (saved)="onEdited()"
+      (cancelled)="editing = false"></ngx-customer-form>
+  </ng-template>
+</ngx-drawer>

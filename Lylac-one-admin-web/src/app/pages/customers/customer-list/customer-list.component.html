@@ -1,0 +1,16 @@
+<ngx-page-header [heading]="'NAV.CUSTOMERS' | translate">
+  <ngx-store-autocomplete *ngIf="isSuperAdmin" [store]="store" (onStore)="show({ store: $event })"></ngx-store-autocomplete>
+  <a nbButton status="primary" routerLink="/pages/customer/add" [queryParams]="storeParams">
+    {{ 'CUSTOMERS.ADD' | translate }}</a>
+</ngx-page-header>
+<p class="ly-scope">
+  {{ (isSuperAdmin ? 'CUSTOMERS.OF_STORE' : 'CUSTOMERS.OF_YOUR_STORE') | translate:{ store: store } }}</p>
+
+<section class="ly-list">
+  <ngx-data-table [columns]="columns" [rows]="customers" [loading]="loading" [failed]="failed" [rowLink]="rowLink"
+    [rowParams]="storeParams" [page]="page" [perPage]="perPage" [total]="total"
+    [emptyHeading]="'CUSTOMERS.NONE' | translate" [emptyText]="'CUSTOMERS.NONE_TEXT' | translate"
+    (pageChange)="show({ page: $event })" (retry)="reload()">
+    <ng-template ngxCell="name" let-customer>{{ customer.firstName }} {{ customer.lastName }}</ng-template>
+  </ngx-data-table>
+</section>

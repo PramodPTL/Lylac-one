@@ -1,0 +1,65 @@
+@use '../../../@theme/styles/ly';
+
+.ly-customer {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.ly-side {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.ly-orders {
+  @include ly.card(0);
+
+  min-width: 0;
+  overflow: hidden;
+
+  h2 {
+    @include ly.card-title;
+
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--ly-color-border);
+  }
+}
+
+.ly-card {
+  @include ly.card;
+
+  color: var(--ly-color-text);
+
+  h2 {
+    @include ly.card-title;
+
+    margin-bottom: 0.5rem;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  .ly-muted {
+    @include ly.muted;
+  }
+}
+
+.ly-link {
+  @include ly.link;
+}
+
+@media (max-width: 991.98px) {
+  .ly-customer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ly-side {
+    order: -1;
+  }
+}

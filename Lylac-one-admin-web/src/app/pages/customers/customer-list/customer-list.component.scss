@@ -1,0 +1,13 @@
+@use '../../../@theme/styles/ly';
+
+.ly-scope {
+  @include ly.muted;
+
+  margin: -0.75rem 0 1rem;
+}
+
+.ly-list {
+  @include ly.card(0);
+
+  overflow: hidden;
+}

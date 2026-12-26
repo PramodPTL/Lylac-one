@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CrudService } from '../../shared/services/crud.service';
 
+/** `store` is the store the customer used: the API finds an account only there (ADR 0017). */
 @Injectable({
   providedIn: 'root',
 })
@@ -12,36 +13,30 @@ export class CustomersService {
     private crudService: CrudService,
   ) {
   }
-  getCustomers(params: { store: string | null; lang: string; count: number; page: number }): Observable<any> {
+  /** `page` is the first row, not a page number; the answer's `totalPages` is the number of customers. */
+  getCustomers(params: { store: string; count: number; page: number }): Observable<any> {
     return this.crudService.get('/v1/private/customers', params);
   }
-  getCustomerDetails(customerID: string): Observable<any> {
-    return this.crudService.get('/v1/private/customer/' + customerID);
+  getCustomerDetails(customerID: string, store?: string): Observable<any> {
+    return this.crudService.get('/v1/private/customer/' + customerID, this.params(store));
   }
-
   deleteCustomer(customerID: string, store: string | null): Observable<any> {
-    const params = {
-      store,
-    };
-    return this.crudService.delete('/v1/private/customer/' + customerID, { params });
-  }
-
-  getGroup(): Observable<any> {
-    return this.crudService.get('/v1/sec/private/groups');
+    return this.crudService.delete('/v1/private/customer/' + customerID, { params: this.params(store) });
   }
   getCountry(): Observable<any> {
     return this.crudService.get('/v1/country');
   }
-  getBillingZone(value: string): Observable<any> {
-    return this.crudService.get('/v1/zones?code=' + value);
+  getZones(country: string): Observable<any> {
+    return this.crudService.get('/v1/zones?code=' + country);
   }
-  getShippingZone(value: string): Observable<any> {
-    return this.crudService.get('/v1/zones?code=' + value);
+  addCustomers(param: any, store?: string): Observable<any> {
+    return this.crudService.post('/v1/private/customer', param, { params: this.params(store) });
   }
-  addCustomers(param: { billing: { company: string; address: string; city: string; postalCode: string; stateProvince: string; country: string; zone: string; firstName: string; lastName: string; phone: string }; delivery: { company: string; address: string; city: string; postalCode: string; stateProvince: string; country: string; zone: string; firstName: string; lastName: string }; emailAddress: string; groups: any[]; language: string; userName: string }): Observable<any> {
-    return this.crudService.post('/v1/private/customer', param);
+  updateCustomers(param: any, customerID: string, store?: string): Observable<any> {
+    return this.crudService.put('/v1/private/customer/' + customerID, param, { params: this.params(store) });
   }
-  updateCustomers(param: { id: any; billing: { company: string; address: string; city: string; postalCode: string; country: string; zone: string; firstName: string; lastName: string; phone: string }; delivery: { company: string; address: string; city: string; postalCode: string; country: string; zone: string; firstName: string; lastName: string }; emailAddress: string }, customerID: string): Observable<any> {
-    return this.crudService.put('/v1/private/customer/' + customerID, param);
+
+  private params(store?: string) {
+    return store ? { store } : {};
   }
 }
