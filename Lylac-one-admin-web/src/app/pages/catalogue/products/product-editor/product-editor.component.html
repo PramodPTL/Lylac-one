@@ -1,0 +1,113 @@
+<div class="ly-body" *ngIf="loading"><ngx-skeleton [rows]="8"></ngx-skeleton></div>
+<ngx-error-state *ngIf="failed" (retry)="load()"></ngx-error-state>
+
+<form *ngIf="!loading && !failed" [formGroup]="form" (ngSubmit)="save()">
+  <div class="ly-body">
+    <div *ngIf="failedParts.length" class="ly-partly" role="alert">
+      <ng-container *ngIf="id; else notSaved">
+        <p>{{ 'PRODUCT_EDITOR.PARTLY' | translate }}</p>
+        <ul><li *ngFor="let part of failedParts">{{ 'PRODUCT_EDITOR.PART_' + part | translate }}</li></ul>
+        <p>{{ 'PRODUCT_EDITOR.RETRY' | translate }}</p>
+      </ng-container>
+      <ng-template #notSaved><p>{{ 'PRODUCT_EDITOR.NOT_SAVED' | translate }}</p></ng-template>
+    </div>
+
+    <div class="ly-fields">
+      <label class="ly-field ly-wide">
+        <span class="ly-label">{{ 'PRODUCT_EDITOR.name' | translate }}</span>
+        <input type="text" formControlName="name" maxlength="120" autocomplete="off">
+        <span *ngIf="wrong('name')" class="ly-error">{{ 'PRODUCT_EDITOR.REQUIRED' | translate }}</span>
+      </label>
+      <label class="ly-field ly-wide">
+        <span class="ly-label">{{ 'PRODUCT_EDITOR.sku' | translate }}</span>
+        <input type="text" formControlName="sku" autocomplete="off" (change)="checkSku()">
+        <span *ngIf="wrong('sku'); else skuHint" class="ly-error">{{ (form.controls.sku.errors?.required ? 'PRODUCT_EDITOR.REQUIRED'
+          : form.controls.sku.errors?.taken ? 'PRODUCT_EDITOR.SKU_TAKEN' : 'PRODUCT_EDITOR.SKU_WRONG') | translate }}</span>
+        <ng-template #skuHint><span class="ly-hint">
+          {{ (id ? 'PRODUCT_EDITOR.SKU_FIXED' : 'PRODUCT_EDITOR.SKU_HINT') | translate }}</span></ng-template>
+      </label>
+      <label class="ly-field">
+        <span class="ly-label">{{ 'PRODUCT_EDITOR.brand' | translate }}</span>
+        <select formControlName="brand">
+          <option value="" disabled>{{ 'PRODUCT_EDITOR.CHOOSE' | translate }}</option>
+          <option [value]="newBrand">{{ 'PRODUCT_EDITOR.NEW_BRAND' | translate }}</option>
+          <option *ngFor="let b of brands" [value]="b.value">{{ b.label }}</option>
+        </select>
+        <span *ngIf="wrong('brand')" class="ly-error">{{ 'PRODUCT_EDITOR.REQUIRED' | translate }}</span>
+      </label>
+      <label class="ly-field">
+        <span class="ly-label">{{ 'PRODUCT_EDITOR.category' | translate }}</span>
+        <select formControlName="category">
+          <option value="">{{ 'PRODUCT_EDITOR.NO_CATEGORY' | translate }}</option>
+          <option *ngFor="let c of categories" [value]="c.value">{{ c.label }}</option>
+        </select>
+        <span *ngIf="otherCategories" class="ly-hint">
+          {{ 'PRODUCT_EDITOR.MORE_CATEGORIES' | translate:{ names: otherCategories } }}</span>
+      </label>
+      <label class="ly-field ly-wide" *ngIf="form.controls.brand.value === newBrand">
+        <span class="ly-label">{{ 'PRODUCT_EDITOR.brandName' | translate }}</span>
+        <input type="text" formControlName="brandName" maxlength="100" autocomplete="off">
+        <span *ngIf="form.controls.brandName.touched && form.errors?.brandName" class="ly-error">
+          {{ 'PRODUCT_EDITOR.REQUIRED' | translate }}</span>
+      </label>
+      <label class="ly-field">
+        <span class="ly-label">{{ 'PRODUCT_EDITOR.price' | translate }}</span>
+        <input type="number" formControlName="price" min="0" step="0.01" inputmode="decimal">
+        <span *ngIf="wrong('price')" class="ly-error">{{ 'PRODUCT_EDITOR.PRICE_WRONG' | translate }}</span>
+      </label>
+      <label class="ly-field">
+        <span class="ly-label">{{ 'PRODUCT_EDITOR.discountedPrice' | translate }}</span>
+        <input type="number" formControlName="discountedPrice" min="0" step="0.01" inputmode="decimal">
+        <span *ngIf="wrong('discountedPrice') || form.errors?.discount; else discountHint" class="ly-error">
+          {{ 'PRODUCT_EDITOR.DISCOUNT_WRONG' | translate }}</span>
+        <ng-template #discountHint><span class="ly-hint">
+          {{ (discountHasDates ? 'PRODUCT_EDITOR.DISCOUNT_DATES' : 'PRODUCT_EDITOR.DISCOUNT_HINT') | translate }}</span></ng-template>
+      </label>
+      <label class="ly-field">
+        <span class="ly-label">{{ 'PRODUCT_EDITOR.quantity' | translate }}</span>
+        <input type="number" formControlName="quantity" min="0" step="1" inputmode="numeric">
+        <span *ngIf="wrong('quantity')" class="ly-error">{{ 'PRODUCT_EDITOR.WHOLE_WRONG' | translate }}</span>
+      </label>
+      <label class="ly-check">
+        <input type="checkbox" formControlName="visible">
+        <span>{{ 'PRODUCT_EDITOR.visible' | translate }}</span>
+      </label>
+      <label class="ly-field">
+        <span class="ly-label">{{ 'PRODUCT_EDITOR.prescription' | translate }}</span>
+        <select formControlName="prescription">
+          <option *ngIf="!pharmacySaved" value="">{{ 'PRODUCT_EDITOR.PRESCRIPTION_OPEN' | translate }}</option>
+          <option value="no">{{ 'PRODUCT_EDITOR.PRESCRIPTION_NO' | translate }}</option>
+          <option value="yes">{{ 'PRODUCT_EDITOR.PRESCRIPTION_YES' | translate }}</option>
+        </select>
+      </label>
+      <label class="ly-field" *ngIf="form.controls.prescription.value">
+        <span class="ly-label">{{ 'PRODUCT_EDITOR.schedule' | translate }}</span>
+        <select formControlName="schedule">
+          <option value="">{{ 'PRODUCT_EDITOR.SCHEDULE_NONE' | translate }}</option>
+          <option *ngFor="let s of schedules" [value]="s">{{ scheduleLabel(s) }}</option>
+        </select>
+      </label>
+      <p *ngIf="!promotable" class="ly-note ly-wide">{{ 'PRODUCT_EDITOR.NOT_PROMOTED' | translate }}</p>
+
+      <div class="ly-field ly-wide">
+        <span class="ly-label" id="ly-image-label">{{ 'PRODUCT_EDITOR.image' | translate }}</span>
+        <div class="ly-image">
+          <img *ngIf="imageUrl" [src]="imageUrl" alt="" (error)="$any($event.target).remove()">
+          <div *ngIf="!product?.images?.length; else manage">
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-labelledby="ly-image-label"
+              #file (change)="pickImage(file)">
+            <span *ngIf="imageError; else imageHint" class="ly-error">{{ 'PRODUCT_EDITOR.' + imageError | translate }}</span>
+            <ng-template #imageHint><span class="ly-hint">{{ 'PRODUCT_EDITOR.IMAGE_HINT' | translate }}</span></ng-template>
+          </div>
+          <ng-template #manage><span class="ly-hint">{{ 'PRODUCT_EDITOR.IMAGE_MORE' | translate }}</span></ng-template>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="ly-form-actions">
+    <a class="ly-full" [routerLink]="id ? ['/pages/catalogue/products/product', id] : '/pages/catalogue/products/create-product'">
+      {{ 'PRODUCT_EDITOR.FULL' | translate }}</a>
+    <button type="button" nbButton ghost status="basic" (click)="cancelled.emit()">{{ 'COMMON.CANCEL' | translate }}</button>
+    <button type="submit" nbButton status="primary" [disabled]="saving">{{ 'COMMON.SAVE' | translate }}</button>
+  </div>
+</form>

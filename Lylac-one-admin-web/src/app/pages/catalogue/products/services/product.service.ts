@@ -24,15 +24,15 @@ export class ProductService {
   }
 
   /** Every price of the product, with the stored amounts and sale dates. */
-  getPrices(sku: string): Observable<any> {
-    return this.crudService.get(`/v1/private/product/${encodeURIComponent(sku)}/prices`, this.storeParams());
+  getPrices(sku: string, store?: string): Observable<any> {
+    return this.crudService.get(`/v1/private/product/${encodeURIComponent(sku)}/prices`, this.storeParams({}, store));
   }
 
-  updatePrice(sku: string, inventoryId: number, priceId: number, price: any): Observable<any> {
+  updatePrice(sku: string, inventoryId: number, priceId: number, price: any, store?: string): Observable<any> {
     return this.crudService.put(
       `/v1/private/product/${encodeURIComponent(sku)}/inventory/${inventoryId}/price/${priceId}`,
       price,
-      { params: this.storeParams() },
+      { params: this.storeParams({}, store) },
     );
   }
 
@@ -54,13 +54,8 @@ export class ProductService {
     );
   }
 
-  updateProduct(id: any, product: any): Observable<any> {
-    const params = {
-      store: this.storageService.getMerchant(),
-    };
-    return this.crudService.put(`/v2/private/product/${id}`, product, {
-      params,
-    });
+  updateProduct(id: any, product: any, store?: string): Observable<any> {
+    return this.crudService.put(`/v2/private/product/${id}`, product, { params: this.storeParams({}, store) });
   }
 
   getProductById(id: string | null): Observable<any> {
@@ -71,13 +66,13 @@ export class ProductService {
   }
 
   /** The product's pharmacy details (ADR 0021); saved is false when it has none yet. */
-  getPharmacyDetails(id: any): Observable<any> {
-    return this.crudService.get(`/v1/private/product/${id}/pharmacy`, this.storeParams());
+  getPharmacyDetails(id: any, store?: string): Observable<any> {
+    return this.crudService.get(`/v1/private/product/${id}/pharmacy`, this.storeParams({}, store));
   }
 
   /** Replaces the product's pharmacy details; a field left out is cleared. */
-  savePharmacyDetails(id: any, body: any): Observable<any> {
-    return this.crudService.put(`/v1/private/product/${id}/pharmacy`, body, { params: this.storeParams() });
+  savePharmacyDetails(id: any, body: any, store?: string): Observable<any> {
+    return this.crudService.put(`/v1/private/product/${id}/pharmacy`, body, { params: this.storeParams({}, store) });
   }
 
   /** The products linked to this one (storefront plan §8.8): RELATED_ITEM or BUNDLED_ITEM, hidden ones too. */
@@ -104,8 +99,8 @@ export class ProductService {
   }
 
   /** The drug schedule codes a product may carry (provisional list, ADR 0021). */
-  getDrugSchedules(): Observable<string[]> {
-    return this.crudService.get(`/v1/private/pharmacy/schedules`, this.storeParams());
+  getDrugSchedules(store?: string): Observable<string[]> {
+    return this.crudService.get(`/v1/private/pharmacy/schedules`, this.storeParams({}, store));
   }
 
   getProductDefinitionById(id: any, store?: string): Observable<any> {
@@ -120,11 +115,8 @@ export class ProductService {
     return this.crudService.get(`/v2/product/${sku}`, params);
   }
 
-  createProduct(product: any): Observable<any> {
-    const params = {
-      store: this.storageService.getMerchant(),
-    };
-    return this.crudService.post(`/v2/private/product`, product, { params });
+  createProduct(product: any, store?: string): Observable<any> {
+    return this.crudService.post(`/v2/private/product`, product, { params: this.storeParams({}, store) });
   }
 
   deleteProduct(id: any, store?: string): Observable<any> {
@@ -135,8 +127,8 @@ export class ProductService {
     return this.crudService.get(`/v1/private/product/types`, this.storeParams());
   }
 
-  checkProductSku(code: any): Observable<any> {
-    const params = this.storeParams({ code });
+  checkProductSku(code: any, store?: string): Observable<any> {
+    const params = this.storeParams({ code }, store);
     return this.crudService.get(`/v1/private/product/unique`, params);
   }
 
@@ -148,10 +140,10 @@ export class ProductService {
     );
   }
 
-  removeProductFromCategory(productId: any, categoryId: any): Observable<any> {
+  removeProductFromCategory(productId: any, categoryId: any, store?: string): Observable<any> {
     return this.crudService.delete(
       `/v1/private/product/${productId}/category/${categoryId}`,
-      { params: this.storeParams() },
+      { params: this.storeParams({}, store) },
     );
   }
   getProductByOrder(): Observable<any> {

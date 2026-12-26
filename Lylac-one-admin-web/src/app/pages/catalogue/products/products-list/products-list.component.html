@@ -1,6 +1,6 @@
 <ngx-page-header [heading]="'NAV.PRODUCTS' | translate">
   <ngx-store-autocomplete *ngIf="isSuperAdmin" (onStore)="show({ store: $event, category: null, brand: null })"></ngx-store-autocomplete>
-  <a nbButton status="primary" routerLink="/pages/catalogue/products/create-product">{{ 'PRODUCTS.ADD' | translate }}</a>
+  <button type="button" nbButton status="primary" (click)="edit()">{{ 'PRODUCTS.ADD' | translate }}</button>
 </ngx-page-header>
 <p *ngIf="isSuperAdmin" class="ly-scope">{{ 'PRODUCTS.OF_STORE' | translate:{ store: store } }}</p>
 
@@ -9,10 +9,10 @@
     (searchChange)="show({ q: $event })" (valuesChange)="show($event)" (cleared)="clear()"></ngx-filter-bar>
 
   <ngx-data-table [columns]="columns" [rows]="products" [actions]="actions" [loading]="loading" [failed]="failed"
-    [rowLink]="rowLink" [page]="page" [perPage]="perPage" [total]="total"
+    [page]="page" [perPage]="perPage" [total]="total"
     [emptyHeading]="(filtered ? 'PRODUCTS.NONE_FOUND' : 'PRODUCTS.NONE') | translate"
     [emptyText]="(filtered ? 'PRODUCTS.NONE_FOUND_TEXT' : 'PRODUCTS.NONE_TEXT') | translate"
-    (action)="remove($event.row)" (pageChange)="show({ page: $event })" (retry)="reload()">
+    (rowClick)="edit($event)" (action)="remove($event.row)" (pageChange)="show({ page: $event })" (retry)="reload()">
     <ng-template ngxCell="name" let-product>
       <span class="ly-product">
         <span class="ly-thumb">
@@ -25,8 +25,7 @@
       </span>
     </ng-template>
     <ng-template ngxCell="price" let-product>
-      <span>{{ product.finalPrice }}</span>
-      <s *ngIf="product.discounted" class="ly-was">{{ product.originalPrice }}</s>
+      <span>{{ product.finalPrice }}<s *ngIf="product.discounted" class="ly-was">{{ product.originalPrice }}</s></span>
     </ng-template>
     <ng-template ngxCell="quantity" let-product>
       <span [class.ly-none-left]="product.quantity <= 0">{{ product.quantity | number }}</span>
@@ -38,3 +37,11 @@
     </ng-template>
   </ngx-data-table>
 </section>
+
+<ngx-drawer [open]="!!editing" [heading]="(editing?.id ? 'PRODUCT_EDITOR.EDIT' : 'PRODUCT_EDITOR.NEW') | translate"
+  [dirty]="editor?.form.dirty" (closed)="closeEditor()">
+  <ng-template>
+    <ngx-product-editor [productId]="editing.id" [store]="storeParam" (saved)="closeEditor()"
+      (cancelled)="closeEditor()"></ngx-product-editor>
+  </ng-template>
+</ngx-drawer>

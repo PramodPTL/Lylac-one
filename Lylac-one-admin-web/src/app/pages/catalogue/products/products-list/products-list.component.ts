@@ -1,18 +1,19 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { combineLatest, Observable, of, Subject, Subscription } from 'rxjs';
 import { catchError, filter, startWith, switchMap, tap } from 'rxjs/operators';
 
+import { ManufactureService } from '../../../shared/services/manufacture.service';
 import { StorageService } from '../../../shared/services/storage.service';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.service';
 import { DataColumn, RowAction } from '../../../shared/ui/data-table/data-table.component';
 import { FilterSelect } from '../../../shared/ui/filter-bar/filter-bar.component';
 import { asList } from '../../../shared/utils/as-list';
 import { categoryOptions } from '../../../shared/utils/category-tree';
-import { BrandService } from '../../brands/services/brand.service';
 import { CategoryService } from '../../categories/services/category.service';
+import { ProductEditorComponent } from '../product-editor/product-editor.component';
 import { ProductService } from '../services/product.service';
 
 /** The store's products. Search, filters, page and (platform admin) store are in the address. */
@@ -47,6 +48,10 @@ export class ProductsListComponent implements OnInit, OnDestroy {
   failed = false;
   /** Products whose switch is being saved. */
   saving = new Set<number>();
+  /** The drawer: open while set, with the product's id or null for a new one. */
+  editing: { id: number | null } | null = null;
+
+  @ViewChild(ProductEditorComponent) editor: ProductEditorComponent;
 
   private categories: { value: string; label: string }[] = [];
   private brands: { value: string; label: string }[] = [];
@@ -56,7 +61,7 @@ export class ProductsListComponent implements OnInit, OnDestroy {
   constructor(
     private productService: ProductService,
     private categoryService: CategoryService,
-    private brandService: BrandService,
+    private manufacturers: ManufactureService,
     private storage: StorageService,
     private route: ActivatedRoute,
     private router: Router,
@@ -67,6 +72,11 @@ export class ProductsListComponent implements OnInit, OnDestroy {
 
   get filtered(): boolean {
     return !!this.search || Object.values(this.chosen).some(value => !!value);
+  }
+
+  /** Only when it is not the signed-in store (platform admin). */
+  get storeParam(): string | undefined {
+    return this.isSuperAdmin ? this.store : undefined;
   }
 
   ngOnInit() {
@@ -107,7 +117,19 @@ export class ProductsListComponent implements OnInit, OnDestroy {
     this.show({ q: null, category: null, brand: null, shown: null });
   }
 
-  rowLink = (product: any) => ['/pages/catalogue/products/product', product.id];
+  /** Opens the drawer: a product of the list, or a new one. */
+  edit(product?: any) {
+    this.editing = { id: product?.id ?? null };
+  }
+
+  closeEditor() {
+    // a part may have been saved before the rest failed
+    const stored = this.editor?.stored;
+    this.editing = null;
+    if (stored) {
+      this.reload();
+    }
+  }
 
   /** The switch moves only when the API has saved it. */
   setShown(product: any, available: boolean) {
@@ -142,11 +164,6 @@ export class ProductsListComponent implements OnInit, OnDestroy {
       },
       error: () => { },
     }));
-  }
-
-  /** Only when it is not the signed-in store (platform admin). */
-  private get storeParam(): string | undefined {
-    return this.isSuperAdmin ? this.store : undefined;
   }
 
   private read(params: ParamMap) {
@@ -196,9 +213,9 @@ export class ProductsListComponent implements OnInit, OnDestroy {
       },
       error: () => { },
     }));
-    this.subs.add(this.brandService.getListOfBrands(query).subscribe({
-      next: answer => {
-        this.brands = asList<any>(answer?.manufacturers)
+    this.subs.add(this.manufacturers.getManufacturers(this.store).subscribe({
+      next: list => {
+        this.brands = asList<any>(list)
           .map(brand => ({ value: `${brand.id}`, label: brand.description?.name || brand.code }))
           .sort((a, b) => a.label.localeCompare(b.label));
         this.buildSelects();

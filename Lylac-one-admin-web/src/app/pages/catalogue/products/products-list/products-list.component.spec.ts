@@ -6,10 +6,11 @@ import { ToastrService } from 'ngx-toastr';
 import { of, Subject, throwError } from 'rxjs';
 
 import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../../testing/admin-testing';
+import { ManufactureService } from '../../../shared/services/manufacture.service';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.service';
 import { SharedUiModule } from '../../../shared/ui/shared-ui.module';
-import { BrandService } from '../../brands/services/brand.service';
 import { CategoryService } from '../../categories/services/category.service';
+import { ProductEditorComponent } from '../product-editor/product-editor.component';
 import { ProductService } from '../services/product.service';
 import { ProductsListComponent } from './products-list.component';
 
@@ -42,7 +43,7 @@ describe('ProductsListComponent', () => {
               of({ categories: [{ id: 1, code: 'fever', children: [{ id: 4, code: 'syrups' }] }] }),
           },
         },
-        { provide: BrandService, useValue: { getListOfBrands: () => throwError(() => ({ status: 500 })) } },
+        { provide: ManufactureService, useValue: { getManufacturers: () => throwError(() => ({ status: 500 })) } },
       ],
     }));
     const harness = await RouterTestingHarness.create(URL + query);
@@ -113,6 +114,20 @@ describe('ProductsListComponent', () => {
     page.remove(DOLO());
     expect(ask.calls.mostRecent().args[0].params).toEqual({ name: 'Dolo 650' });
     expect(products.deleteProduct).toHaveBeenCalledOnceWith(5, undefined);
+    expect(products.getListOfProducts).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads the list again when the drawer closes after it saved something', async () => {
+    const { page } = await open();
+    page.edit(DOLO());
+    expect(page.editing).toEqual({ id: 5 });
+    page.editor = { stored: false } as ProductEditorComponent;
+    page.closeEditor();
+    expect(products.getListOfProducts).toHaveBeenCalledTimes(1);
+    page.edit();
+    expect(page.editing).toEqual({ id: null });
+    page.editor = { stored: true } as ProductEditorComponent;
+    page.closeEditor();
     expect(products.getListOfProducts).toHaveBeenCalledTimes(2);
   });
 

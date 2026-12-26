@@ -25,8 +25,9 @@ export class ProductImageService {
     return this.crudService.delete(`/v1/private/product/${productId}/image/${imageId}`);
   }
 
-  createImage(id, uploadData): Observable<any> {
-    return this.crudService.post(`/v1/private/product/${id}/image`, uploadData);
+  createImage(id, uploadData, store?: string): Observable<any> {
+    return this.crudService.post(
+      `/v1/private/product/${id}/image`, uploadData, store ? { params: { store } } : undefined);
   }
 
   updateImage(productId, event): Observable<any> {

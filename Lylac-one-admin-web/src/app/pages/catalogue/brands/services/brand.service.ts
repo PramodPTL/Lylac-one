@@ -28,8 +28,8 @@ export class BrandService {
     return this.crudService.get(`/v1/manufacturer/${id}`, params);
   }
 
-  createBrand(brand: any): Observable<any> {
-    return this.crudService.post(`/v1/private/manufacturer`, brand);
+  createBrand(brand: any, store?: string): Observable<any> {
+    return this.crudService.post(`/v1/private/manufacturer`, brand, store ? { params: { store } } : undefined);
   }
 
   deleteBrand(id: any): Observable<any> {
