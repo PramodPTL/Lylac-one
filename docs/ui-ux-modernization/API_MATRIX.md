@@ -81,7 +81,7 @@ Controllers are in `Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/st
 | Storefront | Slug | same | `MerchantStoreApi` | exists, SUPERADMIN only to change | read-only |
 | Storefront | Logo | `POST/DELETE /private/store/{code}/marketing/logo` | `MerchantStoreApi` | exists | |
 | Storefront | Theme, hours, sections | `GET/PUT /private/store/{code}/storefront` | `StorefrontSettingsApi` | exists | |
-| Storefront | Header style values | `themeConfig.headerStyle` | | UNVERIFIED | no control |
+| Storefront | Header style values | `themeConfig.headerStyle` | `StorefrontSettingsApi` | exists: empty, `minimal`, `classic` (the storefront's `globals.css`; the API accepts any text) | |
 | Storefront | Pictures | `/content/images`, `/private/content/images/add` | content controllers | exists | |
 | Storefront | Section pickers | `/private/product/groups`, `/private/storefront/classification`, `/manufacturers`, `/articles` | product group, `StorefrontCatalogApi`, others | exists | |
 | Storefront | Embedded real preview | | storefront headers | missing | mock preview (B8) |

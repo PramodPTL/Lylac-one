@@ -166,8 +166,8 @@ Roles: SA = SUPERADMIN, A = ADMIN, R = ADMIN_RETAILER, S = ADMIN_STORE, C = ADMI
 |---|---|---|---|
 | `store` | admins, S | `StoreDetailsComponent` | Works |
 | `store/:code` | admins, S | `StoreDetailInfoComponent` | Works |
-| `store-branding/:code` | admins, S | `StoreBrandingComponent` | Works (logo, social) |
-| `store-landing/:code` | admins, S | `StoreStorefrontComponent` | Partial: no preview or unsaved-changes warning |
+| `store-branding/:code` | admins, S | redirect to `store-landing/:code` since phase 4 | Was: logo |
+| `store-landing/:code` | admins, S | `StoreStorefrontComponent` | Works; preview, share card and unsaved-changes warning since phase 4 |
 | `store-delivery/:code` | admins, S | `StoreDeliveryComponent` | Works |
 | `store-stock/:code` | admins, S | `StoreStockComponent` | Works |
 | `stores-list` | admins | `StoresListComponent` | Works; delete is SA only |
@@ -403,7 +403,7 @@ Controls                     | Preview   [Desktop | Phone]
 
 - **Preview choice:** a **mock preview** in the admin, plus "Open live store". Embedding the real storefront is blocked (`frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN` in `Lylac-One_Frontend/src/config/securityHeaders.ts`) and could only show saved changes. Embedding is B8.
 - **Data:** logo via marketing endpoints; name, description, cover via `PUT /private/store/{code}`; theme, hours, sections via `GET/PUT /private/store/{code}/storefront`. Saving several parts needs a per-part result.
-- **Header style:** the storefront reads `themeConfig.headerStyle`; the accepted values are `UNVERIFIED`. Add the control only after confirming them.
+- **Header style:** the storefront reads `themeConfig.headerStyle` and styles `minimal` and `classic` (`Lylac-One_Frontend/src/styles/globals.css`); empty is the standard header.
 - **Share:** copy link and `https://wa.me/?text=` need no backend; QR needs Q1.
 - **Accept when:** leaving with unsaved changes warns; the preview follows colour, name and logo; the copied link opens the store.
 
@@ -530,9 +530,9 @@ All paths under `pages/catalogue/`.
 
 | Task | Work | Files | Size |
 |---|---|---|---|
-| 4.1 | One Storefront page: restyled editor with logo, name, description, cover; per-part save; unsaved warning | `pages/store-management/store-storefront/`, `store-branding/` | L |
-| 4.2 | Mock preview with desktop/phone toggle | same | M |
-| 4.3 | Share card: copy, WhatsApp, QR (Q1 approved) | same | S |
+| 4.1 ✓ | One Storefront page: restyled editor with logo, name, description, cover; per-part save; unsaved warning | `pages/store-management/store-storefront/`, `store-branding/` | L |
+| 4.2 ✓ | Mock preview with desktop/phone toggle | same | M |
+| 4.3 ✓ | Share card: copy, WhatsApp, QR (Q1 approved) | same | S |
 
 ### Phase 5 — Super Admin
 **Depends on:** 1, and 2.1 and 3.1 for the reused lists.
@@ -676,3 +676,10 @@ Run on Node 26.15; the project names Node 24.
 - **3.5:** `productCount` is always 0 in the admin's list, so there is no count. The order is saved one category at a time. A picture can be added after the first save.
 - **Backend faults found (not changed):** deleting a category deletes its products (B10); `move` leaves the subcategories in their old place (B11).
 - Checks: build passes, 275 of 275 specs pass, no new lint or style findings (ESLint 858, baseline 1,052). Browser at 1280px and 360px as store owner and platform admin, and as catalogue staff for the list and the full editor. Not checked: how uploaded pictures look, because the test backend's picture address is not reachable, and the property dialog with real data, because the test store has no property set.
+
+### Phase 4, storefront (2026-12-26, branch `phase/admin-ui-4-storefront`)
+
+- **4.1:** logo, texts, look, hours and home page are on one page; the separate logo page is gone and its address leads here. The logo is saved when it is chosen, the rest with one Save button that sends only what changed and names the part that failed. The two requests run one after the other, because both write the same store row. Saving a colour no longer turns the standard home page into the store's own arrangement. The header style is offered: the storefront knows `minimal` and `classic`.
+- **4.2:** the preview is a sketch with placeholders for products and categories. Below 1200px it is folded. Its standard colours repeat the storefront's and have to be changed together with them.
+- **4.3:** copy and WhatsApp. **No QR code:** it needs a library and Q1 is not approved.
+- Checks: build passes, 298 of 298 specs pass, no new lint or style findings (ESLint 845, baseline 1,052). Browser at 1280px and 360px as store owner and platform admin, and at 360px as store staff: logo upload and removal, save and reload, section added, reset, warning before leaving, wrong colour, old address, copied link. Not checked: the saved result on the real storefront, and a cover picture from the test backend, whose picture address is not reachable.
