@@ -51,8 +51,9 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly seesOrders = this.is('isSuperadmin', 'isAdmin', 'isAdminRetail', 'isAdminOrder');
   readonly seesProducts = this.is('isSuperadmin', 'isAdmin', 'isAdminRetail', 'isAdminCatalogue');
 
-  /** The owner; the platform admin's own store is not a pharmacy. */
-  readonly setsUp = this.is('isAdmin', 'isAdminRetail') && !this.is('isSuperadmin');
+  /** The platform admin sees all pharmacies instead: their own store is not one. */
+  readonly platform = this.is('isSuperadmin');
+  readonly setsUp = this.is('isAdmin', 'isAdminRetail') && !this.platform;
 
   numbers: any = null;
   counting = true;
@@ -73,7 +74,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.rememberStore();
-    if (this.seesOrders) {
+    if (this.seesOrders && !this.platform) {
       this.reload();
     }
   }

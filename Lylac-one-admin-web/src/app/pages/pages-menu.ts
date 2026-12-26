@@ -110,7 +110,7 @@ export const storeMenu = (store: string): MenuItem[] => [
 
 export const platformMenu = (): MenuItem[] => [
   // the platform at a glance: orders today, drug licences, pharmacies gone quiet
-  item('NAV.OVERVIEW', '/pages/erp/platform/overview', undefined, { icon: 'home-outline' }),
+  item('NAV.OVERVIEW', '/pages/home', undefined, { icon: 'home-outline', home: true }),
   item('NAV.STORES', '/pages/store-management/stores-list', undefined, { icon: 'shopping-bag-outline' }),
   orders(),
   products(),

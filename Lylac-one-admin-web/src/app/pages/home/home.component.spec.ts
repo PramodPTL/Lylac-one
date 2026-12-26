@@ -77,6 +77,13 @@ describe('HomeComponent', () => {
     expect(el.textContent).toContain('7 Lake Road, Jodhpur');
   });
 
+  it('shows the platform admin all pharmacies instead of one store\'s orders', () => {
+    const { el } = open({ isSuperadmin: true });
+    expect(orders.getOrders).not.toHaveBeenCalled();
+    expect(el.querySelector('ngx-platform-overview')).toBeTruthy();
+    expect(el.querySelector('ngx-data-table')).toBeNull();
+  });
+
   it('gives order staff no link to the products they may not open', () => {
     const { el } = open({ isAdminOrder: true });
     expect([...el.querySelectorAll('ngx-stat-card a')].length).toBe(2);

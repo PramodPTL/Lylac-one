@@ -1,13 +1,13 @@
 /* eslint-disable @typescript-eslint/naming-convention -- API columns */
 import { of, throwError } from 'rxjs';
 
-import { ErpPlatformOverviewComponent } from './erp-platform-overview.component';
+import { PlatformOverviewComponent } from './platform-overview.component';
 
-describe('ErpPlatformOverviewComponent', () => {
+describe('PlatformOverviewComponent', () => {
   const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString();
   const store = (o: any) => ({ branch: false, open_for_orders: true, erp_active: true, license_state: 'VALID', ...o });
   const screenFor = (answer: any) => {
-    const screen = new ErpPlatformOverviewComponent({ get: () => answer } as any, null, { instant: (k: string) => k } as any);
+    const screen = new PlatformOverviewComponent({ get: () => answer } as any, { instant: (k: string) => k } as any);
     screen.ngOnInit();
     return screen;
   };
@@ -24,6 +24,7 @@ describe('ErpPlatformOverviewComponent', () => {
       ],
     }));
 
+    expect(screen.ordersToday).toBe(4);
     expect(screen.pharmacies.length).toBe(3);
     expect(screen.open).toBe(2);
     expect(screen.erpActive).toBe(2);
@@ -32,9 +33,15 @@ describe('ErpPlatformOverviewComponent', () => {
     expect(screen.quiet[1].lastSignIn).toBe('ERP.OVERVIEW.NEVER');
   });
 
-  it('says so when the overview cannot be loaded', () => {
-    const screen = screenFor(throwError(() => new Error('down')));
+  it('says so when the overview cannot be loaded, and loads it again when asked', () => {
+    let answer: any = throwError(() => new Error('down'));
+    const screen = new PlatformOverviewComponent({ get: () => answer } as any, { instant: (k: string) => k } as any);
+    screen.ngOnInit();
     expect(screen.failed).toBeTrue();
     expect(screen.loading).toBeFalse();
+    answer = of({ ordersToday: 1, stores: [] });
+    screen.load();
+    expect(screen.failed).toBeFalse();
+    expect(screen.ordersToday).toBe(1);
   });
 });

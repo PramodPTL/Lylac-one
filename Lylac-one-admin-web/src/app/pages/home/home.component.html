@@ -1,61 +1,65 @@
-<ngx-page-header [heading]="'NAV.DASHBOARD' | translate"></ngx-page-header>
+<ngx-platform-overview *ngIf="platform"></ngx-platform-overview>
 
-<div *ngIf="seesOrders" class="ly-numbers">
-  <ngx-stat-card [label]="'HOME.NEW' | translate" [value]="orderCount('ORDERED')" [loading]="counting && !numbers"
-    link="/pages/orders/order-list" [queryParams]="{ status: 'ORDERED' }"></ngx-stat-card>
-  <ngx-stat-card [label]="'HOME.PREPARING' | translate" [value]="orderCount('PROCESSED')" [loading]="counting && !numbers"
-    link="/pages/orders/order-list" [queryParams]="{ status: 'PROCESSED' }"></ngx-stat-card>
-  <ngx-stat-card [label]="'HOME.LISTED' | translate" [value]="numbers?.products?.listed" [loading]="counting && !numbers"
-    [link]="seesProducts ? '/pages/catalogue/products/products-list' : null"
-    [queryParams]="{ shown: 'true' }"></ngx-stat-card>
-  <!-- no link: the product list has no filter for this -->
-  <ngx-stat-card [label]="'HOME.OUT_OF_STOCK' | translate" [value]="numbers?.products?.outOfStock"
-    [loading]="counting && !numbers"></ngx-stat-card>
-</div>
+<ng-container *ngIf="!platform">
+  <ngx-page-header [heading]="'NAV.DASHBOARD' | translate"></ngx-page-header>
 
-<div class="ly-home" [class.ly-single]="!seesOrders">
-  <div class="ly-main" *ngIf="seesOrders">
-    <section class="ly-panel">
-      <h2>{{ 'HOME.NEEDS_ACTION' | translate }}</h2>
-      <ngx-data-table [columns]="columns" [rows]="queue.rows" [loading]="queue.loading" [failed]="queue.failed"
-        [rowLink]="rowLink" [actions]="queueActions" [emptyHeading]="'HOME.ALL_DONE' | translate"
-        [emptyText]="'HOME.ALL_DONE_TEXT' | translate" (action)="accept($event.row)" (retry)="loadQueue()">
-        <ng-template ngxCell="id" let-order>#{{ order.id }}</ng-template>
-        <ng-template ngxCell="customer" let-order>{{ name(order) }}</ng-template>
-        <ng-template ngxCell="total" let-order>{{ order.total?.value | currency:order.currency:'symbol-narrow' }}</ng-template>
-        <ng-template ngxCell="orderStatus" let-order>
-          <ngx-status-badge [label]="'ORDER_STATUS.' + order.orderStatus | translate"
-            [tone]="tone(order.orderStatus)"></ngx-status-badge>
-        </ng-template>
-      </ngx-data-table>
-    </section>
-
-    <section class="ly-panel">
-      <div class="ly-panel-head">
-        <h2>{{ 'HOME.RECENT_ORDERS' | translate }}</h2>
-        <a routerLink="/pages/orders/order-list">{{ 'ORDER_PAGE.ALL_ORDERS' | translate }}</a>
-      </div>
-      <ngx-data-table [columns]="recentColumns" [rows]="recent.rows" [loading]="recent.loading" [failed]="recent.failed"
-        [rowLink]="rowLink" [emptyHeading]="'ORDERS.NONE' | translate" [emptyText]="'ORDERS.NONE_TEXT' | translate"
-        (retry)="loadRecent()">
-        <ng-template ngxCell="id" let-order>#{{ order.id }}</ng-template>
-        <ng-template ngxCell="customer" let-order>{{ name(order) }}</ng-template>
-        <ng-template ngxCell="total" let-order>{{ order.total?.value | currency:order.currency:'symbol-narrow' }}</ng-template>
-        <ng-template ngxCell="orderStatus" let-order>
-          <ngx-status-badge [label]="'ORDER_STATUS.' + order.orderStatus | translate"
-            [tone]="tone(order.orderStatus)"></ngx-status-badge>
-        </ng-template>
-      </ngx-data-table>
-    </section>
+  <div *ngIf="seesOrders" class="ly-numbers">
+    <ngx-stat-card [label]="'HOME.NEW' | translate" [value]="orderCount('ORDERED')" [loading]="counting && !numbers"
+      link="/pages/orders/order-list" [queryParams]="{ status: 'ORDERED' }"></ngx-stat-card>
+    <ngx-stat-card [label]="'HOME.PREPARING' | translate" [value]="orderCount('PROCESSED')" [loading]="counting && !numbers"
+      link="/pages/orders/order-list" [queryParams]="{ status: 'PROCESSED' }"></ngx-stat-card>
+    <ngx-stat-card [label]="'HOME.LISTED' | translate" [value]="numbers?.products?.listed" [loading]="counting && !numbers"
+      [link]="seesProducts ? '/pages/catalogue/products/products-list' : null"
+      [queryParams]="{ shown: 'true' }"></ngx-stat-card>
+    <!-- no link: the product list has no filter for this -->
+    <ngx-stat-card [label]="'HOME.OUT_OF_STOCK' | translate" [value]="numbers?.products?.outOfStock"
+      [loading]="counting && !numbers"></ngx-stat-card>
   </div>
 
-  <div class="ly-side" *ngIf="store$ | async as store">
-    <ngx-setup-checklist *ngIf="setsUp" [store]="store" [products]="numbers?.products?.total"></ngx-setup-checklist>
-    <section class="ly-panel ly-store">
-      <h2>{{ store.name }}</h2>
-      <p *ngIf="place(store) as address">{{ address }}</p>
-      <p *ngIf="store.phone">{{ store.phone }}</p>
-      <p *ngIf="liveUrl(store) as url"><a [href]="url" target="_blank" rel="noopener">{{ url }}</a></p>
-    </section>
+  <div class="ly-home" [class.ly-single]="!seesOrders">
+    <div class="ly-main" *ngIf="seesOrders">
+      <section class="ly-panel">
+        <h2>{{ 'HOME.NEEDS_ACTION' | translate }}</h2>
+        <ngx-data-table [columns]="columns" [rows]="queue.rows" [loading]="queue.loading" [failed]="queue.failed"
+          [rowLink]="rowLink" [actions]="queueActions" [emptyHeading]="'HOME.ALL_DONE' | translate"
+          [emptyText]="'HOME.ALL_DONE_TEXT' | translate" (action)="accept($event.row)" (retry)="loadQueue()">
+          <ng-template ngxCell="id" let-order>#{{ order.id }}</ng-template>
+          <ng-template ngxCell="customer" let-order>{{ name(order) }}</ng-template>
+          <ng-template ngxCell="total" let-order>{{ order.total?.value | currency:order.currency:'symbol-narrow' }}</ng-template>
+          <ng-template ngxCell="orderStatus" let-order>
+            <ngx-status-badge [label]="'ORDER_STATUS.' + order.orderStatus | translate"
+              [tone]="tone(order.orderStatus)"></ngx-status-badge>
+          </ng-template>
+        </ngx-data-table>
+      </section>
+
+      <section class="ly-panel">
+        <div class="ly-panel-head">
+          <h2>{{ 'HOME.RECENT_ORDERS' | translate }}</h2>
+          <a routerLink="/pages/orders/order-list">{{ 'ORDER_PAGE.ALL_ORDERS' | translate }}</a>
+        </div>
+        <ngx-data-table [columns]="recentColumns" [rows]="recent.rows" [loading]="recent.loading" [failed]="recent.failed"
+          [rowLink]="rowLink" [emptyHeading]="'ORDERS.NONE' | translate" [emptyText]="'ORDERS.NONE_TEXT' | translate"
+          (retry)="loadRecent()">
+          <ng-template ngxCell="id" let-order>#{{ order.id }}</ng-template>
+          <ng-template ngxCell="customer" let-order>{{ name(order) }}</ng-template>
+          <ng-template ngxCell="total" let-order>{{ order.total?.value | currency:order.currency:'symbol-narrow' }}</ng-template>
+          <ng-template ngxCell="orderStatus" let-order>
+            <ngx-status-badge [label]="'ORDER_STATUS.' + order.orderStatus | translate"
+              [tone]="tone(order.orderStatus)"></ngx-status-badge>
+          </ng-template>
+        </ngx-data-table>
+      </section>
+    </div>
+
+    <div class="ly-side" *ngIf="store$ | async as store">
+      <ngx-setup-checklist *ngIf="setsUp" [store]="store" [products]="numbers?.products?.total"></ngx-setup-checklist>
+      <section class="ly-panel ly-store">
+        <h2>{{ store.name }}</h2>
+        <p *ngIf="place(store) as address">{{ address }}</p>
+        <p *ngIf="store.phone">{{ store.phone }}</p>
+        <p *ngIf="liveUrl(store) as url"><a [href]="url" target="_blank" rel="noopener">{{ url }}</a></p>
+      </section>
+    </div>
   </div>
-</div>
+</ng-container>

@@ -20,7 +20,6 @@ import { ErpDocumentsComponent } from './documents/erp-documents.component';
 import { ErpImportsComponent } from './imports/erp-imports.component';
 import { ErpReportsComponent } from './reports/erp-reports.component';
 import { ErpPlatformComponent } from './platform/erp-platform.component';
-import { ErpPlatformOverviewComponent } from './platform/erp-platform-overview.component';
 import { ErpMoneyComponent } from './money/erp-money.component';
 
 /** v2 ERP workspace (docs/v2, plan V1.11): one lazy-loaded area, one route per module screen. */
@@ -45,7 +44,6 @@ import { ErpMoneyComponent } from './money/erp-money.component';
     ErpImportsComponent,
     ErpReportsComponent,
     ErpPlatformComponent,
-    ErpPlatformOverviewComponent,
   ],
   imports: [
     ErpRoutingModule,

@@ -184,7 +184,7 @@ Roles: SA = SUPERADMIN, A = ADMIN, R = ADMIN_RETAILER, S = ADMIN_STORE, C = ADMI
 | Route | Component | State |
 |---|---|---|
 | `dashboard`, `products`, `inventory`, `counts`, `sales`, `purchasing`, `money`, `accounting`, `gst`, `reports`, `documents`, `imports`, `employees`, `audit`, `settings` | `Erp*Component` | Works (by source; `UNVERIFIED` at runtime) |
-| `platform/overview` | `ErpPlatformOverviewComponent` | Works, SA |
+| `platform/overview` | redirect to Home (platform overview, admin-ui 5.1) | Works, SA |
 | `platform` | `ErpPlatformComponent` | Works, SA |
 
 Also: `pages/error-500` and `**` (`NotFoundComponent`).
