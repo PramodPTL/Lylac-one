@@ -63,9 +63,9 @@ export class StoreFormComponent implements OnInit {
   sidemenuLinks = [
     {
       id: '0',
-      title: 'Store branding',
-      key: 'COMPONENTS.STORE_BRANDING',
-      link: 'store-branding',
+      title: 'Storefront',
+      key: 'COMPONENTS.STORE_LANDING',
+      link: 'store-landing',
     },
     {
       id: '1',

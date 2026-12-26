@@ -60,7 +60,7 @@ export class SetupChecklistComponent implements OnInit, OnChanges, OnDestroy {
     const ownCategories = environment.mode !== 'MARKETPLACE';
     this.url = this.currentStore.liveUrl(this.store);
     this.steps = [
-      { id: 'logo', link: `/pages/store-management/store-branding/${code}`, done: !!this.store.logo },
+      { id: 'logo', link: `/pages/store-management/store-landing/${code}`, done: !!this.store.logo },
       { id: 'theme', link: `/pages/store-management/store-landing/${code}`, done: null },
       ...(ownCategories ? [{ id: 'categories', link: '/pages/catalogue/categories', done: null } as Step] : []),
       { id: 'products', link: '/pages/catalogue/products', done: null },

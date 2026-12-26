@@ -10,7 +10,6 @@ import { StoreFormComponent } from './store-form/store-form.component';
 import { StoreStorefrontComponent } from './store-storefront/store-storefront.component';
 import { QuillModule } from 'ngx-quill';
 import { StoreDetailInfoComponent } from './store-detail-info/store-detail-info.component';
-import { StoreBrandingComponent } from './store-branding/store-branding.component';
 import { RetailerComponent } from './retailer/retailer.component';
 import { RetailerListComponent } from './retailer-list/retailer-list.component';
 import { RetailerStoresComponent } from './retailer-stores/retailer-stores.component';
@@ -23,6 +22,7 @@ import { PlatformReviewsComponent } from './store-reviews/platform-reviews.compo
 import { PlatformArticlesComponent } from './platform-articles/platform-articles.component';
 import { StoreActivityComponent } from './store-activity/store-activity.component';
 import { DragDropModule } from '@angular/cdk/drag-drop';
+import { SectionsEditorComponent } from './store-storefront/sections-editor/sections-editor.component';
 import { ImagePickerComponent } from './store-storefront/image-picker/image-picker.component';
 
 @NgModule({
@@ -32,7 +32,7 @@ import { ImagePickerComponent } from './store-storefront/image-picker/image-pick
     StoreCreationComponent,
     StoresListComponent,
     StoreFormComponent,
-    StoreBrandingComponent,
+    SectionsEditorComponent,
     StoreFormComponent,
     StoreStorefrontComponent,
     StoreDetailInfoComponent,

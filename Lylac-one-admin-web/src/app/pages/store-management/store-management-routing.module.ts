@@ -12,7 +12,7 @@ import { StoreCreationComponent } from './store-creation/store-creation.componen
 import { StoresListComponent } from './stores-list/stores-list.component';
 import { StoreStorefrontComponent } from './store-storefront/store-storefront.component';
 import { StoreDetailInfoComponent } from './store-detail-info/store-detail-info.component';
-import { StoreBrandingComponent } from './store-branding/store-branding.component';
+import { ExitGuard } from '../shared/guards/exit.guard';
 import { RetailerStoresComponent } from './retailer-stores/retailer-stores.component';
 import { StoreDeliveryComponent } from './store-delivery/store-delivery.component';
 import { StoreStockComponent } from './store-stock/store-stock.component';
@@ -44,6 +44,7 @@ const routes: Routes = [
         path: 'store-landing/:code',
         component: StoreStorefrontComponent,
         canActivate: [SuperuserAdminRetailStoreGuard],
+        canDeactivate: [ExitGuard],
       },
       {
         path: 'store/:code',
@@ -51,9 +52,9 @@ const routes: Routes = [
         canActivate: [SuperuserAdminRetailStoreGuard],
       },
       {
+        // the logo is on the storefront page; old links still work
         path: 'store-branding/:code',
-        component: StoreBrandingComponent,
-        canActivate: [SuperuserAdminRetailStoreGuard],
+        redirectTo: 'store-landing/:code',
       },
       {
         path: 'store-delivery/:code',

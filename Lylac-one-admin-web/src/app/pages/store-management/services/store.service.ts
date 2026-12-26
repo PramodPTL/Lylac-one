@@ -3,6 +3,7 @@ import { HttpHeaders } from '@angular/common/http';
 
 import { CrudService } from '../../shared/services/crud.service';
 import { Observable } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
 
 @Injectable({
   providedIn: 'root',
@@ -46,6 +47,23 @@ export class StoreService {
 
   updateStore(store: any): Observable<any> {
     return this.crudService.put(`/v1/private/store/${ store.code }`, store);
+  }
+
+  /**
+   * Changes a store's name and public texts. The API clears the currency, cache and format switches a
+   * request leaves out, so this reads the store first and sends them back; address, languages and
+   * units stay as they are when left out.
+   */
+  changeProfile(code: string, name: string, profile: Record<string, any>): Observable<any> {
+    return this.getStore(code).pipe(switchMap(store => this.updateStore({
+      code, name, profile,
+      email: store.email ?? '',
+      phone: store.phone ?? '',
+      currency: store.currency,
+      currencyFormatNational: store.currencyFormatNational,
+      useCache: store.useCache,
+      retailer: store.retailer,
+    })));
   }
 
   // PAGE CONTENT

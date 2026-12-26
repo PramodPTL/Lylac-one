@@ -39,7 +39,7 @@ describe('SetupChecklistComponent', () => {
     expect(list.shown).toBeTrue();
     const links: HTMLAnchorElement[] = [...fixture.nativeElement.querySelectorAll('a')];
     expect(links.map(a => a.getAttribute('href'))).toEqual([
-      '/pages/store-management/store-branding/TEST_STORE', '/pages/store-management/store-landing/TEST_STORE',
+      '/pages/store-management/store-landing/TEST_STORE', '/pages/store-management/store-landing/TEST_STORE',
       '/pages/catalogue/categories', '/pages/catalogue/products',
     ]);
   });

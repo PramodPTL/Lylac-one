@@ -14,12 +14,6 @@ export class StoreDetailsComponent implements OnInit {
   selectedItem = '2';
   sidemenuLinks = [
     {
-      id: '0',
-      title: 'Store branding',
-      key: 'COMPONENTS.STORE_BRANDING',
-      link: 'store-branding',
-    },
-    {
       id: '1',
       title: 'Storefront',
       key: 'COMPONENTS.STORE_LANDING',

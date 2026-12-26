@@ -9,6 +9,7 @@ export interface ThemeSettings {
   textColor?: string | null;
   fontFamily?: string | null;
   borderRadius?: string | null;
+  headerStyle?: string | null;
 }
 
 export interface BusinessDay {
@@ -46,6 +47,9 @@ export const FONTS = [
   { label: 'Georgia (serif)', value: 'Georgia, serif' },
   { label: 'Times (serif)', value: '"Times New Roman", serif' },
 ];
+
+/** The header styles the storefront's stylesheet knows (`data-header-style` in its globals.css). */
+export const HEADER_STYLES = ['minimal', 'classic'];
 
 export const CORNERS = ['0px', '4px', '8px', '12px', '16px', '24px'];
 

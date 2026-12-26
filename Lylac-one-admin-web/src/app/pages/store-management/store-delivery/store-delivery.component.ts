@@ -45,12 +45,6 @@ export class StoreDeliveryComponent implements OnInit {
   maxZones = MAX_ZONES;
   sidemenuLinks = [
     {
-      id: '0',
-      title: 'Store branding',
-      key: 'COMPONENTS.STORE_BRANDING',
-      link: 'store-branding',
-    },
-    {
       id: '1',
       title: 'Storefront',
       key: 'COMPONENTS.STORE_LANDING',

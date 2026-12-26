@@ -426,7 +426,22 @@
     "BRAND_LOGO": "Brand logo",
     "SAVE_FIRST": "Save first, then add the picture.",
     "TERM_N": "Search term {{n}}",
-    "ADD_TERM": "Add a search term"
+    "ADD_TERM": "Add a search term",
+    "INTRO": "What customers see when they open your store.",
+    "ABOUT": "Name, logo and texts",
+    "LOOK": "Colours, hours and home page",
+    "CHANGE_LOGO": "Change logo",
+    "REMOVE_LOGO": "Remove logo",
+    "REMOVE_LOGO_TEXT": "Customers will see the first letter of your store name instead.",
+    "LOGO_HINT": "A square picture works best, up to 4 MB. The logo is saved as soon as you choose it.",
+    "SHORT_HINT": "One line under your store name. It is also the banner heading when the banner has none.",
+    "COVER": "Cover picture",
+    "HEADER_STYLE": "Header",
+    "HEADER_DEFAULT": "Standard: soft shadow",
+    "HEADER_minimal": "Plain: no shadow",
+    "HEADER_classic": "Classic: line in your main colour",
+    "UNSAVED": "You have unsaved changes",
+    "SAVING": "Saving…"
   },
   "PRODUCT_RELATED": {
     "TITLE": "Related products and bought together",
