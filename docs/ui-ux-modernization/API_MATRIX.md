@@ -68,7 +68,7 @@ Controllers are in `Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/st
 | Customers | List | `GET /private/customers` | `CustomerApi` | exists (page and count only) | |
 | Customers | Search | | | missing | no search box (B4) |
 | Customers | Profile | `GET /private/customer/{id}` | `CustomerApi` | exists | |
-| Customers | Order history | `GET /private/orders/customers/{id}` | `OrderApi` | exists | |
+| Customers | Order history | `GET /private/orders?email=` | `OrderApi` | exists; matches a part of the email, so the admin keeps the exact ones | `GET /private/orders/customers/{id}` fails without orders (B14) |
 | Customers | Create | `POST /private/customer` | `CustomerApi` | exists | |
 | Customers | Edit, delete | `PUT/DELETE /private/customer/{id}` | `CustomerApi` | exists, SUPERADMIN only | hide for others |
 | Customers | Set password | `PUT /private/customer/password` | | **missing** | remove action (B7) |
@@ -87,7 +87,7 @@ Controllers are in `Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/st
 | Storefront | Embedded real preview | | storefront headers | missing | mock preview (B8) |
 | Storefront | Copy, WhatsApp, QR | none (client only) | | exists; QR needs a library | |
 | Settings | Delivery | `GET/PUT /private/store/{code}/delivery` | `StoreDeliverySettingsApi` | exists | |
-| Settings | Stock import | `/private/store/{code}/stock…` | `StockImportApi` | exists | |
+| Settings | Stock import | `/private/store/{code}/stock…` | `StockImportApi` | exists (admins and ADMIN_CATALOGUE; not ADMIN_STORE) | card hidden for store staff |
 | Settings | Payment, shipping modules | `/private/modules/payment`, `/shipping` | `PaymentApi`, `ShippingConfigurationApi` | exists | |
 | Offers | Manage | `/private/offers` | `StoreOfferApi` | exists (switch) | hidden |
 | Reviews | List, reply, report | `/private/reviews…` | `StoreReviewApi` | exists (switch) | hidden |

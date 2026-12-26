@@ -169,7 +169,8 @@ Roles: SA = SUPERADMIN, A = ADMIN, R = ADMIN_RETAILER, S = ADMIN_STORE, C = ADMI
 | `store-branding/:code` | admins, S | redirect to `store-landing/:code` since phase 4 | Was: logo |
 | `store-landing/:code` | admins, S | `StoreStorefrontComponent` | Works; preview, share card and unsaved-changes warning since phase 4 |
 | `store-delivery/:code` | admins, S | `StoreDeliveryComponent` | Works |
-| `store-stock/:code` | admins, S | `StoreStockComponent` | Works |
+| `settings` | admins, S | `SettingsComponent` | New in phase 6: leads to every setting |
+| `store-stock/:code` | admins | `StoreStockComponent` | Works; admins only since phase 6, because the API refuses store staff |
 | `stores-list` | admins | `StoresListComponent` | Works; delete is SA only |
 | `create-store` | route: admins; menu and API: SA | `StoreCreationComponent` | Works for SA |
 | `offers` | admins, S | `StoreOffersComponent` | Works when `offers` switch is on |
@@ -466,6 +467,8 @@ Separate work, each with its own plan, tests and owner approval. No UI phase wai
 | B10 | **Data loss:** `DELETE /private/category/{id}` also deletes every product in the category, even one that is in other categories (`CategoryServiceImpl.delete`) | a category with products cannot be deleted in the admin |
 | B11 | `PUT /private/category/{id}/move/{parent}` leaves the subcategories with their old depth and lineage | the admin saves with `PUT` instead |
 | B12 | The browser's preflight request to `/v1/sec/private/groups` is answered 401, so no user can be created when the admin and the API have different origins | an error with a retry in the user form |
+| B13 | **Orders lost from view:** once a product is deleted, every order that contains it answers 400 (`ReadableOrderProductPopulator` looks the product up by SKU); once a customer is deleted, their orders answer 404 | the question before a customer is deleted says so; products can be switched off instead |
+| B14 | `GET /private/orders/customers/{id}` fails for a customer without orders | the history uses `GET /private/orders?email=` |
 
 ## 8. Roadmap
 
@@ -550,10 +553,10 @@ All paths under `pages/catalogue/`.
 
 | Task | Work | Files | Size |
 |---|---|---|---|
-| 6.1 | Customer list and profile with history; `:id` route | `pages/customers/` | M |
-| 6.2 | Settings landing and restyle delivery, stock, payment, profile | `pages/store-management/`, `pages/payment/`, `pages/user-management/` | L (one commit per screen) |
-| 6.3 | Offers and reviews restyle | `store-offers/`, `store-reviews/` | M |
-| 6.4 | Platform articles and reviews restyle | `platform-articles/`, `store-reviews/platform-reviews.component.ts` | M |
+| 6.1 ✓ | Customer list and profile with history; `:id` route | `pages/customers/` | M |
+| 6.2 ✓ | Settings landing and restyle delivery, stock, payment, profile | `pages/store-management/`, `pages/payment/`, `pages/user-management/` | L (one commit per screen) |
+| 6.3 ✓ | Offers and reviews restyle | `store-offers/`, `store-reviews/` | M |
+| 6.4 ✓ | Platform articles and reviews restyle | `platform-articles/`, `store-reviews/platform-reviews.component.ts` | M |
 
 ### Phase 7 — Later features and polish
 **Depends on:** 1 to 6.
@@ -693,3 +696,12 @@ Run on Node 26.15; the project names Node 24.
 - **5.4:** the choice holds across orders, products, categories and users until sign-out. The old picker offered the first ten stores only and did not search. The full product editor works in the signed-in store only, so its link is hidden for other stores; the drawer covers price, stock, category, pharmacy details and the first picture.
 - **Backend fault (not changed):** the preflight fault of phase 1 is now B12.
 - Checks: build passes, 346 of 346 specs pass, no new lint or style findings (ESLint 729, baseline 1,052; stylelint 62, baseline 70). Browser at 1280px and 360px as platform admin and store owner, and at 360px as store and order staff: create, edit and delete a store and a user, leave with unsaved changes, choose a store. The overview figures were simulated, because the report's SQL needs PostgreSQL; the role list was simulated because of B12.
+
+### Phase 6, customers, settings, offers, reviews, articles (2026-12-27, branch `phase/admin-ui-6-customers-settings`)
+
+- **6.1:** a customer has a page with contact, addresses and order history, and an address that can be shared. Editing and deleting stay with the platform admin (ADR 0017). The history uses the order list, because the customer order endpoint fails without orders (B14). The set-password screen is gone (B7).
+- **6.2:** Settings leads to every setting, so Payment and Users left "Advanced". Delivery, stock import, payment and password have the new design, and unsaved changes are asked about. Stock import was open to store staff, whom the API refuses; it is now for admins. Catalogue staff may import by API but have no entry for it. The payment form listed an "environment" field that was never sent and saved an empty body for Paytm; both are fixed. Two payment methods can both be "default", because the API allows it.
+- **6.3:** an offer is edited in a drawer, reviews are answered in place. Rules and requests are the same.
+- **6.4:** the article editor replaces the list while it is open; approving, sending back and reviewers are drawers. Unsaved changes are asked about.
+- **Backend faults found (not changed):** B13 (the most serious) and B14.
+- Checks: build passes, 395 of 395 specs pass, no new lint or style findings (ESLint 655, baseline 1,052; stylelint 21, baseline 70). Browser at 1280px and 360px as store owner and platform admin, and at 360px as store or order staff, for the main flows of each screen; not every screen was opened with every role at both sizes. Not checked: payment methods with real keys, and a published article, because an author cannot approve their own and the test data has one platform admin.
