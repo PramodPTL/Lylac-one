@@ -463,6 +463,8 @@ Separate work, each with its own plan, tests and owner approval. No UI phase wai
 | B7 | Admin-initiated customer password reset | action removed |
 | B8 | Storefront allows framing by the admin origin, with draft preview | mock preview |
 | B9 | API describing effective role rules | static matrix |
+| B10 | **Data loss:** `DELETE /private/category/{id}` also deletes every product in the category, even one that is in other categories (`CategoryServiceImpl.delete`) | a category with products cannot be deleted in the admin |
+| B11 | `PUT /private/category/{id}/move/{parent}` leaves the subcategories with their old depth and lineage | the admin saves with `PUT` instead |
 
 ## 8. Roadmap
 
@@ -515,11 +517,11 @@ Separate work, each with its own plan, tests and owner approval. No UI phase wai
 
 | Task | Work | Files | Size |
 |---|---|---|---|
-| 3.1 ★ | Product list: DataTable, search, category and brand filters, safe availability switch | `products-list/` | M |
-| 3.2 | Quick-add and edit drawer | new folder under `pages/catalogue/products/` | L |
-| 3.3 | Inline price and quantity edit | `products-list/` | S |
-| 3.4 | Full editor restyle ("Advanced"), one route per task if large | `product-details/`, `product-form/` | M |
-| 3.5 | Category tree, drawer edit, reorder | `pages/catalogue/categories/` | M |
+| 3.1 ★ ✓ | Product list: DataTable, search, category and brand filters, safe availability switch | `products-list/` | M |
+| 3.2 ✓ | Quick-add and edit drawer | new folder under `pages/catalogue/products/` | L |
+| 3.3 ✓ | Inline price and quantity edit | `products-list/` | S |
+| 3.4 ✓ | Full editor restyle ("Advanced"), one route per task if large | `product-details/`, `product-form/` | M |
+| 3.5 ✓ | Category tree, drawer edit, reorder | `pages/catalogue/categories/` | M |
 
 All paths under `pages/catalogue/`.
 
@@ -664,3 +666,13 @@ Run on Node 26.15; the project names Node 24.
 - **2.4:** the product list has no "out of stock" filter in the API, so that card shows a number without a link. The statistics are closed to staff without an order role, so they see the store card only.
 - **2.5:** the last step is marked in the browser after the link was copied.
 - Checks: build passes, 230 of 230 specs pass, no new lint or style findings (ESLint 966, baseline 1,052). Browser at 1280px and 360px as store owner, platform admin and order staff.
+
+### Phase 3, products and categories (2026-12-26, branch `phase/admin-ui-3-products`)
+
+- **3.1:** the API joins name and SKU with "and", so the list searches names first and SKUs when no name matches. The list asks for "newest first", because the API answers 500 to a category filter without a sort.
+- **3.2:** a product is saved in parts; what failed is named and only that is sent again. The SKU is checked first, because the API's answer to a duplicate does not say what is wrong.
+- **3.3:** a regular price at or below a running discount is refused in the list and changed in the drawer.
+- **3.4:** the "Product discount" tab never saved anything and is gone; its address leads to the sale price screen. An empty page title was stored as program text and is now the product's name. "Available for purchase" and the position of an option are not shown, because nothing reads the first and the API does not store the second. Properties need a product type; without one the page says so instead of failing. The script error noted in phase 1 came from the picture upload of a product without pictures and is fixed.
+- **3.5:** `productCount` is always 0 in the admin's list, so there is no count. The order is saved one category at a time. A picture can be added after the first save.
+- **Backend faults found (not changed):** deleting a category deletes its products (B10); `move` leaves the subcategories in their old place (B11).
+- Checks: build passes, 275 of 275 specs pass, no new lint or style findings (ESLint 858, baseline 1,052). Browser at 1280px and 360px as store owner and platform admin, and as catalogue staff for the list and the full editor. Not checked: how uploaded pictures look, because the test backend's picture address is not reachable, and the property dialog with real data, because the test store has no property set.
