@@ -1,6 +1,33 @@
-@import '../../../../@theme/styles/custom.scss';
+.nb-card-header {
+  font-weight: 700;
+}
 
 .fullWidth {
-    width: 100%;
-    max-width: 101rem !important;
+  width: 100%;
+  max-width: 101rem !important;
+}
+
+.inputLabel {
+  margin-bottom: 5px;
+  font-size: 0.75rem;
+  color: var(--ly-color-text-muted);
+  font-weight: 700;
+}
+
+.inputText {
+  border: 1px solid #edf1f7;
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5rem;
+  padding: 0.6875rem 1rem;
+  width: 100%;
+  background-color: #f7f9fc;
+  color: #222b45;
+}
+
+.err-message {
+  margin-top: -8px;
+  color: #ff3d71;
+  font-size: 12px;
 }
