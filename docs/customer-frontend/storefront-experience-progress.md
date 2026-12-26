@@ -9,7 +9,7 @@ Each release stacks on the one before. The first starts from `docs/storefront-ex
 
 | Phase | Branch | PR | State |
 |---|---|---|---|
-| Base | `fix/order-confirmation-email-checkout` | 120 | Open; merged into R0's branch |
+| Base | `fix/order-confirmation-email-checkout` | [120](https://github.com/PramodPTL/Lylac-one/pull/120) | Merged first |
 | R0 Safety and honesty | `phase/storefront-r0-safety` | [121](https://github.com/PramodPTL/Lylac-one/pull/121) | Merged |
 | R1a Section renderer and image upload | `phase/storefront-r1a-renderer` | [122](https://github.com/PramodPTL/Lylac-one/pull/122) | Merged |
 | R1b New sections and editor | `phase/storefront-r1b-sections` | [123](https://github.com/PramodPTL/Lylac-one/pull/123) | Merged |
