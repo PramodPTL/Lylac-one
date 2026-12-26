@@ -5,6 +5,7 @@ import { ToastrService } from 'ngx-toastr';
 import { combineLatest, of, Subject, Subscription } from 'rxjs';
 import { catchError, startWith, switchMap, tap } from 'rxjs/operators';
 
+import { ChosenStoreService } from '../../shared/services/chosen-store.service';
 import { CurrentStoreService } from '../../shared/services/current-store.service';
 import { SecurityService } from '../../shared/services/security.service';
 import { StorageService } from '../../shared/services/storage.service';
@@ -52,6 +53,7 @@ export class StoresListComponent implements OnInit, OnDestroy {
   constructor(
     private storeService: StoreService,
     private currentStore: CurrentStoreService,
+    private chosenStore: ChosenStoreService,
     private securityService: SecurityService,
     private storage: StorageService,
     private route: ActivatedRoute,
@@ -111,6 +113,7 @@ export class StoresListComponent implements OnInit, OnDestroy {
       if (sure) {
         this.storeService.deleteStore(store.code).subscribe({
           next: () => {
+            this.chosenStore.forget(store.code);
             this.toastr.success(this.translate.instant('STORE_FORM.STORE_REMOVED'));
             if (this.stores.length === 1 && this.page > 1) {
               this.show({ page: this.page - 1 });

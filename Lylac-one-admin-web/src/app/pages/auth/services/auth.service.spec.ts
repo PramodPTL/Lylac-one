@@ -17,9 +17,9 @@ describe('AuthService availability checks', () => {
       providers: [
         AuthService,
         { provide: CrudService, useValue: crud },
-        { provide: TokenService, useValue: {} },
-        { provide: UserService, useValue: {} },
-        { provide: Router, useValue: {} },
+        { provide: TokenService, useValue: { destroyToken: () => { } } },
+        { provide: UserService, useValue: { destroyUserId: () => { } } },
+        { provide: Router, useValue: { navigate: () => { } } },
       ],
     });
     service = TestBed.inject(AuthService);
@@ -28,6 +28,12 @@ describe('AuthService availability checks', () => {
   it('checks the store code against /v1/store/unique', () => {
     service.checkIfStoreExist('abc').subscribe();
     expect(crud.get).toHaveBeenCalledWith('/v1/store/unique', { code: 'abc' });
+  });
+
+  it('forgets the store a platform admin looked at when they sign out', () => {
+    sessionStorage.setItem('chosenStore', 'citycare');
+    service.logout();
+    expect(sessionStorage.getItem('chosenStore')).toBeNull();
   });
 
   it('checks the email against /v1/store/signup/email/unique', () => {

@@ -6,6 +6,7 @@ import { ToastrService } from 'ngx-toastr';
 import { combineLatest, concat, EMPTY, forkJoin, of, Subject, Subscription } from 'rxjs';
 import { catchError, filter, finalize, map, startWith, switchMap, toArray } from 'rxjs/operators';
 
+import { ChosenStoreService } from '../../../shared/services/chosen-store.service';
 import { StorageService } from '../../../shared/services/storage.service';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.service';
 import { ProductService } from '../../products/services/product.service';
@@ -48,6 +49,7 @@ export class CategoriesListComponent implements OnInit, OnDestroy {
     private storage: StorageService,
     private route: ActivatedRoute,
     private router: Router,
+    private chosenStore: ChosenStoreService,
     private confirm: ConfirmService,
     private translate: TranslateService,
     private toastr: ToastrService,
@@ -66,7 +68,7 @@ export class CategoriesListComponent implements OnInit, OnDestroy {
     }
     this.subs.add(combineLatest([this.route.queryParamMap, this.again.pipe(startWith(null))]).pipe(
       switchMap(([params]) => {
-        const store = (this.isSuperAdmin && params.get('store')) || this.storage.getMerchant();
+        const store = this.chosenStore.of(params);
         if (store !== this.store) {
           this.store = store;
           this.nodes = [];

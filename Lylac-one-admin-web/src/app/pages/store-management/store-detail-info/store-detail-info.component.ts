@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { Observable, of, Subscription } from 'rxjs';
 
+import { ChosenStoreService } from '../../shared/services/chosen-store.service';
 import { CurrentStoreService } from '../../shared/services/current-store.service';
 import { SecurityService } from '../../shared/services/security.service';
 import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
@@ -36,6 +37,7 @@ export class StoreDetailInfoComponent implements OnInit, OnDestroy {
   constructor(
     private storeService: StoreService,
     private currentStore: CurrentStoreService,
+    private chosenStore: ChosenStoreService,
     private securityService: SecurityService,
     private confirm: ConfirmService,
     private toastr: ToastrService,
@@ -118,6 +120,7 @@ export class StoreDetailInfoComponent implements OnInit, OnDestroy {
         this.storeService.deleteStore(this.code).subscribe({
           next: () => {
             this.form?.form.markAsPristine();
+            this.chosenStore.forget(this.code);
             this.toastr.success(this.translate.instant('STORE_FORM.STORE_REMOVED'));
             this.router.navigate(['/pages/store-management/stores-list']);
           },

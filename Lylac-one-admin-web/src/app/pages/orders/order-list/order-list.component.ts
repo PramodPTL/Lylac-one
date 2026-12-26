@@ -3,6 +3,7 @@ import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { of, Subscription } from 'rxjs';
 import { catchError, switchMap, tap } from 'rxjs/operators';
 
+import { ChosenStoreService } from '../../shared/services/chosen-store.service';
 import { StorageService } from '../../shared/services/storage.service';
 import { DataColumn } from '../../shared/ui/data-table/data-table.component';
 import { asList } from '../../shared/utils/as-list';
@@ -49,6 +50,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
     private storageService: StorageService,
     private route: ActivatedRoute,
     private router: Router,
+    private chosenStore: ChosenStoreService,
   ) { }
 
   get allCount(): number {
@@ -103,7 +105,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
   }
 
   private read(params: ParamMap) {
-    const store = (this.isSuperAdmin && params.get('store')) || this.storageService.getMerchant();
+    const store = this.chosenStore.of(params);
     this.status = params.get('status') || '';
     this.search = params.get('q') || '';
     this.page = Math.max(1, Number(params.get('page')) || 1);

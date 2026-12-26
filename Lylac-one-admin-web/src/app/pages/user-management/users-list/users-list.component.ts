@@ -5,8 +5,8 @@ import { ToastrService } from 'ngx-toastr';
 import { combineLatest, of, Subject, Subscription } from 'rxjs';
 import { catchError, startWith, switchMap, tap } from 'rxjs/operators';
 
+import { ChosenStoreService } from '../../shared/services/chosen-store.service';
 import { SecurityService } from '../../shared/services/security.service';
-import { StorageService } from '../../shared/services/storage.service';
 import { UserService } from '../../shared/services/user.service';
 import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
 import { DataColumn } from '../../shared/ui/data-table/data-table.component';
@@ -47,9 +47,9 @@ export class UsersListComponent implements OnInit, OnDestroy {
   constructor(
     private userService: UserService,
     private securityService: SecurityService,
-    private storage: StorageService,
     private route: ActivatedRoute,
     private router: Router,
+    private chosenStore: ChosenStoreService,
     private confirm: ConfirmService,
     private toastr: ToastrService,
     private translate: TranslateService,
@@ -134,7 +134,7 @@ export class UsersListComponent implements OnInit, OnDestroy {
   }
 
   private read(params: ParamMap) {
-    const store = (this.isSuperAdmin && params.get('store')) || this.storage.getMerchant();
+    const store = this.chosenStore.of(params);
     this.search = params.get('q') || '';
     this.page = Math.max(1, Number(params.get('page')) || 1);
     this.loading = true;

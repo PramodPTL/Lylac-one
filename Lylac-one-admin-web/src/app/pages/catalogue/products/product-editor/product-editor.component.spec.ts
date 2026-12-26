@@ -78,6 +78,14 @@ describe('ProductEditorComponent', () => {
 
   const NEW = { name: 'Crocin 500', sku: 'CROCIN', brand: 'abbott', category: '2', price: 28, quantity: 10 };
 
+  it('links to the full editor only in the signed-in store, the one that editor works in', () => {
+    expect(open(null, 'OTHER').editor.hasFullEditor).toBeFalse();
+    TestBed.resetTestingModule();
+    expect(open(null, 'TEST_STORE').editor.hasFullEditor).toBeTrue();
+    TestBed.resetTestingModule();
+    expect(open(null).editor.hasFullEditor).toBeTrue();
+  });
+
   it('adds a product in every language of the store', () => {
     const { editor, type, savedTimes } = open(null, 'OTHER');
     type(NEW);

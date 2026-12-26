@@ -99,13 +99,13 @@
             <span *ngIf="imageError; else imageHint" class="ly-error">{{ 'PRODUCT_EDITOR.' + imageError | translate }}</span>
             <ng-template #imageHint><span class="ly-hint">{{ 'PRODUCT_EDITOR.IMAGE_HINT' | translate }}</span></ng-template>
           </div>
-          <ng-template #manage><span class="ly-hint">{{ 'PRODUCT_EDITOR.IMAGE_MORE' | translate }}</span></ng-template>
+          <ng-template #manage><span *ngIf="hasFullEditor" class="ly-hint">{{ 'PRODUCT_EDITOR.IMAGE_MORE' | translate }}</span></ng-template>
         </div>
       </div>
     </div>
   </div>
   <div class="ly-form-actions">
-    <a class="ly-full" [routerLink]="id ? ['/pages/catalogue/products/product', id] : '/pages/catalogue/products/create-product'">
+    <a *ngIf="hasFullEditor" class="ly-full" [routerLink]="id ? ['/pages/catalogue/products/product', id] : '/pages/catalogue/products/create-product'">
       {{ 'PRODUCT_EDITOR.FULL' | translate }}</a>
     <button type="button" nbButton ghost status="basic" (click)="cancelled.emit()">{{ 'COMMON.CANCEL' | translate }}</button>
     <button type="submit" nbButton status="primary" [disabled]="saving">{{ 'COMMON.SAVE' | translate }}</button>

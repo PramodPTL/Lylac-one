@@ -1,5 +1,5 @@
 <ngx-page-header [heading]="'NAV.ORDERS' | translate">
-  <ngx-store-autocomplete *ngIf="isSuperAdmin" (onStore)="show({ store: $event })"></ngx-store-autocomplete>
+  <ngx-store-autocomplete *ngIf="isSuperAdmin" [store]="store" (onStore)="show({ store: $event })"></ngx-store-autocomplete>
 </ngx-page-header>
 <p *ngIf="isSuperAdmin" class="ly-scope">{{ 'ORDERS.OF_STORE' | translate:{ store: store } }}</p>
 

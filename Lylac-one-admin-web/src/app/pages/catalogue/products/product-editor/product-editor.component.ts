@@ -114,6 +114,11 @@ export class ProductEditorComponent implements OnInit, OnDestroy {
     return this.product?.id ?? null;
   }
 
+  /** The full editor and its pages work in the signed-in store only. */
+  get hasFullEditor(): boolean {
+    return !this.store || this.store === this.storage.getMerchant();
+  }
+
   ngOnInit() {
     this.load();
   }

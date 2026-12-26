@@ -1,5 +1,5 @@
 <ngx-page-header [heading]="'NAV.PRODUCTS' | translate">
-  <ngx-store-autocomplete *ngIf="isSuperAdmin" (onStore)="show({ store: $event, category: null, brand: null })"></ngx-store-autocomplete>
+  <ngx-store-autocomplete *ngIf="isSuperAdmin" [store]="store" (onStore)="show({ store: $event, category: null, brand: null })"></ngx-store-autocomplete>
   <button type="button" nbButton status="primary" (click)="edit()">{{ 'PRODUCTS.ADD' | translate }}</button>
 </ngx-page-header>
 <p *ngIf="isSuperAdmin" class="ly-scope">{{ 'PRODUCTS.OF_STORE' | translate:{ store: store } }}</p>
