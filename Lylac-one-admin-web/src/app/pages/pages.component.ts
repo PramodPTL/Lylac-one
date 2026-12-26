@@ -1,13 +1,12 @@
 import { Component, OnDestroy } from '@angular/core';
 
-import { platformMenu, storeMenu } from './pages-menu';
+import { ERP_GROUP, platformMenu, storeMenu } from './pages-menu';
 import { TranslateService } from '@ngx-translate/core';
 import { ConnectionStatusService } from './shared/services/connection-status.service';
 import { ToastrService } from 'ngx-toastr';
-import { NavigationEnd, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { filter } from 'rxjs/operators';
-import { applyErpAccess, erpMenuItems } from './erp/erp-menu';
+import { applyErpAccess } from './erp/erp-menu';
 import { ErpService } from './erp/services/erp.service';
 import { SecurityService } from './shared/services/security.service';
 import { StorefrontFeaturesService } from './shared/services/storefront-features.service';
@@ -18,8 +17,7 @@ import { StorefrontFeatures } from './shared/services/storefront-features';
     styleUrls: ['pages.component.scss'],
     template: `
     <ngx-sample-layout>
-      <nb-menu *ngIf="!erpMode" [items]="menu"></nb-menu>
-      <nb-menu *ngIf="erpMode" [items]="erpMenu"></nb-menu>
+      <nb-menu [items]="menu"></nb-menu>
       <router-outlet></router-outlet>
     </ngx-sample-layout>
   `,
@@ -27,8 +25,7 @@ import { StorefrontFeatures } from './shared/services/storefront-features';
 })
 export class PagesComponent implements OnDestroy {
   menu;
-  readonly erpMenu = erpMenuItems();
-  erpMode = false;
+  private features: StorefrontFeatures;
   private subs = new Subscription();
 
   constructor(
@@ -40,30 +37,37 @@ export class PagesComponent implements OnDestroy {
     private storefrontFeatures: StorefrontFeaturesService,
     private security: SecurityService,
   ) {
+    // left over from whoever was signed in before in this tab
+    this.erp.context$.next(null);
     this.menu = this.security.isSuperAdmin() ? platformMenu() : storeMenu(localStorage.getItem('merchant'));
     this.translateMenu(this.menu);
-    this.checkAccess(this.menu);
-    this.subs.add(this.storefrontFeatures.features().subscribe(f => this.checkAccess(this.menu, f)));
+    this.refreshMenu();
+    this.subs.add(this.storefrontFeatures.features().subscribe(f => {
+      this.features = f;
+      this.refreshMenu();
+    }));
+    this.subs.add(this.erp.context$.subscribe(() => this.refreshMenu()));
+    if (!this.security.isSuperAdmin()) {
+      // staff without the ERP get "not found" here, and no ERP group
+      this.subs.add(this.erp.loadContext().subscribe({ error: () => { } }));
+    }
     this.checkConnection();
-    this.translateMenu(this.erpMenu);
     this.translate.onLangChange.subscribe((lang) => {
       this.translateMenu(this.menu);
-      this.translateMenu(this.erpMenu);
     });
-    this.subs.add(this.erp.context$.subscribe(() => applyErpAccess(this.erpMenu, this.erp)));
-    this.setMode(this.router.url);
-    this.subs.add(this.router.events
-      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
-      .subscribe(e => this.setMode(e.urlAfterRedirects)));
   }
 
   ngOnDestroy() {
     this.subs.unsubscribe();
   }
 
-  /** The platform admin's ERP screen stays in the store admin menu. */
-  private setMode(url: string) {
-    this.erpMode = url.startsWith('/pages/erp') && !url.startsWith('/pages/erp/platform');
+  private refreshMenu() {
+    this.checkAccess(this.menu, this.features);
+    const erpGroup = this.menu.find(el => el.key === ERP_GROUP);
+    if (erpGroup) {
+      applyErpAccess(erpGroup.children, this.erp);
+      erpGroup.hidden = !this.erp.context$.value || erpGroup.children.every(child => child.hidden);
+    }
   }
 
   /** Hides what the admin's roles do not cover, and features switched off (until known, hidden). */

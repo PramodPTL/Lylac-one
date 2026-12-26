@@ -3,6 +3,7 @@ import { PagesComponent } from './pages.component';
 import { platformMenu, storeMenu } from './pages-menu';
 
 describe('side menus', () => {
+  // the ERP group follows the ERP context, which pages.component.spec.ts covers
   const ON = { offers: true, reviews: true, articles: true, analytics: true };
   let previous: string | null;
   beforeEach(() => previous = localStorage.getItem('roles'));

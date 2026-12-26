@@ -1,3 +1,4 @@
+import { erpMenuItems } from './erp/erp-menu';
 import { MenuItem } from './menu-item';
 import { environment } from '../../environments/environment';
 
@@ -14,6 +15,9 @@ const has = (...roles: Role[]) => () => {
 };
 
 const ADMINS: Role[] = ['isSuperadmin', 'isAdmin', 'isAdminRetail'];
+/** Key of the ERP group, whose entries depend on the ERP context instead of on roles. */
+export const ERP_GROUP = 'COMPONENTS.ERP';
+
 const anAdmin = has(...ADMINS);
 const storeRole = has(...ADMINS, 'isAdminStore');
 const catalogueRole = has(...ADMINS, 'isAdminCatalogue');
@@ -92,14 +96,8 @@ export const storeMenu = (store: string): MenuItem[] => [
   reviews('star-outline'),
   activity('activity-outline'),
   item('NAV.SETTINGS', '/pages/store-management/store', storeRole, { icon: 'settings-2-outline' }),
-  {
-    // v2 ERP workspace, opened in its own tab; it has its own side menu (erp/erp-menu.ts)
-    title: 'COMPONENTS.ERP',
-    key: 'COMPONENTS.ERP',
-    icon: 'briefcase-outline',
-    url: '#/pages/erp/dashboard',
-    target: '_blank',
-  } as MenuItem,
+  // v2 ERP: hidden until the API says what this user may see there (pages.component.ts)
+  group(ERP_GROUP, erpMenuItems(), { icon: 'briefcase-outline' }),
   group('NAV.ADVANCED', [
     catalogueSetUp(),
     content(),
