@@ -5,6 +5,9 @@ import { TranslateService } from '@ngx-translate/core';
 import { CrudService } from '../../shared/services/crud.service';
 import { StorageService } from '../../shared/services/storage.service';
 import { StorefrontFeaturesService } from '../../shared/services/storefront-features.service';
+import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
+import { DataColumn, RowAction } from '../../shared/ui/data-table/data-table.component';
+import { Tone } from '../../shared/ui/status-badge/status-badge.component';
 import {
   Offer, WorkedExample, indiaMinute, offerProblem, toOfferBody, usesLabel, workedExample,
 } from './offer-form';
@@ -30,7 +33,20 @@ export class StoreOffersComponent implements OnInit {
   editing: Offer | null = null;
   creating = false;
   form: UntypedFormGroup;
+  /** Translation key of what is wrong with the form as a whole. */
+  problem: string | null = null;
   usesLabel = usesLabel;
+  readonly columns: DataColumn[] = [
+    { key: 'code', title: 'OFFERS.CODE' },
+    { key: 'title', title: 'OFFERS.OFFER_TITLE' },
+    { key: 'value', title: 'OFFERS.VALUE' },
+    { key: 'endsAt', title: 'OFFERS.ENDS', type: 'datetime' },
+    { key: 'uses', title: 'OFFERS.USES' },
+    { key: 'status', title: 'OFFERS.STATUS' },
+  ];
+  readonly actions: RowAction[] = [
+    { id: 'end', label: 'OFFERS.END_NOW', when: (offer: Offer) => offer.status !== 'ENDED' },
+  ];
 
   constructor(
     private crud: CrudService,
@@ -39,6 +55,7 @@ export class StoreOffersComponent implements OnInit {
     private fb: UntypedFormBuilder,
     private toastr: ToastrService,
     private translate: TranslateService,
+    private confirm: ConfirmService,
   ) {
     this.form = this.fb.group({
       code: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9]{3,20}$/)]],
@@ -67,6 +84,10 @@ export class StoreOffersComponent implements OnInit {
     return !!this.editing && (this.editing.usedCount || 0) > 0;
   }
 
+  get open(): boolean {
+    return this.creating || !!this.editing;
+  }
+
   ngOnInit() {
     this.features.isOn('offers').subscribe(on => {
       this.enabled = on;
@@ -92,6 +113,7 @@ export class StoreOffersComponent implements OnInit {
   }
 
   startCreate() {
+    this.problem = null;
     this.editing = null;
     this.creating = true;
     const now = new Date();
@@ -101,6 +123,7 @@ export class StoreOffersComponent implements OnInit {
   }
 
   startEdit(offer: Offer) {
+    this.problem = null;
     this.creating = false;
     this.editing = offer;
     this.form.reset({ ...offer, terms: offer.terms || '', categoryIds: offer.categoryIds || [] });
@@ -115,20 +138,46 @@ export class StoreOffersComponent implements OnInit {
   save() {
     this.form.markAllAsTouched();
     const body = toOfferBody(this.form.getRawValue());
-    const problem = offerProblem(body);
-    if (problem) {
-      this.toastr.error(this.translate.instant(problem));
+    this.problem = offerProblem(body);
+    if (this.problem) {
       return;
     }
     this.send(body, this.editing?.id);
   }
 
   endNow(offer: Offer) {
-    if (!window.confirm(this.translate.instant('OFFERS.END_CONFIRM', { code: offer.code }))) {
-      return;
-    }
-    const body = toOfferBody({ ...offer, status: 'ENDED' });
-    this.send(body, offer.id);
+    this.confirm.ask({
+      heading: 'OFFERS.END_HEADING', text: 'OFFERS.END_CONFIRM', confirm: 'OFFERS.END_NOW',
+      params: { code: offer.code }, danger: true,
+    }).subscribe(yes => {
+      if (yes) {
+        this.send(toOfferBody({ ...offer, status: 'ENDED' }), offer.id);
+      }
+    });
+  }
+
+  statusLabel(offer: Offer): string {
+    return offer.status === 'ENDED' ? 'OFFERS.ENDED' : (offer.live ? 'OFFERS.LIVE' : 'OFFERS.NOT_LIVE');
+  }
+
+  statusTone(offer: Offer): Tone {
+    return offer.status === 'ENDED' ? 'neutral' : (offer.live ? 'success' : 'pending');
+  }
+
+  showError(name: string): boolean {
+    const control = this.form.get(name);
+    return control.invalid && (control.touched || control.dirty);
+  }
+
+  isChosen(id: number): boolean {
+    return (this.form.get('categoryIds').value || []).includes(id);
+  }
+
+  choose(id: number, on: boolean) {
+    const control = this.form.get('categoryIds');
+    const others = (control.value || []).filter((c: number) => c !== id);
+    control.setValue(on ? [...others, id] : others);
+    control.markAsDirty();
   }
 
   private send(body: Offer, id?: number) {

@@ -3,6 +3,7 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { CrudService } from '../../shared/services/crud.service';
 import { StorefrontFeaturesService } from '../../shared/services/storefront-features.service';
+import { Tone } from '../../shared/ui/status-badge/status-badge.component';
 import {
   MAX_REASON, MAX_REPLY, ReviewKind, ReviewStatus, StaffReview, reasonProblem, replyProblem, reviewSource,
   starsLabel, statusKey,
@@ -42,6 +43,12 @@ export class StoreReviewsComponent implements OnInit {
   starsLabel = starsLabel;
   statusKey = statusKey;
   reviewSource = reviewSource;
+  /** Translation key of what is wrong with the open form. */
+  problem: string | null = null;
+  readonly kinds: { value: ReviewKind; label: string }[] = [
+    { value: 'store', label: 'REVIEWS.KIND_STORE' },
+    { value: 'product', label: 'REVIEWS.KIND_PRODUCT' },
+  ];
 
   constructor(
     private crud: CrudService,
@@ -86,6 +93,19 @@ export class StoreReviewsComponent implements OnInit {
     });
   }
 
+  tone(status: ReviewStatus): Tone {
+    return status === 'PUBLISHED' ? 'success' : (status === 'REPORTED' ? 'pending' : 'danger');
+  }
+
+  show(kind: ReviewKind) {
+    if (kind !== this.kind) {
+      this.kind = kind;
+      this.cancel();
+      this.reviews = [];
+      this.load();
+    }
+  }
+
   startReply(review: StaffReview) {
     this.cancel();
     this.replying = review;
@@ -108,12 +128,12 @@ export class StoreReviewsComponent implements OnInit {
     this.replying = null;
     this.reporting = null;
     this.deciding = null;
+    this.problem = null;
   }
 
   sendReply() {
-    const problem = replyProblem(this.replyText);
-    if (problem) {
-      this.toastr.error(this.translate.instant(problem));
+    this.problem = replyProblem(this.replyText);
+    if (this.problem) {
       return;
     }
     const review = this.replying;
@@ -122,9 +142,8 @@ export class StoreReviewsComponent implements OnInit {
   }
 
   sendReport() {
-    const problem = reasonProblem(this.reasonText);
-    if (problem) {
-      this.toastr.error(this.translate.instant(problem));
+    this.problem = reasonProblem(this.reasonText);
+    if (this.problem) {
       return;
     }
     const review = this.reporting;
@@ -133,9 +152,8 @@ export class StoreReviewsComponent implements OnInit {
   }
 
   sendDecision() {
-    const problem = reasonProblem(this.reasonText);
-    if (problem) {
-      this.toastr.error(this.translate.instant(problem));
+    this.problem = reasonProblem(this.reasonText);
+    if (this.problem) {
       return;
     }
     const { review, status } = this.deciding;

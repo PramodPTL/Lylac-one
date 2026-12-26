@@ -1809,8 +1809,6 @@
     "EDIT": "Edit offer",
     "HINT": "A code your customers type in the cart. It never applies to prescription, scheduled or unclassified medicines. Your pharmacy pays the discount.",
     "SWITCHED_OFF": "Offers are switched off on this server.",
-    "LOAD_FAILED": "The offers could not be loaded.",
-    "TRY_AGAIN": "Try again",
     "NONE": "No offers yet.",
     "CODE": "Code",
     "OFFER_TITLE": "Title",
@@ -1836,7 +1834,6 @@
     "LOCKED": "This offer has been used, so its code, value, minimum, maximum and categories cannot change. End it and create a new one.",
     "USES": "Uses",
     "STATUS": "Status",
-    "ACTIONS": "Actions",
     "UP_TO": "up to",
     "LIVE": "Live",
     "NOT_LIVE": "Not live now",
@@ -1853,7 +1850,11 @@
     "RULE_MIN": "The minimum order is 0 or more.",
     "RULE_MAX": "The maximum discount is above 0.",
     "RULE_DATES": "The end is after the start.",
-    "RULE_LIMITS": "Limits are 1 or more."
+    "RULE_LIMITS": "Limits are 1 or more.",
+    "END_HEADING": "End {{code}}?",
+    "NONE_TEXT": "Make a code, such as SAVE10, and share it with your customers.",
+    "RULE_START": "Choose when the offer starts.",
+    "RULE_END": "Choose when the offer ends."
   },
   "REVIEWS": {
     "TITLE": "Reviews",
@@ -1869,9 +1870,7 @@
     "STATUS_PUBLISHED": "Published",
     "STATUS_REPORTED": "Hidden after reports",
     "STATUS_HIDDEN": "Hidden by Lylac-One",
-    "LOADING": "Loading reviews…",
     "LOAD_FAILED": "The reviews could not be loaded.",
-    "RETRY": "Try again",
     "NONE": "No reviews here yet.",
     "STARS": "{{count}} of 5 stars",
     "REPORTS": "{{count}} reports",
@@ -1897,8 +1896,7 @@
     "REPORT_SENT": "Report sent to Lylac-One.",
     "DECISION_SAVED": "Decision saved.",
     "SAVE_FAILED": "That could not be saved.",
-    "PREVIOUS": "Previous",
-    "NEXT": "Next"
+    "STORE_REPLY": "The pharmacy's reply:"
   },
   "ARTICLES": {
     "TITLE": "Health articles",
