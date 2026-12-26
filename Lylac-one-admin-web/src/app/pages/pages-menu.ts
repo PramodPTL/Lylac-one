@@ -42,7 +42,6 @@ const customers = () => item('NAV.CUSTOMERS', '/pages/customer', orderRole, area
 
 const catalogueSetUp = () => group('NAV.CATALOGUE_SETUP', [
   item('COMPONENTS.PRODUCT_ORDERING', '/pages/catalogue/products/product-ordering', catalogueRole),
-  item('COMPONENTS.CATEGORIES_HIERARCHY', '/pages/catalogue/categories/categories-hierarchy', categoryRole),
   item('COMPONENTS.BRANDS', '/pages/catalogue/brands/brands-list', catalogueRole),
   item('COMPONENTS.PRODUCTS_GROUPS', '/pages/catalogue/products-groups/groups-list', catalogueRole),
   item('COMPONENTS.OPTIONS_LIST', '/pages/catalogue/options/options-list', catalogueRole),
