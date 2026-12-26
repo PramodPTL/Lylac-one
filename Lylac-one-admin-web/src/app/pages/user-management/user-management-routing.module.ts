@@ -8,6 +8,7 @@ import { ChangePasswordComponent } from './change-password/change-password.compo
 import { CreateNewUserComponent } from './create-new-user/create-new-user.component';
 import { UserDetailsComponent } from './user-details/user-details.component';
 import { SuperuserAdminGuard } from '../shared/guards/superuser-admin.guard';
+import { ExitGuard } from '../shared/guards/exit.guard';
 import { SuperuserAdminRetailGuard } from '../shared/guards/superuser-admin-retail.guard';
 
 const routes: Routes = [
@@ -21,6 +22,7 @@ const routes: Routes = [
       {
         path: 'profile',
         component: UserProfileComponent,
+        canDeactivate: [ExitGuard],
       },
       {
         path: 'change-password',
@@ -30,6 +32,7 @@ const routes: Routes = [
         path: 'create-user',
         canActivate: [SuperuserAdminRetailGuard],
         component: CreateNewUserComponent,
+        canDeactivate: [ExitGuard],
       },
       {
         path: 'users',
@@ -40,6 +43,7 @@ const routes: Routes = [
         path: 'user/:id',
         canActivate: [SuperuserAdminGuard],
         component: UserDetailsComponent,
+        canDeactivate: [ExitGuard],
       },
     ],
   },

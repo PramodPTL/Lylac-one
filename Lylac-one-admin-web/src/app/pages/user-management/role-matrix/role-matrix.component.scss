@@ -1,0 +1,65 @@
+@use '../../../@theme/styles/ly';
+
+details {
+  @include ly.card;
+
+  margin-top: 1rem;
+}
+
+summary {
+  @include ly.focus-ring;
+
+  font-weight: 600;
+  cursor: pointer;
+}
+
+p {
+  @include ly.muted;
+
+  margin: 0.5rem 0;
+}
+
+.ly-scroll {
+  @include ly.focus-ring;
+
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  font-size: 0.875rem;
+}
+
+th,
+td {
+  min-width: 6rem;
+  padding: 0.5rem;
+  text-align: center;
+  border-bottom: 1px solid var(--ly-color-border);
+}
+
+th {
+  font-weight: 600;
+
+  &:first-child {
+    min-width: 11rem;
+    text-align: left;
+  }
+}
+
+td {
+  color: var(--ly-color-text-muted);
+
+  &.ly-yes {
+    color: var(--ly-color-accent);
+    font-weight: 700;
+  }
+}
+
+.ly-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

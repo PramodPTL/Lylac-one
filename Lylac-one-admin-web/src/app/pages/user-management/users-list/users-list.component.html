@@ -1,28 +1,32 @@
-<nb-card class="page-card inner_pages">
-  <nb-card-body [nbSpinner]="loadingList" nbSpinnerSize="large" nbSpinnerStatus="primary" class="userList">
-    <div class="inner_pages_legacy">
-      <nb-card-header class="main_header">
-        <h1 class="page_title">{{ 'COMPONENTS.USERS' | translate }}</h1>
-        <div class="content_spacing_empty"></div>
-      </nb-card-header>
+<ngx-page-header [heading]="'NAV.USERS_AND_ROLES' | translate">
+  <ngx-store-autocomplete *ngIf="isSuperAdmin" (onStore)="show({ store: $event })"></ngx-store-autocomplete>
+  <a nbButton status="primary" routerLink="/pages/user-management/create-user" [queryParams]="storeParams">
+    {{ 'COMPONENTS.CREATE_USER' | translate }}</a>
+</ngx-page-header>
+<p *ngIf="isSuperAdmin" class="ly-scope">{{ 'USERS.OF_STORE' | translate:{ store: store } }}</p>
 
-      <form class="form-inline filter_section" *ngIf="isSuperadmin">
-        <div class="filter_left_section">
-          <!-- <p-dropdown *ngIf="stores.length> 0" [options]="stores" filter="true" (onChange)="choseStore($event)">
-            <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-            <ng-template let-car pTemplate="item">{{car.label}}</ng-template>
-          </p-dropdown> -->
-        </div>
-        <div class="filter_right_section">
-          <ngx-store-autocomplete (onStore)="choseStore($event)"></ngx-store-autocomplete>
-        </div>
-      </form>
+<section class="ly-list">
+  <ngx-filter-bar [searchLabel]="'USERS.SEARCH' | translate" [search]="search" (searchChange)="show({ q: $event })"
+    (cleared)="show({ q: null })"></ngx-filter-bar>
 
-      <angular2-smart-table [settings]="settings" [source]="source" (custom)="route($event)" class="home-table"></angular2-smart-table>
+  <ngx-data-table [columns]="columns" [rows]="users" [loading]="loading" [failed]="failed" [rowLink]="rowLink"
+    [rowParams]="storeParams" [page]="page" [perPage]="perPage" [total]="total"
+    [emptyHeading]="(search ? 'USERS.NONE_FOUND' : 'USERS.NONE') | translate"
+    [emptyText]="(search ? 'USERS.NONE_FOUND_TEXT' : '') | translate" (pageChange)="show({ page: $event })"
+    (retry)="reload()">
+    <ng-template ngxCell="name" let-user>{{ user.firstName }} {{ user.lastName }}</ng-template>
+    <ng-template ngxCell="roles" let-user>
+      <span class="ly-roles">
+        <ngx-status-badge *ngFor="let role of rolesOf(user)" [label]="'ROLES.' + role | translate"></ngx-status-badge>
+      </span>
+    </ng-template>
+    <ng-template ngxCell="active" let-user>
+      <ngx-switch *ngIf="canSwitch(user); else fixed" [checked]="user.active" [busy]="saving.has(user.id)"
+        [label]="'USERS.SIGN_IN_OF' | translate:{ name: user.firstName + ' ' + user.lastName }"
+        (toggled)="setActive(user, $event)"></ngx-switch>
+      <ng-template #fixed>{{ (user.active ? 'UI.YES' : 'UI.NO') | translate }}</ng-template>
+    </ng-template>
+  </ngx-data-table>
+</section>
 
-      <ngx-paginator (changePage)="changePage($event)" [pagesToShow]="5" [currentPage]="currentPage" [perPage]="perPage"
-        [count]="totalCount">
-      </ngx-paginator>
-    </div>
-  </nb-card-body>
-</nb-card>
+<ngx-role-matrix></ngx-role-matrix>
