@@ -563,10 +563,10 @@ All paths under `pages/catalogue/`.
 
 | Task | Work | Size |
 |---|---|---|
-| 7.1 | Accessibility pass (keyboard, focus, labels, contrast) | M |
-| 7.2 | Ctrl+K palette and saved filters | M |
-| 7.3 | French strings for new and missing keys | M |
-| 7.4 | Remove `angular2-smart-table` and dead global styles if unused; check bundle size | M |
+| 7.1 ✓ | Accessibility pass (keyboard, focus, labels, contrast) | M |
+| 7.2 ✓ | Ctrl+K palette and saved filters | M |
+| 7.3 ✓ | French strings for new and missing keys | M |
+| 7.4 ✓ | Remove `angular2-smart-table` and dead global styles if unused; check bundle size | M |
 
 `angular2-smart-table` stays if the remaining legacy catalogue, tax, shipping and content lists still use it; migrating those is not in this plan.
 
@@ -705,3 +705,11 @@ Run on Node 26.15; the project names Node 24.
 - **6.4:** the article editor replaces the list while it is open; approving, sending back and reviewers are drawers. Unsaved changes are asked about.
 - **Backend faults found (not changed):** B13 (the most serious) and B14.
 - Checks: build passes, 395 of 395 specs pass, no new lint or style findings (ESLint 655, baseline 1,052; stylelint 21, baseline 70). Browser at 1280px and 360px as store owner and platform admin, and at 360px as store or order staff, for the main flows of each screen; not every screen was opened with every role at both sizes. Not checked: payment methods with real keys, and a published article, because an author cannot approve their own and the test data has one platform admin.
+
+### Phase 7, polish (2026-12-27, branch `phase/admin-ui-7-polish`)
+
+- **7.1:** about 40 pages were checked with axe-core and by keyboard. The page language, landmarks, a skip button, focus rings, header menus with arrow keys and Esc, labels, tab titles and text contrast are done. Left, because they come from third-party parts: Nebular's two unnamed `<nav>` elements, the button of an empty `nb-select`, the empty header cells of `angular2-smart-table`, and the roles of the product search on the product ordering page.
+- **7.2:** Ctrl+K opens pages by name, an order by number, and a search in orders or products. It offers only what the side menu offers. Filters can be saved on the products list. Orders have none on purpose: the tabs cover the statuses, and a saved search would keep customers' names and phone numbers in the browser.
+- **7.3:** `fr.json` has every key of `en.json` (1,113 were missing), with the same placeholders. A French speaker should read it once. **Open point:** with the admin in French, the products and categories lists stay empty for a store whose texts are only in English, because the lists ask the API for the language of the admin. This was so before.
+- **7.4:** about 1,000 lines of global styles and four unused global stylesheets are gone: the stylesheet went from 1.60 to 1.52 MB (88.6 to 76.6 kB compressed), the first load from 459.8 to 447.9 kB compressed. `angular2-smart-table` stays, because 18 legacy lists use it. The packages `typeface-exo`, `ionicons`, `socicon` and `@ali-hm/angular-tree-component` are no longer used but are still in `package.json`.
+- Checks: build passes, 406 of 406 specs pass, no new lint or style findings (ESLint 649, baseline 1,052; stylelint 22, baseline 70). Browser at 1280px and 360px as store owner and platform admin. For 7.4, 142 screenshots of 70 pages and 18 of open menus, dialogs, hover and errors are the same before and after. In French, about 35 pages were opened at both sizes; the ERP pages behind activation and the platform overview were not seen with data.
