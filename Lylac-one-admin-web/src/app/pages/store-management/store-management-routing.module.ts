@@ -7,7 +7,6 @@ import { RetailerListComponent } from './retailer-list/retailer-list.component';
 import { SuperuserAdminGuard } from '../shared/guards/superuser-admin.guard';
 import { SuperuserAdminRetailGuard } from '../shared/guards/superuser-admin-retail.guard';
 import { SuperuserAdminRetailStoreGuard } from '../shared/guards/superuser-admin-retail-store.guard';
-import { StoreDetailsComponent } from './store-details/store-details.component';
 import { StoreCreationComponent } from './store-creation/store-creation.component';
 import { StoresListComponent } from './stores-list/stores-list.component';
 import { StoreStorefrontComponent } from './store-storefront/store-storefront.component';
@@ -27,13 +26,15 @@ const routes: Routes = [
     path: '', component: StoreManagementComponent, children: [
       {
         path: 'store',
-        component: StoreDetailsComponent,
+        component: StoreDetailInfoComponent,
         canActivate: [SuperuserAdminRetailStoreGuard],
+        canDeactivate: [ExitGuard],
       },
       {
         path: 'create-store',
         component: StoreCreationComponent,
         canActivate: [SuperuserAdminRetailGuard],
+        canDeactivate: [ExitGuard],
       },
       {
         path: 'stores-list',
@@ -50,6 +51,7 @@ const routes: Routes = [
         path: 'store/:code',
         component: StoreDetailInfoComponent,
         canActivate: [SuperuserAdminRetailStoreGuard],
+        canDeactivate: [ExitGuard],
       },
       {
         // the logo is on the storefront page; old links still work

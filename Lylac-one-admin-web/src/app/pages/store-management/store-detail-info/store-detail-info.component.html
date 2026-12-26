@@ -1,27 +1,28 @@
-<!-- <nb-card size="small" class="page-card">
+<ngx-page-header [heading]="store?.name || ('STORES.DETAILS' | translate)" [text]="store ? ('STORES.CODE_IS' | translate:{ code: store.code }) : ''"
+  [backLink]="opened && isAnAdmin ? '/pages/store-management/stores-list' : null" [backLabel]="'NAV.STORES' | translate">
+  <ngx-status-badge *ngIf="store" beside [label]="status(store.profile).label | translate"
+    [tone]="status(store.profile).tone"></ngx-status-badge>
+  <button *ngIf="store && canDelete" type="button" nbButton ghost status="danger" (click)="remove()">
+    {{ 'STORES.DELETE_CONFIRM' | translate }}</button>
+</ngx-page-header>
 
-  <div *ngIf="loadingInfo" [nbSpinner]="loadingInfo" class="loading-block" nbSpinnerSize="large"
-    nbSpinnerStatus="primary"></div>
-  <nb-card-body *ngIf="!loadingInfo" class="storeDetailsInfo">
-    <div class="inner_pages_legacy">
-      <nb-card-header class="main_header">
+<ngx-error-state *ngIf="failed" [heading]="'STORES.LOAD_FAILED' | translate" (retry)="load()"></ngx-error-state>
+<ngx-skeleton *ngIf="loading && !store" [rows]="8"></ngx-skeleton>
 
-        <h1 class="page_title">{{ 'STORE.STORE_INFORMATION' | translate}}</h1>
-        <div class="content_spacing">
-          <nb-select [(selected)]="selectedItem" outline shape="rectangle" class="right-card-select"
-            style="margin-left: 0px !important;">
-            <nb-option *ngFor="let item of sidemenuLinks" [value]="item.id" (click)="route(item.link)">{{ item.title }}
-            </nb-option>
-          </nb-select>
-          <button type="submit" class="btn cancel_button">Cancel</button>
-          <button type="submit" class="btn success_button">Save</button>
-        </div>
+<ng-container *ngIf="store && !failed">
+  <nav class="ly-ways" [attr.aria-label]="'STORES.SCREENS' | translate">
+    <a [routerLink]="['/pages/store-management/store-landing', store.code]">{{ 'NAV.STOREFRONT' | translate }}</a>
+    <ng-container *ngIf="isSuperAdmin">
+      <a routerLink="/pages/orders" [queryParams]="{ store: store.code }">{{ 'NAV.ORDERS' | translate }}</a>
+      <a routerLink="/pages/catalogue/products" [queryParams]="{ store: store.code }">{{ 'NAV.PRODUCTS' | translate }}</a>
+      <a routerLink="/pages/catalogue/categories" [queryParams]="{ store: store.code }">{{ 'NAV.CATEGORIES' | translate }}</a>
+    </ng-container>
+    <a [routerLink]="['/pages/store-management/store-delivery', store.code]">{{ 'COMPONENTS.STORE_DELIVERY' | translate }}</a>
+    <a [routerLink]="['/pages/store-management/store-stock', store.code]">{{ 'COMPONENTS.STORE_STOCK' | translate }}</a>
+    <a *ngIf="liveUrl" [href]="liveUrl" target="_blank" rel="noopener">{{ 'STORES.OPEN_LIVE' | translate }}
+      <nb-icon icon="external-link-outline"></nb-icon></a>
+  </nav>
+  <p class="ly-note">{{ 'STORES.TEXTS_HINT' | translate }}</p>
 
-
-      </nb-card-header>
-    </div> -->
-<div *ngIf="!loadingInfo">
-  <ngx-store-form [store]="store" title="STORE.STORE_INFORMATION" isCancel="0"></ngx-store-form>
-</div>
-<!-- </nb-card-body>
-</nb-card> -->
+  <ngx-store-form [store]="store" (saved)="saved()"></ngx-store-form>
+</ng-container>

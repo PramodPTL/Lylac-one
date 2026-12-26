@@ -1,378 +1,212 @@
-<div class="inner_pages storeManagement">
+<ngx-error-state *ngIf="failed" [heading]="'STORE_FORM.LOAD_FAILED' | translate" (retry)="load()"></ngx-error-state>
+<ngx-skeleton *ngIf="loading" [rows]="8"></ngx-skeleton>
 
-  <nb-card-header class="main_header">
-    <h1 class="page_title">{{ title | translate }}</h1>
-
-    <div class="content_spacing">
-      <nb-select [(selected)]="selectedItem" outline shape="rectangle" class="headerDropdown">
-        <nb-option *ngFor="let item of sidemenuLinks" [value]="item.id" (click)="onClickRoute(item.link)">{{ item.title
-          }}
-        </nb-option>
-      </nb-select>
+<form *ngIf="!loading && !failed" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <section class="ly-card" aria-labelledby="store-basics">
+    <h2 id="store-basics">{{ 'STORE_FORM.BASICS' | translate }}</h2>
+    <div class="ly-fields">
+      <div class="ly-field">
+        <label for="store-name">{{ 'STORE_FORM.' + kind + '_NAME' | translate }} *</label>
+        <input id="store-name" type="text" formControlName="name">
+        <span *ngIf="wrong('name')" class="ly-error">{{ 'STORE_FORM.' + kind + '_NAME_REQUIRED' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="store-code">{{ 'STORE_FORM.' + kind + '_CODE' | translate }} *</label>
+        <input id="store-code" type="text" formControlName="code" [readOnly]="!isNew" (change)="checkCode()">
+        <span *ngIf="wrong('code', 'required')" class="ly-error">{{ 'COMMON.CODE_REQUIRED' | translate }}</span>
+        <span *ngIf="wrong('code', 'pattern')" class="ly-error">{{ 'COMMON.ALPHA_DECIMAL_RULE' | translate }}</span>
+        <span *ngIf="codeTaken" class="ly-error">{{ 'COMMON.CODE_EXISTS' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="store-slug">{{ 'STORE_FORM.STORE_SLUG' | translate }}</label>
+        <input id="store-slug" type="text" formControlName="slug" [placeholder]="'STORE_FORM.STORE_SLUG_PLACEHOLDER' | translate" aria-describedby="store-slug-hint">
+        <span class="ly-hint" id="store-slug-hint">{{ (isNew ? 'STORE_FORM.STORE_SLUG_HINT' : isSuperAdmin ? 'STORE_FORM.SLUG_CHANGE_HINT' : 'STORE_FORM.SLUG_FIXED_HINT') | translate }}</span>
+        <span *ngIf="wrong('slug')" class="ly-error">{{ 'STORE_FORM.STORE_SLUG_RULE' | translate }}</span>
+      </div>
+      <div class="ly-field" formGroupName="profile">
+        <span class="ly-label">{{ 'STORE_FORM.ORDERS' | translate }}</span>
+        <label class="ly-check"><input type="checkbox" formControlName="acceptingOrders">
+          <span>{{ 'STORE_FORM.ACCEPTING_ORDERS' | translate }}</span></label>
+      </div>
     </div>
-    <div class="content_spacing" *ngIf="isCancel == '0'">
-      <button type="button" nbButton class="cancel_button" (click)="goToBack()">{{ 'ORDER_FORM.CANCLE'
-        | translate}}</button>
+  </section>
+
+  <section class="ly-card" aria-labelledby="store-contact">
+    <h2 id="store-contact">{{ 'STORE_FORM.CONTACT' | translate }}</h2>
+    <div class="ly-fields">
+      <div class="ly-field">
+        <label for="store-phone">{{ 'STORE_FORM.' + kind + '_PHONE' | translate }} *</label>
+        <input id="store-phone" type="tel" formControlName="phone">
+        <span *ngIf="wrong('phone')" class="ly-error">{{ 'STORE_FORM.PHONE_REQUIRED' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="store-email">{{ 'STORE_FORM.' + kind + '_EMAIL' | translate }} *</label>
+        <input id="store-email" type="email" formControlName="email">
+        <span *ngIf="wrong('email', 'required')" class="ly-error">{{ 'STORE_FORM.EMAIL_REQUIRED' | translate }}</span>
+        <span *ngIf="wrong('email', 'pattern')" class="ly-error">{{ 'STORE_FORM.EMAIL_RULE' | translate }}</span>
+      </div>
+      <ng-container formGroupName="profile">
+      <div class="ly-field">
+        <label for="store-support">{{ 'STORE_FORM.SUPPORT_EMAIL' | translate }}</label>
+        <input id="store-support" type="email" formControlName="supportEmail">
+        <span *ngIf="wrong('profile.supportEmail')" class="ly-error">{{ 'STORE_FORM.EMAIL_RULE' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="store-whatsapp">{{ 'STORE_FORM.WHATSAPP_NUMBER' | translate }}</label>
+        <input id="store-whatsapp" type="tel" formControlName="whatsappNumber" maxlength="30">
+      </div>
+      </ng-container>
     </div>
-    <div class="content_spacing">
-      <button type="submit" [disabled]="!form.valid" [nbSpinner]="loading" nbSpinnerSize="large"
-        nbSpinnerStatus="control" (click)="save()" nbButton class="success_button">{{ ( !loading ? 'COMMON.SAVE' : '' )
-        | translate
-        }}</button>
+  </section>
+
+  <section class="ly-card" aria-labelledby="store-address">
+    <h2 id="store-address">{{ 'STORE_FORM.ADDRESS' | translate }}</h2>
+    <div class="ly-fields" formGroupName="address">
+      <div class="ly-field ly-wide">
+        <label for="store-street">{{ 'STORE_FORM.STREET' | translate }} *</label>
+        <input id="store-street" type="text" formControlName="address">
+        <span *ngIf="wrong('address.address')" class="ly-error">{{ 'STORE_FORM.ADDRESS_REQUIRED' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="store-city">{{ 'STORE_FORM.CITY' | translate }} *</label>
+        <input id="store-city" type="text" formControlName="city">
+        <span *ngIf="wrong('address.city')" class="ly-error">{{ 'STORE_FORM.CITY_REQUIRED' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="store-postal">{{ 'STORE_FORM.POSTAL_CODE' | translate }} *</label>
+        <input id="store-postal" type="text" formControlName="postalCode">
+        <span *ngIf="wrong('address.postalCode')" class="ly-error">{{ 'STORE_FORM.POSTAL_CODE_REQUIRED' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="store-country">{{ 'STORE_FORM.COUNTRY' | translate }} *</label>
+        <select id="store-country" formControlName="country" (change)="countryChosen()">
+          <option value="">{{ 'STORE_FORM.CHOOSE' | translate }}</option>
+          <option *ngFor="let country of countries" [value]="country.code">{{ country.name }}</option>
+        </select>
+        <span *ngIf="wrong('address.country')" class="ly-error">{{ 'STORE_FORM.COUNTRY_REQUIRED' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="store-state">{{ 'STORE_FORM.STATE_PROVINCE' | translate }}</label>
+        <select *ngIf="provinces.length; else typedState" id="store-state" formControlName="stateProvince">
+          <option value="">{{ 'STORE_FORM.CHOOSE' | translate }}</option>
+          <option *ngIf="otherProvince" [value]="otherProvince">{{ otherProvince }}</option>
+          <option *ngFor="let province of provinces" [value]="province.code">{{ province.name }}</option>
+        </select>
+        <ng-template #typedState><input id="store-state" type="text" formControlName="stateProvince"></ng-template>
+      </div>
     </div>
-  </nb-card-header>
+    <div class="ly-fields ly-next" formGroupName="profile">
+      <div class="ly-field">
+        <label for="store-latitude">{{ 'STORE_FORM.LATITUDE' | translate }}</label>
+        <input id="store-latitude" type="number" formControlName="latitude" step="any" aria-describedby="store-latitude-hint">
+        <span class="ly-hint" id="store-latitude-hint">{{ 'STORE_FORM.LOCATION_HINT' | translate }}</span>
+        <span *ngIf="wrong('profile.latitude')" class="ly-error">{{ 'STORE_FORM.LATITUDE_RULE' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="store-longitude">{{ 'STORE_FORM.LONGITUDE' | translate }}</label>
+        <input id="store-longitude" type="number" formControlName="longitude" step="any">
+        <span *ngIf="wrong('profile.longitude')" class="ly-error">{{ 'STORE_FORM.LONGITUDE_RULE' | translate }}</span>
+      </div>
+    </div>
+  </section>
 
-  <form [formGroup]='form' *ngIf="!loading" class="storeManagement">
-    <nb-card class="nb-card inline-form-card">
-      <nb-card-body>
-        <div class="form-group">
-          <label for="name" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.'+ establishmentType+'_NAME' |
-            translate }}
-            *</label>
-          <div class="col-sm-12">
-            <input type="text" class="form-control inputText" id="name" formControlName='name'
-              placeholder="{{ 'STORE_FORM.'+ establishmentType+'_NAME' | translate }}" required>
-            <span *ngIf="(name.dirty || name.touched) && name.invalid && name.errors.required" class="err-message">
-              {{ 'STORE_FORM.'+ establishmentType+'_NAME_REQUIRED' | translate }}
-            </span>
-          </div>
-        </div>
+  <section class="ly-card" formGroupName="profile" aria-labelledby="store-licences">
+    <h2 id="store-licences">{{ 'STORE_FORM.LICENCES' | translate }}</h2>
+    <div class="ly-fields">
+      <div class="ly-field">
+        <label for="store-drug">{{ 'STORE_FORM.DRUG_LICENSE' | translate }}</label>
+        <input id="store-drug" type="text" formControlName="drugLicenseNumber" maxlength="100">
+      </div>
+      <div class="ly-field">
+        <label for="store-expiry">{{ 'STORE_FORM.LICENSE_EXPIRY' | translate }}</label>
+        <input id="store-expiry" type="date" formControlName="licenseExpiryDate">
+      </div>
+      <div class="ly-field">
+        <label for="store-pharmacy">{{ 'STORE_FORM.PHARMACY_LICENSE' | translate }}</label>
+        <input id="store-pharmacy" type="text" formControlName="pharmacyLicenseNumber" maxlength="100">
+      </div>
+      <div class="ly-field">
+        <label for="store-gst">{{ 'STORE_FORM.GST_NUMBER' | translate }}</label>
+        <input id="store-gst" type="text" formControlName="gstNumber" maxlength="30">
+      </div>
+    </div>
+  </section>
 
-        <div class="form-group">
-          <label for="code" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.'+ establishmentType+'_CODE' |
-            translate }}
-            *</label>
-          <div class="col-sm-12">
-            <input type="text" class="form-control inputText" id="code" formControlName='code'
-              placeholder="{{ 'STORE_FORM.'+ establishmentType+'_CODE' | translate }}" [readOnly]="isReadonlyCode"
-              (change)="checkCode($event)" required>
-            <div *ngIf="(code.dirty || code.touched) && code.invalid && code" class="err-message">
-              <span *ngIf="code.errors.required">
-                {{ 'COMMON.CODE_REQUIRED' | translate}}
-              </span>
-              <span *ngIf="code.errors.pattern">
-                {{ 'COMMON.ALPHA_DECIMAL_RULE' | translate}}
-              </span>
-            </div>
-            <span *ngIf="!isCodeUnique" class="err-message">
-              {{ 'COMMON.CODE_EXISTS' | translate}}
-            </span>
-          </div>
-        </div>
+  <section class="ly-card" aria-labelledby="store-formats">
+    <h2 id="store-formats">{{ 'STORE_FORM.FORMATS' | translate }}</h2>
+    <div class="ly-fields">
+      <div class="ly-field" role="group" aria-labelledby="store-languages">
+        <span class="ly-label" id="store-languages">{{ 'STORE_FORM.SUPPORTED_LANGUAGES' | translate }} *</span>
+        <label *ngFor="let code of languages" class="ly-check">
+          <input type="checkbox" [checked]="hasLanguage(code)" (change)="toggleLanguage(code)">
+          <span>{{ 'LANG.' + code | translate }}</span></label>
+        <span *ngIf="wrong('supportedLanguages')" class="ly-error">{{ 'STORE_FORM.LANGUAGE_REQUIRED' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="store-language">{{ 'COMMON.DEFAULT_LANGUAGE' | translate }} *</label>
+        <select id="store-language" formControlName="defaultLanguage">
+          <option value="">{{ 'STORE_FORM.CHOOSE' | translate }}</option>
+          <option *ngFor="let code of languages" [value]="code">{{ 'LANG.' + code | translate }}</option>
+        </select>
+        <span *ngIf="wrong('defaultLanguage')" class="ly-error">{{ 'STORE_FORM.CHOICE_REQUIRED' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="store-weight">{{ 'STORE_FORM.WEIGHT_UNITS' | translate }} *</label>
+        <select id="store-weight" formControlName="weight">
+          <option value="">{{ 'STORE_FORM.CHOOSE' | translate }}</option>
+          <option *ngFor="let unit of weights" [value]="unit">{{ unit }}</option>
+        </select>
+        <span *ngIf="wrong('weight')" class="ly-error">{{ 'STORE_FORM.CHOICE_REQUIRED' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="store-size">{{ 'STORE_FORM.SIZE_UNITS' | translate }} *</label>
+        <select id="store-size" formControlName="dimension">
+          <option value="">{{ 'STORE_FORM.CHOOSE' | translate }}</option>
+          <option *ngFor="let unit of sizes" [value]="unit">{{ unit }}</option>
+        </select>
+        <span *ngIf="wrong('dimension')" class="ly-error">{{ 'STORE_FORM.CHOICE_REQUIRED' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="store-currency">{{ 'STORE_FORM.CURRENCY' | translate }}</label>
+        <select id="store-currency" formControlName="currency">
+          <option *ngFor="let currency of currencies" [value]="currency.code">{{ currency.code }}</option>
+        </select>
+      </div>
+      <div class="ly-field">
+        <label for="store-since">{{ 'STORE_FORM.OPERATING_SINCE' | translate }}</label>
+        <input id="store-since" type="date" formControlName="inBusinessSince">
+      </div>
+      <div class="ly-field ly-wide">
+        <label class="ly-check"><input type="checkbox" formControlName="currencyFormatNational">
+          <span>{{ 'STORE_FORM.CURRENCY_FORMAT' | translate }}</span></label>
+        <span class="ly-hint">{{ 'STORE_FORM.CURRENCY_FORMAT_RULE' | translate }}</span>
+      </div>
+      <label class="ly-check ly-wide"><input type="checkbox" formControlName="useCache">
+        <span>{{ 'STORE_FORM.USE_CACHE' | translate }}</span></label>
+    </div>
+  </section>
 
-        <div class="form-group">
-          <label for="slug" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.STORE_SLUG' | translate }}</label>
-          <div class="col-sm-12">
-            <input type="text" class="form-control inputText" id="slug" formControlName='slug'
-              placeholder="{{ 'STORE_FORM.STORE_SLUG_PLACEHOLDER' | translate }}">
-            <small class="form-text text-muted">{{ 'STORE_FORM.STORE_SLUG_HINT' | translate }}</small>
-            <div *ngIf="(slug.dirty || slug.touched) && slug.invalid" class="err-message">
-              {{ 'STORE_FORM.STORE_SLUG_RULE' | translate }}
-            </div>
-          </div>
-        </div>
+  <section *ngIf="isSuperAdmin" class="ly-card" aria-labelledby="store-group">
+    <h2 id="store-group">{{ 'STORE_FORM.GROUP' | translate }}</h2>
+    <div class="ly-fields">
+      <div class="ly-field">
+        <label class="ly-check"><input type="checkbox" formControlName="retailer" (change)="parentAllowed()">
+          <span>{{ 'COMPONENTS.RETAILER' | translate }}</span></label>
+        <span class="ly-hint">{{ 'STORE_FORM.RETAILER_HINT' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="store-parent">{{ 'STORE_FORM.SELECT_RETAILER' | translate }}</label>
+        <select id="store-parent" formControlName="retailerStore">
+          <option *ngIf="!store?.parent" value="">{{ 'STORE_FORM.NO_PARENT' | translate }}</option>
+          <option *ngFor="let el of retailers" [value]="el.code">{{ el.name }}</option>
+        </select>
+      </div>
+    </div>
+  </section>
 
-        <div class="form-group">
-          <label for="phone" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.'+ establishmentType+'_PHONE'
-            | translate }}
-            *</label>
-          <div class="col-sm-12">
-            <input type="text" class="form-control inputText" id="phone" formControlName='phone'
-              placeholder="{{ 'STORE_FORM.'+ establishmentType+'_PHONE' | translate }}" required>
-            <span *ngIf="(phone.dirty || phone.touched) && phone.invalid && phone.errors.required" class="err-message">
-              {{ 'STORE_FORM.PHONE_REQUIRED' | translate }}
-            </span>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="email" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.'+ establishmentType+'_EMAIL'
-            | translate }}
-            *</label>
-          <div class="col-sm-12">
-            <input type="text" class="form-control inputText" id="email" formControlName='email'
-              placeholder="{{ 'STORE_FORM.'+ establishmentType+'_EMAIL' | translate }}" required>
-            <span *ngIf="(email.dirty || email.touched) && email.invalid && email" class="err-message">
-              <span *ngIf="email.errors.email || email.errors.pattern">
-                {{ 'USER_FORM.EMAIL_ADDRESS_ERROR_NOT_VALID' | translate }}
-              </span>
-              <span *ngIf="email.errors.required">
-                {{ 'USER_FORM.EMAIL_ADDRESS_ERROR_REQUIRED' | translate }}
-              </span>
-            </span>
-          </div>
-        </div>
-
-        <div formGroupName="address" class="address-block">
-
-          <div class="form-group" *ngIf="env?.googleApiKey">
-            <div class="col-sm-12">
-              <input placeholder="{{ 'STORE_FORM.ENTER_ADDRESS' | translate }}" autocorrect="off" autocapitalize="off"
-                spellcheck="off" type="text" class="form-control inputText" #search formControlName="searchControl">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="address" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.ADDRESS' | translate }}
-              *</label>
-            <div class="col-sm-12">
-              <input type="text" class="form-control inputText" id="address" formControlName='address'
-                placeholder="{{ 'STORE_FORM.ADDRESS' | translate }}" required>
-              <span *ngIf="(address.dirty || address.touched) && address.invalid && address.errors.required"
-                class="err-message">
-                {{ 'STORE_FORM.ADDRESS_REQUIRED' | translate }}
-              </span>
-            </div>
-          </div>
-
-          <div class="row">
-
-            <div class="form-group col-sm-6">
-              <label for="city" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.CITY' | translate }}
-                *</label>
-              <div class="col-sm-12">
-                <input type="text" class="form-control inputText" id="city" formControlName='city'
-                  placeholder="{{ 'STORE_FORM.CITY' | translate }}" required>
-                <span *ngIf="(city.dirty || city.touched) && city.invalid && city.errors.required" class="err-message">
-                  {{ 'STORE_FORM.CITY_CODE_REQUIRED' | translate }}
-                </span>
-              </div>
-
-
-            </div>
-
-            <div class="form-group col-sm-6">
-              <label for="postalCode" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.POSTAL_CODE' |
-                translate }}
-                *</label>
-              <div class="col-sm-12">
-                <input type="text" class="form-control inputText" id="postalCode" formControlName='postalCode'
-                  placeholder="{{ 'STORE_FORM.POSTAL_CODE' | translate }}" required>
-                <span
-                  *ngIf="(postalCode.dirty || postalCode.touched) && postalCode.invalid && postalCode.errors.required"
-                  class="err-message">
-                  {{ 'STORE_FORM.POSTAL_CODE_REQUIRED' | translate }}
-                </span>
-              </div>
-            </div>
-
-          </div>
-
-          <div class="form-group">
-            <label class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.COUNTRY' | translate }} *</label>
-            <div class="col-sm-12">
-              <nb-select *ngIf="countries.length" placeholder="{{ 'STORE_FORM.COUNTRY' | translate }}"
-                formControlName='country' outline shape="rectangle" (selectedChange)="countryIsSelected($event)"
-                class="fullWidth">
-                <nb-option *ngFor="let country of countries" [value]="country.code">{{ country.name }}</nb-option>
-              </nb-select>
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.STATE_PROVINCE' | translate }}</label>
-            <div class="col-sm-12">
-              <nb-select *ngIf="provinces.length; else chooseCountry"
-                placeholder="{{ 'STORE_FORM.STATE_PROVINCE' | translate }}" formControlName='stateProvince' outline
-                [selected]="stateProvince.value" shape="rectangle" class="fullWidth">
-                <nb-option *ngFor="let province of provinces" [value]="province.code">{{ province.name }}</nb-option>
-              </nb-select>
-              <ng-template #chooseCountry>
-                <input type="text" class="form-control inputText" id="stateProvince" formControlName='stateProvince'
-                  placeholder="{{ 'STORE_FORM.STATE_PROVINCE' | translate }}" required>
-              </ng-template>
-            </div>
-
-
-
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.SUPPORTED_LANGUAGES' | translate }}
-            *</label>
-          <div class="col-sm-12 group-block">
-            <nb-checkbox *ngFor="let language of supportedLanguages" [checked]="userHasSupportedLanguage(language)"
-              (change)="addSupportedLanguage(language.code)">
-              {{ ('LANG.'+language.code) | translate }}
-            </nb-checkbox>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="col-sm-10 col-form-label inputLabel">{{ 'COMMON.DEFAULT_LANGUAGE' | translate }} *</label>
-          <div class="col-sm-12">
-            <nb-select *ngIf="supportedLanguages.length" placeholder="{{ 'COMMON.DEFAULT_LANGUAGE' | translate }}"
-              formControlName='defaultLanguage' outline shape="rectangle" class="fullWidth">
-              <nb-option *ngFor="let language of supportedLanguages" [value]="language.code">
-                {{ ('LANG.'+language.code) | translate }}</nb-option>
-            </nb-select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.CURRENCY' | translate }}</label>
-          <div class="col-sm-12">
-            <nb-select *ngIf="supportedCurrency.length" placeholder="{{ 'STORE_FORM.CURRENCY' | translate }}"
-              formControlName='currency' outline shape="rectangle" class="fullWidth">
-              <nb-option *ngFor="let currency of supportedCurrency" [value]="currency.code">{{ currency.code }}
-              </nb-option>
-            </nb-select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <div class="col-sm-12 group-block">
-            <nb-checkbox formControlName='currencyFormatNational'>
-              {{ 'STORE_FORM.CURRENCY_FORMAT' | translate }}
-            </nb-checkbox>
-          </div>
-          <div class="col-sm-12">
-            {{ 'STORE_FORM.CURRENCY_FORMAT_RULE' | translate }}
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.WEIGHT_UNITS' | translate }} *</label>
-          <div class="col-sm-12">
-            <nb-select *ngIf="weightList.length" placeholder="{{ 'STORE_FORM.WEIGHT_UNITS' | translate }}"
-              formControlName='weight' outline shape="rectangle" class="fullWidth">
-              <nb-option *ngFor="let el of weightList" [value]="el">{{ el }}</nb-option>
-            </nb-select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.SIZE_UNITS' | translate }} *</label>
-          <div class="col-sm-12">
-            <nb-select *ngIf="sizeList.length" placeholder="{{ 'STORE_FORM.SIZE_UNITS' | translate }}"
-              formControlName='dimension' outline shape="rectangle" class="fullWidth">
-              <nb-option *ngFor="let el of sizeList" [value]="el">{{ el }}</nb-option>
-            </nb-select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="city" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.OPERATING_SINCE' | translate
-            }}</label>
-          <div class="col-sm-12">
-            <input class="form-control has-person-icon inputText"
-              placeholder="{{ 'STORE_FORM.OPERATING_SINCE' | translate }}" [readOnly]="true"
-              formControlName='inBusinessSince' [nbDatepicker]="datepicker">
-            <nb-datepicker #datepicker></nb-datepicker>
-          </div>
-        </div>
-
-        <div formGroupName="profile">
-          <h6 class="col-sm-12">{{ 'STORE_FORM.PROFILE_TITLE' | translate }}</h6>
-          <div class="form-group">
-            <label for="profile-shortDescription" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.SHORT_DESCRIPTION' | translate }}</label>
-            <div class="col-sm-12">
-              <input id="profile-shortDescription" type="text" class="form-control inputText" formControlName="shortDescription">
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="profile-description" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.DESCRIPTION' | translate }}</label>
-            <div class="col-sm-12">
-              <textarea id="profile-description" class="form-control inputText" rows="4" formControlName="description"></textarea>
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="profile-coverImageUrl" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.COVER_IMAGE_URL' | translate }}</label>
-            <div class="col-sm-12">
-              <input id="profile-coverImageUrl" type="url" class="form-control inputText" formControlName="coverImageUrl">
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="profile-supportEmail" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.SUPPORT_EMAIL' | translate }}</label>
-            <div class="col-sm-12">
-              <input id="profile-supportEmail" type="email" class="form-control inputText" formControlName="supportEmail">
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="profile-whatsappNumber" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.WHATSAPP_NUMBER' | translate }}</label>
-            <div class="col-sm-12">
-              <input id="profile-whatsappNumber" type="tel" class="form-control inputText" formControlName="whatsappNumber">
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="profile-pharmacyLicenseNumber" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.PHARMACY_LICENSE' | translate }}</label>
-            <div class="col-sm-12">
-              <input id="profile-pharmacyLicenseNumber" type="text" class="form-control inputText" formControlName="pharmacyLicenseNumber">
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="profile-drugLicenseNumber" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.DRUG_LICENSE' | translate }}</label>
-            <div class="col-sm-12">
-              <input id="profile-drugLicenseNumber" type="text" class="form-control inputText" formControlName="drugLicenseNumber">
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="profile-gstNumber" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.GST_NUMBER' | translate }}</label>
-            <div class="col-sm-12">
-              <input id="profile-gstNumber" type="text" class="form-control inputText" formControlName="gstNumber">
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="profile-licenseExpiryDate" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.LICENSE_EXPIRY' | translate }}</label>
-            <div class="col-sm-12">
-              <input id="profile-licenseExpiryDate" type="date" class="form-control inputText" formControlName="licenseExpiryDate">
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="profile-latitude" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.LATITUDE' | translate }}</label>
-            <div class="col-sm-12">
-              <input id="profile-latitude" type="number" step="0.0000001" class="form-control inputText" formControlName="latitude">
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="profile-longitude" class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.LONGITUDE' | translate }}</label>
-            <div class="col-sm-12">
-              <input id="profile-longitude" type="number" step="0.0000001" class="form-control inputText" formControlName="longitude">
-            </div>
-          </div>
-          <div class="form-group">
-            <div class="col-sm-12 group-block">
-              <nb-checkbox formControlName="acceptingOrders">
-                {{ 'STORE_FORM.ACCEPTING_ORDERS' | translate }}
-              </nb-checkbox>
-            </div>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <div class="col-sm-12 group-block">
-            <nb-checkbox formControlName='useCache'>
-              {{ 'STORE_FORM.USE_CACHE' | translate }}
-            </nb-checkbox>
-          </div>
-        </div>
-
-
-        <div>
-          <div class="form-group">
-            <div class="col-sm-12 group-block">
-              <nb-checkbox formControlName='retailer' (change)="showRetailers($event)">
-                {{ 'COMPONENTS.RETAILER' | translate }}
-              </nb-checkbox>
-            </div>
-          </div>
-
-          <div class="form-group" *ngIf="isRetailerRole">
-            <label class="col-sm-10 col-form-label inputLabel">{{ 'STORE_FORM.SELECT_RETAILER' | translate }}
-            </label>
-            <div class="col-sm-12">
-              <nb-select *ngIf="retailerArray.length" placeholder="{{ 'STORE_FORM.SELECT_RETAILER' | translate }}"
-                formControlName='retailerStore' outline shape="rectangle" class="fullWidth">
-                <nb-option *ngFor="let el of retailerArray" [value]="el.code">{{ el.name }}</nb-option>
-              </nb-select>
-            </div>
-          </div>
-
-        </div>
-
-
-      </nb-card-body>
-    </nb-card>
-
-  </form>
-  <!-- </div> -->
-</div>
+  <div class="ly-form-actions">
+    <span *ngIf="dirty && !saving" class="ly-unsaved" aria-live="polite">{{ 'STOREFRONT.UNSAVED' | translate }}</span>
+    <button type="submit" nbButton status="primary" [disabled]="saving || !dirty">
+      {{ (saving ? 'STOREFRONT.SAVING' : isNew ? 'STORE_FORM.CREATE' : 'COMMON.SAVE') | translate }}</button>
+  </div>
+</form>

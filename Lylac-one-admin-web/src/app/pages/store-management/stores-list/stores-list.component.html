@@ -1,19 +1,27 @@
-<nb-card class="page-card inner_pages">
-  <!-- <div *ngIf="loadingList" class="loading-block" [nbSpinner]="loadingList" nbSpinnerSize="large" nbSpinnerStatus="primary"></div> -->
-  <nb-card-body [nbSpinner]="loadingList" nbSpinnerSize="large" nbSpinnerStatus="primary" class="storeList">
-    <div class="inner_pages_legacy">
-      <nb-card-header class="main_header">
-        <h1 class="page_title">{{ 'COMPONENTS.STORES' | translate }}</h1>
-        <div class="content_spacing_empty"></div>
+<ngx-page-header [heading]="'NAV.STORES' | translate">
+  <a *ngIf="isSuperAdmin" nbButton status="primary" routerLink="/pages/store-management/create-store">
+    {{ 'COMPONENTS.CREATE_STORE' | translate }}</a>
+</ngx-page-header>
 
-      </nb-card-header>
+<section class="ly-list">
+  <ngx-filter-bar [searchLabel]="'STORES.SEARCH' | translate" [search]="search" (searchChange)="show({ q: $event })"
+    (cleared)="show({ q: null })"></ngx-filter-bar>
 
-      <angular2-smart-table [settings]="settings" [source]="source" (custom)="route($event)" class="home-table">
-      </angular2-smart-table>
-
-      <ngx-paginator (changePage)="changePage($event)" [pagesToShow]="5" [currentPage]="currentPage" [perPage]="perPage"
-        [count]="totalCount" class="home-table">
-      </ngx-paginator>
-    </div>
-  </nb-card-body>
-</nb-card>
+  <ngx-data-table [columns]="columns" [rows]="stores" [actions]="actions" [loading]="loading" [failed]="failed"
+    [rowLink]="rowLink" [page]="page" [perPage]="perPage" [total]="total"
+    [emptyHeading]="(search ? 'STORES.NONE_FOUND' : 'STORES.NONE') | translate"
+    [emptyText]="(search ? 'STORES.NONE_FOUND_TEXT' : '') | translate" (action)="remove($event.row)"
+    (pageChange)="show({ page: $event })" (retry)="reload()">
+    <ng-template ngxCell="code" let-store>{{ store.code }}
+      <span *ngIf="store.parent" class="ly-note">{{ 'STORES.PART_OF' | translate:{ name: store.parent.name || store.parent.code } }}</span>
+    </ng-template>
+    <ng-template ngxCell="status" let-store>
+      <ngx-status-badge [label]="status(store.profile).label | translate" [tone]="status(store.profile).tone">
+      </ngx-status-badge>
+    </ng-template>
+    <ng-template ngxCell="live" let-store>
+      <a *ngIf="liveUrl(store) as url" class="ly-live" [href]="url" target="_blank" rel="noopener"
+        [attr.aria-label]="'STORES.OPEN_LIVE_OF' | translate:{ name: store.name }">/{{ store.profile.slug }}</a>
+    </ng-template>
+  </ngx-data-table>
+</section>
