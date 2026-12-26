@@ -491,11 +491,11 @@ Separate work, each with its own plan, tests and owner approval. No UI phase wai
 
 | Task | Work | Files | Size |
 |---|---|---|---|
-| 1.1 ★ | Tokens and contrast check | `@theme/styles/` | S |
-| 1.2 ★ | `SharedUiModule`: PageHeader, StatusBadge, StatCard, EmptyState, ErrorState, Skeleton, ConfirmDialog, DataTable, FilterBar | `pages/shared/ui/` (new); ERP table stays working | L (split per component if large) |
-| 1.3 ★ | Nebular theme takes the tokens | `@theme/styles/themes.scss` | S |
-| 1.4 ★ | Header (brand, store name, status, View live store), grouped sidebar by role, remove "Support Us" button and Shopizer logo from the shell only (license and attribution files stay) | `@theme/components/header/`, `@theme/layouts/sample/`, `pages/pages-menu.ts`, `pages/pages.component.ts` | M |
-| 1.5 | ERP inside the same sidebar, no new tab; load ERP context for pharmacy staff | `pages/pages.component.ts`, `pages/erp/erp-menu.ts` | M |
+| 1.1 ★ ✓ | Tokens and contrast check | `@theme/styles/` | S |
+| 1.2 ★ ✓ | `SharedUiModule`: PageHeader, StatusBadge, StatCard, EmptyState, ErrorState, Skeleton, ConfirmDialog, DataTable, FilterBar | `pages/shared/ui/` (new); ERP table stays working | L (split per component if large) |
+| 1.3 ★ ✓ | Nebular theme takes the tokens | `@theme/styles/themes.scss` | S |
+| 1.4 ★ ✓ | Header (brand, store name, status, View live store), grouped sidebar by role, remove "Support Us" button and Shopizer logo from the shell only (license and attribution files stay) | `@theme/components/header/`, `@theme/layouts/sample/`, `pages/pages-menu.ts`, `pages/pages.component.ts` | M |
+| 1.5 ✓ | ERP inside the same sidebar, no new tab; load ERP context for pharmacy staff | `pages/pages.component.ts`, `pages/erp/erp-menu.ts` | M |
 
 **Verify also:** menu specs for SA, owner and single-role staff; every route in §2.5 marked Works still opens.
 
@@ -645,3 +645,13 @@ Run on Node 26.15; the project names Node 24.
 - **0.3:** `GET /private/store/{code}` is for SUPERADMIN and ADMIN_RETAILER only; a store admin reads `GET /merchant/store/{code}`. The matrix row "Stores, Detail" is right for the platform admin only.
 - **0.4:** Q2 decided as recommended (`en`).
 - Checks: build passes, 162 of 162 specs pass, no new lint or style findings. Browser at 1280px and 360px as store owner and platform admin, against a throwaway backend on in-memory H2.
+
+### Phase 1, tokens, components and shell (2026-12-26, branch `phase/admin-ui-1-shell`)
+
+- **1.1:** muted text (`#64748B`) reaches 4.5:1 only on the page and card backgrounds, so grey fills use a darker neutral. Control outlines got their own token (3:1).
+- **1.2:** `ngx-erp-table` is now a thin wrapper around the shared data table.
+- **1.3:** the button colours repeated in older component styles were moved to the tokens too, so old and new screens match. Colour only.
+- **1.4:** Q3 followed as recommended ("Advanced"). Offers, reviews and storefront activity sit below Storefront while their switches are on. Customers stays in the platform admin's menu, because only that role may edit customer accounts. The footer keeps its Shopizer line. Also fixed: the platform admin's store selector reported an empty choice on load, which made eleven lists ask for a store "null".
+- **1.5:** staff without the ERP no longer see an ERP entry.
+- **Backend fault found (not changed):** the browser's preflight request to `/api/v1/sec/private/groups` is answered 401. When the admin and the API have different origins, the role list on "Create user" and "My profile" cannot load.
+- Checks: build passes, 196 of 196 specs pass, no new lint or style findings. All 45 store-owner and 48 platform-admin routes open; the ones with errors are the preflight fault above, the platform reports (PostgreSQL-only SQL, not available on the H2 test backend), "no shipping origin yet" (404), and an existing script error on the product detail page.

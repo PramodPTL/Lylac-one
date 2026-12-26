@@ -51,7 +51,12 @@ There is no store library (no NgRx). State lives in singleton services (`provide
 Both styles exist: reactive forms with `FormBuilder` (about 27 component files) and template-driven `ngModel` (about 25 templates). Prefer reactive forms for new or substantially changed forms. Reuse validators in `pages/shared/validation/`.
 
 ## UI and styling
-- Build screens from Nebular components and the existing `@theme` styles. Use `angular2-smart-table` for lists and `ToastrService` for feedback, matching neighbouring screens.
+The admin is being moved to one design system, screen by screen ([plan and progress](../ui-ux-modernization/PLAN.md)).
+
+- **Tokens:** colours, radius and font are CSS variables in `@theme/styles/_tokens.scss` (`--ly-*`). `tokens.spec.ts` checks their contrast. Nebular's `corporate` theme repeats the values in `themes.scss`; change both.
+- **New and reworked screens** use the shared parts of `pages/shared/ui/` (`SharedUiModule`, re-exported by `SharedModule`): `ngx-page-header`, `ngx-status-badge`, `ngx-stat-card`, `ngx-data-table` (with `ngxCell` templates; one card per row on phones), `ngx-filter-bar`, `ngx-empty-state`, `ngx-error-state`, `ngx-skeleton`, and `ConfirmService` for questions before an action. Their styles use the mixins of `@theme/styles/_ly.scss` and `ly-` classes: no `::ng-deep`, no `.inner_pages`.
+- **Older screens** keep Nebular cards, `angular2-smart-table` and the global `custom.scss` rules until they are replaced. Use `ToastrService` for feedback everywhere.
+- **Shell:** `@theme/components/header` shows the store name, its status (`shared/utils/store-status.ts`, the backend's `StoreAvailability` rule) and "View live store" from `CurrentStoreService`. `pages/pages-menu.ts` builds the side menu: `storeMenu()` for pharmacies (daily work first, set-up under "Advanced") and `platformMenu()` for the platform admin. The ERP is a group in the store menu; its entries follow the ERP context (`erp/erp-menu.ts`) and the group is hidden for staff without the ERP.
 - SCSS per component. Global styles live in `@theme/styles/`. Lint with stylelint (`npm run lint:styles`).
 - Every user-facing string goes through ngx-translate keys in `assets/i18n/*.json` (add at least `en`).
 - Guidance carried over from the earlier `AGENTS.md`: treat this as an enterprise tool for pharmacy staff. Prefer information density and clarity over animation, handle loading, empty, error and permission states, and keep the current store visible where relevant.
