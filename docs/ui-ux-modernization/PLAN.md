@@ -504,11 +504,11 @@ Separate work, each with its own plan, tests and owner approval. No UI phase wai
 
 | Task | Work | Files | Size |
 |---|---|---|---|
-| 2.1 ★ | Orders list with tabs, counts, search, cards | `pages/orders/order-list/` | M |
-| 2.2 ★ | Detail layout, items first, `:id` route, edit-details drawer (adds SlideOverDrawer) | `pages/orders/`, `pages/shared/ui/` | M |
-| 2.3 ★ | Status actions from `nextStatuses`, confirm, optional comment, timeline | `pages/orders/order-details/` | M |
-| 2.4 ★ | Dashboard with counts, queue, recent orders | `pages/home/` | M |
-| 2.5 | Setup checklist | `pages/home/` | S |
+| 2.1 ★ ✓ | Orders list with tabs, counts, search, cards | `pages/orders/order-list/` | M |
+| 2.2 ★ ✓ | Detail layout, items first, `:id` route, edit-details drawer (adds SlideOverDrawer) | `pages/orders/`, `pages/shared/ui/` | M |
+| 2.3 ★ ✓ | Status actions from `nextStatuses`, confirm, optional comment, timeline | `pages/orders/order-details/` | M |
+| 2.4 ★ ✓ | Dashboard with counts, queue, recent orders | `pages/home/` | M |
+| 2.5 ✓ | Setup checklist | `pages/home/` | S |
 
 ### Phase 3 — Products and categories
 **Depends on:** 1 (drawer from 2.2). **Risks:** multi-call saves; existing full editor must keep working.
@@ -655,3 +655,12 @@ Run on Node 26.15; the project names Node 24.
 - **1.5:** staff without the ERP no longer see an ERP entry.
 - **Backend fault found (not changed):** the browser's preflight request to `/api/v1/sec/private/groups` is answered 401. When the admin and the API have different origins, the role list on "Create user" and "My profile" cannot load.
 - Checks: build passes, 196 of 196 specs pass, no new lint or style findings. All 45 store-owner and 48 platform-admin routes open; the ones with errors are the preflight fault above, the platform reports (PostgreSQL-only SQL, not available on the H2 test backend), "no shipping origin yet" (404), and an existing script error on the product detail page.
+
+### Phase 2, orders and dashboard (2026-12-26, branch `phase/admin-ui-2-orders`)
+
+- **2.1:** the API compares a search text with the first name and the last name separately and with exact capitals, so the search box sends one capitalised word. A real name search is backend work (B3).
+- **2.2:** the old address without an id still opens the order kept in the browser. Edits send both addresses, because the API fails without a delivery object. A state typed by hand is kept. The invoice shows the order's currency instead of "US$".
+- **2.3:** `POST history` accepts an empty comment (was `UNVERIFIED`). Notes are for the staff only; the customer timeline never shows them. "Mark as refunded" says that it moves no money. On a 409 the page loads the order again and says so.
+- **2.4:** the product list has no "out of stock" filter in the API, so that card shows a number without a link. The statistics are closed to staff without an order role, so they see the store card only.
+- **2.5:** the last step is marked in the browser after the link was copied.
+- Checks: build passes, 230 of 230 specs pass, no new lint or style findings (ESLint 966, baseline 1,052). Browser at 1280px and 360px as store owner, platform admin and order staff.
