@@ -16,6 +16,7 @@ import { StateService } from '../../../@core/utils';
     selector: 'ngx-sample-layout',
     styleUrls: ['./sample.layout.scss'],
     template: `
+    <button type="button" class="ly-skip" (click)="toContent()">{{ 'HEADER.SKIP' | translate }}</button>
     <nb-layout [center]="layout.id === 'center-column'" windowMode>
       <nb-layout-header fixed>
         <ngx-header></ngx-header>
@@ -23,12 +24,14 @@ import { StateService } from '../../../@core/utils';
 
       <nb-sidebar class="menu-sidebar"
                    tag="menu-sidebar"
+                   role="navigation"
+                   [attr.aria-label]="'HEADER.MENU' | translate"
                    responsive
                    [end]="sidebar.id === 'end'">
         <ng-content select="nb-menu"></ng-content>
       </nb-sidebar>
 
-      <nb-layout-column class="main-content">
+      <nb-layout-column class="main-content" role="main" tabindex="-1">
         <ng-content select="router-outlet"></ng-content>
       </nb-layout-column>
 
@@ -138,6 +141,11 @@ export class SampleLayoutComponent implements OnDestroy {
       .subscribe(theme => {
         this.currentTheme = theme.name;
       });
+  }
+
+  /** Past the header and the menu, for the keyboard. A link would change the address, which is the route. */
+  toContent() {
+    document.querySelector<HTMLElement>('nb-layout-column.main-content')?.focus();
   }
 
   ngOnDestroy() {

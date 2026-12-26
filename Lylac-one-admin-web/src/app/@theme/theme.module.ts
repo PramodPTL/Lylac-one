@@ -44,6 +44,7 @@ import { NbSecurityModule } from '@nebular/security';
 import {
   FooterComponent,
   HeaderComponent,
+  MenuKeysDirective,
   SearchInputComponent,
 } from './components';
 import {
@@ -135,7 +136,7 @@ const NB_THEME_PROVIDERS = [
 @NgModule({
   imports: [...BASE_MODULES, ...NB_MODULES, RouterModule, TranslateModule, SharedUiModule],
   exports: [...BASE_MODULES, ...NB_MODULES, ...COMPONENTS, ...PIPES],
-  declarations: [...COMPONENTS, ...PIPES, ErrorComponent],
+  declarations: [...COMPONENTS, ...PIPES, MenuKeysDirective, ErrorComponent],
 })
 export class ThemeModule {
   static forRoot(): ModuleWithProviders<ThemeModule> {

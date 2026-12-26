@@ -8,6 +8,7 @@ import { of } from 'rxjs';
 import { ConfirmService } from './confirm-dialog/confirm.service';
 import { DataTableComponent } from './data-table/data-table.component';
 import { FilterBarComponent } from './filter-bar/filter-bar.component';
+import { PageHeaderComponent } from './page-header/page-header.component';
 import { SharedUiModule } from './shared-ui.module';
 import { StatCardComponent } from './stat-card/stat-card.component';
 import { SwitchComponent } from './switch/switch.component';
@@ -43,6 +44,15 @@ describe('shared UI', () => {
   const text = (f: ComponentFixture<unknown>) => (f.nativeElement as HTMLElement).textContent;
   const all = (f: ComponentFixture<unknown>, css: string) =>
     [...(f.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(css)];
+
+  it('names the browser tab after the screen, and gives the name back', () => {
+    const fixture = TestBed.createComponent(PageHeaderComponent);
+    fixture.componentRef.setInput('heading', 'Orders');
+    fixture.detectChanges();
+    expect(document.title).toBe('Orders - Lylac-One admin');
+    fixture.destroy();
+    expect(document.title).toBe('Lylac-One admin');
+  });
 
   describe('data table', () => {
     let fixture: ComponentFixture<TableHostComponent>;

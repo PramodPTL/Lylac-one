@@ -1,29 +1,30 @@
-<div class="limiter">
+<main class="limiter">
   <div [nbSpinner]="loading" nbSpinnerSize="large" nbSpinnerStatus="primary">
   <div class="container-login100">
     <div class="wrap-login100 p-l-85 p-r-85 p-t-55 p-b-55">
       <form class="login100-form validate-form flex-sb flex-w" [formGroup]='form' (ngSubmit)='onSubmit()'>
         <span style="width:100%;" class="titleClass">
 
-          <img src="assets/img/shopizer-logo.png" width="200" style="margin-top:-15px;">
+          <img src="assets/img/shopizer-logo.png" alt="Lylac-One" width="200" style="margin-top:-15px;">
+          <h1 class="login100-form-subtitle">{{ 'LOGIN.TITLE' | translate }}</h1>
 
         </span>
 
-        <div class="form-group row alert-error" *ngIf="errorMessage !== ''" style="width:100%;line-height: 2.5;color:#ff0648;font-size: 16px;margin-bottom:10px;">
+        <div role="alert" class="form-group row alert-error" *ngIf="errorMessage !== ''" style="width:100%;line-height: 2.5;color:var(--ly-color-danger-text);font-size: 16px;margin-bottom:10px;">
           {{errorMessage}}
         </div>
 
         <div style="width:100%;">
-          <span class="txt1 p-b-11">
+          <label for="inputUsername1" class="txt1">
             {{ 'LOGIN.USERNAME' | translate}}
-          </span>
+          </label>
           <div class="validate-input m-b-36">
-            <input class="inputLogin" type="text" id="inputUsername1" name="username" placeholder="Username"
+            <input class="inputLogin" type="email" id="inputUsername1" name="username" autocomplete="username"
               formControlName='username' required>
           </div>
         </div>
 
-        <div *ngIf="isSubmitted && formControls.username.errors" class="help-block" style="margin-top:-32px; color:#ff3d71;font-size: 12px;">
+        <div *ngIf="isSubmitted && formControls.username.errors" class="help-block" style="margin-top:-32px; color:var(--ly-color-danger-text);font-size: 12px;">
           <span *ngIf="isSubmitted && formControls.username.errors.required">{{ 'LOGIN.INVALID_EMPTY_USERNAME' |
             translate}}</span>
           <span *ngIf="isSubmitted && formControls.username.errors.email">{{ 'LOGIN.INVALID_FORMAT_USERNAME' |
@@ -31,21 +32,20 @@
         </div>
 
         <div style="width:100%;">
-          <span class="txt1 p-b-11">
+          <label for="inputPassword1" class="txt1">
             {{ 'LOGIN.PASSWORD' | translate}}
-          </span>
+          </label>
           <div class="validate-input m-b-12">
-            <span class="btn-show-pass">
-              <i [class]="passwordType()==0 ? 'fa fa-eye' : 'fa fa-eye-slash'" (click)="showPassword()"></i>
-            </span>
-            <!-- <input class="inputLogin" [type]="passwordType()==0 ? 'password' : 'text'" name="password" formControlName='password'
-              placeholder="Password" required> -->
-            <input [class]="passwordType()==0 ? 'inputLogin password_type' : 'inputLogin'" type="text" name="password"
-              formControlName='password' autocomplete="off" placeholder="Password" required>
+            <button type="button" class="btn-show-pass" (click)="showPassword()" [attr.aria-pressed]="passwordType() !== 0"
+              [attr.aria-label]="'LOGIN.SHOW_PASSWORD' | translate">
+              <i [class]="passwordType() === 0 ? 'fa fa-eye' : 'fa fa-eye-slash'" aria-hidden="true"></i>
+            </button>
+            <input class="inputLogin" id="inputPassword1" [type]="passwordType() === 0 ? 'password' : 'text'" name="password"
+              formControlName='password' autocomplete="current-password" required>
           </div>
         </div>
 
-        <div *ngIf="isSubmitted && formControls.password.errors" class="help-block" style="margin-top:-8px; color:#ff3d71;font-size: 12px;">
+        <div *ngIf="isSubmitted && formControls.password.errors" class="help-block" style="margin-top:-8px; color:var(--ly-color-danger-text);font-size: 12px;">
           <span *ngIf="isSubmitted && formControls.password.errors.required">{{ 'LOGIN.INVALID_EMPTY_PASSWORD' |
             translate}}</span>
         </div>
@@ -60,7 +60,7 @@
             </div>
 
             <div>
-              <a href="javascript:void(0);" class="txt3" (click)="onClickForgotPassword()">
+              <a routerLink="/auth/forgot-password" class="txt3">
                 {{ 'LOGIN.FORGOT_PASSWORD' | translate}}
               </a>
             </div>
@@ -73,14 +73,8 @@
             {{ 'COMMON.LOGIN' | translate}}
           </button>
         </div>
-        <section aria-label="Register" class="another-action">
-        </section>
-
       </form>
     </div>
   </div>
 </div>
-</div>
-
-
-<div id="dropDownSelect1"></div>
+</main>

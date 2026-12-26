@@ -1,3 +1,4 @@
+import { QuillLabelsDirective } from './editor/quill-labels.directive';
 import { NgModule } from '@angular/core';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -34,6 +35,7 @@ import { EntityImageComponent } from './components/entity-image/entity-image.com
         PaginatorComponent,
         BackButtonComponent,
         ValidateNumberDirective,
+        QuillLabelsDirective,
         PickListComponent,
         FileDropZoneComponent,
         ImagePreviewDialogComponent,
@@ -51,6 +53,7 @@ import { EntityImageComponent } from './components/entity-image/entity-image.com
         SharedUiModule,
     ],
     exports: [
+        QuillLabelsDirective,
         SharedUiModule,
         Angular2SmartTableModule,
         ThemeModule,

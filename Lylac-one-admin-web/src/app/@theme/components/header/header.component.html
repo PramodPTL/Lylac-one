@@ -25,12 +25,12 @@
       </a>
     </ng-container>
   </ng-container>
-  <button type="button" class="ly-icon-button" [nbContextMenu]="languages" nbContextMenuTag="language"
+  <button type="button" class="ly-icon-button" [nbContextMenu]="languages" nbContextMenuTag="language" ngxMenuKeys
     [attr.aria-label]="('COMMON.LANGUAGE' | translate) + ': ' + ('LANG.' + language | translate)">
     <nb-icon icon="globe-outline"></nb-icon>
   </button>
-  <button type="button" class="ly-user" [nbContextMenu]="localedMenu" [attr.aria-label]="user">
-    <nb-user size="small" [name]="user" onlyPicture></nb-user>
+  <button type="button" class="ly-user" [nbContextMenu]="localedMenu" ngxMenuKeys>
+    <nb-user aria-hidden="true" size="small" [name]="user" onlyPicture></nb-user>
     <span>{{ user }}</span>
   </button>
 </div>

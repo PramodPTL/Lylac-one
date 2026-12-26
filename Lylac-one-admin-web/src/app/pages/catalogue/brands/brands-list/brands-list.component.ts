@@ -80,13 +80,13 @@ export class BrandsListComponent implements OnInit {
           {
             name: 'details',
             title: this._sanitizer.bypassSecurityTrustHtml(
-              '<i class="nb-edit"></i>',
+              `<i class="nb-edit" title="${this.translate.instant('COMMON.EDIT')}"></i>`,
             ),
           },
           {
             name: 'remove',
             title: this._sanitizer.bypassSecurityTrustHtml(
-              '<i class="nb-trash"></i>',
+              `<i class="nb-trash" title="${this.translate.instant('COMMON.DELETE')}"></i>`,
             ),
           },
         ],

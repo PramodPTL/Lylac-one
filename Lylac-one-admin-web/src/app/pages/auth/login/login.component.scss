@@ -25,10 +25,6 @@ a {
     -moz-transition: all 0.4s;
 }
 
-a:focus {
-    outline: none !important;
-}
-
 a:hover {
     text-decoration: none;
     color: #0059b3;
@@ -69,11 +65,6 @@ textarea {
 }
 
 textarea:focus,
-input:focus {
-    border-color: transparent !important;
-}
-
-
 label {
     display: block;
     margin: 0;
@@ -81,7 +72,6 @@ label {
 
 /*---------------------------------------------*/
 button {
-    outline: none !important;
     border: none;
     background: transparent;
 }
@@ -99,14 +89,14 @@ iframe {
 .txt1 {
     font-size: 0.75rem;
     line-height: 30px;
-    color: #8f9bb3;
+    color: var(--ly-color-text-muted);
     font-weight: 700;
     margin-bottom: 0.5rem;
 }
 
 .txt2 {
     font-size: 13px;
-    color: #999999;
+    color: var(--ly-color-text-muted);
     line-height: 1.4;
 }
 
@@ -235,41 +225,36 @@ iframe {
 
     &::-webkit-input-placeholder {
         /* Chrome/Opera/Safari */
-        color: #8e9ab4;
+        color: var(--ly-color-text-muted);
         font-weight: 200;
     }
 
     &::-moz-placeholder {
         /* Firefox 19+ */
         font-weight: 200;
-        color: #8e9ab4;
+        color: var(--ly-color-text-muted);
     }
 
     &:-ms-input-placeholder {
         /* IE 10+ */
         font-weight: 200;
-        color: #8e9ab4;
+        color: var(--ly-color-text-muted);
     }
 
     &:-moz-placeholder {
         /* Firefox 18- */
         font-weight: 200;
-        color: #8e9ab4;
+        color: var(--ly-color-text-muted);
+    }
+
+    &:focus {
+        outline: 2px solid var(--ly-color-accent) !important;
     }
 
     &:hover {
         background-color: #edf1f7;
         border-color: #e4e9f2;
     }
-
-    &.password_type {
-        -webkit-text-security: disc;
-        -moz-text-security: disc;
-    }
-}
-
-input:focus {
-    border: 1px solid #e4e9f2 !important;
 }
 
 .contact100-form-checkbox {
@@ -335,8 +320,10 @@ input:focus {
 
 /*---------------------------------------------*/
 .btn-show-pass {
+    background: none;
+    border: 0;
     font-size: 15px;
-    color: #999999;
+    color: var(--ly-color-text-muted);
 
     display: -webkit-box;
     display: -webkit-flex;
@@ -374,7 +361,7 @@ input:focus {
 .label-checkbox100 {
     font-family: Raleway-Regular;
     font-size: 13px;
-    color: #999999;
+    color: var(--ly-color-text-muted);
     line-height: 1.4;
 
     display: block;

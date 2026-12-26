@@ -3,6 +3,32 @@
 @import '@nebular/theme/styles/global/breakpoints';
 
 @include nb-install-component() {
+  // the closed menu is only narrowed to nothing: keep the keyboard out of it
+  .menu-sidebar.collapsed {
+    visibility: hidden;
+  }
+
+  .main-content:focus {
+    outline: none;
+  }
+
+  .ly-skip {
+    position: fixed;
+    top: -10rem;
+    left: 0.5rem;
+    z-index: 2000;
+    padding: 0.625rem 1rem;
+    background: var(--ly-color-accent);
+    border: 0;
+    border-radius: var(--ly-radius);
+    color: var(--ly-color-on-accent);
+    font-weight: 600;
+
+    &:focus {
+      top: 0.5rem;
+    }
+  }
+
   .menu-sidebar ::ng-deep .scrollable {
     padding-top: nb-theme(layout-padding-top);
   }

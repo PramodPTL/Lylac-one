@@ -99,9 +99,17 @@
   }
 
   .ly-logo,
-  .ly-live span,
-  .ly-user span {
+  .ly-live span {
     display: none;
+  }
+
+  // still read out: it is the name of the button
+  .ly-user > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .ly-store {

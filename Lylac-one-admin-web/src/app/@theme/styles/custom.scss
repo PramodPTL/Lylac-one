@@ -26,9 +26,14 @@ nb-action:host ::ng-deep .window-mode {
 
 
 a:hover,
-a:active,
-a:focus {
-  outline: none !important;
+a:active {
+  outline: none;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--ly-color-accent) !important;
+  outline-offset: -2px;
 }
 
 .custom_scroll {
@@ -38,12 +43,7 @@ a:focus {
 
 .nb-theme-corporate a:hover,
 .nb-theme-corporate a:focus {
-  outline: none !important;
   box-shadow: none !important;
-}
-
-button:focus {
-  outline: none !important;
 }
 
 button {
@@ -82,6 +82,11 @@ label {
 
 nb-menu {
   background: #ffffff !important;
+
+  // a closed group is only shrunk to no height: keep the keyboard out of it
+  .menu-items.collapsed {
+    visibility: hidden;
+  }
 }
 
 nb-layout-footer {
@@ -1022,7 +1027,7 @@ angular2-st-tbody-custom {
 
   .inputLabel {
     font-size: 0.75rem;
-    color: #8f9bb3;
+    color: var(--ly-color-text-muted);
     font-weight: 700;
   }
 

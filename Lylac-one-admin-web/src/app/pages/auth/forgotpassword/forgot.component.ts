@@ -1,6 +1,5 @@
 import { Component, OnInit } from '@angular/core';
 import { AuthService } from '../services/auth.service';
-import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 
 import { PlatformLocation } from '@angular/common';
@@ -23,7 +22,6 @@ export class ForgotPasswordComponent implements OnInit {
   };
   constructor(
     private authService: AuthService,
-    private router: Router,
     // private toastr: ToastrService,
     private translate: TranslateService,
     private platformLocation: PlatformLocation,
@@ -34,9 +32,6 @@ export class ForgotPasswordComponent implements OnInit {
   }
   onKeyUp() {
     this.isSubmitted = false;
-  }
-  goToLogin() {
-    this.router.navigate(['auth']);
   }
   onSubmit() {
     this.loadingList = true;

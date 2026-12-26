@@ -16,7 +16,7 @@ import { ConfirmService } from '../confirm-dialog/confirm.service';
   selector: 'ngx-drawer',
   template: `
     <ng-template #panel>
-      <aside class="ly-drawer" role="dialog" aria-modal="true" [attr.aria-label]="heading"
+      <div class="ly-drawer" role="dialog" aria-modal="true" [attr.aria-label]="heading"
         cdkTrapFocus cdkTrapFocusAutoCapture>
         <header>
           <h2>{{ heading }}</h2>
@@ -25,7 +25,7 @@ import { ConfirmService } from '../confirm-dialog/confirm.service';
           </button>
         </header>
         <div class="ly-drawer-body"><ng-container *ngTemplateOutlet="content"></ng-container></div>
-      </aside>
+      </div>
     </ng-template>
   `,
   styleUrls: ['./drawer.component.scss'],

@@ -21,7 +21,7 @@
     </ng-template>
     <ng-template ngxCell="live" let-store>
       <a *ngIf="liveUrl(store) as url" class="ly-live" [href]="url" target="_blank" rel="noopener"
-        [attr.aria-label]="'STORES.OPEN_LIVE_OF' | translate:{ name: store.name }">/{{ store.profile.slug }}</a>
+        [attr.aria-label]="'/' + store.profile.slug + ': ' + ('STORES.OPEN_LIVE_OF' | translate:{ name: store.name })">/{{ store.profile.slug }}</a>
     </ng-template>
   </ngx-data-table>
 </section>

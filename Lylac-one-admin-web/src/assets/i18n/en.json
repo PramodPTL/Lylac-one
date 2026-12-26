@@ -127,7 +127,14 @@
     "USERNAME": "Username",
     "PASSWORD": "Password",
     "REMEMBER_USERNAME": "Remember my user name",
-    "FORGOT_PASSWORD": "Forgot Password?"
+    "FORGOT_PASSWORD": "Forgot Password?",
+    "TITLE": "Sign in to the pharmacy admin",
+    "SHOW_PASSWORD": "Show the password",
+    "BACK": "Back to login",
+    "FORGOT_TEXT": "Enter your email address and we send you a link to set a new password.",
+    "RESET_TITLE": "Set a new password",
+    "LINK_INVALID": "This link no longer works",
+    "LINK_INVALID_TEXT": "Go back to login and choose \"Forgot password\" to get a new link."
   },
   "FORGOT_PASSWORD": {
     "USER_NOT_FOUND": "Your email address is not registerd.",
@@ -141,7 +148,9 @@
     "LOGOUT": "Log out",
     "TOGGLE_MENU": "Show or hide the menu",
     "PLATFORM": "Platform admin",
-    "VIEW_STORE": "View live store"
+    "VIEW_STORE": "View live store",
+    "SKIP": "Skip to the content",
+    "MENU": "Menu"
   },
   "HOME": {
     "STORE_INFORMATION": "Store information",
@@ -2429,5 +2438,14 @@
     "USERS_TEXT": "Who can sign in to this admin, and what they may do.",
     "PROFILE": "My profile",
     "PROFILE_TEXT": "Your name, email and password."
+  },
+  "EDITOR": {
+    "TEXT": "Text",
+    "FONT": "Font",
+    "SIZE": "Text size",
+    "COLOR": "Text colour",
+    "BACKGROUND": "Background colour",
+    "HEADER": "Heading",
+    "ALIGN": "Alignment"
   }
 }

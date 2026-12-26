@@ -93,8 +93,8 @@ export class ManageInventoryComponent implements OnInit {
         position: 'right',
         sort: true,
         custom: [
-          { name: 'details', title: '<i class="nb-edit"></i>' },
-          { name: 'remove', title: '<i class="nb-trash"></i>' },
+          { name: 'details', title: `<i class="nb-edit" title="${this.translate.instant('COMMON.EDIT')}"></i>` },
+          { name: 'remove', title: `<i class="nb-trash" title="${this.translate.instant('COMMON.DELETE')}"></i>` },
         ],
       },
       pager: { display: false, perPage: Number.MAX_SAFE_INTEGER },

@@ -21,7 +21,7 @@
   }
 
   .erp-business {
-    color: #8f9bb3;
+    color: var(--ly-color-text-muted);
     font-weight: 600;
   }
 }
@@ -46,7 +46,7 @@
 .erp-error {
   padding: 2rem;
   text-align: center;
-  color: #8f9bb3;
+  color: var(--ly-color-text-muted);
 }
 
 // Phones and small tablets: a compact header

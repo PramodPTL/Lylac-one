@@ -180,7 +180,7 @@ tbody {
   .file-manager-empty {
     align-self: center;
     margin: 15px;
-    color: #8f9bb3;
+    color: var(--ly-color-text-muted);
   }
 }
 
@@ -254,7 +254,7 @@ tbody {
     }
 
     .upload-size {
-      color: #8f9bb3;
+      color: var(--ly-color-text-muted);
     }
 
     .upload-failed .upload-name {
