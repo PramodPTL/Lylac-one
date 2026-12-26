@@ -478,11 +478,11 @@ Separate work, each with its own plan, tests and owner approval. No UI phase wai
 
 | Task | Work | Files | Size |
 |---|---|---|---|
-| 0.1 ★ | Run and record build, tests, lint; get green; add this plan to `docs/README.md` | `docs/ui-ux-modernization/`, `docs/README.md` | S–M |
-| 0.2 ★ | Cross-store tests: store B's admin gets 401, 403 or 404 for store A's order read, status change, history, customer read, statistics, storefront and delivery settings, logo, content, offers; with a positive control on store B | `Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/isolation/` | M |
-| 0.3 ★ | Hide refund and capture; remove set-password entry points (route stays, redirects to the list); customer edit and delete only for SUPERADMIN | `pages/orders/order-details/`, `pages/customers/` | S |
-| 0.4 | Default language `en` (Q2) | `Lylac-one-admin-web/src/environments/`, env template | S |
-| 0.5 ★ | Smoke specs: login, order list, product list | specs beside those components | S |
+| 0.1 ★ ✓ | Run and record build, tests, lint; get green; add this plan to `docs/README.md` | `docs/ui-ux-modernization/`, `docs/README.md` | S–M |
+| 0.2 ★ ✓ | Cross-store tests: store B's admin gets 401, 403 or 404 for store A's order read, status change, history, customer read, statistics, storefront and delivery settings, logo, content, offers; with a positive control on store B | `Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/isolation/` | M |
+| 0.3 ★ ✓ | Hide refund and capture; remove set-password entry points (route stays, redirects to the list); customer edit and delete only for SUPERADMIN | `pages/orders/order-details/`, `pages/customers/` | S |
+| 0.4 ✓ | Default language `en` (Q2) | `Lylac-one-admin-web/src/environments/`, env template | S |
+| 0.5 ★ ✓ | Smoke specs: login, order list, product list | specs beside those components | S |
 
 **Verify also:** `.\mvnw.cmd -pl sm-shop -am test` in `Lylac-one-api/` for 0.2. If a test finds a real gap, stop and report it before any UI work.
 
@@ -638,3 +638,10 @@ Finished tasks are marked ✓ in the task tables of §8.
 | `npm run lint:styles` | 70 findings, all in existing files; the rule is no new ones |
 
 Run on Node 26.15; the project names Node 24.
+
+### Phase 0, safety baseline (2026-12-26, branch `phase/admin-ui-0-safety`)
+
+- **0.2:** no cross-store leak. Three refusals use an unusual code: order status answers 412, order customer details and content box updates answer 400 for another store's id. `sm-shop` H2 suite: all pass. `sm-core`: one failure, `SesEmailSenderTest`, a line-ending difference on Windows checkouts, not related to this work. The ERP PostgreSQL tests were not run (no Docker).
+- **0.3:** `GET /private/store/{code}` is for SUPERADMIN and ADMIN_RETAILER only; a store admin reads `GET /merchant/store/{code}`. The matrix row "Stores, Detail" is right for the platform admin only.
+- **0.4:** Q2 decided as recommended (`en`).
+- Checks: build passes, 162 of 162 specs pass, no new lint or style findings. Browser at 1280px and 360px as store owner and platform admin, against a throwaway backend on in-memory H2.
