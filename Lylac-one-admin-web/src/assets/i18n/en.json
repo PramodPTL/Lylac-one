@@ -1925,7 +1925,12 @@
     "NEXT": "Next",
     "YES": "Yes",
     "NO": "No",
-    "CLEAR_FILTERS": "Clear filters"
+    "CLEAR_FILTERS": "Clear filters",
+    "CLOSE": "Close",
+    "DISCARD": "Discard your changes?",
+    "DISCARD_TEXT": "What you changed here has not been saved.",
+    "DISCARD_CONFIRM": "Discard",
+    "KEEP_EDITING": "Keep editing"
   },
   "NAV": {
     "DASHBOARD": "Dashboard",
@@ -1974,5 +1979,68 @@
     "DELIVERED": "Delivered",
     "CANCELED": "Cancelled",
     "REFUNDED": "Refunded"
+  },
+  "ORDER_PAGE": {
+    "HEADING": "Order #{{id}}",
+    "EDIT": "Edit details",
+    "EDIT_HEADING": "Details of order #{{id}}",
+    "NOT_FOUND": "Order not found",
+    "NOT_FOUND_TEXT": "There is no order with this number in this store.",
+    "ALL_ORDERS": "All orders",
+    "ITEMS": "Items",
+    "EACH": "{{price}} each",
+    "CUSTOMER_NOTE": "Note from the customer",
+    "STATUS": "Status",
+    "CUSTOMER": "Customer",
+    "DELIVERY": "Delivery",
+    "PICKUP": "Pickup",
+    "PICKUP_TEXT": "The customer collects this order at the store.",
+    "PAYMENT": "Payment"
+  },
+  "ORDER_TOTAL": {
+    "subtotal": "Subtotal",
+    "itemprice": "Subtotal",
+    "shipping": "Delivery charge",
+    "handling": "Handling",
+    "tax": "Tax",
+    "refund": "Refund",
+    "discount": "Discount",
+    "total": "Total"
+  },
+  "ORDER_PAYMENT": {
+    "COD": "Cash on delivery",
+    "CREDITCARD": "Card",
+    "FREE": "Nothing to pay",
+    "INVOICE": "Invoice",
+    "DIRECTBANK": "Bank transfer",
+    "MONEYORDER": "Money order",
+    "PAYPAL": "PayPal"
+  },
+  "ORDER_TRANSACTION": {
+    "INIT": "Started",
+    "AUTHORIZE": "Authorised",
+    "CAPTURE": "Captured",
+    "AUTHORIZECAPTURE": "Recorded",
+    "REFUND": "Refund",
+    "OK": "Paid"
+  },
+  "ORDER_EDIT": {
+    "NOTE": "These details belong to this order only. The customer's account does not change.",
+    "SAVED": "Order details saved",
+    "EMAIL": "Email",
+    "EMAIL_WRONG": "Enter a valid email address.",
+    "CUSTOMER": "Customer",
+    "DELIVERY": "Delivery address",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "phone": "Phone",
+    "address": "Address",
+    "city": "City",
+    "postalCode": "PIN code",
+    "country": "Country",
+    "state": "State",
+    "NO_STATE": "Not given",
+    "REQUIRED": "This is needed.",
+    "PHONE_WRONG": "Enter at least 10 digits."
   }
 }

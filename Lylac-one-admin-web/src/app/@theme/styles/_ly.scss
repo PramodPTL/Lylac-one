@@ -156,3 +156,45 @@
     }
   }
 }
+
+/// A form in a drawer or card: fields in columns, and a bar with the buttons that stays in view.
+@mixin form {
+  .ly-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.875rem 1rem;
+  }
+
+  .ly-field {
+    @include field;
+  }
+
+  .ly-wide {
+    grid-column: 1 / -1;
+  }
+
+  input:not([type='checkbox'], [type='radio'], [type='file'], [type='color']),
+  select,
+  textarea {
+    @include control;
+  }
+
+  .ly-form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--ly-color-surface);
+    border-top: 1px solid var(--ly-color-border);
+  }
+
+  @media (max-width: 479.98px) {
+    .ly-fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

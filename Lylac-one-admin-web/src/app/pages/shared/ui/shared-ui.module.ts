@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
+import { A11yModule } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { NbButtonModule, NbDialogModule, NbIconModule } from '@nebular/theme';
 import { TranslateModule } from '@ngx-translate/core';
@@ -8,6 +9,7 @@ import { ConfirmDialogComponent } from './confirm-dialog/confirm-dialog.componen
 import { ConfirmService } from './confirm-dialog/confirm.service';
 import { CellDirective } from './data-table/cell.directive';
 import { DataTableComponent } from './data-table/data-table.component';
+import { DrawerComponent } from './drawer/drawer.component';
 import { FilterBarComponent } from './filter-bar/filter-bar.component';
 import { PageHeaderComponent } from './page-header/page-header.component';
 import { StatCardComponent } from './stat-card/stat-card.component';
@@ -20,6 +22,7 @@ const PARTS = [
   CellDirective,
   ConfirmDialogComponent,
   DataTableComponent,
+  DrawerComponent,
   EmptyStateComponent,
   ErrorStateComponent,
   FilterBarComponent,
@@ -32,7 +35,9 @@ const PARTS = [
 /** Building blocks of the token-based screens. SharedModule re-exports it; the theme's header uses it too. */
 @NgModule({
   declarations: PARTS,
-  imports: [CommonModule, NbButtonModule, NbDialogModule.forChild(), NbIconModule, RouterModule, TranslateModule],
+  imports: [
+    A11yModule, CommonModule, NbButtonModule, NbDialogModule.forChild(), NbIconModule, RouterModule, TranslateModule,
+  ],
   exports: PARTS,
   providers: [ConfirmService],
 })

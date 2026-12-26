@@ -1,0 +1,42 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <div class="ly-edit-body">
+    <p class="ly-edit-note">{{ 'ORDER_EDIT.NOTE' | translate }}</p>
+    <label class="ly-field">
+      <span class="ly-label">{{ 'ORDER_EDIT.EMAIL' | translate }}</span>
+      <input type="email" formControlName="emailAddress" autocomplete="off">
+      <span *ngIf="form.get('emailAddress').touched && form.get('emailAddress').invalid" class="ly-error">
+        {{ 'ORDER_EDIT.EMAIL_WRONG' | translate }}</span>
+    </label>
+
+    <fieldset *ngFor="let part of parts" [formGroupName]="part">
+      <legend>{{ (part === 'billing' ? 'ORDER_EDIT.CUSTOMER' : 'ORDER_EDIT.DELIVERY') | translate }}</legend>
+      <div class="ly-fields">
+        <label class="ly-field" *ngFor="let f of ['firstName', 'lastName', 'phone', 'address', 'city', 'postalCode']"
+          [class.ly-wide]="f === 'phone' || f === 'address'">
+          <span class="ly-label">{{ 'ORDER_EDIT.' + f | translate }}</span>
+          <input [type]="f === 'phone' ? 'tel' : 'text'" [formControlName]="f" autocomplete="off">
+          <span *ngIf="missing(part, f)" class="ly-error">
+            {{ (f === 'phone' ? 'ORDER_EDIT.PHONE_WRONG' : 'ORDER_EDIT.REQUIRED') | translate }}</span>
+        </label>
+        <label class="ly-field">
+          <span class="ly-label">{{ 'ORDER_EDIT.country' | translate }}</span>
+          <select formControlName="country" (change)="chooseCountry(part)">
+            <option *ngFor="let c of countries" [value]="c.code">{{ c.name }}</option>
+          </select>
+        </label>
+        <label class="ly-field">
+          <span class="ly-label">{{ 'ORDER_EDIT.state' | translate }}</span>
+          <select *ngIf="zones[part].length; else typed" formControlName="zone">
+            <option value="">{{ 'ORDER_EDIT.NO_STATE' | translate }}</option>
+            <option *ngFor="let z of zones[part]" [value]="z.code">{{ z.name }}</option>
+          </select>
+          <ng-template #typed><input type="text" formControlName="state"></ng-template>
+        </label>
+      </div>
+    </fieldset>
+  </div>
+  <div class="ly-form-actions">
+    <button type="button" nbButton ghost status="basic" (click)="cancelled.emit()">{{ 'COMMON.CANCEL' | translate }}</button>
+    <button type="submit" nbButton status="primary" [disabled]="saving || form.pristine">{{ 'COMMON.SAVE' | translate }}</button>
+  </div>
+</form>
