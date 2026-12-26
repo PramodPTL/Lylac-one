@@ -3,6 +3,7 @@ import { AdminTestingModule } from '../../../../../testing/admin-testing.module'
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 
 import { ProductAttributesComponent } from './product-attributes.component';
+import { ConfirmService } from '../../../../shared/ui/confirm-dialog/confirm.service';
 import { ProductService } from '../../services/product.service';
 
 describe('ProductAttributesComponent', () => {
@@ -13,6 +14,7 @@ describe('ProductAttributesComponent', () => {
     TestBed.configureTestingModule({
       imports: [AdminTestingModule],
       declarations: [ ProductAttributesComponent ],
+      providers: [{ provide: ConfirmService, useValue: {} }],
       schemas: [NO_ERRORS_SCHEMA],
     })
     .compileComponents();

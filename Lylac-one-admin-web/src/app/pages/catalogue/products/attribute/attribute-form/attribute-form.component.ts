@@ -54,8 +54,6 @@ export class AttributeFormComponent implements OnInit {
         optionValueRes.optionValues.forEach((optionValue) => {
           this.optionValues.push({ value: optionValue.code, label: optionValue.code });
         });
-        this.options.push({ value: '', label: 'Please select options' });
-        this.optionValues.push({ value: '', label: 'Please select option values' });
       });
   };
 
@@ -194,6 +192,10 @@ export class AttributeFormComponent implements OnInit {
   }
 
   save() {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     this.loading = true;
     const optionObj = this.form.value;
     optionObj.option = { code: optionObj.option };

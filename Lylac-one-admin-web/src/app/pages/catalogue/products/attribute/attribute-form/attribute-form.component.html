@@ -1,155 +1,45 @@
-<div class="inner_pages attribute_create_page">
-  <!-- <div [nbSpinner]="loader" nbSpinnerSize="large" nbSpinnerStatus="primary"> -->
-  <nb-card-header class="main_header">
-    <h1 class="page_title">{{ 'PRODUCT_ATTRIBUTES.OPTIONS_ATTRIBUTES' | translate}}</h1>
-
-    <div class="content_spacing">
-      <button type="button" nbButton class="cancel_button" (click)="goToback()">{{ 'ORDER_FORM.CANCLE'
-        | translate}}</button>
-      <!--
-      <button type="submit" nbButton class="success_button" (click)="save()" [nbSpinner]="loader" nbSpinnerSize="large"
-        nbSpinnerStatus="control" [disabled]="!form.valid">{{ ( !loader ? 'COMMON.SAVE' : '' ) | translate }}</button>-->
-      <button type="button" nbButton class="success_button" [nbSpinner]="loading" nbSpinnerSize="large"
-        nbSpinnerStatus="control" (click)="save()">
-        {{(!loading?'COMMON.SAVE':'') | translate }} {{ (!loading?'COMMON.SAVE':'') | translate}}
-      </button>
+<form class="ly-dialog" [formGroup]="form" (ngSubmit)="save()" role="dialog" aria-modal="true" aria-labelledby="ly-option">
+  <h2 id="ly-option">{{ (attributeId ? 'PRODUCT_FORM.EDIT_OPTION' : 'PRODUCT_FORM.ADD_OPTION') | translate }}</h2>
+  <div class="ly-body ly-fields">
+    <label class="ly-field ly-wide">
+      <span class="ly-label">{{ 'PRODUCT_ATTRIBUTES.OPTION_NAME' | translate }}</span>
+      <select formControlName="option">
+        <option value="" disabled>{{ 'PRODUCT_EDITOR.CHOOSE' | translate }}</option>
+        <option *ngFor="let o of options" [value]="o.value">{{ o.label }}</option>
+      </select>
+      <span *ngIf="option.touched && option.invalid" class="ly-error">{{ 'PRODUCT_EDITOR.REQUIRED' | translate }}</span>
+    </label>
+    <label class="ly-field ly-wide">
+      <span class="ly-label">{{ 'PROPERTY.VALUE' | translate }}</span>
+      <select formControlName="optionValue">
+        <option value="" disabled>{{ 'PRODUCT_EDITOR.CHOOSE' | translate }}</option>
+        <option *ngFor="let v of optionValues" [value]="v.value">{{ v.label }}</option>
+      </select>
+      <span *ngIf="optionValue.touched && optionValue.invalid" class="ly-error">{{ 'PRODUCT_EDITOR.REQUIRED' | translate }}</span>
+    </label>
+    <label class="ly-field">
+      <span class="ly-label">{{ 'PRODUCT_ATTRIBUTES.OPTION_PRICE' | translate }}</span>
+      <input type="text" inputmode="decimal" formControlName="productAttributeUnformattedPrice" (blur)="transformTotal()">
+      <span *ngIf="productAttributeUnformattedPrice.touched && productAttributeUnformattedPrice.invalid" class="ly-error">
+        {{ 'PRODUCT_EDITOR.REQUIRED' | translate }}</span>
+    </label>
+    <label class="ly-field">
+      <span class="ly-label">{{ 'PRODUCT_ATTRIBUTES.ADDITIONAL_WEIGHT' | translate }}</span>
+      <input type="number" step="any" formControlName="productAttributeWeight">
+      <span *ngIf="form.controls.productAttributeWeight.touched && form.controls.productAttributeWeight.invalid"
+        class="ly-error">{{ 'PRODUCT_EDITOR.REQUIRED' | translate }}</span>
+    </label>
+    <div class="ly-field">
+      <label class="ly-check">
+        <input type="checkbox" formControlName="attributeDefault"><span>{{ 'PRODUCT_ATTRIBUTES.DEFAULT_OPTION' | translate }}</span>
+      </label>
+      <label class="ly-check">
+        <input type="checkbox" formControlName="requiredOption"><span>{{ 'PRODUCT_ATTRIBUTES.REQUIRED_OPTION' | translate }}</span>
+      </label>
     </div>
-  </nb-card-header>
-  <div [nbSpinner]="loading" nbSpinnerSize="large" nbSpinnerStatus="primary"></div>
-  <form [formGroup]='form'>
-    <nb-card class="nb-card inline-form-card">
-      <nb-card-body class="nb-card-body">
-        <div class="form-group">
-          <label class="col-sm-10 col-form-label inputLabel">{{ 'PRODUCT_ATTRIBUTES.ATTRIBUTE_NAME' | translate}}
-            *</label>
-          <div class="col-sm-12">
-
-
-            <nb-select *ngIf="options.length" fullWidth placeholder="Please select options" formControlName="option">
-              <nb-option *ngFor="let item of options" [value]="item.value">{{ item.label }}</nb-option>
-            </nb-select>
-
-            <span *ngIf="(option.dirty || option.touched) && option.invalid && option && option.errors.required"
-              class="err-message">
-              {{ 'COMMON.VALUE_REQUIRED' | translate}}
-            </span>
-          </div>
-        </div>
-
-        <!--
-          <div class="form-group">
-            <div class="col-sm-12 group-block">
-              <nb-checkbox formControlName='attributeDisplayOnly'>
-                {{ 'PRODUCT_ATTRIBUTES.DISPLAY_ONLY_TEXT' | translate}}
-              </nb-checkbox>
-            </div>
-          </div>
-          -->
-
-        <div class="form-group">
-          <label class="col-sm-10 col-form-label inputLabel">{{ 'PRODUCT_ATTRIBUTES.PRODUCT_OPTION' | translate}}
-            *</label>
-          <div class="col-sm-12">
-
-                <nb-select *ngIf="optionValues.length" fullWidth placeholder="Please select options value" formControlName="optionValue">
-                  <nb-option *ngFor="let item of optionValues" [value]="item.value">{{ item.label }}</nb-option>
-                </nb-select>
-                <span *ngIf="(optionValue.dirty || optionValue.touched) && optionValue.invalid
-                  && optionValue && optionValue.errors.required" class="err-message">
-                  {{ 'COMMON.VALUE_REQUIRED' | translate}}
-                </span>
-              </div>
-                
-
-          <!--  
-          <p-autoComplete class="autoStore" placeholder="{{ 'OPTION_VALUE.SELECT_OPTION_VALUE' | translate }}" name="optionValue" formControlName="optionValue" [suggestions]="optionValues"
-            [dropdown]="true" (onSelect)="onSelectOptionValue($event)" (completeMethod)="searchOptionValue($event)">
-            <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-            <ng-template let-el pTemplate="item">{{el.label}}</ng-template>
-            
-          </p-autoComplete>
-          -->
-
-          <!--
-          <p-autoComplete name="searchSuggestions" formControlName="optionValue" (completeMethod)="searchOptionValue($event)" [suggestions]="optionValues" field="field"></p-autoComplete>
-          -->
-            
-          <!--
-            <p-dropdown *ngIf="optionValues.length" [options]="optionValues" placeholder="OPTION_VALUE.SELECT_OPTION_VALUE"
-              formControlName='optionValue' filter="true">
-              <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-              <ng-template let-el pTemplate="item">{{el.label}}</ng-template>
-            </p-dropdown>
-           
-            <span *ngIf="(optionValue.dirty || optionValue.touched) && optionValue.errors.required" class="err-message">
-              {{ 'COMMON.VALUE_REQUIRED' | translate}}
-            </span>
-            <span *ngIf="(optionValue.dirty || optionValue.touched) && optionValue && optionValue.errors.invalid" class="err-message">
-              {{ 'COMMON.INVALID_VALUE' | translate}}
-            </span>
-          -->
-
-          
-        </div>
-
-
-        <div class="form-group">
-          <label for="productAttributeUnformattedPrice" class="col-sm-10 col-form-label inputLabel">
-            {{ 'PRODUCT_ATTRIBUTES.OPTION_PRICE' | translate}}<span *ngIf="currency">({{currency}})</span>
-          </label>
-          <div class="col-sm-12">
-            <input type="text" class="form-control inputText" id="productAttributeUnformattedPrice"
-              formControlName='productAttributeUnformattedPrice' ngxValidateNumber
-              placeholder="{{ 'PRODUCT_ATTRIBUTES.OPTION_PRICE' | translate}}" (blur)="transformTotal()">
-            <span *ngIf="(productAttributeUnformattedPrice.dirty || productAttributeUnformattedPrice.touched) && productAttributeUnformattedPrice.invalid
-              && productAttributeUnformattedPrice && productAttributeUnformattedPrice.errors.required"
-              class="err-message">
-              {{ 'COMMON.VALUE_REQUIRED' | translate}}
-            </span>
-          </div>
-        </div>
-
-
-        <div class="form-group">
-          <label for="order" class="col-sm-10 col-form-label inputLabel">{{ 'COMMON.ORDER' | translate}} *</label>
-          <div class="col-sm-12">
-            <input type="number" class="form-control inputText" id="order" formControlName='sortOrder' ngxValidateNumber
-              placeholder="{{ 'COMMON.ORDER' | translate}}">
-          </div>
-        </div>
-
-
-        <div class="form-group">
-          <div class="col-sm-12 group-block">
-            <nb-checkbox formControlName='attributeDefault'>
-              {{ 'PRODUCT_ATTRIBUTES.DEFAULT_OPTION' | translate}}
-            </nb-checkbox>
-          </div>
-        </div>
-
-
-        <div class="form-group">
-          <div class="col-sm-12 group-block">
-            <nb-checkbox formControlName='requiredOption'>
-              {{ 'PRODUCT_ATTRIBUTES.REQUIRED_OPTION' | translate}}
-            </nb-checkbox>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="productAttributeWeight" class="col-sm-10 col-form-label inputLabel">{{
-            'PRODUCT_ATTRIBUTES.ADDITIONAL_WEIGHT'
-            | translate}} *</label>
-          <div class="col-sm-12">
-            <input type="number" class="form-control inputText" id="productAttributeWeight"
-              formControlName='productAttributeWeight' ngxValidateNumber
-              placeholder="{{ 'PRODUCT_ATTRIBUTES.ADDITIONAL_WEIGHT' | translate}}" required>
-          </div>
-        </div>
-
-
-      </nb-card-body>
-    </nb-card>
-  </form>
-  <div [nbSpinner]="loading" nbSpinnerSize="large" nbSpinnerStatus="primary"></div>
-  <!-- </div> -->
+  </div>
+  <div class="ly-form-actions">
+    <button type="button" nbButton status="basic" (click)="goToback()">{{ 'ORDER_FORM.CANCLE' | translate }}</button>
+    <button type="submit" nbButton status="primary" [disabled]="loading">{{ 'COMMON.SAVE' | translate }}</button>
+  </div>
+</form>

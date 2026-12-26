@@ -1,21 +1,7 @@
-<nb-card class="page-card inner_pages">
-  <nb-card-body class="product_attribute">
-    <div class="inner_pages_legacy">
-
-      <form class="form-inline filter_section">
-        <div class="filter_right_section">
-
-          <a class="createBtn" (click)="onClickAdd()">
-            <img class="pointer sda" src="../../../../assets/img/plus.png" title="{{ 'COMPONENTS.CREATE_PRODUCT_ATTRIBUTES' | translate}}"
-              alt="">
-            <label>{{ 'COMPONENTS.CREATE_PRODUCT_ATTRIBUTES' | translate}}</label></a>
-        </div>
-
-      </form>
-      <angular2-smart-table [settings]="settings" [source]="source" (custom)="route($event)" class="home-table"></angular2-smart-table>
-
-      <ngx-paginator (changePage)="changePage($event)" [pagesToShow]="5" [currentPage]="currentPage" [perPage]="perPage" [count]="totalCount"></ngx-paginator>
-
-    </div>
-  </nb-card-body>
-</nb-card>
+<div class="ly-bar">
+  <p>{{ 'PRODUCT_FORM.OPTIONS_HINT' | translate }}</p>
+  <button type="button" nbButton size="small" status="primary" outline (click)="edit()">{{ 'PRODUCT_FORM.ADD_OPTION' | translate }}</button>
+</div>
+<ngx-data-table [columns]="columns" [rows]="rows" [actions]="actions" [loading]="loading" [failed]="failed"
+  [emptyHeading]="'PRODUCT_FORM.NO_OPTIONS' | translate" [page]="page" [perPage]="perPage" [total]="total"
+  (action)="onAction($event)" (pageChange)="page = $event; load()" (retry)="load()"></ngx-data-table>

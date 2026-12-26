@@ -139,7 +139,6 @@ export class ProductPropertyForm implements OnInit {
         // this.currency = this.attribute.productAttributePrice.slice(0, priceSeparator);
         //console.log(this.optionValues);
         const index = this.optionValues.findIndex((a) => a.value === this.attribute.optionValue.id);
-        console.log(index);
         this.form.patchValue({
             option: this.attribute.option.id,
             optionValue: index === -1 ? '' : this.attribute.optionValue.id,
@@ -173,7 +172,6 @@ export class ProductPropertyForm implements OnInit {
     }
 
     save() {
-        console.log(this.form.value);
         let param = {};
         if (this.selectedType === 'text') {
             param = {

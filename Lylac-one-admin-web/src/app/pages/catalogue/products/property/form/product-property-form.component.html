@@ -1,68 +1,33 @@
-<div class="inner_pages attribute_create_page">
-  <form [formGroup]='form'>
-    <!-- <div [nbSpinner]="loader" nbSpinnerSize="large" nbSpinnerStatus="primary"> -->
-    <nb-card-header class="main_header">
-      <h1 class="page_title">{{ 'COMPONENTS.PRODUCTS_PROPERTIES' | translate}}</h1>
-
-      <div class="content_spacing">
-        <button type="button" nbButton class="cancel_button" (click)="goToback()">{{ 'ORDER_FORM.CANCLE'
-          | translate}}</button>
-        <button type="submit" nbButton class="success_button" [nbSpinner]="loader" nbSpinnerSize="large"
-          nbSpinnerStatus="control" (click)="save()" [disabled]="!form.valid">{{ ( !loader ? 'COMMON.SAVE' : '' ) |
-          translate }}</button>
-      </div>
-    </nb-card-header>
-
-
-    <nb-card class="nb-card inline-form-card">
-      <nb-card-body class="nb-card-body">
-        <div class="form-group">
-          <label class="col-sm-10 col-form-label inputLabel">{{ 'PROPERTY.PROPERTY' | translate}} *</label>
-          <div class="col-sm-12">
-            <nb-select fullWidth placeholder="{{ 'PROPERTY.SELECT_PROPERTY' | translate}}" formControlName="option" (selectedChange)="onChangePropertyOption({ value: $event })">
-              <nb-option *ngFor="let item of options" [value]="item.value">{{ item.label }}</nb-option>
-            </nb-select>
-            <span *ngIf="(option.dirty || option.touched) && option.invalid && option && option.errors.required"
-              class="err-message">
-              {{ 'PROPERTY.REQUIRED' | translate}}
-            </span>
-          </div>
-        </div>
-
-
-        <div class="form-group" *ngIf="selectedType == 'text'" formArrayName='descriptions'>
-          <div *ngFor="let descr of descriptions.controls; let j=index" [formGroupName]="j">
-            <label class="col-sm-10 col-form-label inputLabel">{{ 'PROPERTY.VALUE' | translate}}
-              ({{descr.value.language}})</label>
-            <div class="col-sm-12">
-
-              <input type="text" class="form-control inputText" id="name" formControlName='name'
-                placeholder="{{ 'PROPERTY.VALUE' | translate}} ({{descr.value.language}})">
-              <span
-                *ngIf="(descr.get('name').dirty || descr.get('name').touched) && descr.get('name').invalid && descr.get('name').errors.required"
-                class="err-message">
-                {{ 'DESCRIPTION_FORM.NAME_REQUIRED' | translate }} - {{('LANG.'+ descr.value.language)
-                |translate }}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="form-group" *ngIf="selectedType !== 'text' && selectedType !== ''">
-          <label class="col-sm-10 col-form-label inputLabel">{{ 'PROPERTY.VALUE' | translate}} *</label>
-          <div class="col-sm-12">
-            <nb-select fullWidth placeholder="{{ 'PROPERTY.SELECT_VALUE' | translate}}" formControlName="optionValue">
-              <nb-option *ngFor="let item of optionValues" [value]="item.value">{{ item.label }}</nb-option>
-            </nb-select>
-            <span *ngIf="(optionValue.dirty || optionValue.touched) && optionValue.invalid
-              && optionValue && optionValue.errors.required" class="err-message">
-              {{ 'COMMON.VALUE_REQUIRED' | translate}}
-            </span>
-          </div>
-        </div>
-
-      </nb-card-body>
-    </nb-card>
-    <!-- </div> -->
-  </form>
-</div>
+<form class="ly-dialog" [formGroup]="form" (ngSubmit)="save()" role="dialog" aria-modal="true" aria-labelledby="ly-property">
+  <h2 id="ly-property">{{ (attributeId ? 'PRODUCT_FORM.EDIT_PROPERTY' : 'PRODUCT_FORM.ADD_PROPERTY') | translate }}</h2>
+  <div class="ly-body ly-fields">
+    <label class="ly-field ly-wide">
+      <span class="ly-label">{{ 'PROPERTY.PROPERTY' | translate }}</span>
+      <select formControlName="option" (change)="onChangePropertyOption({ value: form.value.option })">
+        <option value="" disabled>{{ 'PRODUCT_EDITOR.CHOOSE' | translate }}</option>
+        <option *ngFor="let o of options" [ngValue]="o.value">{{ o.label }}</option>
+      </select>
+      <span *ngIf="option.touched && option.invalid" class="ly-error">{{ 'PROPERTY.REQUIRED' | translate }}</span>
+    </label>
+    <ng-container *ngIf="selectedType === 'text'" formArrayName="descriptions">
+      <label *ngFor="let texts of descriptions.controls; let i = index" [formGroupName]="i" class="ly-field ly-wide">
+        <span class="ly-label">{{ 'PROPERTY.VALUE' | translate }} ({{ 'LANG.' + texts.value.language | translate }})</span>
+        <input type="text" formControlName="name">
+        <span *ngIf="texts.get('name').touched && texts.get('name').invalid" class="ly-error">
+          {{ 'PRODUCT_EDITOR.REQUIRED' | translate }}</span>
+      </label>
+    </ng-container>
+    <label *ngIf="selectedType && selectedType !== 'text'" class="ly-field ly-wide">
+      <span class="ly-label">{{ 'PROPERTY.VALUE' | translate }}</span>
+      <select formControlName="optionValue">
+        <option value="" disabled>{{ 'PRODUCT_EDITOR.CHOOSE' | translate }}</option>
+        <option *ngFor="let v of optionValues" [ngValue]="v.value">{{ v.label }}</option>
+      </select>
+      <span *ngIf="optionValue.touched && optionValue.invalid" class="ly-error">{{ 'PRODUCT_EDITOR.REQUIRED' | translate }}</span>
+    </label>
+  </div>
+  <div class="ly-form-actions">
+    <button type="button" nbButton status="basic" (click)="goToback()">{{ 'ORDER_FORM.CANCLE' | translate }}</button>
+    <button type="submit" nbButton status="primary" [disabled]="loader || !form.valid">{{ 'COMMON.SAVE' | translate }}</button>
+  </div>
+</form>

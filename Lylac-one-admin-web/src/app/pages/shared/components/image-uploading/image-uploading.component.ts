@@ -32,7 +32,6 @@ export interface ValidationError {
 })
 export class ImageUploadingComponent implements OnInit {
   @ViewChild(CdkDropListGroup) listGroup: CdkDropListGroup<CdkDropList>;
-  @ViewChild(CdkDropList) placeholder: CdkDropList;
 
 
   //accept add api with params
@@ -74,6 +73,7 @@ export class ImageUploadingComponent implements OnInit {
   public activeContainer;
   /** Files accepted so far; like ngx-awesome-uploader, the max count applies to all files added on this page. */
   private addedFiles: FilePreviewModel[] = [];
+  private dropPlaceholder: CdkDropList;
   // public items: Array<number> = Array(10)
   //   .fill(0)
   //   .map((_, i) => i + 1);
@@ -89,6 +89,19 @@ export class ImageUploadingComponent implements OnInit {
     this.source = null;
   }
 
+
+  /** Where a dragged picture would land. It exists only while there are pictures, and is out of sight until a drag. */
+  @ViewChild(CdkDropList) set placeholder(list: CdkDropList) {
+    if (list && list !== this.dropPlaceholder) {
+      list.element.nativeElement.style.display = 'none';
+      list.element.nativeElement.remove();
+    }
+    this.dropPlaceholder = list;
+  }
+
+  get placeholder(): CdkDropList {
+    return this.dropPlaceholder;
+  }
 
   ngOnInit() {
     this.addUrl = this.addImageUrl;
@@ -130,13 +143,6 @@ export class ImageUploadingComponent implements OnInit {
 
   public itemTrackBy(item) {
     return item.id;
-  }
-
-  ngAfterViewInit() {
-    const phElement = this.placeholder.element.nativeElement;
-
-    phElement.style.display = 'none';
-    phElement.parentElement.removeChild(phElement);
   }
 
   dropListDropped() {

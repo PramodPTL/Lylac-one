@@ -1,243 +1,119 @@
-import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
-import { PropertiesService } from '../../services/product-properties';
-import { ProductAttributesService } from '../../services/product-attributes.service';
-import { TranslateService } from '@ngx-translate/core';
-import { StorageService } from '../../../../shared/services/storage.service';
-import { LocalDataSource } from 'angular2-smart-table';
-import { NbDialogService } from '@nebular/theme';
-import { ProductPropertyForm } from '../form/product-property-form.component';
 import { Location } from '@angular/common';
-import { forkJoin } from 'rxjs';
-import { ProductService } from '../../services/product.service';
-
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { NbDialogService } from '@nebular/theme';
+import { TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
+import { forkJoin, Subscription } from 'rxjs';
+import { filter, finalize, switchMap } from 'rxjs/operators';
 
-import { ShowcaseDialogComponent } from '../../../../shared/components/showcase-dialog/showcase-dialog.component';
+import { StorageService } from '../../../../shared/services/storage.service';
+import { ConfirmService } from '../../../../shared/ui/confirm-dialog/confirm.service';
+import { DataColumn, RowAction } from '../../../../shared/ui/data-table/data-table.component';
+import { asList } from '../../../../shared/utils/as-list';
+import { ProductAttributesService } from '../../services/product-attributes.service';
+import { ProductService } from '../../services/product.service';
+import { ProductPropertyForm } from '../form/product-property-form.component';
+
+/** Facts shown with the product. Which ones exist depends on the product's type. */
 @Component({
-    selector: 'ngx-product-property',
-    templateUrl: './product-property.component.html',
-    styleUrls: ['./product-property.component.scss'],
-    standalone: false,
+  selector: 'ngx-product-property',
+  templateUrl: './product-property.component.html',
+  styleUrls: ['./product-property.component.scss'],
+  standalone: false,
 })
-export class ProductProperties implements OnInit {
-  product: any = {};
-  productId: any;
-  attributeId: any;
-  attribute: any = {};
+export class ProductProperties implements OnInit, OnDestroy {
+  readonly columns: DataColumn[] = [
+    { key: 'option.code', title: 'PROPERTY.PROPERTY' },
+    { key: 'optionValue.description.name', title: 'PROPERTY.VALUE' },
+  ];
+  readonly actions: RowAction[] = [
+    { id: 'edit', label: 'PRODUCT_FORM.EDIT', when: () => !!this.productType },
+    { id: 'remove', label: 'COMMON.DELETE' },
+  ];
+  readonly perPage = 50;
 
-  id: any;
-  loaded = false;
+  product: any;
+  rows: any[] = [];
+  total = 0;
+  page = 1;
   loading = false;
-  loadingList = false;
+  failed = false;
 
-
-
-  source: LocalDataSource = new LocalDataSource();
-  settings = {};
-  perPage = 50;
-  currentPage = 1;
-  totalCount;
-
-  params = this.loadParams();
+  private id: string;
+  private subs = new Subscription();
 
   constructor(
-    private propertiesService: PropertiesService,
-    private productAttributesService: ProductAttributesService,
-    private translate: TranslateService,
-    private toastr: ToastrService,
-    private location: Location,
-    private storageService: StorageService,
+    private attributes: ProductAttributesService,
     private productService: ProductService,
-    private dialogService: NbDialogService,
+    private storageService: StorageService,
     private router: Router,
+    private location: Location,
+    private dialogs: NbDialogService,
+    private confirm: ConfirmService,
+    private toastr: ToastrService,
+    private translate: TranslateService,
+  ) { }
 
-  ) {
+  get productType(): string | undefined {
+    return this.product?.type?.code;
+  }
 
-  }
-  loadParams() {
-    return {
-      // store: this.storageService.getMerchant(),
-      lang: this.storageService.getLanguage(),
-      count: this.perPage,
-      page: 0,
-    };
-  }
   ngOnInit() {
-
-    this.id = this.productService.getProductIdRoute(this.router,this.location);
-
-
-
-    //specify add image url to image component
-    const el = document.getElementById('tabs');
-    el?.scrollIntoView();
-    this.getList();
-
-
-    this.translate.onLangChange.subscribe((lang) => {
-      this.params.lang = this.storageService.getLanguage();
-      this.getList();
-    });
-
-    //ng2-smart-table server side filter
-    this.source.onChanged().subscribe((change) => {
-      //if (!this.loadingList) {//listing service
-      //    this.listingService.filterDetect(this.params, change, this.loadList.bind(this), this.resetList.bind(this));
-      //}
-    });
-
+    this.id = this.productService.getProductIdRoute(this.router, this.location);
+    document.getElementById('tabs')?.scrollIntoView();
+    this.load();
   }
 
-  getList() {
-    this.loading=true;
+  ngOnDestroy() {
+    this.subs.unsubscribe();
+  }
 
-    forkJoin([
+  load() {
+    this.loading = true;
+    this.failed = false;
+    this.subs.add(forkJoin([
       this.productService.getProductById(this.id),
-      this.productAttributesService.getListOfProductsAttributes(this.id, this.params)])
-    .subscribe(([productRes, attrRes]) => {
-
-
-      const tempArray = attrRes.attributes.filter((value) => value.attributeDisplayOnly === true);
-      if (tempArray.length !== 0) {
-        this.source.load(tempArray);
-      } else {
-        this.source.load([]);
-      }
-      this.totalCount = attrRes.recordsTotal;
-      this.product = productRes;
-
-    });
-
-    this.setSettings();
-  }
-  setSettings() {
-    this.settings = {
-      hideSubHeader: true,
-      actions: {
-        columnTitle: this.translate.instant('ORDER.ACTIONS'),
-        add: false,
-        edit: false,
-        delete: false,
-        position: 'right',
-        sort: true,
-        custom: [
-          { name: 'edit', title: '<i class="nb-edit"></i>' },
-          { name: 'remove', title: '<i class="nb-trash"></i>' },
-        ],
+      this.attributes.getListOfProductsAttributes(this.id, {
+        lang: this.storageService.getLanguage(), count: this.perPage, page: this.page - 1,
+      }),
+    ]).pipe(finalize(() => this.loading = false)).subscribe({
+      next: ([product, res]) => {
+        this.product = product;
+        this.rows = asList<any>(res?.attributes).filter(a => a.attributeDisplayOnly === true);
+        this.total = res?.recordsTotal || 0;
       },
-      pager: {
-        display: false,
-        perPage: Number.MAX_SAFE_INTEGER,
-      },
-      columns: {
-        id: {
-          title: this.translate.instant('COMMON.ID'),
-          type: 'number',
-          isEditable: false,
-          isFilterable: false,
-        },
-        option: {
-          title: this.translate.instant('PRODUCT_ATTRIBUTES.OPTION_NAME'),
-          type: 'string',
-          isEditable: false,
-          isFilterable: false,
-          valuePrepareFunction: (name) => name.code,
-        },
-        optionValue: {
-          title: this.translate.instant('PRODUCT_ATTRIBUTES.PRODUCT_OPTION'),
-          type: 'string',
-          isEditable: false,
-          isFilterable: false,
-          valuePrepareFunction: (name) => name.description.name,
-        },
-        // productAttributePrice: {
-        //   title: this.translate.instant('PRODUCT_ATTRIBUTES.PRICE'),
-        //   type: 'string',
-        //   editable: false,
-        //   filter: false
-        // }
-      },
-    };
-  }
-  // paginator
-  changePage(event) {
-    console.log(JSON.stringify(event));
-    switch (event.action) {
-      case 'onPage': {
-        this.currentPage = event.data;
-        break;
-      }
-      case 'onPrev': {
-        this.currentPage--;
-        break;
-      }
-      case 'onNext': {
-        this.currentPage++;
-        break;
-      }
-      case 'onFirst': {
-        this.currentPage = 1;
-        break;
-      }
-      case 'onLast': {
-        this.currentPage = event.data;
-        break;
-      }
-    }
-    this.getList();
+      error: () => this.failed = true,
+    }));
   }
 
-
-
-  onClickAdd() {
-    this.dialogService.open(ProductPropertyForm, {
-      context: {
-        productId: this.id,
-        productType: this.product.type.code,
-      },
-    }).onClose.subscribe(res => {
-      this.getList();
-    });
-  }
-
-  route(event) {
-    switch (event.action) {
-      case 'edit':
-        this.dialogService.open(ProductPropertyForm, {
-          context: {
-            productId: this.id,
-            attributeId: event.data.id,
-            productType: this.product.type.code,
-          },
-        }).onClose.subscribe(res => {
-          this.getList();
-        });
-        break;
-      case 'remove':
-        this.removeAttribute(event.data.id);
-        break;
-
+  onAction({ action, row }: { action: string; row: any }) {
+    if (action === 'edit') {
+      this.edit(row.id);
+    } else {
+      this.remove(row);
     }
   }
-  removeAttribute(id) {
 
-    this.dialogService.open(ShowcaseDialogComponent, {})
-      .onClose.subscribe(res => {
-        if (res) {
-          this.loading=true;
-                                                        //product id, attribute id
-          this.productAttributesService.deleteAttribute(this.id, id).subscribe(res => {
-            this.getList();
-            this.toastr.success(this.translate.instant('PROPERTY.PRODUCT_PROPERTY_REMOVED'));
-          });
-          this.loading=false;
-        } else {
-          this.loading=false;
-        }
-      });
-
+  edit(attributeId?: number) {
+    this.subs.add(this.dialogs.open(ProductPropertyForm, {
+      context: { productId: this.id, attributeId, productType: this.productType },
+    }).onClose.subscribe(() => this.load()));
   }
 
-
+  remove(row: any) {
+    this.subs.add(this.confirm.ask({
+      heading: 'PRODUCT_FORM.DELETE_VALUE', text: 'PRODUCT_FORM.DELETE_PROPERTY_TEXT', confirm: 'COMMON.DELETE', danger: true,
+      params: { name: `${row.option?.code}: ${row.optionValue?.description?.name || ''}` },
+    }).pipe(
+      filter(yes => yes),
+      switchMap(() => this.attributes.deleteAttribute(this.id, row.id)),
+    ).subscribe({
+      next: () => {
+        this.toastr.success(this.translate.instant('PROPERTY.PRODUCT_PROPERTY_REMOVED'));
+        this.load();
+      },
+      error: err => this.toastr.error(err?.error?.message || this.translate.instant('PRODUCT_FORM.DELETE_FAILED')),
+    }));
+  }
 }
