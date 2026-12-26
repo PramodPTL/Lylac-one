@@ -10,14 +10,14 @@ Each release stacks on the one before. The first starts from `docs/storefront-ex
 | Phase | Branch | PR | State |
 |---|---|---|---|
 | Base | `fix/order-confirmation-email-checkout` | 120 | Open; merged into R0's branch |
-| R0 Safety and honesty | `phase/storefront-r0-safety` | [121](https://github.com/PramodPTL/Lylac-one/pull/121) | Built; all three CI jobs pass; waiting to merge after all phases |
-| R1a Section renderer and image upload | `phase/storefront-r1a-renderer` | [122](https://github.com/PramodPTL/Lylac-one/pull/122) | Built; CI corrections below |
-| R1b New sections and editor | `phase/storefront-r1b-sections` | [123](https://github.com/PramodPTL/Lylac-one/pull/123) | Built; CI correction below |
-| R2 Shopping experience | `phase/storefront-r2-shopping` | [124](https://github.com/PramodPTL/Lylac-one/pull/124) | Built; checks below |
-| R3 Offers | `phase/storefront-r3-offers` | [125](https://github.com/PramodPTL/Lylac-one/pull/125) | Built, switched off; checks below |
-| R4 Reviews | `phase/storefront-r4-reviews` | [126](https://github.com/PramodPTL/Lylac-one/pull/126) | Built, switched off; checks below |
-| R5 Articles | `phase/storefront-r5-articles` | [127](https://github.com/PramodPTL/Lylac-one/pull/127) | Built, switched off; checks below. **Acceptance open for Pramod:** 10 reviewed articles need a named medical reviewer |
-| R6 SEO and analytics | `phase/storefront-r6-seo-analytics` | [128](https://github.com/PramodPTL/Lylac-one/pull/128) | Built, counters switched off; checks and walkthrough below |
+| R0 Safety and honesty | `phase/storefront-r0-safety` | [121](https://github.com/PramodPTL/Lylac-one/pull/121) | Merged |
+| R1a Section renderer and image upload | `phase/storefront-r1a-renderer` | [122](https://github.com/PramodPTL/Lylac-one/pull/122) | Merged |
+| R1b New sections and editor | `phase/storefront-r1b-sections` | [123](https://github.com/PramodPTL/Lylac-one/pull/123) | Merged |
+| R2 Shopping experience | `phase/storefront-r2-shopping` | [124](https://github.com/PramodPTL/Lylac-one/pull/124) | Merged |
+| R3 Offers | `phase/storefront-r3-offers` | [125](https://github.com/PramodPTL/Lylac-one/pull/125) | Merged, switched off |
+| R4 Reviews | `phase/storefront-r4-reviews` | [126](https://github.com/PramodPTL/Lylac-one/pull/126) | Merged, switched off |
+| R5 Articles | `phase/storefront-r5-articles` | [127](https://github.com/PramodPTL/Lylac-one/pull/127) | Merged, switched off. **Acceptance open for Pramod:** 10 reviewed articles need a named medical reviewer |
+| R6 SEO and analytics | `phase/storefront-r6-seo-analytics` | [128](https://github.com/PramodPTL/Lylac-one/pull/128) | Merged, counters switched off |
 
 ## What this environment can and cannot run
 - Runs here: backend H2 suite and the ERP PostgreSQL suite (Docker works), storefront lint, typecheck, Vitest and build, admin build and lint.
@@ -349,7 +349,7 @@ PR 120 first, then R0 to R6 in order, with merge commits. Before each merge the 
 
 - PR 120, then R0 (121), R1a (122) and R1b (123) merged with main green after each, until R1b: **main's backend job failed once after R1b** (`ShopHistoryCheckoutIntegrationTest`, checkout answered 503). That is the shared test database problem already fixed on R3: test classes with their own Spring context rebuilt one H2 database under each other. Merging stopped there.
 - **Fixed through a new PR, [129](https://github.com/PramodPTL/Lylac-one/pull/129):** the two R3 test-only commits (`OwnTestDatabase` and the mail outage test's own context), cherry-picked onto main. Its CI passed and the H2 suite passed here (421 of 421, 6 skipped); merged, then main's CI was waited for before R2.
-- R2 to R6 then followed the same steps (see the PR list at the top for the result).
+- R2 (124), R3 (125), R4 (126), R5 (127) and R6 (128) then merged the same way, each green before merging and main green after. Main's CI passed after the last merge (all three jobs). Nothing was deployed.
 
 ## Open problems
 - **While reviews are off, the product API still returns a product's saved average and count** (as Shopizer did before the plan); the storefront and its structured data hide them. The walk saw rating 4.0, count 1, left from the review written while reviews were on. Clearing those fields while the switch is off would touch four product mappers; it is left for your call.
