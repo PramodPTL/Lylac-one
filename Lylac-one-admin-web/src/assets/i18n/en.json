@@ -159,7 +159,6 @@
   },
   "USER": {
     "PASSWORD_CHANGED": "Password successfully changed",
-    "PASSWORD_NOT_MATCH": "Actual password does not match for user",
     "AVAILABILITY": "User availability updated",
     "CANNOT_REMOVE_SELF": "Self user cannot be removed",
     "CANNOT_REMOVE_SUPER": "Superadmin user cannot be removed"
@@ -168,10 +167,10 @@
     "CURRENT_PASSWORD": "Current password",
     "NEW_PASSWORD": "New password",
     "PASSWORD_ERROR_REQUIRED": "Password required.",
-    "PASSWORD_ERROR_NOT_VALID": "Password not valid.",
-    "PASSWORD_ERROR_RULES": "Should contains at least 1 character lower case, at least 1 character uppercase, at least 1 digit, 6 to 12 characters",
+    "PASSWORD_ERROR_RULES": "Use 6 to 12 characters with a small letter, a capital letter and a digit.",
     "REPEAT_NEW_PASSWORD": "Repeat new password",
-    "PASSWORDS_NOT_MATCH": "Passwords do not match."
+    "PASSWORDS_NOT_MATCH": "Passwords do not match.",
+    "WRONG": "The current password is wrong."
   },
   "USER_FORM": {
     "FIRST_NAME": "First name",
@@ -508,7 +507,7 @@
     "SAVED": "Delivery settings saved.",
     "SAVE_FAILED": "The delivery settings could not be saved.",
     "LOAD_FAILED": "The delivery settings could not be loaded.",
-    "TRY_AGAIN": "Try again"
+    "OF_STORE": "How {{store}} delivers, and what it costs"
   },
   "STORE_STOCK": {
     "TITLE": "Stock import",
@@ -543,9 +542,6 @@
     "NEW_KEY": "Make a key",
     "REPLACE_KEY": "Make a new key",
     "REMOVE_KEY": "Remove key",
-    "NEW_KEY_QUESTION": "Make a stock key for this store?",
-    "REPLACE_KEY_QUESTION": "Make a new key? The current key stops working at once.",
-    "REMOVE_KEY_QUESTION": "Remove the stock key? Software using it can no longer send counts.",
     "KEY_SHOWN_ONCE": "Copy this key now. It is shown only once.",
     "COPY_KEY": "Copy",
     "KEY_COPIED": "Key copied.",
@@ -553,7 +549,13 @@
     "KEY_REMOVED": "Stock key removed.",
     "KEY_FAILED": "The stock key could not be changed.",
     "LOAD_FAILED": "The stock settings could not be loaded.",
-    "TRY_AGAIN": "Try again"
+    "OF_STORE": "Stock counts of {{store}}",
+    "NEW_KEY_ASK": "Make a stock key?",
+    "NEW_KEY_TEXT": "Software with this key can send stock counts for this store.",
+    "REPLACE_KEY_ASK": "Make a new key?",
+    "REPLACE_KEY_TEXT": "The current key stops working at once.",
+    "REMOVE_KEY_ASK": "Remove the stock key?",
+    "REMOVE_KEY_TEXT": "Software using it can no longer send counts."
   },
   "STORE_FORM": {
     "STORE_SLUG": "Web address name",
@@ -1121,8 +1123,40 @@
     "COMPOUND": "COMPOUND"
   },
   "PAYMENT": {
-    "PAYMENT_METHODS": "Payment Methods",
-    "PAYMENT_TYPE": "Payment Type"
+    "PAYMENT_METHODS": "Payment methods",
+    "TEXT": "How customers of {{store}} can pay",
+    "ON": "On",
+    "OFF": "Off",
+    "NOT_SET_UP": "Not set up",
+    "SET_UP": "Set up",
+    "CHANGE": "Change",
+    "NO_FORM": "Lylac-One cannot set this up here.",
+    "LOAD_FAILED": "The payment methods could not be loaded.",
+    "NONE": "No payment methods",
+    "NONE_TEXT": "None are available for the country of this store.",
+    "NOT_FOUND": "This payment method is not available",
+    "NOT_FOUND_TEXT": "It is not offered in the country of this store.",
+    "ACTIVE": "Customers can pay this way",
+    "DEFAULT": "Chosen first at checkout",
+    "SAVED": "Payment method saved",
+    "REQUIRED": "This is needed.",
+    "ADDRESS": "Where to send the money order",
+    "SECRET_KEY": "Secret key",
+    "PUBLISHABLE_KEY": "Publishable key",
+    "MERCHANT_ID": "Merchant ID",
+    "USERNAME": "Username",
+    "PASSWORD": "Password",
+    "TRANSACTION": "Transaction type",
+    "AUTHORIZECAPTURE": "Pre-authorization",
+    "SALE": "Sale",
+    "ABOUT": {
+      "cod": "The customer pays when the order arrives.",
+      "payatpharmacy": "The customer pays at your counter.",
+      "moneyorder": "The customer sends a money order by post.",
+      "stripe": "Online payment through Stripe.",
+      "paytm": "Online payment through Paytm.",
+      "beanstream": "Online payment through Beanstream."
+    }
   },
   "CONTENT": {
     "CODE": "Code",
