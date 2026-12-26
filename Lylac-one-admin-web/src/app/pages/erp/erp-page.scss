@@ -127,6 +127,8 @@
     text-align: left;
   }
 
+  // th included, so a heading sits over its numbers
+  th.num,
   .num {
     text-align: right;
     font-variant-numeric: tabular-nums;

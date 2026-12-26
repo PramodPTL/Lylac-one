@@ -1,0 +1,23 @@
+// The amount the customer pays outranks the figures it is made of
+.erp-stats .stat.to-pay {
+  border-color: #3366ff;
+  background: rgba(51, 102, 255, 0.08);
+
+  .label {
+    color: inherit;
+  }
+
+  .value {
+    font-size: 2rem;
+    line-height: 1.25;
+  }
+}
+
+.erp-stats .stat .value.short {
+  color: #db2c66;
+}
+
+.erp-stats .stat.to-pay.stale .value,
+.bill.saving {
+  opacity: 0.6;
+}

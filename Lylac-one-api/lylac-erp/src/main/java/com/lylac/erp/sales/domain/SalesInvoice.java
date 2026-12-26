@@ -88,6 +88,14 @@ public class SalesInvoice extends BranchScopedEntity {
 	@Column(name = "issued_by", updatable = false)
 	private Long issuedBy;
 
+	/** The counter's own key for the bill: sending the same sale again returns this invoice. */
+	@Column(name = "idempotency_key", length = 80, updatable = false)
+	private String idempotencyKey;
+
+	/** SHA-256 of the sale as it was sent, so a key reused for a different bill is refused. */
+	@Column(name = "request_hash", length = 64, updatable = false)
+	private String requestHash;
+
 	@OneToMany(mappedBy = "invoice", cascade = CascadeType.PERSIST, fetch = FetchType.LAZY)
 	@OrderBy("lineNo")
 	private List<SalesInvoiceLine> lines = new ArrayList<>();
@@ -151,6 +159,10 @@ public class SalesInvoice extends BranchScopedEntity {
 	public void setJournalEntryId(Long journalEntryId) { this.journalEntryId = journalEntryId; }
 	public Long getIssuedBy() { return issuedBy; }
 	public void setIssuedBy(Long issuedBy) { this.issuedBy = issuedBy; }
+	public String getIdempotencyKey() { return idempotencyKey; }
+	public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
+	public String getRequestHash() { return requestHash; }
+	public void setRequestHash(String requestHash) { this.requestHash = requestHash; }
 	public List<SalesInvoiceLine> getLines() { return lines; }
 	public List<SalesPayment> getPayments() { return payments; }
 }

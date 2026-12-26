@@ -34,19 +34,19 @@
             <td>{{ p.name }} <span class="erp-note" *ngIf="p.drugSchedule">· {{ 'ERP.COL.SCHEDULE' | translate }} {{ p.drugSchedule }}</span></td>
             <td class="num">{{ p.price | number:'1.2-2' }}</td>
             <td class="num" [class.neg]="p.available <= 0">{{ p.available }} {{ 'ERP.COL.AVAILABLE' | translate | lowercase }}</td>
-            <td><button nbButton size="tiny" [disabled]="p.available <= 0" (click)="add(p)">{{ 'ERP.SAL.ADD' | translate }}</button></td>
+            <td><button nbButton size="tiny" [disabled]="p.available <= 0 || selling || closingCounter" (click)="add(p)">{{ 'ERP.SAL.ADD' | translate }}</button></td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <div class="erp-section" *ngIf="cart.length">
+    <div class="erp-section bill" [class.saving]="selling" [attr.inert]="selling ? '' : null" *ngIf="cart.length">
       <h2>{{ 'ERP.SAL.BILL' | translate }}</h2>
       <table class="erp-count-lines">
         <thead><tr>
-          <th>{{ 'ERP.COL.PRODUCT' | translate }}</th><th>{{ 'ERP.COL.QUANTITY' | translate }}</th>
-          <th>{{ 'ERP.COL.DISC' | translate }}</th><th>{{ 'ERP.COL.PRICE' | translate }}</th>
-          <th>GST</th><th>{{ 'ERP.COL.AMOUNT' | translate }}</th><th></th>
+          <th>{{ 'ERP.COL.PRODUCT' | translate }}</th><th class="num">{{ 'ERP.COL.QUANTITY' | translate }}</th>
+          <th class="num">{{ 'ERP.COL.DISC' | translate }}</th><th class="num">{{ 'ERP.COL.PRICE' | translate }}</th>
+          <th class="num">GST</th><th class="num">{{ 'ERP.COL.AMOUNT' | translate }}</th><th></th>
         </tr></thead>
         <tbody>
           <tr *ngFor="let l of cart; let i = index">
@@ -64,7 +64,7 @@
         <div class="stat"><div class="label">{{ 'ERP.GST.TAXABLE' | translate }}</div><div class="value">{{ quote.taxableTotal | number:'1.2-2' }}</div></div>
         <div class="stat"><div class="label">GST</div><div class="value">{{ quote.taxTotal | number:'1.2-2' }}</div></div>
         <div class="stat"><div class="label">{{ 'ERP.COL.ROUND_OFF' | translate }}</div><div class="value">{{ quote.roundOff | number:'1.2-2' }}</div></div>
-        <div class="stat"><div class="label">{{ 'ERP.SAL.TO_PAY' | translate }}</div><div class="value">{{ quote.grandTotal | number:'1.2-2' }}</div></div>
+        <div class="stat to-pay" [class.stale]="repricing"><div class="label">{{ 'ERP.SAL.TO_PAY' | translate }}</div><div class="value">₹{{ quote.grandTotal | number:'1.2-2' }}</div></div>
       </div>
 
       <div class="erp-form">
@@ -100,7 +100,7 @@
       <div class="erp-actions">
         <button nbButton size="small" ghost (click)="addPayment()">{{ 'ERP.SAL.SPLIT' | translate }}</button>
         <span class="erp-note" *ngIf="quote && paid !== quote.grandTotal">{{ 'ERP.SAL.PAID_SO_FAR' | translate }} {{ paid | number:'1.2-2' }}</span>
-        <button nbButton status="primary" size="small" [disabled]="!quote || paid !== quote.grandTotal" (click)="sell()">{{ 'ERP.SAL.SELL' | translate }}</button>
+        <button nbButton status="primary" size="small" [disabled]="!canComplete" (click)="sell()">{{ (selling ? 'ERP.SAL.SELLING' : 'ERP.SAL.SELL') | translate }}</button>
       </div>
     </div>
 
@@ -111,7 +111,27 @@
         <button nbButton size="small" (click)="pdf(lastInvoice.id, 'a4')">{{ 'ERP.SAL.PRINT_A4' | translate }}</button>
       </div>
     </div>
-    <div class="erp-actions"><button nbButton size="small" status="warning" (click)="closeSession()">{{ 'ERP.SAL.CLOSE' | translate }}</button></div>
+    <div class="erp-actions" *ngIf="!closingCounter">
+      <button nbButton size="small" status="warning" [disabled]="selling || cart.length > 0" (click)="startClosing()">{{ 'ERP.SAL.CLOSE' | translate }}</button>
+      <span class="erp-note" *ngIf="cart.length">{{ 'ERP.SAL.CLOSE_BILL_OPEN' | translate }}</span>
+    </div>
+    <div class="erp-section" *ngIf="closingCounter">
+      <h2>{{ 'ERP.SAL.CLOSE_TITLE' | translate }}</h2>
+      <p class="erp-note">{{ 'ERP.SAL.CLOSE_NOTE' | translate }}</p>
+      <div class="erp-stats">
+        <div class="stat"><div class="label">{{ 'ERP.SAL.EXPECTED_CASH' | translate }}</div><div class="value">{{ session.expectedCash | number:'1.2-2' }}</div></div>
+        <div class="stat" *ngIf="cashCounted"><div class="label">{{ (cashDifference < 0 ? 'ERP.SAL.CASH_SHORT' : cashDifference > 0 ? 'ERP.SAL.CASH_OVER' : 'ERP.SAL.CASH_MATCHES') | translate }}</div>
+          <div class="value" [class.short]="cashDifference < 0">{{ (cashDifference < 0 ? -cashDifference : cashDifference) | number:'1.2-2' }}</div></div>
+      </div>
+      <div class="erp-form">
+        <div><label for="counted-cash">{{ 'ERP.SAL.COUNTED_CASH' | translate }}</label>
+          <input nbInput id="counted-cash" type="number" min="0" step="0.01" [(ngModel)]="countedCash" (keyup.enter)="closeSession()"></div>
+      </div>
+      <div class="erp-actions">
+        <button nbButton size="small" status="warning" [disabled]="!cashCounted || closing" (click)="closeSession()">{{ 'ERP.SAL.CLOSE_CONFIRM' | translate }}</button>
+        <button nbButton size="small" ghost [disabled]="closing" (click)="closingCounter = false">{{ 'ERP.SAL.KEEP_OPEN' | translate }}</button>
+      </div>
+    </div>
   </ng-container>
 </ng-container>
 

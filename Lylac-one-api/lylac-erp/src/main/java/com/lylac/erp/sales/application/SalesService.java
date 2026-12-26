@@ -2,10 +2,15 @@ package com.lylac.erp.sales.application;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -63,8 +68,9 @@ public class SalesService {
 			String prescriptionRef) {
 	}
 
+	/** {@code idempotencyKey} is one per bill: a repeated request with the same key makes no second sale. */
 	public record CounterSaleInput(Long sessionId, Long customerId, List<LineInput> lines, List<PaymentInput> payments,
-			PrescriptionInput prescription) {
+			PrescriptionInput prescription, String idempotencyKey) {
 	}
 
 	/** What a counter sale would come to, before it is made: the cashier tells the customer this total. */
@@ -114,14 +120,32 @@ public class SalesService {
 
 	// ---------------------------------------------------------------- counter sales
 
-	/** Makes a counter sale: stock leaves FEFO batches, the invoice is numbered and posted, all in one transaction. */
+	/**
+	 * Makes a counter sale: stock leaves FEFO batches, the invoice is numbered and posted, all in one transaction.
+	 * Replaying the same idempotency key returns the invoice already made and moves nothing.
+	 */
 	@Transactional
 	public SalesInvoice sell(CounterSaleInput in) {
 		ErpContext c = ErpContextHolder.current();
 		if (in == null || in.lines() == null || in.lines().isEmpty()) {
 			throw ErpException.invalid("A sale needs at least one line");
 		}
+		String key = trim(in.idempotencyKey());
+		if (key != null && key.length() > 80) {
+			throw ErpException.invalid("The idempotency key is at most 80 characters");
+		}
+		String hash = key == null ? null : requestHash(in);
+		// before the session check: a retry is answered even when the counter has closed since
+		SalesInvoice done = alreadySold(c, key, hash);
+		if (done != null) {
+			return done;
+		}
 		PosSession session = sessions.requireOwnOpen(in.sessionId());
+		// again under the session's row lock: a twin request may have finished while this one waited
+		done = alreadySold(c, key, hash);
+		if (done != null) {
+			return done;
+		}
 		BusinessSettings s = organisation.requireSettings(c.businessId());
 		CustomerAccount customer = in.customerId() == null ? customers.walkIn(c.businessId())
 				: customers.get(c.businessId(), in.customerId());
@@ -152,6 +176,8 @@ public class SalesService {
 		inv.setPlaceOfSupply(customer.getStateCode() != null ? customer.getStateCode()
 				: gst.branchState(c.businessId(), c.branchId(), s));
 		inv.setIssuedBy(c.userId());
+		inv.setIdempotencyKey(key);
+		inv.setRequestHash(hash);
 		if (rx != null) {
 			inv.setPrescriberName(trim(rx.prescriberName()));
 			inv.setPrescriberRegistration(trim(rx.prescriberRegistration()));
@@ -212,6 +238,33 @@ public class SalesService {
 		audit.record("SalesInvoice", inv.getId(), "SELL", null,
 				Map.of("number", inv.getNumber(), "total", inv.getGrandTotal(), "session", session.getNumber()));
 		return inv;
+	}
+
+	/** The invoice this key already made, or null; a key used by someone else or for another bill is refused. */
+	private SalesInvoice alreadySold(ErpContext c, String key, String hash) {
+		SalesInvoice done = key == null ? null
+				: invoices.findByBusinessIdAndIdempotencyKey(c.businessId(), key).orElse(null);
+		if (done == null) {
+			return null;
+		}
+		if (!done.getBranchId().equals(c.branchId()) || !Objects.equals(done.getIssuedBy(), c.userId())) {
+			throw ErpException.conflict("SALE_KEY_REUSED", "This sale key is already used");
+		}
+		if (!hash.equals(done.getRequestHash())) {
+			throw ErpException.conflict("SALE_KEY_REUSED", "This bill was already saved as invoice " + done.getNumber()
+					+ " for " + done.getGrandTotal() + ". Check that invoice before you sell again");
+		}
+		return done;
+	}
+
+	private static String requestHash(CounterSaleInput in) {
+		String sale = new CounterSaleInput(in.sessionId(), in.customerId(), in.lines(), in.payments(), in.prescription(),
+				null).toString();
+		try {
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(sale.getBytes(StandardCharsets.UTF_8)));
+		} catch (NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	/** Prices a basket without selling it (no stock moves): what the counter screen shows before payment. */

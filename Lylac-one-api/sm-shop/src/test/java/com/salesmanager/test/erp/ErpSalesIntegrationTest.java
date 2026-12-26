@@ -142,6 +142,63 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 	}
 
 	@Test
+	void aRepeatedSaleReturnsTheFirstInvoiceAndMovesStockOnce() throws Exception {
+		Pharmacy p = ready("IDEM");
+		Long product = newProduct(p, unique("id"), 0, "30049099", 12.0);
+		receive(p, product, "ID1", LocalDate.now().plusYears(1), 10, 80, 112, 120);
+		Long session = openSession(p.owner(), 0);
+		Map<String, Object> bill = sale(session, null, List.of(line(product, 2, 0)), List.of(pay("CASH", 224)));
+		bill.put("idempotencyKey", unique("bill"));
+
+		// the same bill sent eight times at the same moment
+		int threads = 8;
+		ExecutorService pool = Executors.newFixedThreadPool(threads);
+		CyclicBarrier start = new CyclicBarrier(threads);
+		List<Future<Object>> sent = new ArrayList<>();
+		for (int i = 0; i < threads; i++) {
+			sent.add(pool.submit(() -> {
+				start.await();
+				return post(SALES + "/pos/sales", p.owner(), bill).get("id");
+			}));
+		}
+		Object first = sent.get(0).get();
+		for (Future<Object> f : sent) {
+			assertEquals(first, f.get());
+		}
+		pool.shutdown();
+		assertEquals(1, getList(SALES + "/invoices", p.owner()).size());
+		assertEquals(8, onHand(p, product));
+		assertEquals(1, jdbc.queryForObject("select count(*) from lylac_erp.erp_inventory_movement where business_id = ? "
+				+ "and product_id = ? and movement_type = 'SALE'", Integer.class, p.businessId(), product));
+		assertMoney("224.00", roleBalance(p, "CASH"));
+
+		// the key does not cover a bill that was changed, nor another cashier's
+		Map<String, Object> changed = new HashMap<>(bill);
+		changed.put("lines", List.of(line(product, 1, 0)));
+		changed.put("payments", List.of(pay("CASH", 112)));
+		assertEquals(409, status(HttpMethod.POST, SALES + "/pos/sales", p.owner(), changed));
+		assertEquals(409, status(HttpMethod.POST, SALES + "/pos/sales", employee(p, "CASHIER"), bill));
+
+		// a retry is answered even after the counter closed; a new key is a new sale and needs an open counter
+		post(SALES + "/pos/sessions/" + session + "/close", p.owner(), Map.of("countedCash", 220));
+		assertEquals(first, post(SALES + "/pos/sales", p.owner(), bill).get("id"));
+		Map<String, Object> next = new HashMap<>(bill);
+		next.put("idempotencyKey", unique("bill"));
+		assertEquals(409, status(HttpMethod.POST, SALES + "/pos/sales", p.owner(), next));
+		assertEquals(8, onHand(p, product));
+
+		// another pharmacy may use the same key: it is its own sale
+		Pharmacy other = ready("IDEMB");
+		Long theirs = newProduct(other, unique("id"), 0, "30049099", 12.0);
+		receive(other, theirs, "ID2", LocalDate.now().plusYears(1), 5, 80, 112, 120);
+		Map<String, Object> theirBill = sale(openSession(other.owner(), 0), null, List.of(line(theirs, 2, 0)),
+				List.of(pay("CASH", 224)));
+		theirBill.put("idempotencyKey", bill.get("idempotencyKey"));
+		assertTrue(!first.equals(post(SALES + "/pos/sales", other.owner(), theirBill).get("id")));
+		assertEquals(3, onHand(other, theirs));
+	}
+
+	@Test
 	void creditSalesNeedTheSettingAnAllowedCustomerAndRoomUnderTheLimit() {
 		Pharmacy p = ready("CRD");
 		Long product = newProduct(p, unique("cr"), 0, "30049099", 12.0);
