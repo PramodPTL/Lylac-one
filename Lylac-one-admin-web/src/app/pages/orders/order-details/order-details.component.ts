@@ -67,7 +67,6 @@ export class OrderDetailsComponent implements OnInit {
     postalCode: '',
     phone: '',
   };
-  transactionType = '';
   orderID: any;
   defaultCountry: any;
   buttonText: any = 'Update Order';
@@ -121,16 +120,6 @@ export class OrderDetailsComponent implements OnInit {
       this.getOrderDetails();
     }
     this.getHistory();
-    this.getNextTransaction();
-  }
-  getNextTransaction() {
-    this.ordersService.getNextTransaction(this.orderID)
-      .subscribe(data => {
-        // console.log(data);
-        this.transactionType = data.transactionType;
-      }, error => {
-
-      });
   }
   getHistory() {
     this.ordersService.getHistory(this.orderID)
@@ -279,32 +268,6 @@ export class OrderDetailsComponent implements OnInit {
   }
   goToback() {
     this.router.navigate(['pages/orders/order-list']);
-  }
-  onClickRefund() {
-    this.loadingList = true;
-    this.ordersService.refundOrder(this.orderID)
-      .subscribe(data => {
-        console.log(data);
-        this.loadingList = false;
-        this.toastr.success('Order has been refunded successfully');
-        // this.shippingStateData = data;
-      }, error => {
-        this.loadingList = false;
-        this.toastr.error('Order has been refunded fail');
-      });
-  }
-  onClickCapture() {
-    this.loadingList = true;
-    this.ordersService.captureOrder(this.orderID)
-      .subscribe(data => {
-        console.log();
-        this.loadingList = false;
-        this.toastr.success('Order has been captured successfully');
-        // this.shippingStateData = data;
-      }, error => {
-        this.loadingList = false;
-        this.toastr.error('Order has been captured fail');
-      });
   }
   showDialog(value?: number) {
     // console.log(value)

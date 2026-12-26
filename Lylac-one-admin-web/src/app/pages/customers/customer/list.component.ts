@@ -7,6 +7,7 @@ import { StoreService } from '../../store-management/services/store.service';
 import { TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { ErrorService } from '../../shared/services/error.service';
+import { SecurityService } from '../../shared/services/security.service';
 import { asList } from '../../shared/utils/as-list';
 
 @Component({
@@ -27,6 +28,8 @@ export class ListComponent implements OnInit {
   selectedStore: String = '';
   searchValue = '';
   params = this.loadParams();
+  /** Only platform admins may change or delete an account; the API refuses the others (ADR 0017). */
+  readonly canChangeAccounts = !!this.securityService.isSuperAdmin();
   constructor(
     private customersService: CustomersService,
     public router: Router,
@@ -35,6 +38,7 @@ export class ListComponent implements OnInit {
     private storeService: StoreService,
     private translate: TranslateService,
     private errorService: ErrorService,
+    private securityService: SecurityService,
   ) {
     this.getStoreList();
     this.selectedStore = this.storageService.getMerchant();
@@ -81,7 +85,7 @@ export class ListComponent implements OnInit {
   setSettings() {
     this.settings = {
 
-      actions: {
+      actions: this.canChangeAccounts && {
         columnTitle: this.translate.instant('ORDER.ACTIONS'),
         add: false,
         edit: false,

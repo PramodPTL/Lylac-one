@@ -4,7 +4,6 @@ import { Routes, RouterModule } from '@angular/router';
 import { CustomersComponent } from './customer.component';
 import { ListComponent } from './customer/list.component';
 import { AddComponent } from './customer/add.component';
-import { SetCredentialsComponent } from './set-credentials/set-credentials.component';
 // import { OptionListComponent } from './options/list.component';
 // import { OptionsAddComponent } from './options/add.component';
 // import { ValueListComponent } from './optionsvalue/list.component';
@@ -24,8 +23,9 @@ const routes: Routes = [{
       component: AddComponent,
     },
     {
+      // the API has no way to set a customer's password; customers reset their own
       path: 'set-credentials',
-      component: SetCredentialsComponent,
+      redirectTo: 'list',
     },
     // {
     //   path: 'option/list',
@@ -64,7 +64,6 @@ export const routedComponents = [
   CustomersComponent,
   ListComponent,
   AddComponent,
-  SetCredentialsComponent,
   // OptionListComponent,
   // OptionsAddComponent,
   // ValueListComponent,

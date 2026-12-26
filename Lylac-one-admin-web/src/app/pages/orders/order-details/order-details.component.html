@@ -13,17 +13,6 @@
       </div>
     </div>
 
-    <div class="content_spacing" *ngIf="transactionType == 'REFUND'">
-      <button type="button" nbButton class="refund_button" (click)="onClickRefund()">{{
-        'ORDER_FORM.REFUND'
-        |
-        translate}}</button>
-    </div>
-    <div class="content_spacing" *ngIf="transactionType == 'CAPTURE'">
-      <button type="button" nbButton class="capture_button" (click)="onClickCapture()">{{
-        'ORDER_FORM.CAPTURE' |
-        translate}}</button>
-    </div>
     <div class="content_spacing">
       <button type="button" nbButton class="cancel_button" (click)="goToback()">{{ 'ORDER_FORM.CANCLE'
         | translate}}</button>

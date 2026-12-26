@@ -6,6 +6,7 @@ import { PasswordPromptComponent } from '../../shared/components/password-prompt
 import { ConfigService } from '../../shared/services/config.service';
 import { Router } from '@angular/router';
 import { ErrorService } from '../../shared/services/error.service';
+import { SecurityService } from '../../shared/services/security.service';
 import { asList } from '../../shared/utils/as-list';
 @Component({
     selector: 'ngx-add',
@@ -52,24 +53,10 @@ export class AddComponent implements OnInit {
     phone: '',
   };
   customerID: any;
+  private readonly isSuperAdmin = !!this.securityService.isSuperAdmin();
   defaultCountry: any;
   //title: any = 'Create Customer'
   buttonText: any = 'Save';
-  selectedItem = '1';
-  sidemenuLinks = [
-    {
-      id: '0',
-      title: 'Set credentials',
-      key: 'FORGOT_PASSWORD.RESET',
-      link: 'customer/set-credentials',
-    },
-    {
-      id: '1',
-      title: 'Customer details',
-      key: 'CUSTOMERS.DETAILS',
-      link: 'customer/add',
-    },
-  ];
   constructor(
     private customersService: CustomersService,
     private configService: ConfigService,
@@ -77,12 +64,18 @@ export class AddComponent implements OnInit {
     public router: Router,
     private dialogService: NbDialogService,
     private errorService: ErrorService,
+    private securityService: SecurityService,
   ) {
 
       this.getCountry();
       this.getLanguages();
       this.getGroups();
 
+  }
+
+  /** The API lets only platform admins change an account; it belongs to the customer (ADR 0017). */
+  get canSave(): boolean {
+    return !this.customerID || this.isSuperAdmin;
   }
 
   getCustomerDetails() {
@@ -322,9 +315,6 @@ export class AddComponent implements OnInit {
 
         });
     }
-  }
-  onClickRoute(link) {
-    this.router.navigate(['pages/' + link]);
   }
   goToback() {
     this.router.navigate(['/pages/customer/list']);
