@@ -146,7 +146,16 @@
   "HOME": {
     "STORE_INFORMATION": "Store information",
     "LAST_ACCESS": "Last access",
-    "RECENT_ORDERS": "Recent orders"
+    "RECENT_ORDERS": "Recent orders",
+    "NEW": "New orders",
+    "PREPARING": "Preparing",
+    "LISTED": "Products listed",
+    "OUT_OF_STOCK": "Out of stock",
+    "NEEDS_ACTION": "Needs action",
+    "ACCEPT": "Accept",
+    "ALL_DONE": "Nothing is waiting",
+    "ALL_DONE_TEXT": "New orders and orders you are preparing appear here.",
+    "ORDER_CHANGED": "Order #{{id}} was changed in the meantime."
   },
   "USER": {
     "PASSWORD_CHANGED": "Password successfully changed",
