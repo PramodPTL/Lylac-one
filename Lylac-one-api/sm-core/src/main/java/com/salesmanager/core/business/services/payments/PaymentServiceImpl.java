@@ -11,6 +11,8 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import javax.crypto.BadPaddingException;
+
 import jakarta.annotation.Resource;
 import jakarta.inject.Inject;
 
@@ -48,6 +50,8 @@ import com.salesmanager.core.model.system.MerchantConfiguration;
 import com.salesmanager.core.modules.integration.IntegrationException;
 import com.salesmanager.core.modules.integration.payment.model.PaymentModule;
 import com.salesmanager.core.modules.utils.Encryption;
+
+import tools.jackson.core.JacksonException;
 
 
 @Service("paymentService")
@@ -195,8 +199,7 @@ public class PaymentServiceImpl implements PaymentService {
 				
 				if(!StringUtils.isBlank(merchantConfiguration.getValue())) {
 					
-					String decrypted = encryption.decrypt(merchantConfiguration.getValue());
-					modules = ConfigurationModulesLoader.loadIntegrationConfigurations(decrypted);
+					modules = savedModules(merchantConfiguration, store);
 					
 					
 				}
@@ -208,6 +211,30 @@ public class PaymentServiceImpl implements PaymentService {
 		}
 	}
 	
+	/**
+	 * The store's saved payment modules. Settings saved with an earlier encryption key cannot be read
+	 * and count as not set up, so the pharmacy can enter them again (ADR 0040); saving replaces them.
+	 */
+	private Map<String,IntegrationConfiguration> savedModules(MerchantConfiguration saved, MerchantStore store) throws Exception {
+		try {
+			return ConfigurationModulesLoader.loadIntegrationConfigurations(encryption.decrypt(saved.getValue()));
+		} catch (BadPaddingException e) {
+			return unreadable(store);
+		} catch (ServiceException e) {
+			// a wrong key now and then decrypts to garbage instead of failing
+			if (e.getCause() instanceof JacksonException) {
+				return unreadable(store);
+			}
+			throw e;
+		}
+	}
+
+	private Map<String,IntegrationConfiguration> unreadable(MerchantStore store) {
+		LOGGER.warn("The payment settings of store {} were saved with another encryption key and cannot be read; "
+				+ "they must be entered again in the admin", store.getCode());
+		return new HashMap<String,IntegrationConfiguration>();
+	}
+
 	@Override
 	public void savePaymentModuleConfiguration(IntegrationConfiguration configuration, MerchantStore store) throws ServiceException {
 		
@@ -231,9 +258,7 @@ public class PaymentServiceImpl implements PaymentService {
 			if(merchantConfiguration!=null) {
 				if(!StringUtils.isBlank(merchantConfiguration.getValue())) {
 					
-					String decrypted = encryption.decrypt(merchantConfiguration.getValue());
-					
-					modules = ConfigurationModulesLoader.loadIntegrationConfigurations(decrypted);
+					modules = savedModules(merchantConfiguration, store);
 				}
 			} else {
 				merchantConfiguration = new MerchantConfiguration();
@@ -266,8 +291,7 @@ public class PaymentServiceImpl implements PaymentService {
 
 				if(!StringUtils.isBlank(merchantConfiguration.getValue())) {
 					
-					String decrypted = encryption.decrypt(merchantConfiguration.getValue());
-					modules = ConfigurationModulesLoader.loadIntegrationConfigurations(decrypted);
+					modules = savedModules(merchantConfiguration, store);
 				}
 				
 				modules.remove(moduleCode);
