@@ -1,5 +1,8 @@
 # API changelog
 
+## 2026-12-27 (products list attribute filter)
+- `GET /api/v2/products`: **behaviour change**, an `attributeCriteria[n].attributeCode` that is not a plain option code (letters, digits, `.`, `-`, `_`, up to 100) answers 400 `LIST_FILTER` (it answered 500). The code and value are bound as query values; the code was written into the query text. Two or more attribute filters now run (the count query used to fail). Store fields in the query string (`storeCode`, `storeIds`, `user`) are still accepted and still ignored: the list is always the `store` parameter's store.
+
 ## 2026-12-27 (list paging, filtering and sorting, ADR 0050)
 Every list below keeps its old answer when called without the new parameters, except where marked **behaviour change**. A `sort` the list does not name answers 400 `LIST_SORT`, a bad `direction` 400 `LIST_DIRECTION`, a bad filter value 400 `LIST_FILTER`. `count` runs from 1 to 200 unless stated; `size` is accepted as another name for `count`.
 - All `Readable*List` wrappers built with `RepositoryHelper`: **behaviour change**, `totalPages` is rounded up (it was rounded down), and `count=0` no longer fails.
