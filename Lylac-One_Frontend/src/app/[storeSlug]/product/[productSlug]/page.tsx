@@ -7,19 +7,21 @@ import { jsonLdText, nonceFromPolicy, productJsonLd } from "@/modules/product/li
 import { StoreProductPage } from "@/modules/store/components/StoreProductPage";
 import { getStorefrontFeatures } from "@/modules/offers/services/offers.service";
 import { loadStoreBySlug, loadStoreProduct, requestOrigin } from "../../storeLoader";
+import { getT } from "@/i18n/server";
 
 type ProductRouteParams = { params: Promise<{ storeSlug: string; productSlug: string }> };
 
 // A product's own page in the store (plan module 4.3), with its name and picture in the
 // page's metadata so a shared link previews properly.
 export async function generateMetadata({ params }: ProductRouteParams): Promise<Metadata> {
+  const t = await getT();
   const { storeSlug, productSlug } = await params;
   try {
     const store = await loadStoreBySlug(storeSlug);
     if (!store) return {};
     const product = await loadStoreProduct(store.code, productSlug);
-    if (!product) return { title: "Product not found" };
-    const description = product.uses || product.composition || `${product.name} from ${store.name}.`;
+    if (!product) return { title: t("Product not found") };
+    const description = product.uses || product.composition || t("{name} from {store}.", { name: product.name, store: store.name });
     return {
       title: product.name,
       description,

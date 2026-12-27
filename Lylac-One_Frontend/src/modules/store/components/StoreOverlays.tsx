@@ -10,6 +10,7 @@ import type { NormalizedProduct } from '@/modules/medicine/services/medicine.ser
 import type { ProductId } from '@/modules/saved/lib/savedItems';
 import type { StoreBrand, StoreInfo, StoreTheme } from '../lib/storeExperience';
 import { whatsappHref } from "../lib/typedLink";
+import { useT } from "@/i18n/LanguageProvider";
 
 interface StoreSearchResultsProps {
   query: string;
@@ -34,35 +35,39 @@ interface StoreSearchResultsProps {
 // Results of the store's server search (plan module 4.5). The header search shows the first
 // matches here; "See all" opens the store's search page with every page of results.
 export function StoreSearchResults({ query, results, total = results.length, loading = false, failed = false, onRetry, store, theme, cartQty, onAddToCart, onOpenMedicine, wishlist, onToggleWishlist, onClear, onSeeAll, onSearchAll, onNotify }: StoreSearchResultsProps) {
+  const t = useT();
   if (!query) return null;
   return (
     <div className="container mt-4">
       <div className="flex items-center justify-between mb-3">
         <h2 className="font-bold">
-          {loading ? 'Searching' : `${total} ${total === 1 ? 'result' : 'results'}`} for &quot;<span style={{ color: theme.primary }}>{query}</span>&quot;
+          {t.rich(loading ? 'Searching for "{query}"' : total === 1 ? '{total} result for "{query}"' : '{total} results for "{query}"', {
+            total,
+            query: <span style={{ color: theme.primary }}>{query}</span>,
+          })}
         </h2>
         <div className="flex items-center gap-3">
           {onSeeAll && total > results.length && (
             <button onClick={onSeeAll} className="text-sm font-semibold" style={{ color: theme.primary }}>
-              See all {total}
+              {t("See all {total}", { total })}
             </button>
           )}
           <button onClick={onClear} className="text-sm text-muted-foreground flex items-center gap-1">
-            <X className="w-3 h-3" /> Clear
+            <X className="w-3 h-3" /> {" "}{t("Clear")}
           </button>
         </div>
       </div>
       {failed ? (
-        <StoreState kind="error" theme={theme} title="Search is not available right now." onRetry={onRetry} />
+        <StoreState kind="error" theme={theme} title={t("Search is not available right now.")} onRetry={onRetry} />
       ) : loading && results.length === 0 ? (
-        <StoreState kind="loading" theme={theme} title="Searching this store" />
+        <StoreState kind="loading" theme={theme} title={t("Searching this store")} />
       ) : results.length === 0 ? (
         <div className="rounded-2xl p-6 text-center" style={{ background: theme.accent }}>
           <Search className="w-8 h-8 mx-auto mb-2" style={{ color: theme.primary }} />
-          <p className="font-semibold">No medicine found at {store.name}.</p>
+          <p className="font-semibold">{t("No medicine found at {name}.", { name: store.name })}</p>
           <div className="mt-4 flex justify-center gap-2">
-            {previewScreensOn() && <Button onClick={onNotify} style={{ background: theme.primary, color: theme.onPrimary }} className="text-white">Notify me</Button>}
-            <Button variant="outline" onClick={onSearchAll}>Search all pharmacies</Button>
+            {previewScreensOn() && <Button onClick={onNotify} style={{ background: theme.primary, color: theme.onPrimary }} className="text-white">{t("Notify me")}</Button>}
+            <Button variant="outline" onClick={onSearchAll}>{t("Search all pharmacies")}</Button>
           </div>
         </div>
       ) : (
@@ -99,13 +104,14 @@ interface StoreFloatingActionsProps {
  * and in the corner otherwise.
  */
 export function StoreFloatingActions({ store, brand, showBottomBar = true }: StoreFloatingActionsProps) {
+  const t = useT();
   if (!brand.whatsapp) return null;
   return (
     <a
       href={whatsappHref(brand.whatsapp, store.name)}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Contact store on WhatsApp"
+      aria-label={t("Contact store on WhatsApp")}
       className={`fixed ${showBottomBar ? 'bottom-20' : 'bottom-24'} md:bottom-6 right-4 w-12 h-12 rounded-full flex items-center justify-center shadow-glow z-30`}
       style={{ background: '#25D366' }}
     >
@@ -129,19 +135,20 @@ interface StoreBottomBarProps {
  * and product pages, where those pages' own buttons sit at the bottom.
  */
 export function StoreBottomBar({ store, theme, cartCount, signedIn, current }: StoreBottomBarProps) {
+  const t = useT();
   const next = `/${store.slug}`;
   const items = [
-    { key: 'home', label: 'Home', href: `/${store.slug}`, icon: Home },
-    { key: 'categories', label: 'Categories', href: `/${store.slug}/categories`, icon: LayoutGrid },
-    { key: 'cart', label: 'Cart', href: `/${store.slug}/cart`, icon: ShoppingCart },
-    { key: 'orders', label: 'Orders', href: signedIn ? '/?view=orders' : `/?view=auth&next=${encodeURIComponent('/?view=orders')}`, icon: Package },
-    { key: 'account', label: 'Account', href: signedIn ? '/?view=profile' : `/?view=auth&next=${encodeURIComponent(next)}`, icon: User },
+    { key: 'home', label: t("Home"), href: `/${store.slug}`, icon: Home },
+    { key: 'categories', label: t("Categories"), href: `/${store.slug}/categories`, icon: LayoutGrid },
+    { key: 'cart', label: t("Cart"), href: `/${store.slug}/cart`, icon: ShoppingCart },
+    { key: 'orders', label: t("Orders"), href: signedIn ? '/?view=orders' : `/?view=auth&next=${encodeURIComponent('/?view=orders')}`, icon: Package },
+    { key: 'account', label: t("Account"), href: signedIn ? '/?view=profile' : `/?view=auth&next=${encodeURIComponent(next)}`, icon: User },
   ] as const;
   return (
     <>
       {/* room for the bar, so it never covers the end of the page */}
       <div aria-hidden className="h-16 md:hidden" />
-      <nav aria-label="Store shortcuts" className="fixed bottom-0 inset-x-0 z-30 md:hidden border-t border-border bg-background/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label={t("Store shortcuts")} className="fixed bottom-0 inset-x-0 z-30 md:hidden border-t border-border bg-background/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)]">
         <ul className="grid grid-cols-5">
           {items.map(({ key, label, href, icon: Icon }) => {
             const active = current === key;
@@ -150,7 +157,7 @@ export function StoreBottomBar({ store, theme, cartCount, signedIn, current }: S
                 <Link
                   href={href}
                   aria-current={active ? 'page' : undefined}
-                  aria-label={key === 'cart' && cartCount > 0 ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : undefined}
+                  aria-label={key === 'cart' && cartCount > 0 ? t(cartCount === 1 ? "Cart, {cartCount} item" : "Cart, {cartCount} items", { cartCount }) : undefined}
                   className="relative flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium"
                   style={active ? { color: theme.primary } : undefined}
                 >

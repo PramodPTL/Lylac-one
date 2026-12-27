@@ -33,15 +33,17 @@ import { errorMessage, filledCarts, formatMoney, groupTotal, storeCartLines, tot
 import { AppliedOffer } from "@/modules/offers/components/CartOfferBox";
 import { offerProblem } from "@/modules/offers/lib/offerText";
 import { DEFAULT_THEME, type CartTheme } from "./SharedCartPage";
+import { useT } from "@/i18n/LanguageProvider";
+import { msg } from "@/i18n/translate";
 
 const FIELDS: { name: keyof CheckoutForm; label: string; type?: string; autoComplete: string; wide?: boolean }[] = [
-  { name: "firstName", label: "First name", autoComplete: "given-name" },
-  { name: "lastName", label: "Last name", autoComplete: "family-name" },
-  { name: "phone", label: "Phone", type: "tel", autoComplete: "tel" },
-  { name: "address", label: "Delivery address", autoComplete: "street-address", wide: true },
-  { name: "city", label: "City", autoComplete: "address-level2" },
-  { name: "stateProvince", label: "State", autoComplete: "address-level1" },
-  { name: "postalCode", label: "PIN code", autoComplete: "postal-code" },
+  { name: "firstName", label: msg("First name"), autoComplete: "given-name" },
+  { name: "lastName", label: msg("Last name"), autoComplete: "family-name" },
+  { name: "phone", label: msg("Phone"), type: "tel", autoComplete: "tel" },
+  { name: "address", label: msg("Delivery address"), autoComplete: "street-address", wide: true },
+  { name: "city", label: msg("City"), autoComplete: "address-level2" },
+  { name: "stateProvince", label: msg("State"), autoComplete: "address-level1" },
+  { name: "postalCode", label: msg("PIN code"), autoComplete: "postal-code" },
 ];
 
 // Checkout for the shared cart (plan modules 5.3 and 6.3, ADR 0018): one delivery form, one
@@ -57,6 +59,7 @@ export function SharedCheckoutPage({
   cartHref: string;
   continueHref: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const state = useCart();
@@ -128,10 +131,10 @@ export function SharedCheckoutPage({
       <main className="container py-12 max-w-xl">
         <div className="text-center">
           <CheckCircle2 className="w-14 h-14 mx-auto mb-4" style={{ color: theme.primary }} />
-          <CheckoutSteps current="Done" />
-          <h1 className="text-2xl md:text-3xl font-extrabold">{checkoutSummary(results)}</h1>
+          <CheckoutSteps current="done" />
+          <h1 className="text-2xl md:text-3xl font-extrabold">{checkoutSummary(results, t)}</h1>
           {!authed && email && results.some((result) => result.ok) && (
-            <p className="mt-1 text-sm text-muted-foreground">Each pharmacy sends its confirmation to {email}.</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t("Each pharmacy sends its confirmation to {email}.", { email })}</p>
           )}
         </div>
         <ul className="mt-6 space-y-3">
@@ -140,21 +143,21 @@ export function SharedCheckoutPage({
               <p className="font-semibold">{result.store.name || result.store.code}</p>
               {result.ok ? (
                 <p className="text-sm text-muted-foreground">
-                  Order #{result.orderId}
-                  {result.total ? ` for ${result.total}` : ""}. You pay {result.method}.{" "}
+                  {t("Order #{orderId}", { orderId: result.orderId })}
+                  {result.total ? t(" for {total}", { total: result.total }) : ""}{t(". You pay {method}.", { method: result.method })}{" "}
                   {authed && (
                     <Link
                       className="font-semibold"
                       style={{ color: theme.primary }}
                       href={`/?view=tracking&id=${result.orderId}&store=${encodeURIComponent(result.store.code)}`}
                     >
-                      View order
+                      {t("View order")}
                     </Link>
                   )}
                 </p>
               ) : (
                 <p className="text-sm text-destructive">
-                  Not placed: {result.error} These items are still in your cart.
+                  {t("Not placed: {error} These items are still in your cart.", { error: result.error })}
                 </p>
               )}
             </li>
@@ -163,11 +166,11 @@ export function SharedCheckoutPage({
         <div className="mt-6 flex justify-center gap-3">
           {results.some((result) => !result.ok) && (
             <Button asChild className="text-white" style={{ background: theme.primary, color: theme.onPrimary }}>
-              <Link href={cartHref}>Back to cart</Link>
+              <Link href={cartHref}>{t("Back to cart")}</Link>
             </Button>
           )}
           <Button variant="outline" onClick={() => router.push(continueHref)}>
-            Continue shopping
+            {t("Continue shopping")}
           </Button>
         </div>
       </main>
@@ -177,7 +180,7 @@ export function SharedCheckoutPage({
   if (!state.ready) {
     return (
       <main className="container py-8">
-        <StoreState kind="loading" theme={theme} title="Loading your cart" />
+        <StoreState kind="loading" theme={theme} title={t("Loading your cart")} />
       </main>
     );
   }
@@ -185,12 +188,12 @@ export function SharedCheckoutPage({
   if (carts.length === 0) {
     return (
       <main className="container py-8 max-w-2xl">
-        <h1 className="text-2xl md:text-3xl font-extrabold mb-4">Checkout</h1>
+        <h1 className="text-2xl md:text-3xl font-extrabold mb-4">{t("Checkout")}</h1>
         <StoreState
           kind="empty"
           theme={theme}
-          title="Your cart is empty."
-          action={{ label: "Continue shopping", onClick: () => router.push(continueHref) }}
+          title={t("Your cart is empty.")}
+          action={{ label: t("Continue shopping"), onClick: () => router.push(continueHref) }}
         />
       </main>
     );
@@ -241,12 +244,17 @@ export function SharedCheckoutPage({
       // Each amount must be the backend's current total, so read every cart again first.
       await cartEngine.load();
       const current = filledCarts(cartEngine.getState());
-      if (current.length === 0) throw new Error("Your cart is empty.");
+      if (current.length === 0) throw new Error(t("Your cart is empty."));
       // An offer code that stopped working (ended, used up, minimum no longer met) must come off
       // first: the order summary shows why and the total without it (storefront plan §8.8).
       const stale = current.find((cart) => cart.promoCode && cart.offer && !cart.offer.valid);
       if (stale) {
-        throw new Error(`${offerProblem(stale.offer!, stale.store.currency)} Remove the code ${stale.promoCode} to order at the total shown.`);
+        throw new Error(
+          t("{problem} Remove the code {code} to order at the total shown.", {
+            problem: offerProblem(stale.offer!, stale.store.currency, t),
+            code: stale.promoCode,
+          }),
+        );
       }
       const byCode = new Map(groups.map((group) => [group.cart.store.code, group]));
       const countryOf = (code: string) => byCode.get(code)?.store?.raw?.address?.country || "IN";
@@ -266,7 +274,7 @@ export function SharedCheckoutPage({
             : undefined,
         place: async (cart) => {
           const group = byCode.get(cart.store.code);
-          if (!group?.method) throw new Error("Choose how to pay this pharmacy.");
+          if (!group?.method) throw new Error(t("Choose how to pay this pharmacy."));
           // Price delivery again for the cart as it is now; the amount must include the charge.
           let delivery = group.delivery;
           if (group.deliveryOptions?.configured) {
@@ -274,9 +282,9 @@ export function SharedCheckoutPage({
               await getDeliveryOptions({ code: cart.code, store: cart.store.code, postalCode: form.postalCode }),
               group.delivery.method,
             );
-            if (delivery.problem) throw new Error(delivery.problem);
+            if (delivery.problem) throw new Error(t(delivery.problem));
             if (delivery.method !== group.delivery.method) {
-              throw new Error("Delivery for this order has changed. Check how you get it and try again.");
+              throw new Error(t("Delivery for this order has changed. Check how you get it and try again."));
             }
           }
           const confirmation = await checkoutCart({
@@ -299,15 +307,15 @@ export function SharedCheckoutPage({
           return {
             orderId: Number(confirmation.id),
             total: confirmation.total?.grandTotal || cart.displayTotal,
-            method: paymentLabel(group.method).pay,
+            method: t(paymentLabel(group.method).pay),
           };
         },
-        describeError: (error) => orderErrorMessage(error),
+        describeError: (error) => t(orderErrorMessage(error)),
       });
       setEmail(form.email.trim());
       setResults(placed);
     } catch (error) {
-      setFailure(errorMessage(error, "Your orders could not be placed. Please try again."));
+      setFailure(t(errorMessage(error, t("Your orders could not be placed. Please try again."))));
     } finally {
       submitting.current = false;
       setPlacing(false);
@@ -317,36 +325,38 @@ export function SharedCheckoutPage({
   const currency = carts[0].store.currency || groups[0]?.store?.currency || null;
   return (
     <main className="container py-8">
-      <h1 className="text-2xl md:text-3xl font-extrabold mb-1">Checkout</h1>
+      <h1 className="text-2xl md:text-3xl font-extrabold mb-1">{t("Checkout")}</h1>
       {carts.length > 1 && (
         <p className="text-sm text-muted-foreground mb-6">
-          Your cart has items from {carts.length} pharmacies, so you place {carts.length} orders, one with each.
+          {t("Your cart has items from {count} pharmacies, so you place {count} orders, one with each.", { count: carts.length })}
         </p>
       )}
-      <CheckoutSteps current="Details" />
+      <CheckoutSteps current="details" />
       <p className="sr-only" role="status">
         {Object.values(errors).filter(Boolean).length > 0
-          ? `${Object.values(errors).filter(Boolean).length} ${Object.values(errors).filter(Boolean).length === 1 ? "field needs" : "fields need"} your attention.`
+          ? t(Object.values(errors).filter(Boolean).length === 1 ? "{count} field needs your attention." : "{count} fields need your attention.", { count: Object.values(errors).filter(Boolean).length })
           : ""}
       </p>
       <form ref={formRef} className="grid gap-6 lg:grid-cols-[1fr_380px] mt-4" onSubmit={placeOrders} noValidate>
         <div className="space-y-6">
           <section className="rounded-2xl border bg-card p-5" aria-labelledby="checkout-contact">
             <h2 id="checkout-contact" className="font-bold mb-4">
-              Delivery details
+              {t("Delivery details")}
             </h2>
             {!isAuthed && (
               <p className="text-sm text-muted-foreground mb-4">
-                Checking out as a guest.{" "}
-                <Link href={`/?view=auth&next=${encodeURIComponent(pathname || "/checkout")}`} className="font-semibold" style={{ color: theme.primary }}>
-                  Sign in
-                </Link>{" "}
-                to use your saved address and see your orders later.
+                {t.rich("Checking out as a guest. {signIn} to use your saved address and see your orders later.", {
+                  signIn: (
+                    <Link href={`/?view=auth&next=${encodeURIComponent(pathname || "/checkout")}`} className="font-semibold" style={{ color: theme.primary }}>
+                      {t("Sign in")}
+                    </Link>
+                  ),
+                })}
               </p>
             )}
             {isAuthed && saved.length > 0 && (
               <fieldset className="mb-4">
-                <legend className="text-sm font-medium mb-2">Deliver to</legend>
+                <legend className="text-sm font-medium mb-2">{t("Deliver to")}</legend>
                 <div className="space-y-2">
                   {saved.map((address) => {
                     const [line1, line2] = addressLines(address);
@@ -364,8 +374,7 @@ export function SharedCheckoutPage({
                         />
                         <span className="text-sm">
                           <span className="font-semibold block">
-                            {labelText(address)}
-                            {address.defaultAddress ? " (default)" : ""}
+                            {address.defaultAddress ? t("{value} (default)", { value: t(labelText(address)) }) : t(labelText(address))}
                           </span>
                           <span className="block">{[address.firstName, address.lastName].filter(Boolean).join(" ")} · {address.phone}</span>
                           <span className="block text-muted-foreground">{line1}</span>
@@ -382,29 +391,27 @@ export function SharedCheckoutPage({
                       checked={choice === "new"}
                       onChange={() => setPicked("new")}
                     />
-                    <span className="text-sm font-semibold">Use a new address</span>
+                    <span className="text-sm font-semibold">{t("Use a new address")}</span>
                   </label>
                 </div>
               </fieldset>
             )}
             {isAuthed && choice === "new" && (
               <p className="text-sm text-muted-foreground mb-4">
-                {saved.length === 0
-                  ? "This address is saved as your default address when you place the order."
-                  : "This address is added to your addresses when you place the order."}
+                {t(saved.length === 0 ? "This address is saved as your default address when you place the order." : "This address is added to your addresses when you place the order.")}
               </p>
             )}
             <div className="grid gap-4 sm:grid-cols-2">
               {!isAuthed && (
-                <Field name="email" label="Email" type="email" autoComplete="email" wide value={form.email} error={errors.email} onChange={set("email")} />
+                <Field name="email" label={t("Email")} type="email" autoComplete="email" wide value={form.email} error={errors.email} onChange={set("email")} />
               )}
               {!savedAddress &&
                 FIELDS.map((field) => (
-                  <Field key={field.name} {...field} value={form[field.name]} error={errors[field.name]} onChange={set(field.name)} />
+                  <Field key={field.name} {...field} label={t(field.label)} value={form[field.name]} error={errors[field.name]} onChange={set(field.name)} />
                 ))}
               <div className="sm:col-span-2">
                 <label htmlFor="checkout-notes" className="text-sm font-medium">
-                  Note for the {carts.length > 1 ? "pharmacies" : "pharmacy"} (optional)
+                  {t(carts.length > 1 ? "Note for the pharmacies (optional)" : "Note for the pharmacy (optional)")}
                 </label>
                 <Textarea id="checkout-notes" value={form.notes} onChange={set("notes")} maxLength={500} className="mt-1" />
               </div>
@@ -417,18 +424,18 @@ export function SharedCheckoutPage({
             if (options.length === 0) return null;
             return (
               <fieldset key={`delivery-${group.cart.store.code}`} className="rounded-2xl border bg-card p-5">
-                <legend className="font-bold px-1">Get it from {name}</legend>
+                <legend className="font-bold px-1">{t("Get it from {name}", { name })}</legend>
                 {!pin && (
-                  <p className="text-sm text-muted-foreground mt-1">Enter your PIN code above to see delivery for your area.</p>
+                  <p className="text-sm text-muted-foreground mt-1">{t("Enter your PIN code above to see delivery for your area.")}</p>
                 )}
                 {group.delivery.problem && (
                   <p className="text-sm text-destructive mt-2" role="alert">
-                    {group.delivery.problem} Remove its items from your cart to check out the rest.
+                    {t("{problem} Remove its items from your cart to check out the rest.", { problem: t(group.delivery.problem) })}
                   </p>
                 )}
                 <div className="space-y-3 mt-2">
                   {options.map((option) => {
-                    const { label, detail } = deliveryOptionLabel(option);
+                    const { label, detail } = deliveryOptionLabel(option, t);
                     return (
                       <label
                         key={option.method}
@@ -458,18 +465,18 @@ export function SharedCheckoutPage({
             const name = group.cart.store.name || group.store?.name || group.cart.store.code;
             return (
               <fieldset key={group.cart.store.code} className="rounded-2xl border bg-card p-5">
-                <legend className="font-bold px-1">Pay {name}</legend>
+                <legend className="font-bold px-1">{t("Pay {name}", { name })}</legend>
                 {group.loading ? (
-                  <p className="text-sm text-muted-foreground">Loading payment methods…</p>
+                  <p className="text-sm text-muted-foreground">{t("Loading payment methods…")}</p>
                 ) : group.failed ? (
-                  <StoreState kind="error" theme={theme} title={`${name}'s payment methods could not be loaded.`} />
+                  <StoreState kind="error" theme={theme} title={t("{name}'s payment methods could not be loaded.", { name })} />
                 ) : group.closed ? (
                   <p className="text-sm text-destructive" role="alert">
-                    {name} is not taking orders right now. Remove its items from your cart to check out the rest.
+                    {t("{name} is not taking orders right now. Remove its items from your cart to check out the rest.", { name })}
                   </p>
                 ) : group.offered.length === 0 ? (
                   <p className="text-sm" role="alert">
-                    {name} has not set up a payment method for online orders yet. Remove its items from your cart to check out the rest.
+                    {t("{name} has not set up a payment method for online orders yet. Remove its items from your cart to check out the rest.", { name })}
                   </p>
                 ) : (
                   <div className="space-y-3 mt-2">
@@ -485,8 +492,8 @@ export function SharedCheckoutPage({
                             onChange={() => setChosen((current) => ({ ...current, [group.cart.store.code]: item.code }))}
                           />
                           <span>
-                            <span className="font-semibold block">{label}</span>
-                            {detail && <span className="text-sm text-muted-foreground">{detail}</span>}
+                            <span className="font-semibold block">{t(label)}</span>
+                            {detail && <span className="text-sm text-muted-foreground">{t(detail)}</span>}
                           </span>
                         </label>
                       );
@@ -499,7 +506,7 @@ export function SharedCheckoutPage({
         </div>
 
         <aside className="rounded-2xl border bg-card p-5 h-fit space-y-4">
-          <h2 className="font-bold">Order summary</h2>
+          <h2 className="font-bold">{t("Order summary")}</h2>
           {groups.map(({ cart, delivery }) => (
             <div key={cart.store.code} className="space-y-2">
               {carts.length > 1 && <p className="text-sm font-semibold">{cart.store.name || cart.store.code}</p>}
@@ -515,8 +522,8 @@ export function SharedCheckoutPage({
               </ul>
               <AppliedOffer cart={cart} removable />
               <dl className="space-y-1 text-sm border-t pt-2">
-                {linesWithDelivery(totalLines(cart, cart.store.currency), delivery, cart.total, (value) =>
-                  formatMoney(value, cart.store.currency),
+                {linesWithDelivery(totalLines(cart, cart.store.currency, t), delivery, cart.total, (value) =>
+                  formatMoney(value, cart.store.currency), t,
                 ).map((line) => (
                   <div key={line.code} className={`flex justify-between ${line.grand ? "font-semibold" : ""}`}>
                     <dt>{line.label}</dt>
@@ -528,7 +535,7 @@ export function SharedCheckoutPage({
           ))}
           {carts.length > 1 && (
             <div className="flex justify-between border-t pt-3 text-base font-bold">
-              <span>Total for {carts.length} orders</span>
+              <span>{t("Total for {count} orders", { count: carts.length })}</span>
               <span>{formatMoney(groupTotal(state) + groups.reduce((sum, group) => sum + group.delivery.charge, 0), currency)}</span>
             </div>
           )}
@@ -543,10 +550,10 @@ export function SharedCheckoutPage({
             style={{ background: theme.primary, color: theme.onPrimary }}
             disabled={placing || loading || failed || blocked.length > 0}
           >
-            {placing ? "Placing your orders…" : carts.length > 1 ? `Place ${carts.length} orders` : "Place order"}
+            {placing ? t("Placing your orders…") : carts.length > 1 ? t("Place {count} orders", { count: carts.length }) : t("Place order")}
           </Button>
           <Link href={cartHref} className="block text-center text-sm text-muted-foreground">
-            Back to cart
+            {t("Back to cart")}
           </Link>
         </aside>
       </form>
@@ -554,18 +561,19 @@ export function SharedCheckoutPage({
   );
 }
 
-const CHECKOUT_STEPS = ["Cart", "Details", "Place order", "Done"] as const;
+const CHECKOUT_STEPS = { cart: msg("Cart"), details: msg("Details"), place: msg("Place order"), done: msg("Done") };
 
 /** Where the shopper is: Cart, Details, Place order, Done (storefront plan §8.9). */
-function CheckoutSteps({ current }: { current: (typeof CHECKOUT_STEPS)[number] }) {
-  const at = CHECKOUT_STEPS.indexOf(current);
+function CheckoutSteps({ current }: { current: keyof typeof CHECKOUT_STEPS }) {
+  const t = useT();
+  const at = Object.keys(CHECKOUT_STEPS).indexOf(current);
   return (
-    <ol aria-label="Checkout progress" className="my-3 flex flex-wrap justify-center sm:justify-start gap-x-2 gap-y-1 text-xs text-muted-foreground">
-      {CHECKOUT_STEPS.map((step, index) => (
+    <ol aria-label={t("Checkout progress")} className="my-3 flex flex-wrap justify-center sm:justify-start gap-x-2 gap-y-1 text-xs text-muted-foreground">
+      {Object.values(CHECKOUT_STEPS).map((step, index) => (
         <li key={step} aria-current={index === at ? "step" : undefined} className={index === at ? "font-bold text-foreground" : undefined}>
           {index > 0 && <span aria-hidden>› </span>}
-          {step}
-          {index < at && <span className="sr-only"> (done)</span>}
+          {t(step)}
+          {index < at && <span className="sr-only"> {t("(done)")}</span>}
         </li>
       ))}
     </ol>
@@ -591,6 +599,7 @@ function Field({
   error?: string;
   onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }) {
+  const t = useT();
   const id = `checkout-${name}`;
   return (
     <div className={wide ? "sm:col-span-2" : undefined}>
@@ -610,7 +619,7 @@ function Field({
       />
       {error && (
         <p id={`${id}-error`} className="text-xs text-destructive mt-1">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>

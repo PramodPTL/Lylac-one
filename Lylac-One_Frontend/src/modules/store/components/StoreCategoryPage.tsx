@@ -13,6 +13,7 @@ import { StorePager, StoreProductGrid } from "./StoreProductGrid";
 import { StoreState } from "./StoreState";
 import { FilterBar } from "./FilterBar";
 import { EMPTY_LIST_QUERY, hasFilters, listQueryHref, listQueryParams, withListQuery, type ListQuery } from "../lib/listQuery";
+import { useT } from "@/i18n/LanguageProvider";
 
 export const CATEGORY_PAGE_SIZE = 24;
 
@@ -25,6 +26,7 @@ export function StoreCategoryPage({
   /** Filters, sort and page from the address (customer frontend Phase 1). */
   query?: ListQuery;
 }) {
+  const t = useT();
   // The route names the category; a category in the address is not used here.
   const list: ListQuery = { ...query, category: "" };
   const page = list.page;
@@ -46,11 +48,11 @@ export function StoreCategoryPage({
       }),
     staleTime: 60_000,
   });
-  const title = name || "Category";
+  const title = name || t("Category");
 
   return (
     <main className="container py-8">
-      <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground mb-4">
+      <nav aria-label={t("Breadcrumb")} className="text-sm text-muted-foreground mb-4">
         <Link href={storePaths.home(store.slug)} className="hover:underline">
           {store.name}
         </Link>{" "}
@@ -66,7 +68,7 @@ export function StoreCategoryPage({
         <p className="text-sm text-muted-foreground mb-2 max-w-3xl whitespace-pre-line">{category.description}</p>
       )}
       {category && category.children.length > 0 && (
-        <ul className="flex gap-2 overflow-x-auto no-scrollbar mb-3" aria-label={`Inside ${title}`}>
+        <ul className="flex gap-2 overflow-x-auto no-scrollbar mb-3" aria-label={t("Inside {title}", { title })}>
           {category.children.map((child) => (
             <li key={child.id} className="shrink-0">
               <Link
@@ -81,7 +83,7 @@ export function StoreCategoryPage({
       )}
       {products.data && (
         <p className="text-sm text-muted-foreground mb-6">
-          {products.data.total} {products.data.total === 1 ? "product" : "products"}
+          {t(products.data.total === 1 ? "{total} product" : "{total} products", { total: products.data.total })}
         </p>
       )}
       <FilterBar query={list} base={base} total={products.data?.total} />
@@ -89,24 +91,24 @@ export function StoreCategoryPage({
         <StoreState
           kind="error"
           theme={theme}
-          title="We could not load this category."
+          title={t("We could not load this category.")}
           onRetry={() => products.refetch()}
         />
       ) : products.isLoading ? (
-        <StoreState kind="loading" theme={theme} title="Loading products" />
+        <StoreState kind="loading" theme={theme} title={t("Loading products")} />
       ) : !products.data?.products.length ? (
         <StoreState
           kind="empty"
           theme={theme}
           title={
             page > 1
-              ? "There are no more products in this category."
+              ? t("There are no more products in this category.")
               : hasFilters(list)
-                ? "No products in this category match these filters."
-                : "No products in this category yet."
+                ? t("No products in this category match these filters.")
+                : t("No products in this category yet.")
           }
           action={{
-            label: page > 1 ? "First page" : hasFilters(list) ? "Clear filters" : `Back to ${store.name}`,
+            label: page > 1 ? t("First page") : hasFilters(list) ? t("Clear filters") : t("Back to {name}", { name: store.name }),
             onClick: () =>
               window.location.assign(
                 page > 1

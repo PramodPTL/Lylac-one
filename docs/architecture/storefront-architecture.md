@@ -45,6 +45,15 @@ Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/comp
   - `generateStaticParams` returns only `NEXT_PUBLIC_STORE_CODE`.
 - Almost every component under `modules/` is a client component. Server-side code is limited to the `[storeSlug]` layout and route files and `store/[slug]/page.tsx`.
 
+## Languages
+The storefront reads in English, Hindi, Gujarati, Kannada and Punjabi. The code is in `src/i18n/`; there is no i18n package and no language in the address.
+- The choice is kept in the cookie `lylac-lang` for a year; without it, or with an unknown value, the site is in English. A cookie, so the server already sends the page, its title and `<html lang>` in that language. Search engines send no cookie and see English. Sign-out keeps it.
+- The shopper chooses with the globe in the marketplace header and the store header (on a phone, in the store menu), or under Settings → Language. `useChooseLanguage()` writes the cookie and calls `router.refresh()`, so the cart and half-filled forms stay.
+- The English text is the key: `t("Add to cart")`. `useT()` gives `t` in client components, `getT()` in server components and metadata. Only the chosen language's file (`messages/<code>.json`) is sent. A text without a translation shows in English; `messages.test.ts` reads the source and fails on a missing text, an unused one or a changed `{name}`.
+- Dates use `t.locale` with the digits 0 to 9; prices stay `en-IN`.
+- In English in every language: texts the pharmacy or the platform writes (products, categories, store pages, articles), messages that come from the backend, preset place names, the WhatsApp message to the pharmacy, and the preview screens.
+- To add a language: add it to `languages.ts`, its file to `messages/`, its loader to `server.ts` and its name to `messages.test.ts`.
+
 ## API integration with the backend
 - **One HTTP path:** the axios instance in `src/lib/api.ts` (base `NEXT_PUBLIC_API_URL`, 20 s timeout).
   - **Typed API layer:** backend response and request shapes live in `src/types/api.ts`, one interface per `sm-shop-model` class, checked against the Java source. Services pass them to `api.get<T>()` and friends and return typed results (`NormalizedProduct`, `NormalizedStore`, `NormalizedOrder`, ...). The whole app compiles under strict TypeScript (`npm run typecheck`, module 7.6), and `no-explicit-any` is a lint error. When a backend DTO changes, update its interface; a read of a field the DTO lacks then fails the check.
@@ -69,7 +78,7 @@ Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/comp
 - The token is stored in `localStorage` (`lylac-token`). With `NEXT_PUBLIC_SESSION_COOKIE=true` (ADR 0024, plan module 8.15) the API keeps it in an httpOnly cookie instead: calls go with credentials and `X-Session: cookie`, the page keeps only the CSRF token and the end time (`lylac-session`) and sends the CSRF token as `X-CSRF-Token`, and sign-out calls `POST /api/v1/customer/logout` before the reload. `sessionStore` in `lib/api.ts` hides the difference from `AuthProvider`. The setting stays off until the storefront and the API share a parent domain.
 - Profile: `GET /api/v1/auth/customer/profile`. Refresh: `GET /api/v1/auth/customer/refresh`. Also update profile, address and password.
 - Password reset: the sign-in screen's Forgot password sends `{username, returnUrl: "/"}`; the emailed link opens `app/customer/[store]/reset/[token]` (`ResetPasswordView`), which checks the link and sets the new password (plan module 2.5).
-- Settings screens (`modules/customer/components/AccountForms.tsx`): personal details save with `PATCH /auth/customer/`, password change with `POST /auth/customer/password`, and Delete Account with `DELETE /auth/customer/` followed by sign-out. Field checks (password policy, email, phone) are in `modules/auth/validation.ts`. The other settings sections (notifications, privacy, devices, language) are still local only.
+- Settings screens (`modules/customer/components/AccountForms.tsx`): personal details save with `PATCH /auth/customer/`, password change with `POST /auth/customer/password`, and Delete Account with `DELETE /auth/customer/` followed by sign-out. Field checks (password policy, email, phone) are in `modules/auth/validation.ts`. The language section sets the shopper's language (see Languages). The other settings sections (privacy, devices) are still local only.
 - Only `AuthProvider` listens for `lylac:unauthorized`.
 - Not offered: phone OTP and Google sign-in. The screens for both were placeholders (any 4 digits passed; the Google button signed nobody in) and were removed in plan module 2.3.
 - Target model: platform-wide accounts ([ADR 0004](../decisions/0004-platform-wide-customer-accounts.md)). Backend details: [authentication-authorization.md](../security/authentication-authorization.md).

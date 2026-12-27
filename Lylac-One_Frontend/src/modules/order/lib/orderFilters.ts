@@ -1,3 +1,5 @@
+import { msg } from "@/i18n/translate";
+
 // Filters of the customer's order history (customer frontend Phase 4, 4.4). They live in the
 // address (/?view=orders&status=active&pharmacy=CITYCARE) and are applied by the API
 // (GET /api/v1/auth/customer/orders?status=&pharmacy=), so they hold across pages.
@@ -11,10 +13,10 @@ export const ORDER_STATUS_GROUPS = {
 export type OrderStatusGroup = keyof typeof ORDER_STATUS_GROUPS;
 
 export const ORDER_GROUP_LABELS: Record<OrderStatusGroup | "", string> = {
-  "": "All",
-  active: "Active",
-  completed: "Delivered",
-  cancelled: "Cancelled",
+  "": msg("All"),
+  active: msg("Active"),
+  completed: msg("Delivered"),
+  cancelled: msg("Cancelled"),
 };
 
 export interface OrderFilters {

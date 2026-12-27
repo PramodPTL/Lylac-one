@@ -15,6 +15,7 @@ import { ReorderButton } from "./ReorderButton";
 import { OrderDocuments } from "./OrderDocuments";
 import { CancelOrderButton } from "./CancelOrderButton";
 import { OrderReviewPanel } from "@/modules/reviews/components/OrderReviewPanel";
+import { useT } from "@/i18n/LanguageProvider";
 
 // =============== ORDER DETAIL ===============
 // The real order from GET /api/v1/auth/orders/{id} (plan module 5.4), with its progress from
@@ -29,6 +30,7 @@ export function OrderTrackingView({
   storeCode?: string | null;
   onBack: () => void;
 }) {
+  const t = useT();
   const { isAuthed } = useAuth();
   const orderQuery = useQuery({
     queryKey: ["order", orderId, storeCode || null],
@@ -38,16 +40,16 @@ export function OrderTrackingView({
     // While the pharmacy is still working on the order, look again every minute (Phase 4, 4.6).
     refetchInterval: (query) => (isActiveOrder(query.state.data?.status) ? 60_000 : false),
   });
-  const order = orderQuery.data?.raw ? orderDetailView(orderQuery.data.raw) : null;
+  const order = orderQuery.data?.raw ? orderDetailView(orderQuery.data.raw, undefined, t) : null;
   // lib/api.ts rejects with an ApiError, which carries the status itself.
   const status = (orderQuery.error as { status?: number } | null)?.status;
   let message = "";
-  if (!orderId) message = "No order was chosen.";
-  else if (!isAuthed) message = "Sign in to view this order.";
-  else if (orderQuery.isLoading) message = "Loading your order...";
-  else if (status === 404 || (orderQuery.isSuccess && !order)) message = "We couldn't find this order.";
-  else if (status === 401) message = "Sign in to view this order.";
-  else if (orderQuery.isError) message = "We couldn't load this order. Please try again.";
+  if (!orderId) message = t("No order was chosen.");
+  else if (!isAuthed) message = t("Sign in to view this order.");
+  else if (orderQuery.isLoading) message = t("Loading your order...");
+  else if (status === 404 || (orderQuery.isSuccess && !order)) message = t("We couldn't find this order.");
+  else if (status === 401) message = t("Sign in to view this order.");
+  else if (orderQuery.isError) message = t("We couldn't load this order. Please try again.");
   return (
     <div className="pb-24 md:pb-8">
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
@@ -55,19 +57,19 @@ export function OrderTrackingView({
           <button
             onClick={onBack}
             className="p-2 -ml-2 rounded-full hover:bg-muted"
-            aria-label="Back"
+            aria-label={t("Back")}
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-lg font-bold">Order details</h1>
+          <h1 className="text-lg font-bold">{t("Order details")}</h1>
         </div>
       </div>
       {message || !order ? (
         <div className="container py-12 text-center text-muted-foreground">
-          <p>{message || "We couldn't find this order."}</p>
+          <p>{message || t("We couldn't find this order.")}</p>
           {orderId && isAuthed && !orderQuery.isLoading && (
             <button type="button" className="mt-3 text-sm font-semibold text-primary" onClick={onBack}>
-              Back to my orders
+              {t("Back to my orders")}
             </button>
           )}
         </div>
@@ -77,7 +79,7 @@ export function OrderTrackingView({
             <Card className="p-5">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs text-muted-foreground">Order</div>
+                  <div className="text-xs text-muted-foreground">{t("Order")}</div>
                   <div className="font-bold">#{order.id}</div>
                   <div className="text-xs text-muted-foreground mt-0.5">
                     {[order.storeName, order.date].filter(Boolean).join(" • ")}
@@ -87,10 +89,10 @@ export function OrderTrackingView({
               </div>
               {order.method && <div className="text-sm mt-2">{order.method}</div>}
               {/* Printing gives an order summary; the tax invoice comes from the pharmacy. */}
-              <p className="hidden print:block text-xs mt-2">Order summary. This is not a tax invoice.</p>
+              <p className="hidden print:block text-xs mt-2">{t("Order summary. This is not a tax invoice.")}</p>
             </Card>
             <Card className="p-5">
-              <h3 className="font-bold mb-3" id="order-progress">Progress</h3>
+              <h3 className="font-bold mb-3" id="order-progress">{t("Progress")}</h3>
               <ol aria-labelledby="order-progress" className="space-y-3">
                 {order.timeline.map((step) => (
                   <li
@@ -114,7 +116,7 @@ export function OrderTrackingView({
                       <div className={step.state === "upcoming" ? "text-muted-foreground" : "font-medium"}>
                         {step.label}
                         <span className="sr-only">
-                          {step.state === "done" ? ", done" : step.state === "current" ? ", current step" : ", to come"}
+                          {step.state === "done" ? t(", done") : step.state === "current" ? t(", current step") : t(", to come")}
                         </span>
                       </div>
                       {step.time && <div className="text-xs text-muted-foreground">{step.time}</div>}
@@ -124,7 +126,7 @@ export function OrderTrackingView({
               </ol>
             </Card>
             <Card className="p-5">
-              <h3 className="font-bold mb-3">Items</h3>
+              <h3 className="font-bold mb-3">{t("Items")}</h3>
               <ul className="divide-y divide-border">
                 {order.items.map((item) => (
                   <li key={item.key} className="flex items-center gap-3 py-2 text-sm">
@@ -137,13 +139,13 @@ export function OrderTrackingView({
                         <div className="text-xs text-muted-foreground">{item.sku}</div>
                       )}
                       <div className="text-xs text-muted-foreground">
-                        Qty {item.quantity}
+                        {t("Qty {quantity}", { quantity: item.quantity })}
                         {item.price ? ` × ${item.price}` : ""}
                       </div>
                     </div>
                     <div className="text-right">
                       {item.subTotal && <div className="font-medium">{item.subTotal}</div>}
-                      {item.discount && <div className="text-xs text-muted-foreground">Offer −{item.discount}</div>}
+                      {item.discount && <div className="text-xs text-muted-foreground">{t("Offer −{discount}", { discount: item.discount })}</div>}
                     </div>
                   </li>
                 ))}
@@ -151,14 +153,14 @@ export function OrderTrackingView({
             </Card>
             {order.comments && (
               <Card className="p-5">
-                <h3 className="font-bold mb-2">Your note</h3>
+                <h3 className="font-bold mb-2">{t("Your note")}</h3>
                 <p className="text-sm text-muted-foreground">{order.comments}</p>
               </Card>
             )}
           </div>
           <div className="space-y-4">
             <Card className="p-5">
-              <h3 className="font-bold mb-3">Bill</h3>
+              <h3 className="font-bold mb-3">{t("Bill")}</h3>
               <div className="space-y-1.5 text-sm">
                 {order.totals.map((line) => (
                   <div
@@ -172,13 +174,16 @@ export function OrderTrackingView({
               </div>
               {order.offer && (
                 <p className="text-sm mt-3 rounded-lg bg-muted px-3 py-2">
-                  Code <span className="font-mono font-bold">{order.offer.code}</span>: you saved {order.offer.saving}.
-                  {order.offer.released && " The order was cancelled, so the code can be used again."}
+                  {t.rich("Code {code}: you saved {amount}.", {
+                    code: <span className="font-mono font-bold">{order.offer.code}</span>,
+                    amount: order.offer.saving,
+                  })}
+                  {order.offer.released && t(" The order was cancelled, so the code can be used again.")}
                 </p>
               )}
               {order.payment && (
                 <div className="text-xs text-muted-foreground mt-3">
-                  Payment: {order.payment}
+                  {t("Payment: {payment}", { payment: order.payment })}
                 </div>
               )}
             </Card>
@@ -187,7 +192,7 @@ export function OrderTrackingView({
                 review={orderQuery.data?.raw.review}
                 orderId={Number(order.id)}
                 storeCode={order.storeCode}
-                storeName={order.storeName || "the pharmacy"}
+                storeName={order.storeName || t("the pharmacy")}
                 onChanged={() => orderQuery.refetch()}
               />
             )}
@@ -223,11 +228,11 @@ export function OrderTrackingView({
               </div>
             )}
             <Card className="p-5 print:hidden">
-              <h3 className="font-bold mb-2">{order.storeName || "The pharmacy"}</h3>
+              <h3 className="font-bold mb-2">{order.storeName || t("The pharmacy")}</h3>
               <div className="flex flex-col gap-2 text-sm">
                 {order.storePhone && (
                   <a href={`tel:${order.storePhone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-2 text-primary font-semibold">
-                    <Phone className="w-4 h-4" aria-hidden /> Call {order.storePhone}
+                    <Phone className="w-4 h-4" aria-hidden /> {" "}{t("Call {storePhone}", { storePhone: order.storePhone })}
                   </a>
                 )}
                 {order.storeWhatsapp && (
@@ -237,22 +242,22 @@ export function OrderTrackingView({
                     rel="noreferrer"
                     className="text-primary font-semibold"
                   >
-                    Message on WhatsApp
+                    {t("Message on WhatsApp")}
                   </a>
                 )}
                 {order.storeSlug && (
                   <Link href={storePaths.home(order.storeSlug)} className="text-primary font-semibold">
-                    Visit the pharmacy&apos;s page
+                    {t("Visit the pharmacy's page")}
                   </Link>
                 )}
                 <Button type="button" variant="outline" size="sm" className="rounded-full w-fit" onClick={() => window.print()}>
-                  <Printer className="w-4 h-4 mr-1" aria-hidden /> Print order summary
+                  <Printer className="w-4 h-4 mr-1" aria-hidden /> {" "}{t("Print order summary")}
                 </Button>
               </div>
             </Card>
             {order.delivery.length > 0 && (
               <Card className="p-5">
-                <h3 className="font-bold mb-2">Delivery address</h3>
+                <h3 className="font-bold mb-2">{t("Delivery address")}</h3>
                 <div className="text-sm text-muted-foreground space-y-0.5">
                   {order.delivery.map((line, i) => (
                     <div key={i}>{line}</div>

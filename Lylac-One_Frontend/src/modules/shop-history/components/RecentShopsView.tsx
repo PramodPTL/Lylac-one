@@ -6,6 +6,7 @@ import { Header } from "@/modules/customer/components/SettingsView";
 import { StoreState } from "@/modules/store/components/StoreState";
 import { useRecentShops } from "../hooks/useRecentShops";
 import { ShopHistoryCard } from "./ShopHistoryCard";
+import { useT } from "@/i18n/LanguageProvider";
 
 /** Every recently visited shop, a page at a time. */
 export function RecentShopsView({
@@ -15,6 +16,7 @@ export function RecentShopsView({
   onBack: () => void;
   onOpenStore: (slug: string) => void;
 }) {
+  const t = useT();
   const [page, setPage] = useState(0);
   const { shops, totalPages, isLoading, isError, refetch } = useRecentShops(page);
   // The history can shrink under the page being shown.
@@ -22,14 +24,14 @@ export function RecentShopsView({
 
   return (
     <div className="pb-24 md:pb-8">
-      <Header title="Recently visited shops" onBack={onBack} />
+      <Header title={t("Recently visited shops")} onBack={onBack} />
       <div className="container py-4">
         {isLoading ? (
-          <StoreState kind="loading" title="Loading your recent shops" />
+          <StoreState kind="loading" title={t("Loading your recent shops")} />
         ) : isError ? (
-          <StoreState kind="error" title="We could not load your recent shops." onRetry={refetch} />
+          <StoreState kind="error" title={t("We could not load your recent shops.")} onRetry={refetch} />
         ) : shops.length === 0 ? (
-          <StoreState kind="empty" title="No shops visited yet." />
+          <StoreState kind="empty" title={t("No shops visited yet.")} />
         ) : (
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -40,10 +42,10 @@ export function RecentShopsView({
             {totalPages > 1 && (
               <div className="mt-6 flex items-center justify-center gap-4">
                 <Button variant="outline" className="rounded-full" disabled={page === 0} onClick={() => setPage(page - 1)}>
-                  Previous
+                  {t("Previous")}
                 </Button>
                 <span className="text-sm text-muted-foreground">
-                  Page {page + 1} of {totalPages}
+                  {t("Page {number} of {totalPages}", { number: page + 1, totalPages })}
                 </span>
                 <Button
                   variant="outline"
@@ -51,7 +53,7 @@ export function RecentShopsView({
                   disabled={page + 1 >= totalPages}
                   onClick={() => setPage(page + 1)}
                 >
-                  Next
+                  {t("Next")}
                 </Button>
               </div>
             )}

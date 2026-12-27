@@ -41,18 +41,20 @@ import type { Navigate } from "@/lib/appNav";
 import type { AddToCart } from "@/modules/marketplace/screenProps";
 import type { CartViewItem } from "@/modules/cart/lib/cartEngine";
 import type { ProductId, SavedRef } from "@/modules/saved/lib/savedItems";
+import { useT } from "@/i18n/LanguageProvider";
 
 // Shown in place of a screen that has no backend yet (plan module 7.1).
 export function UnavailableScreen({ onBack, onSettings }: { onBack: () => void; onSettings?: () => void }) {
+  const t = useT();
   return (
     <div className="pb-24 md:pb-8">
-      <Header title="Not available yet" onBack={onBack} />
+      <Header title={t("Not available yet")} onBack={onBack} />
       <div className="container py-8 max-w-2xl">
         <StoreState
           kind="empty"
-          title="This is not available yet."
-          detail="Your orders, wishlist and account settings are ready to use."
-          action={onSettings ? { label: "Go to settings", onClick: onSettings } : undefined}
+          title={t("This is not available yet.")}
+          detail={t("Your orders, wishlist and account settings are ready to use.")}
+          action={onSettings ? { label: t("Go to settings"), onClick: onSettings } : undefined}
         />
       </div>
     </div>
@@ -80,6 +82,7 @@ export function ProfileSubView({
   cart: CartViewItem[];
   removeFromWishlist: (id: ProductId) => void;
 }) {
+  const t = useT();
   // Screens with invented data stay hidden until their backend exists (plan module 7.1).
   if (!isScreenAvailable(view)) {
     return <UnavailableScreen onBack={onBack} onSettings={() => onNavigate("settings")} />;
@@ -142,13 +145,13 @@ export function ProfileSubView({
     case "contact":
       return <ContactView onBack={onBack} />;
     case "privacy-policy":
-      return <PolicyView onBack={onBack} title="Privacy Policy" />;
+      return <PolicyView onBack={onBack} title={t("Privacy Policy")} />;
     case "terms":
-      return <PolicyView onBack={onBack} title="Terms & Conditions" />;
+      return <PolicyView onBack={onBack} title={t("Terms & Conditions")} />;
     case "about":
       return <AboutView onBack={onBack} />;
     default:
-      return <div className="p-8 text-center">Not found</div>;
+      return <div className="p-8 text-center">{t("Not found")}</div>;
   }
 }
 
@@ -192,9 +195,10 @@ function EditProfileView({ onBack }: BackProps) {
 }
 
 function AddressesView({ onBack }: BackProps) {
+  const t = useT();
   return (
     <div className="pb-24 md:pb-8">
-      <Header title="Your addresses" onBack={onBack} />
+      <Header title={t("Your addresses")} onBack={onBack} />
       <div className="container py-4 max-w-2xl">
         <AddressBook />
       </div>

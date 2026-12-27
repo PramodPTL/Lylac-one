@@ -4,6 +4,7 @@
 
 import { addToCompareList, COMPARE_MAX, sameProduct, type ProductId, type SavedRef } from "@/modules/saved/lib/savedItems";
 import { scheduleInfo } from "./productInfo";
+import { type Translate, english, msg } from "@/i18n/translate";
 
 export type StoreCompareOutcome = "added" | "already" | "full" | "other-store";
 
@@ -60,24 +61,24 @@ export interface CompareRow {
 const money = (value: number) => `₹${Number.isInteger(value) ? value : value.toFixed(2)}`;
 
 /** The comparison's rows; a row with no value for any product is left out (nothing is invented). */
-export function compareRows(products: ComparedProduct[]): CompareRow[] {
+export function compareRows(products: ComparedProduct[], t: Translate = english): CompareRow[] {
   const rows: [string, (p: ComparedProduct) => string][] = [
-    ["Brand", (p) => p.brand],
-    ["Pack", (p) => p.pack],
-    ["Price", (p) => (p.price > 0 ? money(p.price) : "")],
-    ["MRP", (p) => (p.mrp > p.price ? money(p.mrp) : "")],
-    ["Discount", (p) => (p.discount > 0 ? `${p.discount}% off` : "")],
-    ["Availability", (p) => (p.inStock ? "In stock" : "Out of stock")],
+    [msg("Brand"), (p) => p.brand],
+    [msg("Pack"), (p) => p.pack],
+    [msg("Price"), (p) => (p.price > 0 ? money(p.price) : "")],
+    [msg("MRP"), (p) => (p.mrp > p.price ? money(p.mrp) : "")],
+    [msg("Discount"), (p) => (p.discount > 0 ? t("{discount}% off", { discount: p.discount }) : "")],
+    [msg("Availability"), (p) => t(p.inStock ? "In stock" : "Out of stock")],
     // Same wording as the product page (6.3): "No" only when the pharmacy saved its details.
-    ["Prescription needed", (p) => (p.rx ? "Yes" : p.pharmacySaved ? "No" : "Not marked")],
-    ["Drug schedule", (p) => scheduleInfo(p.drugSchedule)?.label ?? ""],
-    ["Composition", (p) => p.composition],
-    ["Rating", (p) => (p.reviews > 0 && p.rating !== null ? `${p.rating} out of 5 (${p.reviews})` : "")],
+    [msg("Prescription needed"), (p) => t(p.rx ? "Yes" : p.pharmacySaved ? "No" : "Not marked")],
+    [msg("Drug schedule"), (p) => t(scheduleInfo(p.drugSchedule)?.label ?? "")],
+    [msg("Composition"), (p) => p.composition],
+    [msg("Rating"), (p) => (p.reviews > 0 && p.rating !== null ? `${t("{rating} out of 5", { rating: p.rating })} (${p.reviews})` : "")],
   ];
   return rows
     .map(([label, read]) => {
       const values = products.map((product) => read(product).trim());
-      return { label, values, differs: new Set(values).size > 1 };
+      return { label: t(label), values, differs: new Set(values).size > 1 };
     })
     .filter((row) => row.values.some(Boolean));
 }

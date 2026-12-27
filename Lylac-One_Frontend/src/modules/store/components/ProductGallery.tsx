@@ -5,6 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { SmartImage } from "@/shared/components/SmartImage";
 import { galleryIndex, swipeDirection } from "@/modules/product/lib/gallery";
+import { useT } from "@/i18n/LanguageProvider";
 
 /**
  * A product's pictures (customer frontend 5.6): the chosen one large, the others as buttons
@@ -12,6 +13,7 @@ import { galleryIndex, swipeDirection } from "@/modules/product/lib/gallery";
  * picture opens a full-screen view. No animation is added, so reduced motion needs nothing.
  */
 export function ProductGallery({ images, name }: { images: string[]; name: string }) {
+  const t = useT();
   const [chosen, setChosen] = useState(0);
   const [zoomed, setZoomed] = useState(false);
   const start = useRef<number | null>(null);
@@ -19,7 +21,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
   const index = Math.min(chosen, Math.max(0, count - 1));
   const current = images[index];
   const move = (delta: number) => setChosen((value) => galleryIndex(value, delta, count));
-  const alt = (at: number) => (count > 1 ? `${name}, picture ${at + 1} of ${count}` : name);
+  const alt = (at: number) => (count > 1 ? t("{name}, picture {number} of {count}", { name, number: at + 1, count }) : name);
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "ArrowRight") move(1);
@@ -47,7 +49,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
       <button
         type="button"
         className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-background/90 p-2 shadow"
-        aria-label="Previous picture"
+        aria-label={t("Previous picture")}
         onClick={() => move(-1)}
       >
         <ChevronLeft className="w-5 h-5" />
@@ -55,7 +57,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
       <button
         type="button"
         className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-background/90 p-2 shadow"
-        aria-label="Next picture"
+        aria-label={t("Next picture")}
         onClick={() => move(1)}
       >
         <ChevronRight className="w-5 h-5" />
@@ -69,7 +71,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
       <div
         role={count > 1 ? "group" : undefined}
         aria-roledescription={count > 1 ? "gallery" : undefined}
-        aria-label={count > 1 ? `Pictures of ${name}` : undefined}
+        aria-label={count > 1 ? t("Pictures of {name}", { name }) : undefined}
         tabIndex={count > 1 ? 0 : undefined}
         onKeyDown={onKeyDown}
         className={`relative rounded-2xl bg-muted/40 overflow-hidden flex items-center justify-center touch-pan-y ${
@@ -89,7 +91,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
             <button
               type="button"
               className="absolute right-2 bottom-2 rounded-full bg-background/90 p-2 shadow"
-              aria-label="Enlarge picture"
+              aria-label={t("Enlarge picture")}
               onClick={() => setZoomed(true)}
             >
               <ZoomIn className="w-5 h-5" />
@@ -102,7 +104,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
             )}
           </>
         ) : (
-          <span className="text-sm text-muted-foreground">No picture</span>
+          <span className="text-sm text-muted-foreground">{t("No picture")}</span>
         )}
       </div>
       {count > 1 && (
@@ -114,7 +116,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
                 className={`block w-16 h-16 rounded-xl overflow-hidden border-2 ${
                   at === index ? "border-primary" : "border-transparent"
                 }`}
-                aria-label={`Picture ${at + 1} of ${count}`}
+                aria-label={t("Picture {number} of {count}", { number: at + 1, count })}
                 aria-pressed={at === index}
                 onClick={() => setChosen(at)}
               >
@@ -146,7 +148,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
             </div>
             <Dialog.Close
               className="absolute right-4 top-4 rounded-full bg-background/90 p-2 shadow"
-              aria-label="Close the enlarged picture"
+              aria-label={t("Close the enlarged picture")}
             >
               <X className="w-5 h-5" />
             </Dialog.Close>

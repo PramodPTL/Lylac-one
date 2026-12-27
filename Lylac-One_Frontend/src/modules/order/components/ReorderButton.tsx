@@ -16,13 +16,15 @@ import {
   type ReorderPlanLine,
   type ReorderProduct,
 } from "../lib/reorder";
+import { useT } from "@/i18n/LanguageProvider";
+import { msg } from "@/i18n/translate";
 
 const OUTCOME_TEXT: Record<ReorderPlanLine["outcome"], string> = {
-  available: "Available",
-  price_changed: "Price changed",
-  reduced: "Fewer in stock",
-  out_of_stock: "Out of stock",
-  gone: "No longer sold here",
+  available: msg("Available"),
+  price_changed: msg("Price changed"),
+  reduced: msg("Fewer in stock"),
+  out_of_stock: msg("Out of stock"),
+  gone: msg("No longer sold here"),
 };
 
 const rupees = (value: number | null) => (value === null ? "" : `₹${value.toFixed(2)}`);
@@ -61,6 +63,7 @@ export function ReorderButton({
   lines: ReorderCheckLine[];
   acceptingOrders?: boolean | null;
 }) {
+  const t = useT();
   const router = useRouter();
   const [checking, setChecking] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -81,9 +84,9 @@ export function ReorderButton({
     setAdding(true);
     try {
       const { added, failed } = await reorder(cart, { code: storeCode, name: storeName || null }, addableLines(plan));
-      failed.forEach((line) => toast.error(`${line.name}: ${line.reason}`));
+      failed.forEach((line) => toast.error(`${line.name}: ${t(line.reason)}`));
       if (added.length) {
-        toast.success(`${added.length} ${added.length === 1 ? "item" : "items"} added to your cart`);
+        toast.success(t(added.length === 1 ? "{count} item added to your cart" : "{count} items added to your cart", { count: added.length }));
         setPlan(null);
         router.push("/cart");
       }
@@ -98,38 +101,38 @@ export function ReorderButton({
     <>
       <Button className="w-full rounded-full" onClick={check} disabled={checking || closed}>
         <RotateCcw className="w-4 h-4 mr-2" aria-hidden />
-        {checking ? "Checking the items..." : "Order these again"}
+        {t(checking ? "Checking the items..." : "Order these again")}
       </Button>
-      {closed && <p className="text-xs text-muted-foreground mt-1">{storeName || "This pharmacy"} is not accepting orders right now.</p>}
+      {closed && <p className="text-xs text-muted-foreground mt-1">{t("{storeName} is not accepting orders right now.", { storeName: storeName || t("This pharmacy") })}</p>}
       <Sheet open={plan !== null} onOpenChange={(open) => !open && setPlan(null)}>
         <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
           <SheetHeader>
-            <SheetTitle>Order these again from {storeName || "this pharmacy"}</SheetTitle>
+            <SheetTitle>{t("Order these again from {storeName}", { storeName: storeName || t("this pharmacy") })}</SheetTitle>
           </SheetHeader>
-          <ul className="mt-4 divide-y divide-border text-sm" aria-label="Items from this order">
+          <ul className="mt-4 divide-y divide-border text-sm" aria-label={t("Items from this order")}>
             {(plan || []).map((line) => (
               <li key={`${line.sku}-${line.name}`} className="py-2 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="font-medium">{line.name}</div>
                   <div className="text-xs text-muted-foreground">
-                    {line.outcome === "price_changed" && `Was ${rupees(line.oldPrice)}, now ${rupees(line.newPrice)}`}
-                    {line.outcome === "reduced" && `You ordered ${line.ordered}; ${line.quantity} can be added`}
-                    {line.outcome === "available" && `${rupees(line.newPrice)} each`}
-                    {line.prescription && " · Prescription medicine: check with the pharmacy"}
+                    {line.outcome === "price_changed" && t("Was {amount}, now {amount2}", { amount: rupees(line.oldPrice), amount2: rupees(line.newPrice) })}
+                    {line.outcome === "reduced" && t("You ordered {ordered}; {quantity} can be added", { ordered: line.ordered, quantity: line.quantity })}
+                    {line.outcome === "available" && t("{amount} each", { amount: rupees(line.newPrice) })}
+                    {line.prescription && t(" · Prescription medicine: check with the pharmacy")}
                   </div>
                 </div>
                 <span className={line.quantity > 0 ? "text-success font-medium" : "text-muted-foreground"}>
-                  {OUTCOME_TEXT[line.outcome]}
+                  {t(OUTCOME_TEXT[line.outcome])}
                 </span>
               </li>
             ))}
           </ul>
-          <Button className="w-full rounded-full mt-4" onClick={add} disabled={adding || available === 0}>
+          <Button className="w-full h-auto min-h-9 whitespace-normal rounded-full mt-4" onClick={add} disabled={adding || available === 0}>
             {adding
-              ? "Adding to cart..."
+              ? t("Adding to cart...")
               : available === 0
-                ? "Nothing can be added"
-                : `Add ${available} available ${available === 1 ? "item" : "items"} to cart`}
+                ? t("Nothing can be added")
+                : t(available === 1 ? "Add {available} available item to cart" : "Add {available} available items to cart", { available })}
           </Button>
         </SheetContent>
       </Sheet>

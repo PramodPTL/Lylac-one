@@ -17,6 +17,7 @@ import type { ConfigRecord } from "../lib/storeExperience";
 import { ProductSection, SectionTitle } from "./common";
 import type { HomeContext } from "./context";
 import { assetUrl, linkTarget, parseTypedLink, type LinkTarget } from "../lib/typedLink";
+import { useT } from "@/i18n/LanguageProvider";
 
 /** Follows a typed link: a call or WhatsApp opens outside, anything else moves within the store. */
 function go(target: LinkTarget) {
@@ -25,6 +26,7 @@ function go(target: LinkTarget) {
 }
 
 export function HeroSection({ ctx }: { ctx: HomeContext }) {
+  const t = useT();
   const { store, brand, details, theme, onScroll } = ctx;
   // A picture that cannot be loaded is treated as no picture, so the layout closes up.
   const [failedImage, setFailedImage] = useState<string | null>(null);
@@ -55,10 +57,10 @@ export function HeroSection({ ctx }: { ctx: HomeContext }) {
           <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold mb-4">
             <Award className="w-3.5 h-3.5" />{" "}
             {brand.yearsInBusiness > 0
-              ? `${brand.yearsInBusiness} years of trust`
+              ? t("{yearsInBusiness} years of trust", { yearsInBusiness: brand.yearsInBusiness })
               : brand.established
-                ? `Serving since ${brand.established}`
-                : "Your neighborhood pharmacy"}
+                ? t("Serving since {established}", { established: brand.established })
+                : t("Your neighborhood pharmacy")}
           </div>
           <h1
             className={`text-3xl font-extrabold leading-tight text-balance ${heroImage ? "md:text-5xl" : "md:text-4xl"}`}
@@ -76,7 +78,7 @@ export function HeroSection({ ctx }: { ctx: HomeContext }) {
                 className="rounded-full h-12 px-6 font-bold bg-white text-black hover:bg-white/95"
                 style={{ color: theme.primary }}
               >
-                {heroConfiguration.ctaText || "Shop Medicines"}{" "}
+                {heroConfiguration.ctaText || t("Shop Medicines")}{" "}
                 <ChevronRight className="w-4 h-4 ml-1" />
               </Button>
             )}
@@ -87,22 +89,20 @@ export function HeroSection({ ctx }: { ctx: HomeContext }) {
                 variant="outline"
                 className="rounded-full h-12 px-6 border-white/40 bg-white/10 backdrop-blur-sm hover:bg-white/20 text-white"
               >
-                <Upload className="w-4 h-4 mr-2" /> Upload Prescription
+                <Upload className="w-4 h-4 mr-2" /> {" "}{t("Upload Prescription")}
               </Button>
             )}
           </div>
           <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4" />{" "}
-              {brand.licenseNo ? "Licensed Pharmacy" : "Local Pharmacy"}
+              <ShieldCheck className="w-4 h-4" />{" "}{t(brand.licenseNo ? "Licensed Pharmacy" : "Local Pharmacy")}
             </span>
             <span className="flex items-center gap-1.5">
-              <Truck className="w-4 h-4" /> Delivery {details.avgDelivery}
+              <Truck className="w-4 h-4" /> {" "}{t("Delivery {avgDelivery}", { avgDelivery: details.avgDelivery })}
             </span>
             {typeof store.rating === "number" && typeof store.reviews === "number" && (
               <span className="flex items-center gap-1.5">
-                <Star className="w-4 h-4" /> {store.rating} ★ (
-                {store.reviews.toLocaleString()} reviews)
+                <Star className="w-4 h-4" /> {" "}{t("{rating} ★ ({value} reviews)", { rating: store.rating, value: store.reviews.toLocaleString() })}
               </span>
             )}
           </div>
@@ -128,6 +128,7 @@ export function HeroSection({ ctx }: { ctx: HomeContext }) {
 }
 
 export function LegacyOffersSection({ ctx }: { ctx: HomeContext }) {
+  const t = useT();
   const { store, theme } = ctx;
   const visibleOffers = ctx.offers;
   return (
@@ -136,8 +137,8 @@ export function LegacyOffersSection({ ctx }: { ctx: HomeContext }) {
         <section id="offers" className="container mt-10">
         <SectionTitle
           theme={theme}
-          title="Featured Offers"
-          subtitle={`Exclusive at ${store.name}`}
+          title={t("Featured Offers")}
+          subtitle={t("Exclusive at {name}", { name: store.name })}
         />
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {visibleOffers.map((offer) => (
@@ -147,7 +148,7 @@ export function LegacyOffersSection({ ctx }: { ctx: HomeContext }) {
               style={{ background: offer.color || theme.primary }}
             >
               <div className="text-xs uppercase font-bold opacity-90">
-                Store Offer
+                {t("Store Offer")}
               </div>
               <div className="text-xl font-extrabold mt-1">{offer.title}</div>
               <div className="text-sm opacity-90 mt-1">{offer.subtitle}</div>
@@ -213,6 +214,7 @@ export function BannerSection({ ctx, section }: { ctx: HomeContext; section: Con
 }
 
 export function CategoriesSection({ ctx }: { ctx: HomeContext }) {
+  const t = useT();
   const { store, theme, onScroll, onOpenCategory } = ctx;
   const visibleCategories = ctx.categories;
   return (
@@ -221,8 +223,8 @@ export function CategoriesSection({ ctx }: { ctx: HomeContext }) {
       <section id="categories" className="container mt-12">
         <SectionTitle
           theme={theme}
-          title="Shop by Category"
-          subtitle={`Curated for ${store.name} customers`}
+          title={t("Shop by Category")}
+          subtitle={t("Curated for {name} customers", { name: store.name })}
         />
         <div className="grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-4">
           {visibleCategories.slice(0, 8).map((category) => {
@@ -254,12 +256,13 @@ export function CategoriesSection({ ctx }: { ctx: HomeContext }) {
 }
 
 export function FeaturedProductsSection({ ctx }: { ctx: HomeContext }) {
+  const t = useT();
   const { store, theme, cartQty, onOpenMedicine, onAddToCart, wishlist, onToggleWishlist } = ctx;
   const featuredProducts = ctx.featuredProducts;
   return (
     <ProductSection
-      title="Featured products"
-      subtitle={`Picked by ${store.name}`}
+      title={t("Featured products")}
+      subtitle={t("Picked by {name}", { name: store.name })}
       items={featuredProducts}
       theme={theme}
       cartQty={cartQty}
@@ -272,6 +275,7 @@ export function FeaturedProductsSection({ ctx }: { ctx: HomeContext }) {
 }
 
 export function CatalogueSection({ ctx }: { ctx: HomeContext }) {
+  const t = useT();
   const {
     store,
     theme,
@@ -298,16 +302,16 @@ export function CatalogueSection({ ctx }: { ctx: HomeContext }) {
         <>
           {productsState !== "ready" || featured.length === 0 ? (
         <section id="medicines" className="container mt-12">
-          <SectionTitle theme={theme} title={`Shop at ${store.name}`} subtitle={undefined} />
+          <SectionTitle theme={theme} title={t("Shop at {name}", { name: store.name })} subtitle={undefined} />
           <StoreState
             kind={productsState === "ready" ? "empty" : productsState === "error" ? "error" : "loading"}
             theme={theme}
             title={
               productsState === "error"
-                ? "We could not load this pharmacy's products."
+                ? t("We could not load this pharmacy's products.")
                 : productsState === "loading"
-                  ? "Loading products"
-                  : `${store.name} has no products listed yet.`
+                  ? t("Loading products")
+                  : t("{name} has no products listed yet.", { name: store.name })
             }
             onRetry={onRetryProducts}
           />
@@ -315,8 +319,8 @@ export function CatalogueSection({ ctx }: { ctx: HomeContext }) {
       ) : (
         <ProductSection
           id="medicines"
-          title={`Shop at ${store.name}`}
-          subtitle="Products from this pharmacy's catalogue"
+          title={t("Shop at {name}", { name: store.name })}
+          subtitle={t("Products from this pharmacy's catalogue")}
           items={featured}
           theme={theme}
           cartQty={cartQty}
@@ -342,21 +346,20 @@ export function CatalogueSection({ ctx }: { ctx: HomeContext }) {
               className="text-xs uppercase font-bold tracking-wider"
               style={{ color: theme.primary }}
             >
-              Doctor&apos;s Prescription?
+              {t("Doctor's Prescription?")}
             </div>
             <h2 className="text-2xl md:text-3xl font-extrabold mt-2">
-              Upload once. We handle the rest.
+              {t("Upload once. We handle the rest.")}
             </h2>
             <p className="text-sm text-muted-foreground mt-2 max-w-md">
-                A pharmacist will review your prescription and help prepare your
-                order from {store.name}.
+                {t("A pharmacist will review your prescription and help prepare your order from {name}.", { name: store.name })}
             </p>
             <Button
               size="lg"
               className="rounded-full mt-4 text-white font-semibold"
               style={{ background: theme.primary, color: theme.onPrimary }}
             >
-              <Upload className="w-4 h-4 mr-2" /> Upload Prescription
+              <Upload className="w-4 h-4 mr-2" /> {" "}{t("Upload Prescription")}
             </Button>
           </div>
           <div
@@ -367,9 +370,9 @@ export function CatalogueSection({ ctx }: { ctx: HomeContext }) {
               className="w-10 h-10 mx-auto mb-2"
               style={{ color: theme.primary }}
             />
-            <div className="font-semibold">Drag & drop your prescription</div>
+            <div className="font-semibold">{t("Drag & drop your prescription")}</div>
             <div className="text-xs text-muted-foreground mt-1">
-              JPG, PNG or PDF · Max 5MB
+              {t("JPG, PNG or PDF · Max 5MB")}
             </div>
           </div>
         </div>

@@ -8,6 +8,7 @@ import { formatMoney } from "@/modules/cart/lib/cartEngine";
 import { availabilityLabel, canAddToCart } from "@/modules/cart/lib/canAddToCart";
 import type { NormalizedProduct } from "@/modules/medicine/services/medicine.service";
 import type { StoreTheme } from "../lib/storeExperience";
+import { useT } from "@/i18n/LanguageProvider";
 
 /**
  * Quick view (storefront plan §8.6, wide screens only): the product's picture, price, pack and
@@ -27,6 +28,7 @@ export function StoreQuickView({
   onAdd: () => void;
   theme: StoreTheme;
 }) {
+  const t = useT();
   return (
     <Sheet open={medicine != null} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
@@ -45,8 +47,8 @@ export function StoreQuickView({
                 MRP <s>{formatMoney(medicine.mrp, "INR")}</s>
               </p>
             )}
-            <p className="mt-2 text-sm">{availabilityLabel(medicine).text}</p>
-            {medicine.rx && <p className="mt-1 text-sm">Prescription needed</p>}
+            <p className="mt-2 text-sm">{t(availabilityLabel(medicine).text)}</p>
+            {medicine.rx && <p className="mt-1 text-sm">{t("Prescription needed")}</p>}
             <div className="mt-6 flex flex-wrap gap-3">
               {canAddToCart(medicine) && (
                 <Button
@@ -54,7 +56,7 @@ export function StoreQuickView({
                   style={{ background: theme.primary, color: theme.onPrimary }}
                   onClick={onAdd}
                 >
-                  Add to cart
+                  {t("Add to cart")}
                 </Button>
               )}
               <Link
@@ -62,7 +64,7 @@ export function StoreQuickView({
                 className="inline-flex h-11 items-center rounded-full border px-5 text-sm font-semibold"
                 style={{ borderColor: theme.primary, color: theme.primary }}
               >
-                See full details
+                {t("See full details")}
               </Link>
             </div>
           </>

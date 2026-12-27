@@ -36,6 +36,7 @@ import { StoreState } from "@/modules/store/components/StoreState";
 import { filterProducts, PRICE_SLIDER_MAX } from "@/modules/search/lib/filterProducts";
 import type { ScreenProps } from "@/modules/marketplace/screenProps";
 import type { ProductId } from "@/modules/saved/lib/savedItems";
+import { useT } from "@/i18n/LanguageProvider";
 
 export function SearchView({
   onBack,
@@ -44,6 +45,7 @@ export function SearchView({
   onOpenMedicine,
   onOpenStore,
 }: Pick<ScreenProps, "onBack" | "onAddToCart" | "cart" | "onOpenMedicine" | "onOpenStore">) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({
@@ -79,7 +81,7 @@ export function SearchView({
     <div className="pb-24 md:pb-8 min-h-screen bg-background">
       <div className="sticky top-0 z-30 bg-background border-b border-border">
         <div className="container flex items-center gap-2 py-3">
-          <button aria-label="Back"
+          <button aria-label={t("Back")}
             onClick={onBack}
             className="p-2 -ml-2 rounded-full hover:bg-muted"
           >
@@ -94,12 +96,12 @@ export function SearchView({
               onKeyDown={(e) => {
                 if (e.key === "Enter") remember();
               }}
-              aria-label="Search medicines, brands and stores"
-              placeholder="Search medicines, brands, stores…"
+              aria-label={t("Search medicines, brands and stores")}
+              placeholder={t("Search medicines, brands, stores…")}
               className="pl-10 pr-9 h-11 rounded-full bg-muted/50 border-none focus-visible:ring-primary"
             />
             {query && (
-              <button aria-label="Clear search"
+              <button aria-label={t("Clear search")}
                 onClick={() => setQuery("")}
                 className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-muted"
               >
@@ -109,7 +111,7 @@ export function SearchView({
           </div>
           <Sheet open={showFilters} onOpenChange={setShowFilters}>
             <SheetTrigger asChild>
-              <Button aria-label="Filters"
+              <Button aria-label={t("Filters")}
                 variant="outline"
                 size="icon"
                 className="rounded-full shrink-0"
@@ -122,11 +124,11 @@ export function SearchView({
               className="w-full sm:max-w-md overflow-y-auto"
             >
               <SheetHeader>
-                <SheetTitle>Filters</SheetTitle>
+                <SheetTitle>{t("Filters")}</SheetTitle>
               </SheetHeader>
               <div className="mt-6 space-y-6">
                 <div>
-                  <h4 className="font-semibold mb-3">Price Range</h4>
+                  <h4 className="font-semibold mb-3">{t("Price Range")}</h4>
                   <Slider
                     value={filters.priceRange}
                     onValueChange={(v) =>
@@ -142,15 +144,14 @@ export function SearchView({
                   </div>
                 </div>
                 <div className="space-y-3">
-                  <h4 className="font-semibold">Availability</h4>
+                  <h4 className="font-semibold">{t("Availability")}</h4>
                   <label className="flex items-center gap-2 text-sm">
                     <Checkbox
                       checked={filters.inStock}
                       onCheckedChange={(c) =>
                         setFilters({ ...filters, inStock: c === true })
                       }
-                    />{" "}
-                    In Stock only
+                    />{" "}{t("In Stock only")}
                   </label>
                   <label className="flex items-center gap-2 text-sm">
                     <Checkbox
@@ -158,12 +159,11 @@ export function SearchView({
                       onCheckedChange={(c) =>
                         setFilters({ ...filters, rx: c === true })
                       }
-                    />{" "}
-                    Prescription Required
+                    />{" "}{t("Prescription Required")}
                   </label>
                 </div>
                 <div>
-                  <h4 className="font-semibold mb-3">Discount</h4>
+                  <h4 className="font-semibold mb-3">{t("Discount")}</h4>
                   <div className="grid grid-cols-4 gap-2">
                     {[0, 10, 20, 30].map((d) => (
                       <button
@@ -171,7 +171,7 @@ export function SearchView({
                         onClick={() => setFilters({ ...filters, discount: d })}
                         className={`px-3 py-2 rounded-lg text-xs font-medium border ${filters.discount === d ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}
                       >
-                        {d === 0 ? "Any" : `${d}%+`}
+                        {d === 0 ? t("Any") : `${d}%+`}
                       </button>
                     ))}
                   </div>
@@ -180,7 +180,7 @@ export function SearchView({
                   onClick={() => setShowFilters(false)}
                   className="w-full rounded-full"
                 >
-                  Apply Filters
+                  {t("Apply Filters")}
                 </Button>
               </div>
             </SheetContent>
@@ -195,7 +195,7 @@ export function SearchView({
               <div className="flex items-center gap-2 mb-3">
                 <Clock className="w-4 h-4 text-muted-foreground" />
                 <h3 className="font-semibold text-sm text-muted-foreground uppercase">
-                  Recent
+                  {t("Recent")}
                 </h3>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -235,7 +235,7 @@ export function SearchView({
           )}
           {popularCategories.length > 0 && (
           <div>
-            <h3 className="font-semibold mb-3">Popular Categories</h3>
+            <h3 className="font-semibold mb-3">{t("Popular Categories")}</h3>
             <div className="grid grid-cols-4 sm:grid-cols-6 gap-4">
               {popularCategories.map((c) => (
                 <CategoryCard
@@ -251,13 +251,15 @@ export function SearchView({
       ) : (
         <div className="container py-4">
           <div className="text-sm text-muted-foreground mb-3">
-            Showing {filteredMeds.length} medicines & {filteredStores.length}{" "}
-            stores for &quot;
-            <span className="font-semibold text-foreground">{query}</span>&quot;
+            {t.rich('Showing {medicines} medicines & {stores} stores for "{query}"', {
+              medicines: filteredMeds.length,
+              stores: filteredStores.length,
+              query: <span className="font-semibold text-foreground">{query}</span>,
+            })}
           </div>
           {filteredStores.length > 0 && (
             <div className="mb-6">
-              <h3 className="font-semibold mb-3">Pharmacies</h3>
+              <h3 className="font-semibold mb-3">{t("Pharmacies")}</h3>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                 {filteredStores.slice(0, 4).map((p) => (
                   <StoreCard
@@ -271,7 +273,7 @@ export function SearchView({
           )}
           <div>
             <h3 className="font-semibold mb-3">
-              Medicines ({filteredMeds.length})
+              {t("Medicines ({count})", { count: filteredMeds.length })}
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
               {filteredMeds.map((m) => (
@@ -289,14 +291,14 @@ export function SearchView({
                 />
               ))}
             </div>
-            {productsQuery.isLoading && <StoreState kind="loading" title="Searching" />}
+            {productsQuery.isLoading && <StoreState kind="loading" title={t("Searching")} />}
             {productsQuery.isError && (
-              <StoreState kind="error" title="Search is not available right now." onRetry={() => productsQuery.refetch()} />
+              <StoreState kind="error" title={t("Search is not available right now.")} onRetry={() => productsQuery.refetch()} />
             )}
             {!productsQuery.isLoading && !productsQuery.isError && filteredMeds.length === 0 && (
               <div className="text-center py-16 text-muted-foreground">
                 <Search className="w-12 h-12 mx-auto opacity-30 mb-3" />
-                <p>No medicines found. Try a different search.</p>
+                <p>{t("No medicines found. Try a different search.")}</p>
               </div>
             )}
           </div>

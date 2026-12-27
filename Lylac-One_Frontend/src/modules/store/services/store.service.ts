@@ -17,6 +17,7 @@ import type {
   SocialLinkDetails,
   ThemeConfigDetails,
 } from "@/types/api";
+import { msg } from "@/i18n/translate";
 
 export interface StoreConfiguration {
   merchant: ReadableMerchantStoreDetails;
@@ -246,7 +247,7 @@ export function normalizeStore(s: ReadableMerchantStore | null | undefined): Nor
     // The store's web address name (ADR 0006); a store without one falls back to its code.
     slug: text(profile.slug)?.toLowerCase() || storeCode.toLowerCase(),
     code: storeCode,
-    name: storeName || "Store",
+    name: storeName || msg("Store"),
     logo: (storeName || "S").charAt(0).toUpperCase(),
     logoUrl,
     coverImageUrl,

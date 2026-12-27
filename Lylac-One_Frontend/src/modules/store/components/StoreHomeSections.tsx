@@ -11,6 +11,7 @@ import { readRefs, RECENT_KEY } from "@/modules/saved/lib/savedItems";
 import type { NormalizedCategory, NormalizedProduct } from "@/modules/medicine/services/medicine.service";
 import { StoreProductGrid } from "./StoreProductGrid";
 import { useStoreShell } from "./StoreShell";
+import { useT } from "@/i18n/LanguageProvider";
 
 // How many categories get their own row on the home page, and how many products each shows.
 export const HOME_CATEGORY_SECTIONS = 3;
@@ -42,6 +43,7 @@ export function useCategoryCoverage(store: string, categories: NormalizedCategor
 }
 
 function CategoryRow({ category }: { category: NormalizedCategory }) {
+  const t = useT();
   const { store, theme } = useStoreShell();
   const products = useProducts(rowParams(store.code, category));
   // An empty or unreadable category gets no row; its own page says what happened.
@@ -58,7 +60,7 @@ function CategoryRow({ category }: { category: NormalizedCategory }) {
           className="text-sm font-semibold whitespace-nowrap"
           style={{ color: theme.primary }}
         >
-          View all<span className="sr-only"> {category.name}</span>
+          {t("View all")}<span className="sr-only"> {category.name}</span>
         </Link>
       </div>
       <StoreProductGrid items={items} />
@@ -68,6 +70,7 @@ function CategoryRow({ category }: { category: NormalizedCategory }) {
 
 // What this visitor opened at this pharmacy. Other pharmacies' products never show here.
 export function RecentlyViewed({ limit = HOME_SECTION_SIZE }: { limit?: number } = {}) {
+  const t = useT();
   const { store } = useStoreShell();
   const [saved] = usePersistedState<unknown>(RECENT_KEY, []);
   const refs = readRefs(saved)
@@ -78,7 +81,7 @@ export function RecentlyViewed({ limit = HOME_SECTION_SIZE }: { limit?: number }
   return (
     <section className="container mt-12" aria-labelledby="home-recent">
       <h2 id="home-recent" className="text-xl md:text-2xl font-extrabold tracking-tight mb-4">
-        Recently viewed
+        {t("Recently viewed")}
       </h2>
       <StoreProductGrid items={products} />
     </section>

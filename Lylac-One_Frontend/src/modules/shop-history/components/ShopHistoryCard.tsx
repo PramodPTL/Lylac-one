@@ -3,13 +3,15 @@
 import { Badge } from "@/components/ui/badge";
 import { SmartImage } from "@/shared/components/SmartImage";
 import type { RecentShop } from "../hooks/useRecentShops";
+import { useT } from "@/i18n/LanguageProvider";
 
-const visited = (at: RecentShop["lastInteractionAt"]) =>
-  new Date(at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const visited = (at: RecentShop["lastInteractionAt"], locale: string) =>
+  new Date(at).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
 
 /** One recently visited shop. An unavailable shop is shown but cannot be opened. */
 export function ShopHistoryCard({ shop, onOpenStore }: { shop: RecentShop; onOpenStore: (slug: string) => void }) {
-  const name = shop.storeName || "Pharmacy";
+  const t = useT();
+  const name = shop.storeName || t("Pharmacy");
   const open = shop.status !== "UNAVAILABLE" && shop.slug ? shop.slug : null;
   return (
     <button
@@ -27,9 +29,9 @@ export function ShopHistoryCard({ shop, onOpenStore }: { shop: RecentShop; onOpe
       </span>
       <span className="min-w-0">
         <span className="block truncate font-semibold">{name}</span>
-        <span className="block text-xs text-muted-foreground">Last visited {visited(shop.lastInteractionAt)}</span>
-        {shop.status === "NOT_ACCEPTING_ORDERS" && <Badge variant="secondary">Not accepting orders</Badge>}
-        {shop.status === "UNAVAILABLE" && <Badge variant="secondary">Unavailable</Badge>}
+        <span className="block text-xs text-muted-foreground">{t("Last visited {value}", { value: visited(shop.lastInteractionAt, t.locale) })}</span>
+        {shop.status === "NOT_ACCEPTING_ORDERS" && <Badge variant="secondary">{t("Not accepting orders")}</Badge>}
+        {shop.status === "UNAVAILABLE" && <Badge variant="secondary">{t("Unavailable")}</Badge>}
       </span>
     </button>
   );

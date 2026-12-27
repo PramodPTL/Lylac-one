@@ -20,6 +20,7 @@ import type { StoreTheme } from "../lib/storeExperience";
 import { failedChangeMessage } from "../lib/cartMessages";
 import { FreeDeliveryHint, type FreeDeliveryRule } from "./FreeDeliveryHint";
 import { AppliedOffer } from "@/modules/offers/components/CartOfferBox";
+import { useT } from "@/i18n/LanguageProvider";
 
 export { failedChangeMessage };
 
@@ -41,6 +42,7 @@ export function StoreMiniCart({
   theme: StoreTheme;
   freeDelivery?: FreeDeliveryRule;
 }) {
+  const t = useT();
   const state = useCart();
   const carts = filledCarts(state);
   const saving = Object.keys(state.pending).length > 0;
@@ -50,13 +52,13 @@ export function StoreMiniCart({
     <Sheet open={open} onOpenChange={onOpenChange} modal={false}>
       <SheetContent side="right" className="w-full sm:max-w-md flex flex-col p-0" aria-describedby="mini-cart-summary">
         <SheetHeader className="p-5 pb-3 border-b border-border">
-          <SheetTitle>Your cart</SheetTitle>
+          <SheetTitle>{t("Your cart")}</SheetTitle>
           <SheetDescription id="mini-cart-summary">
             {carts.length === 0
-              ? "Your cart is empty."
+              ? t("Your cart is empty.")
               : carts.length > 1
-                ? `Items from ${carts.length} pharmacies. Each pharmacy gets its own order.`
-                : `Items from ${carts[0].store.name || "one pharmacy"}.`}
+                ? t("Items from {count} pharmacies. Each pharmacy gets its own order.", { count: carts.length })
+                : t("Items from {name}.", { name: carts[0].store.name || t("one pharmacy") })}
           </SheetDescription>
         </SheetHeader>
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
@@ -67,10 +69,10 @@ export function StoreMiniCart({
         {carts.length > 0 && (
           <div className="border-t border-border p-5 space-y-3">
             <div className="flex justify-between text-base font-bold" aria-busy={saving}>
-              <span>Total</span>
+              <span>{t("Total")}</span>
               <span>{formatMoney(groupTotal(state), currency)}</span>
             </div>
-            {saving && <p className="text-xs text-muted-foreground">Updating totals…</p>}
+            {saving && <p className="text-xs text-muted-foreground">{t("Updating totals…")}</p>}
             <div className="grid grid-cols-2 gap-3">
               <Link
                 href={storePaths.cart(storeSlug)}
@@ -78,7 +80,7 @@ export function StoreMiniCart({
                 className="flex h-11 items-center justify-center rounded-full border font-semibold"
                 style={{ borderColor: theme.primary, color: theme.primary }}
               >
-                View cart
+                {t("View cart")}
               </Link>
               <Link
                 href={storePaths.checkout(storeSlug)}
@@ -86,7 +88,7 @@ export function StoreMiniCart({
                 className="flex h-11 items-center justify-center rounded-full font-semibold"
                 style={{ background: theme.primary, color: theme.onPrimary }}
               >
-                Checkout
+                {t("Checkout")}
               </Link>
             </div>
           </div>
@@ -97,6 +99,7 @@ export function StoreMiniCart({
 }
 
 function MiniCartGroup({ cart, theme, freeDelivery }: { cart: StoreCart; theme: StoreTheme; freeDelivery?: FreeDeliveryRule }) {
+  const t = useT();
   const state = useCart();
   const lines = storeCartLines(state, cart);
   const currency = cart.store.currency || null;
@@ -114,7 +117,7 @@ function MiniCartGroup({ cart, theme, freeDelivery }: { cart: StoreCart; theme: 
       {freeDelivery && freeDelivery.storeCode === cart.store.code && (
         <FreeDeliveryHint rule={freeDelivery} subtotal={goodsTotal(cart)} currency={currency} />
       )}
-      <ul className="space-y-3" aria-label={`Items from ${cart.store.name || cart.store.code} in the mini-cart`}>
+      <ul className="space-y-3" aria-label={t("Items from {name} in the mini-cart", { name: cart.store.name || cart.store.code })}>
         {lines.map((line) => (
           <li key={line.id} className="flex gap-3">
             <div className="w-14 h-14 shrink-0 overflow-hidden rounded-xl bg-muted">
@@ -122,13 +125,13 @@ function MiniCartGroup({ cart, theme, freeDelivery }: { cart: StoreCart; theme: 
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-sm line-clamp-2">{line.name}</p>
-              <p className="text-xs text-muted-foreground">{line.displayPrice || formatMoney(line.price, currency)} each</p>
+              <p className="text-xs text-muted-foreground">{t("{displayPrice} each", { displayPrice: line.displayPrice || formatMoney(line.price, currency) })}</p>
               <div className="mt-1 inline-flex items-center rounded-full border">
-                <button type="button" aria-label={`One less ${line.name}`} className="h-11 w-11 flex items-center justify-center" onClick={() => change(line, -1)}>
+                <button type="button" aria-label={t("One less {name}", { name: line.name })} className="h-11 w-11 flex items-center justify-center" onClick={() => change(line, -1)}>
                   <Minus className="w-4 h-4" />
                 </button>
                 <span className="min-w-6 text-center font-semibold" aria-live="polite">{line.quantity}</span>
-                <button type="button" aria-label={`One more ${line.name}`} className="h-11 w-11 flex items-center justify-center" onClick={() => change(line, 1)}>
+                <button type="button" aria-label={t("One more {name}", { name: line.name })} className="h-11 w-11 flex items-center justify-center" onClick={() => change(line, 1)}>
                   <Plus className="w-4 h-4" />
                 </button>
               </div>
@@ -138,7 +141,7 @@ function MiniCartGroup({ cart, theme, freeDelivery }: { cart: StoreCart; theme: 
       </ul>
       <AppliedOffer cart={cart} removable />
       <dl className="space-y-1 text-sm border-t pt-2">
-        {totalLines(cart, currency).map((line) => (
+        {totalLines(cart, currency, t).map((line) => (
           <div key={line.code} className={`flex justify-between ${line.grand ? "font-bold" : ""}`}>
             <dt>{line.label}</dt>
             <dd>{line.amount}</dd>

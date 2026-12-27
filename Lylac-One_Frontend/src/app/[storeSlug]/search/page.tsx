@@ -1,9 +1,13 @@
 import { StoreSearchPage } from "@/modules/store/components/StoreSearchPage";
 import { parseListQuery, type ListSearchParams } from "@/modules/store/lib/listQuery";
+import { getT } from "@/i18n/server";
 
 type SearchRouteProps = { searchParams: Promise<ListSearchParams> };
 
-export const metadata = { title: "Search" };
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Search") };
+}
 
 export default async function SearchPage({ searchParams }: SearchRouteProps) {
   const params = await searchParams;

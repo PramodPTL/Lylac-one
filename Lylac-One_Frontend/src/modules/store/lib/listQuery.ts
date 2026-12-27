@@ -1,3 +1,5 @@
+import { msg } from "@/i18n/translate";
+
 // The filters, sort and page of a store's product list, kept in the address so they survive
 // a reload, the back button and a shared link (customer frontend Phase 1, 1.2 and 1.3).
 // One helper owns the address format; components never build these query strings themselves.
@@ -6,10 +8,10 @@ export const PRODUCT_SORTS = ["price_asc", "price_desc", "newest"] as const;
 export type ProductSortValue = (typeof PRODUCT_SORTS)[number];
 
 export const SORT_LABELS: Record<ProductSortValue | "", string> = {
-  "": "Recommended",
-  price_asc: "Price: low to high",
-  price_desc: "Price: high to low",
-  newest: "Newly added",
+  "": msg("Recommended"),
+  price_asc: msg("Price: low to high"),
+  price_desc: msg("Price: high to low"),
+  newest: msg("Newly added"),
 };
 
 export interface ListQuery {
@@ -111,9 +113,9 @@ export function priceRangeError(min: string, max: string): string | null {
   const low = min.trim() === "" ? null : Number(min);
   const high = max.trim() === "" ? null : Number(max);
   if ((low !== null && (!Number.isFinite(low) || low < 0)) || (high !== null && (!Number.isFinite(high) || high < 0))) {
-    return "Enter prices of 0 or more.";
+    return msg("Enter prices of 0 or more.");
   }
-  if (low !== null && high !== null && low > high) return "The lowest price must not be above the highest.";
+  if (low !== null && high !== null && low > high) return msg("The lowest price must not be above the highest.");
   return null;
 }
 

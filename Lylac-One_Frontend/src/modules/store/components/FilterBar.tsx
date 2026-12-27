@@ -19,6 +19,7 @@ import {
   type ProductSortValue,
 } from "../lib/listQuery";
 import { useStoreShell } from "./StoreShell";
+import { useT } from "@/i18n/LanguageProvider";
 
 type Option = { id: string; name: string };
 
@@ -54,18 +55,19 @@ const selectClass = "h-10 rounded-full border bg-background px-3 text-sm";
 
 /** The sort control: "Recommended" keeps the store's own order. */
 export function SortSelect({ value, onChange }: { value: ProductSortValue | ""; onChange: (sort: ProductSortValue | "") => void }) {
+  const t = useT();
   return (
     <label className="inline-flex items-center gap-2 text-sm">
-      <span className="font-semibold">Sort</span>
+      <span className="font-semibold">{t("Sort")}</span>
       <select
         className={selectClass}
         value={value}
         onChange={(event) => onChange(event.target.value as ProductSortValue | "")}
       >
-        <option value="">{SORT_LABELS[""]}</option>
+        <option value="">{t(SORT_LABELS[""])}</option>
         {PRODUCT_SORTS.map((sort) => (
           <option key={sort} value={sort}>
-            {SORT_LABELS[sort]}
+            {t(SORT_LABELS[sort])}
           </option>
         ))}
       </select>
@@ -83,6 +85,7 @@ function PriceRange({
   /** The bar and the phone sheet each render the fields, so their ids differ. */
   idPrefix: string;
 }) {
+  const t = useT();
   const [min, setMin] = useState(query.minPrice === null ? "" : String(query.minPrice));
   const [max, setMax] = useState(query.maxPrice === null ? "" : String(query.maxPrice));
   const error = priceRangeError(min, max);
@@ -96,24 +99,24 @@ function PriceRange({
       }}
     >
       <fieldset className="flex items-end gap-2">
-        <legend className="font-semibold mb-1">Price (₹)</legend>
-        <label className="sr-only" htmlFor={`${idPrefix}-min-price`}>Lowest price</label>
+        <legend className="font-semibold mb-1">{t("Price (₹)")}</legend>
+        <label className="sr-only" htmlFor={`${idPrefix}-min-price`}>{t("Lowest price")}</label>
         <input
           id={`${idPrefix}-min-price`}
           inputMode="decimal"
-          placeholder="Min"
+          placeholder={t("Min")}
           className="h-10 w-24 rounded-full border bg-background px-3"
           value={min}
           onChange={(event) => setMin(event.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${idPrefix}-price-error` : undefined}
         />
-        <span aria-hidden>to</span>
-        <label className="sr-only" htmlFor={`${idPrefix}-max-price`}>Highest price</label>
+        <span aria-hidden>{t("to")}</span>
+        <label className="sr-only" htmlFor={`${idPrefix}-max-price`}>{t("Highest price")}</label>
         <input
           id={`${idPrefix}-max-price`}
           inputMode="decimal"
-          placeholder="Max"
+          placeholder={t("Max")}
           className="h-10 w-24 rounded-full border bg-background px-3"
           value={max}
           onChange={(event) => setMax(event.target.value)}
@@ -122,11 +125,11 @@ function PriceRange({
         />
       </fieldset>
       <Button type="submit" variant="outline" size="sm" className="rounded-full h-10" disabled={Boolean(error)}>
-        Apply price
+        {t("Apply price")}
       </Button>
       {error && (
         <p id={`${idPrefix}-price-error`} role="alert" className="w-full text-xs text-destructive">
-          {error}
+          {t(error)}
         </p>
       )}
     </form>
@@ -146,13 +149,14 @@ function FilterFields({
   go: (patch: Partial<ListQuery>) => void;
   idPrefix: string;
 }) {
+  const t = useT();
   return (
     <div className="flex flex-col md:flex-row md:flex-wrap md:items-end gap-4">
       {categories.length > 0 && (
         <label className="inline-flex items-center gap-2 text-sm">
-          <span className="font-semibold">Category</span>
+          <span className="font-semibold">{t("Category")}</span>
           <select className={selectClass} value={query.category} onChange={(event) => go({ category: event.target.value })}>
-            <option value="">All categories</option>
+            <option value="">{t("All categories")}</option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name}
@@ -163,9 +167,9 @@ function FilterFields({
       )}
       {brands.length > 0 && (
         <label className="inline-flex items-center gap-2 text-sm">
-          <span className="font-semibold">Brand</span>
+          <span className="font-semibold">{t("Brand")}</span>
           <select className={selectClass} value={query.brand} onChange={(event) => go({ brand: event.target.value })}>
-            <option value="">All brands</option>
+            <option value="">{t("All brands")}</option>
             {brands.map((brand) => (
               <option key={brand.id} value={brand.id}>
                 {brand.name}
@@ -183,7 +187,7 @@ function FilterFields({
           checked={query.inStock}
           onChange={(event) => go({ inStock: event.target.checked })}
         />
-        <span className="font-semibold">In stock only</span>
+        <span className="font-semibold">{t("In stock only")}</span>
       </label>
     </div>
   );
@@ -202,42 +206,43 @@ function ActiveFilters({
   go: (patch: Partial<ListQuery>) => void;
   clear: () => void;
 }) {
+  const t = useT();
   if (!hasFilters(query)) return null;
   const chips: { key: string; label: string; remove: Partial<ListQuery> }[] = [];
   if (query.category) {
-    const name = categories.find((entry) => entry.id === query.category)?.name.trim() || "Category";
+    const name = categories.find((entry) => entry.id === query.category)?.name.trim() || t("Category");
     chips.push({ key: "category", label: name, remove: { category: "" } });
   }
   if (query.brand) {
-    const name = brands.find((entry) => entry.id === query.brand)?.name || "Brand";
+    const name = brands.find((entry) => entry.id === query.brand)?.name || t("Brand");
     chips.push({ key: "brand", label: name, remove: { brand: "" } });
   }
   if (query.minPrice !== null || query.maxPrice !== null) {
     const label =
       query.minPrice !== null && query.maxPrice !== null
-        ? `₹${query.minPrice} to ₹${query.maxPrice}`
+        ? t("₹{minPrice} to ₹{maxPrice}", { minPrice: query.minPrice, maxPrice: query.maxPrice })
         : query.minPrice !== null
-          ? `From ₹${query.minPrice}`
-          : `Up to ₹${query.maxPrice}`;
+          ? t("From ₹{minPrice}", { minPrice: query.minPrice })
+          : t("Up to ₹{maxPrice}", { maxPrice: query.maxPrice });
     chips.push({ key: "price", label, remove: { minPrice: null, maxPrice: null } });
   }
-  if (query.inStock) chips.push({ key: "stock", label: "In stock", remove: { inStock: false } });
+  if (query.inStock) chips.push({ key: "stock", label: t("In stock"), remove: { inStock: false } });
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm" aria-label="Active filters">
+    <div className="flex flex-wrap items-center gap-2 text-sm" aria-label={t("Active filters")}>
       {chips.map((chip) => (
         <button
           key={chip.key}
           type="button"
           className="inline-flex items-center gap-1 rounded-full border px-3 py-1"
           onClick={() => go(chip.remove)}
-          aria-label={`Remove filter ${chip.label}`}
+          aria-label={t("Remove filter {label}", { label: chip.label })}
         >
           {chip.label}
           <X className="w-3 h-3" aria-hidden />
         </button>
       ))}
       <button type="button" className="underline text-muted-foreground" onClick={clear}>
-        Clear all
+        {t("Clear all")}
       </button>
     </div>
   );
@@ -260,6 +265,7 @@ export function FilterBar({
   showCategory?: boolean;
   total?: number;
 }) {
+  const t = useT();
   const router = useRouter();
   const { store } = useStoreShell();
   const brands = useBrandOptions(store.code);
@@ -280,17 +286,17 @@ export function FilterBar({
             <SheetTrigger asChild>
               <Button variant="outline" size="sm" className="rounded-full h-10">
                 <SlidersHorizontal className="w-4 h-4 mr-1" aria-hidden />
-                Filters
+                {t("Filters")}
               </Button>
             </SheetTrigger>
             <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
               <SheetHeader>
-                <SheetTitle>Filters</SheetTitle>
+                <SheetTitle>{t("Filters")}</SheetTitle>
               </SheetHeader>
               <div className="mt-4 space-y-4">
                 <FilterFields query={query} brands={brands} categories={categories} go={go} idPrefix="filter-sheet" />
                 <Button type="button" className="w-full rounded-full" onClick={() => setSheetOpen(false)}>
-                  {typeof total === "number" ? `Show ${total} ${total === 1 ? "product" : "products"}` : "Show products"}
+                  {typeof total === "number" ? t(total === 1 ? "Show {total} product" : "Show {total} products", { total }) : t("Show products")}
                 </Button>
               </div>
             </SheetContent>

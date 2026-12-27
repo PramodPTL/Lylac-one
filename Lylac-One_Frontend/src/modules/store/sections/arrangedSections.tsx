@@ -23,6 +23,8 @@ import { idList, isLive, numberSetting, stringSetting, type SectionSettings } fr
 import { SectionTitle } from "./common";
 import type { HomeContext } from "./context";
 import type { PlacedSection } from "./layout";
+import { useT } from "@/i18n/LanguageProvider";
+import { msg } from "@/i18n/translate";
 
 type Props = { ctx: HomeContext; section: PlacedSection };
 
@@ -53,6 +55,7 @@ function TypedLinkButton({ ctx, settings, label, onClick }: { ctx: HomeContext; 
 }
 
 export function BannerCarouselSection({ ctx, section }: Props) {
+  const t = useT();
   const now = new Date();
   const raw = Array.isArray(section.settings.slides) ? section.settings.slides : [];
   const slides: CarouselSlide[] = raw
@@ -68,7 +71,7 @@ export function BannerCarouselSection({ ctx, section }: Props) {
       if (!wide && !title) return [];
       return [{
         key: `${index}-${title ?? wide}`,
-        name: title || alt || `Slide ${index + 1}`,
+        name: title || alt || t("Slide {number}", { number: index + 1 }),
         content: (
           <div className="relative overflow-hidden" style={{ borderRadius: ctx.theme.borderRadius, background: ctx.theme.accent }}>
             {wide && (
@@ -98,7 +101,7 @@ export function BannerCarouselSection({ ctx, section }: Props) {
   return (
     <section className="container mt-8">
       <ImageCarousel
-        label={section.record?.title || `${ctx.store.name} offers and news`}
+        label={section.record?.title || t("{name} offers and news", { name: ctx.store.name })}
         slides={slides}
         autoplay={section.settings.autoplay !== false}
         accent={ctx.theme.primary}
@@ -108,15 +111,16 @@ export function BannerCarouselSection({ ctx, section }: Props) {
 }
 
 const QUICK_ACTIONS: Record<string, { label: string; icon: typeof Phone }> = {
-  WHATSAPP: { label: "WhatsApp us", icon: MessageCircle },
-  CALL: { label: "Call the pharmacy", icon: Phone },
-  BUY_AGAIN: { label: "Buy again", icon: RotateCcw },
-  CATEGORIES: { label: "All categories", icon: LayoutGrid },
-  OFFERS: { label: "Offers", icon: Tag },
-  ORDERS: { label: "My orders", icon: Package },
+  WHATSAPP: { label: msg("WhatsApp us"), icon: MessageCircle },
+  CALL: { label: msg("Call the pharmacy"), icon: Phone },
+  BUY_AGAIN: { label: msg("Buy again"), icon: RotateCcw },
+  CATEGORIES: { label: msg("All categories"), icon: LayoutGrid },
+  OFFERS: { label: msg("Offers"), icon: Tag },
+  ORDERS: { label: msg("My orders"), icon: Package },
 };
 
 export function QuickActionsSection({ ctx, section }: Props) {
+  const t = useT();
   const wanted = Array.isArray(section.settings.actions) ? section.settings.actions.filter((a): a is string => typeof a === "string") : [];
   const actions = wanted.flatMap((action) => {
     const meta = QUICK_ACTIONS[action];
@@ -134,7 +138,7 @@ export function QuickActionsSection({ ctx, section }: Props) {
   });
   if (!actions.length) return null;
   return (
-    <nav aria-label={section.record?.title || "Quick actions"} className="container mt-6">
+    <nav aria-label={section.record?.title || t("Quick actions")} className="container mt-6">
       <ul className="flex gap-3 overflow-x-auto no-scrollbar md:flex-wrap">
         {actions.map(({ action, label, icon: Icon, href, external }) => (
           <li key={action} className="shrink-0">
@@ -144,7 +148,7 @@ export function QuickActionsSection({ ctx, section }: Props) {
               className="flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold"
               style={{ borderColor: ctx.theme.primary, color: ctx.theme.primary }}
             >
-              <Icon className="w-4 h-4" aria-hidden /> {label}
+              <Icon className="w-4 h-4" aria-hidden /> {t(label)}
             </a>
           </li>
         ))}
@@ -190,14 +194,15 @@ function chosenCategories(ctx: HomeContext, settings: SectionSettings, max: numb
 }
 
 export function CategoryGridSection({ ctx, section }: Props) {
+  const t = useT();
   const limit = numberSetting(section.settings, "limit", 8, 1, 24);
   const categories = chosenCategories(ctx, section.settings, 50).slice(0, limit);
   if (!categories.length) return null;
   return (
-    <section className="container mt-10" aria-label={section.record?.title || "Shop by category"}>
-      <Heading ctx={ctx} section={section} fallback="Shop by category">
+    <section className="container mt-10" aria-label={section.record?.title || t("Shop by category")}>
+      <Heading ctx={ctx} section={section} fallback={t("Shop by category")}>
         <Link href={storePaths.categories(ctx.store.slug)} className="text-sm font-semibold whitespace-nowrap" style={{ color: ctx.theme.primary }}>
-          View all<span className="sr-only"> categories</span>
+          {t("View all")}<span className="sr-only"> {t("categories")}</span>
         </Link>
       </Heading>
       <div className="grid grid-rows-2 grid-flow-col auto-cols-[22%] gap-4 overflow-x-auto no-scrollbar md:grid-rows-none md:grid-flow-row md:grid-cols-6 lg:grid-cols-8">
@@ -210,12 +215,13 @@ export function CategoryGridSection({ ctx, section }: Props) {
 }
 
 export function HealthConcernsSection({ ctx, section }: Props) {
+  const t = useT();
   const categories = chosenCategories(ctx, section.settings, 16).filter((category) =>
     idList(section.settings, "categoryIds", 16).includes(category.id));
   if (!categories.length) return null;
   return (
-    <section className="container mt-10" aria-label={section.record?.title || "Shop by health concern"}>
-      <Heading ctx={ctx} section={section} fallback="Shop by health concern" />
+    <section className="container mt-10" aria-label={section.record?.title || t("Shop by health concern")}>
+      <Heading ctx={ctx} section={section} fallback={t("Shop by health concern")} />
       <div className="flex gap-4 overflow-x-auto no-scrollbar md:grid md:grid-cols-6 lg:grid-cols-8">
         {categories.map((category) => (
           <div key={category.id} className="shrink-0 w-24 md:w-auto">
@@ -260,15 +266,16 @@ function rowQuery(ctx: HomeContext, settings: SectionSettings, limit: number) {
 }
 
 const ROW_TITLES: Record<string, string> = {
-  FEATURED: "Featured products",
-  GROUP: "Picked for you",
-  BEST_SELLERS: "Popular at this pharmacy",
-  BRAND: "From this brand",
-  NEWEST: "New arrivals",
-  CATEGORY: "Products",
+  FEATURED: msg("Featured products"),
+  GROUP: msg("Picked for you"),
+  BEST_SELLERS: msg("Popular at this pharmacy"),
+  BRAND: msg("From this brand"),
+  NEWEST: msg("New arrivals"),
+  CATEGORY: msg("Products"),
 };
 
 export function ProductRowSection({ ctx, section, first }: Props & { first?: boolean }) {
+  const t = useT();
   const limit = numberSetting(section.settings, "limit", 10, 4, 12);
   const query = rowQuery(ctx, section.settings, limit);
   const result = useQuery({
@@ -278,16 +285,16 @@ export function ProductRowSection({ ctx, section, first }: Props & { first?: boo
     staleTime: 60_000,
   });
   if (!query) return null;
-  const title = section.record?.title || ROW_TITLES[String(section.settings.source)] || "Products";
+  const title = section.record?.title || t(ROW_TITLES[String(section.settings.source)] || "Products");
   if (result.isError) {
     // only the first product row offers a retry; others disappear
     return first ? (
       <section className="container mt-10">
         <SectionTitle theme={ctx.theme} title={title} />
         <p className="text-sm text-muted-foreground">
-          Could not load.{" "}
+          {t("Could not load.")}{" "}
           <button type="button" className="underline font-semibold min-h-11" onClick={() => result.refetch()}>
-            Retry
+            {t("Retry")}
           </button>
         </p>
       </section>
@@ -308,6 +315,7 @@ export function ProductRowSection({ ctx, section, first }: Props & { first?: boo
 }
 
 export function BrandsSection({ ctx, section }: Props) {
+  const t = useT();
   const brands = useQuery({
     queryKey: ["store-brands", ctx.store.code],
     queryFn: () => listManufacturers(ctx.store.code),
@@ -321,8 +329,8 @@ export function BrandsSection({ ctx, section }: Props) {
     .slice(0, limit);
   if (!list.length) return null;
   return (
-    <section className="container mt-10" aria-label={section.record?.title || "Brands"}>
-      <Heading ctx={ctx} section={section} fallback="Brands" />
+    <section className="container mt-10" aria-label={section.record?.title || t("Brands")}>
+      <Heading ctx={ctx} section={section} fallback={t("Brands")} />
       <ul className="flex gap-3 overflow-x-auto no-scrollbar md:grid md:grid-cols-6">
         {list.map((brand) => {
           const logo = assetUrl(brand.image);
@@ -347,12 +355,13 @@ export function BrandsSection({ ctx, section }: Props) {
 }
 
 export function OfferCardSection({ ctx, section }: Props) {
+  const t = useT();
   const title = section.record?.title;
   if (!title) return null;
   return (
     <section className="container mt-8" aria-label={title}>
       <div className="p-5 rounded-2xl" style={{ background: ctx.theme.primary, color: ctx.theme.onPrimary }}>
-        <div className="text-xs uppercase font-bold opacity-90">Store offer</div>
+        <div className="text-xs uppercase font-bold opacity-90">{t("Store offer")}</div>
         <div className="text-xl font-extrabold mt-1">{title}</div>
         {section.record?.subtitle && <div className="text-sm opacity-90 mt-1">{section.record.subtitle}</div>}
       </div>
@@ -361,6 +370,7 @@ export function OfferCardSection({ ctx, section }: Props) {
 }
 
 export function FaqSection({ ctx, section }: Props) {
+  const t = useT();
   const raw = Array.isArray(section.settings.items) ? section.settings.items : [];
   const items = raw
     .filter((item): item is SectionSettings => Boolean(item) && typeof item === "object")
@@ -370,8 +380,8 @@ export function FaqSection({ ctx, section }: Props) {
   const [open, setOpen] = useState<number | null>(null);
   if (!items.length) return null;
   return (
-    <section className="container mt-10" aria-label={section.record?.title || "Questions and answers"}>
-      <SectionTitle theme={ctx.theme} title={section.record?.title || "Questions and answers"} subtitle={section.record?.subtitle} />
+    <section className="container mt-10" aria-label={section.record?.title || t("Questions and answers")}>
+      <SectionTitle theme={ctx.theme} title={section.record?.title || t("Questions and answers")} subtitle={section.record?.subtitle} />
       <ul className="divide-y divide-border rounded-2xl border border-border">
         {items.map((item, index) => {
           const id = `${section.key}-faq-${index}`;

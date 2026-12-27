@@ -1,3 +1,5 @@
+import { msg } from "@/i18n/translate";
+
 // Session rules for the customer token (plan module 2.1). Pure functions, so they can be tested
 // without a browser; AuthProvider wires them to state, timers and storage.
 
@@ -76,18 +78,18 @@ export function clearSessionData(storage: Storage): void {
 
 /** Message for a failed sign-in. */
 export function signInErrorMessage(error: { status?: number; isNetwork?: boolean; message?: string } | null | undefined): string {
-  if (error?.isNetwork) return "Can't reach the server. Check your connection and try again.";
-  if (error?.status === 401) return "Invalid email or password.";
-  return error?.message || "Sign-in failed. Please try again.";
+  if (error?.isNetwork) return msg("Can't reach the server. Check your connection and try again.");
+  if (error?.status === 401) return msg("Invalid email or password.");
+  return error?.message || msg("Sign-in failed. Please try again.");
 }
 
 /** The message after sign-in when the account's carts changed what this device shows, or null. */
 export function accountSyncMessage(result: { merged: number; reduced: string[]; added: number }): string | null {
   if (result.reduced.length) {
-    return "Some quantities in your cart were lowered to what the pharmacy has in stock.";
+    return msg("Some quantities in your cart were lowered to what the pharmacy has in stock.");
   }
   if (result.merged || result.added) {
-    return "Your cart now includes items saved on your account.";
+    return msg("Your cart now includes items saved on your account.");
   }
   return null;
 }

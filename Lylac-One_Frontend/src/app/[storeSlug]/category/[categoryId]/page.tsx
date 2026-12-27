@@ -8,6 +8,7 @@ import { StoreCategoryPage } from "@/modules/store/components/StoreCategoryPage"
 import { parseListQuery, type ListSearchParams } from "@/modules/store/lib/listQuery";
 import { assetUrl } from "@/modules/store/lib/typedLink";
 import { loadStoreBySlug, loadStoreCategory, requestOrigin } from "../../storeLoader";
+import { getT } from "@/i18n/server";
 
 type CategoryRouteProps = {
   params: Promise<{ storeSlug: string; categoryId: string }>;
@@ -19,13 +20,14 @@ type CategoryRouteProps = {
 export async function generateMetadata({ params }: Pick<CategoryRouteProps, "params">): Promise<Metadata> {
   const { storeSlug, categoryId } = await params;
   if (!/^\d+$/.test(categoryId)) return {};
+  const t = await getT();
   try {
     const store = await loadStoreBySlug(storeSlug);
     if (!store) return {};
     const category = await loadStoreCategory(store.code, Number(categoryId));
-    if (!category) return { title: "Category not found" };
-    const name = category.description?.name || category.code || "Category";
-    const description = category.description?.description || `${name} at ${store.name}.`;
+    if (!category) return { title: t("Category not found") };
+    const name = category.description?.name || category.code || t("Category");
+    const description = category.description?.description || t("{name} at {store}.", { name, store: store.name });
     const picture = assetUrl(category.image);
     return {
       title: `${name} | ${store.name}`,

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { autocomplete } from "@/modules/medicine/services/medicine.service";
 import { highlightParts, moveActive, suggestionList, SUGGEST_MIN_CHARS } from "../lib/storeSearch";
+import { useT } from "@/i18n/LanguageProvider";
 
 interface Option {
   id: string;
@@ -67,6 +68,7 @@ export function StoreSearchBox({
   className?: string;
   extras?: SearchExtras;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const typed = query.trim();
@@ -163,7 +165,7 @@ export function StoreSearchBox({
             style={name === "all" ? { color: primary } : undefined}
           >
             {name === "all" ? (
-              <>See all results for &quot;{option.term}&quot;</>
+              <>{t("See all results for \"{term}\"", { term: option.term })}</>
             ) : (
               highlightParts(option.term, ["suggestions", "categories", "brands"].includes(name) ? typed : "").map((part, partIndex) =>
                 part.match ? (
@@ -211,18 +213,18 @@ export function StoreSearchBox({
       <div
         id={listId}
         role="listbox"
-        aria-label={`Search suggestions for ${label.replace(/^Search medicines at /, "")}`}
+        aria-label={t("Search suggestions for {value}", { value: label.replace(/^Search medicines at /, "") })}
         hidden={!expanded}
         className="absolute left-0 right-0 top-full mt-1 z-50 rounded-xl border border-border bg-background shadow-lg overflow-hidden py-1"
       >
-        {group("recent", "Recent searches")}
-        {group("popular", "Popular searches")}
-        {group("suggestions", "Suggestions")}
-        {group("categories", "Categories")}
-        {group("brands", "Brands")}
-        {loading && <div className="px-3 py-2 text-sm text-muted-foreground">Looking for suggestions...</div>}
-        {failed && <div className="px-3 py-2 text-sm text-muted-foreground">Suggestions are unavailable right now.</div>}
-        {group("all", "All results")}
+        {group("recent", t("Recent searches"))}
+        {group("popular", t("Popular searches"))}
+        {group("suggestions", t("Suggestions"))}
+        {group("categories", t("Categories"))}
+        {group("brands", t("Brands"))}
+        {loading && <div className="px-3 py-2 text-sm text-muted-foreground">{t("Looking for suggestions...")}</div>}
+        {failed && <div className="px-3 py-2 text-sm text-muted-foreground">{t("Suggestions are unavailable right now.")}</div>}
+        {group("all", t("All results"))}
       </div>
     </div>
   );

@@ -14,11 +14,13 @@ import { EMPTY_LIST_QUERY, hasFilters, listQueryHref, listQueryParams, withListQ
 import { usePersistedState } from "@/shared/hooks/usePersistedState";
 import { readRecentSearches, RECENT_SEARCHES_KEY, rememberSearch } from "@/modules/search/lib/recentSearches";
 import { track } from "@/modules/analytics/lib/events";
+import { useT } from "@/i18n/LanguageProvider";
 
 export const SEARCH_PAGE_SIZE = 24;
 
 // Every match for a search in this store, page by page (plan module 4.5).
 export function StoreSearchPage({ query, list = EMPTY_LIST_QUERY }: { query: string; list?: ListQuery }) {
+  const t = useT();
   const { store, theme, brand } = useStoreShell();
   const term = query.trim();
   const page = list.page;
@@ -55,41 +57,41 @@ export function StoreSearchPage({ query, list = EMPTY_LIST_QUERY }: { query: str
   return (
     <main className="container py-8">
       <h1 className="text-2xl md:text-3xl font-extrabold mb-1">
-        {term ? `Results for "${term}"` : list.brand ? `Products by brand at ${store.name}` : `Search ${store.name}`}
+        {term ? t("Results for \"{term}\"", { term }) : list.brand ? t("Products by brand at {name}", { name: store.name }) : t("Search {name}", { name: store.name })}
       </h1>
       {recent.length > 0 && (
         <div className="my-3 flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Recent searches:</span>
+          <span className="text-muted-foreground">{t("Recent searches:")}</span>
           {recent.map((entry) => (
             <Link key={entry} href={storePaths.search(store.slug, entry)} className="rounded-full border px-3 py-1">
               {entry}
             </Link>
           ))}
           <button type="button" className="underline text-muted-foreground" onClick={() => setSaved([])}>
-            Clear
+            {t("Clear")}
           </button>
         </div>
       )}
       {(term || list.brand) && <FilterBar query={list} base={base} showCategory total={results.data?.total} />}
       {!term && !list.brand ? (
-        <p className="text-sm text-muted-foreground">Type a medicine or product name in the search box above.</p>
+        <p className="text-sm text-muted-foreground">{t("Type a medicine or product name in the search box above.")}</p>
       ) : results.isError ? (
-        <StoreState kind="error" theme={theme} title="Search is not available right now." onRetry={() => results.refetch()} />
+        <StoreState kind="error" theme={theme} title={t("Search is not available right now.")} onRetry={() => results.refetch()} />
       ) : results.isLoading ? (
-        <StoreState kind="loading" theme={theme} title="Searching this store" />
+        <StoreState kind="loading" theme={theme} title={t("Searching this store")} />
       ) : !results.data?.products.length ? (
         <StoreState
           kind="empty"
           theme={theme}
           title={
             term
-              ? `No products at ${store.name} match "${term}"${hasFilters(list) ? " with these filters" : ""}.`
-              : `No products at ${store.name} match these filters.`
+              ? t(hasFilters(list) ? "No products at {name} match \"{term}\" with these filters." : "No products at {name} match \"{term}\".", { name: store.name, term })
+              : t("No products at {name} match these filters.", { name: store.name })
           }
           action={
             hasFilters(list)
               ? {
-                  label: "Clear filters",
+                  label: t("Clear filters"),
                   onClick: () => window.location.assign(listQueryHref(base, { ...EMPTY_LIST_QUERY, sort: list.sort })),
                 }
               : undefined
@@ -104,7 +106,7 @@ export function StoreSearchPage({ query, list = EMPTY_LIST_QUERY }: { query: str
             className="inline-flex h-11 items-center rounded-full border px-5 font-semibold"
             style={{ borderColor: theme.primary, color: theme.primary }}
           >
-            Browse all categories
+            {t("Browse all categories")}
           </Link>
           {brand.whatsapp && term && (
             <a
@@ -113,7 +115,7 @@ export function StoreSearchPage({ query, list = EMPTY_LIST_QUERY }: { query: str
               rel="noopener noreferrer"
               className="inline-flex h-11 items-center rounded-full border px-5 font-semibold"
             >
-              Ask on WhatsApp<span className="sr-only"> (opens WhatsApp)</span>
+              {t("Ask on WhatsApp")}<span className="sr-only"> {t("(opens WhatsApp)")}</span>
             </a>
           )}
         </div>
@@ -121,7 +123,7 @@ export function StoreSearchPage({ query, list = EMPTY_LIST_QUERY }: { query: str
       {!term && !list.brand ? null : results.isError || results.isLoading || !results.data?.products.length ? null : (
         <>
           <p className="text-sm text-muted-foreground mb-6">
-            {results.data.total} {results.data.total === 1 ? "product" : "products"} at {store.name}
+            {t(results.data.total === 1 ? "{total} product at {name}" : "{total} products at {name}", { total: results.data.total, name: store.name })}
           </p>
           <StoreProductGrid items={results.data.products} listActions />
           <StorePager page={page} totalPages={results.data.totalPages} hrefFor={hrefFor} />

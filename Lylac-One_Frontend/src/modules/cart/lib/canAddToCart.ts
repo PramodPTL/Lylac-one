@@ -1,3 +1,5 @@
+import { msg } from "@/i18n/translate";
+
 // Whether a product can go into a pharmacy's cart from a listing, a product page or a reorder
 // (customer frontend Phase 1, 1.4; reused by Phase 4 reorder and Phase 6a). The backend still
 // decides: the cart refuses more than the stock (ShoppingCartFacadeImpl.requireStock).
@@ -43,9 +45,9 @@ export function canAddOneMore(product: AddableProduct, inCart: number, store?: A
 }
 
 export const REFUSAL_MESSAGES: Record<AddRefusal, string> = {
-  out_of_stock: "Out of stock",
-  store_closed: "This pharmacy is not accepting orders right now",
-  not_orderable: "This item cannot be ordered online yet",
+  out_of_stock: msg("Out of stock"),
+  store_closed: msg("This pharmacy is not accepting orders right now"),
+  not_orderable: msg("This item cannot be ordered online yet"),
 };
 
 export type AvailabilityKind = "in_stock" | "few_left" | "out_of_stock" | "not_sold_online";
@@ -59,10 +61,10 @@ export function availabilityLabel(
   product: AddableProduct,
   lowStockThreshold?: number | null,
 ): { kind: AvailabilityKind; text: string } {
-  if (product.sku !== undefined && !product.sku?.trim()) return { kind: "not_sold_online", text: "Not sold online" };
-  if (!product.inStock) return { kind: "out_of_stock", text: "Out of stock" };
+  if (product.sku !== undefined && !product.sku?.trim()) return { kind: "not_sold_online", text: msg("Not sold online") };
+  if (!product.inStock) return { kind: "out_of_stock", text: msg("Out of stock") };
   if (typeof product.stock === "number" && lowStockThreshold != null && product.stock > 0 && product.stock <= lowStockThreshold) {
-    return { kind: "few_left", text: "Only a few left" };
+    return { kind: "few_left", text: msg("Only a few left") };
   }
-  return { kind: "in_stock", text: "In stock" };
+  return { kind: "in_stock", text: msg("In stock") };
 }

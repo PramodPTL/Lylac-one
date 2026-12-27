@@ -3,6 +3,7 @@
 // no charge, and the order is placed for the cart total.
 
 import type { ReadableDeliveryOption, ReadableDeliveryOptions } from "@/types/api";
+import { type Translate, english, msg } from "@/i18n/translate";
 
 export interface DeliveryPick {
   /** What to send as deliveryMethod; null when the store has no delivery settings. */
@@ -24,29 +25,29 @@ export function pickDelivery(options: ReadableDeliveryOptions | null | undefined
     usable.find((item) => item.method === chosen) || usable.find((item) => item.method === "DELIVERY") || usable[0];
   if (!option) {
     const reason = options.options.find((item) => item.message)?.message;
-    return { method: null, charge: 0, option: null, problem: reason || "This pharmacy cannot deliver this order or have it collected." };
+    return { method: null, charge: 0, option: null, problem: reason || msg("This pharmacy cannot deliver this order or have it collected.") };
   }
   return { method: option.method, charge: Number(option.charge) || 0, option, problem: null };
 }
 
 /** "30 to 60 min", "about 45 min", or null when the store gives no time. */
-export function deliveryTime(min?: number | null, max?: number | null): string | null {
-  if (min != null && max != null && max > min) return `${min} to ${max} min`;
+export function deliveryTime(min?: number | null, max?: number | null, t: Translate = english): string | null {
+  if (min != null && max != null && max > min) return t("{min} to {max} min", { min, max });
   const one = min ?? max;
-  return one != null ? `about ${one} min` : null;
+  return one != null ? t("about {minutes} min", { minutes: one }) : null;
 }
 
 /** The words for one option: its name, then its price, time and free-delivery amount, or why not. */
-export function deliveryOptionLabel(option: ReadableDeliveryOption): { label: string; detail: string } {
+export function deliveryOptionLabel(option: ReadableDeliveryOption, t: Translate = english): { label: string; detail: string } {
   if (option.method === "PICKUP") {
-    return { label: "Collect from the pharmacy", detail: option.available ? "Free" : option.message || "Not offered" };
+    return { label: t("Collect from the pharmacy"), detail: option.available ? t("Free") : t(option.message || "Not offered") };
   }
-  const label = option.zoneName ? `Delivery to ${option.zoneName}` : "Delivery";
-  if (!option.available) return { label, detail: option.message || "Not available for this order" };
-  const parts = [option.free ? "Free" : option.displayCharge || String(option.charge)];
-  const time = deliveryTime(option.estimatedMinutesMin, option.estimatedMinutesMax);
+  const label = option.zoneName ? t("Delivery to {area}", { area: option.zoneName }) : t("Delivery");
+  if (!option.available) return { label, detail: t(option.message || "Not available for this order") };
+  const parts = [option.free ? t("Free") : option.displayCharge || String(option.charge)];
+  const time = deliveryTime(option.estimatedMinutesMin, option.estimatedMinutesMax, t);
   if (time) parts.push(time);
-  if (!option.free && option.displayFreeDeliveryAbove) parts.push(`free from ${option.displayFreeDeliveryAbove}`);
+  if (!option.free && option.displayFreeDeliveryAbove) parts.push(t("free from {amount}", { amount: option.displayFreeDeliveryAbove }));
   return { label, detail: parts.join(", ") };
 }
 
@@ -61,13 +62,19 @@ export interface TotalLine {
  * The cart's total lines with the delivery choice before the grand total, and the grand total
  * raised by the delivery charge, so the summary shows what the customer pays.
  */
-export function linesWithDelivery(lines: TotalLine[], pick: DeliveryPick, cartTotal: number, money: (value: number) => string): TotalLine[] {
+export function linesWithDelivery(
+  lines: TotalLine[],
+  pick: DeliveryPick,
+  cartTotal: number,
+  money: (value: number) => string,
+  t: Translate = english,
+): TotalLine[] {
   if (!pick.method) return lines;
   const charged = pick.charge > 0;
   const line: TotalLine = {
     code: "delivery",
-    label: pick.method === "PICKUP" ? "Pickup" : "Delivery",
-    amount: charged ? pick.option?.displayCharge || money(pick.charge) : "Free",
+    label: t(pick.method === "PICKUP" ? "Pickup" : "Delivery"),
+    amount: charged ? pick.option?.displayCharge || money(pick.charge) : t("Free"),
     grand: false,
   };
   const grand = lines.filter((item) => item.grand).map((item) => (charged ? { ...item, amount: money(cartTotal + pick.charge) } : item));

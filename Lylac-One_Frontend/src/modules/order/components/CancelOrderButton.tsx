@@ -8,6 +8,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { orderApi } from "@/services";
 import { CANCEL_NOTE_MAX, CANCEL_REASONS, type CancelReason } from "../services/order.service";
 import { orderErrorMessage } from "../lib/orderErrors";
+import { useT } from "@/i18n/LanguageProvider";
 
 // Cancel order (customer frontend Phase 4, 4.3): offered only while the order is placed and not yet
 // being prepared (D6). The customer may give a reason from a short list (D8); the pharmacy is told
@@ -29,6 +30,7 @@ export function CancelOrderButton({
   /** Reloads the order after a cancel or a refusal. */
   onChanged: () => void;
 }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<CancelReason | "">("");
@@ -40,7 +42,7 @@ export function CancelOrderButton({
     retry: false,
     onSuccess: () => {
       setOpen(false);
-      toast.success("Your order is cancelled");
+      toast.success(t("Your order is cancelled"));
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       onChanged();
     },
@@ -49,10 +51,10 @@ export function CancelOrderButton({
       if (status === 409) {
         // The sheet closes and the reason stays on the page, since the reloaded order no longer offers a cancel.
         setOpen(false);
-        setRefused(`${storeName || "The pharmacy"} has already started this order, so it can no longer be cancelled here. Please contact them.`);
+        setRefused(t("{storeName} has already started this order, so it can no longer be cancelled here. Please contact them.", { storeName: storeName || t("The pharmacy") }));
         onChanged();
       } else {
-        setRefused(orderErrorMessage(error, "We couldn't cancel this order. Please try again."));
+        setRefused(t(orderErrorMessage(error, t("We couldn't cancel this order. Please try again."))));
       }
     },
   });
@@ -69,7 +71,7 @@ export function CancelOrderButton({
             setOpen(true);
           }}
         >
-          Cancel order
+          {t("Cancel order")}
         </Button>
       )}
       {refused && !open && (
@@ -77,7 +79,7 @@ export function CancelOrderButton({
           <p>{refused}</p>
           {storePhone && (
             <a className="font-semibold underline" href={`tel:${storePhone.replace(/[^\d+]/g, "")}`}>
-              Call {storePhone}
+              {t("Call {storePhone}", { storePhone })}
             </a>
           )}
         </div>
@@ -85,13 +87,13 @@ export function CancelOrderButton({
       <Sheet open={open} onOpenChange={(next) => !cancel.isPending && setOpen(next)}>
         <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
           <SheetHeader>
-            <SheetTitle>Cancel this order?</SheetTitle>
+            <SheetTitle>{t("Cancel this order?")}</SheetTitle>
             <SheetDescription>
-              {storeName || "The pharmacy"} will not prepare it, and this cannot be undone.
+              {t("{storeName} will not prepare it, and this cannot be undone.", { storeName: storeName || t("The pharmacy") })}
             </SheetDescription>
           </SheetHeader>
           <fieldset className="mt-4 space-y-2 text-sm">
-            <legend className="font-semibold mb-1">Why are you cancelling? (optional)</legend>
+            <legend className="font-semibold mb-1">{t("Why are you cancelling? (optional)")}</legend>
             {CANCEL_REASONS.map((option) => (
               <label key={option.code} className="flex items-center gap-2">
                 <input
@@ -101,13 +103,13 @@ export function CancelOrderButton({
                   checked={reason === option.code}
                   onChange={() => setReason(option.code)}
                 />
-                {option.label}
+                {t(option.label)}
               </label>
             ))}
           </fieldset>
           {reason === "OTHER" && (
             <label className="block mt-3 text-sm">
-              <span className="font-semibold">Tell the pharmacy more (optional)</span>
+              <span className="font-semibold">{t("Tell the pharmacy more (optional)")}</span>
               <textarea
                 className="mt-1 w-full rounded-md border bg-background p-2"
                 rows={3}
@@ -116,7 +118,7 @@ export function CancelOrderButton({
                 onChange={(event) => setNote(event.target.value)}
               />
               <span className="text-xs text-muted-foreground">
-                {note.length} of {CANCEL_NOTE_MAX} characters
+                {t("{count} of {CANCEL_NOTE_MAX} characters", { count: note.length, CANCEL_NOTE_MAX })}
               </span>
             </label>
           )}
@@ -125,7 +127,7 @@ export function CancelOrderButton({
               <p>{refused}</p>
               {storePhone && (
                 <a className="font-semibold underline" href={`tel:${storePhone.replace(/[^\d+]/g, "")}`}>
-                  Call {storePhone}
+                  {t("Call {storePhone}", { storePhone })}
                 </a>
               )}
             </div>
@@ -141,10 +143,10 @@ export function CancelOrderButton({
                 cancel.mutate();
               }}
             >
-              {cancel.isPending ? "Cancelling..." : "Cancel this order"}
+              {t(cancel.isPending ? "Cancelling..." : "Cancel this order")}
             </Button>
             <Button type="button" variant="outline" className="rounded-full" disabled={cancel.isPending} onClick={() => setOpen(false)}>
-              Keep my order
+              {t("Keep my order")}
             </Button>
           </div>
         </SheetContent>

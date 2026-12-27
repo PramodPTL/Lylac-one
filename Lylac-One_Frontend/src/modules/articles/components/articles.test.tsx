@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { ArticleBody } from "./ArticleBody";
+import { english } from "@/i18n/translate";
 import { ArticleCard } from "./ArticleCard";
 
 afterEach(cleanup);
@@ -23,7 +24,7 @@ describe("article components (storefront plan R5)", () => {
   });
 
   it("names the reviewer on a card and links to the article", () => {
-    render(<ul><ArticleCard article={{ id: 1, slug: "storing", title: "Storing medicines", summary: "Where to keep them.",
+    render(<ul><ArticleCard t={english} article={{ id: 1, slug: "storing", title: "Storing medicines", summary: "Where to keep them.",
       category: "Using medicines safely", readingMinutes: 3, canonicalPath: "/health/storing",
       reviewer: { name: "A Reviewer", qualification: "B.Pharm" } }} /></ul>);
     expect(screen.getByRole("link", { name: "Storing medicines" }).getAttribute("href")).toBe("/health/storing");

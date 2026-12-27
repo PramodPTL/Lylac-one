@@ -8,6 +8,7 @@ const loader = vi.hoisted(() => ({
   })),
   loadStoreProduct: vi.fn(),
 }));
+vi.mock("next/headers", () => ({ cookies: async () => new Map() }));
 vi.mock("./storeLoader", () => loader);
 vi.mock("@/modules/store/components/StoreShell", () => ({ StoreShell: () => null }));
 vi.mock("@/modules/store/components/StoreHome", () => ({ StoreHome: () => null }));

@@ -47,8 +47,10 @@ import {
   savedIds,
   toRef,
 } from "@/modules/saved/lib/savedItems";
+import { useT } from "@/i18n/LanguageProvider";
 
 function InnerApp() {
+  const t = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -151,7 +153,7 @@ function InnerApp() {
   // store (lib/storeContext.ts), so they go into that store's cart.
   const addToCart: AddToCart = (medicine, delta) => {
     if (!medicine?.isLive || !medicine?.sku) {
-      toast.error("This item cannot be ordered online yet.");
+      toast.error(t("This item cannot be ordered online yet."));
       return;
     }
     const code = medicine.storeCode || fromStoreCode || viewingStore.get() || STORE_CODE;
@@ -161,9 +163,9 @@ function InnerApp() {
     cartEngine
       .add(medicine, store, delta)
       .then(() => {
-        if (delta > 0 && before === 0) toast.success(`${medicine.name} added to cart`);
+        if (delta > 0 && before === 0) toast.success(t("{name} added to cart", { name: medicine.name }));
       })
-      .catch((error) => toast.error(errorMessage(error, "Could not update your cart")));
+      .catch((error) => toast.error(t(errorMessage(error, t("Could not update your cart")))));
   };
   const toggleWishlist = (product: SavedProductInput) => {
     const ref = toRef(product, currentStore());
@@ -172,17 +174,17 @@ function InnerApp() {
   };
   const removeFromWishlist = (id: ProductId) => {
     wishlistApi.remove(id);
-    toast.info("Removed");
+    toast.info(t("Removed"));
   };
   const addToCompare = (product: SavedProductInput) => {
     const ref = toRef(product, currentStore());
     if (!ref) return;
     const { outcome } = addToCompareList(compareRefs, ref);
-    if (outcome === "already") toast.info("Already in compare");
-    else if (outcome === "full") toast.error(`You can compare up to ${COMPARE_MAX} items`);
+    if (outcome === "already") toast.info(t("Already in compare"));
+    else if (outcome === "full") toast.error(t("You can compare up to {COMPARE_MAX} items", { COMPARE_MAX }));
     else {
       setCompare((c: unknown) => addToCompareList(readRefs(c), ref).refs);
-      toast.success("Added to compare");
+      toast.success(t("Added to compare"));
     }
   };
   const removeCompare = (id: ProductId) => setCompare((c: unknown) => removeProduct(readRefs(c), id));
@@ -374,7 +376,7 @@ function InnerApp() {
     <div className="min-h-screen flex flex-col bg-background">
       {!hideNav && (
         <Navbar
-          location={location?.label ?? "Choose location"}
+          location={location ? t(location.label) : t("Choose location")}
           cartCount={cartCount}
           onNavigate={navigate}
           currentView={view}

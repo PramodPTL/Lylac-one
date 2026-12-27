@@ -12,6 +12,7 @@ import type { AuthenticationResponse, PersistableCustomer, ReadableCustomer } fr
 import type { LoginRequest } from './services/auth.service';
 import { accountSyncMessage, clearSessionData, refreshDelayAt, signInErrorMessage } from './session';
 import { cart } from '@/modules/cart/hooks/useCart';
+import { useT } from "@/i18n/LanguageProvider";
 
 export interface AuthState {
   /** Changes with each session: the token, or a cookie session's CSRF token (ADR 0024). Null when signed out. */
@@ -56,6 +57,7 @@ function endSession() {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const t = useT();
   const qc = useQueryClient();
   const [storedToken, setToken] = useState<string | null>(liveToken);
   // The server has no token, so the browser's first render must not show one either, or a
@@ -89,15 +91,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .syncAccount()
       .then((result) => {
         const message = accountSyncMessage(result);
-        if (message) toast.message(message);
+        if (message) toast.message(t(message));
       })
       .catch(() => undefined); // the cart shows its own error
-  }, [token]);
+  }, [token, t]);
 
   // The API answered 401 to a call that carried the token (see lib/api.ts).
   useEffect(() => {
     const onUnauthorized = () => {
-      toast.error('Your session has ended. Please sign in again.');
+      toast.error(t("Your session has ended. Please sign in again."));
       setToken(null);
       qc.clear();
       clearSessionData(window.localStorage);
@@ -105,7 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener('lylac:unauthorized', onUnauthorized);
     return () => window.removeEventListener('lylac:unauthorized', onUnauthorized);
-  }, [qc]);
+  }, [qc, t]);
 
   // Silent refresh: once less than a day is left, swap the token for a new one.
   useEffect(() => {
@@ -135,9 +137,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // One account works at every store (ADR 0017); /auth calls follow the store being viewed.
       setToken(sessionStore.current());
       qc.invalidateQueries({ queryKey: ['profile'] });
-      toast.success('Welcome back!');
+      toast.success(t("Welcome back!"));
     },
-    onError: (e) => toast.error(signInErrorMessage(e)),
+    onError: (e) => toast.error(t(signInErrorMessage(e))),
   });
 
   const registerMut = useMutation<AuthenticationResponse, ApiError, PersistableCustomer>({
@@ -145,7 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     onSuccess: () => {
       setToken(sessionStore.current());
       qc.invalidateQueries({ queryKey: ['profile'] });
-      toast.success('Welcome to Lylac One!');
+      toast.success(t("Welcome to Lylac One!"));
     },
   });
 

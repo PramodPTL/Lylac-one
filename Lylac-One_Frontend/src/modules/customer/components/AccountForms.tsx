@@ -16,6 +16,7 @@ import { STORE_CODE, isApiError } from '@/lib/api';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { PASSWORD_RULE, passwordProblem, phoneProblem, splitName } from '@/modules/auth/validation';
 import type { ReadableCustomer } from '@/types/api';
+import { useT } from "@/i18n/LanguageProvider";
 
 function Field({ label, id, ...input }: { label: string; id: string } & React.ComponentProps<typeof Input>) {
   return (
@@ -27,8 +28,9 @@ function Field({ label, id, ...input }: { label: string; id: string } & React.Co
 }
 
 function SignInFirst() {
+  const t = useT();
   return (
-    <Card className="p-5 text-sm text-muted-foreground">Sign in to see and change your account.</Card>
+    <Card className="p-5 text-sm text-muted-foreground">{t("Sign in to see and change your account.")}</Card>
   );
 }
 
@@ -39,25 +41,28 @@ function fullName(p?: ReadableCustomer) {
 }
 
 export function AccountSummary() {
+  const t = useT();
   const { isAuthed, profile } = useAuth();
   if (!isAuthed) return <SignInFirst />;
   return (
     <Card className="p-5 space-y-3">
-      <Field id="acc-user" label="Username" value={profile?.userName ?? ''} readOnly />
-      <Field id="acc-email" label="Email" value={profile?.emailAddress ?? ''} readOnly />
+      <Field id="acc-user" label={t("Username")} value={profile?.userName ?? ''} readOnly />
+      <Field id="acc-email" label={t("Email")} value={profile?.emailAddress ?? ''} readOnly />
     </Card>
   );
 }
 
 export function PersonalInfoForm() {
+  const t = useT();
   const { isAuthed, profile, profileLoading } = useAuth();
   if (!isAuthed) return <SignInFirst />;
-  if (profileLoading || !profile) return <Card className="p-5 text-sm text-muted-foreground">Loading your details…</Card>;
+  if (profileLoading || !profile) return <Card className="p-5 text-sm text-muted-foreground">{t("Loading your details…")}</Card>;
   // Keyed so the form starts from the saved profile each time it loads.
   return <PersonalInfoFields key={profile.id ?? profile.userName ?? 'me'} profile={profile} />;
 }
 
 function PersonalInfoFields({ profile }: { profile: ReadableCustomer }) {
+  const t = useT();
   const qc = useQueryClient();
   const [name, setName] = useState(fullName(profile));
   const [phone, setPhone] = useState(profile.billing?.phone ?? '');
@@ -67,9 +72,9 @@ function PersonalInfoFields({ profile }: { profile: ReadableCustomer }) {
   const save = async (e: FormEvent) => {
     e.preventDefault();
     const { firstName, lastName } = splitName(name);
-    if (!firstName) return toast.error('Enter your name.');
+    if (!firstName) return toast.error(t("Enter your name."));
     const phoneError = phoneProblem(phone);
-    if (phoneError) return toast.error(phoneError);
+    if (phoneError) return toast.error(t(phoneError));
     setSaving(true);
     try {
       await authApi.updateProfile({
@@ -81,9 +86,9 @@ function PersonalInfoFields({ profile }: { profile: ReadableCustomer }) {
         billing: { ...(profile.billing ?? {}), firstName, lastName, phone: phone.trim() || null },
       });
       await qc.invalidateQueries({ queryKey: ['profile'] });
-      toast.success('Your details are saved.');
+      toast.success(t("Your details are saved."));
     } catch (err) {
-      toast.error(isApiError(err) ? err.message : 'Could not save your details.');
+      toast.error(isApiError(err) ? err.message : t("Could not save your details."));
     } finally {
       setSaving(false);
     }
@@ -92,23 +97,24 @@ function PersonalInfoFields({ profile }: { profile: ReadableCustomer }) {
   return (
     <Card className="p-5">
       <form onSubmit={save} className="space-y-3">
-        <Field id="pi-name" label="Full Name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
-        <Field id="pi-email" label="Email" value={profile.emailAddress ?? ''} readOnly />
-        <Field id="pi-phone" label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
+        <Field id="pi-name" label={t("Full Name")} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+        <Field id="pi-email" label={t("Email")} value={profile.emailAddress ?? ''} readOnly />
+        <Field id="pi-phone" label={t("Phone")} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
         <div>
-          <Label className="text-xs font-semibold uppercase text-muted-foreground">Gender</Label>
+          <Label className="text-xs font-semibold uppercase text-muted-foreground">{t("Gender")}</Label>
           <Select value={gender} onValueChange={setGender}>
-            <SelectTrigger className="mt-1.5 h-11"><SelectValue placeholder="Prefer not to say" /></SelectTrigger>
-            <SelectContent><SelectItem value="M">Male</SelectItem><SelectItem value="F">Female</SelectItem></SelectContent>
+            <SelectTrigger className="mt-1.5 h-11"><SelectValue placeholder={t("Prefer not to say")} /></SelectTrigger>
+            <SelectContent><SelectItem value="M">{t("Male")}</SelectItem><SelectItem value="F">{t("Female")}</SelectItem></SelectContent>
           </Select>
         </div>
-        <Button type="submit" className="rounded-full" disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</Button>
+        <Button type="submit" className="rounded-full" disabled={saving}>{saving ? t("Saving…") : t("Save Changes")}</Button>
       </form>
     </Card>
   );
 }
 
 export function ChangePasswordForm() {
+  const t = useT();
   const { isAuthed, profile } = useAuth();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -118,19 +124,19 @@ export function ChangePasswordForm() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!current) return toast.error('Enter your current password.');
+    if (!current) return toast.error(t("Enter your current password."));
     const problem = passwordProblem(next);
-    if (problem) return toast.error(problem);
-    if (next !== repeat) return toast.error('The new passwords do not match.');
-    if (!profile?.userName) return toast.error('Your profile has not loaded yet. Try again in a moment.');
+    if (problem) return toast.error(t(problem));
+    if (next !== repeat) return toast.error(t("The new passwords do not match."));
+    if (!profile?.userName) return toast.error(t("Your profile has not loaded yet. Try again in a moment."));
     setSaving(true);
     try {
       await authApi.changePassword({ username: profile.userName, current, password: next, repeatPassword: repeat });
       setCurrent(''); setNext(''); setRepeat('');
-      toast.success('Your password is changed.');
+      toast.success(t("Your password is changed."));
     } catch (err) {
       const status = isApiError(err) ? err.status : undefined;
-      toast.error(status === 400 ? 'Your current password is not right.' : 'Could not change your password. Please try again.');
+      toast.error(status === 400 ? t("Your current password is not right.") : t("Could not change your password. Please try again."));
     } finally {
       setSaving(false);
     }
@@ -139,17 +145,18 @@ export function ChangePasswordForm() {
   return (
     <Card className="p-5">
       <form onSubmit={submit} className="space-y-3">
-        <Field id="pw-current" label="Current Password" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
-        <Field id="pw-new" label="New Password" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
-        <Field id="pw-repeat" label="Confirm New Password" type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)} autoComplete="new-password" />
-        <p className="text-xs text-muted-foreground">{PASSWORD_RULE}</p>
-        <Button type="submit" className="rounded-full" disabled={saving}>{saving ? 'Updating…' : 'Update Password'}</Button>
+        <Field id="pw-current" label={t("Current Password")} type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+        <Field id="pw-new" label={t("New Password")} type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
+        <Field id="pw-repeat" label={t("Confirm New Password")} type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)} autoComplete="new-password" />
+        <p className="text-xs text-muted-foreground">{t(PASSWORD_RULE)}</p>
+        <Button type="submit" className="rounded-full" disabled={saving}>{saving ? t("Updating…") : t("Update Password")}</Button>
       </form>
     </Card>
   );
 }
 
 export function DeleteAccountCard() {
+  const t = useT();
   const { isAuthed, logout } = useAuth();
   const [deleting, setDeleting] = useState(false);
   if (!isAuthed) return <SignInFirst />;
@@ -158,25 +165,25 @@ export function DeleteAccountCard() {
     setDeleting(true);
     try {
       await authApi.deleteAccount();
-      toast.success('Your account is deleted.');
+      toast.success(t("Your account is deleted."));
       logout();
     } catch {
-      toast.error('Could not delete your account. Please try again.');
+      toast.error(t("Could not delete your account. Please try again."));
       setDeleting(false);
     }
   };
 
   return (
     <Card className="p-5 border-destructive/30 bg-destructive/5">
-      <h3 className="font-bold text-destructive">Delete your Lylac One account</h3>
-      <p className="text-sm text-muted-foreground mt-2">Your account and saved details are removed straight away. This cannot be undone.</p>
+      <h3 className="font-bold text-destructive">{t("Delete your Lylac One account")}</h3>
+      <p className="text-sm text-muted-foreground mt-2">{t("Your account and saved details are removed straight away. This cannot be undone.")}</p>
       <AlertDialog>
-        <AlertDialogTrigger asChild><Button variant="destructive" className="mt-4 rounded-full" disabled={deleting}>Delete My Account</Button></AlertDialogTrigger>
+        <AlertDialogTrigger asChild><Button variant="destructive" className="mt-4 rounded-full" disabled={deleting}>{t("Delete My Account")}</Button></AlertDialogTrigger>
         <AlertDialogContent>
-          <AlertDialogHeader><AlertDialogTitle>Are you sure?</AlertDialogTitle><AlertDialogDescription>This permanently deletes your account. You will be signed out.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogHeader><AlertDialogTitle>{t("Are you sure?")}</AlertDialogTitle><AlertDialogDescription>{t("This permanently deletes your account. You will be signed out.")}</AlertDialogDescription></AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirm}>Confirm Delete</AlertDialogAction>
+            <AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={confirm}>{t("Confirm Delete")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

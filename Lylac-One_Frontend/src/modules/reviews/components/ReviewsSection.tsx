@@ -7,9 +7,11 @@ import type { PlacedSection } from "@/modules/store/sections/layout";
 import { useStoreReviews } from "../hooks/useReviews";
 import { ReviewItem } from "./ReviewItem";
 import { ReviewSummary } from "./StoreReviewsBlock";
+import { useT } from "@/i18n/LanguageProvider";
 
 /** The REVIEWS home section (storefront plan §7, R4): hidden under 3 published reviews or while off. */
 export function ReviewsSection({ ctx, section }: { ctx: HomeContext; section: PlacedSection }) {
+  const t = useT();
   const limit = Math.min(10, Math.max(3, Number(section.settings.limit) || 5));
   const { data } = useStoreReviews(ctx.store.code, limit);
   if (!data || data.summary.count < 3) return null;
@@ -17,9 +19,9 @@ export function ReviewsSection({ ctx, section }: { ctx: HomeContext; section: Pl
   return (
     <section id="reviews" className="container mt-10" aria-labelledby={id}>
       <div className="flex items-end justify-between gap-4 mb-4">
-        <h2 id={id} className="text-xl md:text-2xl font-extrabold tracking-tight">{section.record?.title || "What customers say"}</h2>
+        <h2 id={id} className="text-xl md:text-2xl font-extrabold tracking-tight">{section.record?.title || t("What customers say")}</h2>
         <Link href={`${storePaths.about(ctx.store.slug)}#store-reviews`} className="text-sm font-semibold hover:underline" style={{ color: ctx.theme.primary }}>
-          All reviews
+          {t("All reviews")}
         </Link>
       </div>
       <ReviewSummary data={data} />

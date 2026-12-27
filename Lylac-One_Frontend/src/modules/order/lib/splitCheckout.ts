@@ -3,6 +3,7 @@
 // already placed (payment is offline, so nothing was charged); the result says which is which.
 
 import type { CartStoreRef } from "@/modules/cart/lib/cartEngine";
+import { type Translate, english, msg } from "@/i18n/translate";
 
 export interface StoreOrderResult {
   store: CartStoreRef;
@@ -28,7 +29,7 @@ export async function placeStoreOrders<T extends { store: CartStoreRef }>({
   place,
   before,
   onProgress,
-  describeError = (error) => (error instanceof Error ? error.message : "The order could not be placed."),
+  describeError = (error) => (error instanceof Error ? error.message : msg("The order could not be placed.")),
 }: SplitCheckoutInput<T>): Promise<StoreOrderResult[]> {
   if (before) await before();
   const results: StoreOrderResult[] = [];
@@ -47,21 +48,21 @@ export async function placeStoreOrders<T extends { store: CartStoreRef }>({
 }
 
 /** One line for the confirmation: how many orders were placed and how many failed. */
-export function checkoutSummary(results: StoreOrderResult[]): string {
+export function checkoutSummary(results: StoreOrderResult[], t: Translate = english): string {
   const placed = results.filter((result) => result.ok).length;
   const failed = results.length - placed;
-  if (results.length === 0) return "Nothing was ordered.";
-  if (failed === 0) return placed === 1 ? "Your order is placed." : `Your ${placed} orders are placed.`;
-  if (placed === 0) return failed === 1 ? "Your order could not be placed." : "None of your orders could be placed.";
-  return `${placed} of ${results.length} orders are placed. The rest are still in your cart.`;
+  if (results.length === 0) return t("Nothing was ordered.");
+  if (failed === 0) return t(placed === 1 ? "Your order is placed." : "Your {placed} orders are placed.", { placed });
+  if (placed === 0) return t(failed === 1 ? "Your order could not be placed." : "None of your orders could be placed.");
+  return t("{placed} of {count} orders are placed. The rest are still in your cart.", { placed, count: results.length });
 }
 
 /** The backend answers 400 when an order asks for more than the store's stock (plan module 6.3). */
 export const NOT_ENOUGH_STOCK =
-  "Not enough stock for an item in this pharmacy's cart. Please lower the quantity and try again.";
+  msg("Not enough stock for an item in this pharmacy's cart. Please lower the quantity and try again.");
 
 /** What to show for one store's failed order. */
-export function orderErrorMessage(error: unknown, fallback = "The order could not be placed."): string {
+export function orderErrorMessage(error: unknown, fallback = msg("The order could not be placed.")): string {
   const e = (typeof error === "object" && error !== null ? error : {}) as { status?: number; message?: unknown };
   const message = typeof e.message === "string" ? e.message.trim() : "";
   if (e.status === 400 && (!message || /^Request failed/i.test(message) || /stock/i.test(message))) {

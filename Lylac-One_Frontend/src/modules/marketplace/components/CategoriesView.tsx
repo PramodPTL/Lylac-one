@@ -4,10 +4,12 @@ import { StoreState } from "@/modules/store/components/StoreState";
 import { useCategories } from "@/hooks/useCatalog";
 import { STORE_CODE } from "@/lib/api";
 import { useOpenCategory } from "@/modules/marketplace/hooks/useOpenCategory";
+import { useT } from "@/i18n/LanguageProvider";
 
 // All categories, from the configured store's catalogue (plan module 7.1 replaced the
 // built-in sample list). A category opens that store's category page.
 export function CategoriesView({ onBack, onNavigate }: { onBack: () => void; onNavigate: (view: string) => void }) {
+  const t = useT();
   const categories = useCategories(STORE_CODE);
   const openCategory = useOpenCategory(() => onNavigate("search"));
   const list = categories.data ?? [];
@@ -16,19 +18,19 @@ export function CategoriesView({ onBack, onNavigate }: { onBack: () => void; onN
     <div className="pb-24 md:pb-8">
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="container flex items-center gap-2 py-3">
-          <button aria-label="Back" onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-muted md:hidden">
+          <button aria-label={t("Back")} onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-muted md:hidden">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-lg font-bold">All Categories</h1>
+          <h1 className="text-lg font-bold">{t("All Categories")}</h1>
         </div>
       </div>
       <div className="container py-4">
         {categories.isLoading ? (
-          <StoreState kind="loading" title="Loading categories" />
+          <StoreState kind="loading" title={t("Loading categories")} />
         ) : categories.isError ? (
-          <StoreState kind="error" title="Categories could not be loaded" onRetry={() => categories.refetch()} />
+          <StoreState kind="error" title={t("Categories could not be loaded")} onRetry={() => categories.refetch()} />
         ) : list.length === 0 ? (
-          <StoreState kind="empty" title="No categories yet" />
+          <StoreState kind="empty" title={t("No categories yet")} />
         ) : (
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-4">
             {list.map((c) => (

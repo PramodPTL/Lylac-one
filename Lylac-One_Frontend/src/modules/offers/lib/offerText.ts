@@ -1,56 +1,71 @@
 import { formatMoney } from "@/modules/cart/lib/cartEngine";
 import type { ReadableCartOffer, ReadablePublicOffer } from "@/types/api";
+import { type Translate, english, msg } from "@/i18n/translate";
 
 /** "10% off" or "₹50 off". */
-export function offerValue(offer: Pick<ReadablePublicOffer, "kind" | "value">, currency?: string | null): string {
-  return offer.kind === "FLAT" ? `${formatMoney(offer.value, currency || "INR")} off` : `${Number(offer.value)}% off`;
+export function offerValue(offer: Pick<ReadablePublicOffer, "kind" | "value">, currency?: string | null, t: Translate = english): string {
+  return offer.kind === "FLAT"
+    ? t("{amount} off", { amount: formatMoney(offer.value, currency || "INR") })
+    : t("{discount}% off", { discount: Number(offer.value) });
 }
 
 /** The conditions under the headline: minimum order, maximum discount, sign-in. */
-export function offerConditions(offer: ReadablePublicOffer, currency?: string | null): string[] {
+export function offerConditions(offer: ReadablePublicOffer, currency?: string | null, t: Translate = english): string[] {
   const out: string[] = [];
-  if (offer.minOrder && offer.minOrder > 0) out.push(`On orders of ${formatMoney(offer.minOrder, currency || "INR")} or more`);
+  if (offer.minOrder && offer.minOrder > 0) out.push(t("On orders of {amount} or more", { amount: formatMoney(offer.minOrder, currency || "INR") }));
   if (offer.kind === "PERCENT" && offer.maxDiscount && offer.maxDiscount > 0) {
-    out.push(`Up to ${formatMoney(offer.maxDiscount, currency || "INR")} off`);
+    out.push(t("Up to {amount} off", { amount: formatMoney(offer.maxDiscount, currency || "INR") }));
   }
-  if (offer.signInRequired) out.push("Sign in to use it");
+  if (offer.signInRequired) out.push(t("Sign in to use it"));
   return out;
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = [
+  msg("Jan"), msg("Feb"), msg("Mar"), msg("Apr"), msg("May"), msg("Jun"),
+  msg("Jul"), msg("Aug"), msg("Sep"), msg("Oct"), msg("Nov"), msg("Dec"),
+];
 
 /** "Ends 31 Jan 2027, 11:59 PM" from the API's India-time minute; empty when unreadable. */
-export function offerEnds(endsAt: string | null | undefined): string {
+export function offerEnds(endsAt: string | null | undefined, t: Translate = english): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(endsAt || "");
   if (!m) return "";
   const hour = Number(m[4]);
   const h12 = hour % 12 === 0 ? 12 : hour % 12;
-  return `Ends ${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}, ${h12}:${m[5]} ${hour < 12 ? "AM" : "PM"}`;
+  return t("Ends {day} {month} {year}, {time}", {
+    day: Number(m[3]),
+    month: t(MONTHS[Number(m[2]) - 1]),
+    year: m[1],
+    time: `${h12}:${m[5]} ${hour < 12 ? "AM" : "PM"}`,
+  });
 }
 
-export const NOT_ON_PRESCRIPTION = "Not valid on prescription medicines.";
+export const NOT_ON_PRESCRIPTION = msg("Not valid on prescription medicines.");
 
 /** What to tell the shopper about a code that gives nothing now, from the server's reason. */
-export function offerProblem(offer: Pick<ReadableCartOffer, "errorCode" | "message" | "amountToUnlock">, currency?: string | null): string {
+export function offerProblem(
+  offer: Pick<ReadableCartOffer, "errorCode" | "message" | "amountToUnlock">,
+  currency?: string | null,
+  t: Translate = english,
+): string {
   switch (offer.errorCode) {
     case "OFFER_MIN_ORDER":
       return offer.amountToUnlock && offer.amountToUnlock > 0
-        ? `Add ${formatMoney(offer.amountToUnlock, currency || "INR")} more to use this offer.`
-        : offer.message || "Your cart is below this offer's minimum order.";
+        ? t("Add {amount} more to use this offer.", { amount: formatMoney(offer.amountToUnlock, currency || "INR") })
+        : offer.message || t("Your cart is below this offer's minimum order.");
     case "OFFER_SIGN_IN":
-      return "Sign in to use this offer.";
+      return t("Sign in to use this offer.");
     case "OFFER_NO_ELIGIBLE_ITEMS":
-      return `No item in your cart can take this offer. ${NOT_ON_PRESCRIPTION}`;
+      return `${t("No item in your cart can take this offer.")} ${t(NOT_ON_PRESCRIPTION)}`;
     case "OFFER_ENDED":
-      return "This offer has ended.";
+      return t("This offer has ended.");
     case "OFFER_USED_UP":
-      return "This offer has been used up.";
+      return t("This offer has been used up.");
     case "OFFER_CUSTOMER_LIMIT":
-      return "You have already used this offer.";
+      return t("You have already used this offer.");
     case "OFFER_NOT_FOUND":
-      return "This code is not valid at this pharmacy.";
+      return t("This code is not valid at this pharmacy.");
     default:
-      return offer.message || "This code cannot be used.";
+      return offer.message || t("This code cannot be used.");
   }
 }
 

@@ -3,6 +3,7 @@
 // be the store's, and the payment module must be one the store has turned on.
 
 import type { Address, ReadableCustomer } from "@/types/api";
+import { msg } from "@/i18n/translate";
 
 export interface PaymentMethod {
   code: string;
@@ -16,9 +17,9 @@ const OFFLINE_TYPES = new Set(["COD", "MONEYORDER"]);
 
 // `pay` finishes the sentence "You pay ..." on the order confirmation.
 const LABELS: Record<string, { label: string; detail: string; pay: string }> = {
-  cod: { label: "Cash on delivery", detail: "Pay in cash when the order reaches you.", pay: "by cash on delivery" },
-  payatpharmacy: { label: "Pay at the pharmacy", detail: "Pay when you collect the order at the pharmacy.", pay: "at the pharmacy" },
-  moneyorder: { label: "Money order", detail: "Send a money order; the pharmacy ships once it arrives.", pay: "by money order" },
+  cod: { label: msg("Cash on delivery"), detail: msg("Pay in cash when the order reaches you."), pay: msg("by cash on delivery") },
+  payatpharmacy: { label: msg("Pay at the pharmacy"), detail: msg("Pay when you collect the order at the pharmacy."), pay: msg("at the pharmacy") },
+  moneyorder: { label: msg("Money order"), detail: msg("Send a money order; the pharmacy ships once it arrives."), pay: msg("by money order") },
 };
 
 export function paymentLabel(method: Pick<PaymentMethod, "code">): { label: string; detail: string; pay: string } {
@@ -80,18 +81,18 @@ export function validateCheckout(form: CheckoutForm, guest: boolean): Partial<Re
   const need = (field: keyof CheckoutForm, message: string) => {
     if (!form[field].trim()) errors[field] = message;
   };
-  need("firstName", "Enter your first name.");
-  need("lastName", "Enter your last name.");
-  need("phone", "Enter a phone number the pharmacy can call.");
-  need("address", "Enter the delivery address.");
-  need("city", "Enter the city.");
-  need("postalCode", "Enter the PIN or postal code.");
+  need("firstName", msg("Enter your first name."));
+  need("lastName", msg("Enter your last name."));
+  need("phone", msg("Enter a phone number the pharmacy can call."));
+  need("address", msg("Enter the delivery address."));
+  need("city", msg("Enter the city."));
+  need("postalCode", msg("Enter the PIN or postal code."));
   if (form.phone.trim() && !/^[+\d][\d\s-]{6,}$/.test(form.phone.trim())) {
-    errors.phone = "Enter a valid phone number.";
+    errors.phone = msg("Enter a valid phone number.");
   }
   if (guest) {
-    if (!form.email.trim()) errors.email = "Enter your email for the order confirmation.";
-    else if (!EMAIL.test(form.email.trim())) errors.email = "Enter a valid email address.";
+    if (!form.email.trim()) errors.email = msg("Enter your email for the order confirmation.");
+    else if (!EMAIL.test(form.email.trim())) errors.email = msg("Enter a valid email address.");
   }
   return errors;
 }

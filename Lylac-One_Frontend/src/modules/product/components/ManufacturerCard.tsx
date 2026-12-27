@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { getManufacturer } from "@/modules/medicine/services/medicine.service";
 import { plainText } from "../lib/productInfo";
+import { useT } from "@/i18n/LanguageProvider";
 
 /**
  * The product's brand at this store (customer frontend 5.7): its name and description, and a link
@@ -21,6 +22,7 @@ export function ManufacturerCard({
   storeCode: string;
   moreHref: string;
 }) {
+  const t = useT();
   const usable = id != null && code?.toUpperCase() !== "DEFAULT";
   const manufacturer = useQuery({
     queryKey: ["store-manufacturer", storeCode, id],
@@ -34,11 +36,11 @@ export function ManufacturerCard({
   return (
     <section className="rounded-2xl border p-4" aria-labelledby="product-brand">
       <h2 id="product-brand" className="text-lg font-bold">
-        About {name}
+        {t("About {name}", { name })}
       </h2>
       {about && <p className="mt-2 text-sm text-muted-foreground whitespace-pre-line">{about}</p>}
       <Link href={moreHref} className="mt-3 inline-block text-sm font-semibold underline">
-        More from {name}
+        {t("More from {name}", { name })}
       </Link>
     </section>
   );

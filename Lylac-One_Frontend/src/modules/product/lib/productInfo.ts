@@ -3,22 +3,23 @@
 // value comes from the backend's product; nothing is filled in when a field is empty.
 
 import type { ReadableProduct } from "@/types/api";
+import { msg } from "@/i18n/translate";
 
 /**
  * Plain explanations of the schedule codes a store can set (the provisional `PharmacySchedules`
  * list: OTC, G, H, H1, X). Facts about how the medicine is sold, not medical advice.
  */
 const SCHEDULES: Record<string, { label: string; explanation: string }> = {
-  OTC: { label: "Over the counter", explanation: "Sold without a prescription." },
-  G: { label: "Schedule G", explanation: "To be taken only under medical supervision." },
-  H: { label: "Schedule H", explanation: "Sold only on a prescription from a registered medical practitioner." },
+  OTC: { label: msg("Over the counter"), explanation: msg("Sold without a prescription.") },
+  G: { label: msg("Schedule G"), explanation: msg("To be taken only under medical supervision.") },
+  H: { label: msg("Schedule H"), explanation: msg("Sold only on a prescription from a registered medical practitioner.") },
   H1: {
-    label: "Schedule H1",
-    explanation: "Sold only on a prescription; the pharmacy keeps a record of the sale.",
+    label: msg("Schedule H1"),
+    explanation: msg("Sold only on a prescription; the pharmacy keeps a record of the sale."),
   },
   X: {
-    label: "Schedule X",
-    explanation: "Sold only on a prescription; the pharmacy keeps a copy of the prescription.",
+    label: msg("Schedule X"),
+    explanation: msg("Sold only on a prescription; the pharmacy keeps a copy of the prescription."),
   },
 };
 
@@ -103,27 +104,27 @@ export function specificationRows(product: SpecSource | null | undefined): SpecR
   if (!product) return [];
   const rows: SpecRow[] = [];
   const pack = product.description?.title?.trim();
-  if (pack) rows.push({ label: "Pack", value: pack });
+  if (pack) rows.push({ label: msg("Pack"), value: pack });
   const spec = product.productSpecifications || {};
   const dimensionUnit = DIMENSION_UNITS.has(String(spec.dimensionUnitOfMeasure)) ? ` ${spec.dimensionUnitOfMeasure}` : "";
   const sides = [positive(spec.length), positive(spec.width), positive(spec.height)];
   if (sides.every((side) => side !== null)) {
-    rows.push({ label: "Size (L × W × H)", value: `${sides.join(" × ")}${dimensionUnit}` });
+    rows.push({ label: msg("Size (L × W × H)"), value: `${sides.join(" × ")}${dimensionUnit}` });
   } else {
     const named: [string, number | null][] = [
-      ["Length", sides[0]],
-      ["Width", sides[1]],
-      ["Height", sides[2]],
+      [msg("Length"), sides[0]],
+      [msg("Width"), sides[1]],
+      [msg("Height"), sides[2]],
     ];
     named.forEach(([label, value]) => value !== null && rows.push({ label, value: `${value}${dimensionUnit}` }));
   }
   const weight = positive(spec.weight);
   if (weight !== null) {
     const unit = WEIGHT_UNITS.has(String(spec.weightUnitOfMeasure)) ? ` ${spec.weightUnitOfMeasure}` : "";
-    rows.push({ label: "Weight", value: `${weight}${unit}` });
+    rows.push({ label: msg("Weight"), value: `${weight}${unit}` });
   }
   const model = spec.model?.trim();
-  if (model) rows.push({ label: "Model", value: model });
+  if (model) rows.push({ label: msg("Model"), value: model });
   for (const property of product.properties || []) {
     const label = (property.property?.name || property.property?.code || property.code || "").trim();
     const value = (

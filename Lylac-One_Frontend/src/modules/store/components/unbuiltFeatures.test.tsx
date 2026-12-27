@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/modules/auth/hooks/useAuth", () => ({ useAuth: () => ({ logout: vi.fn() }) }));
 vi.mock("@/modules/customer/components/AccountForms", () => ({
   AccountSummary: () => null, ChangePasswordForm: () => null, DeleteAccountCard: () => null, PersonalInfoForm: () => null,

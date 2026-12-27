@@ -3,13 +3,14 @@
 
 import type { CheckoutForm } from '@/modules/order/lib/checkout';
 import type { AddressLabel, PersistableCustomerAddress, ReadableCustomerAddress } from '@/types/api';
+import { type Translate, english, msg } from "@/i18n/translate";
 
 export const CUSTOM_LABEL_MAX = 40;
 
 export const LABELS: ReadonlyArray<{ value: AddressLabel; text: string }> = [
-  { value: 'HOME', text: 'Home' },
-  { value: 'WORK', text: 'Work' },
-  { value: 'OTHER', text: 'Other' },
+  { value: 'HOME', text: msg('Home') },
+  { value: 'WORK', text: msg('Work') },
+  { value: 'OTHER', text: msg('Other') },
 ];
 
 export interface BookForm {
@@ -69,22 +70,22 @@ export function bookFormFrom(a: ReadableCustomerAddress): BookForm {
 }
 
 /** Field errors; an empty object means the form can be sent. Indian PIN codes are 6 digits. */
-export function validateBookForm(form: BookForm, country = 'IN'): BookErrors {
+export function validateBookForm(form: BookForm, country = 'IN', t: Translate = english): BookErrors {
   const errors: BookErrors = {};
   const need = (field: keyof BookForm, message: string) => {
     if (!String(form[field] ?? '').trim()) errors[field] = message;
   };
-  need('firstName', 'Enter the name of the person receiving the order.');
-  need('phone', 'Enter a phone number the pharmacy can call.');
-  need('addressLine', 'Enter the house, street and area.');
-  need('city', 'Enter the city.');
-  need('postalCode', 'Enter the PIN code.');
+  need('firstName', msg('Enter the name of the person receiving the order.'));
+  need('phone', msg('Enter a phone number the pharmacy can call.'));
+  need('addressLine', msg('Enter the house, street and area.'));
+  need('city', msg('Enter the city.'));
+  need('postalCode', msg('Enter the PIN code.'));
   const phone = form.phone.trim();
-  if (phone && !/^\+?[0-9][0-9 ()-]{6,19}$/.test(phone)) errors.phone = 'Enter a valid phone number.';
+  if (phone && !/^\+?[0-9][0-9 ()-]{6,19}$/.test(phone)) errors.phone = msg('Enter a valid phone number.');
   const pin = form.postalCode.trim();
-  if (pin && country === 'IN' && !/^[1-9][0-9]{5}$/.test(pin)) errors.postalCode = 'Enter a 6-digit PIN code.';
+  if (pin && country === 'IN' && !/^[1-9][0-9]{5}$/.test(pin)) errors.postalCode = msg('Enter a 6-digit PIN code.');
   if (form.label === 'OTHER' && form.customLabel.trim().length > CUSTOM_LABEL_MAX) {
-    errors.customLabel = `Use at most ${CUSTOM_LABEL_MAX} characters.`;
+    errors.customLabel = t('Use at most {count} characters.', { count: CUSTOM_LABEL_MAX });
   }
   return errors;
 }

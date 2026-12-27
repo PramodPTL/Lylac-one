@@ -36,6 +36,10 @@ Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict:
 - **Branding:**
   - Store visuals come from the store theme config, mapped to the CSS variables `--pf-primary`, `--pf-secondary`, `--pf-accent`, `--pf-dark`, `--pf-hero`, `--pf-surface`, `--pf-radius` in `modules/store/components/StoreShell.tsx` (built by `modules/store/lib/storeExperience.ts`), and the `.storefront-theme` variants in `src/styles/globals.css`.
   - Use these variables or the `theme` object; do not hard-code Lylac colours on store pages.
+- **Languages:** English, Hindi, Gujarati, Kannada and Punjabi (`src/i18n/`; see § "Languages" of the storefront architecture doc).
+  - Write every text a shopper sees as `t("English text")`: `const t = useT()` in client code, `const t = await getT()` in server pages and metadata. The English text is the key. Put values in as `t("Order {id}", { id })`, never by joining pieces; `t.rich` takes elements. Mark a text kept in a constant with `msg("...")` and translate it with `t()` where it is shown.
+  - Add the same text to `src/i18n/messages/{hi,gu,kn,pa}.json` and delete texts no longer used; `messages.test.ts` fails otherwise.
+  - Not translated: what the pharmacy or the backend writes (product names, store texts, articles, API messages) and the preview screens.
 - **Products and cart:**
   - Cart items are identified by **SKU**, not by id.
   - The cart is the backend's, one cart per pharmacy: `modules/cart/lib/cartEngine.ts` (singleton in `modules/cart/hooks/useCart.ts`). Do not add a local cart. The list of cart codes lives in `localStorage` (`lylac-carts`).

@@ -26,6 +26,8 @@ import {
   type SavedRef,
 } from "../lib/savedItems";
 import { importSaved, listSaved, removeSaved, saveProduct, SAVED_LIST_MAX } from "../services/savedProducts.service";
+import type { Translate } from "@/i18n/translate";
+import { useT } from "@/i18n/LanguageProvider";
 
 export const savedListKey = (list: SavedListType) => ["saved-products", list] as const;
 
@@ -69,6 +71,7 @@ export function resetImportGuard() {
 }
 
 function useImportOnSignIn(isAuthed: boolean, onImported: () => void) {
+  const t = useT();
   const qc = useQueryClient();
   useEffect(() => {
     if (!isAuthed) {
@@ -80,7 +83,7 @@ function useImportOnSignIn(isAuthed: boolean, onImported: () => void) {
         .then(async ({ added }) => {
           if (added > 0) {
             await qc.invalidateQueries({ queryKey: ["saved-products"] });
-            toast.success(added === 1 ? "1 saved product moved to your account." : `${added} saved products moved to your account.`);
+            toast.success(t(added === 1 ? "1 saved product moved to your account." : "{added} saved products moved to your account.", { added }));
           }
         })
         .catch(() => {
@@ -97,9 +100,9 @@ function useImportOnSignIn(isAuthed: boolean, onImported: () => void) {
 const refsOf = (items: ReadableSavedProduct[] | undefined): SavedRef[] =>
   (items ?? []).map((item) => ({ id: item.productId, storeCode: item.storeCode }));
 
-function failure(error: unknown, fallback: string): string {
-  if (isApiError(error) && error.status === 409) return `A list can hold up to ${SAVED_LIST_MAX} products. Remove one first.`;
-  if (isApiError(error) && error.status === 404) return "This product can no longer be saved.";
+function failure(error: unknown, fallback: string, t: Translate): string {
+  if (isApiError(error) && error.status === 409) return t("A list can hold up to {count} products. Remove one first.", { count: SAVED_LIST_MAX });
+  if (isApiError(error) && error.status === 404) return t("This product can no longer be saved.");
   return fallback;
 }
 
@@ -113,6 +116,7 @@ export interface WishlistApi {
 }
 
 export function useWishlist(): WishlistApi {
+  const t = useT();
   const { isAuthed } = useAuth();
   const qc = useQueryClient();
   const [device, setDevice] = usePersistedState<unknown>(WISHLIST_KEY, []);
@@ -133,7 +137,7 @@ export function useWishlist(): WishlistApi {
     },
     onError: (error, _vars, context) => {
       qc.setQueryData(savedListKey("WISHLIST"), context?.before);
-      toast.error(failure(error, "Your wishlist could not be changed."));
+      toast.error(failure(error, t("Your wishlist could not be changed."), t));
     },
     onSettled: () => qc.invalidateQueries({ queryKey: savedListKey("WISHLIST") }),
   });
@@ -147,7 +151,7 @@ export function useWishlist(): WishlistApi {
       toggle: (ref) => {
         const had = hasProduct(refs, ref.id);
         setDevice((current: unknown) => (hasProduct(readRefs(current), ref.id) ? removeProduct(readRefs(current), ref.id) : [...readRefs(current), ref]));
-        toast.success(had ? "Removed from wishlist" : "Added to wishlist");
+        toast.success(t(had ? "Removed from wishlist" : "Added to wishlist"));
       },
       remove: (id) => setDevice((current: unknown) => removeProduct(readRefs(current), id)),
     };
@@ -159,7 +163,7 @@ export function useWishlist(): WishlistApi {
     loading: server.isLoading,
     toggle: (ref) => {
       const add = !hasProduct(refs, ref.id);
-      change.mutate({ ref, add }, { onSuccess: () => toast.success(add ? "Added to wishlist" : "Removed from wishlist") });
+      change.mutate({ ref, add }, { onSuccess: () => toast.success(t(add ? "Added to wishlist" : "Removed from wishlist")) });
     },
     remove: (id) => {
       const ref = refs.find((entry) => sameProduct(entry.id, id));
@@ -178,6 +182,7 @@ export interface SavedForLaterApi {
 }
 
 export function useSavedForLater(): SavedForLaterApi {
+  const t = useT();
   const { isAuthed } = useAuth();
   const qc = useQueryClient();
   const [device, setDevice] = usePersistedState<unknown>(SAVED_LATER_KEY, []);
@@ -204,7 +209,7 @@ export function useSavedForLater(): SavedForLaterApi {
       try {
         await saveProduct("SAVED_FOR_LATER", ref.id, ref.storeCode || STORE_CODE || "", ref.quantity);
       } catch (error) {
-        throw new Error(failure(error, "This item could not be saved for later."));
+        throw new Error(failure(error, t("This item could not be saved for later."), t));
       } finally {
         await qc.invalidateQueries({ queryKey: savedListKey("SAVED_FOR_LATER") });
       }

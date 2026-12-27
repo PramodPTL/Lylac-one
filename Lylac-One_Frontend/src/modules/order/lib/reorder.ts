@@ -1,4 +1,5 @@
 import { errorMessage, type CartEngine, type CartStoreRef } from "@/modules/cart/lib/cartEngine";
+import { msg } from "@/i18n/translate";
 
 export interface ReorderLine {
   sku: string;
@@ -25,7 +26,7 @@ export async function reorder(
   const result: ReorderResult = { added: [], failed: [] };
   for (const line of lines) {
     if (!line.sku) {
-      result.failed.push({ name: line.name, reason: "It cannot be ordered online." });
+      result.failed.push({ name: line.name, reason: msg("It cannot be ordered online.") });
       continue;
     }
     try {
@@ -33,7 +34,7 @@ export async function reorder(
       await engine.add({ id: line.sku, sku: line.sku, name: line.name }, engine.cartFor(store.code)?.store || store, line.quantity);
       result.added.push(line.name);
     } catch (error) {
-      result.failed.push({ name: line.name, reason: errorMessage(error, "Could not add it.") });
+      result.failed.push({ name: line.name, reason: errorMessage(error, msg("Could not add it.")) });
     }
   }
   return result;

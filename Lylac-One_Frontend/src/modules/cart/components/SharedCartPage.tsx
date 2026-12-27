@@ -28,6 +28,7 @@ import {
   type CartState,
   type StoreCart,
 } from "../lib/cartEngine";
+import { useT } from "@/i18n/LanguageProvider";
 
 export type CartTheme = { primary?: string; accent?: string; onPrimary?: string };
 export const DEFAULT_THEME: CartTheme = { primary: "hsl(var(--primary))" };
@@ -50,6 +51,7 @@ export function SharedCartPage({
   /** The store's free-delivery amount, shown in that store's group only. */
   freeDelivery?: FreeDeliveryRule;
 }) {
+  const t = useT();
   const router = useRouter();
   const state = useCart();
   // Lines put aside (Phase 2a, 2.6): on the account when signed in, on this device otherwise.
@@ -58,7 +60,7 @@ export function SharedCartPage({
   if (!state.ready) {
     return (
       <main className="container py-8">
-        <StoreState kind="loading" theme={theme} title="Loading your cart" />
+        <StoreState kind="loading" theme={theme} title={t("Loading your cart")} />
       </main>
     );
   }
@@ -68,13 +70,13 @@ export function SharedCartPage({
     return (
       <main className="container py-8">
         <div className="max-w-2xl">
-        <h1 className="text-2xl md:text-3xl font-extrabold mb-4">Your cart</h1>
+        <h1 className="text-2xl md:text-3xl font-extrabold mb-4">{t("Your cart")}</h1>
         <StoreState
           kind="empty"
           theme={theme}
-          title="Your cart is empty."
-          detail="Browse a pharmacy and add the items you need."
-          action={{ label: "Continue shopping", onClick: () => router.push(continueHref) }}
+          title={t("Your cart is empty.")}
+          detail={t("Browse a pharmacy and add the items you need.")}
+          action={{ label: t("Continue shopping"), onClick: () => router.push(continueHref) }}
         />
         <SavedForLater later={later} state={state} theme={theme} />
         </div>
@@ -88,10 +90,10 @@ export function SharedCartPage({
   const currency = carts[0].store.currency || null;
   return (
     <main className="container py-8">
-      <h1 className="text-2xl md:text-3xl font-extrabold mb-1">Your cart</h1>
+      <h1 className="text-2xl md:text-3xl font-extrabold mb-1">{t("Your cart")}</h1>
       <p className="text-sm text-muted-foreground mb-6">
-        {count} {count === 1 ? "item" : "items"}
-        {carts.length > 1 ? ` from ${carts.length} pharmacies. Each pharmacy gets its own order.` : ` from ${carts[0].store.name || "one pharmacy"}`}
+        {t(count === 1 ? "{count} item" : "{count} items", { count })}
+        {carts.length > 1 ? t(" from {count} pharmacies. Each pharmacy gets its own order.", { count: carts.length }) : t(" from {name}", { name: carts[0].store.name || t("one pharmacy") })}
       </p>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
@@ -101,7 +103,7 @@ export function SharedCartPage({
           <SavedForLater later={later} state={state} theme={theme} />
         </div>
         <aside className="rounded-2xl border bg-card p-5 h-fit space-y-4 lg:sticky lg:top-24">
-          <h2 className="font-bold">Summary</h2>
+          <h2 className="font-bold">{t("Summary")}</h2>
           <dl className="space-y-2 text-sm" aria-busy={saving}>
             {carts.map((cart) => (
               <div key={cart.store.code} className="flex justify-between gap-3">
@@ -110,13 +112,13 @@ export function SharedCartPage({
               </div>
             ))}
             <div className="flex justify-between border-t pt-2 text-base font-bold">
-              <dt>Total</dt>
+              <dt>{t("Total")}</dt>
               <dd>{formatMoney(groupTotal(state), currency)}</dd>
             </div>
           </dl>
-          {saving && <p className="text-xs text-muted-foreground">Updating totals…</p>}
+          {saving && <p className="text-xs text-muted-foreground">{t("Updating totals…")}</p>}
           <Button asChild className="w-full text-white" style={{ background: theme.primary, color: theme.onPrimary }} aria-disabled={saving}>
-            <Link href={checkoutHref}>Go to checkout</Link>
+            <Link href={checkoutHref}>{t("Go to checkout")}</Link>
           </Button>
         </aside>
       </div>
@@ -124,10 +126,10 @@ export function SharedCartPage({
       <div className="lg:hidden h-20" aria-hidden />
       <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur px-4 py-3 flex items-center justify-between gap-3">
         <p className="text-sm">
-          Total <span className="font-bold text-base">{formatMoney(groupTotal(state), currency)}</span>
+          {t("Total")} <span className="font-bold text-base">{formatMoney(groupTotal(state), currency)}</span>
         </p>
         <Button asChild className="h-11 rounded-full text-white" style={{ background: theme.primary, color: theme.onPrimary }} aria-disabled={saving}>
-          <Link href={checkoutHref}>Checkout</Link>
+          <Link href={checkoutHref}>{t("Checkout")}</Link>
         </Button>
       </div>
     </main>
@@ -147,6 +149,7 @@ function StoreCartGroup({
   later: SavedForLaterApi;
   freeDelivery?: FreeDeliveryRule;
 }) {
+  const t = useT();
   const currency = cart.store.currency || null;
   const lines = storeCartLines(state, cart);
   const storeRef = cart.store;
@@ -155,7 +158,7 @@ function StoreCartGroup({
     cartEngine
       .add({ id: line.id, sku: line.sku, name: line.name }, storeRef, delta)
       // the line goes back to the backend's quantity; the message names the product (§8.7)
-      .catch((error) => toast.error(failedChangeMessage(line.name, error)));
+      .catch((error) => toast.error(failedChangeMessage(line.name, error, t)));
 
   return (
     <section className="rounded-2xl border bg-card p-4 space-y-4" aria-labelledby={`cart-${cart.store.code}`}>
@@ -169,7 +172,7 @@ function StoreCartGroup({
           cart.store.name || cart.store.code
         )}
       </h2>
-      <ul className="space-y-3" aria-label={`Items from ${cart.store.name || cart.store.code}`}>
+      <ul className="space-y-3" aria-label={t("Items from {name}", { name: cart.store.name || cart.store.code })}>
         {lines.map((line) => {
           const saved = cart.lines.find((item) => item.id === line.id);
           return (
@@ -180,17 +183,17 @@ function StoreCartGroup({
               <div className="flex-1 min-w-0">
                 <p className="font-semibold line-clamp-2">{line.name}</p>
                 <p className="text-sm text-muted-foreground">
-                  {line.displayPrice || formatMoney(line.price, currency)} each
+                  {t("{displayPrice} each", { displayPrice: line.displayPrice || formatMoney(line.price, currency) })}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <div className="flex items-center rounded-full border">
-                    <button type="button" aria-label={`One less ${line.name}`} className="h-11 w-11 inline-flex items-center justify-center" onClick={() => change(line, -1)}>
+                    <button type="button" aria-label={t("One less {name}", { name: line.name })} className="h-11 w-11 inline-flex items-center justify-center" onClick={() => change(line, -1)}>
                       <Minus className="w-4 h-4" />
                     </button>
                     <span className="min-w-8 text-center font-semibold" aria-live="polite">
                       {line.quantity}
                     </span>
-                    <button type="button" aria-label={`One more ${line.name}`} className="h-11 w-11 inline-flex items-center justify-center" onClick={() => change(line, 1)}>
+                    <button type="button" aria-label={t("One more {name}", { name: line.name })} className="h-11 w-11 inline-flex items-center justify-center" onClick={() => change(line, 1)}>
                       <Plus className="w-4 h-4" />
                     </button>
                   </div>
@@ -200,30 +203,30 @@ function StoreCartGroup({
                     onClick={() =>
                       cartEngine
                         .remove({ id: line.id, sku: line.sku }, cart.store.code)
-                        .catch((error) => toast.error(errorMessage(error, "Could not remove the item")))
+                        .catch((error) => toast.error(t(errorMessage(error, t("Could not remove the item")))))
                     }
                   >
-                    <Trash2 className="w-4 h-4" /> Remove
+                    <Trash2 className="w-4 h-4" /> {" "}{t("Remove")}
                   </button>
                   <button
                     type="button"
                     className="text-sm text-muted-foreground hover:underline"
-                    aria-label={`Save for later: ${line.name}`}
+                    aria-label={t("Save for later: {name}", { name: line.name })}
                     onClick={async () => {
                       // Saved first, then taken out of the cart, so a failure never loses the line.
                       try {
                         await later.save({ id: line.id, storeCode: cart.store.code, quantity: line.quantity });
                       } catch (error) {
-                        toast.error(errorMessage(error, "This item could not be saved for later."));
+                        toast.error(t(errorMessage(error, t("This item could not be saved for later."))));
                         return;
                       }
                       cartEngine
                         .remove({ id: line.id, sku: line.sku }, cart.store.code)
-                        .then(() => toast.success(`${line.name} saved for later`))
-                        .catch((error) => toast.error(errorMessage(error, "Saved for later, but it is still in your cart.")));
+                        .then(() => toast.success(t("{name} saved for later", { name: line.name })))
+                        .catch((error) => toast.error(t(errorMessage(error, t("Saved for later, but it is still in your cart.")))));
                     }}
                   >
-                    Save for later
+                    {t("Save for later")}
                   </button>
                 </div>
               </div>
@@ -241,7 +244,7 @@ function StoreCartGroup({
       )}
       <CartOfferBox cart={cart} accent={theme.primary} />
       <dl className="space-y-1 text-sm border-t pt-3">
-        {totalLines(cart, currency).map((line) => (
+        {totalLines(cart, currency, t).map((line) => (
           <div key={line.code} className={`flex justify-between ${line.grand ? "font-bold" : ""}`}>
             <dt>{line.label}</dt>
             <dd>{line.amount}</dd>
@@ -254,6 +257,7 @@ function StoreCartGroup({
 
 /** The lines put aside, under the cart; they do not count in any total (2.6). */
 function SavedForLater({ later, state, theme }: { later: SavedForLaterApi; state: CartState; theme: CartTheme }) {
+  const t = useT();
   const { products, missing } = useSavedProducts(later.refs);
   if (later.refs.length === 0) return null;
   const quantityOf = (id: string | number) => later.refs.find((ref) => String(ref.id) === String(id))?.quantity ?? 1;
@@ -263,18 +267,18 @@ function SavedForLater({ later, state, theme }: { later: SavedForLaterApi; state
     try {
       await cartEngine.add(product, store, quantityOf(product.id));
     } catch (error) {
-      toast.error(errorMessage(error, `${product.name} could not go back into your cart. It stays saved.`));
+      toast.error(t(errorMessage(error, t("{name} could not go back into your cart. It stays saved.", { name: product.name }))));
       return;
     }
     await later.remove(product.id).catch(() => undefined);
-    toast.success(`${product.name} moved to your cart`);
+    toast.success(t("{name} moved to your cart", { name: product.name }));
   };
   return (
     <section className="rounded-2xl border bg-card p-4 space-y-3" aria-labelledby="saved-for-later">
       <h2 id="saved-for-later" className="font-bold">
-        Saved for later ({later.refs.length})
+        {t("Saved for later ({count})", { count: later.refs.length })}
       </h2>
-      <p className="text-xs text-muted-foreground">These are not in your cart and not in any total.</p>
+      <p className="text-xs text-muted-foreground">{t("These are not in your cart and not in any total.")}</p>
       <ul className="space-y-3">
         {products.map((product) => (
           <li key={`${product.storeCode}-${product.id}`} className="flex gap-4 items-center">
@@ -283,7 +287,7 @@ function SavedForLater({ later, state, theme }: { later: SavedForLaterApi; state
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-semibold line-clamp-2">{product.name}</p>
-              <p className="text-sm text-muted-foreground">Quantity {quantityOf(product.id)}</p>
+              <p className="text-sm text-muted-foreground">{t("Quantity {value}", { value: quantityOf(product.id) })}</p>
             </div>
             <div className="flex flex-col gap-1 items-end">
               <Button
@@ -291,27 +295,27 @@ function SavedForLater({ later, state, theme }: { later: SavedForLaterApi; state
                 variant="outline"
                 disabled={!canAddToCart(product)}
                 onClick={() => moveToCart(product)}
-                aria-label={canAddToCart(product) ? `Move ${product.name} to cart` : `${product.name} is out of stock`}
+                aria-label={canAddToCart(product) ? t("Move {name} to cart", { name: product.name }) : t("{name} is out of stock", { name: product.name })}
                 style={{ borderColor: theme.primary }}
               >
-                {canAddToCart(product) ? "Move to cart" : "Out of stock"}
+                {t(canAddToCart(product) ? "Move to cart" : "Out of stock")}
               </Button>
               <button
                 type="button"
                 className="text-xs text-muted-foreground hover:text-destructive"
-                aria-label={`Remove ${product.name} from saved for later`}
-                onClick={() => later.remove(product.id).catch(() => toast.error("Could not remove it."))}
+                aria-label={t("Remove {name} from saved for later", { name: product.name })}
+                onClick={() => later.remove(product.id).catch(() => toast.error(t("Could not remove it.")))}
               >
-                Remove
+                {t("Remove")}
               </button>
             </div>
           </li>
         ))}
         {missing.map((ref) => (
           <li key={`missing-${ref.id}`} className="flex justify-between text-sm text-muted-foreground">
-            <span>An item its pharmacy no longer sells.</span>
+            <span>{t("An item its pharmacy no longer sells.")}</span>
             <button type="button" className="hover:text-destructive" onClick={() => later.remove(ref.id).catch(() => undefined)}>
-              Remove
+              {t("Remove")}
             </button>
           </li>
         ))}

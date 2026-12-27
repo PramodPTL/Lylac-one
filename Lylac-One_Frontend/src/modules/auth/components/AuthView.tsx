@@ -37,16 +37,18 @@ import {
 } from "@/modules/auth/validation";
 import type { FormEvent } from "react";
 import type { LucideIcon } from "lucide-react";
+import { useT } from "@/i18n/LanguageProvider";
+import { msg } from "@/i18n/translate";
 
 // Countries a shopper can register from. The backend needs a billing country code.
 const COUNTRIES = [
-  { code: "IN", name: "India" },
-  { code: "NP", name: "Nepal" },
-  { code: "BD", name: "Bangladesh" },
-  { code: "LK", name: "Sri Lanka" },
-  { code: "AE", name: "United Arab Emirates" },
-  { code: "GB", name: "United Kingdom" },
-  { code: "US", name: "United States" },
+  { code: "IN", name: msg("India") },
+  { code: "NP", name: msg("Nepal") },
+  { code: "BD", name: msg("Bangladesh") },
+  { code: "LK", name: msg("Sri Lanka") },
+  { code: "AE", name: msg("United Arab Emirates") },
+  { code: "GB", name: msg("United Kingdom") },
+  { code: "US", name: msg("United States") },
 ];
 
 type AuthViewProps = {
@@ -61,6 +63,7 @@ export function AuthView({
   onBack,
   onSuccess,
 }: AuthViewProps) {
+  const t = useT();
   // There is no phone verification step: the old OTP screen accepted any 4 digits (plan module 2.3).
   const [step, setStep] = useState(mode === "otp" ? "signup" : mode);
   const [showPass, setShowPass] = useState(false);
@@ -77,7 +80,7 @@ export function AuthView({
   const submitLogin = async (e?: FormEvent) => {
     e?.preventDefault?.();
     if (!form.email || !form.password)
-      return toast.error("Enter email & password");
+      return toast.error(t("Enter email & password"));
     setBusy(true);
     try {
       await login({ username: form.email, password: form.password });
@@ -92,11 +95,11 @@ export function AuthView({
     e?.preventDefault?.();
     const { firstName, lastName } = splitName(form.name);
     const problem =
-      (!firstName && "Enter your name.") ||
+      (!firstName && t("Enter your name.")) ||
       emailProblem(form.email) ||
       phoneProblem(form.phone, true) ||
       passwordProblem(form.password);
-    if (problem) return toast.error(problem);
+    if (problem) return toast.error(t(problem));
     setBusy(true);
     try {
       const email = form.email.trim();
@@ -119,12 +122,12 @@ export function AuthView({
       onSuccess?.();
     } catch (err) {
       if (isApiError(err) && err.status === 409) {
-        toast.error("This email is already registered. Sign in instead.");
+        toast.error(t("This email is already registered. Sign in instead."));
         setStep("login");
       } else if (isApiError(err) && err.isNetwork) {
-        toast.error("Can't reach the server. Check your connection and try again.");
+        toast.error(t("Can't reach the server. Check your connection and try again."));
       } else {
-        toast.error(isApiError(err) ? err.message : "Registration failed. Please try again.");
+        toast.error(isApiError(err) ? err.message : t("Registration failed. Please try again."));
       }
     } finally {
       setBusy(false);
@@ -132,17 +135,17 @@ export function AuthView({
   };
   const submitForgot = async () => {
     const problem = emailProblem(form.email);
-    if (problem) return toast.error(problem);
+    if (problem) return toast.error(t(problem));
     setBusy(true);
     try {
       await authApi.requestPasswordReset(form.email);
-      toast.success("If an account uses that email, a reset link is on its way.");
+      toast.success(t("If an account uses that email, a reset link is on its way."));
       setStep("login");
     } catch (err) {
       toast.error(
         isApiError(err) && err.isNetwork
-          ? "Can't reach the server. Check your connection and try again."
-          : "We couldn't send the reset email just now. Please try again later.",
+          ? t("Can't reach the server. Check your connection and try again.")
+          : t("We couldn't send the reset email just now. Please try again later."),
       );
     } finally {
       setBusy(false);
@@ -152,7 +155,7 @@ export function AuthView({
   return (
     <div className="min-h-screen bg-linear-to-br from-teal-50 via-white to-emerald-50 dark:from-background dark:via-background dark:to-background flex flex-col">
       <div className="p-4">
-        <button aria-label="Back"
+        <button aria-label={t("Back")}
           onClick={onBack}
           className="p-2 -ml-2 rounded-full hover:bg-muted"
         >
@@ -175,16 +178,16 @@ export function AuthView({
               </span>
             </div>
             <h1 className="text-2xl font-bold">
-              {step === "login" && "Welcome back"}
-              {step === "signup" && "Create your account"}
-              {step === "forgot" && "Reset password"}
+              {step === "login" && t("Welcome back")}
+              {step === "signup" && t("Create your account")}
+              {step === "forgot" && t("Reset password")}
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              {step === "login" && "Sign in to continue ordering medicines"}
+              {step === "login" && t("Sign in to continue ordering medicines")}
               {step === "signup" &&
-                "Order from your neighbourhood pharmacy"}
+                t("Order from your neighbourhood pharmacy")}
               {step === "forgot" &&
-                "Enter your email and we'll send a reset link"}
+                t("Enter your email and we'll send a reset link")}
             </p>
           </div>
 
@@ -193,7 +196,7 @@ export function AuthView({
               <form onSubmit={submitLogin} className="space-y-4">
                 <Field
                   icon={Mail}
-                  label="Email"
+                  label={t("Email")}
                   type="email"
                   value={form.email}
                   onChange={(v: string) => setForm({ ...form, email: v })}
@@ -201,7 +204,7 @@ export function AuthView({
                 />
                 <div>
                   <Label className="text-xs font-semibold text-muted-foreground uppercase">
-                    Password
+                    {t("Password")}
                   </Label>
                   <div className="relative mt-1.5">
                     <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -212,9 +215,9 @@ export function AuthView({
                         setForm({ ...form, password: e.target.value })
                       }
                       className="pl-10 pr-10 h-11"
-                      placeholder="Enter password"
+                      placeholder={t("Enter password")}
                     />
-                    <button aria-label={showPass ? "Hide password" : "Show password"}
+                    <button aria-label={showPass ? t("Hide password") : t("Show password")}
                       type="button"
                       onClick={() => setShowPass(!showPass)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
@@ -232,7 +235,7 @@ export function AuthView({
                   onClick={() => setStep("forgot")}
                   className="text-xs text-primary font-semibold hover:underline"
                 >
-                  Forgot password?
+                  {t("Forgot password?")}
                 </button>
                 <Button
                   type="submit"
@@ -241,7 +244,7 @@ export function AuthView({
                   className="w-full rounded-full bg-secondary hover:bg-secondary/90 font-semibold"
                 >
                   {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                  Sign In
+                  {t("Sign In")}
                 </Button>
               </form>
             )}
@@ -250,14 +253,14 @@ export function AuthView({
               <form onSubmit={submitSignup} className="space-y-4">
                 <Field
                   icon={UserIcon}
-                  label="Full Name"
+                  label={t("Full Name")}
                   value={form.name}
                   onChange={(v: string) => setForm({ ...form, name: v })}
-                  placeholder="Arjun Sharma"
+                  placeholder={"Arjun Sharma"}
                 />
                 <Field
                   icon={Phone}
-                  label="Phone"
+                  label={t("Phone")}
                   type="tel"
                   value={form.phone}
                   onChange={(v: string) => setForm({ ...form, phone: v })}
@@ -265,7 +268,7 @@ export function AuthView({
                 />
                 <div>
                   <Label className="text-xs font-semibold text-muted-foreground uppercase">
-                    Country
+                    {t("Country")}
                   </Label>
                   <Select
                     value={form.country}
@@ -277,7 +280,7 @@ export function AuthView({
                     <SelectContent>
                       {COUNTRIES.map((c) => (
                         <SelectItem key={c.code} value={c.code}>
-                          {c.name}
+                          {t(c.name)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -285,7 +288,7 @@ export function AuthView({
                 </div>
                 <Field
                   icon={Mail}
-                  label="Email"
+                  label={t("Email")}
                   type="email"
                   value={form.email}
                   onChange={(v: string) => setForm({ ...form, email: v })}
@@ -293,13 +296,13 @@ export function AuthView({
                 />
                 <Field
                   icon={Lock}
-                  label="Password"
+                  label={t("Password")}
                   type="password"
                   value={form.password}
                   onChange={(v: string) => setForm({ ...form, password: v })}
-                  placeholder="Create a password"
+                  placeholder={t("Create a password")}
                 />
-                <p className="text-xs text-muted-foreground">{PASSWORD_RULE}</p>
+                <p className="text-xs text-muted-foreground">{t(PASSWORD_RULE)}</p>
                 <Button
                   type="submit"
                   size="lg"
@@ -307,7 +310,7 @@ export function AuthView({
                   className="w-full rounded-full bg-secondary hover:bg-secondary/90 font-semibold"
                 >
                   {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                  Create Account
+                  {t("Create Account")}
                 </Button>
               </form>
             )}
@@ -316,7 +319,7 @@ export function AuthView({
               <div className="space-y-4">
                 <Field
                   icon={Mail}
-                  label="Email"
+                  label={t("Email")}
                   type="email"
                   value={form.email}
                   onChange={(v: string) => setForm({ ...form, email: v })}
@@ -329,7 +332,7 @@ export function AuthView({
                   className="w-full rounded-full bg-secondary hover:bg-secondary/90 font-semibold"
                 >
                   {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                  Send Reset Link
+                  {t("Send Reset Link")}
                 </Button>
               </div>
             )}
@@ -339,23 +342,23 @@ export function AuthView({
           <div className="text-center mt-5 text-sm">
             {step === "login" && (
               <>
-                New to Lylac?{" "}
+                {t("New to Lylac?")}{" "}
                 <button
                   onClick={() => setStep("signup")}
                   className="text-primary font-bold"
                 >
-                  Create account
+                  {t("Create account")}
                 </button>
               </>
             )}
             {step === "signup" && (
               <>
-                Have an account?{" "}
+                {t("Have an account?")}{" "}
                 <button
                   onClick={() => setStep("login")}
                   className="text-primary font-bold"
                 >
-                  Sign in
+                  {t("Sign in")}
                 </button>
               </>
             )}
@@ -364,7 +367,7 @@ export function AuthView({
                 onClick={() => setStep("login")}
                 className="text-primary font-bold"
               >
-                Back to login
+                {t("Back to login")}
               </button>
             )}
           </div>
