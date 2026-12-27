@@ -12,7 +12,8 @@ import { productKey, storePaths } from "@/lib/storeSlug";
 import { shareLink } from "@/lib/share";
 import { recordRecent } from "@/modules/saved/lib/savedItems";
 import { trackShopInteraction } from "@/modules/shop-history/lib/track";
-import { getProduct, getRelated, listReviews } from "@/modules/medicine/services/medicine.service";
+import { getProduct, getRelated } from "@/modules/medicine/services/medicine.service";
+import { useProductReviewPages } from "@/modules/reviews/hooks/useReviews";
 import { useStorefrontFeatures } from "@/modules/offers/hooks/useOffers";
 import { ReviewItem } from "@/modules/reviews/components/ReviewItem";
 import { availabilityLabel } from "@/modules/cart/lib/canAddToCart";
@@ -70,11 +71,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
   }, [id]);
   // reviews show only while the reviews switch is on, and then only those from delivered orders (R4)
   const features = useStorefrontFeatures();
-  const reviews = useQuery({
-    queryKey: ["store-reviews", store.code, id],
-    queryFn: () => listReviews(id, store.code),
-    enabled: features.reviews && (Boolean(id)),
-  });
+  const reviews = useProductReviewPages(id, store.code);
 
   // A product opened from a link or a reload counts as viewed too.
   useEffect(() => {
@@ -124,7 +121,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
   const uses = medicine.uses && medicine.uses !== description ? medicine.uses : "";
   const highlights = medicine.highlights || [];
   const specifications = medicine.specifications || [];
-  const reviewList = reviews.data || [];
+  const reviewList = reviews.reviews;
 
   return (
     <main className="container py-8">
@@ -356,6 +353,11 @@ export function StoreProductPage({ segment }: { segment: string }) {
               <ReviewItem key={review.id ?? index} review={review} kind="product" storeCode={store.code} storeName={store.name} />
             ))}
           </ul>
+          {reviews.hasMore && (
+            <Button variant="outline" className="mt-4 h-11 rounded-full" disabled={reviews.loadingMore} onClick={() => reviews.more()}>
+              {reviews.loadingMore ? t("Loading...") : t("Show more reviews")}
+            </Button>
+          )}
         </section>
       )}
       {buyBoxGone && quantity === 0 && medicine.inStock && (

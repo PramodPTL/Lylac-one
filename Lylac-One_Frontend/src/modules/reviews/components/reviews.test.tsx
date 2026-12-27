@@ -8,7 +8,13 @@ const features = { offers: false, reviews: true, articles: false, analytics: fal
 vi.mock("@/modules/offers/hooks/useOffers", () => ({ useStorefrontFeatures: () => features }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const reviewsState: { enabled: boolean; data: ReadableStoreReviewList | null } = { enabled: false, data: null };
-vi.mock("../hooks/useReviews", () => ({ useStoreReviews: () => ({ ...reviewsState, loading: false, error: false }) }));
+vi.mock("../hooks/useReviews", () => ({
+  useStoreReviews: () => ({ ...reviewsState, loading: false, error: false }),
+  useStoreReviewPages: () => ({
+    enabled: reviewsState.enabled, first: reviewsState.data, reviews: reviewsState.data?.reviews ?? [],
+    hasMore: false, loadingMore: false, error: false, more: () => {},
+  }),
+}));
 const writeStoreReview = vi.fn(async (...args: unknown[]) => ({ id: 1, args }));
 const reportReview = vi.fn(async (...args: unknown[]) => void args);
 vi.mock("../services/reviews.service", () => ({

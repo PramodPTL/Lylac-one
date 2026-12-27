@@ -19,7 +19,7 @@ const card = { id: 7, slug: "storing-medicines", title: "Storing medicines", sum
 const service = vi.hoisted(() => ({ listArticles: vi.fn(), getArticle: vi.fn() }));
 vi.mock("@/modules/articles/services/articles.service", () => service);
 
-import HealthPage from "./page";
+import HealthPage, { generateMetadata as listMetadata } from "./page";
 import HealthArticlePage, { generateMetadata } from "./[slug]/page";
 import { GET as healthSitemap } from "./sitemap.xml/route";
 
@@ -89,5 +89,25 @@ describe("health pages with articles switched on", () => {
     service.listArticles.mockResolvedValue({ articles: [card], recordsTotal: 1, totalPages: 1 });
     const xml = await (await healthSitemap(new Request("http://localhost/health/sitemap.xml"))).text();
     expect(xml).toContain("<loc>http://localhost/health/storing-medicines</loc>");
+  });
+
+  it("page the list by number from 1, each page with its own canonical address (ADR 0050)", async () => {
+    features.articles = true;
+    service.listArticles.mockResolvedValue({ articles: [card], recordsTotal: 30, totalPages: 3 });
+    render(await HealthPage(search({ page: "2" })));
+    expect(service.listArticles).toHaveBeenCalledWith({ page: 1, count: 12 });
+    expect(screen.getByRole("link", { name: "Newer articles" }).getAttribute("href")).toBe("/health");
+    expect(screen.getByRole("link", { name: "Older articles" }).getAttribute("href")).toBe("/health?page=3");
+    expect(screen.getByRole("link", { name: "Page 1" }).getAttribute("href")).toBe("/health");
+    expect((await listMetadata(search({ page: "2" }))).alternates).toEqual({ canonical: "http://localhost/health?page=2" });
+    expect((await listMetadata(search({ page: "0" }))).alternates).toEqual({ canonical: "http://localhost/health" });
+  });
+
+  it("say when a page is past the end of the list", async () => {
+    features.articles = true;
+    service.listArticles.mockResolvedValue({ articles: [], recordsTotal: 30, totalPages: 3 });
+    render(await HealthPage(search({ page: "9" })));
+    expect(screen.getByText(/There is no page 9\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "First page" }).getAttribute("href")).toBe("/health");
   });
 });

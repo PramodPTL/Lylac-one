@@ -7,6 +7,8 @@ import { Navbar, BottomNav, Footer } from "@/modules/store/components/AppShell";
 import { HomeView } from "@/modules/marketplace/components/HomeView";
 import { RecentShopsView } from "@/modules/shop-history/components/RecentShopsView";
 import { SearchView } from "@/modules/search/components/SearchView";
+import { parseSearchState, searchHref } from "@/modules/search/lib/searchQuery";
+import { parsePharmacyListQuery, pharmacyListHref } from "@/modules/marketplace/lib/pharmacyListQuery";
 import { MedicineDetailView } from "@/modules/medicine/components/MedicineDetailView";
 import { OrdersView } from "@/modules/order/components/OrdersView";
 import { ordersHref, parseOrderFilters } from "@/modules/order/lib/orderFilters";
@@ -207,7 +209,16 @@ function InnerApp() {
       case "home":
         return <HomeView {...commonProps} location={location} />;
       case "search":
-        return <SearchView {...commonProps} />;
+        return (
+          <SearchView
+            {...commonProps}
+            initial={parseSearchState((key) => searchParams.get(key))}
+            onStateChange={(state) => {
+              const href = searchHref(state);
+              if (href !== `/?${searchParams.toString()}`) router.replace(href, { scroll: false });
+            }}
+          />
+        );
       case "medicine":
         return (
           <MedicineDetailView
@@ -225,6 +236,11 @@ function InnerApp() {
             onBack={back}
             onOpenStore={openStore}
             onPickLocation={() => navigate("location")}
+            initial={parsePharmacyListQuery((key) => searchParams.get(key))}
+            onQueryChange={(query) => {
+              const href = pharmacyListHref(query);
+              if (href !== `/?${searchParams.toString()}`) router.replace(href, { scroll: false });
+            }}
           />
         );
       case "cart":
@@ -295,7 +311,14 @@ function InnerApp() {
           />
         );
       case "recent-shops":
-        return <RecentShopsView onBack={back} onOpenStore={openStore} />;
+        return (
+          <RecentShopsView
+            onBack={back}
+            onOpenStore={openStore}
+            addressPage={Math.max(1, Number.parseInt(searchParams.get("page") || "1", 10) || 1)}
+            onPageChange={(next) => router.push(next > 1 ? `/?view=recent-shops&page=${next}` : "/?view=recent-shops", { scroll: false })}
+          />
+        );
       case "recently-viewed":
         return (
           <RecentlyViewedView

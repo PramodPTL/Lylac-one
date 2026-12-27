@@ -1,24 +1,28 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getStorefrontFeatures } from "@/modules/offers/services/offers.service";
 import { listArticles } from "@/modules/articles/services/articles.service";
 import { ArticleCard } from "@/modules/articles/components/ArticleCard";
+import { ArticlePager, articlePage } from "@/modules/articles/components/ArticlePager";
 import { HealthChrome } from "@/modules/articles/components/HealthChrome";
 import { requestOrigin } from "@/app/[storeSlug]/storeLoader";
 import { getT } from "@/i18n/server";
 
 // Lylac-One's health library (storefront plan R5, §9.4): published, reviewed articles only.
 // Not found while articles are switched off (ADR 0044).
-export async function generateMetadata(): Promise<Metadata> {
+type Props = { searchParams: Promise<{ article?: string; page?: string }> };
+
+// Each page of the list after the first is its own address (ADR 0050).
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const t = await getT();
+  const page = articlePage((await searchParams).page);
   return {
-    title: `${t("Health articles")} | Lylac-One`,
+    title: page > 1 ? `${t("Health articles")} (${t("Page {page}", { page })}) | Lylac-One` : `${t("Health articles")} | Lylac-One`,
     description: t("Plain-language articles on using medicines safely, each checked by a medical reviewer."),
-    alternates: { canonical: `${await requestOrigin()}/health` },
+    alternates: { canonical: `${await requestOrigin()}/health${page > 1 ? `?page=${page}` : ""}` },
   };
 }
-
-type Props = { searchParams: Promise<{ article?: string; page?: string }> };
 
 export default async function HealthPage({ searchParams }: Props) {
   const features = await getStorefrontFeatures();
@@ -32,8 +36,9 @@ export default async function HealthPage({ searchParams }: Props) {
     if (target) redirect(target);
     notFound();
   }
-  const current = Math.max(0, Number(page) || 0);
-  const list = await listArticles({ page: current, count: 12 }).catch(() => null);
+  // pages count from 1 in the address, as on every other list (ADR 0050); the API counts from 0
+  const current = articlePage(page);
+  const list = await listArticles({ page: current - 1, count: 12 }).catch(() => null);
   if (!list) notFound();
   const t = await getT();
   return (
@@ -46,15 +51,15 @@ export default async function HealthPage({ searchParams }: Props) {
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
           {list.articles.map((card) => <ArticleCard key={card.id} t={t} article={card} headingLevel={2} />)}
         </ul>
+      ) : list.totalPages > 0 ? (
+        <p className="mt-6">
+          {t("There is no page {page}.", { page: current })}{" "}
+          <Link href="/health" className="font-semibold hover:underline">{t("First page")}</Link>
+        </p>
       ) : (
         <p className="mt-6">{t("No articles are published yet.")}</p>
       )}
-      {list.totalPages > 1 && (
-        <nav className="mt-6 flex gap-4 text-sm font-semibold" aria-label={t("Article pages")}>
-          {current > 0 && <a href={`/health?page=${current - 1}`} className="hover:underline">{t("Newer articles")}</a>}
-          {current + 1 < list.totalPages && <a href={`/health?page=${current + 1}`} className="hover:underline">{t("Older articles")}</a>}
-        </nav>
-      )}
+      <ArticlePager t={t} page={current} totalPages={list.totalPages} hrefFor={(n) => (n > 1 ? `/health?page=${n}` : "/health")} />
     </HealthChrome>
   );
 }

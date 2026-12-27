@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const service = vi.hoisted(() => ({ listProducts: vi.fn(), listCategories: vi.fn() }));
@@ -46,7 +46,8 @@ describe("marketplace search", () => {
     type("c");
     fireEvent.click(await screen.findByRole("button", { name: /City Care/ }));
     expect(onOpenStore).toHaveBeenCalledWith("city-care");
-    expect(service.listProducts).toHaveBeenCalledWith(expect.objectContaining({ store: "GREEN", name: "c" }));
+    // the words go to the API once the typing pauses
+    await waitFor(() => expect(service.listProducts).toHaveBeenCalledWith(expect.objectContaining({ store: "GREEN", name: "c", page: 0 })));
   });
 
   it("says the search failed instead of finding nothing", async () => {
@@ -57,5 +58,30 @@ describe("marketplace search", () => {
     type("para");
     expect(await screen.findByText("Search is not available right now.")).toBeTruthy();
     expect(screen.queryByText("No medicines found. Try a different search.")).toBeNull();
+  });
+
+  it("starts from the address, pages through the API and reports the search for the address (ADR 0050)", async () => {
+    service.listCategories.mockResolvedValue([]);
+    store.getStore.mockResolvedValue(null);
+    service.listProducts.mockImplementation(async ({ page }: { page: number }) => ({
+      products: [{ ...costly, id: 100 + page, name: `Item ${page}` }], total: 30, totalPages: 2, page,
+    }));
+    const changed = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <SearchView onBack={() => {}} onAddToCart={() => {}} cart={[]} onOpenMedicine={() => {}} onOpenStore={() => {}}
+          initial={{ q: "ors", inStock: false, minPrice: 0, maxPrice: 200, sort: "price_asc" }} onStateChange={changed} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Item 0")).toBeTruthy();
+    expect(service.listProducts).toHaveBeenCalledWith(expect.objectContaining({
+      name: "ors", page: 0, count: 24, maxPrice: 200, sort: "price_asc", inStock: undefined,
+    }));
+    expect(changed).toHaveBeenCalledWith({ q: "ors", inStock: false, minPrice: 0, maxPrice: 200, sort: "price_asc" });
+    expect(screen.getByText("Medicines (30)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Show more medicines" }));
+    expect(await screen.findByText("Item 1")).toBeTruthy();
+    expect(service.listProducts).toHaveBeenCalledWith(expect.objectContaining({ name: "ors", page: 1 }));
+    expect(screen.queryByRole("button", { name: "Show more medicines" })).toBeNull();
   });
 });

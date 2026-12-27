@@ -255,6 +255,21 @@ export async function listReviews(id: string, store?: string | number): Promise<
   }
 }
 
+export interface ProductReviewPage {
+  reviews: ReadablePublicReview[];
+  /** Reviews on every page, from the X-Total-Count header (ADR 0050). */
+  total: number;
+}
+
+// GET /api/v1/product/{id}/reviews?page=&count= : one page, newest first, with the total in the
+// X-Total-Count header. Without page and count the API still answers every review (listReviews).
+export async function listReviewPage(id: string, store: string, page: number, count: number): Promise<ProductReviewPage> {
+  const response = await api.get<ReadablePublicReview[]>(`/api/v1/product/${id}/reviews`, { params: { store, page, count } });
+  const reviews = Array.isArray(response.data) ? response.data : [];
+  const header = Number(response.headers?.["x-total-count"]);
+  return { reviews, total: Number.isFinite(header) && header >= 0 ? header : reviews.length };
+}
+
 export interface ProductPage {
   total: number;
   totalPages: number;

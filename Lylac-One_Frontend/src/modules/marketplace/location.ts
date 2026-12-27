@@ -78,6 +78,19 @@ export function withDistances<T extends { latitude?: number; longitude?: number;
     .map((entry) => entry.store);
 }
 
+/** Each store's distance from the location as a label, keeping the order the stores came in. */
+export function withDistanceLabels<T extends { latitude?: number; longitude?: number; distance?: string | null }>(
+  stores: T[],
+  location: PickedLocation | null,
+): T[] {
+  if (!location) return stores;
+  return stores.map((store) =>
+    typeof store.latitude === "number" && typeof store.longitude === "number"
+      ? { ...store, distance: formatDistance(distanceKm(location, { latitude: store.latitude, longitude: store.longitude })) }
+      : store,
+  );
+}
+
 /** Asks the browser for the device's position. Rejects with a message the user can read. */
 export function currentPosition(): Promise<PickedLocation> {
   return new Promise((resolve, reject) => {

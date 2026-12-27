@@ -16,9 +16,11 @@ type CategoryRouteProps = {
 };
 
 // The category's own name, description and picture (storefront plan §16.2). The canonical address
-// is the category itself without filters, sorting or page, so filtered views are not indexed apart.
-export async function generateMetadata({ params }: Pick<CategoryRouteProps, "params">): Promise<Metadata> {
+// is the category itself without filters or sorting, so filtered views are not indexed apart; each
+// page after the first is its own address (ADR 0050), so products past page 1 can be found.
+export async function generateMetadata({ params, searchParams }: CategoryRouteProps): Promise<Metadata> {
   const { storeSlug, categoryId } = await params;
+  const { page } = parseListQuery(await searchParams);
   if (!/^\d+$/.test(categoryId)) return {};
   const t = await getT();
   try {
@@ -30,9 +32,11 @@ export async function generateMetadata({ params }: Pick<CategoryRouteProps, "par
     const description = category.description?.description || t("{name} at {store}.", { name, store: store.name });
     const picture = assetUrl(category.image);
     return {
-      title: `${name} | ${store.name}`,
+      title: page > 1 ? `${name} (${t("Page {page}", { page })}) | ${store.name}` : `${name} | ${store.name}`,
       description,
-      alternates: { canonical: (await requestOrigin()) + storePaths.category(store.slug, categoryId) },
+      alternates: {
+        canonical: (await requestOrigin()) + storePaths.category(store.slug, categoryId) + (page > 1 ? `?page=${page}` : ""),
+      },
       openGraph: {
         title: `${name} | ${store.name}`,
         description,
