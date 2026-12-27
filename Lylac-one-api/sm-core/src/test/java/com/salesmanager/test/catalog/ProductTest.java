@@ -52,7 +52,7 @@ public class ProductTest extends com.salesmanager.test.common.AbstractSalesManag
 	public void testCreateProduct() throws Exception {
 
 	    Language en = languageService.getByCode("en");
-	    Language fr = languageService.getByCode("fr");
+	    Language es = languageService.getByCode("es");
 
 	    MerchantStore store = merchantService.getByCode(MerchantStore.DEFAULT_STORE);
 	    ProductType generalType = productTypeService.getProductType(ProductType.GENERAL_TYPE);
@@ -66,14 +66,14 @@ public class ProductTest extends com.salesmanager.test.common.AbstractSalesManag
 	    bookEnglishDescription.setCategory(book);
 	    bookEnglishDescription.setLanguage(en);
 
-	    CategoryDescription bookFrenchDescription = new CategoryDescription();
-	    bookFrenchDescription.setName("Livre");
-	    bookFrenchDescription.setCategory(book);
-	    bookFrenchDescription.setLanguage(fr);
+	    CategoryDescription bookSpanishDescription = new CategoryDescription();
+	    bookSpanishDescription.setName("Libro");
+	    bookSpanishDescription.setCategory(book);
+	    bookSpanishDescription.setLanguage(es);
 
 	    Set<CategoryDescription> descriptions = new HashSet<CategoryDescription>();
 	    descriptions.add(bookEnglishDescription);
-	    descriptions.add(bookFrenchDescription);
+	    descriptions.add(bookSpanishDescription);
 
 	    book.setDescriptions(descriptions);
 
@@ -88,14 +88,14 @@ public class ProductTest extends com.salesmanager.test.common.AbstractSalesManag
 	    musicEnglishDescription.setCategory(music);
 	    musicEnglishDescription.setLanguage(en);
 
-	    CategoryDescription musicFrenchDescription = new CategoryDescription();
-	    musicFrenchDescription.setName("Musique");
-	    musicFrenchDescription.setCategory(music);
-	    musicFrenchDescription.setLanguage(fr);
+	    CategoryDescription musicSpanishDescription = new CategoryDescription();
+	    musicSpanishDescription.setName("Musica");
+	    musicSpanishDescription.setCategory(music);
+	    musicSpanishDescription.setLanguage(es);
 
 	    Set<CategoryDescription> descriptions2 = new HashSet<CategoryDescription>();
 	    descriptions2.add(musicEnglishDescription);
-	    descriptions2.add(musicFrenchDescription);
+	    descriptions2.add(musicSpanishDescription);
 
 	    music.setDescriptions(descriptions2);
 
@@ -110,14 +110,14 @@ public class ProductTest extends com.salesmanager.test.common.AbstractSalesManag
 	    novellEnglishDescription.setCategory(novell);
 	    novellEnglishDescription.setLanguage(en);
 
-	    CategoryDescription novellFrenchDescription = new CategoryDescription();
-	    novellFrenchDescription.setName("Roman");
-	    novellFrenchDescription.setCategory(novell);
-	    novellFrenchDescription.setLanguage(fr);
+	    CategoryDescription novellSpanishDescription = new CategoryDescription();
+	    novellSpanishDescription.setName("Novela");
+	    novellSpanishDescription.setCategory(novell);
+	    novellSpanishDescription.setLanguage(es);
 
 	    Set<CategoryDescription> descriptions3 = new HashSet<CategoryDescription>();
 	    descriptions3.add(novellEnglishDescription);
-	    descriptions3.add(novellFrenchDescription);
+	    descriptions3.add(novellSpanishDescription);
 
 	    novell.setDescriptions(descriptions3);
 	    
@@ -135,14 +135,14 @@ public class ProductTest extends com.salesmanager.test.common.AbstractSalesManag
 	    techEnglishDescription.setCategory(tech);
 	    techEnglishDescription.setLanguage(en);
 
-	    CategoryDescription techFrenchDescription = new CategoryDescription();
-	    techFrenchDescription.setName("Technologie");
-	    techFrenchDescription.setCategory(tech);
-	    techFrenchDescription.setLanguage(fr);
+	    CategoryDescription techSpanishDescription = new CategoryDescription();
+	    techSpanishDescription.setName("Tecnologia");
+	    techSpanishDescription.setCategory(tech);
+	    techSpanishDescription.setLanguage(es);
 
 	    Set<CategoryDescription> descriptions4 = new HashSet<CategoryDescription>();
-	    descriptions4.add(techFrenchDescription);
-	    descriptions4.add(techFrenchDescription);
+	    descriptions4.add(techSpanishDescription);
+	    descriptions4.add(techSpanishDescription);
 
 	    tech.setDescriptions(descriptions4);
 	    
@@ -160,14 +160,14 @@ public class ProductTest extends com.salesmanager.test.common.AbstractSalesManag
 	    fictionEnglishDescription.setCategory(fiction);
 	    fictionEnglishDescription.setLanguage(en);
 
-	    CategoryDescription fictionFrenchDescription = new CategoryDescription();
-	    fictionFrenchDescription.setName("Sc Fiction");
-	    fictionFrenchDescription.setCategory(fiction);
-	    fictionFrenchDescription.setLanguage(fr);
+	    CategoryDescription fictionSpanishDescription = new CategoryDescription();
+	    fictionSpanishDescription.setName("Ciencia ficcion");
+	    fictionSpanishDescription.setCategory(fiction);
+	    fictionSpanishDescription.setLanguage(es);
 
 	    Set<CategoryDescription> fictiondescriptions = new HashSet<CategoryDescription>();
 	    fictiondescriptions.add(fictionEnglishDescription);
-	    fictiondescriptions.add(fictionFrenchDescription);
+	    fictiondescriptions.add(fictionSpanishDescription);
 
 	    fiction.setDescriptions(fictiondescriptions);
 	    

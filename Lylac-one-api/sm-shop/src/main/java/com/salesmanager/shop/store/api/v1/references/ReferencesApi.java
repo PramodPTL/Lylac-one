@@ -66,7 +66,7 @@ public class ReferencesApi {
 
   /**
    * Returns a country with zones (provinces, states) supports language set in parameter
-   * ?lang=en|fr|ru...
+   * ?lang=en|es...
    *
    * @param request
    * @return

@@ -37,11 +37,11 @@ public class ReferencesTest {
 		
 		languageService.save(en);
 		
-		Language fr = new Language();
-		fr.setCode("fr");
-		fr.setSortOrder(0);
+		Language es = new Language();
+		es.setCode("es");
+		es.setSortOrder(0);
 		
-		languageService.save(fr);
+		languageService.save(es);
 		
 		
 		List<Language> langs = languageService.getLanguages();
@@ -58,12 +58,12 @@ public class ReferencesTest {
 		
 		us.getDescriptions().add(us_en);
 		
-		CountryDescription us_fr = new CountryDescription();
-		us_fr.setLanguage(fr);
-		us_fr.setCountry(us);
-		us_fr.setName("Etats Unis");
+		CountryDescription us_es = new CountryDescription();
+		us_es.setLanguage(es);
+		us_es.setCountry(us);
+		us_es.setName("Estados Unidos");
 		
-		us.getDescriptions().add(us_fr);
+		us.getDescriptions().add(us_es);
 		
 		countryService.save(us);
 		

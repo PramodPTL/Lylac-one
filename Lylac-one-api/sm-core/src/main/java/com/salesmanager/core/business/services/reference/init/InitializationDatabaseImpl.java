@@ -324,8 +324,8 @@ public class InitializationDatabaseImpl implements InitializationDatabase {
       		  LOGGER.info("Populating additional zones");
 
               //load reference/zones/* (zone config for additional country)
-              //example in.json and in-fr.son
-              //will load es zones and use a specific file for french es zones
+              //example in.json and in_es.json
+              //will load es zones and use a specific file for one language
       		  List<Map<String, Zone>> loadIndividualZones = zonesLoader.loadIndividualZones();
       		  
       		loadIndividualZones.forEach(this::addZonesToDb);

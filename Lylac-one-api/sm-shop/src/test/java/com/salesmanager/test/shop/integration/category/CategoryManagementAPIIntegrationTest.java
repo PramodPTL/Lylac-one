@@ -190,15 +190,15 @@ public class CategoryManagementAPIIntegrationTest extends ServicesTestSupport {
         endescription.setFriendlyUrl("dining-room");
         endescription.setTitle("Dining room");
 
-        CategoryDescription frdescription = new CategoryDescription();
-        frdescription.setLanguage("fr");
-        frdescription.setName("Salle à manger");
-        frdescription.setFriendlyUrl("salle-a-manger");
-        frdescription.setTitle("Salle à manger");
+        CategoryDescription esdescription = new CategoryDescription();
+        esdescription.setLanguage("es");
+        esdescription.setName("Comedor");
+        esdescription.setFriendlyUrl("comedor");
+        esdescription.setTitle("Comedor");
 
         List<CategoryDescription> descriptions = new ArrayList<>();
         descriptions.add(endescription);
-        descriptions.add(frdescription);
+        descriptions.add(esdescription);
 
         dining.setDescriptions(descriptions);
 
@@ -215,19 +215,19 @@ public class CategoryManagementAPIIntegrationTest extends ServicesTestSupport {
 
         endescription = new CategoryDescription();
         endescription.setLanguage("en");
-        endescription.setName("Armoires");
-        endescription.setFriendlyUrl("armoires");
-        endescription.setTitle("Armoires");
+        endescription.setName("Armarios");
+        endescription.setFriendlyUrl("armarios");
+        endescription.setTitle("Armarios");
 
-        frdescription = new CategoryDescription();
-        frdescription.setLanguage("fr");
-        frdescription.setName("Armoire");
-        frdescription.setFriendlyUrl("armoires");
-        frdescription.setTitle("Armoires");
+        esdescription = new CategoryDescription();
+        esdescription.setLanguage("es");
+        esdescription.setName("Armario");
+        esdescription.setFriendlyUrl("armarios");
+        esdescription.setTitle("Armarios");
 
         descriptions = new ArrayList<>();
         descriptions.add(endescription);
-        descriptions.add(frdescription);
+        descriptions.add(esdescription);
 
         armoire.setDescriptions(descriptions);
         dining.getChildren().add(armoire);
@@ -246,15 +246,15 @@ public class CategoryManagementAPIIntegrationTest extends ServicesTestSupport {
         endescription.setFriendlyUrl("benches");
         endescription.setTitle("Benches");
 
-        frdescription = new CategoryDescription();
-        frdescription.setLanguage("fr");
-        frdescription.setName("Bancs");
-        frdescription.setFriendlyUrl("bancs");
-        frdescription.setTitle("Bancs");
+        esdescription = new CategoryDescription();
+        esdescription.setLanguage("es");
+        esdescription.setName("Bancos");
+        esdescription.setFriendlyUrl("bancos");
+        esdescription.setTitle("Bancos");
 
         descriptions = new ArrayList<>();
         descriptions.add(endescription);
-        descriptions.add(frdescription);
+        descriptions.add(esdescription);
 
         bench.setDescriptions(descriptions);
         dining.getChildren().add(bench);
@@ -271,15 +271,15 @@ public class CategoryManagementAPIIntegrationTest extends ServicesTestSupport {
         endescription.setFriendlyUrl("living-room");
         endescription.setTitle("Living room");
 
-        frdescription = new CategoryDescription();
-        frdescription.setLanguage("fr");
-        frdescription.setName("Salon");
-        frdescription.setFriendlyUrl("salon");
-        frdescription.setTitle("Salon");
+        esdescription = new CategoryDescription();
+        esdescription.setLanguage("es");
+        esdescription.setName("Sala");
+        esdescription.setFriendlyUrl("sala");
+        esdescription.setTitle("Sala");
 
         descriptions = new ArrayList<>();
         descriptions.add(endescription);
-        descriptions.add(frdescription);
+        descriptions.add(esdescription);
 
         living.setDescriptions(descriptions);
 
@@ -299,15 +299,15 @@ public class CategoryManagementAPIIntegrationTest extends ServicesTestSupport {
         endescription.setFriendlyUrl("lounge");
         endescription.setTitle("Lounge");
 
-        frdescription = new CategoryDescription();
-        frdescription.setLanguage("fr");
-        frdescription.setName("Divan");
-        frdescription.setFriendlyUrl("divan");
-        frdescription.setTitle("Divan");
+        esdescription = new CategoryDescription();
+        esdescription.setLanguage("es");
+        esdescription.setName("Sofa");
+        esdescription.setFriendlyUrl("sofa");
+        esdescription.setTitle("Sofa");
 
         descriptions = new ArrayList<>();
         descriptions.add(endescription);
-        descriptions.add(frdescription);
+        descriptions.add(esdescription);
 
         lounge.setDescriptions(descriptions);
         living.getChildren().add(lounge);

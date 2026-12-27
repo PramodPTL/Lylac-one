@@ -151,13 +151,6 @@ public class USPSShippingQuote implements ShippingQuoteModule {
 		
 
 
-		// supports en and fr
-		String language = locale.getLanguage();
-		if (!language.equals(Locale.FRENCH.getLanguage())
-				&& !language.equals(Locale.ENGLISH.getLanguage())) {
-			language = Locale.ENGLISH.getLanguage();
-		}
-		
 
 		// if store is not CAD /** maintained in the currency **/
 /*		if (!store.getCurrency().equals(Constants.CURRENCY_CODE_CAD)) {

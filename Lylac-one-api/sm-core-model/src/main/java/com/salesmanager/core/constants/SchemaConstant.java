@@ -11,10 +11,8 @@ public class SchemaConstant {
 	 * Languages iso codes
 	 * 
 	 */
-	//public static final String[] LANGUAGE_ISO_CODE = {"en", "fr", "ru", "es", "ar"};
-
 	@Deprecated
-	public static final String[] LANGUAGE_ISO_CODE = {"en", "fr", "es"}; //which descriptions will ve used for reference data
+	public static final String[] LANGUAGE_ISO_CODE = {"en", "es"}; //which descriptions will ve used for reference data
 	
 	/**
 	 * Ids come from one PostgreSQL sequence per table (audit PERF-01, migration V23), with pooled-lo
