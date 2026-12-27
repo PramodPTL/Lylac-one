@@ -156,6 +156,14 @@ public class PosSessionService {
 		audit.record("PosSession", s.getId(), "COUNT", null, Map.of("expected", s.getExpectedCash(), "counted", counted));
 	}
 
+	/** One page of the branch's counter sessions, newest first by default (100 a page). */
+	@Transactional(readOnly = true)
+	public org.springframework.data.domain.Page<PosSession> page(com.lylac.erp.common.web.ErpPaging.Request request) {
+		ErpContext c = ErpContextHolder.current();
+		return sessions.findByBusinessIdAndBranchId(c.businessId(), c.branchId(), com.lylac.erp.common.web.ErpPaging
+				.pageable(request, 100, com.lylac.erp.common.web.ErpPaging.Sorts.by("id", org.springframework.data.domain.Sort.Direction.DESC, "id")));
+	}
+
 	@Transactional(readOnly = true)
 	public List<PosSession> list() {
 		ErpContext c = ErpContextHolder.current();

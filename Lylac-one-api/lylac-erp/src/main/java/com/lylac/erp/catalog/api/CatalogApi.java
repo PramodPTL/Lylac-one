@@ -51,9 +51,14 @@ public class CatalogApi {
 	}
 
 	@GetMapping("/products")
-	public List<ProductInfo> products(@RequestParam(required = false) String q) {
+	public List<ProductInfo> products(@RequestParam(required = false) String q,
+			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, jakarta.servlet.http.HttpServletResponse response) {
 		ErpContext c = ErpContextHolder.current();
-		return catalog.search(c.businessId(), List.of(c.branchId()), q, 100);
+		// Lylac-One (ADR 0050): pages of 100 by default (the first 100 were all there was), total in X-Total-Count
+		return com.lylac.erp.common.web.ErpPaging.respond(catalog.page(c.businessId(), List.of(c.branchId()), q,
+				com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction), 100), response);
 	}
 
 	@GetMapping("/products/{id}")

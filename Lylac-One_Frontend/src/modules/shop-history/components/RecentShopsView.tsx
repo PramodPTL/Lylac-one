@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Header } from "@/modules/customer/components/SettingsView";
 import { StoreState } from "@/modules/store/components/StoreState";
@@ -12,15 +12,30 @@ import { useT } from "@/i18n/LanguageProvider";
 export function RecentShopsView({
   onBack,
   onOpenStore,
+  addressPage,
+  onPageChange,
 }: {
   onBack: () => void;
   onOpenStore: (slug: string) => void;
+  /** The page in the address, counted from 1 (ADR 0050); the screen keeps its own page without it. */
+  addressPage?: number;
+  /** Called with the page to show (from 1), to put it in the address. */
+  onPageChange?: (page: number) => void;
 }) {
   const t = useT();
-  const [page, setPage] = useState(0);
+  const [ownPage, setOwnPage] = useState(0);
+  const page = addressPage !== undefined ? Math.max(0, addressPage - 1) : ownPage;
+  const setPage = (next: number) => (onPageChange ? onPageChange(next + 1) : setOwnPage(next));
   const { shops, totalPages, isLoading, isError, refetch } = useRecentShops(page);
   // The history can shrink under the page being shown.
-  if (!isLoading && !isError && page > 0 && page >= totalPages) setPage(Math.max(0, totalPages - 1));
+  const lastPage = Math.max(0, totalPages - 1);
+  const pastTheEnd = !isLoading && !isError && page > 0 && page >= totalPages;
+  if (pastTheEnd && !onPageChange) setOwnPage(lastPage);
+  useEffect(() => {
+    // the address names a page that no longer exists: move it to the last one
+    if (pastTheEnd && onPageChange) onPageChange(lastPage + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onPageChange changes on every render of the app
+  }, [pastTheEnd, lastPage]);
 
   return (
     <div className="pb-24 md:pb-8">

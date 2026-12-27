@@ -97,7 +97,8 @@ export class UserFormComponent implements OnInit, OnChanges {
     forkJoin([
       this.configService.getListOfGroups().pipe(catchError(() => of(null))),
       // not every role may list stores; the user's own store is then the only choice
-      this.storeService.getListOfMerchantStoreNames({ store: this.storageService.getMerchant() })
+      // the API answers 10 stores unless asked for more; 200 is its largest page (ADR 0050)
+      this.storeService.getListOfMerchantStoreNames({ store: this.storageService.getMerchant(), count: 200 })
         .pipe(catchError(() => of([]))),
     ]).subscribe(([groups, stores]) => {
       this.groups = asList(groups);

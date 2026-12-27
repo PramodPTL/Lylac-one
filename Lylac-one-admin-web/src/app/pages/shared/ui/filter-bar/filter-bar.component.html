@@ -6,6 +6,10 @@
     <option value="">{{ s.all }}</option>
     <option *ngFor="let o of s.options" [value]="o.value" [selected]="o.value === values[s.key]">{{ o.label }}</option>
   </select>
+  <label *ngFor="let d of dates" class="ly-date">
+    <span>{{ d.label }}</span>
+    <input type="date" [value]="values[d.key] || ''" (change)="choose(d.key, $any($event.target).value)">
+  </label>
   <ng-content></ng-content>
   <button *ngIf="active" type="button" class="ly-clear" (click)="clear()">{{ 'UI.CLEAR_FILTERS' | translate }}</button>
 </div>

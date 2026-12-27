@@ -1124,5 +1124,10 @@
   "{alt} (no picture)": "{alt} (ਤਸਵੀਰ ਨਹੀਂ)",
   "Close": "ਬੰਦ ਕਰੋ",
   "Details": "ਵੇਰਵੇ",
-  "Done": "ਹੋ ਗਿਆ"
+  "Done": "ਹੋ ਗਿਆ",
+  "Sort by": "ਇਸ ਤਰਤੀਬ ਵਿੱਚ ਦਿਖਾਓ",
+  "Show more medicines": "ਹੋਰ ਦਵਾਈਆਂ ਦਿਖਾਓ",
+  "Show more pharmacies": "ਹੋਰ ਫਾਰਮੇਸੀਆਂ ਦਿਖਾਓ",
+  "There is no page {page}.": "ਪੰਨਾ {page} ਨਹੀਂ ਹੈ।",
+  "Page {page}": "ਪੰਨਾ {page}"
 }

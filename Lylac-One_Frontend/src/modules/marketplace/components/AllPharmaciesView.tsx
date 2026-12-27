@@ -1,11 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StoreCard } from "@/modules/store/components/Cards";
 import { StoreState } from "@/modules/store/components/StoreState";
-import { useNearbyStores } from "@/hooks/useCatalog";
+import { useNearbyStorePages } from "@/hooks/useCatalog";
+import type { PharmacyListQuery, PharmacySort } from "@/modules/marketplace/lib/pharmacyListQuery";
 import type { PickedLocation } from "@/modules/marketplace/location";
 import { useT } from "@/i18n/LanguageProvider";
 
@@ -14,19 +15,33 @@ type AllPharmaciesViewProps = {
   onBack: () => void;
   onOpenStore: (slug: string) => void;
   onPickLocation: () => void;
+  /** The search and order in the address when the screen opens. */
+  initial?: PharmacyListQuery;
+  /** Called when the search (once typing pauses) or the order changes, to keep them in the address. */
+  onQueryChange?: (query: PharmacyListQuery) => void;
 };
+
+/** How long the typing pauses before the search is sent. */
+const TYPING_PAUSE_MS = 300;
 
 // Every pharmacy near the chosen location, from the same nearby search as the home page
 // (plan module 7.5 found this list still showed the built-in sample pharmacies).
-export function AllPharmaciesView({ location, onBack, onOpenStore, onPickLocation }: AllPharmaciesViewProps) {
+// The API pages, filters by name and sorts (ADR 0050); a page holds 20 pharmacies.
+export function AllPharmaciesView({ location, onBack, onOpenStore, onPickLocation, initial, onQueryChange }: AllPharmaciesViewProps) {
   const t = useT();
-  const [q, setQ] = useState("");
-  const [sort, setSort] = useState<"distance" | "name">("distance");
-  const nearby = useNearbyStores(location);
-  const pharmacies = (nearby.data ?? [])
-    .filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase()))
-    // The nearby search already lists the nearest first.
-    .sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : 0));
+  const [q, setQ] = useState(initial?.q ?? "");
+  const [sentQ, setSentQ] = useState(initial?.q ?? "");
+  const [sort, setSort] = useState<PharmacySort>(initial?.sort ?? "distance");
+  useEffect(() => {
+    const timer = setTimeout(() => setSentQ(q.trim()), TYPING_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [q]);
+  useEffect(() => {
+    onQueryChange?.({ q: sentQ, sort });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the callback changes on every render of the app
+  }, [sentQ, sort]);
+  const nearby = useNearbyStorePages(location, sentQ, sort);
+  const pharmacies = nearby.stores;
 
   let body;
   if (!location) {
@@ -46,7 +61,7 @@ export function AllPharmaciesView({ location, onBack, onOpenStore, onPickLocatio
     body = (
       <StoreState
         kind="empty"
-        title={q ? t("No pharmacy matches your search") : t("No pharmacy near {label} has joined yet", { label: t(location.label) })}
+        title={sentQ ? t("No pharmacy matches your search") : t("No pharmacy near {label} has joined yet", { label: t(location.label) })}
       />
     );
   } else {
@@ -57,6 +72,18 @@ export function AllPharmaciesView({ location, onBack, onOpenStore, onPickLocatio
         ))}
       </div>
     );
+    if (nearby.hasMore) {
+      body = (
+        <>
+          {body}
+          <div className="mt-6 text-center">
+            <Button variant="outline" className="rounded-full h-11" disabled={nearby.loadingMore} onClick={() => nearby.more()}>
+              {nearby.loadingMore ? t("Loading...") : t("Show more pharmacies")}
+            </Button>
+          </div>
+        </>
+      );
+    }
   }
 
   return (

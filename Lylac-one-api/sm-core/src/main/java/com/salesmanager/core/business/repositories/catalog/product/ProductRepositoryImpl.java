@@ -586,7 +586,7 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 	@Override
 	public ProductList listByStore(MerchantStore store, Language language, ProductCriteria criteria) {
 
-		if (criteria.needsOrderedQuery()) {
+		if (criteria.needsOrderedQuery() || pagesInSql(criteria)) {
 			return listOrderedByStore(store, language, criteria);
 		}
 
@@ -659,14 +659,10 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 			countBuilderSelect.append(" INNER JOIN pov.descriptions povd ");
 			
 			if(CollectionUtils.isNotEmpty(criteria.getAttributeCriteria())) {
-				int count = 0;
-				for (AttributeCriteria attributeCriteria : criteria.getAttributeCriteria()) {
-					if (count == 0) {
-						countBuilderWhere.append(" and po.code =:").append(attributeCriteria.getAttributeCode());
-						countBuilderWhere.append(" and povd.description like :").append("val").append(count)
-								.append(attributeCriteria.getAttributeCode());
-					}
-					count++;
+				// The attribute code and value are bound as values, never written into the query text.
+				for (int i = 0; i < criteria.getAttributeCriteria().size(); i++) {
+					countBuilderWhere.append(" and po.code = :attr").append(i);
+					countBuilderWhere.append(" and povd.description like :attrval").append(i);
 				}
 				if (criteria.getLanguage() != null && !criteria.getLanguage().equals("_all")) {
 					countBuilderWhere.append(" and povd.language.code=:lang");
@@ -721,13 +717,7 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 		/**/
 		if (criteria.getOrigin().equals(ProductCriteria.ORIGIN_SHOP) 
 				&& !CollectionUtils.isEmpty(criteria.getAttributeCriteria())) {
-			int count = 0;
-			for (AttributeCriteria attributeCriteria : criteria.getAttributeCriteria()) {
-				countQ.setParameter(attributeCriteria.getAttributeCode(), attributeCriteria.getAttributeCode());
-				countQ.setParameter("val" + count + attributeCriteria.getAttributeCode(),
-						"%" + attributeCriteria.getAttributeValue() + "%");
-				count++;
-			}
+			bindAttributes(countQ, criteria.getAttributeCriteria());
 		}
 
 		if (criteria.getLanguage() != null && !criteria.getLanguage().equals("_all")) {
@@ -882,12 +872,9 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 		/**/
 		if (criteria.getOrigin().equals(ProductCriteria.ORIGIN_SHOP) 
 				&& !CollectionUtils.isEmpty(criteria.getAttributeCriteria())) {
-			int cnt = 0;
-			for (AttributeCriteria attributeCriteria : criteria.getAttributeCriteria()) {
-				qs.append(" and po.code =:").append(attributeCriteria.getAttributeCode());
-				qs.append(" and povd.description like :").append("val").append(cnt)
-						.append(attributeCriteria.getAttributeCode());
-				cnt++;
+			for (int i = 0; i < criteria.getAttributeCriteria().size(); i++) {
+				qs.append(" and po.code = :attr").append(i);
+				qs.append(" and povd.description like :attrval").append(i);
 			}
 			if (criteria.getLanguage() != null && !criteria.getLanguage().equals("_all")) {
 				qs.append(" and povd.language.code=:lang");
@@ -941,13 +928,7 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 		/**/
 		if (criteria.getOrigin().equals(ProductCriteria.ORIGIN_SHOP) 
 				&& !CollectionUtils.isEmpty(criteria.getAttributeCriteria())) {
-			int cnt = 0;
-			for (AttributeCriteria attributeCriteria : criteria.getAttributeCriteria()) {
-				q.setParameter(attributeCriteria.getAttributeCode(), attributeCriteria.getAttributeCode());
-				q.setParameter("val" + cnt + attributeCriteria.getAttributeCode(),
-						"%" + attributeCriteria.getAttributeValue() + "%");
-				cnt++;
-			}
+			bindAttributes(q, criteria.getAttributeCriteria());
 		}
 
 		// RENTAL
@@ -983,6 +964,15 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 
 	}
 
+	/** Binds the attribute filters written by the list queries as :attrN and :attrvalN. */
+	private static void bindAttributes(Query query, List<AttributeCriteria> attributes) {
+		for (int i = 0; i < attributes.size(); i++) {
+			AttributeCriteria attribute = attributes.get(i);
+			query.setParameter("attr" + i, attribute.getAttributeCode());
+			query.setParameter("attrval" + i, "%" + attribute.getAttributeValue() + "%");
+		}
+	}
+
 	/** What a shopper pays for one unit: the default price, or its special price while that runs. */
 	private static final String EFFECTIVE_PRICE = "(select min(case when"
 			+ " (pr.productPriceSpecialStartDate < :now and pr.productPriceSpecialEndDate > :now)"
@@ -1000,6 +990,18 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 	 * first, so the database does the ordering and paging, and then the normal list query loads
 	 * those products. Every condition is a subquery, so no product appears twice.
 	 */
+	/**
+	 * Lylac-One (ADR 0050): a list with none of the filters only the plain query knows (attributes,
+	 * status, owner, option value codes, a given set of ids) is paged in SQL by the ordered query,
+	 * in the store's own order. The plain query fetches collections, so Hibernate cut its page in
+	 * memory after loading every matching product.
+	 */
+	private static boolean pagesInSql(ProductCriteria criteria) {
+		return CollectionUtils.isEmpty(criteria.getProductIds()) && CollectionUtils.isEmpty(criteria.getAttributeCriteria())
+				&& StringUtils.isBlank(criteria.getStatus()) && criteria.getOwnerId() == null
+				&& CollectionUtils.isEmpty(criteria.getOptionValueIds()) && CollectionUtils.isEmpty(criteria.getOptionValueCodes());
+	}
+
 	private ProductList listOrderedByStore(MerchantStore store, Language language, ProductCriteria criteria) {
 		boolean anyLanguage = criteria.getLanguage() == null || criteria.getLanguage().equals("_all");
 		Map<String, Object> parameters = new HashMap<>();
@@ -1078,6 +1080,14 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 			parameters.put("now", now);
 		} else if (criteria.getSort() == ProductSort.NEWEST) {
 			order = "p.auditSection.dateCreated desc nulls last, p.id desc";
+		} else if (criteria.getSort() == ProductSort.OLDEST) {
+			order = "p.auditSection.dateCreated asc nulls last, p.id asc";
+		} else if (criteria.getSort() == ProductSort.NAME_ASC || criteria.getSort() == ProductSort.NAME_DESC) {
+			// The product's name in the list's language (any language for "_all"), then the id.
+			String direction = criteria.getSort() == ProductSort.NAME_ASC ? " asc" : " desc";
+			order = "(select min(lower(dn.name)) from ProductDescription dn where dn.product = p"
+					+ (anyLanguage ? "" : " and dn.language.code = :lang") + ")" + direction
+					+ " nulls last, p.id" + direction;
 		} else {
 			order = "p.sortOrder asc, p.id asc";
 		}

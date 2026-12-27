@@ -16,15 +16,23 @@ import { SwitchComponent } from './switch/switch.component';
 @Component({
   template: `
     <ngx-data-table [columns]="columns" [rows]="rows" [rowLink]="link" [failed]="failed"
-      [page]="2" [perPage]="2" [total]="5" (pageChange)="page = $event" (retry)="retried = true">
+      [page]="2" [perPage]="2" [total]="5" (pageChange)="page = $event" (retry)="retried = true"
+      [sort]="sort" [direction]="direction" [pageSizes]="sizes" (sortChange)="sorted = $event"
+      (perPageChange)="size = $event">
       <ng-template ngxCell="name" let-row>«{{ row.name }}»</ng-template>
     </ngx-data-table>`,
   standalone: false,
 })
 class TableHostComponent {
   columns = [
-    { key: 'id', title: 'ID' }, { key: 'name', title: 'NAME' }, { key: 'price', title: 'PRICE', type: 'money' },
+    { key: 'id', title: 'ID' }, { key: 'name', title: 'NAME', sort: 'name' },
+    { key: 'price', title: 'PRICE', type: 'money', sort: 'price' },
   ];
+  sort: string | null = 'name';
+  direction: 'asc' | 'desc' | null = 'asc';
+  sizes: number[] = [];
+  sorted: any = null;
+  size = 0;
   rows: any = [{ id: 7, name: 'Dolo', price: 30 }, { id: 8, name: 'Crocin', price: 1200.5 }];
   failed = false;
   page = 0;
@@ -74,15 +82,42 @@ describe('shared UI', () => {
     });
 
     it('asks the parent for the next page and stops at the last one', () => {
-      const [previous, next] = all(fixture, '.ly-pager button') as HTMLButtonElement[];
-      next.click();
+      const button = (label: string) => all(fixture, '.ly-pager button')
+        .find(b => (b.textContent || '').includes(label)
+          || b.getAttribute('aria-label') === label) as HTMLButtonElement;
+      button('UI.NEXT').click();
       expect(fixture.componentInstance.page).toBe(3);
-      previous.click();
+      button('UI.PREVIOUS').click();
+      expect(fixture.componentInstance.page).toBe(1);
+      button('UI.LAST_PAGE').click();
+      expect(fixture.componentInstance.page).toBe(3);
+      button('UI.FIRST_PAGE').click();
       expect(fixture.componentInstance.page).toBe(1);
 
       const table = new DataTableComponent(null);
       Object.assign(table, { page: 3, perPage: 2, total: 5 });
       expect([table.from, table.to, table.pages]).toEqual([5, 5, 3]);
+    });
+
+    it('sorts by a column title, flipping the sorted one, and marks it for screen readers', () => {
+      const headers = all(fixture, 'th');
+      expect(headers.map(h => h.getAttribute('aria-sort'))).toEqual([null, 'ascending', 'none']);
+      expect(headers[0].querySelector('button')).toBeNull();
+      (headers[1].querySelector('button') as HTMLButtonElement).click();
+      expect(fixture.componentInstance.sorted).toEqual({ sort: 'name', direction: 'desc' });
+      (headers[2].querySelector('button') as HTMLButtonElement).click();
+      expect(fixture.componentInstance.sorted).toEqual({ sort: 'price', direction: 'asc' });
+    });
+
+    it('offers page sizes when it is given some', () => {
+      expect(all(fixture, '.ly-page-size select').length).toBe(0);
+      fixture.componentInstance.sizes = [2, 10];
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      const select = all(fixture, '.ly-page-size select')[0] as HTMLSelectElement;
+      select.value = '10';
+      select.dispatchEvent(new Event('change'));
+      expect(fixture.componentInstance.size).toBe(10);
     });
 
     it('shows the empty state for no rows, also when they are not a list', () => {
@@ -132,6 +167,20 @@ describe('shared UI', () => {
       expect([bar.active, cleared, searches.length]).toEqual([false, 1, 1]);
       fixture.destroy();
     }));
+
+    it('sends a chosen day under its own key', () => {
+      const fixture = TestBed.createComponent(FilterBarComponent);
+      const bar = fixture.componentInstance;
+      const changes: Record<string, string>[] = [];
+      bar.dates = [{ key: 'from', label: 'From' }];
+      bar.valuesChange.subscribe(v => changes.push(v));
+      fixture.detectChanges();
+      const input = all(fixture, '.ly-date input')[0] as HTMLInputElement;
+      input.value = '2026-12-01';
+      input.dispatchEvent(new Event('change'));
+      expect(changes).toEqual([{ from: '2026-12-01' }]);
+      expect(bar.active).toBeTrue();
+    });
   });
 
   it('a stat card shows a dash until there is a number, and keeps zero', () => {

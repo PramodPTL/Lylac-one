@@ -55,6 +55,9 @@ import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.business.services.merchant.StoreAvailability;
 import com.salesmanager.core.model.order.Order;
 import com.salesmanager.core.model.order.OrderCriteria;
+import com.salesmanager.core.model.order.OrderListSort;
+import com.salesmanager.core.model.common.CriteriaOrderBy;
+import com.salesmanager.shop.store.api.ListParams;
 import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.core.model.shoppingcart.ShoppingCart;
 import com.salesmanager.shop.constants.Constants;
@@ -172,6 +175,7 @@ public class OrderApi {
 			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
 	public ReadableOrderList list(@PathVariable final Long id,
 			@RequestParam(value = "start", required = false) Integer start,
+			@RequestParam(value = "page", required = false) Integer page,
 			@RequestParam(value = "count", required = false) Integer count, @Parameter(hidden = true) MerchantStore merchantStore,
 			@Parameter(hidden = true) Language language, HttpServletResponse response) throws Exception {
 
@@ -184,12 +188,13 @@ public class OrderApi {
 			return null;
 		}
 
+		// Lylac-One (ADR 0050): count is 1 to 200 (default 100); start stays a row offset, and page
+		// (counted from 0) may be sent instead of it.
+		count = ListParams.count(count, null, 100);
 		if (start == null) {
-			start = new Integer(0);
+			start = ListParams.page(page) * count;
 		}
-		if (count == null) {
-			count = new Integer(100);
-		}
+		start = Math.max(0, start);
 
 		ReadableCustomer readableCustomer = new ReadableCustomer();
 		ReadableCustomerPopulator customerPopulator = new ReadableCustomerPopulator();
@@ -276,19 +281,37 @@ public class OrderApi {
 	@ResponseStatus(HttpStatus.OK)
 	@ResponseBody
 	public ReadableOrderList list(
-			@RequestParam(value = "count", required = false, defaultValue = DEFAULT_ORDER_LIST_COUNT) Integer count,
+			@RequestParam(value = "count", required = false) Integer count,
 			@RequestParam(value = "page", required = false, defaultValue = "0") Integer page,
 			@RequestParam(value = "name", required = false) String name,
 			@RequestParam(value = "id", required = false) Long id,
 			@RequestParam(value = "status", required = false) String status,
 			@RequestParam(value = "phone", required = false) String phone,
 			@RequestParam(value = "email", required = false) String email,
+			@RequestParam(value = "size", required = false) Integer size,
+			@RequestParam(value = "sort", required = false) String sort,
+			@RequestParam(value = "direction", required = false) String direction,
+			@RequestParam(value = "from", required = false) String from,
+			@RequestParam(value = "to", required = false) String to,
 			@Parameter(hidden = true) MerchantStore merchantStore,
 			@Parameter(hidden = true) Language language) {
 
+		// Lylac-One (ADR 0050): paged in SQL, sorted by a whitelisted field, filtered by the days
+		// placed (both days included); a status the store does not know is a 400.
 		OrderCriteria orderCriteria = new OrderCriteria();
-		orderCriteria.setPageSize(count);
-		orderCriteria.setStartPage(page);
+		orderCriteria.setPageSize(ListParams.count(count, size, Integer.parseInt(DEFAULT_ORDER_LIST_COUNT)));
+		orderCriteria.setStartPage(ListParams.page(page));
+		orderCriteria.setSort(ListParams.sort(sort, OrderListSort.class, null));
+		orderCriteria.setOrderBy(ListParams.direction(direction, CriteriaOrderBy.DESC));
+		orderCriteria.setPlacedFrom(ListParams.day(from, 0, "from"));
+		orderCriteria.setPlacedBefore(ListParams.day(to, 1, "to"));
+		if (StringUtils.isNotBlank(status)) {
+			try {
+				OrderStatus.valueOf(status.trim().toUpperCase(Locale.ROOT));
+			} catch (IllegalArgumentException e) {
+				throw new RestApiException(ListParams.FILTER_ERROR, "status is not an order status");
+			}
+		}
 
 		orderCriteria.setCustomerName(name);
 		orderCriteria.setCustomerPhone(phone);

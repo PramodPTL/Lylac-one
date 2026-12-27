@@ -1,12 +1,14 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { map, tap } from 'rxjs/operators';
 
 import { CrudService } from '../../shared/services/crud.service';
 import { SHOWS_OWN_ERROR } from '../../shared/interceptors/globalError.interceptor';
 import { ERP_BRANCH_KEY } from '../../shared/interceptors/erp-branch.interceptor';
 import { asList } from '../../shared/utils/as-list';
+import { totalFrom } from '../../shared/utils/list-query';
+import { ListPage } from '../../shared/utils/paged-list';
 
 export interface ErpBranch {
   id: number;
@@ -63,6 +65,19 @@ export class ErpService {
 
   get(path: string, params?: any): Observable<any> {
     return this.crud.get(`${this.base}${path}`, params);
+  }
+
+  /**
+   * One page of an ERP list: the rows, and the number of rows on all pages from the
+   * `X-Total-Count` header (ADR 0050). Its failure is shown in the list's place.
+   */
+  getPage<T = any>(path: string, params?: Record<string, string>): Observable<ListPage<T>> {
+    return this.http.get<T[]>(`${this.crud.url}${this.base}${path}`,
+      { params, observe: 'response', context: new HttpContext().set(SHOWS_OWN_ERROR, true) })
+      .pipe(map(response => ({
+        items: asList<T>(response.body),
+        total: totalFrom(response.headers.get('X-Total-Count')),
+      })));
   }
 
   /** A read whose failure the screen shows itself, in its place: no message pops up. */

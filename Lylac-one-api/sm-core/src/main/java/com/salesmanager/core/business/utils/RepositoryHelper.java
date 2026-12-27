@@ -33,16 +33,26 @@ public class RepositoryHelper {
 			}
 		} else {
 			//int firstResult = ((criteria.getStartPage()==0?criteria.getStartPage()+1:criteria.getStartPage()) - 1) * criteria.getPageSize();
-			int firstResult = ((criteria.getStartPage()==0?0:criteria.getStartPage())) * criteria.getPageSize();
+			// Lylac-One (ADR 0050): a page size below 1 is one row, never a division by zero, and the
+			// page count is rounded up (it was one too many when the rows filled the last page).
+			int pageSize = Math.max(1, criteria.getPageSize());
+			int firstResult = Math.max(0, criteria.getStartPage()) * pageSize;
 			q.setFirstResult(firstResult);
-			q.setMaxResults(criteria.getPageSize());
-			int lastPageNumber = (count.intValue() / criteria.getPageSize()) + 1;
-			entityList.setTotalPages(lastPageNumber);
+			q.setMaxResults(pageSize);
+			entityList.setTotalPages(totalPages(count.intValue(), pageSize));
 			entityList.setTotalCount(count.intValue());
 		}
 
 		return q;
 
+	}
+
+	/** Pages needed for {@code total} rows of {@code pageSize} each; no rows need no page. */
+	public static int totalPages(int total, int pageSize) {
+		if (total <= 0 || pageSize <= 0) {
+			return 0;
+		}
+		return (total + pageSize - 1) / pageSize;
 	}
 
 }

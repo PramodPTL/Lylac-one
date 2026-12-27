@@ -7,10 +7,15 @@
   {{ (isSuperAdmin ? 'CUSTOMERS.OF_STORE' : 'CUSTOMERS.OF_YOUR_STORE') | translate:{ store: store } }}</p>
 
 <section class="ly-list">
+  <ngx-filter-bar [searchLabel]="'CUSTOMERS.SEARCH' | translate" [search]="search"
+    (searchChange)="show({ q: $event })" (cleared)="show({ q: null })"></ngx-filter-bar>
   <ngx-data-table [columns]="columns" [rows]="customers" [loading]="loading" [failed]="failed" [rowLink]="rowLink"
-    [rowParams]="storeParams" [page]="page" [perPage]="perPage" [total]="total"
-    [emptyHeading]="'CUSTOMERS.NONE' | translate" [emptyText]="'CUSTOMERS.NONE_TEXT' | translate"
-    (pageChange)="show({ page: $event })" (retry)="reload()">
+    [rowParams]="storeParams" [page]="query.page" [perPage]="query.size" [total]="total" [pageSizes]="pageSizes"
+    [sort]="query.sort" [direction]="query.direction"
+    [emptyHeading]="(search ? 'CUSTOMERS.NO_MATCH' : 'CUSTOMERS.NONE') | translate"
+    [emptyText]="(search ? 'CUSTOMERS.NO_MATCH_TEXT' : 'CUSTOMERS.NONE_TEXT') | translate"
+    (pageChange)="show({ page: $event })" (sortChange)="sortBy($event)" (perPageChange)="show({ size: $event })"
+    (retry)="reload()">
     <ng-template ngxCell="name" let-customer>{{ customer.firstName }} {{ customer.lastName }}</ng-template>
   </ngx-data-table>
 </section>

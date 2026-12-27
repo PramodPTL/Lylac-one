@@ -15,14 +15,18 @@
     </a>
   </nav>
 
-  <ngx-filter-bar [searchLabel]="'ORDERS.SEARCH' | translate" [search]="search"
-    (searchChange)="show({ q: $event })" (cleared)="show({ q: null })"></ngx-filter-bar>
+  <ngx-filter-bar [searchLabel]="'ORDERS.SEARCH' | translate" [search]="search" [values]="dates"
+    [dates]="[{ key: 'from', label: 'UI.DATE_FROM' | translate }, { key: 'to', label: 'UI.DATE_TO' | translate }]"
+    (searchChange)="show({ q: $event })" (valuesChange)="show($event)"
+    (cleared)="show({ q: null, from: null, to: null })"></ngx-filter-bar>
 
   <ngx-data-table [columns]="columns" [rows]="orders" [loading]="loading" [failed]="failed" [rowLink]="rowLink"
-    [rowParams]="isSuperAdmin ? { store: store } : null" [page]="page" [perPage]="perPage" [total]="total"
-    [emptyHeading]="(search ? 'ORDERS.NONE_FOUND' : status ? 'ORDERS.NONE_IN_STATUS' : 'ORDERS.NONE') | translate"
-    [emptyText]="(search ? 'ORDERS.NONE_FOUND_TEXT' : status ? '' : 'ORDERS.NONE_TEXT') | translate"
-    (pageChange)="show({ page: $event })" (retry)="reload()">
+    [rowParams]="isSuperAdmin ? { store: store } : null" [page]="list.page" [perPage]="list.size" [total]="total"
+    [pageSizes]="pageSizes" [sort]="list.sort" [direction]="list.direction"
+    [emptyHeading]="(search || dates.from || dates.to ? 'ORDERS.NONE_FOUND' : status ? 'ORDERS.NONE_IN_STATUS' : 'ORDERS.NONE') | translate"
+    [emptyText]="(search || dates.from || dates.to ? 'ORDERS.NONE_FOUND_TEXT' : status ? '' : 'ORDERS.NONE_TEXT') | translate"
+    (pageChange)="show({ page: $event })" (sortChange)="sortBy($event)" (perPageChange)="show({ size: $event })"
+    (retry)="reload()">
     <ng-template ngxCell="id" let-order>#{{ order.id }}</ng-template>
     <ng-template ngxCell="customer" let-order>{{ name(order) }}</ng-template>
     <ng-template ngxCell="total" let-order>{{ order.total?.value | currency:order.currency:'symbol-narrow' }}</ng-template>

@@ -196,6 +196,16 @@ public class ExpiryReturnService {
 		return r;
 	}
 
+	/** One page of the branch's expiry returns, newest first by default (100 a page), with their lines read. */
+	@Transactional(readOnly = true)
+	public org.springframework.data.domain.Page<ExpiryReturn> page(com.lylac.erp.common.web.ErpPaging.Request request) {
+		ErpContext c = ErpContextHolder.current();
+		org.springframework.data.domain.Page<ExpiryReturn> out = returns.page(c.businessId(), c.branchId(), com.lylac.erp.common.web.ErpPaging.pageable(request, 100,
+				com.lylac.erp.common.web.ErpPaging.Sorts.by("id", org.springframework.data.domain.Sort.Direction.DESC, "id")));
+		out.forEach(x -> x.getLines().size());
+		return out;
+	}
+
 	@Transactional(readOnly = true)
 	public List<ExpiryReturn> list() {
 		ErpContext c = ErpContextHolder.current();

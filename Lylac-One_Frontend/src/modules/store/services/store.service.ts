@@ -172,6 +172,26 @@ export async function getNearbyStores(
   return normalizeStores(data?.data);
 }
 
+export interface NearbyStorePage {
+  stores: NormalizedStore[];
+  total: number;
+  totalPages: number;
+}
+
+// GET /api/v1/nearbyStore?latitude&longitude&page&count&q&sort : one page of the pharmacies within
+// 10 km (ADR 0050), nearest first or by name, with the totals.
+export async function getNearbyStorePage(
+  latitude: number,
+  longitude: number,
+  { page = 0, count = 20, q, sort }: { page?: number; count?: number; q?: string; sort?: "distance" | "name" } = {},
+): Promise<NearbyStorePage> {
+  const params: Record<string, string | number> = { latitude, longitude, page, count };
+  if (q?.trim()) params.q = q.trim();
+  if (sort === "name") params.sort = "name";
+  const { data } = await api.get<ReadableMerchantStoreList>("/api/v1/nearbyStore", { params });
+  return { stores: normalizeStores(data?.data), total: data?.recordsTotal ?? 0, totalPages: data?.totalPages ?? 0 };
+}
+
 function normalizeStores(list: ReadableMerchantStore[] | null | undefined): NormalizedStore[] {
   return asArray(list)
     .map(normalizeStore)

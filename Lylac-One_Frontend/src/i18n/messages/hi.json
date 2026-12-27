@@ -1124,5 +1124,10 @@
   "{alt} (no picture)": "{alt} (तस्वीर नहीं है)",
   "Close": "बंद करें",
   "Details": "जानकारी",
-  "Done": "हो गया"
+  "Done": "हो गया",
+  "Sort by": "इस क्रम में दिखाएँ",
+  "Show more medicines": "और दवाइयाँ दिखाएँ",
+  "Show more pharmacies": "और फ़ार्मेसी दिखाएँ",
+  "There is no page {page}.": "पेज {page} नहीं है।",
+  "Page {page}": "पेज {page}"
 }

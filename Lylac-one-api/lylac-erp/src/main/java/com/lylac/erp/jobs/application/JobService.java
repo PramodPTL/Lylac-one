@@ -62,6 +62,12 @@ public class JobService {
 		});
 	}
 
+	/** One page of the business's jobs, newest first (100 a page by default). */
+	@Transactional(readOnly = true)
+	public org.springframework.data.domain.Page<BackgroundJob> page(Integer businessId, com.lylac.erp.common.web.ErpPaging.Request request) {
+		return jobs.findByBusinessId(businessId, com.lylac.erp.common.web.ErpPaging.pageable(request, 100, com.lylac.erp.common.web.ErpPaging.Sorts.by("id", org.springframework.data.domain.Sort.Direction.DESC, "id")));
+	}
+
 	@Transactional(readOnly = true)
 	public List<BackgroundJob> recent(Integer businessId) {
 		return jobs.findByBusinessIdOrderByIdDesc(businessId, PageRequest.of(0, 100));

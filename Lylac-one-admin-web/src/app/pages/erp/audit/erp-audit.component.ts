@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 
 import { ErpService } from '../services/erp.service';
+import { PagedList } from '../../shared/utils/paged-list';
 import { ErpColumn } from '../shared/erp-table.component';
 
 /** Append-only audit trail and background jobs of the business (plan V1.7, V1.9). */
@@ -11,10 +12,9 @@ import { ErpColumn } from '../shared/erp-table.component';
   standalone: false,
 })
 export class ErpAuditComponent implements OnInit {
-  events: any[] = [];
-  jobs: any[] = [];
-  loading = true;
-  page = 0;
+  /** The business's audit events and jobs, paged by the API with their totals (ADR 0050). */
+  readonly events = new PagedList(p => this.erp.getPage('/audit', p), { size: 50 });
+  readonly jobs = new PagedList(p => this.erp.getPage('/jobs', p), { size: 20 });
 
   columns: ErpColumn[] = [
     { key: 'occurredAt', title: 'ERP.COL.WHEN', type: 'datetime' },
@@ -35,19 +35,7 @@ export class ErpAuditComponent implements OnInit {
   constructor(private erp: ErpService) { }
 
   ngOnInit() {
-    this.load();
-    this.erp.get('/jobs').subscribe(j => this.jobs = j);
-  }
-
-  load() {
-    this.loading = true;
-    this.erp.get('/audit', { page: this.page, size: 50 }).subscribe(e => {
- this.events = e; this.loading = false;
-});
-  }
-
-  next(delta: number) {
-    this.page = Math.max(0, this.page + delta);
-    this.load();
+    this.events.load();
+    this.jobs.load();
   }
 }

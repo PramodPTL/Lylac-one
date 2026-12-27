@@ -8,7 +8,12 @@
 
 <ng-container *ngIf="tab === 'bills'">
   <div class="erp-section" *ngIf="!bill">
-    <ngx-erp-table [columns]="billColumns" [rows]="bills" [loading]="loading" [actions]="billActions"
+    <ngx-filter-bar [searchLabel]="'ERP.PUR.SEARCH_BILLS' | translate" [search]="billList.filters.q"
+      [selects]="billSelects" [values]="billList.chosen"
+      [dates]="[{ key: 'from', label: 'UI.DATE_FROM' | translate }, { key: 'to', label: 'UI.DATE_TO' | translate }]"
+      (searchChange)="billList.setFilters({ q: $event })" (valuesChange)="billList.setFilters($event)"
+      (cleared)="billList.clearFilters()"></ngx-filter-bar>
+    <ngx-erp-table [columns]="billColumns" [list]="billList" [actions]="billActions"
       (action)="openBill($event)"></ngx-erp-table>
   </div>
   <div class="erp-section" *ngIf="bill">
@@ -65,9 +70,9 @@
     </tr></thead>
     <tbody>
       <tr *ngFor="let l of entry.lines; let i = index">
-        <td><nb-select size="tiny" [selected]="l.productId" (selectedChange)="chooseProduct(l, $event)">
-          <nb-option *ngFor="let p of products" [value]="p.productId">{{ p.sku }} · {{ p.name }}</nb-option>
-        </nb-select></td>
+        <td><ngx-erp-product-picker size="tiny" [label]="'ERP.COL.PRODUCT' | translate"
+          [placeholder]="'ERP.FIND_PRODUCT' | translate" [product]="productOf(l.productId)"
+          (picked)="pickProduct(l, $event)"></ngx-erp-product-picker></td>
         <td><input nbInput size="tiny" [(ngModel)]="l.batchNo"></td>
         <td><input nbInput size="tiny" type="date" [(ngModel)]="l.expiryDate"></td>
         <td class="num"><input nbInput size="tiny" type="number" min="1" [(ngModel)]="l.quantity"></td>
@@ -95,7 +100,9 @@
 
 <ng-container *ngIf="tab === 'suppliers'">
   <div class="erp-section" *ngIf="!statement">
-    <ngx-erp-table [columns]="supplierColumns" [rows]="suppliers" [loading]="loading" [actions]="supplierActions"
+    <ngx-filter-bar [searchLabel]="'ERP.PUR.SEARCH_SUPPLIERS' | translate" [search]="supplierList.filters.q"
+      (searchChange)="supplierList.setFilters({ q: $event })" (cleared)="supplierList.clearFilters()"></ngx-filter-bar>
+    <ngx-erp-table [columns]="supplierColumns" [list]="supplierList" [actions]="supplierActions"
       (action)="onSupplierAction($event)"></ngx-erp-table>
     <ng-container *ngIf="erp.can('suppliers.manage')">
       <h2>{{ 'ERP.PUR.NEW_SUPPLIER' | translate }}</h2>
@@ -118,13 +125,13 @@
 </ng-container>
 
 <div class="erp-section" *ngIf="tab === 'returns'">
-  <ngx-erp-table [columns]="returnColumns" [rows]="returns" [loading]="loading"></ngx-erp-table>
+  <ngx-erp-table [columns]="returnColumns" [list]="returnList"></ngx-erp-table>
 </div>
 
 <ng-container *ngIf="tab === 'expiry'">
   <div class="erp-section">
     <p class="erp-note">{{ 'ERP.XR.NOTE' | translate }}</p>
-    <ngx-erp-table [columns]="expiryColumns" [rows]="expiryReturns" [loading]="loading"
+    <ngx-erp-table [columns]="expiryColumns" [list]="expiryList"
       [actions]="canManage ? expiryActions : []" (action)="onExpiryAction($event)"></ngx-erp-table>
   </div>
   <div class="erp-section" *ngIf="crediting">

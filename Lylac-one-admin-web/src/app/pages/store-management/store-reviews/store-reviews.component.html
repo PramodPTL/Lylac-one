@@ -80,9 +80,13 @@
   <nav *ngIf="!loadFailed && totalPages > 1" class="ly-pager" [attr.aria-label]="'UI.PAGES' | translate">
     <span>{{ page + 1 }} / {{ totalPages }}</span>
     <button type="button" nbButton size="small" status="basic" [disabled]="loading || page === 0"
+      [attr.aria-label]="'UI.FIRST_PAGE' | translate" (click)="load(0)">«</button>
+    <button type="button" nbButton size="small" status="basic" [disabled]="loading || page === 0"
       (click)="load(page - 1)">{{ 'UI.PREVIOUS' | translate }}</button>
     <button type="button" nbButton size="small" status="basic" [disabled]="loading || page + 1 >= totalPages"
       (click)="load(page + 1)">{{ 'UI.NEXT' | translate }}</button>
+    <button type="button" nbButton size="small" status="basic" [disabled]="loading || page + 1 >= totalPages"
+      [attr.aria-label]="'UI.LAST_PAGE' | translate" (click)="load(totalPages - 1)">»</button>
   </nav>
 </ng-template>
 

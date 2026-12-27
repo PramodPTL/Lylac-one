@@ -87,6 +87,20 @@ public class DocumentService {
 				});
 	}
 
+	/** Sort keys of the document list (ADR 0050); the default is the newest first. */
+	public static final com.lylac.erp.common.web.ErpPaging.Sorts SORTS = com.lylac.erp.common.web.ErpPaging.Sorts.by("date", org.springframework.data.domain.Sort.Direction.DESC, "docDate")
+			.and("number", "number").and("party", "partyName").and("amount", "amount");
+
+	/** One page of the branch's documents (100 a page by default). */
+	@Transactional(readOnly = true)
+	public org.springframework.data.domain.Page<DocumentRow> page(String q, String docType, LocalDate from, LocalDate to, com.lylac.erp.common.web.ErpPaging.Request request) {
+		ErpContext c = ErpContextHolder.current();
+		String pattern = "%" + (q == null ? "" : q.trim().toLowerCase().replace("%", "").replace("_", "")) + "%";
+		return documents.page(c.businessId(), c.branchId(), docType == null ? "" : docType,
+				from == null ? LocalDate.of(2000, 1, 1) : from, to == null ? LocalDate.of(9999, 12, 31) : to, pattern,
+				com.lylac.erp.common.web.ErpPaging.pageable(request, 100, SORTS));
+	}
+
 	@Transactional(readOnly = true)
 	public List<DocumentRow> search(String q, String docType, LocalDate from, LocalDate to, int page) {
 		ErpContext c = ErpContextHolder.current();

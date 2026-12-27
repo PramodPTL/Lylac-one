@@ -5,6 +5,7 @@ import { SharedModule } from '../shared/shared.module';
 import { ErpRoutingModule } from './erp-routing.module';
 import { ErpComponent } from './erp.component';
 import { ErpTableComponent } from './shared/erp-table.component';
+import { ErpProductPickerComponent } from './shared/erp-product-picker.component';
 import { ErpChartComponent } from './shared/erp-chart.component';
 import { ErpDashboardComponent } from './dashboard/erp-dashboard.component';
 import { ErpSettingsComponent } from './settings/erp-settings.component';
@@ -33,6 +34,7 @@ import { ErpMoneyComponent } from './money/erp-money.component';
   declarations: [
     ErpComponent,
     ErpTableComponent,
+    ErpProductPickerComponent,
     ErpChartComponent,
     ErpDashboardComponent,
     ErpSettingsComponent,

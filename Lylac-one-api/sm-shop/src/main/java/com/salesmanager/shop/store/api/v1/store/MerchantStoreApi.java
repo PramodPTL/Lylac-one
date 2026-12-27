@@ -1,5 +1,7 @@
 package com.salesmanager.shop.store.api.v1.store;
 
+import org.apache.commons.lang3.StringUtils;
+import com.salesmanager.shop.store.api.ListParams;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -464,8 +466,10 @@ public class MerchantStoreApi {
 	@Parameters({ @Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
 	public ReadableMerchantStoreList getNearByStore(@Parameter(hidden = true) MerchantStore merchantStore,
 										 @Parameter(hidden = true) Language language,
-										 @RequestParam(value = "page", required = false, defaultValue = "0") Integer page,
-										 @RequestParam(value = "count", required = false, defaultValue = "10") Integer count,
+										 @RequestParam(value = "page", required = false) Integer page,
+										 @RequestParam(value = "count", required = false) Integer count,
+										 @RequestParam(value = "q", required = false) String q,
+										 @RequestParam(value = "sort", required = false) String sort,
 										 @RequestParam(value = "longitude",  required = false) Double longitude,
 										 @RequestParam(value = "latitude", required = false) Double latitude,
 										 HttpServletRequest request){
@@ -475,8 +479,38 @@ public class MerchantStoreApi {
 			throw new RestApiException("400", "latitude (-90 to 90) and longitude (-180 to 180) are required");
 		}
 		ReadableMerchantStoreList readable = storeFacade.findNearByStore(longitude, latitude, language);
+		// Lylac-One (ADR 0050): q keeps the stores whose name holds it; with count (1 to 200), one
+		// page of them, nearest first, with the totals. Without count, every store in range as before.
+		java.util.List<com.salesmanager.shop.model.store.ReadableMerchantStore> stores = readable.getData() == null
+				? new java.util.ArrayList<>() : readable.getData();
+		if (StringUtils.isNotBlank(q)) {
+			String wanted = q.trim().toLowerCase(java.util.Locale.ROOT);
+			stores = stores.stream().filter(s -> s.getName() != null
+					&& s.getName().toLowerCase(java.util.Locale.ROOT).contains(wanted)).collect(java.util.stream.Collectors.toList());
+		}
+		// sort=name orders them by name; distance (the default) keeps the nearest first
+		if (ListParams.sort(sort, NearbySort.class, NearbySort.DISTANCE) == NearbySort.NAME) {
+			stores = new java.util.ArrayList<>(stores);
+			stores.sort(java.util.Comparator.comparing(
+					(com.salesmanager.shop.model.store.ReadableMerchantStore s) -> s.getName() == null ? "" : s.getName(),
+					String.CASE_INSENSITIVE_ORDER).thenComparing(com.salesmanager.shop.model.store.ReadableMerchantStore::getCode,
+					java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())));
+		}
+		readable.setRecordsTotal(stores.size());
+		if (count != null) {
+			int rows = ListParams.count(count, null, 10);
+			readable.setTotalPages(ListParams.totalPages(stores.size(), rows));
+			stores = ListParams.slice(stores, ListParams.page(page), rows, null);
+		} else {
+			readable.setTotalPages(stores.isEmpty() ? 0 : 1);
+		}
+		readable.setData(stores);
+		readable.setNumber(stores.size());
 		return readable;
 	}
+
+	/** The orders of the nearby pharmacies (ADR 0050). */
+	public enum NearbySort { DISTANCE, NAME }
 
 
 

@@ -165,15 +165,25 @@ public class AccountingApi {
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
 			@RequestParam(required = false) String sourceType,
 			@RequestParam(defaultValue = "false") boolean allBranches,
-			@RequestParam(defaultValue = "0") int page) {
+			@RequestParam(required = false) String q, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, jakarta.servlet.http.HttpServletResponse response) {
 		ErpContext c = ErpContextHolder.current();
 		LocalDate end = to == null ? LocalDate.now() : to;
 		LocalDate start = from == null ? end.minusMonths(3) : from;
 		Integer branch = allBranches && c.owner() ? null : c.branchId();
 		Map<Long, Account> byId = accountsById(c.businessId());
-		return entries.list(c.businessId(), branch, sourceType, start, end, PageRequest.of(Math.max(0, page), 100))
-				.stream().map(e -> view(e, byId)).toList();
+		String like = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase(java.util.Locale.ROOT) + "%";
+		// Lylac-One (ADR 0050): sorted by a whitelisted key, paged (100 by default), total in the header
+		return com.lylac.erp.common.web.ErpPaging.respond(entries.page(c.businessId(), branch, sourceType == null || sourceType.isBlank() ? null : sourceType,
+				like, start, end, com.lylac.erp.common.web.ErpPaging.pageable(com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction), 100, JOURNAL_SORTS)),
+				response).stream().map(e -> view(e, byId)).toList();
 	}
+
+	/** Sort keys of the journal list (ADR 0050); the default is the newest entry first. */
+	static final com.lylac.erp.common.web.ErpPaging.Sorts JOURNAL_SORTS = com.lylac.erp.common.web.ErpPaging.Sorts.by("date", org.springframework.data.domain.Sort.Direction.DESC, "entryDate")
+			.and("number", "number").and("total", "total");
+
 
 	@GetMapping("/journals/{id}")
 	@Transactional

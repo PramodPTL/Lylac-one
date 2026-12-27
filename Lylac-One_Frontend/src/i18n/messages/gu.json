@@ -1124,5 +1124,10 @@
   "{alt} (no picture)": "{alt} (ફોટો નથી)",
   "Close": "બંધ કરો",
   "Details": "વિગતો",
-  "Done": "થઈ ગયું"
+  "Done": "થઈ ગયું",
+  "Sort by": "આ ક્રમમાં બતાવો",
+  "Show more medicines": "વધુ દવાઓ બતાવો",
+  "Show more pharmacies": "વધુ ફાર્મસી બતાવો",
+  "There is no page {page}.": "પાનું {page} નથી.",
+  "Page {page}": "પાનું {page}"
 }

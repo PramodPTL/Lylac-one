@@ -46,7 +46,8 @@ export class InventoryFormComponent implements OnInit {
     this.isSuperadmin = !!this.storageService.getUserRoles()?.isSuperadmin;
     this.createForm();
     if (this.isSuperadmin) {
-      this.storeService.getListOfStores({})
+      // the API answers 10 stores unless asked for more; 200 is its largest page (ADR 0050)
+      this.storeService.getListOfStores({ count: 200 })
         .subscribe(res => {
           res.data.forEach((store) => {
             this.stores.push({ value: store.code, label: store.code });

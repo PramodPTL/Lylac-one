@@ -3,6 +3,7 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
+import { PagedList } from '../../shared/utils/paged-list';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
 
 /** Physical stock counts (plan V2.10): count, enter quantities, post; large differences wait for a manager. */
@@ -13,11 +14,11 @@ import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
   standalone: false,
 })
 export class ErpCountsComponent implements OnInit {
-  counts: any[] = [];
+  /** The branch's stock counts, newest first, paged by the API (ADR 0050). */
+  readonly list = new PagedList(p => this.erp.getPage('/inventory/counts', p), { size: 20 });
   current: any = null;
   counted: { [lineId: number]: number } = {};
   reason = '';
-  loading = true;
 
   columns: ErpColumn[] = [
     { key: 'number', title: 'ERP.COL.NUMBER' },
@@ -35,11 +36,7 @@ export class ErpCountsComponent implements OnInit {
   }
 
   load() {
-    this.loading = true;
-    this.erp.get('/inventory/counts').subscribe(c => {
- this.counts = c; this.loading = false;
-},
-      () => this.loading = false);
+    this.list.load();
   }
 
   start() {

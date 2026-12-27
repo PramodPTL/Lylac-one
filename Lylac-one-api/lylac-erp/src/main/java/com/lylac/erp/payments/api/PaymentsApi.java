@@ -111,8 +111,11 @@ public class PaymentsApi {
 	}
 
 	@GetMapping("/transfers")
-	public List<TransferView> transfers() {
-		return cashBank.transfers(ErpContextHolder.current().businessId()).stream().map(TransferView::of).toList();
+	public List<TransferView> transfers(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, jakarta.servlet.http.HttpServletResponse response) {
+		return com.lylac.erp.common.web.ErpPaging.respond(cashBank.transfersPage(ErpContextHolder.current().businessId(), com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction)), response)
+				.stream().map(TransferView::of).toList();
 	}
 
 	@PostMapping("/transfers")
@@ -129,8 +132,12 @@ public class PaymentsApi {
 	public List<PaymentView> list(@RequestParam(required = false) String partyType,
 			@RequestParam(required = false) Long partyId,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-		return payments.list(partyType, partyId, from, to).stream().map(this::view).toList();
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+			@RequestParam(required = false) String method, @RequestParam(required = false) String q, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, jakarta.servlet.http.HttpServletResponse response) {
+		return com.lylac.erp.common.web.ErpPaging.respond(payments.page(partyType, partyId, method, q, from, to,
+				com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction)), response).stream().map(this::view).toList();
 	}
 
 	@GetMapping("/{id}")

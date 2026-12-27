@@ -4,7 +4,8 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
-import { asList } from '../../shared/utils/as-list';
+import { PagedList } from '../../shared/utils/paged-list';
+import { map } from 'rxjs/operators';
 
 /**
  * Product master (plan V2.1 to V2.3): each product's ERP details, pack units, and its link to the
@@ -17,9 +18,10 @@ import { asList } from '../../shared/utils/as-list';
   standalone: false,
 })
 export class ErpCatalogComponent implements OnInit {
-  products: any[] = [];
-  query = '';
-  loading = true;
+  /** The branch's products, paged, searched and sorted by the API (ADR 0050). */
+  readonly productList = new PagedList(p => this.erp.getPage('/catalog/products', p).pipe(
+    map(page => ({ ...page, items: page.items.map(x => ({ ...x, linked: !!x.globalProductId })) }))),
+  { size: 50, storageKey: 'erp.catalog.products' });
   selected: any = null;
   units: any[] = [];
   globals: any[] = [];
@@ -29,8 +31,8 @@ export class ErpCatalogComponent implements OnInit {
   canManage = false;
 
   columns: ErpColumn[] = [
-    { key: 'sku', title: 'ERP.COL.SKU' },
-    { key: 'name', title: 'ERP.COL.PRODUCT' },
+    { key: 'sku', title: 'ERP.COL.SKU', sort: 'sku' },
+    { key: 'name', title: 'ERP.COL.PRODUCT', sort: 'name' },
     { key: 'drugSchedule', title: 'ERP.COL.SCHEDULE' },
     { key: 'hsnCode', title: 'ERP.COL.HSN' },
     { key: 'gstRate', title: 'ERP.COL.GST_RATE', type: 'number' },
@@ -62,11 +64,7 @@ export class ErpCatalogComponent implements OnInit {
   }
 
   load() {
-    this.loading = true;
-    this.erp.get('/catalog/products', this.query ? { q: this.query } : {}).subscribe(p => {
-      this.products = asList(p).map(x => ({ ...x, linked: !!x.globalProductId }));
-      this.loading = false;
-    }, () => this.loading = false);
+    this.productList.load();
   }
 
   onAction(e: { action: string; row: any }) {

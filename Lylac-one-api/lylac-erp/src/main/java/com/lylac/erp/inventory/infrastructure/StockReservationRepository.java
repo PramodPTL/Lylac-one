@@ -25,6 +25,10 @@ public interface StockReservationRepository extends JpaRepository<StockReservati
 	List<StockReservation> findByBusinessIdAndOrderIdAndProductIdAndStatusNot(Integer businessId, Long orderId,
 			Long productId, ReservationStatus status);
 
+	/** One page of a branch's reservations of a status; the order comes from {@code page} (ADR 0050). */
+	org.springframework.data.domain.Page<StockReservation> findByBusinessIdAndBranchIdAndStatus(Integer businessId, Integer branchId,
+			com.lylac.erp.inventory.domain.ReservationStatus status, org.springframework.data.domain.Pageable page);
+
 	List<StockReservation> findByBusinessIdAndBranchIdAndStatusOrderByIdDesc(Integer businessId, Integer branchId,
 			ReservationStatus status, Pageable page);
 

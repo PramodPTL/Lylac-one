@@ -960,7 +960,10 @@
     "DELETED": "Customer deleted",
     "DELETE": "Delete {{name}}?",
     "DELETE_CONFIRM": "Delete customer",
-    "DELETE_TEXT": "The account is removed from every pharmacy, not only this one. Orders this customer placed can then no longer be opened. This cannot be undone."
+    "DELETE_TEXT": "The account is removed from every pharmacy, not only this one. Orders this customer placed can then no longer be opened. This cannot be undone.",
+    "SEARCH": "Search name, email or phone",
+    "NO_MATCH": "No customers match",
+    "NO_MATCH_TEXT": "Try other words, or clear the search to see every customer."
   },
   "NOT_FOUND": {
     "PAGE_NOT_FOUND": "Page Not Found",
@@ -1451,7 +1454,11 @@
       "FILTERED": "Showing one product",
       "ALL_PRODUCTS": "All products",
       "LEDGER_NOTE": "Every stock change is recorded here and can never be edited or deleted.",
-      "RESERVATION_NOTE": "Stock held for online orders. A hold that the pharmacy has not confirmed is released after the branch's reservation hours, and the order is cancelled."
+      "RESERVATION_NOTE": "Stock held for online orders. A hold that the pharmacy has not confirmed is released after the branch's reservation hours, and the order is cancelled.",
+      "SEARCH_BATCH": "Search batch number",
+      "EXPIRING": "Expiry",
+      "ANY_EXPIRY": "Any expiry",
+      "WITHIN_DAYS": "Within {{days}} days"
     },
     "COUNT": {
       "START": "Start a count",
@@ -1504,7 +1511,9 @@
       "TYPE_EQUITY": "Equity",
       "TOTAL": "Total",
       "PROFIT_OPEN": "This year's profit (not yet closed)",
-      "LIAB_EQUITY": "Liabilities, equity and profit"
+      "LIAB_EQUITY": "Liabilities, equity and profit",
+      "SEARCH_JOURNALS": "Search voucher number or narration",
+      "LAST_3_MONTHS": "Showing the last 3 months. Pick dates to see older entries."
     },
     "GST": {
       "REGISTRATION": "GST registration",
@@ -1539,7 +1548,9 @@
       "SAVE_DRAFT": "Save draft",
       "NEW_SUPPLIER": "New supplier",
       "ADD_SUPPLIER": "Add supplier",
-      "OPENING": "Opening balance you owe"
+      "OPENING": "Opening balance you owe",
+      "SEARCH_BILLS": "Search bill number",
+      "SEARCH_SUPPLIERS": "Search name, phone or GSTIN"
     },
     "SAL": {
       "COUNTER": "Counter",
@@ -1642,7 +1653,10 @@
       "KEEP_ASIDE": "Keep in quarantine",
       "RESTOCK": "Put back on sale",
       "WRITE_OFF": "Write off",
-      "REGISTER_NOTE": "Schedule H1 and X sales with prescriber and patient, as the Drugs and Cosmetics Rules ask a pharmacy to keep."
+      "REGISTER_NOTE": "Schedule H1 and X sales with prescriber and patient, as the Drugs and Cosmetics Rules ask a pharmacy to keep.",
+      "SEARCH_INVOICES": "Search invoice number",
+      "SEARCH_CUSTOMERS": "Search name or phone",
+      "LAST_30_DAYS": "Showing the last 30 days. Pick dates to see older entries."
     },
     "MON": {
       "PAYMENTS": "Payments",
@@ -1690,7 +1704,9 @@
       "NOT_PAID_YET": "Not paid yet",
       "GST_NOTE": "GST is claimed only when the bill carries the supplier's GSTIN and this business is on the regular scheme.",
       "CUSTOMERS_OWE": "What customers owe us",
-      "WE_OWE": "What we owe suppliers"
+      "WE_OWE": "What we owe suppliers",
+      "SEARCH_PAYMENTS": "Search payment number or reference",
+      "SEARCH_EXPENSES": "Search number or payee"
     },
     "EXPIRY": {
       "TAB": "Expiry",
@@ -1823,7 +1839,8 @@
       "GRANTED_BY": "Granted by",
       "EXPIRES": "Ends",
       "USERS": "Platform users",
-      "FIRST_ADMIN": "First admin"
+      "FIRST_ADMIN": "First admin",
+      "SEARCH_BUSINESSES": "Search business name"
     },
     "OVERVIEW": {
       "TITLE": "Platform overview",
@@ -1860,7 +1877,17 @@
       "OPEN": "Open",
       "CLOSED": "Ended",
       "REVOKE": "End now"
-    }
+    },
+    "NO_MATCH": "Nothing matches these filters",
+    "ALL_STATUSES": "All statuses",
+    "ALL_SUPPLIERS": "All suppliers",
+    "ALL_CHANNELS": "All channels",
+    "ALL_TYPES": "All types",
+    "ALL_PARTIES": "All parties",
+    "ALL_METHODS": "All methods",
+    "ALL_CATEGORIES": "All categories",
+    "FIND_PRODUCT": "Type at least 2 letters of the name or SKU",
+    "SEARCH_PRODUCTS": "Search name or SKU"
   },
   "OFFERS": {
     "TITLE": "Offers",
@@ -2101,7 +2128,14 @@
     "SAVED_FILTERS": "Saved filters",
     "SAVE_FILTER": "Save these filters",
     "FILTER_NAME": "Name of the filter",
-    "REMOVE_FILTER": "Remove the filter {{name}}"
+    "REMOVE_FILTER": "Remove the filter {{name}}",
+    "PER_PAGE": "Rows per page",
+    "FIRST_PAGE": "First page",
+    "LAST_PAGE": "Last page",
+    "PAGE_OF": "Page {{page}} of {{pages}}",
+    "DATE_FROM": "From",
+    "DATE_TO": "To",
+    "SORT_BY": "Sort by {{column}}"
   },
   "NAV": {
     "DASHBOARD": "Dashboard",

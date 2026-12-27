@@ -296,6 +296,20 @@ public class ExpenseService {
 				.orElseThrow(() -> ErpException.notFound("Expense"));
 	}
 
+	/** Sort keys of the expense list (ADR 0050); the default is the newest first. */
+	public static final com.lylac.erp.common.web.ErpPaging.Sorts SORTS = com.lylac.erp.common.web.ErpPaging.Sorts.by("date", org.springframework.data.domain.Sort.Direction.DESC, "expenseDate")
+			.and("number", "number").and("payee", "payee").and("total", "total");
+
+	/** One page of the branch's expenses of the dates (default the last 30 days); 200 a page by default. */
+	@Transactional(readOnly = true)
+	public org.springframework.data.domain.Page<Expense> page(Long categoryId, String q, LocalDate from, LocalDate to, com.lylac.erp.common.web.ErpPaging.Request request) {
+		ErpContext c = ErpContextHolder.current();
+		LocalDate t = to == null ? LocalDate.now() : to;
+		LocalDate f = from == null ? t.minusDays(30) : from;
+		String like = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase(java.util.Locale.ROOT) + "%";
+		return expenses.page(c.businessId(), c.branchId(), categoryId, like, f, t, com.lylac.erp.common.web.ErpPaging.pageable(request, 200, SORTS));
+	}
+
 	@Transactional(readOnly = true)
 	public List<Expense> list(LocalDate from, LocalDate to) {
 		ErpContext c = ErpContextHolder.current();

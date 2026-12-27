@@ -15,7 +15,8 @@ describe('ErpPurchasingComponent', () => {
     const products = [{ productId: 1, baseUnit: 'TABLET' }, { productId: 2, baseUnit: 'BOTTLE' }];
     const get = (path: string) => path.endsWith('/units') ? units[path] = new Subject()
       : of(path === '/catalog/products' ? products : []);
-    screen = new ErpPurchasingComponent({ can: () => true, get, getQuietly: get, post } as any,
+    const getPage = () => of({ items: [], total: 0 });
+    screen = new ErpPurchasingComponent({ can: () => true, get, getQuietly: get, getPage, post } as any,
       { error: () => { } } as any,
       { instant: (k: string) => k } as any);
     screen.ngOnInit();
