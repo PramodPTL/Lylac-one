@@ -293,6 +293,8 @@ public class ProductApiV2 {
 			searchCriterias.setAvailable(true);
 		}
 		
+		requirePlainAttributeCodes(searchCriterias);
+
 		if (!StringUtils.isBlank(searchCriterias.getSku())) {
 			searchCriterias.setCode(searchCriterias.getSku());
 		}
@@ -361,6 +363,24 @@ public class ProductApiV2 {
 
 
 		return product;
+	}
+
+	/** An attribute filter names an option by its code: letters, digits, dot, dash or underscore. */
+	private static final java.util.regex.Pattern ATTRIBUTE_CODE = java.util.regex.Pattern.compile("^[A-Za-z0-9_.-]{1,100}$");
+
+	/** Rejects an attribute filter whose code is missing or is not a plain code, with a 400 (LIST_FILTER). */
+	static void requirePlainAttributeCodes(ProductCriteria criteria) {
+		if (criteria.getAttributeCriteria() == null) {
+			return;
+		}
+		for (com.salesmanager.core.model.catalog.product.attribute.AttributeCriteria attribute : criteria.getAttributeCriteria()) {
+			if (attribute == null || attribute.getAttributeCode() == null
+					|| !ATTRIBUTE_CODE.matcher(attribute.getAttributeCode()).matches()) {
+				throw new com.salesmanager.shop.store.api.exception.RestApiException(
+						com.salesmanager.shop.store.api.ListParams.FILTER_ERROR,
+						"attributeCriteria attributeCode must be a plain option code (letters, digits, . - _)");
+			}
+		}
 	}
 
 	/** An unpublished product is shown to its store's staff only (QA-BUG-011). */

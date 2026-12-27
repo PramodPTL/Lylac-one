@@ -659,14 +659,10 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 			countBuilderSelect.append(" INNER JOIN pov.descriptions povd ");
 			
 			if(CollectionUtils.isNotEmpty(criteria.getAttributeCriteria())) {
-				int count = 0;
-				for (AttributeCriteria attributeCriteria : criteria.getAttributeCriteria()) {
-					if (count == 0) {
-						countBuilderWhere.append(" and po.code =:").append(attributeCriteria.getAttributeCode());
-						countBuilderWhere.append(" and povd.description like :").append("val").append(count)
-								.append(attributeCriteria.getAttributeCode());
-					}
-					count++;
+				// The attribute code and value are bound as values, never written into the query text.
+				for (int i = 0; i < criteria.getAttributeCriteria().size(); i++) {
+					countBuilderWhere.append(" and po.code = :attr").append(i);
+					countBuilderWhere.append(" and povd.description like :attrval").append(i);
 				}
 				if (criteria.getLanguage() != null && !criteria.getLanguage().equals("_all")) {
 					countBuilderWhere.append(" and povd.language.code=:lang");
@@ -721,13 +717,7 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 		/**/
 		if (criteria.getOrigin().equals(ProductCriteria.ORIGIN_SHOP) 
 				&& !CollectionUtils.isEmpty(criteria.getAttributeCriteria())) {
-			int count = 0;
-			for (AttributeCriteria attributeCriteria : criteria.getAttributeCriteria()) {
-				countQ.setParameter(attributeCriteria.getAttributeCode(), attributeCriteria.getAttributeCode());
-				countQ.setParameter("val" + count + attributeCriteria.getAttributeCode(),
-						"%" + attributeCriteria.getAttributeValue() + "%");
-				count++;
-			}
+			bindAttributes(countQ, criteria.getAttributeCriteria());
 		}
 
 		if (criteria.getLanguage() != null && !criteria.getLanguage().equals("_all")) {
@@ -882,12 +872,9 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 		/**/
 		if (criteria.getOrigin().equals(ProductCriteria.ORIGIN_SHOP) 
 				&& !CollectionUtils.isEmpty(criteria.getAttributeCriteria())) {
-			int cnt = 0;
-			for (AttributeCriteria attributeCriteria : criteria.getAttributeCriteria()) {
-				qs.append(" and po.code =:").append(attributeCriteria.getAttributeCode());
-				qs.append(" and povd.description like :").append("val").append(cnt)
-						.append(attributeCriteria.getAttributeCode());
-				cnt++;
+			for (int i = 0; i < criteria.getAttributeCriteria().size(); i++) {
+				qs.append(" and po.code = :attr").append(i);
+				qs.append(" and povd.description like :attrval").append(i);
 			}
 			if (criteria.getLanguage() != null && !criteria.getLanguage().equals("_all")) {
 				qs.append(" and povd.language.code=:lang");
@@ -941,13 +928,7 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 		/**/
 		if (criteria.getOrigin().equals(ProductCriteria.ORIGIN_SHOP) 
 				&& !CollectionUtils.isEmpty(criteria.getAttributeCriteria())) {
-			int cnt = 0;
-			for (AttributeCriteria attributeCriteria : criteria.getAttributeCriteria()) {
-				q.setParameter(attributeCriteria.getAttributeCode(), attributeCriteria.getAttributeCode());
-				q.setParameter("val" + cnt + attributeCriteria.getAttributeCode(),
-						"%" + attributeCriteria.getAttributeValue() + "%");
-				cnt++;
-			}
+			bindAttributes(q, criteria.getAttributeCriteria());
 		}
 
 		// RENTAL
@@ -981,6 +962,15 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 
 		return productList;
 
+	}
+
+	/** Binds the attribute filters written by the list queries as :attrN and :attrvalN. */
+	private static void bindAttributes(Query query, List<AttributeCriteria> attributes) {
+		for (int i = 0; i < attributes.size(); i++) {
+			AttributeCriteria attribute = attributes.get(i);
+			query.setParameter("attr" + i, attribute.getAttributeCode());
+			query.setParameter("attrval" + i, "%" + attribute.getAttributeValue() + "%");
+		}
 	}
 
 	/** What a shopper pays for one unit: the default price, or its special price while that runs. */
