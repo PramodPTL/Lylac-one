@@ -4,7 +4,7 @@
 </div>
 
 <div class="chosen" *ngIf="customer && !adding">
-  <span><b>{{ customer.name }}</b><small *ngIf="customer.phone">{{ customer.phone }}</small></span>
+  <span><b>{{ customer.name || '#' + customer.id }}</b><small *ngIf="customer.phone">{{ customer.phone }}</small></span>
   <button #remove type="button" [attr.aria-label]="('ERP.DELETE' | translate) + ' ' + customer.name" (click)="choose(null)">×</button>
 </div>
 

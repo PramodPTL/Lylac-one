@@ -202,4 +202,21 @@ describe('ErpMedicineSearchComponent', () => {
     answer([dolo]);
     expect(names()).toEqual(['Dolo 650']);
   }));
+
+  it('goes on to the payment with Enter only when the box is empty, and leaves Ctrl+Enter alone', fakeAsync(() => {
+    let finished = 0;
+    fixture.componentInstance.finished.subscribe(() => finished++);
+    press('Enter', { repeat: true });
+    expect(finished).toBe(0);
+    press('Enter');
+    expect(finished).toBe(1);
+
+    type('dolo');
+    answer([dolo]);
+    press('Enter', { ctrlKey: true });
+    expect(picked).toEqual([]);
+    press('Enter');
+    expect(picked).toEqual([dolo]);
+    expect(finished).toBe(1);
+  }));
 });

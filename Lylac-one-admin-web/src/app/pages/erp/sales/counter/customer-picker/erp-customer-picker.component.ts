@@ -75,7 +75,7 @@ export class ErpCustomerPickerComponent implements OnInit, OnDestroy {
   }
 
   focus() {
-    this.box?.nativeElement.focus();
+    (this.newName || this.box || this.removeButton)?.nativeElement.focus();
   }
 
   /** Back to an empty box, for the next bill. */
@@ -99,7 +99,7 @@ export class ErpCustomerPickerComponent implements OnInit, OnDestroy {
   }
 
   onKey(event: KeyboardEvent) {
-    if (event.isComposing) {
+    if (event.isComposing || event.ctrlKey) {
       return;
     }
     if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && this.found.length) {

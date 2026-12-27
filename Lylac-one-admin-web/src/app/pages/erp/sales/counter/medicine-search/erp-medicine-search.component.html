@@ -18,7 +18,9 @@
           <b *ngIf="parts(p.name) as n">{{ n[0] }}<mark>{{ n[1] }}</mark>{{ n[2] }}</b>
           <ngx-status-badge *ngIf="p.drugSchedule" tone="pending" [label]="('ERP.COL.SCHEDULE' | translate) + ' ' + p.drugSchedule"></ngx-status-badge>
           <small class="about" *ngIf="about(p) as text">{{ text }}</small>
-          <small>{{ p.sku }}</small>
+          <small>{{ p.sku }}<ng-container *ngIf="p.nextExpiry"> · {{ 'ERP.COL.EXPIRY' | translate }} {{ p.nextExpiry | date:'MM/yyyy' }}</ng-container></small>
+          <ngx-status-badge *ngIf="p.nearExpiry" tone="pending" [label]="'ERP.EXPIRY.NEAR' | translate"></ngx-status-badge>
+          <ngx-status-badge *ngIf="p.lowStock" tone="pending" [label]="'ERP.SAL.LOW_STOCK' | translate"></ngx-status-badge>
         </span>
         <span class="price">₹{{ unitPrice(p) | number:'1.2-2' }}<small *ngIf="p.saleUnit"> / {{ p.saleUnit }}</small></span>
         <ngx-status-badge [tone]="p.available > 0 ? 'success' : 'danger'" [label]="p.available + ' ' + (p.units?.length > 1 ? p.baseUnit + ' ' : '') + ('ERP.COL.AVAILABLE' | translate | lowercase)"></ngx-status-badge>

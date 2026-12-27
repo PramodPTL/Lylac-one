@@ -21,6 +21,7 @@ import { ErpCounterComponent } from './sales/counter/erp-counter.component';
 import { ErpBatchChoiceComponent } from './sales/counter/batch-choice/erp-batch-choice.component';
 import { ErpCustomerPickerComponent } from './sales/counter/customer-picker/erp-customer-picker.component';
 import { ErpMedicineSearchComponent } from './sales/counter/medicine-search/erp-medicine-search.component';
+import { ErpPaymentComponent } from './sales/counter/payment/erp-payment.component';
 import { ErpDocumentsComponent } from './documents/erp-documents.component';
 import { ErpImportsComponent } from './imports/erp-imports.component';
 import { ErpReportsComponent } from './reports/erp-reports.component';
@@ -48,6 +49,7 @@ import { ErpMoneyComponent } from './money/erp-money.component';
     ErpMedicineSearchComponent,
     ErpBatchChoiceComponent,
     ErpCustomerPickerComponent,
+    ErpPaymentComponent,
     ErpMoneyComponent,
     ErpDocumentsComponent,
     ErpImportsComponent,

@@ -1,0 +1,14 @@
+<div class="payment" *ngFor="let p of payments; let i = index">
+  <div class="methods" role="radiogroup" [attr.aria-label]="'ERP.SAL.PAYMENT' | translate">
+    <label *ngFor="let m of offered" [class.chosen]="p.method === m.code">
+      <input type="radio" [name]="'pay-method-' + i" [value]="m.code" [attr.value]="m.code" [(ngModel)]="p.method" (change)="changed.emit()">{{ m.label | translate }}</label>
+  </div>
+  <div class="fields" *ngIf="payments.length > 1 || p.method === 'UPI' || p.method === 'CARD'">
+    <div *ngIf="payments.length > 1"><label [for]="'pay-amount-' + i">{{ 'ERP.COL.AMOUNT' | translate }}</label>
+      <input class="amount" [id]="'pay-amount-' + i" nbInput fullWidth size="small" type="number" min="0" step="0.01" [(ngModel)]="p.amount" (change)="balance(i)"></div>
+    <div *ngIf="p.method === 'UPI' || p.method === 'CARD'"><label [for]="'pay-ref-' + i">{{ 'ERP.COL.REFERENCE' | translate }}</label>
+      <input [id]="'pay-ref-' + i" nbInput fullWidth size="small" autocomplete="off" [(ngModel)]="p.reference"></div>
+    <button *ngIf="payments.length > 1" nbButton size="tiny" status="danger" ghost [attr.aria-label]="('ERP.DELETE' | translate) + ' ' + ('ERP.SAL.PAYMENT' | translate) + ' ' + (i + 1)" (click)="remove(i)">×</button>
+  </div>
+</div>
+<button nbButton size="tiny" ghost status="primary" (click)="split()">{{ 'ERP.SAL.SPLIT' | translate }}</button>

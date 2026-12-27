@@ -7,6 +7,12 @@
       <dt>{{ 'ERP.SAL.EXPECTED_CASH' | translate }}</dt><dd>₹{{ session.expectedCash | number:'1.2-2' }}</dd>
     </dl>
   </details>
+  <details class="keys" *ngIf="!closingCounter">
+    <summary>{{ 'ERP.SAL.KEYS' | translate }}</summary>
+    <dl>
+      <ng-container *ngFor="let k of keys"><dt><kbd>{{ k.key }}</kbd></dt><dd>{{ 'ERP.SAL.KEY.' + k.does | translate }}</dd></ng-container>
+    </dl>
+  </details>
   <span *ngIf="!closingCounter" [title]="cart.length ? ('ERP.SAL.CLOSE_BILL_OPEN' | translate) : ''">
     <button nbButton size="tiny" status="warning" ghost [disabled]="selling || cart.length > 0" [attr.aria-describedby]="cart.length ? 'close-note' : null"
       (click)="startClosing()">{{ 'ERP.SAL.CLOSE' | translate }}</button>
@@ -43,12 +49,17 @@
 
 <div class="body counter" [class.saving]="selling" [attr.inert]="selling ? '' : null" *ngIf="session && !closingCounter">
   <div class="items">
-    <ngx-erp-medicine-search (picked)="addAndCount($event)" (scanned)="add($event)"></ngx-erp-medicine-search>
+    <p class="notice" role="alert" *ngIf="batchStockOff">{{ 'ERP.SAL.BATCH_STOCK_OFF' | translate }}
+      <a routerLink="/pages/erp/inventory" *ngIf="erp.can('inventory.view')">{{ 'ERP.SAL.OPEN_STOCK' | translate }}</a></p>
+    <ngx-erp-medicine-search (picked)="addAndCount($event)" (scanned)="add($event)" (finished)="toPayment()"></ngx-erp-medicine-search>
+
+    <p class="removed" role="status" [class.shown]="removed"><ng-container *ngIf="removed">{{ 'ERP.SAL.REMOVED' | translate:{ name: removed.line.name } }}
+      <button nbButton size="tiny" ghost status="primary" (click)="undoRemove()">{{ 'ERP.SAL.UNDO' | translate }}</button></ng-container></p>
 
     <p class="empty" *ngIf="!cart.length && !lastInvoice">{{ 'ERP.SAL.START_BILL' | translate }}</p>
-    <div class="sold" *ngIf="!cart.length && lastInvoice">
+    <div class="sold" role="status" *ngIf="!cart.length && lastInvoice">
       <p>{{ 'ERP.SAL.LAST' | translate }} <b>{{ lastInvoice.number }}</b> · <b>₹{{ lastInvoice.grandTotal | number:'1.2-2' }}</b></p>
-      <button nbButton size="small" (click)="pdf(lastInvoice.id, 'thermal')">{{ 'ERP.SAL.PRINT_80' | translate }}</button>
+      <button nbButton size="small" (click)="pdf(lastInvoice.id, 'thermal')">{{ 'ERP.SAL.PRINT_80' | translate }} <kbd aria-hidden="true">F9</kbd></button>
       <button nbButton size="small" (click)="pdf(lastInvoice.id, 'a4')">{{ 'ERP.SAL.PRINT_A4' | translate }}</button>
     </div>
 
@@ -61,9 +72,9 @@
         <th class="num">GST</th><th class="num">{{ 'ERP.COL.AMOUNT' | translate }}</th><th></th>
       </tr></thead>
       <tbody>
-        <tr *ngFor="let l of cart; let i = index" [class.refused]="priced(i)?.issue">
+        <tr *ngFor="let l of cart; let i = index" [class.refused]="issue(i)" (keydown)="lineKey($event, i)">
           <td><b>{{ l.name }}</b>
-            <span class="issue" role="alert" *ngIf="priced(i)?.issue as issue">{{ 'ERP.SAL.ISSUE.' + issue | translate:{ available: priced(i).available, unit: l.units[0]?.code || '' } }}</span></td>
+            <span class="issue" role="alert" *ngIf="issue(i) as why">{{ 'ERP.SAL.ISSUE.' + why | translate:{ available: priced(i)?.available, unit: l.units[0]?.code || '' } }}</span></td>
           <td *ngIf="erp.can('inventory.view')"><button #batchButton cdkOverlayOrigin #batchOrigin="cdkOverlayOrigin" type="button" class="batch" [class.set]="l.batch" [attr.aria-expanded]="choosingBatch === l"
             [attr.aria-label]="('ERP.COL.BATCH' | translate) + ' ' + l.name + ': ' + (soldFrom(i)[0]?.batchNo || ('ERP.SAL.BATCH_AUTO' | translate))"
             (click)="choosingBatch = l">{{ soldFrom(i)[0]?.batchNo || ('ERP.SAL.BATCH_AUTO' | translate) }}{{ soldFrom(i).length > 1 ? ' +' + (soldFrom(i).length - 1) : '' }}
@@ -75,7 +86,8 @@
               <ngx-erp-batch-choice [productId]="l.productId" [chosenId]="l.batch?.id" [unit]="l.unit" [factor]="factor(l, l.unit)" [baseUnit]="l.units[0]?.code"
                 (chosen)="chooseBatch(i, $event)" (keydown.tab)="closeBatches(i)"></ngx-erp-batch-choice>
             </ng-template></td>
-          <td class="num"><input #quantity nbInput size="small" class="quantity" type="number" min="1" [max]="mostOf(l)" [attr.aria-label]="('ERP.COL.QUANTITY' | translate) + ' ' + l.name" [(ngModel)]="l.quantity" (change)="reprice()" (keydown)="packKey($event, l)" (keydown.enter)="$event.repeat || toSearch($event)"></td>
+          <td class="num"><input #quantity nbInput size="small" class="quantity" type="text" inputmode="numeric" maxlength="5" autocomplete="off" [attr.aria-label]="('ERP.COL.QUANTITY' | translate) + ' ' + l.name" [attr.aria-invalid]="!!issue(i)"
+            [value]="l.quantity ?? ''" (input)="typeQuantity(l, quantity)" (blur)="priceChanges()" (keydown)="packKey($event, l)" (keydown.enter)="$event.repeat || toSearch($event)"></td>
           <td><select class="unit" *ngIf="l.units.length > 1; else onlyUnit" [attr.aria-label]="('ERP.COL.UNIT' | translate) + ' ' + l.name" [(ngModel)]="l.unit" (change)="reprice()">
             <option *ngFor="let u of l.units" [value]="u.code">{{ u.code }}{{ u.factor > 1 ? ' × ' + u.factor : '' }}</option></select>
             <ng-template #onlyUnit>{{ l.unit }}</ng-template></td>
@@ -96,39 +108,35 @@
     <div class="rx" *ngIf="needsRx">
       <p>{{ (quote?.prescriptionNeeded ? 'ERP.SAL.RX_REQUIRED' : 'ERP.SAL.RX_OPTIONAL') | translate }}</p>
       <div class="pair">
-        <div class="field"><label for="rx-prescriber">{{ 'ERP.SAL.PRESCRIBER' | translate }}</label><input id="rx-prescriber" nbInput fullWidth size="small" [(ngModel)]="rx.prescriberName"></div>
+        <div class="field"><label for="rx-prescriber">{{ 'ERP.SAL.PRESCRIBER' | translate }}</label><input #prescriber id="rx-prescriber" nbInput fullWidth size="small" [(ngModel)]="rx.prescriberName"></div>
         <div class="field"><label for="rx-registration">{{ 'ERP.SAL.REGISTRATION' | translate }}</label><input id="rx-registration" nbInput fullWidth size="small" [(ngModel)]="rx.prescriberRegistration"></div>
-        <div class="field"><label for="rx-patient">{{ 'ERP.SAL.PATIENT' | translate }}</label><input id="rx-patient" nbInput fullWidth size="small" [(ngModel)]="rx.patientName"></div>
+        <div class="field"><label for="rx-patient">{{ 'ERP.SAL.PATIENT' | translate }}</label><input #patient id="rx-patient" nbInput fullWidth size="small" [(ngModel)]="rx.patientName"></div>
         <div class="field"><label for="rx-ref">{{ 'ERP.SAL.RX_REF' | translate }}</label><input id="rx-ref" nbInput fullWidth size="small" [(ngModel)]="rx.prescriptionRef"></div>
       </div>
     </div>
 
     <dl class="figures" [class.stale]="repricing">
-      <dt>{{ 'ERP.GST.TAXABLE' | translate }}</dt><dd>{{ (quote?.taxableTotal || 0) | number:'1.2-2' }}</dd>
-      <dt>GST</dt><dd>{{ (quote?.taxTotal || 0) | number:'1.2-2' }}</dd>
-      <dt>{{ 'ERP.COL.ROUND_OFF' | translate }}</dt><dd>{{ (quote?.roundOff || 0) | number:'1.2-2' }}</dd>
+      <dt>{{ 'ERP.GST.TAXABLE' | translate }}</dt><dd>{{ blocked ? '–' : ((quote?.taxableTotal || 0) | number:'1.2-2') }}</dd>
+      <dt>GST</dt><dd>{{ blocked ? '–' : ((quote?.taxTotal || 0) | number:'1.2-2') }}</dd>
+      <dt>{{ 'ERP.COL.ROUND_OFF' | translate }}</dt><dd>{{ blocked ? '–' : ((quote?.roundOff || 0) | number:'1.2-2') }}</dd>
     </dl>
 
-    <div class="pair" *ngFor="let p of payments; let i = index">
-      <div class="field"><label>{{ (i ? 'ERP.SAL.METHOD' : 'ERP.SAL.PAYMENT') | translate }}</label>
-        <nb-select size="small" fullWidth [(selected)]="p.method">
-          <nb-option value="CASH">{{ 'ERP.SAL.CASH' | translate }}</nb-option>
-          <nb-option value="UPI">UPI</nb-option>
-          <nb-option value="CARD">{{ 'ERP.SAL.CARD' | translate }}</nb-option>
-          <nb-option value="CREDIT">{{ 'ERP.SAL.ON_ACCOUNT' | translate }}</nb-option>
-        </nb-select></div>
-      <div class="field"><label [for]="'pay-amount-' + i">{{ 'ERP.COL.AMOUNT' | translate }}</label><input [id]="'pay-amount-' + i" nbInput fullWidth size="small" type="number" step="0.01" [(ngModel)]="p.amount"></div>
-      <div class="field wide" *ngIf="p.method === 'UPI' || p.method === 'CARD'"><label [for]="'pay-ref-' + i">{{ 'ERP.COL.REFERENCE' | translate }}</label><input [id]="'pay-ref-' + i" nbInput fullWidth size="small" [(ngModel)]="p.reference"></div>
-    </div>
-    <div class="split">
-      <button nbButton size="tiny" ghost status="primary" (click)="addPayment()">{{ 'ERP.SAL.SPLIT' | translate }}</button>
-      <span class="erp-note" *ngIf="quote && !blocked && paid !== quote.grandTotal">{{ 'ERP.SAL.PAID_SO_FAR' | translate }} {{ paid | number:'1.2-2' }}</span>
+    <div>
+      <p class="pay-title">{{ 'ERP.SAL.PAYMENT' | translate }} <kbd aria-hidden="true">F8</kbd></p>
+      <ngx-erp-payment [payments]="payments" [total]="blocked || !quote ? null : quote.grandTotal" [creditSales]="creditSales" (changed)="keepBill()"></ngx-erp-payment>
+      <span class="erp-note" *ngIf="quote && !blocked && !repricing && paid !== quote.grandTotal">{{ 'ERP.SAL.PAID_SO_FAR' | translate }} {{ paid | number:'1.2-2' }}</span>
     </div>
 
     <div class="finish">
-      <div class="to-pay" [class.stale]="repricing"><span>{{ 'ERP.SAL.TO_PAY' | translate }}</span>
+      <p class="notice" *ngIf="needsCustomer">{{ 'ERP.SAL.CREDIT_CUSTOMER' | translate }}</p>
+      <p class="notice" *ngIf="cart.length && quote && !blocked && !repricing && quote.grandTotal <= 0">{{ 'ERP.SAL.ZERO_BILL' | translate }}</p>
+      <p class="notice" role="alert" *ngIf="unconfirmed && !selling">{{ 'ERP.SAL.UNCONFIRMED' | translate }}</p>
+      <div class="notice" role="alert" *ngIf="alreadySaved"><p>{{ alreadySaved }}</p>
+        <button nbButton size="tiny" status="primary" (click)="newBill()">{{ 'ERP.SAL.START_NEW' | translate }}</button>
+        <button nbButton size="tiny" ghost status="primary" (click)="sellAsNew()">{{ 'ERP.SAL.SELL_AGAIN' | translate }}</button></div>
+      <div class="to-pay" [class.stale]="repricing || unpriced"><span>{{ 'ERP.SAL.TO_PAY' | translate }}</span>
         <strong>{{ blocked || cart.length && !quote ? '–' : '₹' + ((quote?.grandTotal || 0) | number:'1.2-2') }}</strong></div>
-      <button nbButton fullWidth status="primary" [disabled]="!canComplete" (click)="sell()">{{ (selling ? 'ERP.SAL.SELLING' : 'ERP.SAL.SELL') | translate }}</button>
+      <button nbButton fullWidth status="primary" aria-keyshortcuts="Control+Enter" [disabled]="!cart.length || selling || repricing || blocked || !!alreadySaved" (click)="complete()">{{ (selling ? 'ERP.SAL.SELLING' : 'ERP.SAL.SELL') | translate }} <kbd aria-hidden="true">Ctrl+Enter</kbd></button>
     </div>
   </div>
 </div>

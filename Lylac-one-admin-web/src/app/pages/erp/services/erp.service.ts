@@ -75,6 +75,12 @@ export class ErpService {
     return this.crud.post(`${this.base}${path}`, body);
   }
 
+  /** A write whose failure the screen shows itself: no second message pops up. */
+  postQuietly(path: string, body: any): Observable<any> {
+    return this.http.post(`${this.crud.url}${this.base}${path}`, body,
+      { context: new HttpContext().set(SHOWS_OWN_ERROR, true) });
+  }
+
   put(path: string, body: any): Observable<any> {
     return this.crud.put(`${this.base}${path}`, body);
   }

@@ -29,6 +29,8 @@ export class ErpMedicineSearchComponent implements OnInit, AfterViewInit, OnDest
   @Output() picked = new EventEmitter<any>();
   /** A barcode was scanned, or an exact SKU entered faster than the list could open: the cursor stays here. */
   @Output() scanned = new EventEmitter<any>();
+  /** Enter on an empty box: there is no more to add. */
+  @Output() finished = new EventEmitter<void>();
 
   @ViewChild('box') box: ElementRef<HTMLInputElement>;
 
@@ -103,7 +105,8 @@ export class ErpMedicineSearchComponent implements OnInit, AfterViewInit, OnDest
 
   onKey(event: KeyboardEvent) {
     // Enter and the arrows first belong to a keyboard that is still composing a letter, as Indian ones do
-    if (event.isComposing) {
+    // Ctrl+Enter completes the sale: it must not add a medicine
+    if (event.isComposing || event.ctrlKey) {
       return;
     }
     switch (event.key) {
@@ -175,7 +178,9 @@ export class ErpMedicineSearchComponent implements OnInit, AfterViewInit, OnDest
   }
 
   private enter() {
-    if (this.state === 'loading') {
+    if (!this.query) {
+      this.finished.emit();
+    } else if (this.state === 'loading') {
       this.search(0);
       this.enterWaiting = true;
     } else if (this.state === 'failed') {

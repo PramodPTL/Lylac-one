@@ -1,0 +1,70 @@
+@use '../../../../../@theme/styles/ly';
+
+.payment {
+  margin-bottom: 0.375rem;
+}
+
+.methods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--ly-color-border-control);
+    border-radius: var(--ly-radius);
+    background: var(--ly-color-surface);
+    color: var(--ly-color-text);
+    font-size: 0.875rem;
+    line-height: 1.125rem;
+    cursor: pointer;
+
+    &.chosen {
+      border-color: var(--ly-color-accent);
+      background: var(--ly-color-accent-soft);
+      color: var(--ly-color-accent);
+      font-weight: 700;
+    }
+
+    &:focus-within {
+      outline: 2px solid var(--ly-color-accent);
+      outline-offset: 1px;
+    }
+  }
+
+  input {
+    flex: none;
+    margin: 0;
+    outline: none;
+    accent-color: var(--ly-color-accent);
+  }
+}
+
+// a field reached by the keyboard stops above the pinned total
+input {
+  scroll-margin-bottom: 11rem;
+}
+
+.fields {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.375rem;
+
+  > div {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  label {
+    display: block;
+    margin: 0 0 0.125rem;
+    color: var(--ly-color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+}
