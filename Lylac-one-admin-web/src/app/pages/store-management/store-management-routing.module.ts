@@ -7,12 +7,11 @@ import { RetailerListComponent } from './retailer-list/retailer-list.component';
 import { SuperuserAdminGuard } from '../shared/guards/superuser-admin.guard';
 import { SuperuserAdminRetailGuard } from '../shared/guards/superuser-admin-retail.guard';
 import { SuperuserAdminRetailStoreGuard } from '../shared/guards/superuser-admin-retail-store.guard';
-import { StoreDetailsComponent } from './store-details/store-details.component';
 import { StoreCreationComponent } from './store-creation/store-creation.component';
 import { StoresListComponent } from './stores-list/stores-list.component';
 import { StoreStorefrontComponent } from './store-storefront/store-storefront.component';
 import { StoreDetailInfoComponent } from './store-detail-info/store-detail-info.component';
-import { StoreBrandingComponent } from './store-branding/store-branding.component';
+import { ExitGuard } from '../shared/guards/exit.guard';
 import { RetailerStoresComponent } from './retailer-stores/retailer-stores.component';
 import { StoreDeliveryComponent } from './store-delivery/store-delivery.component';
 import { StoreStockComponent } from './store-stock/store-stock.component';
@@ -20,20 +19,28 @@ import { StoreOffersComponent } from './store-offers/store-offers.component';
 import { StoreReviewsComponent } from './store-reviews/store-reviews.component';
 import { PlatformReviewsComponent } from './store-reviews/platform-reviews.component';
 import { PlatformArticlesComponent } from './platform-articles/platform-articles.component';
+import { SettingsComponent } from './settings/settings.component';
 import { StoreActivityComponent } from './store-activity/store-activity.component';
 
 const routes: Routes = [
   {
     path: '', component: StoreManagementComponent, children: [
       {
-        path: 'store',
-        component: StoreDetailsComponent,
+        path: 'settings',
+        component: SettingsComponent,
         canActivate: [SuperuserAdminRetailStoreGuard],
+      },
+      {
+        path: 'store',
+        component: StoreDetailInfoComponent,
+        canActivate: [SuperuserAdminRetailStoreGuard],
+        canDeactivate: [ExitGuard],
       },
       {
         path: 'create-store',
         component: StoreCreationComponent,
         canActivate: [SuperuserAdminRetailGuard],
+        canDeactivate: [ExitGuard],
       },
       {
         path: 'stores-list',
@@ -44,26 +51,30 @@ const routes: Routes = [
         path: 'store-landing/:code',
         component: StoreStorefrontComponent,
         canActivate: [SuperuserAdminRetailStoreGuard],
+        canDeactivate: [ExitGuard],
       },
       {
         path: 'store/:code',
         component: StoreDetailInfoComponent,
         canActivate: [SuperuserAdminRetailStoreGuard],
+        canDeactivate: [ExitGuard],
       },
       {
+        // the logo is on the storefront page; old links still work
         path: 'store-branding/:code',
-        component: StoreBrandingComponent,
-        canActivate: [SuperuserAdminRetailStoreGuard],
+        redirectTo: 'store-landing/:code',
       },
       {
         path: 'store-delivery/:code',
         component: StoreDeliveryComponent,
         canActivate: [SuperuserAdminRetailStoreGuard],
+        canDeactivate: [ExitGuard],
       },
       {
         path: 'store-stock/:code',
+        // the API refuses store staff (PrivateWriteRoles)
         component: StoreStockComponent,
-        canActivate: [SuperuserAdminRetailStoreGuard],
+        canActivate: [SuperuserAdminGuard],
       },
       {
         // storefront plan R3: hidden and refused by the API while the offers switch is off
@@ -94,6 +105,7 @@ const routes: Routes = [
         path: 'platform-articles',
         component: PlatformArticlesComponent,
         canActivate: [SuperuserAdminGuard],
+        canDeactivate: [ExitGuard],
       },
       {
         path: 'retailer',

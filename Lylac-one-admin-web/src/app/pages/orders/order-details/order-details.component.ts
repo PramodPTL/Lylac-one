@@ -1,331 +1,191 @@
-import { Component, OnInit } from '@angular/core';
-import { ToastrService } from 'ngx-toastr';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NbDialogService } from '@nebular/theme';
-import { OrdersService } from '../services/orders.service';
-import moment from 'moment';
+import { TranslateService } from '@ngx-translate/core';
+import { ToastrService } from 'ngx-toastr';
+import { of, Subscription } from 'rxjs';
+import { filter, switchMap, tap } from 'rxjs/operators';
+
+import { asList } from '../../shared/utils/as-list';
+import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
+import { OrderStep, orderSteps, orderStatusTone } from '../../shared/utils/order-status';
+import { StorageService } from '../../shared/services/storage.service';
+import { OrderEditComponent } from '../order-edit/order-edit.component';
 import { OrderInvoiceComponent } from '../order-invoice/order-invoice';
-import { OrderHistoryComponent } from '../order-history/order-history';
-import { OrderTransactionComponent } from '../order-transaction/order-transaction';
+import { OrdersService } from '../services/orders.service';
 
-import { Router } from '@angular/router';
-import { AsYouType } from 'libphonenumber-js';
-
+/** One order: what to pack first, then whom it is for, then what happened to it. */
 @Component({
-    selector: 'ngx-order-details',
-    templateUrl: './order-details.component.html',
-    styleUrls: ['./order-details.component.scss'],
-    standalone: false,
+  selector: 'ngx-order-details',
+  templateUrl: './order-details.component.html',
+  styleUrls: ['./order-details.component.scss'],
+  standalone: false,
 })
-export class OrderDetailsComponent implements OnInit {
-  shippingCountry: Array<any> = [];
-  shippingStateData: Array<any> = [];
-  billingStateData: Array<any> = [];
-  billingCountry: Array<any> = [];
-  groups: Array<any> = [];
-  selectedGroups: Array<any> = [];
-  loadingList = false;
-  orderDetailsData: any;
-  historyListData: Array<any> = [];
-  transactionListData: Array<any> = [];
-  // The order steps (ADR 0020). The server only allows the next step; a refusal names the allowed ones.
-  statusList: Array<any> = [{ name: 'ORDERED', id: 'ORDERED' }, { name: 'PROCESSED', id: 'PROCESSED' }, { name: 'OUT_FOR_DELIVERY', id: 'OUT_FOR_DELIVERY' }, { name: 'READY_FOR_PICKUP', id: 'READY_FOR_PICKUP' }, { name: 'DELIVERED', id: 'DELIVERED' }, { name: 'REFUNDED', id: 'REFUNDED' }, { name: 'CANCELED', id: 'CANCELED' }];
-  public scrollbarOptions = { axis: 'y', theme: 'minimal-dark' };
-  info = {
-    userName: '',
-    language: '',
-    emailAddress: '',
-    datePurchased: '',
-  };
-  statusFields = {
-    comments: '',
-    status: '',
-  };
-  shipping = {
-    phone: '',
-    firstName: '',
-    lastName: '',
-    company: '',
-    address: '',
-    city: '',
-    zone: '',
-    tempZone: '',
-    country: '',
-    tempCountry: '',
-    postalCode: '',
+export class OrderDetailsComponent implements OnInit, OnDestroy {
+  readonly tone = orderStatusTone;
 
-  };
-  billing = {
-    firstName: '',
-    lastName: '',
-    company: '',
-    address: '',
-    city: '',
-    zone: '',
-    tempZone: '',
-    country: '',
-    tempCountry: '',
-    postalCode: '',
-    phone: '',
-  };
-  transactionType = '';
-  orderID: any;
-  defaultCountry: any;
-  buttonText: any = 'Update Order';
-  languages: Array<any> = [{ code: 'en', name: 'English' }, { code: 'fr', name: 'French' }];
-  constructor(private ordersService: OrdersService, private toastr: ToastrService,
-    private dialogService: NbDialogService, private router: Router) {
-    // console.log(this.router.getCurrentNavigation());
-    this.getCountry();
+  id: string;
+  /** Only for the platform admin, who can open an order of any store. */
+  store: string;
+  order: any;
+  steps: OrderStep[] = [];
+  history: any[] = [];
+  payments: any[] = [];
+  loading = true;
+  failed = false;
+  notFound = false;
+  editing = false;
+  /** Kept with the next step, for the staff only. */
+  note = '';
+  moving = false;
 
+  @ViewChild(OrderEditComponent) edit: OrderEditComponent;
 
-  }
-  /** Only the steps the API allows from the current status; all of them until the order is read. */
-  get statusOptions(): Array<any> {
-    const next: string[] = this.orderDetailsData?.nextStatuses;
-    return next ? this.statusList.filter(status => next.includes(status.id)) : this.statusList;
-  }
+  private subs = new Subscription();
+
+  constructor(
+    private orders: OrdersService,
+    private route: ActivatedRoute,
+    private router: Router,
+    private dialogs: NbDialogService,
+    private translate: TranslateService,
+    private storage: StorageService,
+    private confirm: ConfirmService,
+    private toastr: ToastrService,
+  ) { }
 
   /** DELIVERY or PICKUP, which checkout keeps as an order attribute. */
   get deliveryMethod(): string {
-    const attributes: Array<any> = this.orderDetailsData?.attributes || [];
-    return attributes.find(attribute => attribute.key === 'deliveryMethod')?.value || '';
+    return asList(this.order?.attributes).find(attribute => attribute.key === 'deliveryMethod')?.value || '';
   }
 
-  getOrderDetails() {
-    this.loadingList = true;
-    this.ordersService.getOrderDetails(this.orderID)
-      .subscribe(data => {
-        this.loadingList = false;
-        // console.log(data);
-        this.orderDetailsData = data;
-        this.onBillingChange(data.billing.country, 0);
-
-
-        this.info.emailAddress = data.customer.emailAddress;
-        this.info.datePurchased = data.datePurchased;
-
-        this.billing = data.billing;
-        if (data.delivery) {
-          this.onShippingChange(data.delivery.country, 0);
-
-          this.shipping = data.delivery;
-        }
-
-      }, error => {
-        this.loadingList = false;
-      });
+  /** When the order was placed; `datePurchased` has the day only. */
+  get placedAt(): Date | null {
+    const first = this.history[0]?.date || this.order?.datePurchased;
+    return first ? this.asDate(first) : null;
   }
+
   ngOnInit() {
-    if (localStorage.getItem('orderID')) {
-      this.orderID = localStorage.getItem('orderID');
-      this.getOrderDetails();
-    }
-    this.getHistory();
-    this.getNextTransaction();
+    this.subs.add(this.route.paramMap.subscribe(params => {
+      const id = params.get('id');
+      if (!id) {
+        this.openStoredOrder();
+        return;
+      }
+      this.id = id;
+      this.store = this.storage.getUserRoles()?.isSuperadmin ? this.route.snapshot.queryParamMap.get('store') : null;
+      this.order = null;
+      this.load();
+    }));
   }
-  getNextTransaction() {
-    this.ordersService.getNextTransaction(this.orderID)
-      .subscribe(data => {
-        // console.log(data);
-        this.transactionType = data.transactionType;
-      }, error => {
 
-      });
+  ngOnDestroy() {
+    this.subs.unsubscribe();
   }
-  getHistory() {
-    this.ordersService.getHistory(this.orderID)
-      .subscribe(data => {
-        // console.log(data);
-        this.historyListData = data;
-      }, error => {
 
-      });
-    this.geTransactions();
-  }
-  geTransactions() {
-    this.ordersService.getTransactions(this.orderID)
-      .subscribe(data => {
-        // console.log(data);
-        this.transactionListData = data;
-      }, error => {
-
-      });
-  }
-  getCountry() {
-    this.ordersService.getCountry()
-      .subscribe(data => {
-
-        this.shippingCountry = data;
-        this.billingCountry = data;
-      }, error => {
-
-      });
-  }
-  onBillingChange(value: any, flag: number) {
-    this.ordersService.getBillingZone(value)
-      .subscribe(data => {
-        if (data.length > 0) {
-
-          this.billingStateData = data;
-          if (flag == 1) {
-            this.billing.zone = data[0].code;
-
-          }
-        } else {
-          this.billingStateData = data;
-          this.billing.zone = '';
-
+  load() {
+    const id = this.id;
+    this.loading = true;
+    this.failed = this.notFound = false;
+    this.subs.add(this.orders.getOrderDetails(id, this.store).subscribe({
+      next: order => {
+        if (id === this.id) {
+          this.order = order;
+          this.steps = orderSteps(order.orderStatus, order.nextStatuses, this.deliveryMethod);
+          this.loading = false;
+          this.loadHistory();
+          this.loadPayments();
         }
-      }, error => {
-
-      });
+      },
+      error: error => {
+        this.loading = false;
+        this.notFound = error?.status === 404 || error?.status === 400;
+        this.failed = !this.notFound;
+      },
+    }));
   }
-  onChangeStateBilling(value: any) {
 
+  loadHistory() {
+    this.subs.add(this.orders.getHistory(this.id, this.store).subscribe({
+      next: list => this.history = asList(list),
+      error: () => this.history = [],
+    }));
   }
-  onShippingChange(value: any, flag: number) {
 
-    this.ordersService.getShippingZone(value)
-      .subscribe(data => {
-        if (data.length > 0) {
+  /** The words for a code of the API, or the code itself when there are none. */
+  label(prefix: string, code: string): string {
+    const key = `${prefix}.${code}`;
+    const text = this.translate.instant(key);
+    return text === key ? code : text;
+  }
 
+  asDate(value: string): Date | null {
+    const date = new Date(value);
+    return isNaN(date.getTime()) ? null : date;
+  }
 
-          this.shippingStateData = data;
-          if (flag == 1) {
-            this.shipping.zone = data[0].code;
+  maker(item: any): string {
+    return [item.product?.manufacturer?.description?.name, item.sku].filter(Boolean).join(' · ');
+  }
 
-          }
-        } else {
-          this.shippingStateData = data;
-          this.shipping.zone = '';
+  person(address: any): string {
+    return [address?.firstName, address?.lastName].filter(Boolean).join(' ');
+  }
 
+  place(address: any): string {
+    return [address?.city, address?.stateProvince || address?.provinceName, address?.postalCode].filter(Boolean).join(', ');
+  }
+
+  take(step: OrderStep) {
+    const go = step.confirm
+      ? this.confirm.ask({
+        heading: 'ORDER_STEP.ASK', text: step.confirm, confirm: step.label, params: { id: this.id },
+        cancel: 'ORDER_STEP.NOT_NOW', danger: step.look === 'danger',
+      })
+      : of(true);
+    this.subs.add(go.pipe(
+      filter(yes => yes),
+      tap(() => this.moving = true),
+      switchMap(() => this.orders.addHistory(this.id,
+        { status: step.status, comments: this.note.trim(), date: new Date().toISOString().slice(0, 10) }, this.store)),
+    ).subscribe({
+      next: () => {
+        this.moving = false;
+        this.note = '';
+        this.toastr.success(this.translate.instant('ORDER_STEP.DONE',
+          { id: this.id, status: this.label('ORDER_STATUS', step.status) }));
+        this.load();
+      },
+      error: error => {
+        this.moving = false;
+        if (error?.status === 409) {
+          this.toastr.warning(this.translate.instant('ORDER_STEP.CHANGED'));
+          this.load();
         }
-      }, error => {
-
-      });
-  }
-  onChangeStateShipping(value: any) {
-
-  }
-  updateHistory() {
-    this.loadingList = true;
-    const param = {
-      comments: this.statusFields.comments,
-      date: moment().format('yyyy-MM-DD'),
-      status: this.statusFields.status,
-    };
-    this.ordersService.addHistory(this.orderID, param)
-      .subscribe(data => {
-        this.loadingList = false;
-        this.toastr.success('History Status has been submitted successfully');
-        this.statusFields = {
-          comments: '',
-          status: '',
-        };
-        this.getOrderDetails();
-        this.getHistory();
-
-      }, error => {
-        this.loadingList = false;
-        const reason = error && error.error && error.error.message ? error.error.message : '';
-        this.toastr.error(reason || 'The status could not be saved');
-
-      });
-  }
-  updateOrder() {
-    this.loadingList = true;
-    const param = {
-      emailAddress: this.info.emailAddress,
-      billing: {
-        postalCode: this.billing.postalCode,
-        firstName: this.billing.firstName,
-        lastName: this.billing.lastName,
-        company: '',
-        phone: this.billing.phone,
-        address: this.billing.address,
-        city: this.billing.city,
-        billingAddress: false,
-        zone: this.billing.zone,
-        country: this.billing.country,
       },
-      delivery: {
-        postalCode: this.shipping.postalCode,
-        firstName: this.shipping.firstName,
-        lastName: this.shipping.lastName,
-        company: '',
-        phone: this.shipping.phone,
-        address: this.shipping.address,
-        city: this.shipping.city,
-        billingAddress: false,
-        zone: this.shipping.zone,
-        country: this.shipping.country,
-      },
-    };
-    this.ordersService.updateOrder(this.orderID, param)
-      .subscribe(data => {
-        this.loadingList = false;
-        this.toastr.success('Order has been updated successfully');
-        // this.shippingStateData = data;
-      }, error => {
-        this.loadingList = false;
-        this.toastr.success('Order has been updated fail');
-      });
+    }));
   }
-  onPhoneChange() {
-    this.billing.phone = new AsYouType('US').input(this.billing.phone);
+
+  onEdited() {
+    this.editing = false;
+    this.load();
   }
-  onShippingPhoneChange() {
-    this.shipping.phone = new AsYouType('US').input(this.shipping.phone);
+
+  showInvoice() {
+    this.dialogs.open(OrderInvoiceComponent, { context: { orderData: this.order } });
   }
-  goToback() {
-    this.router.navigate(['pages/orders/order-list']);
+
+  private loadPayments() {
+    this.subs.add(this.orders.getTransactions(this.id, this.store).subscribe({
+      next: list => this.payments = asList(list),
+      error: () => this.payments = [],
+    }));
   }
-  onClickRefund() {
-    this.loadingList = true;
-    this.ordersService.refundOrder(this.orderID)
-      .subscribe(data => {
-        console.log(data);
-        this.loadingList = false;
-        this.toastr.success('Order has been refunded successfully');
-        // this.shippingStateData = data;
-      }, error => {
-        this.loadingList = false;
-        this.toastr.error('Order has been refunded fail');
-      });
-  }
-  onClickCapture() {
-    this.loadingList = true;
-    this.ordersService.captureOrder(this.orderID)
-      .subscribe(data => {
-        console.log();
-        this.loadingList = false;
-        this.toastr.success('Order has been captured successfully');
-        // this.shippingStateData = data;
-      }, error => {
-        this.loadingList = false;
-        this.toastr.error('Order has been captured fail');
-      });
-  }
-  showDialog(value?: number) {
-    // console.log(value)
-    if (value == 1) {
-      this.dialogService.open(OrderTransactionComponent, {
-        context: {
-          transactionData: this.transactionListData,
-        },
-      });
-    } else if (value == 2) {
-      this.dialogService.open(OrderInvoiceComponent, {
-        context: {
-          orderData: this.orderDetailsData,
-        },
-      });
-    } else if (value == 3) {
-      this.dialogService.open(OrderHistoryComponent, {
-        context: {
-          historyData: this.historyListData,
-        },
-      });
-    }
+
+  /** The address without an id is the old one, which kept the order in the browser's storage. */
+  private openStoredOrder() {
+    const stored = localStorage.getItem('orderID');
+    this.router.navigate(stored ? ['/pages/orders/order-details', stored] : ['/pages/orders/order-list'],
+      { replaceUrl: true });
   }
 }

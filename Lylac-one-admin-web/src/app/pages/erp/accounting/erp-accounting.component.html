@@ -11,7 +11,7 @@
 <div class="erp-section" *ngIf="tab === 'trial'">
   <div class="erp-actions">
     <label>{{ 'ERP.ACC.AS_OF' | translate }}</label>
-    <input nbInput size="small" type="date" [(ngModel)]="asOf" (change)="load()">
+    <input [attr.aria-label]="'ERP.ACC.AS_OF' | translate" nbInput size="small" type="date" [(ngModel)]="asOf" (change)="load()">
   </div>
   <ngx-erp-table [columns]="trialColumns" [rows]="trial?.rows" [loading]="loading" [actions]="trialActions"
     (action)="onTrialAction($event)"></ngx-erp-table>
@@ -25,8 +25,8 @@
 
 <div class="erp-section" *ngIf="tab === 'pl'">
   <div class="erp-actions">
-    <label>{{ 'ERP.COL.FROM' | translate }}</label><input nbInput size="small" type="date" [(ngModel)]="plFrom" (change)="load()">
-    <label>{{ 'ERP.COL.TO' | translate }}</label><input nbInput size="small" type="date" [(ngModel)]="plTo" (change)="load()">
+    <label>{{ 'ERP.COL.FROM' | translate }}</label><input [attr.aria-label]="'ERP.COL.FROM' | translate" nbInput size="small" type="date" [(ngModel)]="plFrom" (change)="load()">
+    <label>{{ 'ERP.COL.TO' | translate }}</label><input [attr.aria-label]="'ERP.COL.TO' | translate" nbInput size="small" type="date" [(ngModel)]="plTo" (change)="load()">
   </div>
   <ng-container *ngIf="pl">
     <table class="erp-count-lines">
@@ -50,7 +50,7 @@
 
 <div class="erp-section" *ngIf="tab === 'bs'">
   <div class="erp-actions">
-    <label>{{ 'ERP.ACC.AS_OF' | translate }}</label><input nbInput size="small" type="date" [(ngModel)]="asOf" (change)="load()">
+    <label>{{ 'ERP.ACC.AS_OF' | translate }}</label><input [attr.aria-label]="'ERP.ACC.AS_OF' | translate" nbInput size="small" type="date" [(ngModel)]="asOf" (change)="load()">
   </div>
   <ng-container *ngIf="bs">
     <table class="erp-count-lines" *ngFor="let sec of [bs.assets, bs.liabilities, bs.equity]">
@@ -87,8 +87,8 @@
     <h2>{{ 'ERP.ACC.MANUAL' | translate }}</h2>
     <p class="erp-note">{{ 'ERP.ACC.MANUAL_NOTE' | translate }}</p>
     <div class="erp-form">
-      <div><label>{{ 'ERP.COL.DATE' | translate }}</label><input nbInput type="date" [(ngModel)]="manual.date"></div>
-      <div><label>{{ 'ERP.COL.NARRATION' | translate }}</label><input nbInput [(ngModel)]="manual.narration"></div>
+      <div><label>{{ 'ERP.COL.DATE' | translate }}</label><input [attr.aria-label]="'ERP.COL.DATE' | translate" nbInput type="date" [(ngModel)]="manual.date"></div>
+      <div><label>{{ 'ERP.COL.NARRATION' | translate }}</label><input [attr.aria-label]="'ERP.COL.NARRATION' | translate" nbInput [(ngModel)]="manual.narration"></div>
     </div>
     <table class="erp-count-lines">
       <thead><tr>
@@ -133,8 +133,8 @@
   <div *ngIf="erp.can('accounting.accounts')">
     <h2>{{ 'ERP.ACC.NEW_ACCOUNT' | translate }}</h2>
     <div class="erp-form">
-      <div><label>{{ 'ERP.COL.CODE' | translate }}</label><input nbInput [(ngModel)]="newAccount.code"></div>
-      <div><label>{{ 'ERP.COL.NAME' | translate }}</label><input nbInput [(ngModel)]="newAccount.name"></div>
+      <div><label>{{ 'ERP.COL.CODE' | translate }}</label><input [attr.aria-label]="'ERP.COL.CODE' | translate" nbInput [(ngModel)]="newAccount.code"></div>
+      <div><label>{{ 'ERP.COL.NAME' | translate }}</label><input [attr.aria-label]="'ERP.COL.NAME' | translate" nbInput [(ngModel)]="newAccount.name"></div>
       <div><label>{{ 'ERP.ACC.UNDER' | translate }}</label>
         <nb-select [(selected)]="newAccount.parentId">
           <nb-option *ngFor="let g of groups" [value]="g.id">{{ g.code }} · {{ g.name }}</nb-option>

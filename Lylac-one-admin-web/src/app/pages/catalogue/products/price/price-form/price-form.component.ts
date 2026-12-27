@@ -46,6 +46,7 @@ export class PriceFormComponent implements OnInit {
   );
   loading = true;
   saving = false;
+  productId = '';
   productName = '';
   private sku = '';
   private price: any;
@@ -64,9 +65,14 @@ export class PriceFormComponent implements OnInit {
   }
 
   ngOnInit() {
-    const productId = this.activatedRoute.snapshot.paramMap.get('productId');
+    this.productId = this.activatedRoute.snapshot.paramMap.get('productId');
+    this.load();
+  }
+
+  load() {
+    this.loading = true;
     this.productService
-      .getProductById(productId)
+      .getProductById(this.productId)
       .pipe(
         switchMap((product) => {
           this.sku = product.sku;

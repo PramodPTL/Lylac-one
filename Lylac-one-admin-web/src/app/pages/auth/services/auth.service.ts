@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { TokenService } from './token.service';
 import { CrudService } from '../../shared/services/crud.service';
+import { ChosenStoreService } from '../../shared/services/chosen-store.service';
 import { UserService } from '../../shared/services/user.service';
 import { Router } from '@angular/router';
 
@@ -24,6 +25,7 @@ export class AuthService {
     private crudService: CrudService,
     private userService: UserService,
     private router: Router,
+    private chosenStore: ChosenStoreService,
   ) {}
 
   login(username: string, password: string): Observable<any> {
@@ -46,6 +48,7 @@ export class AuthService {
     };
     localStorage.removeItem('roles');
     localStorage.removeItem('merchant');
+    this.chosenStore.forget();
     this.router.navigate(['auth']);
   }
 

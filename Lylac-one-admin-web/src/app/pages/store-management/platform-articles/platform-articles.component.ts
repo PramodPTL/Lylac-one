@@ -1,8 +1,12 @@
 import { Component, OnInit } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
+import { Observable, of } from 'rxjs';
 import { CrudService } from '../../shared/services/crud.service';
 import { StorefrontFeaturesService } from '../../shared/services/storefront-features.service';
+import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
+import { DataColumn, RowAction } from '../../shared/ui/data-table/data-table.component';
+import { Tone } from '../../shared/ui/status-badge/status-badge.component';
 import {
   ArticleBlock, ArticleDraft, BLOCK_TYPES, BlockType, articleProblem, emptyBlock, moveBlock, slugFrom, toArticleBody,
 } from './article-form';
@@ -55,6 +59,8 @@ export class PlatformArticlesComponent implements OnInit {
   status = '';
   articles: StaffArticle[] = [];
   reviewers: Reviewer[] = [];
+  reviewersLoading = false;
+  reviewersFailed = false;
   editing: ArticleDraft | null = null;
   editingId: number | null = null;
   editingPublished = false;
@@ -64,16 +70,44 @@ export class PlatformArticlesComponent implements OnInit {
   rejectNote = '';
   reviewerForm: Reviewer | null = null;
   blockTypes = BLOCK_TYPES;
+  /** Translation key of what is wrong with the open form. */
+  problem: string | null = null;
+  readonly columns: DataColumn[] = [
+    { key: 'title', title: 'ARTICLES.ARTICLE' },
+    { key: 'status', title: 'ARTICLES.STATUS' },
+    { key: 'reviewer', title: 'ARTICLES.REVIEWED' },
+  ];
+  readonly actions: RowAction[] = [
+    { id: 'edit', label: 'ARTICLES.EDIT', when: a => !this.withReviewer(a) },
+    { id: 'submit', label: 'ARTICLES.SUBMIT', when: a => a.status === 'DRAFT' || a.draftStatus === 'DRAFT' },
+    { id: 'approve', label: 'ARTICLES.APPROVE', when: a => this.withReviewer(a) },
+    { id: 'reject', label: 'ARTICLES.SEND_BACK', when: a => this.withReviewer(a) },
+    { id: 'archive', label: 'ARTICLES.ARCHIVE', when: a => a.status === 'PUBLISHED' },
+    { id: 'reopen', label: 'ARTICLES.REOPEN', when: a => a.status === 'ARCHIVED' },
+  ];
+  readonly reviewerColumns: DataColumn[] = [
+    { key: 'name', title: 'ARTICLES.R_NAME' },
+    { key: 'qualification', title: 'ARTICLES.R_QUALIFICATION' },
+    { key: 'registration', title: 'ARTICLES.R_REGISTRATION' },
+    { key: 'state', title: 'ARTICLES.STATUS' },
+  ];
+  /** The open form as it was opened, to see whether anything was typed. */
+  private opened = '';
 
   constructor(
     private crud: CrudService,
     private features: StorefrontFeaturesService,
     private toastr: ToastrService,
     private translate: TranslateService,
+    private confirm: ConfirmService,
   ) {}
 
   get checkedReviewers(): Reviewer[] {
     return this.reviewers.filter(r => r.verified && r.active);
+  }
+
+  get dirty(): boolean {
+    return this.opened !== '' && this.opened !== this.snapshot();
   }
 
   ngOnInit() {
@@ -105,8 +139,49 @@ export class PlatformArticlesComponent implements OnInit {
   }
 
   loadReviewers() {
-    this.crud.get('/v1/private/platform/reviewers')
-      .subscribe(res => this.reviewers = res || [], () => this.reviewers = []);
+    this.reviewersLoading = true;
+    this.reviewersFailed = false;
+    this.crud.get('/v1/private/platform/reviewers').subscribe(res => {
+      this.reviewers = res || [];
+      this.reviewersLoading = false;
+    }, () => {
+      this.reviewersFailed = true;
+      this.reviewersLoading = false;
+    });
+  }
+
+  canDeactivate(): Observable<boolean> {
+    return !this.dirty ? of(true) : this.confirm.ask({
+      heading: 'UI.DISCARD', text: 'UI.DISCARD_TEXT', danger: true,
+      confirm: 'UI.DISCARD_CONFIRM', cancel: 'UI.KEEP_EDITING',
+    });
+  }
+
+  leaveEditor() {
+    this.canDeactivate().subscribe(yes => {
+      if (yes) {
+        this.closeAll();
+      }
+    });
+  }
+
+  act(action: string, article: StaffArticle) {
+    switch (action) {
+      case 'edit': return this.startEdit(article);
+      case 'submit': return this.submit(article);
+      case 'approve': return this.startApprove(article);
+      case 'reject': return this.startReject(article);
+      case 'archive': return this.archive(article);
+      case 'reopen': return this.reopen(article);
+    }
+  }
+
+  withReviewer(article: StaffArticle): boolean {
+    return article.status === 'IN_REVIEW' || article.draftStatus === 'IN_REVIEW';
+  }
+
+  tone(article: StaffArticle): Tone {
+    return article.status === 'PUBLISHED' ? 'success' : (article.status === 'IN_REVIEW' ? 'pending' : 'neutral');
   }
 
   startCreate() {
@@ -114,6 +189,7 @@ export class PlatformArticlesComponent implements OnInit {
     this.editingId = null;
     this.editingPublished = false;
     this.editing = { slug: '', title: '', summary: '', category: '', author: '', blocks: [emptyBlock('PARAGRAPH')] };
+    this.opened = this.snapshot();
   }
 
   startEdit(article: StaffArticle) {
@@ -132,6 +208,7 @@ export class PlatformArticlesComponent implements OnInit {
       metaDescription: article.metaDescription,
       blocks: JSON.parse(JSON.stringify((copy ? article.draftBlocks : article.blocks) || [])),
     };
+    this.opened = this.snapshot();
   }
 
   fillSlug() {
@@ -161,9 +238,8 @@ export class PlatformArticlesComponent implements OnInit {
   }
 
   save() {
-    const problem = articleProblem(this.editing);
-    if (problem) {
-      this.toastr.error(this.translate.instant(problem));
+    this.problem = articleProblem(this.editing);
+    if (this.problem) {
       return;
     }
     const body = toArticleBody(this.editing);
@@ -181,11 +257,12 @@ export class PlatformArticlesComponent implements OnInit {
     this.closeAll();
     this.approving = article;
     this.approveReviewerId = null;
+    this.opened = this.snapshot();
   }
 
   approve() {
     if (!this.approveReviewerId) {
-      this.toastr.error(this.translate.instant('ARTICLES.CHOOSE_REVIEWER'));
+      this.problem = 'ARTICLES.CHOOSE_REVIEWER';
       return;
     }
     this.run(this.crud.post(`/v1/private/platform/articles/${this.approving.id}/approve`,
@@ -196,11 +273,12 @@ export class PlatformArticlesComponent implements OnInit {
     this.closeAll();
     this.rejecting = article;
     this.rejectNote = '';
+    this.opened = this.snapshot();
   }
 
   reject() {
     if (!this.rejectNote.trim()) {
-      this.toastr.error(this.translate.instant('ARTICLES.NOTE_REQUIRED'));
+      this.problem = 'ARTICLES.NOTE_REQUIRED';
       return;
     }
     const url = `/v1/private/platform/articles/${this.rejecting.id}/reject`;
@@ -208,9 +286,14 @@ export class PlatformArticlesComponent implements OnInit {
   }
 
   archive(article: StaffArticle) {
-    if (window.confirm(this.translate.instant('ARTICLES.ARCHIVE_CONFIRM', { title: article.title }))) {
-      this.run(this.crud.post(`/v1/private/platform/articles/${article.id}/archive`, {}), 'ARTICLES.ARCHIVED');
-    }
+    this.confirm.ask({
+      heading: 'ARTICLES.ARCHIVE_HEADING', text: 'ARTICLES.ARCHIVE_CONFIRM', confirm: 'ARTICLES.ARCHIVE',
+      params: { title: article.title }, danger: true,
+    }).subscribe(yes => {
+      if (yes) {
+        this.run(this.crud.post(`/v1/private/platform/articles/${article.id}/archive`, {}), 'ARTICLES.ARCHIVED');
+      }
+    });
   }
 
   reopen(article: StaffArticle) {
@@ -221,12 +304,13 @@ export class PlatformArticlesComponent implements OnInit {
     this.closeAll();
     this.reviewerForm = reviewer ? { ...reviewer }
       : { name: '', qualification: '', registrationNo: '', council: '', verified: false, active: true };
+    this.opened = this.snapshot();
   }
 
   saveReviewer() {
     const r = this.reviewerForm;
     if (!r.name.trim() || !r.qualification.trim() || !r.registrationNo.trim() || !r.council.trim()) {
-      this.toastr.error(this.translate.instant('ARTICLES.FIELDS_REQUIRED'));
+      this.problem = 'ARTICLES.FIELDS_REQUIRED';
       return;
     }
     const call = r.id
@@ -236,7 +320,7 @@ export class PlatformArticlesComponent implements OnInit {
     call.subscribe(() => {
       this.saving = false;
       this.toastr.success(this.translate.instant('ARTICLES.REVIEWER_SAVED'));
-      this.reviewerForm = null;
+      this.closeAll();
       this.loadReviewers();
     }, error => {
       this.saving = false;
@@ -249,6 +333,12 @@ export class PlatformArticlesComponent implements OnInit {
     this.approving = null;
     this.rejecting = null;
     this.reviewerForm = null;
+    this.problem = null;
+    this.opened = '';
+  }
+
+  private snapshot(): string {
+    return JSON.stringify([this.editing, this.reviewerForm, this.approveReviewerId, this.rejectNote]);
   }
 
   private run(call: any, done: string) {

@@ -1,7 +1,7 @@
 <div class="erp-section">
   <h2>{{ 'ERP.NAV.DOCUMENTS' | translate }}</h2>
   <div class="erp-form">
-    <div><label>{{ 'ERP.DOC.SEARCH' | translate }}</label><input nbInput fullWidth [(ngModel)]="filter.q" (keyup.enter)="search()"></div>
+    <div><label>{{ 'ERP.DOC.SEARCH' | translate }}</label><input [attr.aria-label]="'ERP.DOC.SEARCH' | translate" nbInput fullWidth [(ngModel)]="filter.q" (keyup.enter)="search()"></div>
     <div>
       <label>{{ 'ERP.COL.TYPE' | translate }}</label>
       <nb-select fullWidth [(selected)]="filter.type">
@@ -9,8 +9,8 @@
         <nb-option *ngFor="let t of types" [value]="t">{{ 'ERP.DOC.TYPE.' + t | translate }}</nb-option>
       </nb-select>
     </div>
-    <div><label>{{ 'ERP.FROM' | translate }}</label><input nbInput fullWidth type="date" [(ngModel)]="filter.from"></div>
-    <div><label>{{ 'ERP.TO' | translate }}</label><input nbInput fullWidth type="date" [(ngModel)]="filter.to"></div>
+    <div><label>{{ 'ERP.FROM' | translate }}</label><input [attr.aria-label]="'ERP.FROM' | translate" nbInput fullWidth type="date" [(ngModel)]="filter.from"></div>
+    <div><label>{{ 'ERP.TO' | translate }}</label><input [attr.aria-label]="'ERP.TO' | translate" nbInput fullWidth type="date" [(ngModel)]="filter.to"></div>
     <div><button nbButton status="primary" (click)="search()">{{ 'ERP.SEARCH' | translate }}</button></div>
   </div>
   <ngx-erp-table [columns]="columns" [rows]="rows" [actions]="actions" [loading]="loading"
@@ -32,7 +32,7 @@
     (action)="onAttachmentAction($event)"></ngx-erp-table>
   <div class="erp-actions">
     <label>{{ 'ERP.DOC.ATTACH' | translate }}</label>
-    <input type="file" accept="application/pdf,image/jpeg,image/png" (change)="upload($event)">
+    <input [attr.aria-label]="'ERP.DOC.ATTACH' | translate" type="file" accept="application/pdf,image/jpeg,image/png" (change)="upload($event)">
     <button nbButton size="small" (click)="selected = null">{{ 'ERP.CLOSE' | translate }}</button>
   </div>
 </div>

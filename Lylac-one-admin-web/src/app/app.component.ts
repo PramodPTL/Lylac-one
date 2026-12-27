@@ -24,6 +24,8 @@ export class AppComponent implements OnInit {
     if (!localStorage.getItem('lang')) {
       localStorage.setItem('lang', environment.client.language.default);
     }
+    // screen readers choose their voice by it
+    translate.onLangChange.subscribe(({ lang }) => document.documentElement.lang = lang);
     translate.addLangs([...environment.client.language.array]);
     translate.setDefaultLang(localStorage.getItem('lang'));
     translate.use(localStorage.getItem('lang'));

@@ -1,232 +1,136 @@
-import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
-
-import { StoreService } from '../services/store.service';
-import { LocalDataSource } from 'angular2-smart-table';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
-import { SecurityService } from '../../shared/services/security.service';
-import { DomSanitizer } from '@angular/platform-browser';
-import { StorageService } from '../../shared/services/storage.service';
-import { NbDialogService } from '@nebular/theme';
 import { ToastrService } from 'ngx-toastr';
-import { ShowcaseDialogComponent } from '../../shared/components/showcase-dialog/showcase-dialog.component';
-import { ListingService } from '../../shared/services/listing.service';
+import { combineLatest, of, Subject, Subscription } from 'rxjs';
+import { catchError, startWith, switchMap, tap } from 'rxjs/operators';
+
+import { ChosenStoreService } from '../../shared/services/chosen-store.service';
+import { CurrentStoreService } from '../../shared/services/current-store.service';
+import { SecurityService } from '../../shared/services/security.service';
+import { StorageService } from '../../shared/services/storage.service';
+import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
+import { DataColumn, RowAction } from '../../shared/ui/data-table/data-table.component';
 import { asList } from '../../shared/utils/as-list';
+import { storeStatus } from '../../shared/utils/store-status';
+import { StoreService } from '../services/store.service';
 
+/** All stores for the platform admin, a retailer's own group for others. Search and page are in the address. */
 @Component({
-    selector: 'ngx-stores-list',
-    templateUrl: './stores-list.component.html',
-    styleUrls: ['./stores-list.component.scss'],
-    standalone: false,
+  selector: 'ngx-stores-list',
+  templateUrl: './stores-list.component.html',
+  styleUrls: ['./stores-list.component.scss'],
+  standalone: false,
 })
-export class StoresListComponent implements OnInit {
-  source: LocalDataSource = new LocalDataSource();
-  listingService: ListingService;
-  store;
-  loadingList = false;
+export class StoresListComponent implements OnInit, OnDestroy {
+  readonly perPage = 20;
+  readonly isSuperAdmin = !!this.securityService.isSuperAdmin();
+  readonly status = storeStatus;
+  readonly columns: DataColumn[] = [
+    { key: 'name', title: 'COMMON.STORE_NAME' },
+    { key: 'code', title: 'COMMON.CODE' },
+    { key: 'address.city', title: 'STORE_FORM.CITY' },
+    { key: 'email', title: 'COMMON.EMAIL_ADDRESS' },
+    { key: 'status', title: 'COMMON.STATUS' },
+    { key: 'live', title: 'NAV.STOREFRONT' },
+  ];
+  /** Only the platform admin deletes stores; the default store and one's own cannot be deleted. */
+  readonly actions: RowAction[] = this.isSuperAdmin ? [{
+    id: 'delete', label: 'COMMON.DELETE',
+    when: store => store.code !== 'DEFAULT' && store.code !== this.storage.getMerchant(),
+  }] : [];
 
-  // paginator
-  perPage = 10;
-  currentPage = 1;
-  totalCount;
-  totalPages;
-  merchant = '';
-  searchValue = '';
+  search = '';
+  page = 1;
+  stores: any[] = [];
+  total = 0;
+  loading = true;
+  failed = false;
 
-  params = this.loadParams();
-
-
-  settings = {};
+  private again = new Subject<void>();
+  private subs = new Subscription();
 
   constructor(
     private storeService: StoreService,
-    private storageService: StorageService,
-    private router: Router,
-    private toastr: ToastrService,
-    private dialogService: NbDialogService,
-    private translate: TranslateService,
+    private currentStore: CurrentStoreService,
+    private chosenStore: ChosenStoreService,
     private securityService: SecurityService,
-    private _sanitizer: DomSanitizer,
-  ) {
-    this.listingService = new ListingService();
-  }
+    private storage: StorageService,
+    private route: ActivatedRoute,
+    private router: Router,
+    private confirm: ConfirmService,
+    private toastr: ToastrService,
+    private translate: TranslateService,
+  ) { }
 
   ngOnInit() {
-    this.getList();
-
-    //ng2-smart-table server side filter
-    this.source.onChanged().subscribe((change) => {
-
-      if (!this.loadingList) {//listing service
-        this.listingService.filterDetect(this.params,change,this.loadList.bind(this),this.resetList.bind(this));
-      }
-
-    });
-
+    this.subs.add(combineLatest([this.route.queryParamMap, this.again.pipe(startWith(null))]).pipe(
+      tap(([params]) => this.read(params)),
+      // a slow answer for the last search must not land in this one
+      switchMap(() => this.storeService.getListOfStores({
+        store: this.storage.getMerchant(),
+        count: this.perPage,
+        page: this.page - 1,
+        ...(this.search ? { name: this.search } : {}),
+      }).pipe(catchError(() => of(null)))),
+    ).subscribe(answer => {
+      this.loading = false;
+      this.failed = !answer;
+      this.stores = asList(answer?.data);
+      this.total = answer?.recordsTotal ?? 0;
+    }));
   }
 
-  loadParams() {
-    return {
-      count: this.perPage,
-      page: 0,
-      store: '',
-    };
+  ngOnDestroy() {
+    this.subs.unsubscribe();
   }
 
+  rowLink = (store: any) => ['/pages/store-management/store', store.code];
 
-    /** callback methods for table list*/
-    private loadList(newParams: any) {
-      this.currentPage = 1; //back to page 1
-      this.params = newParams;
-      this.getList();
-    }
+  liveUrl(store: any): string {
+    return this.currentStore.liveUrl(store);
+  }
 
-    private resetList() {
-      this.currentPage = 1;//back to page 1
-      this.params = this.loadParams();
-      this.getList();
-    }
+  reload() {
+    this.again.next();
+  }
 
-  getList() {
-    const startFrom = this.currentPage - 1;
-    this.merchant = localStorage.getItem('merchant');
-    this.params.page = startFrom;
-    this.params.store = this.merchant;
-    this.loadingList = true;
-    this.storeService.getListOfStores(this.params)
-      .subscribe(res => {
-        this.totalCount = res.recordsTotal;
-        this.totalPages = res.totalPages;
-        this.source.load(asList(res?.data));
-        this.loadingList = false;
-      });
-    this.setSettings();
-    this.translate.onLangChange.subscribe((event) => {
-      this.setSettings();
+  /** Changes the address; the list follows it. A new search starts at page 1. */
+  show(change: { q?: string; page?: number }) {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParamsHandling: 'merge',
+      queryParams: Object.fromEntries(
+        Object.entries({ page: null, ...change }).map(([key, value]) => [key, value || null])),
     });
   }
 
-
-  setSettings() {
-    let customs = [];
-    if (this.securityService.isAnAdmin()) {
-      customs = [
-        { name: 'details', title: '<i class="nb-edit"></i>' },
-      ];
-      // only a platform admin can delete a store
-      if (this.securityService.isSuperAdmin()) {
-        customs.push({ name: 'remove', title: this._sanitizer.bypassSecurityTrustHtml('<i class="nb-trash"></i>') });
+  remove(store: any) {
+    this.confirm.ask({
+      heading: 'STORES.DELETE', text: 'STORES.DELETE_TEXT', confirm: 'STORES.DELETE_CONFIRM', danger: true,
+      params: { name: store.name },
+    }).subscribe(sure => {
+      if (sure) {
+        this.storeService.deleteStore(store.code).subscribe({
+          next: () => {
+            this.chosenStore.forget(store.code);
+            this.toastr.success(this.translate.instant('STORE_FORM.STORE_REMOVED'));
+            if (this.stores.length === 1 && this.page > 1) {
+              this.show({ page: this.page - 1 });
+            } else {
+              this.reload();
+            }
+          },
+          // the global error interceptor says why
+          error: () => { },
+        });
       }
-    }
-
-    this.settings = {
-      actions: {
-        columnTitle: '',
-        add: false,
-        edit: false,
-        delete: false,
-        position: 'right',
-        sort: true,
-        custom: customs,
-      },
-      pager: { display: false, perPage: Number.MAX_SAFE_INTEGER },
-      columns: {
-        id: {
-          isFilterable: false,
-          title: this.translate.instant('COMMON.ID'),
-          type: 'number',
-        },
-        code: {
-          isFilterable: false,
-          title: this.translate.instant('COMMON.CODE'),
-          type: 'string',
-        },
-        retailer: {
-          isFilterable: false,
-          title: this.translate.instant('COMPONENTS.RETAILER'),
-          type: 'boolean',
-        },
-        name: {
-          title: this.translate.instant('COMMON.STORE_NAME'),
-          type: 'string',
-        },
-        email: {
-          title: this.translate.instant('COMMON.EMAIL_ADDRESS'),
-          type: 'string',
-        },
-      },
-    };
+    });
   }
 
-
-
-  route(event) {
-    switch (event.action) {
-      case 'details'://must be super admin or admin retail or admin
-        if (!this.securityService.isAnAdmin()) {
-        } else {
-          this.router.navigate(['pages/store-management/store/', event.data.code]);
-          break;
-        }
-      case 'remove':
-        var code = event.data.code;
-        var storeCode = this.storageService.getMerchant();
-        if (code === storeCode) {
-          this.dialogService.open(ShowcaseDialogComponent, {
-            context: {
-              title: '',
-              text: '',
-              actionText: this.translate.instant('USER_FORM.CANT_DELETE_YOUR_PROFILE'),
-            },
-          });
-        } else {
-          this.dialogService.open(ShowcaseDialogComponent, {
-            context: {
-              title: '',
-              text: event.data.name + ' ? ',
-            },
-          })
-          .onClose.subscribe(res => {
-              if (res) {
-                this.storeService.deleteStore(event.data.code)
-                  .subscribe(data => {
-                    this.toastr.success(this.translate.instant('USER_FORM.USER_REMOVED'));
-                    this.getList();
-                  });
-              }
-            });
-        }
-    }
+  private read(params: ParamMap) {
+    this.search = params.get('q') || '';
+    this.page = Math.max(1, Number(params.get('page')) || 1);
+    this.loading = true;
   }
-
-  // paginator
-
-  changePage(event) {
-    //console.log('Current page now' + this.currentPage);
-    switch (event.action) {
-      case 'onPage': {
-        this.currentPage = event.data;
-        break;
-      }
-      case 'onPrev': {
-        this.currentPage--;
-        break;
-      }
-      case 'onNext': {
-        this.currentPage++;
-        break;
-      }
-      case 'onLast': {
-        this.currentPage = this.totalPages;
-        break;
-      }
-      case 'onFirst': {
-        this.currentPage = 1;
-        break;
-      }
-    }
-    this.getList();
-  }
-
-
 }

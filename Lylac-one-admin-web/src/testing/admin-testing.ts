@@ -37,4 +37,5 @@ export const signInTestAdmin = (roles: Record<string, boolean> = { isSuperadmin:
 
 export const signOutTestAdmin = () => {
   ['roles', 'merchant', 'userId', 'token'].forEach((key) => localStorage.removeItem(key));
+  sessionStorage.clear();
 };

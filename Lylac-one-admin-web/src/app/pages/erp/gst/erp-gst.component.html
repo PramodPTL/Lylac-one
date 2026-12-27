@@ -18,13 +18,13 @@
   <ng-container *ngIf="canManage">
     <p class="erp-note">{{ 'ERP.GST.RATE_NOTE' | translate }}</p>
     <div class="erp-form">
-      <div><label>{{ 'ERP.COL.HSN' | translate }}</label><input nbInput [(ngModel)]="rate.hsnCode" placeholder="30049099"></div>
-      <div><label>{{ 'ERP.COL.GST_RATE' | translate }}</label><input nbInput type="number" [(ngModel)]="rate.rate"></div>
-      <div><label>{{ 'ERP.COL.CESS_RATE' | translate }}</label><input nbInput type="number" [(ngModel)]="rate.cessRate"></div>
+      <div><label>{{ 'ERP.COL.HSN' | translate }}</label><input [attr.aria-label]="'ERP.COL.HSN' | translate" nbInput [(ngModel)]="rate.hsnCode" placeholder="30049099"></div>
+      <div><label>{{ 'ERP.COL.GST_RATE' | translate }}</label><input [attr.aria-label]="'ERP.COL.GST_RATE' | translate" nbInput type="number" [(ngModel)]="rate.rate"></div>
+      <div><label>{{ 'ERP.COL.CESS_RATE' | translate }}</label><input [attr.aria-label]="'ERP.COL.CESS_RATE' | translate" nbInput type="number" [(ngModel)]="rate.cessRate"></div>
       <div><label>{{ 'ERP.COL.CATEGORY' | translate }}</label>
         <nb-select [(selected)]="rate.category"><nb-option *ngFor="let c of categories" [value]="c">{{ c }}</nb-option></nb-select></div>
-      <div><label>{{ 'ERP.COL.FROM' | translate }}</label><input nbInput type="date" [(ngModel)]="rate.effectiveFrom"></div>
-      <div><label>{{ 'ERP.COL.NOTE' | translate }}</label><input nbInput [(ngModel)]="rate.note"></div>
+      <div><label>{{ 'ERP.COL.FROM' | translate }}</label><input [attr.aria-label]="'ERP.COL.FROM' | translate" nbInput type="date" [(ngModel)]="rate.effectiveFrom"></div>
+      <div><label>{{ 'ERP.COL.NOTE' | translate }}</label><input [attr.aria-label]="'ERP.COL.NOTE' | translate" nbInput [(ngModel)]="rate.note"></div>
       <div><button nbButton size="small" status="primary" [disabled]="!rate.hsnCode" (click)="addRate()">{{ 'ERP.GST.ADD_RATE' | translate }}</button></div>
     </div>
   </ng-container>
@@ -33,10 +33,10 @@
 <div class="erp-section">
   <h2>{{ 'ERP.GST.PREVIEW' | translate }}</h2>
   <div class="erp-form">
-    <div><label>{{ 'ERP.COL.HSN' | translate }}</label><input nbInput [(ngModel)]="preview.hsnCode"></div>
-    <div><label>{{ 'ERP.GST.RATE_IF_NONE' | translate }}</label><input nbInput type="number" [(ngModel)]="preview.rate"></div>
-    <div><label>{{ 'ERP.COL.AMOUNT' | translate }}</label><input nbInput type="number" [(ngModel)]="preview.amount"></div>
-    <div><label>{{ 'ERP.GST.BUYER_STATE' | translate }}</label><input nbInput [(ngModel)]="preview.otherState" placeholder="27"></div>
+    <div><label>{{ 'ERP.COL.HSN' | translate }}</label><input [attr.aria-label]="'ERP.COL.HSN' | translate" nbInput [(ngModel)]="preview.hsnCode"></div>
+    <div><label>{{ 'ERP.GST.RATE_IF_NONE' | translate }}</label><input [attr.aria-label]="'ERP.GST.RATE_IF_NONE' | translate" nbInput type="number" [(ngModel)]="preview.rate"></div>
+    <div><label>{{ 'ERP.COL.AMOUNT' | translate }}</label><input [attr.aria-label]="'ERP.COL.AMOUNT' | translate" nbInput type="number" [(ngModel)]="preview.amount"></div>
+    <div><label>{{ 'ERP.GST.BUYER_STATE' | translate }}</label><input [attr.aria-label]="'ERP.GST.BUYER_STATE' | translate" nbInput [(ngModel)]="preview.otherState" placeholder="27"></div>
     <div><nb-checkbox [(ngModel)]="preview.inclusive">{{ 'ERP.GST.INCLUSIVE' | translate }}</nb-checkbox></div>
     <div><button nbButton size="small" (click)="calculate()">{{ 'ERP.GST.CALCULATE' | translate }}</button></div>
   </div>
@@ -53,8 +53,8 @@
   <h2>{{ 'ERP.GSTR.TITLE' | translate }}</h2>
   <p class="erp-note">{{ 'ERP.GSTR.NOTE' | translate }}</p>
   <div class="erp-actions">
-    <label>{{ 'ERP.COL.FROM' | translate }}</label><input nbInput size="small" type="date" [(ngModel)]="retFrom">
-    <label>{{ 'ERP.COL.TO' | translate }}</label><input nbInput size="small" type="date" [(ngModel)]="retTo">
+    <label>{{ 'ERP.COL.FROM' | translate }}</label><input [attr.aria-label]="'ERP.COL.FROM' | translate" nbInput size="small" type="date" [(ngModel)]="retFrom">
+    <label>{{ 'ERP.COL.TO' | translate }}</label><input [attr.aria-label]="'ERP.COL.TO' | translate" nbInput size="small" type="date" [(ngModel)]="retTo">
     <button nbButton size="small" status="primary" (click)="loadReturns()">{{ 'ERP.GSTR.PREPARE' | translate }}</button>
   </div>
   <ng-container *ngIf="returns">

@@ -1,0 +1,37 @@
+@use '../../../../@theme/styles/ly';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.ly-stat {
+  @include ly.card(0.875rem 1rem);
+
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  height: 100%;
+  color: var(--ly-color-text);
+  text-decoration: none;
+}
+
+.ly-stat-link {
+  @include ly.focus-ring;
+
+  &:hover {
+    border-color: var(--ly-color-accent);
+  }
+}
+
+.ly-stat-label,
+.ly-stat-hint {
+  @include ly.muted;
+}
+
+.ly-stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 2rem;
+}

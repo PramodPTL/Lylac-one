@@ -10,7 +10,7 @@ import { UserFormComponent } from './user-form/user-form.component';
 import { CreateNewUserComponent } from './create-new-user/create-new-user.component';
 import { NbDialogModule } from '@nebular/theme';
 import { UserDetailsComponent } from './user-details/user-details.component';
-import { ButtonRenderUserComponent } from './users-list/button-render-user.component';
+import { RoleMatrixComponent } from './role-matrix/role-matrix.component';
 import { CustomModule } from '../custom-component/custom.module';
 // import { EqualValidator } from '../shared/validation/equal-validator';
 @NgModule({
@@ -21,7 +21,7 @@ import { CustomModule } from '../custom-component/custom.module';
         ChangePasswordComponent,
         UserFormComponent,
         CreateNewUserComponent,
-        ButtonRenderUserComponent,
+        RoleMatrixComponent,
         UserDetailsComponent,
         // EqualValidator
     ],

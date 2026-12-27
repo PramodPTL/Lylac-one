@@ -1,31 +1,34 @@
-<nb-card class="page-card inner_pages">
-  <nb-card-body [nbSpinner]="loadingList" nbSpinnerSize="large" nbSpinnerStatus="primary" class="orderList">
-    <div class="inner_pages_legacy">
-      <nb-card-header class="main_header">
-        <h1 class="page_title">{{ 'COMPONENTS.ORDERS' | translate}}</h1>
-        <div class="content_spacing_empty"></div>
+<ngx-page-header [heading]="'NAV.ORDERS' | translate">
+  <ngx-store-autocomplete *ngIf="isSuperAdmin" [store]="store" (onStore)="show({ store: $event })"></ngx-store-autocomplete>
+</ngx-page-header>
+<p *ngIf="isSuperAdmin" class="ly-scope">{{ 'ORDERS.OF_STORE' | translate:{ store: store } }}</p>
 
-      </nb-card-header>
+<section class="ly-list">
+  <nav class="ly-tabs" [attr.aria-label]="'ORDERS.STATUS' | translate">
+    <a routerLink="." [queryParams]="{ status: null, page: null }" queryParamsHandling="merge"
+      [class.ly-active]="!status" [attr.aria-current]="!status ? 'page' : null">
+      {{ 'ORDERS.ALL' | translate }}<span *ngIf="counts" class="ly-count">{{ allCount }}</span>
+    </a>
+    <a *ngFor="let s of statuses" routerLink="." [queryParams]="{ status: s, page: null }" queryParamsHandling="merge"
+      [class.ly-active]="status === s" [attr.aria-current]="status === s ? 'page' : null">
+      {{ 'ORDER_STATUS.' + s | translate }}<span *ngIf="counts" class="ly-count">{{ counts[s] || 0 }}</span>
+    </a>
+  </nav>
 
-      <form class="form-inline filter_section">
-        <div class="filter_left_section">
-        </div>
-        <div class="filter_right_section" *ngIf="isSuperAdmin">
-          <ngx-store-autocomplete (onStore)="onSelectStore($event)"></ngx-store-autocomplete>
-          <!-- <p-dropdown *ngIf="stores.length> 0" [options]="stores" name="country" filter="true" (onChange)="onSelectStore($event)">
-            <ng-template let-item pTemplate="selectedItem">{{item.label}}</ng-template>
-            <ng-template let-car pTemplate="item">{{car.label}}</ng-template>
-          </p-dropdown> -->
-        </div>
-      </form>
+  <ngx-filter-bar [searchLabel]="'ORDERS.SEARCH' | translate" [search]="search"
+    (searchChange)="show({ q: $event })" (cleared)="show({ q: null })"></ngx-filter-bar>
 
-
-      <angular2-smart-table [settings]="settings" [source]="source" (custom)="route($event)" class="home-table">
-      </angular2-smart-table>
-
-      <ngx-paginator (changePage)="changePage($event)" [pagesToShow]="5" [currentPage]="currentPage" [perPage]="perPage"
-        [count]="totalCount">
-      </ngx-paginator>
-    </div>
-  </nb-card-body>
-</nb-card>
+  <ngx-data-table [columns]="columns" [rows]="orders" [loading]="loading" [failed]="failed" [rowLink]="rowLink"
+    [rowParams]="isSuperAdmin ? { store: store } : null" [page]="page" [perPage]="perPage" [total]="total"
+    [emptyHeading]="(search ? 'ORDERS.NONE_FOUND' : status ? 'ORDERS.NONE_IN_STATUS' : 'ORDERS.NONE') | translate"
+    [emptyText]="(search ? 'ORDERS.NONE_FOUND_TEXT' : status ? '' : 'ORDERS.NONE_TEXT') | translate"
+    (pageChange)="show({ page: $event })" (retry)="reload()">
+    <ng-template ngxCell="id" let-order>#{{ order.id }}</ng-template>
+    <ng-template ngxCell="customer" let-order>{{ name(order) }}</ng-template>
+    <ng-template ngxCell="total" let-order>{{ order.total?.value | currency:order.currency:'symbol-narrow' }}</ng-template>
+    <ng-template ngxCell="orderStatus" let-order>
+      <ngx-status-badge [label]="'ORDER_STATUS.' + order.orderStatus | translate"
+        [tone]="tone(order.orderStatus)"></ngx-status-badge>
+    </ng-template>
+  </ngx-data-table>
+</section>

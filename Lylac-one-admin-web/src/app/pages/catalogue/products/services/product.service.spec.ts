@@ -39,4 +39,18 @@ describe('ProductService store context', () => {
     service.getProductDefinitionById(5).subscribe();
     expect(crud.get).toHaveBeenCalledWith('/v2/private/product/5', { store: 'MY_STORE', lang: '_all' });
   });
+
+  it('changes one value in the list with the others as they are at this moment', () => {
+    crud.get.and.returnValue(of({ visible: true, inventory: { quantity: 7, price: '32.00' } }));
+    let now: any;
+    service.changeInList(5, { available: false }, 'OTHER').subscribe(answer => now = answer);
+    expect(crud.get).toHaveBeenCalledWith('/v2/private/product/5', { store: 'OTHER', lang: '_all' });
+    expect(crud.patch).toHaveBeenCalledOnceWith(
+      '/v1/private/product/5', { available: false, quantity: 7 }, { params: { store: 'OTHER' } });
+    expect(now).toEqual({ available: false, quantity: 7 });
+
+    service.changeInList(5, { price: 30 }).subscribe();
+    expect(crud.patch).toHaveBeenCalledWith(
+      '/v1/private/product/5', { available: true, quantity: 7, price: 30 }, { params: { store: 'MY_STORE' } });
+  });
 });

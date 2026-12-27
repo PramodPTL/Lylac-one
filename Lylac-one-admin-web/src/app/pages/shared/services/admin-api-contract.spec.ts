@@ -12,7 +12,6 @@ import { InventoryService } from '../../catalogue/products/services/inventory.se
 import { ProductImageService } from '../../catalogue/products/services/product-image.service';
 import { TypesService } from '../../catalogue/types/services/types.service';
 import { CustomersService } from '../../customers/services/customer.service';
-import { OrderDetailsComponent } from '../../orders/order-details/order-details.component';
 import { StoreService } from '../../store-management/services/store.service';
 import { CrudService } from './crud.service';
 import { UserService } from './user.service';
@@ -65,15 +64,6 @@ describe('Admin API contract', () => {
     expectCall('GET', '/v1/merchant/store/S');
     TestBed.inject(UserService).getMerchant('S').subscribe();
     expectCall('GET', '/v1/merchant/store/S');
-  });
-
-  it('order page offers only allowed statuses and shows how the order is delivered', () => {
-    const page = Object.create(OrderDetailsComponent.prototype) as OrderDetailsComponent;
-    page.statusList = [{ id: 'ORDERED' }, { id: 'PROCESSED' }, { id: 'DELIVERED' }];
-    page.orderDetailsData = { nextStatuses: ['PROCESSED'], attributes: [{ key: 'deliveryMethod', value: 'PICKUP' }] };
-
-    expect(page.statusOptions.map(status => status.id)).toEqual(['PROCESSED']);
-    expect(page.deliveryMethod).toBe('PICKUP');
   });
 
   it('inventory', () => {

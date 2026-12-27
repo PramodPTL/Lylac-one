@@ -1,112 +1,162 @@
-@import 'bootstrap/scss/mixins/breakpoints';
-@import '@nebular/theme/styles/global/breakpoints';
-@import '../../styles/themes';
+@use '../../styles/ly';
 
-@include nb-install-component() {
+:host {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   width: 100%;
+  min-width: 0;
+}
 
-  .logo-container {
-    display: flex;
-    align-items: center;
-    width: calc(#{nb-theme(sidebar-width)} - #{nb-theme(header-padding)});
+.ly-header-start,
+.ly-header-end,
+.ly-store {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.ly-header-end {
+  flex: none;
+  gap: 0.5rem;
+}
+
+.ly-logo {
+  flex: none;
+  padding-right: 0.75rem;
+  border-right: 1px solid var(--ly-color-border);
+
+  img {
+    display: block;
+    height: 2.75rem;
+  }
+}
+
+.ly-store-name {
+  overflow: hidden;
+  color: var(--ly-color-text);
+  font-size: 1rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ly-icon-button,
+.ly-user,
+.ly-live {
+  @include ly.focus-ring;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--ly-radius);
+  color: var(--ly-color-text);
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  nb-icon {
+    font-size: 1.375rem;
   }
 
-  nb-action {
-    height: auto;
-    display: flex;
-    align-content: center;
+  &:hover {
+    background: var(--ly-color-neutral-bg);
+  }
+}
+
+.ly-live {
+  padding: 0 0.75rem;
+  border: 1px solid var(--ly-color-border-control);
+  color: var(--ly-color-accent);
+  font-weight: 600;
+  text-decoration: none;
+
+  nb-icon {
+    font-size: 1.125rem;
+  }
+}
+
+.ly-user {
+  padding: 0 0.5rem;
+}
+
+// Ctrl+K needs a keyboard, and phones have no room for the button
+.ly-find {
+  @include ly.focus-ring;
+
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  background: var(--ly-color-bg);
+  border: 1px solid var(--ly-color-border);
+  border-radius: var(--ly-radius);
+  color: var(--ly-color-text-muted);
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  kbd {
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-size: 0.75rem;
   }
 
-  nb-user {
-    cursor: pointer;
+  @media (min-width: 992px) {
+    display: inline-flex;
+  }
+}
+
+@include ly.phone {
+  :host,
+  .ly-header-start,
+  .ly-store {
+    gap: 0.5rem;
   }
 
-  ::ng-deep nb-search button {
-    padding: 0 !important;
+  .ly-header-end {
+    gap: 0;
   }
 
-  .header-container {
-    display: flex;
-    align-items: center;
-    width: auto;
-
-    .sidebar-toggle {
-      @include nb-ltr(padding-right, 1.25rem);
-      @include nb-rtl(padding-left, 1.25rem);
-      text-decoration: none;
-      color: nb-theme(text-hint-color);
-
-      nb-icon {
-        font-size: 1.75rem;
-      }
-    }
-
-    .logo {
-      padding: 0 1.25rem;
-      font-size: 1.75rem;
-      @include nb-ltr(border-left, 1px solid nb-theme(divider-color));
-      @include nb-rtl(border-right, 1px solid nb-theme(divider-color));
-      white-space: nowrap;
-      text-decoration: none;
-
-      img {
-        height: 60px;
-      }
-    }
-  }
-
-  @include media-breakpoint-down(sm) {
-    .control-item {
-      display: none;
-    }
-
-    .user-action {
-      border: none;
-      padding: 0;
-    }
-  }
-
-  .language-short {
+  .ly-logo,
+  .ly-live span {
     display: none;
   }
 
-  // Phones: a smaller logo and the language name alone, so the account button fits.
-  @media (max-width: 575.98px) {
-    .logo-container {
-      width: auto;
-    }
-
-    .header-container .sidebar-toggle {
-      @include nb-ltr(padding-right, 0.75rem);
-      @include nb-rtl(padding-left, 0.75rem);
-    }
-
-    .header-container .logo {
-      padding: 0 0.75rem;
-
-      img {
-        height: 36px;
-      }
-    }
-
-    .language-full {
-      display: none;
-    }
-
-    .language-short {
-      display: inline;
-    }
-
-    ::ng-deep nb-user .info-container {
-      display: none;
-    }
+  // still read out: it is the name of the button
+  .ly-user > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
-  @include media-breakpoint-down(is) {
-    nb-select {
-      display: none;
-    }
+  .ly-store {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .ly-store-name {
+    max-width: 100%;
+    font-size: 0.9375rem;
+  }
+
+  .ly-live {
+    padding: 0;
+    border: 0;
+  }
+
+  .ly-user {
+    padding: 0;
   }
 }

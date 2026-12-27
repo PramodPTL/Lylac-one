@@ -4,15 +4,17 @@ import { ErpService } from './services/erp.service';
 interface ErpMenuItem extends MenuItem {
   feature?: string;
   permission?: string;
+  /** Shown before the ERP is activated too: the owner activates it there. */
+  entry?: boolean;
 }
 
 const item = (path: string, key: string, icon: string, feature?: string, permission?: string): ErpMenuItem => ({
   title: key, key, icon, link: `/pages/erp/${path}`, pathMatch: 'prefix', feature, permission,
 });
 
-/** Side menu of the ERP workspace, which replaces the store admin menu while an ERP screen is open. */
+/** The ERP group of the store's side menu. */
 export const erpMenuItems = (): ErpMenuItem[] => [
-  { ...item('dashboard', 'ERP.NAV.DASHBOARD', 'home'), home: true },
+  { ...item('dashboard', 'ERP.NAV.DASHBOARD', 'home'), entry: true },
   item('products', 'ERP.NAV.PRODUCTS', 'pricetags', 'inventory', 'inventory.view'),
   item('inventory', 'ERP.NAV.INVENTORY', 'cube', 'inventory', 'inventory.view'),
   item('counts', 'ERP.NAV.COUNTS', 'checkmark-square-2', 'inventory', 'inventory.count'),
@@ -35,6 +37,6 @@ export const applyErpAccess = (items: ErpMenuItem[], erp: ErpService) => {
   items.forEach(i => {
     i.hidden = activated
       ? !((!i.feature || erp.hasFeature(i.feature)) && (!i.permission || erp.can(i.permission)))
-      : !i.home;
+      : !i.entry;
   });
 };

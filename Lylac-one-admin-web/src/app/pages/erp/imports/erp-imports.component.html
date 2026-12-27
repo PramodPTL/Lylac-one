@@ -8,7 +8,7 @@
         <nb-option *ngFor="let k of kinds" [value]="k">{{ 'ERP.IMP.KINDS.' + k | translate }}</nb-option>
       </nb-select>
     </div>
-    <div><label>{{ 'ERP.IMP.FILE' | translate }}</label><input type="file" accept=".csv,text/csv" (change)="pick($event)"></div>
+    <div><label>{{ 'ERP.IMP.FILE' | translate }}</label><input [attr.aria-label]="'ERP.IMP.FILE' | translate" type="file" accept=".csv,text/csv" (change)="pick($event)"></div>
     <div class="erp-actions">
       <button nbButton size="small" (click)="template()">{{ 'ERP.IMP.TEMPLATE' | translate }}</button>
       <button nbButton status="primary" size="small" [disabled]="!content" (click)="check()">{{ 'ERP.IMP.CHECK' | translate }}</button>

@@ -1,0 +1,71 @@
+@use '../../../../@theme/styles/ly';
+
+form {
+  @include ly.form;
+}
+
+.ly-body {
+  padding: 1rem;
+}
+
+.ly-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
+  // the old global sheet paints every span of a label red
+  span {
+    color: var(--ly-color-text);
+  }
+
+  input {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--ly-color-accent);
+  }
+}
+
+.ly-note {
+  @include ly.muted;
+
+  margin: 0;
+}
+
+.ly-image {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  img {
+    flex: none;
+    width: 4rem;
+    height: 4rem;
+    border: 1px solid var(--ly-color-border);
+    border-radius: var(--ly-radius);
+    object-fit: contain;
+  }
+
+  input {
+    max-width: 100%;
+  }
+}
+
+.ly-partly {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--ly-color-danger-bg);
+  border-radius: var(--ly-radius);
+  color: var(--ly-color-danger-text);
+
+  p,
+  ul {
+    margin: 0;
+  }
+}
+
+.ly-full {
+  @include ly.link;
+
+  align-self: center;
+  margin-right: auto;
+}

@@ -79,8 +79,12 @@ export class TypesListComponent implements OnInit {
         position: 'right',
         sort: true,
         custom: [
-          { name: 'edit', title: '<i class="nb-edit"></i>' },
-          { name: 'remove', title: this._sanitizer.bypassSecurityTrustHtml('<i class="nb-trash"></i>') },
+          { name: 'edit', title: `<i class="nb-edit" title="${this.translate.instant('COMMON.EDIT')}"></i>` },
+          {
+            name: 'remove',
+            title: this._sanitizer.bypassSecurityTrustHtml(
+              `<i class="nb-trash" title="${this.translate.instant('COMMON.DELETE')}"></i>`),
+          },
         ],
       },
       pager: {

@@ -24,6 +24,10 @@ const routes: Routes = [
         component: OrderDetailsComponent,
       },
       {
+        path: 'order-details/:id',
+        component: OrderDetailsComponent,
+      },
+      {
         path: '**',
         component: NotFoundComponent,
       },

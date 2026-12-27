@@ -1,165 +1,86 @@
-<div class="inner_pages userManagement">
-  <!-- <div *ngIf="loader" [nbSpinner]="loader" nbSpinnerSize="large" nbSpinnerStatus="primary"></div> -->
-  <nb-card-header class="main_header">
-    <h1 class="page_title">{{ title | translate }}</h1>
-    <div class="content_spacing" *ngIf="selfEdit">
-      <nb-select [(selected)]="selectedItem" outline shape="rectangle">
-        <nb-option *ngFor="let item of sidemenuLinks" [value]="item.id" (click)="route(item.link)">{{ item.title |
-          translate}}</nb-option>
-      </nb-select>
+<ngx-skeleton *ngIf="loading" [rows]="6"></ngx-skeleton>
+
+<p *ngIf="readOnly" class="ly-notice" role="note">{{ 'USERS.PLATFORM_ADMIN_ONLY' | translate }}</p>
+
+<form *ngIf="!loading" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <section class="ly-card" aria-labelledby="user-person">
+    <h2 id="user-person">{{ 'USERS.PERSON' | translate }}</h2>
+    <div class="ly-fields">
+      <div class="ly-field">
+        <label for="user-first">{{ 'USER_FORM.FIRST_NAME' | translate }} *</label>
+        <input id="user-first" type="text" formControlName="firstName" autocomplete="off">
+        <span *ngIf="wrong('firstName')" class="ly-error">{{ 'USER_FORM.FIRST_NAME_ERROR_REQUIRED' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="user-last">{{ 'USER_FORM.LAST_NAME' | translate }} *</label>
+        <input id="user-last" type="text" formControlName="lastName" autocomplete="off">
+        <span *ngIf="wrong('lastName')" class="ly-error">{{ 'USER_FORM.LAST_NAME_ERROR_REQUIRED' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="user-email">{{ 'USER_FORM.EMAIL_ADDRESS' | translate }} *</label>
+        <input id="user-email" type="email" formControlName="emailAddress" autocomplete="off" (change)="checkEmail()"
+          aria-describedby="user-email-hint">
+        <span id="user-email-hint" class="ly-hint">{{ 'USERS.EMAIL_HINT' | translate }}</span>
+        <span *ngIf="wrong('emailAddress', 'required')" class="ly-error">
+          {{ 'USER_FORM.EMAIL_ADDRESS_ERROR_REQUIRED' | translate }}</span>
+        <span *ngIf="wrong('emailAddress') && !wrong('emailAddress', 'required')" class="ly-error">
+          {{ 'USER_FORM.EMAIL_ADDRESS_ERROR_NOT_VALID' | translate }}</span>
+        <span *ngIf="emailTaken" class="ly-error" role="alert">{{ 'USER_FORM.EMAIL_EXISTS' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="user-store">{{ 'USERS.STORE' | translate }} *</label>
+        <select id="user-store" formControlName="store">
+          <option *ngFor="let s of stores" [value]="s.code">{{ s.name || s.code }}</option>
+        </select>
+        <span *ngIf="wrong('store')" class="ly-error">{{ 'USER_FORM.STORE_REQUIRED' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="user-language">{{ 'COMMON.DEFAULT_LANGUAGE' | translate }} *</label>
+        <select id="user-language" formControlName="defaultLanguage">
+          <option *ngFor="let code of languages" [value]="code">{{ 'LANG.' + code | translate }}</option>
+        </select>
+      </div>
+      <div class="ly-field">
+        <span class="ly-label">{{ 'USERS.SIGN_IN' | translate }}</span>
+        <label class="ly-check"><input type="checkbox" formControlName="active">
+          <span>{{ 'USERS.MAY_SIGN_IN' | translate }}</span></label>
+      </div>
     </div>
-    <div class="content_spacing" *ngIf="title == 'COMPONENTS.USER_DETAILS'">
-      <button type="button" nbButton class="cancel_button" (click)="goToBack()">{{ 'COMMON.CANCEL'
-        | translate}}</button>
+  </section>
+
+  <section *ngIf="isNew" class="ly-card" aria-labelledby="user-password-title">
+    <h2 id="user-password-title">{{ 'COMMON.PASSWORD' | translate }}</h2>
+    <div class="ly-fields">
+      <div class="ly-field">
+        <label for="user-password">{{ 'COMMON.PASSWORD' | translate }} *</label>
+        <input id="user-password" type="password" formControlName="password" autocomplete="new-password"
+          aria-describedby="user-password-hint">
+        <span id="user-password-hint" [class]="wrong('password') ? 'ly-error' : 'ly-hint'">
+          {{ 'USERS.PASSWORD_RULE' | translate }}</span>
+      </div>
+      <div class="ly-field">
+        <label for="user-repeat">{{ 'USERS.REPEAT_PASSWORD' | translate }} *</label>
+        <input id="user-repeat" type="password" formControlName="repeatPassword" autocomplete="new-password">
+        <span *ngIf="form.hasError('notSame') && form.get('repeatPassword').touched" class="ly-error">
+          {{ 'USER_CHANGE_PASSWORD.PASSWORDS_NOT_MATCH' | translate }}</span>
+      </div>
     </div>
-    <div class="content_spacing">
-      <button type="button" nbButton class="error_button" [disabled]="selfEdit || !canEdit"
-        (click)="delete()">{{'COMMON.REMOVE'
-        | translate }}</button>
-    </div>
-    <div class="content_spacing">
-      <button type="button" nbButton class="success_button" [disabled]="!form.valid || !canEdit || loader"
-        (click)="save()" [nbSpinner]="loader" nbSpinnerSize="large" nbSpinnerStatus="control">
-        {{ ( !loader ? 'COMMON.SAVE' : '' ) | translate }}
-      </button>
-    </div>
-  </nb-card-header>
-  <!-- <div [nbSpinner]="loader" nbSpinnerSize="large" nbSpinnerStatus="primary"> -->
-  <nb-card class="nb-card inline-form-card">
-    <nb-card-body>
-      <form [formGroup]='form'>
+  </section>
 
-        <div class="form-group">
-          <label for="firstname" class="col-sm-3 col-form-label inputLabel"> {{ 'USER_FORM.FIRST_NAME' | translate }}
-            *</label>
-          <div class="col-sm-12">
-            <input type="text" class="form-control inputText" id="firstname" formControlName='firstName'
-              placeholder="{{ 'USER_FORM.FIRST_NAME' | translate }}" required>
-            <span *ngIf="(firstName.dirty || firstName.touched) && firstName.invalid && firstName.errors.required"
-              class="err-message">
-              {{ 'USER_FORM.FIRST_NAME_ERROR_REQUIRED' | translate }}
-            </span>
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="lastname" class="col-sm-3 col-form-label inputLabel">{{ 'USER_FORM.LAST_NAME' | translate }}
-            *</label>
-          <div class="col-sm-12">
-            <input type="text" class="form-control inputText" id="lastname" formControlName='lastName'
-              placeholder="{{ 'USER_FORM.LAST_NAME' | translate }}" required>
-            <span *ngIf="(lastName.dirty || lastName.touched) && lastName.invalid && lastName.errors.required"
-              class="err-message">
-              {{ 'USER_FORM.LAST_NAME_ERROR_REQUIRED' | translate }}
-            </span>
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="col-sm-3 col-form-label inputLabel">{{ 'STORE.MERCHANT_STORE' | translate }} *</label>
-          <div class="col-sm-12">
-            <nb-select *ngIf="stores.length" [(selected)]="store" [attr.disabled]="selfEdit"
-              placeholder="{{ 'STORE.MERCHANT_STORE' | translate }}" formControlName='store' outline shape="rectangle"
-              class="fullWidth">
-              <nb-option *ngFor="let store of stores" [value]="store.code" (click)="chooseMerchant(store)">{{
-                store.code
-                }}
-              </nb-option>
-            </nb-select>
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="email" class="col-sm-3 col-form-label inputLabel">{{ 'USER_FORM.EMAIL_ADDRESS' | translate }}
-            *</label>
-          <div class="col-sm-12">
-            <input type="email" class="form-control inputText" id="email" formControlName='emailAddress'
-              (change)="checkEmail($event)" placeholder="{{ 'USER_FORM.EMAIL_ADDRESS' | translate }}" required>
-            <span *ngIf="(emailAddress.dirty || emailAddress.touched) && emailAddress.invalid && emailAddress"
-              class="err-message">
-              <span *ngIf="emailAddress.errors.email || emailAddress.errors.pattern">
-                {{ 'USER_FORM.EMAIL_ADDRESS_ERROR_REQUIRED' | translate }}
-              </span>
-              <span *ngIf="emailAddress.errors.required">
-                {{ 'USER_FORM.EMAIL_ADDRESS_ERROR_NOT_VALID' | translate }}
-              </span>
-            </span>
-            <span *ngIf="!isEmaillUnique" class="err-message">
-              {{ 'USER_FORM.EMAIL_EXISTS' | translate }}
-            </span>
-          </div>
-        </div>
+  <section class="ly-card" role="group" aria-labelledby="user-roles">
+    <h2 id="user-roles">{{ 'USERS.ROLES' | translate }}</h2>
+    <p class="ly-hint">{{ (self ? 'USERS.OWN_ROLES' : 'USERS.ROLES_HINT') | translate }}</p>
+    <ngx-error-state *ngIf="rolesFailed" [heading]="'USERS.ROLES_FAILED' | translate" (retry)="load()"></ngx-error-state>
+    <label *ngFor="let role of roles" class="ly-check ly-role" [class.ly-off]="role.disabled">
+      <input type="checkbox" [checked]="role.checked" [disabled]="role.disabled" (change)="toggleRole(role)">
+      <span><b>{{ 'ROLES.' + role.name | translate }}</b><small>{{ 'ROLES.' + role.name + '_TEXT' | translate }}</small></span>
+    </label>
+    <span *ngIf="rolesMissing" class="ly-error" role="alert">{{ 'USERS.ROLE_REQUIRED' | translate }}</span>
+  </section>
 
-        <div class="form-group" *ngIf="!selfEdit && !user?.id">
-          <label for="password" class="col-sm-3 col-form-label inputLabel">{{ 'COMMON.PASSWORD' | translate }}
-            *</label>
-          <div class="col-sm-12">
-            <input type="password" class="form-control inputText" id="password" formControlName='password'
-              placeholder="{{ 'COMMON.PASSWORD' | translate }}" required>
-            <span *ngIf="(password.dirty || password.touched) && password.invalid && password" class="err-message">
-              <span *ngIf="password.errors.required">
-                {{ 'USER_FORM.PASSWORD_ERROR_REQUIRED' | translate }}
-              </span>
-              <span *ngIf="password.errors.pattern">
-                {{ 'USER_FORM.PASSWORD_ERROR_NOT_VALID' | translate }} <br />
-                {{ 'USER_FORM.PASSWORD_ERROR_RULES' | translate }}
-              </span>
-            </span>
-          </div>
-        </div>
-        <div class="form-group" *ngIf="!selfEdit && !user?.id">
-          <label for="password" class="col-sm-3 col-form-label inputLabel">Repeat Password *</label>
-          <div class="col-sm-12">
-            <input type="password" class="form-control inputText" id="repeatPassword" formControlName='repeatPassword'
-              placeholder="Repeat Password" required>
-            <span *ngIf="(repeatPassword.dirty || repeatPassword.touched) && repeatPassword.invalid && repeatPassword"
-              class="err-message">
-              <span *ngIf="repeatPassword.errors.required">
-                {{ 'USER_FORM.PASSWORD_ERROR_REQUIRED' | translate }}<br />
-              </span>
-
-            </span>
-            <span class="err-message" *ngIf="form.hasError('notSame')">
-              <span>
-                {{ 'USER_CHANGE_PASSWORD.PASSWORDS_NOT_MATCH' | translate }}
-              </span>
-            </span>
-
-
-          </div>
-        </div>
-
-        <div class="
-                form-group">
-          <nb-checkbox class="col-sm-4" formControlName='active'>{{ 'USER_FORM.ACTIVE' | translate
-            }}
-          </nb-checkbox>
-        </div>
-
-        <div class="form-group">
-          <label class="col-sm-3 col-form-label inputLabel">{{ 'COMMON.DEFAULT_LANGUAGE' | translate }} *</label>
-          <div class="col-sm-12">
-            <nb-select *ngIf="languages.length" placeholder="{{ 'COMMON.SELECT_LANGUAGE' | translate }}"
-              formControlName='defaultLanguage' outline shape="rectangle" class="fullWidth">
-              <nb-option *ngFor="let language of languages" [value]="language.code">{{ ('LANG.'+language.code) |
-                translate
-                }}
-              </nb-option>
-            </nb-select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="col-sm-3 col-form-label inputLabel">{{ 'USER_FORM.GROUPS' | translate }} *</label>
-          <div class="col-sm-12 group-block">
-            <nb-checkbox *ngFor="let group of groups" [checked]="group.checked" (change)="group.checked = !group.checked"
-              [disabled]="group.disabled">
-              {{ group.name }}
-            </nb-checkbox>
-          </div>
-        </div>
-
-      </form>
-
-    </nb-card-body>
-  </nb-card>
-  <!-- </div> -->
-
-</div>
+  <div *ngIf="!readOnly" class="ly-form-actions">
+    <span *ngIf="dirty && !saving" class="ly-unsaved" aria-live="polite">{{ 'STOREFRONT.UNSAVED' | translate }}</span>
+    <button type="submit" nbButton status="primary" [disabled]="saving || !dirty">
+      {{ (saving ? 'STOREFRONT.SAVING' : isNew ? 'COMPONENTS.CREATE_USER' : 'COMMON.SAVE') | translate }}</button>
+  </div>
+</form>

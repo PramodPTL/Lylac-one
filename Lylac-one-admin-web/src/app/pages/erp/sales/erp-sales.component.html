@@ -10,8 +10,8 @@
   <div class="erp-section" *ngIf="!session && !loading">
     <h2>{{ 'ERP.SAL.OPEN_TITLE' | translate }}</h2>
     <div class="erp-form">
-      <div><label>{{ 'ERP.SAL.COUNTER_NAME' | translate }}</label><input nbInput [(ngModel)]="counterName"></div>
-      <div><label>{{ 'ERP.SAL.FLOAT' | translate }}</label><input nbInput type="number" min="0" [(ngModel)]="openFloat"></div>
+      <div><label>{{ 'ERP.SAL.COUNTER_NAME' | translate }}</label><input [attr.aria-label]="'ERP.SAL.COUNTER_NAME' | translate" nbInput [(ngModel)]="counterName"></div>
+      <div><label>{{ 'ERP.SAL.FLOAT' | translate }}</label><input [attr.aria-label]="'ERP.SAL.FLOAT' | translate" nbInput type="number" min="0" [(ngModel)]="openFloat"></div>
     </div>
     <div class="erp-actions"><button nbButton status="primary" size="small" (click)="openSession()">{{ 'ERP.SAL.OPEN' | translate }}</button></div>
   </div>
@@ -78,10 +78,10 @@
       <ng-container *ngIf="needsRx">
         <p class="erp-note">{{ (quote?.prescriptionNeeded ? 'ERP.SAL.RX_REQUIRED' : 'ERP.SAL.RX_OPTIONAL') | translate }}</p>
         <div class="erp-form">
-          <div><label>{{ 'ERP.SAL.PRESCRIBER' | translate }}</label><input nbInput [(ngModel)]="rx.prescriberName"></div>
-          <div><label>{{ 'ERP.SAL.REGISTRATION' | translate }}</label><input nbInput [(ngModel)]="rx.prescriberRegistration"></div>
-          <div><label>{{ 'ERP.SAL.PATIENT' | translate }}</label><input nbInput [(ngModel)]="rx.patientName"></div>
-          <div><label>{{ 'ERP.SAL.RX_REF' | translate }}</label><input nbInput [(ngModel)]="rx.prescriptionRef"></div>
+          <div><label>{{ 'ERP.SAL.PRESCRIBER' | translate }}</label><input [attr.aria-label]="'ERP.SAL.PRESCRIBER' | translate" nbInput [(ngModel)]="rx.prescriberName"></div>
+          <div><label>{{ 'ERP.SAL.REGISTRATION' | translate }}</label><input [attr.aria-label]="'ERP.SAL.REGISTRATION' | translate" nbInput [(ngModel)]="rx.prescriberRegistration"></div>
+          <div><label>{{ 'ERP.SAL.PATIENT' | translate }}</label><input [attr.aria-label]="'ERP.SAL.PATIENT' | translate" nbInput [(ngModel)]="rx.patientName"></div>
+          <div><label>{{ 'ERP.SAL.RX_REF' | translate }}</label><input [attr.aria-label]="'ERP.SAL.RX_REF' | translate" nbInput [(ngModel)]="rx.prescriptionRef"></div>
         </div>
       </ng-container>
 
@@ -94,8 +94,8 @@
             <nb-option value="CARD">{{ 'ERP.SAL.CARD' | translate }}</nb-option>
             <nb-option value="CREDIT">{{ 'ERP.SAL.ON_ACCOUNT' | translate }}</nb-option>
           </nb-select></div>
-        <div><label>{{ 'ERP.COL.AMOUNT' | translate }}</label><input nbInput type="number" step="0.01" [(ngModel)]="p.amount"></div>
-        <div *ngIf="p.method === 'UPI' || p.method === 'CARD'"><label>{{ 'ERP.COL.REFERENCE' | translate }}</label><input nbInput [(ngModel)]="p.reference"></div>
+        <div><label>{{ 'ERP.COL.AMOUNT' | translate }}</label><input [attr.aria-label]="'ERP.COL.AMOUNT' | translate" nbInput type="number" step="0.01" [(ngModel)]="p.amount"></div>
+        <div *ngIf="p.method === 'UPI' || p.method === 'CARD'"><label>{{ 'ERP.COL.REFERENCE' | translate }}</label><input [attr.aria-label]="'ERP.COL.REFERENCE' | translate" nbInput [(ngModel)]="p.reference"></div>
       </div>
       <div class="erp-actions">
         <button nbButton size="small" ghost (click)="addPayment()">{{ 'ERP.SAL.SPLIT' | translate }}</button>
@@ -196,12 +196,12 @@
   <div class="erp-section" *ngIf="canManageCustomers && !statement">
     <h2>{{ 'ERP.SAL.NEW_CUSTOMER' | translate }}</h2>
     <div class="erp-form">
-      <div><label>{{ 'ERP.COL.NAME' | translate }}</label><input nbInput [(ngModel)]="customer.name"></div>
-      <div><label>{{ 'ERP.COL.PHONE' | translate }}</label><input nbInput [(ngModel)]="customer.phone"></div>
-      <div><label>{{ 'ERP.F.GSTIN' | translate }}</label><input nbInput [(ngModel)]="customer.gstin"></div>
-      <div><label>{{ 'ERP.COL.STATE' | translate }}</label><input nbInput maxlength="2" [(ngModel)]="customer.stateCode"></div>
-      <div><label>{{ 'ERP.SAL.CREDIT_LIMIT' | translate }}</label><input nbInput type="number" min="0" [(ngModel)]="customer.creditLimit"></div>
-      <div><label>{{ 'ERP.COL.TERMS' | translate }}</label><input nbInput type="number" min="0" [(ngModel)]="customer.creditDays"></div>
+      <div><label>{{ 'ERP.COL.NAME' | translate }}</label><input [attr.aria-label]="'ERP.COL.NAME' | translate" nbInput [(ngModel)]="customer.name"></div>
+      <div><label>{{ 'ERP.COL.PHONE' | translate }}</label><input [attr.aria-label]="'ERP.COL.PHONE' | translate" nbInput [(ngModel)]="customer.phone"></div>
+      <div><label>{{ 'ERP.F.GSTIN' | translate }}</label><input [attr.aria-label]="'ERP.F.GSTIN' | translate" nbInput [(ngModel)]="customer.gstin"></div>
+      <div><label>{{ 'ERP.COL.STATE' | translate }}</label><input [attr.aria-label]="'ERP.COL.STATE' | translate" nbInput maxlength="2" [(ngModel)]="customer.stateCode"></div>
+      <div><label>{{ 'ERP.SAL.CREDIT_LIMIT' | translate }}</label><input [attr.aria-label]="'ERP.SAL.CREDIT_LIMIT' | translate" nbInput type="number" min="0" [(ngModel)]="customer.creditLimit"></div>
+      <div><label>{{ 'ERP.COL.TERMS' | translate }}</label><input [attr.aria-label]="'ERP.COL.TERMS' | translate" nbInput type="number" min="0" [(ngModel)]="customer.creditDays"></div>
       <div><nb-checkbox [(checked)]="customer.creditAllowed">{{ 'ERP.SAL.ALLOW_CREDIT' | translate }}</nb-checkbox></div>
     </div>
     <div class="erp-actions"><button nbButton status="primary" size="small" [disabled]="!customer.name" (click)="addCustomer()">{{ 'ERP.SAVE' | translate }}</button></div>

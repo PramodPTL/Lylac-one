@@ -1,0 +1,58 @@
+<form [formGroup]="form" (ngSubmit)="save()">
+  <div class="ly-body">
+    <p class="ly-note">{{ (customer ? 'CUSTOMERS.EDIT_NOTE' : 'CUSTOMERS.ADD_NOTE') | translate }}</p>
+    <div class="ly-fields">
+      <label class="ly-field" [class.ly-wide]="languages.length < 2">
+        <span class="ly-label">{{ 'ORDER_EDIT.EMAIL' | translate }}</span>
+        <input type="email" formControlName="emailAddress" autocomplete="off">
+        <span *ngIf="customer?.userName" class="ly-hint">
+          {{ 'CUSTOMERS.SIGN_IN_STAYS' | translate:{ name: customer.userName } }}</span>
+        <span *ngIf="form.get('emailAddress').touched && form.get('emailAddress').invalid" class="ly-error">
+          {{ 'ORDER_EDIT.EMAIL_WRONG' | translate }}</span>
+      </label>
+      <label class="ly-field" *ngIf="languages.length > 1">
+        <span class="ly-label">{{ 'COMMON.LANGUAGE' | translate }}</span>
+        <select formControlName="language">
+          <option *ngFor="let l of languages" [value]="l.code">{{ 'LANG.' + l.code | translate }}</option>
+        </select>
+      </label>
+    </div>
+
+    <fieldset *ngFor="let part of parts" [formGroupName]="part">
+      <legend>{{ (part === 'billing' ? 'CUSTOMERS.CONTACT' : 'ORDER_EDIT.DELIVERY') | translate }}</legend>
+      <div class="ly-fields">
+        <label class="ly-field" *ngFor="let f of ['firstName', 'lastName', 'phone', 'company', 'address', 'city', 'postalCode']"
+          [class.ly-wide]="f === 'address'">
+          <span class="ly-label">{{ (f === 'company' ? 'CUSTOMERS.COMPANY' : 'ORDER_EDIT.' + f) | translate }}</span>
+          <input [type]="f === 'phone' ? 'tel' : 'text'" [formControlName]="f" autocomplete="off">
+          <span *ngIf="missing(part, f)" class="ly-error">
+            {{ (f === 'phone' ? 'CUSTOMERS.PHONE_WRONG' : 'ORDER_EDIT.REQUIRED') | translate }}</span>
+        </label>
+        <label class="ly-field">
+          <span class="ly-label">{{ 'ORDER_EDIT.country' | translate }}</span>
+          <select formControlName="country" (change)="chooseCountry(part)">
+            <option *ngFor="let c of countries" [value]="c.code">{{ c.name }}</option>
+          </select>
+        </label>
+        <label class="ly-field">
+          <span class="ly-label">{{ 'ORDER_EDIT.state' | translate }}</span>
+          <select *ngIf="zones[part].length; else typed" formControlName="zone">
+            <option value="">{{ form.get([part, 'state']).value || ('ORDER_EDIT.NO_STATE' | translate) }}</option>
+            <option *ngFor="let z of zones[part]" [value]="z.code">{{ z.name }}</option>
+          </select>
+          <ng-template #typed><input type="text" formControlName="state"></ng-template>
+        </label>
+      </div>
+    </fieldset>
+
+    <label class="ly-check" *ngIf="!customer?.delivery">
+      <input #other type="checkbox" (change)="addDelivery(other.checked)">
+      <span>{{ 'CUSTOMERS.OTHER_DELIVERY' | translate }}</span>
+    </label>
+  </div>
+  <div class="ly-form-actions">
+    <button type="button" nbButton ghost status="basic" (click)="cancelled.emit()">{{ 'COMMON.CANCEL' | translate }}</button>
+    <button type="submit" nbButton status="primary" [disabled]="saving || form.pristine">
+      {{ (customer ? 'COMMON.SAVE' : 'CUSTOMERS.ADD') | translate }}</button>
+  </div>
+</form>

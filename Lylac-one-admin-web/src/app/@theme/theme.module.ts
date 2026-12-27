@@ -44,6 +44,7 @@ import { NbSecurityModule } from '@nebular/security';
 import {
   FooterComponent,
   HeaderComponent,
+  MenuKeysDirective,
   SearchInputComponent,
 } from './components';
 import {
@@ -57,6 +58,8 @@ import { SampleLayoutComponent } from './layouts';
 import { DEFAULT_THEME } from './styles/theme.default';
 import { CORPORATE_THEME } from './styles/theme.corporate';
 import { TranslateModule } from '@ngx-translate/core';
+import { RouterModule } from '@angular/router';
+import { SharedUiModule } from '../pages/shared/ui/shared-ui.module';
 import { ErrorComponent } from './components/error/error.component';
 
 const BASE_MODULES = [CommonModule, FormsModule, ReactiveFormsModule];
@@ -131,9 +134,9 @@ const NB_THEME_PROVIDERS = [
 ];
 
 @NgModule({
-  imports: [...BASE_MODULES, ...NB_MODULES, TranslateModule],
+  imports: [...BASE_MODULES, ...NB_MODULES, RouterModule, TranslateModule, SharedUiModule],
   exports: [...BASE_MODULES, ...NB_MODULES, ...COMPONENTS, ...PIPES],
-  declarations: [...COMPONENTS, ...PIPES, ErrorComponent],
+  declarations: [...COMPONENTS, ...PIPES, MenuKeysDirective, ErrorComponent],
 })
 export class ThemeModule {
   static forRoot(): ModuleWithProviders<ThemeModule> {

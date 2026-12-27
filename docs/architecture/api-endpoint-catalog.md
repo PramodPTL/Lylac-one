@@ -156,8 +156,8 @@ Source: `v1/category/CategoryApi`.
 | POST | `/api/v1/private/category` | Admin | Create a category. |
 | PUT | `/api/v1/private/category/{id}` | Admin | Update a category. |
 | PATCH | `/api/v1/private/category/{id}/visible` | Admin | Show or hide a category. |
-| PUT | `/api/v1/private/category/{id}/move/{parent}` | Admin | Move a category under a new parent. |
-| DELETE | `/api/v1/private/category/{id}` | Admin | Delete a category. |
+| PUT | `/api/v1/private/category/{id}/move/{parent}` | Admin | Move a category under a new parent. The subcategories of the moved category keep their old depth and lineage; `PUT /private/category/{id}` with the new `parent` works them out again, one category at a time. |
+| DELETE | `/api/v1/private/category/{id}` | Admin | Delete a category, its subcategories **and every product in them**, also products that are in other categories. The admin therefore refuses while there are products. |
 | POST | `/api/v1/private/category/{id}/image` | Admin (catalogue) | Upload the category's picture (multipart `file`); answers `{path}`. Own store only. |
 
 ## 6. Catalog: products v1

@@ -16,7 +16,7 @@
       <div class="erp-section" *ngIf="has('platform.books.post')">
         <h2>{{ 'ERP.PLAT.NEW_ENTRY' | translate }}</h2>
         <div class="erp-form">
-          <div><label>{{ 'ERP.COL.NARRATION' | translate }}</label><input nbInput fullWidth [(ngModel)]="entry.narration"></div>
+          <div><label>{{ 'ERP.COL.NARRATION' | translate }}</label><input [attr.aria-label]="'ERP.COL.NARRATION' | translate" nbInput fullWidth [(ngModel)]="entry.narration"></div>
           <div>
             <label>{{ 'ERP.COL.DEBIT' | translate }}</label>
             <nb-select fullWidth [(selected)]="entry.debitAccount">
@@ -29,7 +29,7 @@
               <nb-option *ngFor="let a of accounts" [value]="a.id">{{ a.code }} · {{ a.name }}</nb-option>
             </nb-select>
           </div>
-          <div><label>{{ 'ERP.COL.AMOUNT' | translate }}</label><input nbInput fullWidth type="number" [(ngModel)]="entry.amount"></div>
+          <div><label>{{ 'ERP.COL.AMOUNT' | translate }}</label><input [attr.aria-label]="'ERP.COL.AMOUNT' | translate" nbInput fullWidth type="number" [(ngModel)]="entry.amount"></div>
           <div><button nbButton status="primary" [disabled]="!entry.narration || !entry.debitAccount || !entry.creditAccount || !entry.amount"
             (click)="postEntry()">{{ 'ERP.PLAT.POST' | translate }}</button></div>
         </div>

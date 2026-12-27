@@ -1,0 +1,25 @@
+@use '../../../../@theme/styles/ly';
+
+.ly-share {
+  @include ly.card;
+
+  margin-top: 1rem;
+
+  h2 {
+    @include ly.card-title;
+  }
+}
+
+.ly-address {
+  display: block;
+  margin: 0.5rem 0 0.75rem;
+  overflow-wrap: anywhere;
+
+  @include ly.link;
+}
+
+.ly-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

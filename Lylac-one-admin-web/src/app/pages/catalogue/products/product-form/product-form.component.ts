@@ -1,157 +1,172 @@
 import { Component, Input, OnInit } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import {
+  AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators,
+} from '@angular/forms';
 import { Router } from '@angular/router';
-
-import { ManufactureService } from '../../../shared/services/manufacture.service';
-import { ConfigService } from '../../../shared/services/config.service';
+import { NbDialogService } from '@nebular/theme';
+import { TranslateService } from '@ngx-translate/core';
 import * as moment from 'moment';
 import { ToastrService } from 'ngx-toastr';
-import { NbDialogService } from '@nebular/theme';
-import { ProductService } from '../services/product.service';
-import { ProductImageService } from '../services/product-image.service';
-import { TranslateService } from '@ngx-translate/core';
-import { validators } from '../../../shared/validation/validators';
-import { slugify } from '../../../shared/utils/slugifying';
 import { forkJoin } from 'rxjs';
-import { TypesService } from '../../types/services/types.service';
-import { StorageService } from '../../../shared/services/storage.service';
-import { Image } from '../../../shared/models/image';
+import { finalize } from 'rxjs/operators';
+
 import { ImageBrowserComponent } from '../../../../@theme/components/image-browser/image-browser.component';
 import { buildQuillModules, quillHtmlValueGetter } from '../../../shared/editor/quill-config';
+import { ConfigService } from '../../../shared/services/config.service';
+import { ManufactureService } from '../../../shared/services/manufacture.service';
 import { asList } from '../../../shared/utils/as-list';
-//import { threadId } from 'worker_threads';
-
-export interface TabItem {
-  label: string;
-  icon: string;
-  route: string;
-}
+import { slugify } from '../../../shared/utils/slugifying';
+import { validators } from '../../../shared/validation/validators';
 import { regularPrice } from '../price/amount';
+import { ProductService } from '../services/product.service';
 
+const DATE = 'YYYY-MM-DD';
+const TEXTS = ['name', 'friendlyUrl', 'title', 'highlights', 'keyWords', 'metaDescription', 'description'];
+
+/** Every field of a product. The drawer of the product list has the ones a pharmacy needs daily. */
 @Component({
-    selector: 'ngx-product-form',
-    templateUrl: './product-form.component.html',
-    styleUrls: ['./product-form.component.scss'],
-    standalone: false,
+  selector: 'ngx-product-form',
+  templateUrl: './product-form.component.html',
+  styleUrls: ['./product-form.component.scss'],
+  standalone: false,
 })
 export class ProductFormComponent implements OnInit {
+  /** The product as the API gives it, or an empty object for a new one. */
   @Input() product: any;
-  @Input() _title: string;
 
   form: UntypedFormGroup;
-  loaded = false;
-  tabLoader = false;
   loading = false;
-  manufacturers = [];
-  languages = [];
-  typesCount = 15;
-  productTypes = [];
-  selectedItem = '0';
-  defaultLanguage = localStorage.getItem('lang');
-  //changed from seo section
-  currentLanguage = localStorage.getItem('lang');
-  images: Image[] = [];
+  failed = false;
+  saving = false;
+  manufacturers: { value: string; label: string }[] = [];
+  productTypes: { value: string; label: string }[] = [];
+  languages: any[] = [];
+  language = localStorage.getItem('lang');
 
+  readonly sizes = ['width', 'height', 'length', 'weight'];
+  readonly tabs = [
+    { route: 'images', title: 'COMPONENTS.PRODUCTS_IMAGES' },
+    { route: 'category', title: 'PRODUCT_FORM.CATEGORIES' },
+    { route: 'options', title: 'COMPONENTS.OPTIONS_CONFIG' },
+    { route: 'properties', title: 'PRODUCT_FORM.PROPERTIES' },
+  ];
+  readonly quillModules = buildQuillModules(insert => this.customButton(insert));
+  readonly htmlValueGetter = quillHtmlValueGetter;
 
-  tabs = [
-    {
-      title: this.translate.instant('COMPONENTS.PRODUCTS_IMAGES'),
-      route: 'images',
-      icon: 'home',
-      fragment: 'tabs',
-      responsive: true, // hide title before `$tabset-tab-text-hide-breakpoint` value
-    },
-    {
-      title: this.translate.instant('COMPONENTS.PRODUCT_TO_CATEGORY'),
-      route: 'category',
-      fragment: 'tabs',
-
-    },
-    {
-      title: this.translate.instant('COMPONENTS.OPTIONS_CONFIG'),
-      route: 'options',
-      fragment: 'tab1',
-    },
-    {
-      title: this.translate.instant('COMPONENTS.PRODUCTS_PROPERTIES'),
-      route: 'properties',
-      fragment: 'tab1',
-    },
-    {
-      title: this.translate.instant('COMPONENTS.PRODUCTS_DISCOUNT'),
-      route: 'discount',
-      fragment: 'tab1',
-    },
-   ];
-
-
-  //summernote
-  config = buildQuillModules((insert) => this.customButton(insert));
-  htmlValueGetter = quillHtmlValueGetter;
-  isCodeUnique = true;
-  uploadData = new FormData();
-  removedImagesArray = [];
   constructor(
     private fb: UntypedFormBuilder,
     private manufactureService: ManufactureService,
     private configService: ConfigService,
     private toastr: ToastrService,
     private productService: ProductService,
-    private productImageService: ProductImageService,
     private router: Router,
     private translate: TranslateService,
-    private typeService: TypesService,
     private dialogService: NbDialogService,
-    private storageService: StorageService,
-  ) {
+  ) { }
+
+  get descriptions(): UntypedFormArray {
+    return this.form.get('descriptions') as UntypedFormArray;
+  }
+
+  /** The tab in the address; pictures are shown until one is chosen. */
+  get tab(): string {
+    const last = this.router.url.split(/[?#]/)[0].split('/').pop();
+    return this.tabs.some(t => t.route === last) ? last : 'images';
   }
 
   ngOnInit() {
+    this.load();
+  }
 
-    this.loadEvent();
-
-    const manufacture$ = this.manufactureService.getManufacturers();
-    const types$ = this.productService.getProductTypes();
-    const config$ = this.configService.getListOfSupportedLanguages(localStorage.getItem('merchant'));
-    forkJoin([manufacture$, types$, config$])
-      .subscribe(([manufacturers, productTypes, languages]) => {
-
-        manufacturers.forEach((option) => {
-          this.manufacturers.push({ value: option.code, label: option.code });
-        });
-
-        asList(productTypes?.list).forEach((option) => {
-          this.productTypes.push({ value: option.code, label: option.code });
-        });
-
-        this.languages = [...asList(languages)];
-        this.createForm();//init
-        this.addFormArray();//create array
-        if (this.product.id) {
-          this.fillForm();//bind content to the form
+  load() {
+    this.loading = true;
+    this.failed = false;
+    forkJoin([
+      this.manufactureService.getManufacturers(),
+      this.productService.getProductTypes(),
+      this.configService.getListOfSupportedLanguages(localStorage.getItem('merchant')),
+    ]).pipe(finalize(() => this.loading = false)).subscribe({
+      next: ([manufacturers, types, languages]) => {
+        this.manufacturers = this.options(manufacturers, this.product.manufacturer);
+        this.productTypes = this.options(types?.list, this.product.type);
+        this.languages = asList(languages);
+        if (!this.languages.some(l => l.code === this.language)) {
+          this.language = this.languages[0]?.code;
         }
-        this.loadedEvent();
+        this.createForm();
+        this.languages.forEach(l => this.descriptions.push(this.descriptionGroup(l.code)));
+        if (this.product.id) {
+          this.fillForm();
+        }
+      },
+      error: () => this.failed = true,
+    });
+  }
+
+  wrong(control: AbstractControl): boolean {
+    return control.invalid && (control.dirty || control.touched);
+  }
+
+  changeName(index: number) {
+    const texts = this.descriptions.at(index);
+    texts.patchValue({ friendlyUrl: slugify(texts.value.name) });
+  }
+
+  checkSku() {
+    const sku = this.form.controls.sku;
+    const asked = sku.value;
+    if (sku.invalid || asked === this.product.sku) {
+      return;
+    }
+    this.productService.checkProductSku(asked).subscribe({
+      next: res => {
+        if (res?.exists && sku.value === asked) {
+          sku.setErrors({ taken: true });
+          sku.markAsTouched();
+        }
+      },
+      // saving still tells when the code is taken
+      error: () => { },
+    });
+  }
+
+  save() {
+    this.form.markAllAsTouched();
+    if (this.saving) {
+      return;
+    }
+    if (this.form.invalid) {
+      const texts = this.descriptions.controls.find(d => d.invalid);
+      if (texts && !this.descriptions.controls.some(d => d.invalid && d.value.language === this.language)) {
+        this.language = texts.value.language;
+      }
+      this.toastr.error(this.translate.instant('COMMON.FILL_REQUIRED_FIELDS'));
+      return;
+    }
+    const body = this.body();
+    const id = this.product.id;
+    this.saving = true;
+    (id ? this.productService.updateProduct(id, body) : this.productService.createProduct(body))
+      .pipe(finalize(() => this.saving = false))
+      .subscribe({
+        next: () => {
+          this.toastr.success(this.translate.instant(id ? 'PRODUCT.PRODUCT_UPDATED' : 'PRODUCT.PRODUCT_CREATED'));
+          if (id) {
+            this.product = { ...this.product, sku: body.sku };
+          } else {
+            this.router.navigate(['pages/catalogue/products/products-list']);
+          }
+        },
+        error: err => this.toastr.error(err?.error?.message || this.translate.instant('PRODUCT_EDITOR.NOT_SAVED')),
       });
   }
 
-  ngAfterViewInit() {
-
-    if (this.product != null) {
-      //console.log(JSON.stringify(this.product.images));
-      this.images = this.product.images;
-      // this.imagesManager.setImages(this.product);
+  private options(rows: any, current: any): { value: string; label: string }[] {
+    const options = asList<any>(rows).map(row => ({ value: row.code, label: row.description?.name || row.code }));
+    if (current?.code && !options.some(o => o.value === current.code)) {
+      options.push({ value: current.code, label: current.description?.name || current.code });
     }
-
-  }
-
-  private loadEvent() {
-    this.loading = true;
-    this.loaded = false;
-  }
-
-  private loadedEvent() {
-    this.loading = false;
-    this.loaded = true;
+    return options;
   }
 
   private createForm() {
@@ -159,345 +174,80 @@ export class ProductFormComponent implements OnInit {
       sku: ['', [Validators.required, Validators.pattern(validators.sku)]],
       // a new medicine is published unless the pharmacy switches it off
       visible: [true],
-      dateAvailable: [new Date()],
+      dateAvailable: [moment().format(DATE), [Validators.required]],
       manufacturer: ['', [Validators.required]],
       type: [''],
       display: [true],
+      // no field: the storefront goes by the stock, nothing reads this switch; the stored value is sent back
       canBePurchased: [true],
       timeBound: [false],
-      price: ['', [Validators.required]],
+      price: ['', [Validators.required, Validators.min(0)]],
       quantity: ['', [Validators.required, Validators.pattern(validators.number)]],
-      // discountedPrice: [Validators.pattern(validators.number)],
-      // percentageOff: [Validators.pattern(validators.number)],
-      // rebatePrice: [Validators.required, Validators.pattern(validators.number)],
-      // startDate: [new Date()],
-      // endDate: [new Date()],
-      sortOrder: ['', [Validators.required, Validators.pattern(validators.number)]],
-      // productShipeable: [false, [Validators.required]],
+      sortOrder: [0, [Validators.required, Validators.pattern(validators.number)]],
       productSpecifications: this.fb.group({
         weight: [''],
         height: [''],
         width: [''],
         length: [''],
       }),
-      // placementOrder: [0, [Validators.required]],  // ???
-      // taxClass: [0, [Validators.required]], // ???
-      selectedLanguage: [this.defaultLanguage, [Validators.required]],
       descriptions: this.fb.array([]),
     });
   }
 
-  addFormArray() {
-    const control = <UntypedFormArray>this.form.controls.descriptions;
-    this.languages.forEach(lang => {
-      control.push(
-        this.fb.group({
-          language: [lang.code, [Validators.required]],
-          name: ['', [Validators.required]],
-          highlights: [''],
-          friendlyUrl: ['', [Validators.required]],
-          description: [''],
-          title: [''],
-          keyWords: [''],
-          metaDescription: [''],
-        }),
-      );
+  private descriptionGroup(language: string): UntypedFormGroup {
+    const notBlank = (control: AbstractControl): ValidationErrors | null =>
+      `${control.value ?? ''}`.trim() ? null : { required: true };
+    return this.fb.group({
+      language: [language],
+      name: ['', [notBlank]],
+      highlights: [''],
+      friendlyUrl: ['', [notBlank]],
+      description: [''],
+      title: [''],
+      keyWords: [''],
+      metaDescription: [''],
     });
   }
 
-
-  fillForm() {
+  private fillForm() {
+    const p = this.product;
+    const { weight, height, width, length } = p.productSpecifications || {} as any;
     this.form.patchValue({
-      sku: this.product.sku,
-      visible: this.product.visible,
-      canBePurchased: this.product.canBePurchased,
-      dateAvailable: new Date(this.product.dateAvailable),
-      manufacturer: this.product.manufacturer == null ? '' : this.product.manufacturer.code,
-      type: this.product.type == null ? '' : this.product.type.code,
-      price: regularPrice(this.product),
-      quantity: this.product.quantity,
-      productSpecifications: {
-        weight: this.product.productSpecifications.weight,
-        height: this.product.productSpecifications.height,
-        width: this.product.productSpecifications.width,
-        length: this.product.productSpecifications.length,
-      },
-      sortOrder: this.product.sortOrder,
-      // productShipeable: this.product.productShipeable,
-      // placementOrder: [0, [Validators.required]],  // ???
-      // taxClass: [0, [Validators.required]], // ???
-      selectedLanguage: this.defaultLanguage,
-      descriptions: [],
+      sku: p.sku,
+      visible: p.visible,
+      canBePurchased: p.canBePurchased,
+      dateAvailable: p.dateAvailable ? moment(p.dateAvailable).format(DATE) : moment().format(DATE),
+      manufacturer: p.manufacturer?.code || '',
+      type: p.type?.code || '',
+      price: regularPrice(p),
+      quantity: p.quantity,
+      productSpecifications: { weight, height, width, length },
+      sortOrder: p.sortOrder ?? 0,
     });
-    this.fillFormArray();
-
-    //this.findInvalidControls();
-
-    // const dimension = {
-    //   weight: this.product.productSpecifications.weight,
-    //   height: this.product.productSpecifications.height,
-    //   width: this.product.productSpecifications.width,
-    //   length: this.product.productSpecifications.length,
-    // };
-    // this.form.patchValue({ productSpecifications: dimension });
-  }
-
-  fillFormArray() {
-    this.form.value.descriptions.forEach((desc, index) => {
-      if (this.product != null && this.product.descriptions) {
-        this.product.descriptions.forEach((description) => {
-          if (desc.language === description.language) {
-            (<UntypedFormArray>this.form.get('descriptions')).at(index).patchValue({
-              language: description.language,
-              name: description.name,
-              highlights: description.highlights,
-              friendlyUrl: description.friendlyUrl,
-              description: description.description,
-              title: description.title,
-              keyWords: description.keyWords,
-              metaDescription: description.metaDescription,
-            });
-          }
-        });
+    this.descriptions.controls.forEach(texts => {
+      const stored = asList<any>(p.descriptions).find(d => d.language === texts.value.language);
+      if (stored) {
+        texts.patchValue(Object.fromEntries(TEXTS.map(key => [key, stored[key] ?? ''])));
       }
     });
   }
 
-  get sku() {
-    return this.form.get('sku');
-  }
-
-  get manufacturer() {
-    return this.form.get('manufacturer');
-  }
-
-  onChangeDisplay(e) {
-    //console.log(e.target.checked);
-    if (e.target.checked) {
-      this.form.controls['price'].setValidators([Validators.required]);
-    } else {
-      this.form.controls['price'].clearValidators();
-    }
-    this.form.controls['price'].updateValueAndValidity();
-    // return this.form.get('display').valueChanges.subscribe(val => {
-    //   console.log(val)
-    // });
-  }
-  get price() {
-    return this.form.get('price');
-  }
-  get quantity() {
-    return this.form.get('quantity');
-  }
-
-  get selectedLanguage() {
-    return this.form.get('selectedLanguage');
-  }
-
-  get descriptions(): UntypedFormArray {
-    return <UntypedFormArray>this.form.get('descriptions');
-  }
-
-  selectLanguage(lang) {
-    this.form.patchValue({
-      selectedLanguage: lang,
-    });
-    this.currentLanguage = lang;
-  }
-
-  changeName(event, index) {
-    (<UntypedFormArray>this.form.get('descriptions')).at(index).patchValue({
-      friendlyUrl: slugify(event),
-    });
-  }
-
-  refreshProduct() {
-    //v1 product details
-    this.productService.getProductById(this.product.id)
-      .subscribe(res => {
-        this.images = res.images;
-      }, error => {
-        this.toastr.error(error.error.message);
-      });
-
-  }
-
-  checkSku(event) {
-    this.loading = true;
-    this.productService.checkProductSku(event.target.value)
-      .subscribe(res => {
-        this.isCodeUnique = !(res.exists && (this.product.sku !== event.target.value));
-        this.loading = false;
-      });
-  }
-
-
-
-  // onImageChanged(event) {
-  //   console.log(event);
-  //   switch (event.type) {
-  //     case 'add': {
-  //       this.uploadData.append('file', event.data);
-  //       break;
-  //     }
-  //     case 'remove': {
-  //       this.removedImagesArray.push(event.data);
-  //       break;
-  //     }
-  //     case 'remove-one': {
-  //       const fd = new FormData();
-  //       this.uploadData.delete(event.data.name);
-  //       this.uploadData.forEach((img) => {
-  //         if (img['name'] !== event.data.name) {
-  //           fd.append('file[]', img, img['name']);
-  //         }
-  //       });
-  //       this.uploadData = new FormData();
-  //       this.uploadData = fd;
-  //       break;
-  //     }
-  //   }
-  // }
-
-  /**
-  checkSku(event) {
-    this.productService.checkProductSku(event.target.value)
-      .subscribe(res => {
-        this.isCodeUnique = !(res.exists && (this.product.sku !== event.target.value));
-      });
-  }
-   **/
-
-  // removeImages(array) {
-  //   array.forEach((el) => {
-  //     this.productImageService.removeImage(el)
-  //       .subscribe(res1 => {
-  //       }, error => {
-  //         console.log('Something went wrong', error);
-  //       });
-  //   });
-  // }
-
-  save() {
-    this.form.markAllAsTouched();
-
-    this.loading = true;
-    const productObject = this.form.value;
-    productObject.dateAvailable = moment(productObject.dateAvailable).format('yyyy-MM-DD');
-    // productObject.productSpecifications.manufacturer = productObject.manufacturer;
-
-    // save important values for filling empty field in result object
-    const tmpObj = {
-      name: '',
-      friendlyUrl: '',
-      title: '',
-      language: '',
+  /** What the API gets: a text left empty in one language is taken from the first language that has it. */
+  private body(): any {
+    const value = this.form.value;
+    const first = (key: string) => value.descriptions.map(d => d[key]).find(text => !!text) || '';
+    return {
+      ...value,
+      descriptions: value.descriptions.map(d => ({
+        ...d,
+        ...Object.fromEntries(TEXTS.map(key => [key, d[key] || first(key)])),
+        name: d.name.trim(),
+        title: d.title || first('title') || d.name.trim(),
+      })),
     };
-    productObject.descriptions.forEach((el) => {
-      tmpObj.language = el.language;
-      if (tmpObj.name === '' && el.name !== '') {
-        tmpObj.name = el.name;
-      }
-      if (tmpObj.friendlyUrl === '' && el.friendlyUrl !== '') {
-        tmpObj.friendlyUrl = el.friendlyUrl;
-      }
-      if (tmpObj.title === '' && el.title !== '') {
-        tmpObj.title = el.title;
-      }
-      if (tmpObj.title === '' && el.title === '') {
-        tmpObj.title = this.storageService.getMerchantName + ' | ' + el.name;
-      }
-      for (const elKey in el) {
-        if (el.hasOwnProperty(elKey)) {
-          if (!tmpObj.hasOwnProperty(elKey) && el[elKey] !== '') {
-            tmpObj[elKey] = el[elKey];
-          }
-        }
-      }
-    });
-    /** do the validation */
-    if (this.findInvalidControls().length > 0) {
-      this.loading = false;
-      return;
-    }
-    // check required fields
-    //object validations on the form
-    if (tmpObj.name === '' || tmpObj.friendlyUrl === '' || productObject.sku === '' || productObject.manufacturer === '') {
-      this.toastr.error(this.translate.instant('COMMON.FILL_REQUIRED_FIELDS'));
-      this.loading = false;
-    } else {
-      productObject.descriptions.forEach((el) => {
-        // fill empty fields
-        for (const elKey in el) {
-          if (el.hasOwnProperty(elKey)) {
-            if (el[elKey] === '' && tmpObj[elKey] !== '') {
-              el[elKey] = tmpObj[elKey];
-            }
-          }
-        }
-      });
-      // check for undefined
-      productObject.descriptions.forEach(el => {
-        for (const elKey in el) {
-          if (el.hasOwnProperty(elKey)) {
-            if (typeof el[elKey] === 'undefined' || !el[elKey]) {
-              el.name = el.name.trim(); // trim name
-              el[elKey] = '';
-            }
-          }
-        }
-      });
-      delete productObject.selectedLanguage;
-      if (this.product.id) {
-        this.productService.updateProduct(this.product.id, productObject)
-          .subscribe(res => {
-            this.loading = false;
-            this.toastr.success(this.translate.instant('PRODUCT.PRODUCT_UPDATED'));
-          }, err => {
-            this.toastr.error(err.error.message);
-            this.loading = false;
-          });
-      } else {
-        this.productService.createProduct(productObject)
-          .subscribe(res => {
-            this.loading = false;
-            this.toastr.success(this.translate.instant('PRODUCT.PRODUCT_CREATED'));
-            this.router.navigate(['pages/catalogue/products/products-list']);
-          }
-            , err => {
-              this.toastr.error(err.error.message);
-              this.loading = false;
-            });
-      }
-    }
   }
 
-  route(link) {
-    this.router.navigate(['pages/catalogue/products/' + this.product.id + '/' + link]);
-  }
-  goToback() {
-    this.router.navigate(['pages/catalogue/products/products-list']);
-  }
-  public findInvalidControls() {
-    const invalid = [];
-    const controls = this.form.controls;
-    for (const name in controls) {
-      if (controls[name].invalid) {
-        invalid.push(name);
-      }
-    }
-    if (invalid.length > 0) {
-      this.toastr.error(this.translate.instant('COMMON.FILL_REQUIRED_FIELDS') + ' [' + invalid + ' ]');
-    }
-    return invalid;
-  }
-
-
-
-  customButton(insert: (url: string) => void) {
-    this.dialogService.open(ImageBrowserComponent, {}).onClose.subscribe((name) => name && insert(name));
-  }
-  loadingTab(e) {
-    this.tabLoader = e;
+  private customButton(insert: (url: string) => void) {
+    this.dialogService.open(ImageBrowserComponent, {}).onClose.subscribe(name => name && insert(name));
   }
 }

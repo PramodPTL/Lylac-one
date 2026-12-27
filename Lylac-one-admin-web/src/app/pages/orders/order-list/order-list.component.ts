@@ -1,267 +1,138 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
-import { StorageService } from '../../shared/services/storage.service';
-import { StoreService } from '../../store-management/services/store.service';
-import { OrdersService } from '../services/orders.service';
-import { LocalDataSource } from 'angular2-smart-table';
-import { Router } from '@angular/router';
-// import { MalihuScrollbarService } from 'ngx-malihu-scrollbar';
-import { TranslateService } from '@ngx-translate/core';
-import { asList } from '../../shared/utils/as-list';
-@Component({
-    selector: 'ngx-order-list',
-    templateUrl: './order-list.component.html',
-    styleUrls: ['./order-list.component.scss'],
-    standalone: false,
-})
-export class OrderListComponent implements OnInit {
-  @ViewChild('item', { static: false }) accordion;
-  source: LocalDataSource = new LocalDataSource();
-  loadingList = false;
-  settings = {};
-  stores: Array<any> = [];
-  selectedStore: String = '';
-  // paginator
-  perPage = 20;
-  currentPage = 1;
-  totalCount;
-  roles;
-  // searchValue: string = '';
-  isSuperAdmin: boolean;
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
+import { of, Subscription } from 'rxjs';
+import { catchError, switchMap, tap } from 'rxjs/operators';
 
-  timeoutHandler: any;
-  params = this.loadParams();
+import { ChosenStoreService } from '../../shared/services/chosen-store.service';
+import { StorageService } from '../../shared/services/storage.service';
+import { DataColumn } from '../../shared/ui/data-table/data-table.component';
+import { asList } from '../../shared/utils/as-list';
+import { ORDER_STATUSES, orderSearch, orderStatusTone } from '../../shared/utils/order-status';
+import { OrdersService } from '../services/orders.service';
+
+/** Orders by status. Tab, search, page and (platform admin) store are in the address, so they survive a refresh. */
+@Component({
+  selector: 'ngx-order-list',
+  templateUrl: './order-list.component.html',
+  styleUrls: ['./order-list.component.scss'],
+  standalone: false,
+})
+export class OrderListComponent implements OnInit, OnDestroy {
+  readonly statuses = ORDER_STATUSES;
+  readonly tone = orderStatusTone;
+  readonly perPage = 20;
+  readonly isSuperAdmin = !!this.storageService.getUserRoles()?.isSuperadmin;
+  readonly columns: DataColumn[] = [
+    { key: 'id', title: 'ORDERS.NUMBER' },
+    { key: 'customer', title: 'ORDERS.CUSTOMER' },
+    { key: 'billing.phone', title: 'ORDERS.PHONE' },
+    { key: 'total', title: 'ORDERS.VALUE', type: 'money' },
+    { key: 'datePurchased', title: 'ORDERS.DATE', type: 'date' },
+    { key: 'orderStatus', title: 'ORDERS.STATUS' },
+  ];
+
+  store: string;
+  status = '';
+  search = '';
+  page = 1;
+
+  orders: any[] = [];
+  total = 0;
+  loading = true;
+  failed = false;
+  /** Orders per status; null until known, or when the count could not be read. */
+  counts: Record<string, number> | null = null;
+
+  private subs = new Subscription();
 
   constructor(
     private ordersService: OrdersService,
-    private router: Router,
-    // private mScrollbarService: MalihuScrollbarService,
-    private translate: TranslateService,
     private storageService: StorageService,
-    private storeService: StoreService,
-  ) {
-    this.isSuperAdmin = this.storageService.getUserRoles().isSuperadmin;
-    this.getStoreList();
-    this.selectedStore = this.storageService.getMerchant();
-  }
-  getStoreList() {
-    this.storeService.getListOfMerchantStoreNames({ store: '' })
-      .subscribe(res => {
+    private route: ActivatedRoute,
+    private router: Router,
+    private chosenStore: ChosenStoreService,
+  ) { }
 
-        asList(res).forEach((store) => {
-          this.stores.push({ value: store.code, label: store.code });
-        });
-      });
+  get allCount(): number {
+    return Object.values(this.counts).reduce((sum, n) => sum + n, 0);
   }
+
   ngOnInit() {
-    this.getOrderList();
-    this.translate.onLangChange.subscribe((lang) => {
-      this.params.lang = this.storageService.getLanguage();
-      this.getOrderList();
-    });
-    this.source.onChanged().subscribe((change) => {
-      if (change.action == 'refresh' || change.action == 'load') {
-        clearTimeout(this.timeoutHandler);
-      } else {
-        var time = 2000;
-      }
-      if (this.timeoutHandler) {
-        clearTimeout(this.timeoutHandler);
-      }
+    this.subs.add(this.route.queryParamMap.pipe(
+      tap(params => this.read(params)),
+      // a slow answer for the last tab must not land in this one
+      switchMap(() => this.ordersService.getOrders(this.query()).pipe(catchError(() => of(null)))),
+    ).subscribe(answer => {
+      this.loading = false;
+      this.failed = !answer;
+      this.orders = asList(answer?.orders);
+      this.total = answer?.recordsTotal ?? 0;
+    }));
+  }
 
-      this.timeoutHandler = setTimeout(() => {
-        if (change.action == 'filter') {
-          change.filter.map((a) => {
-            if (a.field == 'id') {
-              this.params['id'] = a.search;
-            } else if (a.field == 'billingName') {
-              this.params['name'] = a.search;
-            } else if (a.field == 'billingPhone') {
-              this.params['phone'] = a.search;
-            } else if (a.field == 'billingEmail') {
-              this.params['email'] = a.search;
-            } else if (a.field == 'orderStatus') {
-              this.params['status'] = a.search;
-            }
-          });
+  ngOnDestroy() {
+    this.subs.unsubscribe();
+  }
 
-          this.getOrderList();
-        }
-      }, time);
+  rowLink = (order: any) => ['/pages/orders/order-details', order.id];
 
+  name(order: any): string {
+    return [order.billing?.firstName, order.billing?.lastName].filter(Boolean).join(' ');
+  }
+
+  /** Changes the address; the list follows it. A new filter starts at page 1. */
+  show(change: { status?: string; q?: string; page?: number; store?: string }) {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParamsHandling: 'merge',
+      queryParams: Object.fromEntries(
+        Object.entries({ page: null, ...change }).map(([key, value]) => [key, value || null])),
     });
   }
-  loadParams() {
-    return {
-      store: this.storageService.getMerchant(),
-      lang: this.storageService.getLanguage(),
-      count: this.perPage,
-      page: 0,
-    };
-  }
-  getOrderList() {
-    this.params.page = this.currentPage - 1;
 
-    this.loadingList = true;
-    this.ordersService.getOrders(this.params)
-      .subscribe(orders => {
-        this.loadingList = false;
-        if (orders.orders && orders.orders.length !== 0) {
-          this.source.load(asList(orders?.orders));
-        } else {
-          this.source.load([]);
-        }
-        this.totalCount = orders.recordsTotal;
-      }, error => {
-        this.loadingList = false;
-        this.source.load([]);
-      });
-    this.setSettings();
+  reload() {
+    this.loading = true;
+    this.counts = null;
+    this.countOrders();
+    this.subs.add(this.ordersService.getOrders(this.query()).subscribe({
+      next: answer => {
+        this.loading = this.failed = false;
+        this.orders = asList(answer?.orders);
+        this.total = answer?.recordsTotal ?? 0;
+      },
+      error: () => this.loading = false,
+    }));
   }
 
-  setSettings() {
-    const me = this;
-    this.settings = {
-      // mode: 'external',
-      // hideSubHeader: false,
-      actions: {
-        columnTitle: this.translate.instant('ORDER.ACTIONS'),
-        add: false,
-        edit: false,
-        delete: false,
-        position: 'right',
-        custom: [
-          {
-            name: 'view',
-            title: '<i class="nb-edit"></i>',
-          },
-        ],
-      },
-      pager: {
-        display: false,
-        perPage: Number.MAX_SAFE_INTEGER,
-      },
-      columns: {
-        id: {
-          title: this.translate.instant('COMMON.ID'),
-          type: 'number',
-          filterFunction(cell: any, search?: string): boolean {
-            return true;
-          },
-        },
-        billingName: {
-          title: this.translate.instant('ORDER.CUSTOMER_NAME'),
-          type: 'string',
-          valuePrepareFunction: (customer, cell) => {
-            const data = cell.getRow().getData();
-            // console.log(data);
-            return data.billing.firstName + ' ' + data.billing.lastName;
-          },
-          filterFunction(cell: any, search?: string): boolean {
-            return true;
-          },
-        },
-        billingPhone: {
-          title: this.translate.instant('ORDER.CUSTOMER_PHONE'),
-          type: 'string',
-          valuePrepareFunction: (customer, cell) => {
-            const data = cell.getRow().getData();
-            // console.log(customer)
-            return data.billing.phone;
-          },
-          filterFunction(cell: any, search?: string): boolean {
-            return true;
-          },
-        },
-        billingEmail: {
-          title: this.translate.instant('ORDER.CUSTOMER_EMAIL'),
-          type: 'string',
-          valuePrepareFunction: (customer, cell) => {
-            const data = cell.getRow().getData();
-            // console.log(customer)
-            return data.billing.email;
-          },
-          filterFunction(cell: any, search?: string): boolean {
-            return true;
-          },
-        },
-        total: {
-          title: this.translate.instant('ORDER.TOTAL'),
-          type: 'string',
-          isFilterable: false,
-          valuePrepareFunction: (total) => total.value,
-        },
-        datePurchased: {
-          title: this.translate.instant('ORDER.ORDER_DATE'),
-          type: 'string',
-          isFilterable: false,
-          // valuePrepareFunction: (date) => {
-          //   if (date) {
-          //     return new DatePipe('en-GB').transform(date, 'yyyy-MM-dd');
-          //   }
-          // }
-        },
-        orderStatus: {
-          title: this.translate.instant('ORDER.STATUS'),
-          type: 'string',
-          filterFunction(cell: any, search?: string): boolean {
-            return true;
-          },
-          filter: {
-            type: 'list',
-            config: {
-              selectText: this.translate.instant('ORDER.SHOWALL'),
-              list: [
-                { value: 'ORDERED', title: this.translate.instant('ORDER.ORDERED') },
-                { value: 'PROCESSED', title: this.translate.instant('ORDER.PROCESSED') },
-                { value: 'OUT_FOR_DELIVERY', title: this.translate.instant('ORDER.OUT_FOR_DELIVERY') },
-                { value: 'READY_FOR_PICKUP', title: this.translate.instant('ORDER.READY_FOR_PICKUP') },
-                { value: 'DELIVERED', title: this.translate.instant('ORDER.DELIVERED') },
-                { value: 'REFUNDED', title: this.translate.instant('ORDER.REFUNDED') },
-                { value: 'CANCELED', title: this.translate.instant('ORDER.CANCELED') },
-              ],
-            },
-          },
-        },
-      },
-
-    };
-
-  }
-  // paginator
-  changePage(event) {
-    switch (event.action) {
-      case 'onPage': {
-        this.currentPage = event.data;
-        break;
-      }
-      case 'onPrev': {
-        this.currentPage--;
-        break;
-      }
-      case 'onNext': {
-        this.currentPage++;
-        break;
-      }
-      case 'onFirst': {
-        this.currentPage = 1;
-        break;
-      }
-      case 'onLast': {
-        this.currentPage = event.data;
-        break;
-      }
+  private read(params: ParamMap) {
+    const store = this.chosenStore.of(params);
+    this.status = params.get('status') || '';
+    this.search = params.get('q') || '';
+    this.page = Math.max(1, Number(params.get('page')) || 1);
+    this.loading = true;
+    if (store !== this.store) {
+      this.store = store;
+      this.orders = [];
+      this.countOrders();
     }
-    this.getOrderList();
   }
 
-  onSelectStore(e) {
-    this.params['store'] = e?.value ?? this.storageService.getMerchant();
-    this.getOrderList();
+  private countOrders() {
+    this.counts = null;
+    this.subs.add(this.ordersService.getStatistics(this.store).subscribe({
+      next: answer => this.counts = answer?.orders?.ordersByStatus || null,
+      // the list itself says what went wrong; the tabs then have no numbers
+      error: () => { },
+    }));
   }
 
-  route(e) {
-    localStorage.setItem('orderID', e.data.id);
-    this.router.navigate(['pages/orders/order-details']);
+  private query() {
+    return {
+      store: this.store,
+      count: this.perPage,
+      page: this.page - 1,
+      ...(this.status ? { status: this.status } : {}),
+      ...orderSearch(this.search),
+    };
   }
-
 }

@@ -22,7 +22,7 @@
     min-width: 0;
 
     .label {
-      color: #8f9bb3;
+      color: var(--ly-color-text-muted);
       font-size: 0.75rem;
       text-transform: uppercase;
       font-weight: 600;
@@ -53,7 +53,7 @@
     display: block;
     font-size: 0.75rem;
     font-weight: 600;
-    color: #8f9bb3;
+    color: var(--ly-color-text-muted);
     margin-bottom: 0.2rem;
   }
 
@@ -70,7 +70,7 @@
 }
 
 .erp-note {
-  color: #8f9bb3;
+  color: var(--ly-color-text-muted);
   font-size: 0.8rem;
 }
 
@@ -81,7 +81,7 @@
   margin: 0.75rem 0;
 
   .perm-module {
-    color: #8f9bb3;
+    color: var(--ly-color-text-muted);
     font-size: 0.7rem;
     text-transform: uppercase;
     margin-right: 0.25rem;
@@ -106,12 +106,12 @@
     cursor: pointer;
     padding: 0.4rem 0;
     font-weight: 600;
-    color: #8f9bb3;
+    color: var(--ly-color-text-muted);
     border-bottom: 2px solid transparent;
 
     &.active {
-      color: #3366ff;
-      border-bottom-color: #3366ff;
+      color: var(--ly-color-accent);
+      border-bottom-color: var(--ly-color-accent);
     }
   }
 }

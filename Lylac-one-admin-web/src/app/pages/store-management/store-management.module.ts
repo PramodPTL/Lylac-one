@@ -3,14 +3,12 @@ import { NgModule } from '@angular/core';
 import { StoreManagementComponent } from './store-management.component';
 import { SharedModule } from '../shared/shared.module';
 import { StoreManagementRoutingModule } from './store-management-routing.module';
-import { StoreDetailsComponent } from './store-details/store-details.component';
 import { StoreCreationComponent } from './store-creation/store-creation.component';
 import { StoresListComponent } from './stores-list/stores-list.component';
 import { StoreFormComponent } from './store-form/store-form.component';
 import { StoreStorefrontComponent } from './store-storefront/store-storefront.component';
 import { QuillModule } from 'ngx-quill';
 import { StoreDetailInfoComponent } from './store-detail-info/store-detail-info.component';
-import { StoreBrandingComponent } from './store-branding/store-branding.component';
 import { RetailerComponent } from './retailer/retailer.component';
 import { RetailerListComponent } from './retailer-list/retailer-list.component';
 import { RetailerStoresComponent } from './retailer-stores/retailer-stores.component';
@@ -21,18 +19,23 @@ import { StoreOffersComponent } from './store-offers/store-offers.component';
 import { StoreReviewsComponent } from './store-reviews/store-reviews.component';
 import { PlatformReviewsComponent } from './store-reviews/platform-reviews.component';
 import { PlatformArticlesComponent } from './platform-articles/platform-articles.component';
+import { SettingsComponent } from './settings/settings.component';
 import { StoreActivityComponent } from './store-activity/store-activity.component';
 import { DragDropModule } from '@angular/cdk/drag-drop';
+import { SectionsEditorComponent } from './store-storefront/sections-editor/sections-editor.component';
+import { StorefrontPreviewComponent } from './store-storefront/storefront-preview/storefront-preview.component';
+import { ShareStoreComponent } from './store-storefront/share-store/share-store.component';
 import { ImagePickerComponent } from './store-storefront/image-picker/image-picker.component';
 
 @NgModule({
   declarations: [
     StoreManagementComponent,
-    StoreDetailsComponent,
     StoreCreationComponent,
     StoresListComponent,
     StoreFormComponent,
-    StoreBrandingComponent,
+    SectionsEditorComponent,
+    StorefrontPreviewComponent,
+    ShareStoreComponent,
     StoreFormComponent,
     StoreStorefrontComponent,
     StoreDetailInfoComponent,
@@ -46,6 +49,7 @@ import { ImagePickerComponent } from './store-storefront/image-picker/image-pick
     PlatformReviewsComponent,
     PlatformArticlesComponent,
     StoreActivityComponent,
+    SettingsComponent,
     ImagePickerComponent,
   ],
   imports: [

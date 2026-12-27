@@ -27,8 +27,9 @@ export class UserService {
   ) {
   }
 
-  getUser(id: any): Observable<any> {
-    return this.crudService.get(`/v1/private/users/` + id);
+  /** A user is found only in the store that is asked for: the signed-in one unless named. */
+  getUser(id: any, store?: string): Observable<any> {
+    return this.crudService.get(`/v1/private/users/` + id, store ? { store } : undefined);
   }
 
   getUserProfile(): Observable<any> {

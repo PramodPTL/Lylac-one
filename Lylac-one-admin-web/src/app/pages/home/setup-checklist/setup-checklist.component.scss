@@ -1,0 +1,56 @@
+@use '../../../@theme/styles/ly';
+
+.ly-setup {
+  @include ly.card;
+
+  color: var(--ly-color-text);
+
+  h2 {
+    @include ly.card-title;
+  }
+
+  p {
+    @include ly.muted;
+
+    margin: 0 0 0.5rem;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+  }
+
+  li button {
+    margin-left: auto;
+  }
+
+  nb-icon {
+    flex: none;
+    color: var(--ly-color-neutral-text);
+  }
+
+  .ly-done nb-icon {
+    color: var(--ly-color-success-text);
+  }
+
+  a {
+    @include ly.link;
+  }
+}
+
+.ly-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

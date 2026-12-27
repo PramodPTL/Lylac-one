@@ -1,0 +1,317 @@
+@use '../../../../@theme/styles/ly';
+
+:host {
+  display: block;
+}
+
+.ly-preview {
+  @include ly.card;
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  h2 {
+    @include ly.card-title;
+  }
+}
+
+.ly-devices {
+  display: inline-flex;
+  padding: 0.125rem;
+  background: var(--ly-color-neutral-bg);
+  border-radius: var(--ly-radius);
+
+  button {
+    padding: 0.375rem 0.75rem;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    color: var(--ly-color-neutral-text);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    @include ly.focus-ring;
+
+    &.ly-active {
+      background: var(--ly-color-surface);
+      color: var(--ly-color-accent);
+    }
+  }
+}
+
+.ly-fold {
+  display: none;
+
+  @include ly.link;
+}
+
+.ly-preview-body {
+  margin-top: 0.75rem;
+}
+
+.ly-note {
+  @include ly.muted;
+
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+}
+
+.ly-frame {
+  max-height: calc(100vh - 29rem);
+  min-height: 16rem;
+  overflow: hidden auto;
+  border: 1px solid var(--ly-color-border-control);
+  border-radius: var(--ly-radius);
+  // everything inside is in em, so this one size scales the page down
+  font-size: 0.5625rem;
+
+  @include ly.focus-ring;
+
+  &.ly-phone {
+    width: 17rem;
+    max-width: 100%;
+    margin: 0 auto;
+    border-width: 4px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+  }
+}
+
+// Folded only where the preview has no column of its own (see the page's grid).
+@media (max-width: 1199.98px) {
+  .ly-fold {
+    display: inline-block;
+  }
+
+  .ly-preview:not(.ly-unfolded) {
+    .ly-devices,
+    .ly-preview-body {
+      display: none;
+    }
+  }
+
+  .ly-frame {
+    max-height: 28rem;
+  }
+}
+
+// ---- the sketch: pv- parts use the store's own colours, never the admin's ----
+
+.pv {
+  min-height: 100%;
+  background: var(--pv-background);
+  color: var(--pv-dark);
+  line-height: 1.4;
+
+  p {
+    margin: 0.3em 0 0;
+    color: inherit;
+    font-size: 1em;
+    line-height: inherit;
+  }
+}
+
+.pv-bar {
+  min-height: 2em;
+  padding: 0.3em 1.2em;
+  background: var(--pv-dark);
+  color: var(--pv-on-dark);
+}
+
+.pv-header {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.8em 1.2em;
+  border-bottom: 1px solid #e5e7eb;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+
+  &[data-style='minimal'] {
+    box-shadow: none;
+  }
+
+  &[data-style='classic'] {
+    border-bottom: 2px solid var(--pv-primary);
+  }
+
+  nb-icon {
+    font-size: 1.8em;
+  }
+}
+
+.pv-logo {
+  flex: none;
+  width: 3.4em;
+  height: 3.4em;
+  border-radius: 1em;
+  object-fit: contain;
+}
+
+.pv-letter {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--pv-primary), var(--pv-secondary));
+  color: var(--pv-on-hero);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.pv-names {
+  flex: 1 1 0;
+  min-width: 0;
+
+  strong,
+  em {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    color: var(--pv-primary);
+    font-size: 1.35em;
+  }
+}
+
+.pv-search {
+  flex: 1 1 0;
+  height: 2.6em;
+  border: 1px solid #cbd5e1;
+  border-radius: 2em;
+}
+
+.pv-hero {
+  padding: 2.4em 1.6em;
+  background: linear-gradient(135deg, var(--pv-primary) 0%, var(--pv-secondary) 100%);
+  color: var(--pv-on-hero);
+  overflow-wrap: anywhere;
+
+  &.pv-pictured {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 1.6em;
+  }
+
+  b {
+    display: block;
+    font-size: 2.2em;
+    line-height: 1.15;
+  }
+
+  img {
+    width: 100%;
+    max-height: 14em;
+    border-radius: var(--pv-radius);
+    object-fit: cover;
+  }
+}
+
+.pv-pill {
+  display: inline-block;
+  margin-top: 1.2em;
+  padding: 0.6em 1.4em;
+  background: #ffffff;
+  border-radius: 2em;
+  color: var(--pv-primary);
+  font-weight: 700;
+}
+
+.pv-banner {
+  margin: 1.2em;
+  padding: 1.2em;
+  border: 1px solid #e5e7eb;
+  border-radius: var(--pv-radius);
+  overflow-wrap: anywhere;
+
+  img {
+    display: block;
+    width: 100%;
+    max-height: 12em;
+    margin-bottom: 0.6em;
+    border-radius: var(--pv-radius);
+    object-fit: cover;
+  }
+}
+
+.pv-section {
+  padding: 1.2em;
+  overflow-wrap: anywhere;
+
+  > b {
+    font-size: 1.3em;
+  }
+}
+
+.pv-tiles,
+.pv-products {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8em;
+  margin-top: 0.8em;
+}
+
+.pv-tiles span {
+  height: 4em;
+  background: rgba(100, 116, 139, 0.15);
+  border-radius: var(--pv-radius);
+}
+
+.pv-products {
+  span {
+    padding: 0.7em;
+    border: 1px solid #e5e7eb;
+    border-radius: var(--pv-radius);
+  }
+
+  i,
+  u {
+    display: block;
+    background: rgba(100, 116, 139, 0.15);
+    border-radius: 4px;
+  }
+
+  i {
+    height: 5em;
+  }
+
+  u {
+    width: 70%;
+    height: 0.8em;
+    margin: 0.6em 0;
+  }
+
+  s {
+    display: block;
+    padding: 0.3em;
+    background: var(--pv-primary);
+    border-radius: var(--pv-radius);
+    color: var(--pv-on-primary);
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+  }
+}
+
+.ly-phone {
+  .pv-search {
+    display: none;
+  }
+
+  .pv-hero.pv-pictured {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pv-tiles,
+  .pv-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

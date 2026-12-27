@@ -1,33 +1,37 @@
 import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import { finalize } from 'rxjs/operators';
+
 import { ProductService } from '../services/product.service';
 
 @Component({
-    selector: 'ngx-product-details',
-    templateUrl: './product-details.component.html',
-    styleUrls: ['./product-details.component.scss'],
-    standalone: false,
+  selector: 'ngx-product-details',
+  templateUrl: './product-details.component.html',
+  styleUrls: ['./product-details.component.scss'],
+  standalone: false,
 })
 export class ProductDetailsComponent implements OnInit {
-  product: any = {};
+  product: any;
+  loading = false;
+  failed = false;
 
-  constructor(
-    private activatedRoute: ActivatedRoute,
-    private productService: ProductService,
-    private router: Router,
-  ) {
-  }
+  constructor(private activatedRoute: ActivatedRoute, private productService: ProductService) { }
 
   ngOnInit() {
+    this.load();
+  }
+
+  load() {
+    this.loading = true;
+    this.failed = false;
     const id = this.activatedRoute.snapshot.paramMap.get('id');
-    this.productService.getProductById(id)
-      .subscribe(res => {
-        this.product = res;
+    forkJoin([this.productService.getProductById(id), this.productService.getProductDefinitionById(id)])
+      .pipe(finalize(() => this.loading = false))
+      .subscribe({
+        // the product's own flag follows its stock; saving that one would overwrite the stored switch
+        next: ([product, { canBePurchased }]) => this.product = { ...product, canBePurchased },
+        error: () => this.failed = true,
       });
   }
-
-  route(link) {
-    this.router.navigate(['pages/catalogue/products/' + this.product.sku + '/' + link]);
-  }
-
 }

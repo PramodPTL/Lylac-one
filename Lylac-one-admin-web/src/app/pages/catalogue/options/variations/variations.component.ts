@@ -59,11 +59,11 @@ export class VariationsListComponent implements OnInit {
         custom: [
           {
             name: 'edit',
-            title: '<i class="nb-edit"></i>',
+            title: `<i class="nb-edit" title="${this.translate.instant('COMMON.EDIT')}"></i>`,
           },
           {
             name: 'delete',
-            title: '<i class="nb-trash"></i>',
+            title: `<i class="nb-trash" title="${this.translate.instant('COMMON.DELETE')}"></i>`,
           },
           // {
           //   name: 'delete',

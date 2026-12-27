@@ -1,18 +1,18 @@
 <form [formGroup]="form" class="erp-section" [nbSpinner]="loading">
   <h2>{{ 'ERP.NAV.SETTINGS' | translate }}</h2>
   <div class="erp-form">
-    <div><label>{{ 'ERP.F.LEGAL_NAME' | translate }}</label><input nbInput fullWidth formControlName="legalName"></div>
+    <div><label>{{ 'ERP.F.LEGAL_NAME' | translate }}</label><input [attr.aria-label]="'ERP.F.LEGAL_NAME' | translate" nbInput fullWidth formControlName="legalName"></div>
     <div>
       <label>{{ 'ERP.F.GST_SCHEME' | translate }}</label>
       <nb-select fullWidth formControlName="gstScheme">
         <nb-option *ngFor="let s of schemes" [value]="s">{{ s }}</nb-option>
       </nb-select>
     </div>
-    <div><label>{{ 'ERP.F.GSTIN' | translate }}</label><input nbInput fullWidth formControlName="gstin"></div>
-    <div><label>{{ 'ERP.F.FY_START' | translate }}</label><input nbInput fullWidth type="number" formControlName="financialYearStartMonth"></div>
-    <div><label>{{ 'ERP.F.MAX_DISCOUNT' | translate }}</label><input nbInput fullWidth type="number" formControlName="maxDiscountPercent"></div>
-    <div><label>{{ 'ERP.F.EXPIRY_ALERT_DAYS' | translate }}</label><input nbInput fullWidth type="number" formControlName="expiryAlertDays"></div>
-    <div><label>{{ 'ERP.F.COUNT_VARIANCE' | translate }}</label><input nbInput fullWidth type="number" formControlName="countVarianceLimit"></div>
+    <div><label>{{ 'ERP.F.GSTIN' | translate }}</label><input [attr.aria-label]="'ERP.F.GSTIN' | translate" nbInput fullWidth formControlName="gstin"></div>
+    <div><label>{{ 'ERP.F.FY_START' | translate }}</label><input [attr.aria-label]="'ERP.F.FY_START' | translate" nbInput fullWidth type="number" formControlName="financialYearStartMonth"></div>
+    <div><label>{{ 'ERP.F.MAX_DISCOUNT' | translate }}</label><input [attr.aria-label]="'ERP.F.MAX_DISCOUNT' | translate" nbInput fullWidth type="number" formControlName="maxDiscountPercent"></div>
+    <div><label>{{ 'ERP.F.EXPIRY_ALERT_DAYS' | translate }}</label><input [attr.aria-label]="'ERP.F.EXPIRY_ALERT_DAYS' | translate" nbInput fullWidth type="number" formControlName="expiryAlertDays"></div>
+    <div><label>{{ 'ERP.F.COUNT_VARIANCE' | translate }}</label><input [attr.aria-label]="'ERP.F.COUNT_VARIANCE' | translate" nbInput fullWidth type="number" formControlName="countVarianceLimit"></div>
     <div><nb-checkbox formControlName="creditSalesEnabled">{{ 'ERP.F.CREDIT_SALES' | translate }}</nb-checkbox></div>
     <div><nb-checkbox formControlName="prescriptionEnforced">{{ 'ERP.F.RX_ENFORCED' | translate }}</nb-checkbox></div>
   </div>
@@ -26,8 +26,8 @@
   <h2>{{ 'ERP.SUPPORT.TITLE' | translate }}</h2>
   <p class="erp-note">{{ 'ERP.SUPPORT.NOTE' | translate }}</p>
   <div class="erp-form">
-    <div><label>{{ 'ERP.SUPPORT.HOURS' | translate }}</label><input nbInput fullWidth type="number" min="1" max="72" [(ngModel)]="support.hours"></div>
-    <div><label>{{ 'ERP.PLAT.REASON' | translate }}</label><input nbInput fullWidth [(ngModel)]="support.reason"></div>
+    <div><label>{{ 'ERP.SUPPORT.HOURS' | translate }}</label><input [attr.aria-label]="'ERP.SUPPORT.HOURS' | translate" nbInput fullWidth type="number" min="1" max="72" [(ngModel)]="support.hours"></div>
+    <div><label>{{ 'ERP.PLAT.REASON' | translate }}</label><input [attr.aria-label]="'ERP.PLAT.REASON' | translate" nbInput fullWidth [(ngModel)]="support.reason"></div>
     <div><button nbButton status="warning" [disabled]="!support.reason" (click)="grantSupport()">{{ 'ERP.SUPPORT.GRANT' | translate }}</button></div>
   </div>
   <table class="erp-mini" *ngIf="grants.length">

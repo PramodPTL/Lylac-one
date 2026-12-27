@@ -45,7 +45,7 @@
         <div cdkDropList *ngFor="let image of images; trackBy: itemTrackBy" (cdkDropListDropped)="dropListDropped()"
           (cdkDropListEntered)="cdkDropListEntered($event)">
           <div cdkDrag class="example-box">
-            <img [src]="image?.imageUrl" [alt]="image?.path" width="250">
+            <img [src]="image?.imageUrl" [alt]="image?.imageName || image?.path || ''" width="250">
             <span id="clickableDeleteIcon">
               <span><i class="fas fa-times" (click)="removeImage(image)"></i></span>
             </span>

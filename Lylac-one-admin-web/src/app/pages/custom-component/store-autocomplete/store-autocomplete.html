@@ -1,5 +1,8 @@
-<input *ngIf="isSuperadmin" nbInput fullWidth type="text" class="autoStore" placeholder="{{ 'STORE.MERCHANT_STORE' | translate }}" name="merchant"
-    [(ngModel)]="merchant" [nbAutocomplete]="storeAutocomplete" (focus)="searchStore()" (input)="searchStore()">
-<nb-autocomplete #storeAutocomplete (selectedChange)="onSelectStore($event)">
-    <nb-option *ngFor="let store of _stores" [value]="store">{{ store }}</nb-option>
-</nb-autocomplete>
+<ng-container *ngIf="isSuperadmin">
+  <input #field nbInput fullWidth type="text" class="autoStore" autocomplete="off" [attr.list]="listId"
+    [value]="shown" [placeholder]="'STORE.SEARCH' | translate" [attr.aria-label]="'STORE.SEARCH' | translate"
+    (focus)="enter(field)" (blur)="leave(field)" (input)="type(field.value)">
+  <datalist [id]="listId">
+    <option *ngFor="let s of found" [value]="s.label"></option>
+  </datalist>
+</ng-container>

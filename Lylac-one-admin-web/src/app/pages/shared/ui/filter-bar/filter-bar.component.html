@@ -1,0 +1,11 @@
+<div class="ly-filters" role="search">
+  <input *ngIf="searchLabel" type="search" class="ly-search" [attr.aria-label]="searchLabel" [placeholder]="searchLabel"
+    [value]="search || ''" (input)="type($any($event.target).value)">
+  <select *ngFor="let s of selects" [attr.aria-label]="s.label" [value]="values[s.key] || ''"
+    (change)="choose(s.key, $any($event.target).value)">
+    <option value="">{{ s.all }}</option>
+    <option *ngFor="let o of s.options" [value]="o.value" [selected]="o.value === values[s.key]">{{ o.label }}</option>
+  </select>
+  <ng-content></ng-content>
+  <button *ngIf="active" type="button" class="ly-clear" (click)="clear()">{{ 'UI.CLEAR_FILTERS' | translate }}</button>
+</div>

@@ -1,280 +1,112 @@
-import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import { LocalDataSource } from 'angular2-smart-table';
+import { Location } from '@angular/common';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { NbDialogService } from '@nebular/theme';
+import { TranslateService } from '@ngx-translate/core';
+import { ToastrService } from 'ngx-toastr';
+import { Subscription } from 'rxjs';
+import { filter, finalize, switchMap } from 'rxjs/operators';
+
+import { StorageService } from '../../../../shared/services/storage.service';
+import { ConfirmService } from '../../../../shared/ui/confirm-dialog/confirm.service';
+import { DataColumn, RowAction } from '../../../../shared/ui/data-table/data-table.component';
+import { asList } from '../../../../shared/utils/as-list';
 import { ProductAttributesService } from '../../services/product-attributes.service';
 import { ProductService } from '../../services/product.service';
 import { AttributeFormComponent } from '../attribute-form/attribute-form.component';
-import { OptionService } from '../../../options/services/option.service';
-import { Attribute } from '../model/attribute';
-import { ToastrService } from 'ngx-toastr';
-import { TranslateService } from '@ngx-translate/core';
-import { StorageService } from '../../../../shared/services/storage.service';
-import { ShowcaseDialogComponent } from '../../../../shared/components/showcase-dialog/showcase-dialog.component';
-import { NbDialogService } from '@nebular/theme';
-import { DomSanitizer } from '@angular/platform-browser';
-import { Location } from '@angular/common';
-import { ListingService } from '../../../../shared/services/listing.service';
-import { asList } from '../../../../shared/utils/as-list';
 
-export interface TreeNode {
-  data?: Attribute;
-  children?: TreeNode[];
-  leaf?: boolean;
-  expanded: boolean;
-}
-
+/** The options a customer can choose for this product, such as a pack size. */
 @Component({
-    selector: 'ngx-product-attributes',
-    templateUrl: './product-attributes.component.html',
-    styleUrls: ['./product-attributes.component.scss'],
-    standalone: false,
+  selector: 'ngx-product-attributes',
+  templateUrl: './product-attributes.component.html',
+  styleUrls: ['./product-attributes.component.scss'],
+  standalone: false,
 })
-export class ProductAttributesComponent implements OnInit {
+export class ProductAttributesComponent implements OnInit, OnDestroy {
+  readonly columns: DataColumn[] = [
+    { key: 'option.code', title: 'PRODUCT_ATTRIBUTES.OPTION_NAME' },
+    { key: 'optionValue.code', title: 'PROPERTY.VALUE' },
+    { key: 'productAttributePrice', title: 'PRODUCT_ATTRIBUTES.PRICE' },
+  ];
+  readonly actions: RowAction[] = [
+    { id: 'edit', label: 'PRODUCT_FORM.EDIT' },
+    { id: 'remove', label: 'COMMON.DELETE' },
+  ];
+  readonly perPage = 20;
 
-  id: any;
-  loaded = false;
+  rows: any[] = [];
+  total = 0;
+  page = 1;
   loading = false;
-  loadingList = false;
+  failed = false;
 
+  private id: string;
+  private subs = new Subscription();
 
-  data: TreeNode[] = [];
-  source: LocalDataSource = new LocalDataSource();
-  options = [];
-  listingService: ListingService;
-
-
-  isEmpty = false;
-  settings = {};
-  perPage = 20;
-  currentPage = 1;
-  totalCount;
-
-  params = this.loadParams();
-  public input = '<input type="checkbox"></input>';
   constructor(
-    private productAttributesService: ProductAttributesService,
+    private attributes: ProductAttributesService,
     private productService: ProductService,
+    private storageService: StorageService,
+    private router: Router,
     private location: Location,
-    private optionService: OptionService,
-    private activatedRoute: ActivatedRoute,
+    private dialogs: NbDialogService,
+    private confirm: ConfirmService,
     private toastr: ToastrService,
     private translate: TranslateService,
-    private storageService: StorageService,
-    private dialogService: NbDialogService,
-    private router: Router,
-    private _sanitizer: DomSanitizer,
-  ) {
-    this.optionService.getListOfOptions({ count: 1000 })
-      .subscribe(res => {
-        this.options = [...asList(res?.options)];
-      });
-  }
-  loadParams() {
-    return {
-      store: this.storageService.getMerchant(),
-      lang: '_all',
-      count: this.perPage,
-      page: 0,
-    };
-  }
-
-
+  ) { }
 
   ngOnInit() {
-
-    this.id = this.productService.getProductIdRoute(this.router,this.location);
-
-    //specify add image url to image component
+    this.id = this.productService.getProductIdRoute(this.router, this.location);
     // the anchor belongs to the product page; it is not there when this component is shown elsewhere
     document.getElementById('tabs')?.scrollIntoView();
-    this.getList();
-
-    this.translate.onLangChange.subscribe((lang) => {
-      this.params.lang = this.storageService.getLanguage();
-      this.getList();
-    });
-
-    //ng2-smart-table server side filter
-    this.source.onChanged().subscribe((change) => {
-      //if (!this.loadingList) {//listing service
-      //    this.listingService.filterDetect(this.params, change, this.loadList.bind(this), this.resetList.bind(this));
-      //}
-    });
+    this.load();
   }
 
+  ngOnDestroy() {
+    this.subs.unsubscribe();
+  }
 
-
-  getList() {
-    const page = this.currentPage -1;
-    this.params.page = page;
+  load() {
     this.loading = true;
-    this.productAttributesService.getListOfProductsAttributes(this.id, this.params)
-      .subscribe(res => {
-        const tempArray = asList(res?.attributes).filter((value) => value.attributeDisplayOnly === false);
-        if (tempArray.length !== 0) {
-          this.source.load(tempArray);
-        } else {
-          this.source.load([]);
-        }
-        this.totalCount = res.recordsTotal;
-        this.loading = false;
-      });
-    this.setSettings();
-  }
-  setSettings() {
-    this.settings = {
-      hideSubHeader: true,
-      actions: {
-        columnTitle: this.translate.instant('ORDER.ACTIONS'),
-        add: false,
-        edit: false,
-        delete: false,
-        position: 'right',
-        sort: true,
-        custom: [
-          { name: 'edit', title: '<i class="nb-edit"></i>' },
-          { name: 'remove', title: '<i class="nb-trash"></i>' },
-        ],
+    this.failed = false;
+    this.subs.add(this.attributes.getListOfProductsAttributes(this.id, {
+      store: this.storageService.getMerchant(), lang: '_all', count: this.perPage, page: this.page - 1,
+    }).pipe(finalize(() => this.loading = false)).subscribe({
+      next: res => {
+        // the display-only ones are the properties, on their own tab
+        this.rows = asList<any>(res?.attributes).filter(a => a.attributeDisplayOnly === false);
+        this.total = res?.recordsTotal || 0;
       },
-      pager: {
-        display: false,
-        perPage: Number.MAX_SAFE_INTEGER,
-      },
-      columns: {
-        id: {
-          title: this.translate.instant('COMMON.ID'),
-          type: 'number',
-          isEditable: false,
-          isFilterable: false,
-        },
-        option: {
-          title: this.translate.instant('PRODUCT_ATTRIBUTES.OPTION_NAME'),
-          type: 'string',
-          isEditable: false,
-          isFilterable: false,
-          valuePrepareFunction: (name) => name.code,
-        },
-        optionValue: {
-          title: this.translate.instant('PRODUCT_ATTRIBUTES.PRODUCT_OPTION'),
-          type: 'string',
-          isEditable: false,
-          isFilterable: false,
-          valuePrepareFunction: (name) => name.code,
-        },
-        /**
-        attributeDisplayOnly: {
-           isFilterable: false,
-           title: this.translate.instant('PRODUCT_ATTRIBUTES.DISPLAY_ONLY'),
-           type: 'custom',
-           renderComponent: ActiveButtonComponent,
-           componentInitFunction: (instance, cell) => {
-             instance.value = cell.getValue();
-             instance.rowData = cell.getRow().getData();
-           },
-           defaultValue: false,
-           isEditable: true,
-           editor: {
-             type: 'checkbox'
-           }
-         },
-         **/
-       /**
-        attributeDisplayOnly: {
-          title: this.translate.instant('PRODUCT_ATTRIBUTES.DISPLAY_ONLY'),
-          type: 'html',
-          valuePrepareFunction: (value) => { return this._sanitizer.bypassSecurityTrustHtml(this.input) },
-          isFilterable: false
-        },
-        **/
-        productAttributePrice: {
-          title: this.translate.instant('PRODUCT_ATTRIBUTES.PRICE'),
-          type: 'string',
-          isEditable: false,
-          isFilterable: false,
-        },
-        sortOrder: {
-          title: this.translate.instant('COMMON.ORDER'),
-          type: 'string',
-          isEditable: false,
-          isFilterable: false,
-        },
-      },
-    };
+      error: () => this.failed = true,
+    }));
   }
 
-  // paginator
-  changePage(event) {
-    console.log(JSON.stringify(event));
-    switch (event.action) {
-      case 'onPage': {
-        this.currentPage = event.data;
-        break;
-      }
-      case 'onPrev': {
-        this.currentPage--;
-        break;
-      }
-      case 'onNext': {
-        this.currentPage++;
-        break;
-      }
-      case 'onFirst': {
-        this.currentPage = 1;
-        break;
-      }
-      case 'onLast': {
-        this.currentPage = event.data;
-        break;
-      }
-    }
-    this.getList();
-  }
-
-  route(event) {
-    switch (event.action) {
-      case 'edit':
-        this.dialogService.open(AttributeFormComponent, {
-          context: {
-            productId: this.id,
-            attributeId: event.data.id,
-          },
-        }).onClose.subscribe(res => {
-          this.getList();
-        });
-        break;
-      case 'remove':
-        this.removeAttribute(event.data.id);
-        break;
-
+  onAction({ action, row }: { action: string; row: any }) {
+    if (action === 'edit') {
+      this.edit(row.id);
+    } else {
+      this.remove(row);
     }
   }
-  onClickAdd() {
-    this.dialogService.open(AttributeFormComponent, {
-      context: {
-        productId: this.id,
+
+  edit(attributeId?: number) {
+    this.subs.add(this.dialogs.open(AttributeFormComponent, { context: { productId: this.id, attributeId } })
+      .onClose.subscribe(() => this.load()));
+  }
+
+  remove(row: any) {
+    this.subs.add(this.confirm.ask({
+      heading: 'PRODUCT_FORM.DELETE_VALUE', text: 'PRODUCT_FORM.DELETE_OPTION_TEXT', confirm: 'COMMON.DELETE', danger: true,
+      params: { name: `${row.option?.code}: ${row.optionValue?.code}` },
+    }).pipe(
+      filter(yes => yes),
+      switchMap(() => this.attributes.deleteAttribute(this.id, row.id)),
+    ).subscribe({
+      next: () => {
+        this.toastr.success(this.translate.instant('PRODUCT_ATTRIBUTES.PRODUCT_ATTRIBUTES_REMOVED'));
+        this.load();
       },
-    }).onClose.subscribe(res => {
-      this.getList();
-    });
+      error: err => this.toastr.error(err?.error?.message || this.translate.instant('PRODUCT_FORM.DELETE_FAILED')),
+    }));
   }
-  removeAttribute(id) {
-    this.loading=true;
-    this.dialogService.open(ShowcaseDialogComponent, {})
-      .onClose.subscribe(res => {
-        if (res) {
-          this.loading=false;
-                                                      //product id, attribute id
-          this.productAttributesService.deleteAttribute(this.id, id).subscribe(res => {
-            this.getList();
-            this.toastr.success(this.translate.instant('PRODUCT_ATTRIBUTES.PRODUCT_ATTRIBUTES_REMOVED'));
-          });
-          this.loading=false;
-        } else {
-          this.loading=false;
-        }
-      });
-  }
-
-
-
 }

@@ -36,8 +36,8 @@
       <h2>{{ 'ERP.INV.ADJUST' | translate }}: {{ adjusting.productName }} · {{ adjusting.batchNo }}</h2>
       <div class="erp-form">
         <div><label>{{ 'ERP.F.QUANTITY_CHANGE' | translate }}</label>
-          <input nbInput type="number" [(ngModel)]="adjustment.quantity"></div>
-        <div><label>{{ 'ERP.F.REASON' | translate }}</label><input nbInput [(ngModel)]="adjustment.reason"></div>
+          <input [attr.aria-label]="'ERP.F.QUANTITY_CHANGE' | translate" nbInput type="number" [(ngModel)]="adjustment.quantity"></div>
+        <div><label>{{ 'ERP.F.REASON' | translate }}</label><input [attr.aria-label]="'ERP.F.REASON' | translate" nbInput [(ngModel)]="adjustment.reason"></div>
       </div>
       <div class="erp-actions">
         <button nbButton status="primary" size="small" [disabled]="!adjustment.quantity || !adjustment.reason"
@@ -56,13 +56,13 @@
             <nb-option *ngFor="let p of products" [value]="p.productId">{{ p.sku }} · {{ p.name }}</nb-option>
           </nb-select>
         </div>
-        <div><label>{{ 'ERP.COL.BATCH' | translate }}</label><input nbInput [(ngModel)]="receipt.batchNo"></div>
-        <div><label>{{ 'ERP.F.MFG_DATE' | translate }}</label><input nbInput type="date" [(ngModel)]="receipt.mfgDate"></div>
-        <div><label>{{ 'ERP.COL.EXPIRY' | translate }}</label><input nbInput type="date" [(ngModel)]="receipt.expiryDate"></div>
-        <div><label>{{ 'ERP.COL.QUANTITY' | translate }}</label><input nbInput type="number" [(ngModel)]="receipt.quantity"></div>
-        <div><label>{{ 'ERP.COL.COST' | translate }}</label><input nbInput type="number" [(ngModel)]="receipt.purchaseCost"></div>
-        <div><label>{{ 'ERP.COL.PRICE' | translate }}</label><input nbInput type="number" [(ngModel)]="receipt.sellingPrice"></div>
-        <div><label>{{ 'ERP.COL.MRP' | translate }}</label><input nbInput type="number" [(ngModel)]="receipt.mrp"></div>
+        <div><label>{{ 'ERP.COL.BATCH' | translate }}</label><input [attr.aria-label]="'ERP.COL.BATCH' | translate" nbInput [(ngModel)]="receipt.batchNo"></div>
+        <div><label>{{ 'ERP.F.MFG_DATE' | translate }}</label><input [attr.aria-label]="'ERP.F.MFG_DATE' | translate" nbInput type="date" [(ngModel)]="receipt.mfgDate"></div>
+        <div><label>{{ 'ERP.COL.EXPIRY' | translate }}</label><input [attr.aria-label]="'ERP.COL.EXPIRY' | translate" nbInput type="date" [(ngModel)]="receipt.expiryDate"></div>
+        <div><label>{{ 'ERP.COL.QUANTITY' | translate }}</label><input [attr.aria-label]="'ERP.COL.QUANTITY' | translate" nbInput type="number" [(ngModel)]="receipt.quantity"></div>
+        <div><label>{{ 'ERP.COL.COST' | translate }}</label><input [attr.aria-label]="'ERP.COL.COST' | translate" nbInput type="number" [(ngModel)]="receipt.purchaseCost"></div>
+        <div><label>{{ 'ERP.COL.PRICE' | translate }}</label><input [attr.aria-label]="'ERP.COL.PRICE' | translate" nbInput type="number" [(ngModel)]="receipt.sellingPrice"></div>
+        <div><label>{{ 'ERP.COL.MRP' | translate }}</label><input [attr.aria-label]="'ERP.COL.MRP' | translate" nbInput type="number" [(ngModel)]="receipt.mrp"></div>
       </div>
       <div class="erp-actions">
         <button nbButton status="primary" size="small" [disabled]="!receipt.productId || !receipt.batchNo || receipt.quantity < 1"
@@ -74,7 +74,7 @@
   <div class="erp-section" *ngIf="tab === 'expiry'">
     <div class="erp-actions">
       <label>{{ 'ERP.EXPIRY.WINDOW' | translate }}</label>
-      <input nbInput size="small" type="number" min="0" max="730" [(ngModel)]="expiryDays" (change)="load()">
+      <input [attr.aria-label]="'ERP.EXPIRY.WINDOW' | translate" nbInput size="small" type="number" min="0" max="730" [(ngModel)]="expiryDays" (change)="load()">
     </div>
     <div class="erp-stats" *ngIf="expiry">
       <div class="stat"><div class="label">{{ 'ERP.EXPIRY.NEAR' | translate }}</div><div class="value">{{ expiry.nearBatches }} · {{ expiry.nearValue | number:'1.2-2' }}</div></div>

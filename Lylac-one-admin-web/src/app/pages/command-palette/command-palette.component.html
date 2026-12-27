@@ -1,0 +1,14 @@
+<div class="ly-palette" role="dialog" aria-modal="true" [attr.aria-label]="'PALETTE.TITLE' | translate">
+  <input type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="ly-palette-list"
+    [attr.aria-activedescendant]="shown.length ? 'ly-palette-' + current : null"
+    [attr.aria-label]="'PALETTE.HINT' | translate" [placeholder]="'PALETTE.HINT' | translate" autocomplete="off"
+    (input)="type($any($event.target).value)" (keydown)="press($event)">
+  <ul id="ly-palette-list" role="listbox" [attr.aria-label]="'PALETTE.TITLE' | translate">
+    <li *ngFor="let entry of shown; let i = index" role="option" [id]="'ly-palette-' + i"
+      [class.ly-current]="i === current" [attr.aria-selected]="i === current" (mousemove)="current = i"
+      (click)="open(entry)">
+      <span>{{ entry.title }}</span><small *ngIf="entry.path">{{ entry.path }}</small>
+    </li>
+  </ul>
+  <p *ngIf="!shown.length" role="status">{{ 'PALETTE.NONE' | translate }}</p>
+</div>

@@ -7,8 +7,8 @@
         <nb-option *ngFor="let d of definitions" [value]="d.key">{{ d.title }}</nb-option>
       </nb-select>
     </div>
-    <div *ngIf="dated"><label>{{ 'ERP.FROM' | translate }}</label><input nbInput fullWidth type="date" [(ngModel)]="from"></div>
-    <div *ngIf="dated"><label>{{ 'ERP.TO' | translate }}</label><input nbInput fullWidth type="date" [(ngModel)]="to"></div>
+    <div *ngIf="dated"><label>{{ 'ERP.FROM' | translate }}</label><input [attr.aria-label]="'ERP.FROM' | translate" nbInput fullWidth type="date" [(ngModel)]="from"></div>
+    <div *ngIf="dated"><label>{{ 'ERP.TO' | translate }}</label><input [attr.aria-label]="'ERP.TO' | translate" nbInput fullWidth type="date" [(ngModel)]="to"></div>
     <div><button nbButton status="primary" (click)="run()">{{ 'ERP.REP.RUN' | translate }}</button></div>
   </div>
   <p class="erp-note" *ngIf="report">

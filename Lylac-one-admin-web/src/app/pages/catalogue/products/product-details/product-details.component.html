@@ -1,3 +1,3 @@
-<div>
-  <ngx-product-form *ngIf="product.id" [product]="product" _title="COMPONENTS.PRODUCT"></ngx-product-form>
-</div>
+<div *ngIf="loading" class="ly-wait"><ngx-skeleton [rows]="10"></ngx-skeleton></div>
+<ngx-error-state *ngIf="failed" (retry)="load()"></ngx-error-state>
+<ngx-product-form *ngIf="product" [product]="product"></ngx-product-form>

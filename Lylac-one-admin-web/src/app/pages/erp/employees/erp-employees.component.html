@@ -9,10 +9,10 @@
   <div *ngIf="newEmployee" class="erp-section">
     <h3>{{ 'ERP.EMP.NEW' | translate }}</h3>
     <div class="erp-form">
-      <div><label>{{ 'ERP.EMP.EMAIL' | translate }}</label><input nbInput fullWidth type="email" [(ngModel)]="newEmployee.email"></div>
-      <div><label>{{ 'ERP.EMP.FIRST_NAME' | translate }}</label><input nbInput fullWidth [(ngModel)]="newEmployee.firstName"></div>
-      <div><label>{{ 'ERP.EMP.LAST_NAME' | translate }}</label><input nbInput fullWidth [(ngModel)]="newEmployee.lastName"></div>
-      <div><label>{{ 'ERP.EMP.PASSWORD' | translate }}</label><input nbInput fullWidth type="password" autocomplete="new-password" [(ngModel)]="newEmployee.password"></div>
+      <div><label>{{ 'ERP.EMP.EMAIL' | translate }}</label><input [attr.aria-label]="'ERP.EMP.EMAIL' | translate" nbInput fullWidth type="email" [(ngModel)]="newEmployee.email"></div>
+      <div><label>{{ 'ERP.EMP.FIRST_NAME' | translate }}</label><input [attr.aria-label]="'ERP.EMP.FIRST_NAME' | translate" nbInput fullWidth [(ngModel)]="newEmployee.firstName"></div>
+      <div><label>{{ 'ERP.EMP.LAST_NAME' | translate }}</label><input [attr.aria-label]="'ERP.EMP.LAST_NAME' | translate" nbInput fullWidth [(ngModel)]="newEmployee.lastName"></div>
+      <div><label>{{ 'ERP.EMP.PASSWORD' | translate }}</label><input [attr.aria-label]="'ERP.EMP.PASSWORD' | translate" nbInput fullWidth type="password" autocomplete="new-password" [(ngModel)]="newEmployee.password"></div>
       <div>
         <label>{{ 'ERP.COL.BRANCH' | translate }}</label>
         <nb-select fullWidth [(selected)]="newEmployee.branchId">
@@ -72,8 +72,8 @@
   </div>
   <div *ngIf="editing" class="erp-section role-editor">
     <div class="erp-form">
-      <div *ngIf="!editing.id"><label>{{ 'ERP.COL.CODE' | translate }}</label><input nbInput fullWidth [(ngModel)]="editing.code"></div>
-      <div><label>{{ 'ERP.COL.NAME' | translate }}</label><input nbInput fullWidth [(ngModel)]="editing.name"></div>
+      <div *ngIf="!editing.id"><label>{{ 'ERP.COL.CODE' | translate }}</label><input [attr.aria-label]="'ERP.COL.CODE' | translate" nbInput fullWidth [(ngModel)]="editing.code"></div>
+      <div><label>{{ 'ERP.COL.NAME' | translate }}</label><input [attr.aria-label]="'ERP.COL.NAME' | translate" nbInput fullWidth [(ngModel)]="editing.name"></div>
     </div>
     <div class="perm-grid">
       <nb-checkbox *ngFor="let p of permissions" [checked]="editing.permissions.has(p.code)" (checkedChange)="toggle(p.code)">

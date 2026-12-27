@@ -1,0 +1,219 @@
+// Mixins for screens built on the design tokens. Use them from component styles:
+//   @use '<path>/@theme/styles/ly';
+// They print nothing on their own, so importing this file twice costs nothing.
+
+@mixin focus-ring {
+  &:focus-visible {
+    // the global sheet removes outlines with !important
+    outline: 2px solid var(--ly-color-accent) !important;
+    outline-offset: 2px;
+  }
+}
+
+@mixin card($padding: 1rem) {
+  padding: $padding;
+  background: var(--ly-color-surface);
+  border: 1px solid var(--ly-color-border);
+  border-radius: var(--ly-radius-card);
+}
+
+@mixin card-title {
+  margin: 0;
+  color: var(--ly-color-text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+}
+
+@mixin muted {
+  color: var(--ly-color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/// A text box, select or text area.
+@mixin control {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--ly-color-surface);
+  border: 1px solid var(--ly-color-border-control);
+  border-radius: var(--ly-radius);
+  color: var(--ly-color-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+
+  &::placeholder {
+    color: var(--ly-color-text-muted);
+  }
+
+  &:focus-visible {
+    border-color: var(--ly-color-accent);
+    outline: 2px solid var(--ly-color-accent) !important;
+    outline-offset: 0;
+  }
+
+  &:disabled {
+    background: var(--ly-color-neutral-bg);
+    color: var(--ly-color-neutral-text);
+  }
+}
+
+/// A form field: label above, control, then hint or error.
+@mixin field {
+  display: block;
+  min-width: 0;
+  margin: 0;
+
+  .ly-label {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--ly-color-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+  }
+
+  .ly-hint {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--ly-color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  .ly-error {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--ly-color-danger-text);
+    font-size: 0.8125rem;
+  }
+}
+
+/// A button that looks like a link.
+@mixin link {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ly-color-accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ly-color-accent-hover);
+    text-decoration: underline;
+  }
+
+  @include focus-ring;
+}
+
+@mixin phone {
+  @media (max-width: 767.98px) {
+    @content;
+  }
+}
+
+/// A row of filter tabs that scrolls sideways when it does not fit.
+@mixin tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--ly-color-border);
+  scrollbar-width: thin;
+
+  a,
+  button {
+    flex: none;
+    padding: 0.625rem 0.75rem;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--ly-color-neutral-text);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--ly-color-text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ly-color-accent) !important;
+      outline-offset: -2px;
+    }
+
+    &.ly-active {
+      border-bottom-color: var(--ly-color-accent);
+      color: var(--ly-color-accent);
+    }
+  }
+}
+
+/// A form in a drawer or card: fields in columns, and a bar with the buttons that stays in view.
+@mixin form {
+  .ly-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.875rem 1rem;
+  }
+
+  .ly-field {
+    @include field;
+  }
+
+  .ly-wide {
+    grid-column: 1 / -1;
+  }
+
+  input:not([type='checkbox'], [type='radio'], [type='file'], [type='color']),
+  select,
+  textarea {
+    @include control;
+  }
+
+  .ly-form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--ly-color-surface);
+    border-top: 1px solid var(--ly-color-border);
+  }
+
+  @media (max-width: 479.98px) {
+    .ly-fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+/* A checkbox with its text on one line: <label class="ly-check"><input type="checkbox"><span>…</span></label> */
+@mixin check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  // the old global sheet paints every span of a label red
+  span {
+    color: var(--ly-color-text);
+  }
+
+  input {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--ly-color-accent);
+  }
+}

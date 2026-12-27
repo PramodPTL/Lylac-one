@@ -16,24 +16,22 @@ import { StateService } from '../../../@core/utils';
     selector: 'ngx-sample-layout',
     styleUrls: ['./sample.layout.scss'],
     template: `
+    <button type="button" class="ly-skip" (click)="toContent()">{{ 'HEADER.SKIP' | translate }}</button>
     <nb-layout [center]="layout.id === 'center-column'" windowMode>
       <nb-layout-header fixed>
-        <ngx-header [position]="sidebar.id === 'start' ? 'normal': 'inverse'"></ngx-header>
+        <ngx-header></ngx-header>
       </nb-layout-header>
 
       <nb-sidebar class="menu-sidebar"
                    tag="menu-sidebar"
+                   role="navigation"
+                   [attr.aria-label]="'HEADER.MENU' | translate"
                    responsive
                    [end]="sidebar.id === 'end'">
-        <nb-sidebar-header *ngIf="currentTheme !== 'corporate'">
-          <a href="#" class="btn btn-hero-success main-btn">
-            <i class="ion ion-social-github"></i> <span>Support Us</span>
-          </a>
-        </nb-sidebar-header>
         <ng-content select="nb-menu"></ng-content>
       </nb-sidebar>
 
-      <nb-layout-column class="main-content">
+      <nb-layout-column class="main-content" role="main" tabindex="-1">
         <ng-content select="router-outlet"></ng-content>
       </nb-layout-column>
 
@@ -143,6 +141,11 @@ export class SampleLayoutComponent implements OnDestroy {
       .subscribe(theme => {
         this.currentTheme = theme.name;
       });
+  }
+
+  /** Past the header and the menu, for the keyboard. A link would change the address, which is the route. */
+  toContent() {
+    document.querySelector<HTMLElement>('nb-layout-column.main-content')?.focus();
   }
 
   ngOnDestroy() {

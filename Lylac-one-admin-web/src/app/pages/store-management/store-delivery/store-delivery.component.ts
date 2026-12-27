@@ -2,9 +2,13 @@ import { Component, OnInit } from '@angular/core';
 import {
   AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators,
 } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
+import { Observable, of } from 'rxjs';
+
+import { SecurityService } from '../../shared/services/security.service';
+import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
 import { StoreService } from '../services/store.service';
 import {
   DeliveryConfig, DeliveryZone, EMPTY_CONFIG, EMPTY_ZONE, duplicatePostalCodes, toDeliverySettingsBody,
@@ -38,42 +42,26 @@ function minNotAboveMax(group: AbstractControl): ValidationErrors | null {
 })
 export class StoreDeliveryComponent implements OnInit {
   code: string;
+  /** A platform admin comes from a store's page, everybody else from the settings. */
+  back = { link: ['/pages/store-management/settings'], label: 'NAV.SETTINGS' };
   loading = false;
   saving = false;
   loadFailed = false;
-  selectedItem = '3';
-  maxZones = MAX_ZONES;
-  sidemenuLinks = [
-    {
-      id: '0',
-      title: 'Store branding',
-      key: 'COMPONENTS.STORE_BRANDING',
-      link: 'store-branding',
-    },
-    {
-      id: '1',
-      title: 'Storefront',
-      key: 'COMPONENTS.STORE_LANDING',
-      link: 'store-landing',
-    },
-    {
-      id: '2',
-      title: 'Store details',
-      key: 'COMPONENTS.STORE_DETAILS',
-      link: 'store',
-    },
-    {
-      id: '3',
-      title: 'Delivery settings',
-      key: 'COMPONENTS.STORE_DELIVERY',
-      link: 'store-delivery',
-    },
-    {
-      id: '4',
-      title: 'Stock import',
-      key: 'COMPONENTS.STORE_STOCK',
-      link: 'store-stock',
-    },
+  readonly maxZones = MAX_ZONES;
+  readonly amounts = [
+    { name: 'deliveryCharge', label: 'DELIVERY_CHARGE' },
+    { name: 'minimumOrderAmount', label: 'MINIMUM_ORDER' },
+    { name: 'freeDeliveryAbove', label: 'FREE_ABOVE' },
+  ];
+  readonly minutes = [
+    { name: 'estimatedDeliveryMin', label: 'ETA_MIN' },
+    { name: 'estimatedDeliveryMax', label: 'ETA_MAX' },
+  ];
+  readonly switches = [
+    { name: 'deliveryEnabled', label: 'DELIVERY_ENABLED' },
+    { name: 'pickupEnabled', label: 'PICKUP_ENABLED' },
+    { name: 'sameDayDelivery', label: 'SAME_DAY' },
+    { name: 'expressDelivery', label: 'EXPRESS' },
   ];
 
   form: UntypedFormGroup;
@@ -83,7 +71,8 @@ export class StoreDeliveryComponent implements OnInit {
     private formBuilder: UntypedFormBuilder,
     private toastr: ToastrService,
     private translate: TranslateService,
-    private router: Router,
+    private confirm: ConfirmService,
+    private securityService: SecurityService,
     private activatedRoute: ActivatedRoute,
   ) {
     this.form = this.formBuilder.group({
@@ -94,6 +83,9 @@ export class StoreDeliveryComponent implements OnInit {
 
   ngOnInit() {
     this.code = this.activatedRoute.snapshot.paramMap.get('code');
+    if (this.securityService.isSuperAdmin()) {
+      this.back = { link: ['/pages/store-management/store', this.code], label: 'STORES.DETAILS' };
+    }
     this.load();
   }
 
@@ -108,10 +100,6 @@ export class StoreDeliveryComponent implements OnInit {
         this.loadFailed = true;
         this.loading = false;
       });
-  }
-
-  route(link) {
-    this.router.navigate(['pages/store-management/' + link + '/', this.code]);
   }
 
   get config(): UntypedFormGroup {
@@ -161,6 +149,14 @@ export class StoreDeliveryComponent implements OnInit {
         const message = error?.error?.message;
         this.toastr.error(message || this.translate.instant('STORE_DELIVERY.SAVE_FAILED'));
       });
+  }
+
+  /** Asked by the router before it leaves this page. */
+  canDeactivate(): Observable<boolean> {
+    return !this.form.dirty ? of(true) : this.confirm.ask({
+      heading: 'UI.DISCARD', text: 'UI.DISCARD_TEXT', danger: true,
+      confirm: 'UI.DISCARD_CONFIRM', cancel: 'UI.KEEP_EDITING',
+    });
   }
 
   private fill(config: DeliveryConfig, zones: DeliveryZone[]) {

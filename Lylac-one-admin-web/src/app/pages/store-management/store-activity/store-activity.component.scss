@@ -1,10 +1,10 @@
-.note { color: #5c6b80; }
-.muted { color: #5c6b80; font-size: 0.85rem; }
-.error { color: #b00020; }
+.note { color: var(--ly-color-text-muted); }
+.muted { color: var(--ly-color-text-muted); font-size: 0.85rem; }
+.error { color: var(--ly-color-danger-text); }
 .toolbar { display: flex; gap: 0.75rem; align-items: center; margin-bottom: 1rem; }
 .toolbar select { width: auto; }
 .figures { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: 1rem 0; }
 .figures div { display: flex; flex-direction: column; }
 .figures strong { font-size: 1.5rem; }
-h3 { margin-top: 1.5rem; }
+h2 { margin-top: 1.5rem; font-size: 1rem; }
 .terms { padding-left: 1.25rem; }

@@ -1,0 +1,64 @@
+<section class="ly-preview" [class.ly-unfolded]="unfolded" aria-labelledby="storefront-preview-title">
+  <header>
+    <h2 id="storefront-preview-title">{{ 'STOREFRONT.PREVIEW_TITLE' | translate }}</h2>
+    <div class="ly-devices" role="group" [attr.aria-label]="'STOREFRONT.PREVIEW_DEVICE' | translate">
+      <button type="button" [class.ly-active]="device === 'desktop'" [attr.aria-pressed]="device === 'desktop'"
+        (click)="device = 'desktop'">{{ 'STOREFRONT.DESKTOP' | translate }}</button>
+      <button type="button" [class.ly-active]="device === 'phone'" [attr.aria-pressed]="device === 'phone'"
+        (click)="device = 'phone'">{{ 'STOREFRONT.PHONE' | translate }}</button>
+    </div>
+    <button type="button" class="ly-fold" [attr.aria-expanded]="unfolded" (click)="unfolded = !unfolded">
+      {{ (unfolded ? 'STOREFRONT.PREVIEW_HIDE' : 'STOREFRONT.PREVIEW_SHOW') | translate }}</button>
+  </header>
+
+  <div class="ly-preview-body">
+    <div class="ly-frame" tabindex="0" role="group" aria-labelledby="storefront-preview-title"
+      [class.ly-phone]="device === 'phone'">
+      <div class="pv" aria-hidden="true" [style.--pv-primary]="theme.primary" [style.--pv-secondary]="theme.secondary"
+        [style.--pv-dark]="theme.dark" [style.--pv-background]="theme.background" [style.--pv-radius]="theme.radius"
+        [style.--pv-on-primary]="theme.onPrimary" [style.--pv-on-dark]="theme.onDark"
+        [style.--pv-on-hero]="theme.onHero" [style.font-family]="theme.font">
+        <div class="pv-bar">{{ store.phone }}</div>
+        <div class="pv-header" [attr.data-style]="theme.header || null">
+          <img *ngIf="store.logo" class="pv-logo" [src]="store.logo" alt="">
+          <span *ngIf="!store.logo" class="pv-logo pv-letter">{{ (store.name || '?').charAt(0) }}</span>
+          <div class="pv-names">
+            <strong>{{ store.name }}</strong>
+            <em>{{ slogan || ('STOREFRONT.PREVIEW_WELCOME' | translate: { name: store.name }) }}</em>
+          </div>
+          <span class="pv-search"></span>
+          <nb-icon icon="shopping-cart-outline"></nb-icon>
+        </div>
+
+        <ng-container *ngFor="let section of shown; trackBy: track" [ngSwitch]="kind(section)">
+          <div *ngSwitchCase="'hero'" class="pv-hero" [class.pv-pictured]="heroImage">
+            <div>
+              <b>{{ slogan || ('STOREFRONT.PREVIEW_WELCOME' | translate: { name: store.name }) }}</b>
+              <p>{{ tagline || ('STOREFRONT.PREVIEW_TAGLINE' | translate: { name: store.name }) }}</p>
+              <span class="pv-pill">{{ section.settings.ctaText || ('STOREFRONT.PREVIEW_SHOP' | translate) }}</span>
+            </div>
+            <img *ngIf="heroImage" [src]="heroImage" alt="">
+          </div>
+
+          <div *ngSwitchCase="'banner'" class="pv-banner">
+            <img *ngIf="banner(section).image as image" [src]="image" alt="">
+            <b *ngIf="banner(section).title as title">{{ title }}</b>
+            <p *ngIf="banner(section).text as text">{{ text }}</p>
+          </div>
+
+          <div *ngSwitchDefault class="pv-section">
+            <b>{{ section.title || ('STOREFRONT.TYPE_' + section.sectionType | translate) }}</b>
+            <p *ngIf="section.subtitle">{{ section.subtitle }}</p>
+            <div *ngIf="kind(section) === 'tiles'" class="pv-tiles">
+              <span *ngFor="let slot of slots"></span>
+            </div>
+            <div *ngIf="kind(section) === 'products'" class="pv-products">
+              <span *ngFor="let slot of slots"><i></i><u></u><s>{{ 'STOREFRONT.PREVIEW_ADD' | translate }}</s></span>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+    <p class="ly-note">{{ 'STOREFRONT.PREVIEW_NOTE' | translate }}</p>
+  </div>
+</section>

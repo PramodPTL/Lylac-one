@@ -1,46 +1,43 @@
-.page-card {
-    background: transparent;
-    border: none;
-    .storeDetailsInfo {
-        .main_header {
-            padding: 3px 30px 23px 0;
-            .page_title {
-                margin-top: -25px;
-                font-weight: 600;
-            }
+@use '../../../@theme/styles/ly';
 
-            .success_button {
-                background-color: #36f;
-                border-color: #36f;
-                color: #fff;
-                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
-                padding: 8px 20px !important;
-                margin-top: -2px;
-                text-transform: uppercase;
-                font-weight: 600;
-                font-size: 0.875rem;
-                &:hover {
-                    background-color: #598bff;
-                    border-color: #598bff;
-                    box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
-                }
-            }
-            .cancel_button {
-                background-color: #ffaa00;
-                border-color: #ffaa00;
-                color: #ffffff;
-                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
-                padding: 8px 20px !important;
-                margin: -2px 10px 0;
-                text-transform: uppercase;
-                font-weight: 600;
-                font-size: 0.875rem;
-                &:hover {
-                    background-color: #ffc94d;
-                    border-color: #ffc94d;
-                    box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
-                }
-            }
-        }
+:host {
+  display: block;
+}
+
+.ly-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+
+  a {
+    @include ly.focus-ring;
+
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.5rem;
+    padding: 0.375rem 0.875rem;
+    color: var(--ly-color-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    background: var(--ly-color-surface);
+    border: 1px solid var(--ly-color-border);
+    border-radius: var(--ly-radius);
+
+    &:hover {
+      border-color: var(--ly-color-accent);
     }
+  }
+
+  nb-icon {
+    font-size: 1rem;
+  }
+}
+
+.ly-note {
+  @include ly.muted;
+
+  margin-bottom: 1rem;
 }

@@ -1,0 +1,30 @@
+// Design tokens of the admin (docs/ui-ux-modernization/PLAN.md section 4.1). Names say what a colour
+// is for, not what it looks like. tokens.spec.ts checks the contrast of every text pair.
+:root {
+  --ly-color-bg: #f8fafc;
+  --ly-color-surface: #ffffff;
+  --ly-color-text: #0f172a;
+  // Only on --ly-color-bg or --ly-color-surface: on the grey fills below it is under 4.5:1.
+  --ly-color-text-muted: #64748b;
+  --ly-color-border: #e2e8f0;
+  // The outline of a control, which has to stand out from the page (3:1).
+  --ly-color-border-control: #7c8ba1;
+
+  --ly-color-accent: #0f766e;
+  --ly-color-accent-hover: #115e59;
+  --ly-color-accent-soft: #f0fdfa;
+  --ly-color-on-accent: #ffffff;
+
+  --ly-color-success-text: #047857;
+  --ly-color-success-bg: #ecfdf5;
+  --ly-color-pending-text: #92400e;
+  --ly-color-pending-bg: #fffbeb;
+  --ly-color-danger-text: #be123c;
+  --ly-color-danger-bg: #fff1f2;
+  --ly-color-neutral-text: #475569;
+  --ly-color-neutral-bg: #f1f5f9;
+
+  --ly-radius: 8px;
+  --ly-radius-card: 12px;
+  --ly-font: inter, system-ui, sans-serif;
+}

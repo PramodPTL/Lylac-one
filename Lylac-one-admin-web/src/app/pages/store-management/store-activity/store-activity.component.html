@@ -1,9 +1,8 @@
+<ngx-page-header [heading]="'ACTIVITY.TITLE' | translate" [text]="enabled ? ('ACTIVITY.INTRO' | translate) : ''"></ngx-page-header>
 <nb-card>
-  <nb-card-header>{{ 'ACTIVITY.TITLE' | translate }}</nb-card-header>
   <nb-card-body>
     <p *ngIf="!enabled && !loading" class="note">{{ 'ACTIVITY.OFF' | translate }}</p>
     <ng-container *ngIf="enabled">
-      <p class="note">{{ 'ACTIVITY.INTRO' | translate }}</p>
       <div class="toolbar">
         <label for="activityDays">{{ 'ACTIVITY.PERIOD' | translate }}</label>
         <select id="activityDays" class="form-control" [(ngModel)]="days" (ngModelChange)="load()">
@@ -24,7 +23,7 @@
           <div><strong>{{ activity.checkoutsStarted || 0 }}</strong><span>{{ 'ACTIVITY.CHECKOUTS' | translate }}</span></div>
         </div>
 
-        <h3>{{ 'ACTIVITY.SECTIONS' | translate }}</h3>
+        <h2>{{ 'ACTIVITY.SECTIONS' | translate }}</h2>
         <table class="table" *ngIf="sections.length; else noSections">
           <thead><tr>
             <th scope="col">{{ 'ACTIVITY.SECTION' | translate }}</th>
@@ -43,7 +42,7 @@
         </table>
         <ng-template #noSections><p>{{ 'ACTIVITY.NONE' | translate }}</p></ng-template>
 
-        <h3>{{ 'ACTIVITY.PRODUCTS' | translate }}</h3>
+        <h2>{{ 'ACTIVITY.PRODUCTS' | translate }}</h2>
         <table class="table" *ngIf="activity.products?.length; else noProducts">
           <thead><tr>
             <th scope="col">{{ 'ACTIVITY.PRODUCT' | translate }}</th>
@@ -60,7 +59,7 @@
         </table>
         <ng-template #noProducts><p>{{ 'ACTIVITY.NONE' | translate }}</p></ng-template>
 
-        <h3>{{ 'ACTIVITY.TERMS' | translate }}</h3>
+        <h2>{{ 'ACTIVITY.TERMS' | translate }}</h2>
         <p class="note">{{ 'ACTIVITY.TERMS_HINT' | translate }}</p>
         <ul *ngIf="activity.searches?.terms?.length; else noTerms" class="terms">
           <li *ngFor="let term of activity.searches.terms">{{ term.term }} <span class="muted">({{ term.count }})</span></li>
@@ -68,7 +67,7 @@
         <ng-template #noTerms><p>{{ 'ACTIVITY.NONE' | translate }}</p></ng-template>
 
         <ng-container *ngIf="activity.offers?.length">
-          <h3>{{ 'ACTIVITY.OFFERS' | translate }}</h3>
+          <h2>{{ 'ACTIVITY.OFFERS' | translate }}</h2>
           <table class="table">
             <thead><tr>
               <th scope="col">{{ 'ACTIVITY.OFFER' | translate }}</th>

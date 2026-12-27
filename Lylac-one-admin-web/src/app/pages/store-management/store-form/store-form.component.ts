@@ -1,561 +1,266 @@
-import { ChangeDetectorRef, Component, ElementRef, Input, NgZone, OnInit, ViewChild } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnInit, Output } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import { ToastrService } from 'ngx-toastr';
+import { forkJoin, Observable, of } from 'rxjs';
+import { finalize, switchMap } from 'rxjs/operators';
 
 import { ConfigService } from '../../shared/services/config.service';
-import { environment } from '../../../../environments/environment';
-import { StoreService } from '../services/store.service';
-import { UserService } from '../../shared/services/user.service';
 import { SecurityService } from '../../shared/services/security.service';
-import { ToastrService } from 'ngx-toastr';
-import { TranslateService } from '@ngx-translate/core';
-import { validators } from '../../shared/validation/validators';
-import { forkJoin } from 'rxjs';
+import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
 import { asList } from '../../shared/utils/as-list';
+import { validators } from '../../shared/validation/validators';
+import { StoreService } from '../services/store.service';
 
+/**
+ * A store's own data: contact, address, licences, languages and units. Without a store it makes a new
+ * one. The texts and pictures customers see are edited on the storefront page.
+ */
 @Component({
-    selector: 'ngx-store-form',
-    templateUrl: './store-form.component.html',
-    styleUrls: ['./store-form.component.scss'],
-    standalone: false,
+  selector: 'ngx-store-form',
+  templateUrl: './store-form.component.html',
+  styleUrls: ['./store-form.component.scss'],
+  standalone: false,
 })
-export class StoreFormComponent implements OnInit {
-  @Input() title: string;
+export class StoreFormComponent implements OnInit, OnChanges {
+  /** The store as the API returned it; none for a new store. */
   @Input() store: any;
-  @Input() isCancel: string;
+  /** Chooses the words: a store, or a retailer that has stores below it. */
+  @Input() kind: 'STORE' | 'RETAILER' = 'STORE';
+  /** The code of the store that was made or changed. */
+  @Output() saved = new EventEmitter<string>();
 
-  @ViewChild('search', { static: false })
-  searchElementRef: ElementRef;
-  supportedLanguages = [];
-  supportedLanguagesSelected = [];
-  supportedCurrency = [];
-  weightList = [];
-  sizeList = [];
-  flag = true;
-  provinces = [];
-  countries = [];
+  readonly isSuperAdmin = !!this.securityService.isSuperAdmin();
+
   form: UntypedFormGroup;
-  env = environment;
-  componentForm = {
-    street_number: 'short_name',
-    route: 'long_name',
-    locality: 'long_name',
-    administrative_area_level_1: 'short_name',
-    administrative_area_level_2: 'short_name',
-    country: 'short_name',
-    postal_code: 'short_name',
-    sublocality_level_1: 'long_name',
-  };
-  loading = false;
-  showRemoveButton = true;
-  isReadonlyCode = false;
-  isSuperadmin: boolean;
-  retailerArray = [];
-  roles: any = {};
-  isCodeUnique = true;
-  isRetailer = false;
-  isRetailerRole = false;
-  establishmentType = 'STORE';
-  parentRetailer: any;
-  merchant = '';
-  parent: any;
-  selectedItem = '1';
-  sidemenuLinks = [
-    {
-      id: '0',
-      title: 'Store branding',
-      key: 'COMPONENTS.STORE_BRANDING',
-      link: 'store-branding',
-    },
-    {
-      id: '1',
-      title: 'Store details',
-      key: 'COMPONENTS.STORE_DETAILS',
-      link: 'store',
-    },
-    {
-      id: '2',
-      title: 'Delivery settings',
-      key: 'COMPONENTS.STORE_DELIVERY',
-      link: 'store-delivery',
-    },
-    {
-      id: '3',
-      title: 'Stock import',
-      key: 'COMPONENTS.STORE_STOCK',
-      link: 'store-stock',
-    },
-  ];
+  loading = true;
+  failed = false;
+  saving = false;
+  codeTaken = false;
+
+  countries: any[] = [];
+  provinces: any[] = [];
+  currencies: any[] = [];
+  weights: string[] = [];
+  sizes: string[] = [];
+  languages: string[] = [];
+  /** Stores that may be chosen as the parent (platform admin). */
+  retailers: any[] = [];
+
   constructor(
     private fb: UntypedFormBuilder,
     private configService: ConfigService,
     private storeService: StoreService,
-    //private mapsAPILoader: MapsAPILoader,
-    private ngZone: NgZone,
-    private cdr: ChangeDetectorRef,
-    private userService: UserService,
-    private router: Router,
+    private securityService: SecurityService,
+    private confirm: ConfirmService,
     private toastr: ToastrService,
     private translate: TranslateService,
-    private activatedRoute: ActivatedRoute,
-    private securityService: SecurityService,
-  ) {
-    this.establishmentType = window.location.hash.indexOf('retailer') !== -1 ? 'RETAILER' : 'STORE';
-    this.merchant = localStorage.getItem('merchant');
-    this.roles = JSON.parse(localStorage.getItem('roles'));
-    this.loading = true;
-    forkJoin(
-      this.configService.getListOfCountries(),
-      this.configService.getListOfSupportedCurrency(),
-      this.configService.getWeightAndSizes(),
-      this.storeService.getListOfStores({ start: 0, length: 1500, retailers: true, store: this.merchant }),
-      this.configService.getListOfSupportedLanguages(localStorage.getItem('merchant')))
-      .subscribe(([countries, currencies, measures, stores, languages]) => {
-        this.countries = [...asList(countries)];
-        this.supportedCurrency = [...asList(currencies)];
-        this.weightList = [...asList(measures?.weights)];
-        this.sizeList = [...asList(measures?.measures)];
+  ) { }
 
-        this.supportedLanguages = this.configService.getListOfGlobalLanguages();
+  get isNew(): boolean {
+    return !this.store?.id;
+  }
 
-        // use method for getting only retailer store
-        //list of retailers
+  get dirty(): boolean {
+    return !!this.form?.dirty;
+  }
 
-        this.form.controls['retailer'].disable();
-        this.form.controls['retailerStore'].disable();
-        if (this.securityService.isSuperAdmin()) {
-          this.form.controls['retailer'].enable();
-          this.form.controls['retailerStore'].enable();
-          this.isRetailerRole = true;
-        }
+  /** The stored state, when it is not one of the country's list: it must stay visible and be kept. */
+  get otherProvince(): string {
+    const value = this.form.get('address.stateProvince').value;
+    return value && !this.provinces.some(p => p.code === value) ? value : '';
+  }
 
-        if (this.roles.isAdminRetail) {
-          this.isRetailerRole = true;
-        }
-
-        asList<any>(stores?.data).forEach(el => {
-          if (el.retailer) {
-            this.retailerArray.push(el);
-          }
-          if (el.code === this.merchant) {
-            this.parent = el;
-          }
-        });
-
-        //console.log('Retailer size ' + this.retailerArray.length);
-        //console.log('Is retailer ' + this.isRetailer);
-
-        this.adjustForm();
-
-        this.loading = false;
-
-      });
-    if (this.env.googleApiKey) {
-      this.addressAutocomplete();
-    }
+  ngOnChanges() {
+    this.fill(this.store || {});
   }
 
   ngOnInit() {
-    this.createForm();
+    this.load();
   }
 
-  addressAutocomplete() {
-    // load Places Autocomplete
-    /**
-    this.mapsAPILoader.load().then(() => {
-      const autocomplete = new google.maps.places.Autocomplete(this.searchElementRef.nativeElement, {
-        types: ['address']
-      });
-      autocomplete.addListener('place_changed', () => {
-        this.ngZone.run(() => {
-
-          // get the place result
-          const place: google.maps.places.PlaceResult = autocomplete.getPlace();
-
-          if (place.address_components) {
-            const obj = {
-              street_number: '',
-              route: '',
-              locality: '',
-              administrative_area_level_1: '',
-              administrative_area_level_2: '',
-              sublocality_level_1: '',
-              country: '',
-              postal_code: '',
-            };
-            for (let i = 0; i < place.address_components.length; i++) {
-              const addressType = place.address_components[i].types[0];
-              if (this.componentForm[addressType]) {
-                obj[addressType] = place.address_components[i][this.componentForm[addressType]];
-              }
-            }
-            // rewrite form
-            this.form.controls['address'].patchValue({ postalCode: obj.postal_code });
-            this.form.controls['address'].patchValue({ country: obj.country });
-            this.form.controls['address'].patchValue({ stateProvince: obj.administrative_area_level_1 });
-            this.form.controls['address'].patchValue({ city: obj.locality });
-            this.form.controls['address'].patchValue({ address: obj.route + ' ' + obj.street_number });
-            if (obj.country) {
-              this.countryIsSelected(obj.country);
-            }
-            this.cdr.markForCheck();
-
-
-          } else {
-            // console.log('Choose address from list');
-          }
-        });
-      });
+  load() {
+    this.loading = true;
+    this.failed = false;
+    forkJoin([
+      this.configService.getListOfCountries(),
+      this.configService.getListOfSupportedCurrency(),
+      this.configService.getWeightAndSizes(),
+      // only the platform admin may choose a parent; store staff may not even read this list
+      this.isSuperAdmin ? this.storeService.getListOfStores({ page: 0, count: 200 }) : of(null),
+      // a new store starts with the country, currency, languages and units of the signed-in store
+      this.isNew ? this.storeService.getStore(localStorage.getItem('merchant')) : of(null),
+    ]).subscribe({
+      next: ([countries, currencies, measures, stores, own]) => {
+        this.countries = asList(countries);
+        this.currencies = asList(currencies);
+        this.weights = asList(measures?.weights);
+        this.sizes = asList(measures?.measures);
+        this.retailers = asList<any>(stores?.data).filter(s => s.retailer && s.code !== this.store?.code);
+        if (own) {
+          this.fill({
+            address: { country: own.address?.country, stateProvince: own.address?.stateProvince },
+            supportedLanguages: own.supportedLanguages,
+            defaultLanguage: own.defaultLanguage,
+            currency: own.currency,
+            currencyFormatNational: own.currencyFormatNational,
+            weight: own.weight,
+            dimension: own.dimension,
+          });
+        }
+        this.loading = false;
+      },
+      error: () => {
+        this.failed = true;
+        this.loading = false;
+      },
     });
-     **/
   }
 
-  private createForm() {
-    this.form = this.fb.group({
-      name: ['', [Validators.required]],
-      code: [{ value: '', disabled: false }, [Validators.required, Validators.pattern(validators.alphanumeric)]],
-      // the store's web address name, /<slug> on the storefront (ADR 0006). Empty on create: made from the code.
-      slug: ['', [Validators.minLength(2), Validators.maxLength(60), Validators.pattern(/^[a-z0-9]+(-[a-z0-9]+)*$/)]],
-      phone: ['', [Validators.required]],
-      email: ['', [Validators.required, Validators.pattern(validators.emailPattern)]],
-      address: this.fb.group({
-        searchControl: [''],
-        stateProvince: [{ value: '', disabled: false }],
-        country: ['', [Validators.required]],
-        address: ['', [Validators.required]],
-        postalCode: ['', [Validators.required]],
-        city: ['', [Validators.required]],
-      }),
-      supportedLanguages: [[], [Validators.required]],
-      defaultLanguage: ['', [Validators.required]],
-      currency: [''],
-      currencyFormatNational: [true],
-      weight: ['', [Validators.required]],
-      dimension: ['', [Validators.required]],
-      inBusinessSince: [new Date()],
-      useCache: [false],
-      retailer: [false],
-      retailerStore: '',
-      // the pharmacy's public profile; verified and featured are set by the platform, not here
-      profile: this.fb.group({
-        shortDescription: ['', [Validators.maxLength(500)]],
-        description: [''],
-        coverImageUrl: ['', [Validators.maxLength(500)]],
-        supportEmail: ['', [Validators.pattern(validators.emailPattern)]],
-        whatsappNumber: ['', [Validators.maxLength(30)]],
-        pharmacyLicenseNumber: ['', [Validators.maxLength(100)]],
-        drugLicenseNumber: ['', [Validators.maxLength(100)]],
-        gstNumber: ['', [Validators.maxLength(30)]],
-        licenseExpiryDate: [''],
-        latitude: [null, [Validators.min(-90), Validators.max(90)]],
-        longitude: [null, [Validators.min(-180), Validators.max(180)]],
-        acceptingOrders: [true],
-      }),
+  wrong(path: string, error?: string): boolean {
+    const control = this.form.get(path);
+    return control.touched && (error ? control.hasError(error) : control.invalid);
+  }
+
+  /** Another country has other states, so the chosen one no longer applies. */
+  countryChosen() {
+    this.form.get('address.stateProvince').setValue('');
+    this.loadProvinces();
+  }
+
+  hasLanguage(code: string): boolean {
+    return this.form.get('supportedLanguages').value.includes(code);
+  }
+
+  toggleLanguage(code: string) {
+    const control = this.form.get('supportedLanguages');
+    control.setValue(this.hasLanguage(code) ? control.value.filter(c => c !== code) : [...control.value, code]);
+    control.markAsDirty();
+    control.markAsTouched();
+  }
+
+  /** A retailer is the top of its group, so it has no parent. */
+  parentAllowed() {
+    const parent = this.form.get('retailerStore');
+    if (this.isSuperAdmin && !this.form.get('retailer').value) {
+      parent.enable();
+    } else {
+      parent.disable();
+    }
+  }
+
+  checkCode() {
+    const code = this.form.get('code');
+    this.codeTaken = false;
+    if (this.isNew && code.valid) {
+      this.storeService.checkIfStoreExist(code.value).subscribe(res => this.codeTaken = !!res?.exists);
+    }
+  }
+
+  /** For the page's leave question. */
+  canLeave(): Observable<boolean> {
+    return !this.dirty ? of(true) : this.confirm.ask({
+      heading: 'UI.DISCARD', text: 'UI.DISCARD_TEXT', danger: true,
+      confirm: 'UI.DISCARD_CONFIRM', cancel: 'UI.KEEP_EDITING',
     });
-    if (this.store && (!this.store.id && this.roles.isAdminRetail)) {
-      this.form.patchValue({ retailer: false });
-      this.form.patchValue({ retailerStore: this.merchant });
-      this.form.controls['retailer'].disable();
-      this.form.controls['retailerStore'].disable();
-    }
-
-    //console.log('Creating form 3 ');
-    //console.log('Store id' + this.store.id);
-    if (this.store && this.store.id > 0) {
-      this.fillForm();
-    }
-
-  }
-
-  adjustForm() {
-
-    if (this.parent != null) {
-
-      if (this.parent.retailer) {
-        this.isRetailer = true;
-      }
-
-      this.form.patchValue({
-
-        supportedLanguages: this.parent.supportedLanguages,
-        defaultLanguage: this.parent.defaultLanguage,
-        currency: this.parent.currency,
-        currencyFormatNational: this.parent.currencyFormatNational,
-        weight: this.parent.weight,
-        dimension: this.parent.dimension,
-      });
-
-
-      this.form.controls['address'].patchValue({ country: this.parent.address.country });
-      this.countryIsSelected(this.parent.address.country);
-      this.form.controls['address'].patchValue({ stateProvince: this.parent.address.stateProvince }, { disabled: false });
-
-
-      /** can't assign parent to root */
-      if (this.roles.isSuperadmin) {
-        this.form.controls['retailerStore'].disable();
-      }
-
-
-    }
-
-  }
-
-  fillForm() {
-
-    this.isRetailer = this.store.retailer;
-    //console.log('Fill form store ' + JSON.stringify(this.store));
-    if (this.store.parent && this.store.parent != null) {
-      this.parentRetailer = this.store.parent;
-    }
-    //console.log('Parent code ' + this.parentRetailer.code);
-
-    this.store.supportedLanguages.forEach(lang => {
-      this.supportedLanguagesSelected.push(lang.code);
-    });
-    this.form.patchValue({
-      name: this.store.name,
-      code: this.store.code,
-      phone: this.store.phone,
-      email: this.store.email,
-      supportedLanguages: this.store.supportedLanguages,
-      defaultLanguage: this.store.defaultLanguage,
-      currency: this.store.currency,
-      currencyFormatNational: this.store.currencyFormatNational,
-      weight: this.store.weight,
-      dimension: this.store.dimension,
-      inBusinessSince: new Date(this.store.inBusinessSince),
-      useCache: this.store.useCache,
-      retailer: this.isRetailer,
-      retailerStore: this.parentRetailer != null ? this.parentRetailer.code : '',
-    });
-    const profile = this.store.profile || {};
-    this.form.controls['slug'].setValue(profile.slug || '');
-    // changing a slug breaks links to the store page, so only a platform admin may (the API checks too)
-    if (!this.roles.isSuperadmin) {
-      this.form.controls['slug'].disable();
-    }
-    this.form.controls['profile'].patchValue({
-      shortDescription: profile.shortDescription || '',
-      description: profile.description || '',
-      coverImageUrl: profile.coverImageUrl || '',
-      supportEmail: profile.supportEmail || '',
-      whatsappNumber: profile.whatsappNumber || '',
-      pharmacyLicenseNumber: profile.pharmacyLicenseNumber || '',
-      drugLicenseNumber: profile.drugLicenseNumber || '',
-      gstNumber: profile.gstNumber || '',
-      licenseExpiryDate: profile.licenseExpiryDate || '',
-      latitude: profile.latitude ?? null,
-      longitude: profile.longitude ?? null,
-      acceptingOrders: profile.acceptingOrders !== false,
-    });
-    this.form.controls['address'].patchValue({ searchControl: '' });
-    this.form.controls['address'].patchValue({ stateProvince: this.store.address.stateProvince }, { disabled: false });
-    this.form.controls['address'].patchValue({ country: this.store.address.country });
-    this.form.controls['address'].patchValue({ address: this.store.address.address });
-    this.form.controls['address'].patchValue({ postalCode: this.store.address.postalCode });
-    this.form.controls['address'].patchValue({ city: this.store.address.city });
-    if (this.store.address.country) {
-      this.countryIsSelected(this.store.address.country);
-    }
-    this.isReadonlyCode = true;
-    this.cdr.markForCheck();
-
-  }
-
-  get name() {
-    return this.form.get('name');
-  }
-
-  get code() {
-    return this.form.get('code');
-  }
-
-  get slug() {
-    return this.form.get('slug');
-  }
-
-  get phone() {
-    return this.form.get('phone');
-  }
-
-  get address() {
-    return this.form.get('address').get('address');
-  }
-
-  get stateProvince() {
-    return this.form.get('address').get('stateProvince');
-  }
-
-  get country() {
-    return this.form.get('address').get('country');
-  }
-
-  get city() {
-    return this.form.get('address').get('city');
-  }
-
-  get postalCode() {
-    return this.form.get('address').get('postalCode');
-  }
-
-  get email() {
-    return this.form.get('email');
-  }
-
-  get inBusinessSince() {
-    return this.form.get('inBusinessSince');
-  }
-
-  get retailer() {
-    return this.form.get('retailer');
-  }
-
-  get retailerStore() {
-    return this.form.get('retailerStore');
   }
 
   save() {
-    //this.findInvalidControls();
-    this.form.controls['address'].patchValue({ country: this.form.value.address.country });
-    this.form.controls['address'].patchValue({ stateProvince: this.form.value.address.stateProvince });
-    const storeObj = this.form.value;
-
-    //creating a child
-    if (this.store && !this.store.id) {
-      if (!this.roles.isSuperadmin && this.isRetailer) {
-        storeObj.retailer = false;
-        storeObj.retailerStore = this.merchant;
-      }
+    this.form.markAllAsTouched();
+    if (this.form.invalid) {
+      this.toastr.error(this.translate.instant('STORE_FORM.FIX_ERRORS'));
+      return;
     }
-
-    if (this.store && (this.store.id && this.isRetailer)) {
-      storeObj.retailer = true;
-    }
-
-
-    storeObj.supportedLanguages = this.supportedLanguagesSelected;
-
-    // an empty slug is left out: on create the server makes one from the code, on update it keeps the current one
-    if (!storeObj.slug) {
-      delete storeObj.slug;
-    }
-
-    // An empty coordinate is sent as null (left as it is), not as an empty string.
-    if (storeObj.profile) {
-      ['latitude', 'longitude'].forEach(key => {
-        if (storeObj.profile[key] === '' || storeObj.profile[key] === undefined) {
-          storeObj.profile[key] = null;
+    this.saving = true;
+    const body = this.body();
+    const call = this.isNew
+      ? this.storeService.checkIfStoreExist(body.code).pipe(
+        switchMap(res => res?.exists ? of('taken') : this.storeService.createStore(body)))
+      : this.storeService.updateStore(body);
+    // a refusal is reported by the global error interceptor
+    call.pipe(finalize(() => this.saving = false)).subscribe({
+      next: answer => {
+        this.codeTaken = answer === 'taken';
+        if (this.codeTaken) {
+          this.toastr.error(this.translate.instant('COMMON.CODE_EXISTS'));
+          return;
         }
-      });
-    }
-
-    if (this.store && this.store.id) {
-      this.storeService.updateStore(storeObj)
-        .subscribe(store => {
-          this.toastr.success(this.translate.instant('STORE_FORM.' + this.establishmentType + '_UPDATED'));
-          this.router.navigate(['pages/store-management/stores-list']);
-        });
-    } else {
-      this.storeService.checkIfStoreExist(this.form.value.code)
-        .subscribe(res => {
-          if (res.exists) {
-            this.toastr.error(this.translate.instant('COMMON.CODE_EXISTS'));
-          } else {
-            this.storeService.createStore(storeObj)
-              .subscribe(store => {
-                this.toastr.success(this.translate.instant('STORE_FORM.' + this.establishmentType + '_CREATED'));
-                this.router.navigate(['pages/store-management/stores-list']);
-              });
-          }
-        });
-    }
+        this.form.markAsPristine();
+        this.toastr.success(this.translate.instant(`STORE_FORM.${this.kind}_${this.isNew ? 'CREATED' : 'UPDATED'}`));
+        this.saved.emit(body.code);
+      },
+      error: () => { },
+    });
   }
 
-  remove() {
-    this.storeService.deleteStore(this.store.code)
-      .subscribe(res => {
-        this.toastr.success(this.translate.instant('STORE_FORM.' + this.establishmentType + '_REMOVED'));
-        this.router.navigate(['pages/store-management/stores-list']);
-      });
+  private body(): any {
+    // disabled controls are not part of `value`: the web address and the parent a user may not change
+    const { slug, retailerStore, ...value } = this.form.value;
+    return {
+      ...value,
+      name: value.name.trim(),
+      // an empty web address is left out: a new store gets one made from its code, a stored one keeps its own
+      ...(slug ? { slug } : {}),
+      ...(retailerStore ? { retailerStore } : {}),
+    };
   }
 
-  countryIsSelected(code) {
+  private loadProvinces() {
+    const country = this.form.get('address.country').value;
     this.provinces = [];
-    // this.stateProvince.disable();
-    this.configService.getListOfZonesProvincesByCountry(code)
-      .subscribe(provinces => {
-        this.provinces = [...provinces];
-        if (this.provinces.length > 0) {
-          // this.stateProvince.enable();
-        }
-      }, error1 => {
-        this.toastr.success(this.translate.instant('STORE_FORM.ERROR_STATE_PROVINCE'));
+    if (country) {
+      this.configService.getListOfZonesProvincesByCountry(country).subscribe({
+        next: provinces => this.provinces = asList(provinces),
+        // the state can then be typed
+        error: () => { },
       });
-  }
-
-  addSupportedLanguage(languageCode) {
-    const newLanguages = this.form.value.supportedLanguages ? [...this.form.value.supportedLanguages] : [];
-    // check if element is exist in array
-    const index = newLanguages.indexOf(languageCode);
-    const selectedIndex = this.supportedLanguagesSelected.indexOf(languageCode);
-
-    // if exist
-    if (selectedIndex !== -1) {//already exist, remove element at index
-      this.supportedLanguagesSelected.splice(selectedIndex, 1);
-    } else {//add language
-      this.supportedLanguagesSelected.push(languageCode);
     }
-
-    this.form.patchValue({ supportedLanguages: this.supportedLanguagesSelected }); // rewrite form
-
   }
 
-  public findInvalidControls() {
-    const invalid = [];
-    const controls = this.form.controls;
-    for (const name in controls) {
-      if (controls[name].invalid) {
-        invalid.push(name);
-      }
-    }
-    //console.log('Invalid fields ' + invalid);
-  }
-
-  userHasSupportedLanguage(language) {
-    if (!this.store || !this.store.supportedLanguages) {
-return false;
-}
-    return this.store.supportedLanguages.find((l: any) => l.code === language.code);
-  }
-
-  showRetailers(event) {
-    if (!event.target.checked) {
-      this.isRetailer = false;
-      this.form.controls['retailerStore'].enable();
-    } else {
-      this.isRetailer = true;
-      this.form.controls['retailerStore'].disable();
-    }
-    //event ? this.form.controls['retailerStore'].disable() : this.form.controls['retailerStore'].enable();
-  }
-
-  checkCode(event) {
-    const code = event.target.value;
-    this.storeService.checkIfStoreExist(this.form.value.code)
-      .subscribe(res => {
-        this.isCodeUnique = !(res.exists && (this.store.code !== code));
-      });
-  }
-
-  canRemove() {
-    return this.store.id && ((this.roles.isSuperadmin && this.establishmentType === 'RETAILER')
-      || (this.roles.isSuperadmin && this.establishmentType === 'STORE')) && this.store.code !== 'DEFAULT';
-  }
-  onClickRoute(link) {
-    this.router.navigate(['pages/store-management/' + link + '/', this.store.code]);
-  }
-  goToBack() {
-    this.router.navigate(['pages/store-management/stores-list']);
+  private fill(store: any) {
+    const profile = store.profile || {};
+    const address = store.address || {};
+    const languages = asList<any>(store.supportedLanguages).map(l => l.code);
+    this.languages = [...new Set([...this.configService.getListOfGlobalLanguages().map(l => l.code), ...languages])];
+    this.form = this.fb.group({
+      name: [store.name || '', [Validators.required, Validators.pattern(/\S/)]],
+      code: [store.code || '', [Validators.required, Validators.pattern(validators.alphanumeric)]],
+      // the store's address on the storefront, /<slug> (ADR 0006); changing it breaks links, so only the platform may
+      slug: [{ value: profile.slug || '', disabled: !this.isSuperAdmin },
+        [Validators.minLength(2), Validators.maxLength(60), Validators.pattern(/^[a-z0-9]+(-[a-z0-9]+)*$/)]],
+      phone: [store.phone || '', Validators.required],
+      email: [store.email || '', [Validators.required, Validators.pattern(validators.emailPattern)]],
+      address: this.fb.group({
+        address: [address.address || '', Validators.required],
+        city: [address.city || '', Validators.required],
+        postalCode: [address.postalCode || '', Validators.required],
+        country: [address.country || '', Validators.required],
+        stateProvince: [address.stateProvince || ''],
+      }),
+      supportedLanguages: [languages, Validators.required],
+      defaultLanguage: [store.defaultLanguage || '', Validators.required],
+      currency: [store.currency || ''],
+      currencyFormatNational: [store.currencyFormatNational ?? true],
+      weight: [store.weight || '', Validators.required],
+      dimension: [store.dimension || '', Validators.required],
+      inBusinessSince: [store.inBusinessSince || new Date().toISOString().slice(0, 10)],
+      useCache: [!!store.useCache],
+      retailer: [!!store.retailer],
+      retailerStore: [store.parent?.code || ''],
+      // the API leaves a profile field alone when it is null or missing
+      profile: this.fb.group({
+        supportEmail: [profile.supportEmail || '', Validators.pattern(validators.emailPattern)],
+        whatsappNumber: [profile.whatsappNumber || '', Validators.maxLength(30)],
+        pharmacyLicenseNumber: [profile.pharmacyLicenseNumber || '', Validators.maxLength(100)],
+        drugLicenseNumber: [profile.drugLicenseNumber || '', Validators.maxLength(100)],
+        gstNumber: [profile.gstNumber || '', Validators.maxLength(30)],
+        licenseExpiryDate: [profile.licenseExpiryDate || ''],
+        latitude: [profile.latitude ?? null, [Validators.min(-90), Validators.max(90)]],
+        longitude: [profile.longitude ?? null, [Validators.min(-180), Validators.max(180)]],
+        acceptingOrders: [profile.acceptingOrders !== false],
+      }),
+    });
+    this.parentAllowed();
+    this.loadProvinces();
   }
 }

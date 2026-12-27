@@ -1,65 +1,65 @@
-<div [nbSpinner]="loadingList" nbSpinnerSize="large" nbSpinnerStatus="primary">
-<div class="inner_pages home_page">
-  <nb-card-header class="main_header">
-      <h1 class="page_title"> {{ "HOME.STORE_INFORMATION" | translate }}</h1>
-      <div class="main_spacer">
-          &nbsp;
-      </div>
-  </nb-card-header>
-</div>
+<ngx-platform-overview *ngIf="platform"></ngx-platform-overview>
 
-<div class="row">
-    <div class="col-lg-8 col-md-8 col-sm-12 col-xs-12">
-        <nb-card class="nb-card inline-form-card">
-          <nb-card-header class="nb-card-header">{{"COMPONENTS.STORE_DETAILS" | translate}}</nb-card-header>
-          <nb-card-body class="nb-card-body">
-              <div class="info-block">
-                  <span><strong>{{user?.merchantName}}</strong></span>
-                  <span>{{user?.address}}</span>
-                  <span>{{user?.city}}, {{user?.stateProvince}}, {{user?.postalCode}}</span>
-                  <span>{{user?.country}}</span>
-                  <span>{{user?.phone}}</span>
-                </div>
-                <div class="info-block">
-                    <span>
-                      <i class="fa fa-user"></i>
-                      {{user?.userName}}
-                    </span>
-                    <span>
-                      <i class="fa fa-calendar-alt"></i>
-                      {{ "HOME.LAST_ACCESS" | translate }}: {{user?.lastAccess | date : 'medium'}}
-                    </span>
-                </div>
-          </nb-card-body>
-        </nb-card>
+<ng-container *ngIf="!platform">
+  <ngx-page-header [heading]="'NAV.DASHBOARD' | translate"></ngx-page-header>
+
+  <div *ngIf="seesOrders" class="ly-numbers">
+    <ngx-stat-card [label]="'HOME.NEW' | translate" [value]="orderCount('ORDERED')" [loading]="counting && !numbers"
+      link="/pages/orders/order-list" [queryParams]="{ status: 'ORDERED' }"></ngx-stat-card>
+    <ngx-stat-card [label]="'HOME.PREPARING' | translate" [value]="orderCount('PROCESSED')" [loading]="counting && !numbers"
+      link="/pages/orders/order-list" [queryParams]="{ status: 'PROCESSED' }"></ngx-stat-card>
+    <ngx-stat-card [label]="'HOME.LISTED' | translate" [value]="numbers?.products?.listed" [loading]="counting && !numbers"
+      [link]="seesProducts ? '/pages/catalogue/products/products-list' : null"
+      [queryParams]="{ shown: 'true' }"></ngx-stat-card>
+    <!-- no link: the product list has no filter for this -->
+    <ngx-stat-card [label]="'HOME.OUT_OF_STOCK' | translate" [value]="numbers?.products?.outOfStock"
+      [loading]="counting && !numbers"></ngx-stat-card>
+  </div>
+
+  <div class="ly-home" [class.ly-single]="!seesOrders">
+    <div class="ly-main" *ngIf="seesOrders">
+      <section class="ly-panel">
+        <h2>{{ 'HOME.NEEDS_ACTION' | translate }}</h2>
+        <ngx-data-table [columns]="columns" [rows]="queue.rows" [loading]="queue.loading" [failed]="queue.failed"
+          [rowLink]="rowLink" [actions]="queueActions" [emptyHeading]="'HOME.ALL_DONE' | translate"
+          [emptyText]="'HOME.ALL_DONE_TEXT' | translate" (action)="accept($event.row)" (retry)="loadQueue()">
+          <ng-template ngxCell="id" let-order>#{{ order.id }}</ng-template>
+          <ng-template ngxCell="customer" let-order>{{ name(order) }}</ng-template>
+          <ng-template ngxCell="total" let-order>{{ order.total?.value | currency:order.currency:'symbol-narrow' }}</ng-template>
+          <ng-template ngxCell="orderStatus" let-order>
+            <ngx-status-badge [label]="'ORDER_STATUS.' + order.orderStatus | translate"
+              [tone]="tone(order.orderStatus)"></ngx-status-badge>
+          </ng-template>
+        </ngx-data-table>
+      </section>
+
+      <section class="ly-panel">
+        <div class="ly-panel-head">
+          <h2>{{ 'HOME.RECENT_ORDERS' | translate }}</h2>
+          <a routerLink="/pages/orders/order-list">{{ 'ORDER_PAGE.ALL_ORDERS' | translate }}</a>
+        </div>
+        <ngx-data-table [columns]="recentColumns" [rows]="recent.rows" [loading]="recent.loading" [failed]="recent.failed"
+          [rowLink]="rowLink" [emptyHeading]="'ORDERS.NONE' | translate" [emptyText]="'ORDERS.NONE_TEXT' | translate"
+          (retry)="loadRecent()">
+          <ng-template ngxCell="id" let-order>#{{ order.id }}</ng-template>
+          <ng-template ngxCell="customer" let-order>{{ name(order) }}</ng-template>
+          <ng-template ngxCell="total" let-order>{{ order.total?.value | currency:order.currency:'symbol-narrow' }}</ng-template>
+          <ng-template ngxCell="orderStatus" let-order>
+            <ngx-status-badge [label]="'ORDER_STATUS.' + order.orderStatus | translate"
+              [tone]="tone(order.orderStatus)"></ngx-status-badge>
+          </ng-template>
+        </ngx-data-table>
+      </section>
     </div>
-    
-    <div class="col-lg-4 col-md-4 col-sm-12 col-xs-12 box-overlay">
-        <div [nbSpinner]="loading" nbSpinnerSize="large" nbSpinnerStatus="primary">
-        <nb-card class="nb-card inline-form-card">
-          <nb-card-header class="nb-card-header">System management</nb-card-header>
-          <nb-card-body class="nb-card-body">
-              <div>
-                  <button type="button" disabled nbButton status="primary" (click)="deleteCache()">{{'SYSTEM.DELETE_CACHE' | translate }}</button>
-              </div>
-          </nb-card-body>
-        </nb-card>
-      </div>
+
+    <div class="ly-side" *ngIf="store$ | async as store">
+      <ngx-setup-checklist *ngIf="setsUp" [store]="store" [products]="numbers?.products?.total"></ngx-setup-checklist>
+      <section class="ly-panel ly-store">
+        <h2>{{ store.name }}</h2>
+        <p *ngIf="place(store) as address">{{ address }}</p>
+        <p *ngIf="store.phone">{{ store.phone }}</p>
+        <p *ngIf="liveUrl(store) as url"><a [href]="url" target="_blank" rel="noopener">{{ url }}</a></p>
+      </section>
     </div>
-    
-</div>
-
-
-<!--
-<div class="row">
-    <div class="col-xxl-12" >
-      <span class="draft">
-        <p class="draft-text">Draft</p>
-        <ngx-ecommerce-charts></ngx-ecommerce-charts>
-      </span>
-    </div>
-</div>
--->
-
-</div>
-
+  </div>
+</ng-container>

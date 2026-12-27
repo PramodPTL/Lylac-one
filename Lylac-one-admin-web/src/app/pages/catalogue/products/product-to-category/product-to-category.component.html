@@ -1,10 +1,16 @@
-<div [nbSpinner]="loading" nbSpinnerSize="large" nbSpinnerStatus="primary">
-<div class="inner_pages inventory_create_page tab-padding" *ngIf="!loading">
-  <div class="mainBody">
-    <nb-select multiple fullWidth placeholder="..." [(ngModel)]="selectedItems" [compareWith]="compareById"
-      (selectedChange)="onSelectionChange($event)">
-      <nb-option *ngFor="let item of categories" [value]="item">{{ item.name }}</nb-option>
-    </nb-select>
-  </div>
-</div>
-</div>
+<ngx-skeleton *ngIf="loading" [rows]="4"></ngx-skeleton>
+<ngx-error-state *ngIf="failed" (retry)="load()"></ngx-error-state>
+<ng-container *ngIf="!loading && !failed">
+  <ngx-empty-state *ngIf="!categories.length; else list" [heading]="'PRODUCT_FORM.NO_CATEGORIES' | translate"></ngx-empty-state>
+  <ng-template #list>
+    <p class="ly-note">{{ 'PRODUCT_FORM.CATEGORIES_HINT' | translate }}</p>
+    <ul class="ly-categories">
+      <li *ngFor="let c of categories" [style.padding-left.rem]="c.depth * 1.5">
+        <label>
+          <input #box type="checkbox" [checked]="chosen.has(c.id)" [disabled]="busy.has(c.id)" (change)="toggle(c, box)">
+          <span>{{ c.name }}</span>
+        </label>
+      </li>
+    </ul>
+  </ng-template>
+</ng-container>

@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CrudService } from '../../shared/services/crud.service';
 
+/** `store` is only needed for another store than the signed-in one (platform admin). */
 @Injectable({
   providedIn: 'root',
 })
@@ -14,43 +15,35 @@ export class OrdersService {
   }
 
   getOrders(params): Observable<any> {
-    // const params = {
-    //   'count': '50',
-    //   'start': '0'
-    // };
     return this.crudService.get('/v1/private/orders', params);
   }
-  getOrderDetails(orderID): Observable<any> {
-    return this.crudService.get('/v1/private/orders/' + orderID);
+  /** Number of orders per status, of products (total, listed, out of stock) and of customers. */
+  getStatistics(store: string): Observable<any> {
+    return this.crudService.get(`/v1/private/store/${store}/statistics`);
+  }
+  getOrderDetails(orderID, store?: string): Observable<any> {
+    return this.crudService.get('/v1/private/orders/' + orderID, this.params(store));
   }
   getCountry(): Observable<any> {
     return this.crudService.get('/v1/country');
   }
-  getBillingZone(value): Observable<any> {
-    return this.crudService.get('/v1/zones?code=' + value);
+  getZones(country: string): Observable<any> {
+    return this.crudService.get('/v1/zones?code=' + country);
   }
-  getShippingZone(value): Observable<any> {
-    return this.crudService.get('/v1/zones?code=' + value);
+  getHistory(orderID, store?: string): Observable<any> {
+    return this.crudService.get('/v1/private/orders/' + orderID + '/history', this.params(store));
   }
-  getHistory(orderID): Observable<any> {
-    return this.crudService.get('/v1/private/orders/' + orderID + '/history');
+  addHistory(orderID, param, store?: string): Observable<any> {
+    return this.crudService.post('/v1/private/orders/' + orderID + '/history', param, { params: this.params(store) });
   }
-  addHistory(orderID, param): Observable<any> {
-    return this.crudService.post('/v1/private/orders/' + orderID + '/history', param);
+  updateOrder(orderID, param, store?: string): Observable<any> {
+    return this.crudService.patch('/v1/private/orders/' + orderID + '/customer', param, { params: this.params(store) });
   }
-  updateOrder(orderID, param): Observable<any> {
-    return this.crudService.patch('/v1/private/orders/' + orderID + '/customer', param);
+  getTransactions(orderID, store?: string): Observable<any> {
+    return this.crudService.get('/v1/private/orders/' + orderID + '/payment/transactions', this.params(store));
   }
-  getNextTransaction(orderID): Observable<any> {
-    return this.crudService.get('/v1/private/orders/' + orderID + '/payment/nextTransaction');
-  }
-  refundOrder(orderID): Observable<any> {
-    return this.crudService.post('/v1/private/orders/' + orderID + '/refund', {});
-  }
-  captureOrder(orderID): Observable<any> {
-    return this.crudService.post('/v1/private/orders/' + orderID + '/capture', {});
-  }
-  getTransactions(orderID): Observable<any> {
-    return this.crudService.get('/v1/private/orders/' + orderID + '/payment/transactions');
+
+  private params(store?: string) {
+    return store ? { store } : {};
   }
 }

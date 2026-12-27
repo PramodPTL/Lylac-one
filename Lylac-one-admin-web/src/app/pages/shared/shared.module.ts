@@ -1,3 +1,4 @@
+import { QuillLabelsDirective } from './editor/quill-labels.directive';
 import { NgModule } from '@angular/core';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -19,6 +20,7 @@ import { PickListComponent } from './components/pick-list/pick-list.component';
 import { FileDropZoneComponent } from './components/file-drop-zone/file-drop-zone.component';
 import { ImagePreviewDialogComponent } from './components/image-preview-dialog/image-preview-dialog.component';
 import { DragDropModule } from '@angular/cdk/drag-drop';
+import { SharedUiModule } from './ui/shared-ui.module';
 import { EntityImageComponent } from './components/entity-image/entity-image.component';
 
 
@@ -33,6 +35,7 @@ import { EntityImageComponent } from './components/entity-image/entity-image.com
         PaginatorComponent,
         BackButtonComponent,
         ValidateNumberDirective,
+        QuillLabelsDirective,
         PickListComponent,
         FileDropZoneComponent,
         ImagePreviewDialogComponent,
@@ -47,8 +50,11 @@ import { EntityImageComponent } from './components/entity-image/entity-image.com
         NbSpinnerModule,
         TranslateModule,
         DragDropModule,
+        SharedUiModule,
     ],
     exports: [
+        QuillLabelsDirective,
+        SharedUiModule,
         Angular2SmartTableModule,
         ThemeModule,
         NbSpinnerModule,

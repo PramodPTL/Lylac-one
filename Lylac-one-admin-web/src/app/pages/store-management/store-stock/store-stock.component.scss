@@ -1,97 +1,76 @@
-.stock-page {
-  margin-top: 1rem;
+@use '../../../@theme/styles/ly';
+
+.ly-page {
+  @include ly.form;
 }
 
-.hint {
-  display: block;
-  color: #6b7280;
-  font-size: 0.875rem;
-  margin-bottom: 0.75rem;
-}
+.ly-card {
+  @include ly.card;
 
-.field {
-  display: flex;
-  flex-direction: column;
   margin-bottom: 1rem;
+  color: var(--ly-color-text);
 
-  &.narrow {
-    max-width: 280px;
+  h2 {
+    @include ly.card-title;
+  }
+
+  p {
+    margin: 0 0 0.5rem;
+    font-size: 0.9375rem;
+  }
+
+  .ly-note {
+    @include ly.muted;
+
+    margin: 0.125rem 0 1rem;
+  }
+
+  .ly-field {
+    margin-bottom: 1rem;
   }
 }
 
-.file-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+.ly-narrow {
+  max-width: 18rem;
 }
 
-.file-name {
-  font-size: 0.875rem;
+.ly-csv,
+.ly-skus,
+code {
+  font-family: monospace !important; // the shared control styles set the page font
 }
 
-.csv {
-  font-family: monospace;
-  min-height: 10rem;
-}
-
-.inline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 1rem;
-}
-
-.result {
+.ly-result {
   margin-top: 1.25rem;
 }
 
-.result-line {
-  font-weight: 600;
+.ly-skus,
+code {
+  overflow-wrap: anywhere;
 }
 
-.skipped-title {
-  margin-bottom: 0.25rem;
-}
-
-.skus {
-  font-family: monospace;
-  font-size: 0.875rem;
-  word-break: break-word;
-}
-
-.new-key {
+.ly-new-key {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-  margin: 1rem 0;
+  margin: 0.75rem 0;
   padding: 0.75rem;
-  border: 1px solid #f59e0b;
-  border-radius: 0.25rem;
+  background: var(--ly-color-pending-bg);
+  border-radius: var(--ly-radius);
 
   p {
     flex-basis: 100%;
     margin: 0;
   }
+
+  code {
+    color: var(--ly-color-text);
+  }
 }
 
-.key {
-  font-size: 0.95rem;
-  word-break: break-all;
-}
-
-.key-actions {
+.ly-actions {
   display: flex;
-  gap: 0.75rem;
-}
-
-.err-message {
-  color: #dc2626;
-  font-size: 0.875rem;
-}
-
-.load-failed {
-  margin-top: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }

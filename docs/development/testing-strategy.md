@@ -29,8 +29,8 @@ The ERP PostgreSQL tests use Testcontainers (Docker). Without Docker, set `ERP_T
 
 ## Admin (Lylac-one-admin-web) — existing setup (Verified)
 - Karma + Jasmine (`karma.conf.js`). Run with `npm test -- --watch=false` (headless: add `--browsers=ChromeHeadless`); coverage with `npm run test:coverage`.
-- 37 `*.spec.ts` files next to their components and services (quality *not reviewed*). At A-final (Angular 21.2) 42 specs run and 29 fail; they are scaffold specs without test providers that have failed since A1 (30 then; see [upgrade-progress/admin.md](upgrade-progress/admin.md)).
-- Lint: `npm run lint` (`ng lint`, ESLint 8 with angular-eslint 21) and `npm run lint:styles` (stylelint). There is no end-to-end target (Protractor was removed).
+- Specs sit next to their components and services. On 2026-12-26 all 153 passed (the 29 scaffold failures recorded at A-final are fixed). `src/testing/admin-testing.ts` has the shared test module and a fake sign-in; call `TestBed.resetTestingModule()` before signing out, because fixtures render after the spec ends.
+- Lint: `npm run lint` (`ng lint`, ESLint 8 with angular-eslint 21) and `npm run lint:styles` (stylelint). Both report findings in older files (1,052 and 70 on 2026-12-26); the rule is no new ones. There is no end-to-end target (Protractor was removed).
 
 ## Storefront (Lylac-One_Frontend) — setup (ADR [0012](../decisions/0012-storefront-lint-and-test-tools.md))
 - **Lint:** `npm run lint` (ESLint 10 flat config, `eslint.config.mjs`, `eslint-config-next` core-web-vitals and TypeScript rules).

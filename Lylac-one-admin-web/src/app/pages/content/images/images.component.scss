@@ -62,7 +62,7 @@
 
         &:hover,
         &.selected {
-          background: #e6f3ff !important;
+          background: var(--ly-color-accent-soft) !important;
         }
 
         a.angular2-smart-action:not(:last-child) {
@@ -157,7 +157,7 @@ tbody {
 
     &:hover,
     &.selected {
-      background: #e6f3ff;
+      background: var(--ly-color-accent-soft);
     }
 
     .file-name {
@@ -180,7 +180,7 @@ tbody {
   .file-manager-empty {
     align-self: center;
     margin: 15px;
-    color: #8f9bb3;
+    color: var(--ly-color-text-muted);
   }
 }
 
@@ -254,7 +254,7 @@ tbody {
     }
 
     .upload-size {
-      color: #8f9bb3;
+      color: var(--ly-color-text-muted);
     }
 
     .upload-failed .upload-name {

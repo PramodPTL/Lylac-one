@@ -1,0 +1,32 @@
+<ngx-page-header [heading]="'ERP.OVERVIEW.TITLE' | translate"></ngx-page-header>
+
+<ngx-error-state *ngIf="failed" [heading]="'ERP.OVERVIEW.FAILED' | translate" (retry)="load()"></ngx-error-state>
+
+<ng-container *ngIf="!failed">
+  <div class="ly-numbers">
+    <ngx-stat-card [label]="'ERP.OVERVIEW.ORDERS_TODAY' | translate" [value]="ordersToday" [loading]="loading"></ngx-stat-card>
+    <ngx-stat-card [label]="'ERP.OVERVIEW.PHARMACIES' | translate" [value]="pharmacies?.length" [loading]="loading"
+      link="/pages/store-management/stores-list"></ngx-stat-card>
+    <ngx-stat-card [label]="'ERP.OVERVIEW.OPEN' | translate" [value]="open" [loading]="loading"></ngx-stat-card>
+    <ngx-stat-card [label]="'ERP.OVERVIEW.ERP_ACTIVE' | translate" [value]="erpActive" [loading]="loading"></ngx-stat-card>
+  </div>
+
+  <section class="ly-panel">
+    <h2>{{ 'ERP.OVERVIEW.LICENCES' | translate }}</h2>
+    <p *ngIf="!loading">{{ 'ERP.OVERVIEW.LICENCES_NOTE' | translate: { days: alertDays } }}</p>
+    <ngx-data-table [columns]="licenceColumns" [rows]="licences" [loading]="loading" [rowLink]="rowLink"
+      [emptyHeading]="'ERP.OVERVIEW.LICENCES_OK' | translate">
+      <ng-template ngxCell="license_state" let-store>
+        <ngx-status-badge [tone]="tone(store.license_state)"
+          [label]="'ERP.OVERVIEW.' + store.license_state | translate: { days: store.license_days_left }"></ngx-status-badge>
+      </ng-template>
+    </ngx-data-table>
+  </section>
+
+  <section class="ly-panel">
+    <h2>{{ 'ERP.OVERVIEW.QUIET' | translate: { days: quietDays } }}</h2>
+    <p>{{ 'ERP.OVERVIEW.QUIET_NOTE' | translate: { days: quietDays } }}</p>
+    <ngx-data-table [columns]="quietColumns" [rows]="quiet" [loading]="loading" [rowLink]="rowLink"
+      [emptyHeading]="'ERP.OVERVIEW.QUIET_OK' | translate"></ngx-data-table>
+  </section>
+</ng-container>

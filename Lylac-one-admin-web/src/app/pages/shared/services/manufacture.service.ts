@@ -20,23 +20,23 @@ export class ManufactureService {
   }
 
   /**
-   * Every manufacturer of the current store, read page by page.
+   * Every manufacturer of the store (the current one unless another is named), read page by page.
    * Manufacturers belong to a store: without ?store= the backend returns the DEFAULT store's.
    */
-  getManufacturers(): Observable<any[]> {
-    return this.getPage(0).pipe(
+  getManufacturers(store?: string): Observable<any[]> {
+    return this.getPage(0, store).pipe(
       switchMap(first => {
         const pages = first?.totalPages || 1;
-        const rest = Array.from({ length: pages - 1 }, (_, index) => this.getPage(index + 1));
+        const rest = Array.from({ length: pages - 1 }, (_, index) => this.getPage(index + 1, store));
         return rest.length ? forkJoin(rest).pipe(map(others => [first, ...others])) : of([first]);
       }),
       map(pages => pages.reduce((all, page) => all.concat(page?.manufacturers || []), [])),
     );
   }
 
-  private getPage(page: number): Observable<any> {
+  private getPage(page: number, store?: string): Observable<any> {
     return this.crudService.get(`/v1/manufacturers/`, {
-      store: this.storageService.getMerchant(), page, count: PAGE_SIZE,
+      store: store || this.storageService.getMerchant(), page, count: PAGE_SIZE,
     });
   }
 }

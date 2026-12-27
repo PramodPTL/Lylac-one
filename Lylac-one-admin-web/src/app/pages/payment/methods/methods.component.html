@@ -1,46 +1,23 @@
-<nb-card class="payment-card inner_pages">
-  <nb-card-body [nbSpinner]="loadingList" nbSpinnerSize="large" nbSpinnerStatus="primary" class="orderList">
-    <div class="inner_pages_legacy">
-      <nb-card-header class="main_header">
-        <h1 class="page_title">{{ 'PAYMENT.PAYMENT_METHODS' | translate}}</h1>
-        <div class="content_spacing_empty"></div>
+<ngx-page-header [heading]="'PAYMENT.PAYMENT_METHODS' | translate" [text]="'PAYMENT.TEXT' | translate:{ store: store }"
+  [backLink]="back" [backLabel]="'NAV.SETTINGS' | translate"></ngx-page-header>
 
-      </nb-card-header>
+<ngx-error-state *ngIf="failed" [heading]="'PAYMENT.LOAD_FAILED' | translate" (retry)="load()"></ngx-error-state>
+<section *ngIf="loading" class="ly-card"><ngx-skeleton [rows]="4"></ngx-skeleton></section>
+<ngx-empty-state *ngIf="!loading && !failed && !methods.length" [heading]="'PAYMENT.NONE' | translate"
+  [text]="'PAYMENT.NONE_TEXT' | translate"></ngx-empty-state>
 
-      <form class="form-inline filter_section">
-        <div class="filter_left_section">
-        </div>
-        <div class="filter_right_section">
-
-        </div>
-      </form>
-
-      <div class="grid-body row" data-layout="fitRows">
-        <div class="col-lg-3 col-md-3 col-sm-3 " *ngFor="let result of paymentData; let i = index">
-          <div class="grid-product">
-            <div class="image bg-lightblue">
-              <span class="logo-wrapper">
-              <a>
-                <img *ngIf="result.image" src="../../../../assets/img/{{result.image}}" alt="{{ result.code | translate}} " >
-                <img *ngIf="result.image == null && result.binaryImage == null" src="../../../../assets/img/noimg.png" alt="{{ result.code | translate}} " >
-                <img *ngIf="result.binaryImage" [src]="transformImage(result.binaryImage)" alt="{{ result.code | translate}} " >
-              </a>
-             </span>
-            </div>
-            <a class="name">{{ result.code | translate}}</a>
-            <div class="name-subtext">({{result.code}})</div>
-
-            <div class="configure-button">
-              <a [ngClass]="result.active && result.configured ? 'createBtn success' : !result.active && !result.configured ? 'createBtn': 'createBtn warning'"
-                (click)="onClickConfigure(result.code)">
-                <label>Configure</label>
-              </a>
-              
-            </div>
-          </div>
-        </div>
-      </div>
-
+<ul *ngIf="!loading && methods.length" class="ly-methods">
+  <li *ngFor="let method of methods">
+    <div>
+      <h2>{{ method.code | translate }}
+        <ngx-status-badge *ngIf="method.configured; else fresh" [tone]="method.active ? 'success' : 'neutral'"
+          [label]="(method.active ? 'PAYMENT.ON' : 'PAYMENT.OFF') | translate"></ngx-status-badge>
+        <ng-template #fresh><ngx-status-badge [label]="'PAYMENT.NOT_SET_UP' | translate"></ngx-status-badge></ng-template>
+      </h2>
+      <p>{{ (fields[method.code] ? 'PAYMENT.ABOUT.' + method.code : 'PAYMENT.NO_FORM') | translate }}</p>
     </div>
-  </nb-card-body>
-</nb-card>
+    <a *ngIf="fields[method.code]" nbButton status="basic" [routerLink]="['/pages/payment/configure', method.code]"
+      [attr.aria-label]="((method.configured ? 'PAYMENT.CHANGE' : 'PAYMENT.SET_UP') | translate) + ': ' + (method.code | translate)">
+      {{ (method.configured ? 'PAYMENT.CHANGE' : 'PAYMENT.SET_UP') | translate }}</a>
+  </li>
+</ul>

@@ -1,0 +1,8 @@
+<button *ngIf="!editing; else edit" #opener type="button" class="ly-value" [disabled]="busy" [attr.aria-label]="label"
+  (click)="open()"><ng-content></ng-content></button>
+<ng-template #edit>
+  <input #box type="number" [value]="value" [min]="min" [step]="decimals ? 0.01 : 1" [attr.aria-label]="label"
+    [attr.aria-invalid]="wrong" [attr.inputmode]="decimals ? 'decimal' : 'numeric'" (keydown.enter)="save(box.value, true)"
+    (keydown.escape)="close(true)" (blur)="save(box.value)">
+  <span *ngIf="wrong" class="ly-wrong" role="alert">{{ rule }}</span>
+</ng-template>

@@ -1,150 +1,117 @@
 import { Component, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ErrorService } from '../../shared/services/error.service';
-// import { ConfigService } from '../../shared/services/config.service';
+import { TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
-const moneyorder = require('../services/moneyorder.json');
-const beanStreamData = require('../services/beanstream.json');
-const stripeData = require('../services/stripe.json');
-const paytmData = require('../services/paytm.json');
-// Offline payment to the pharmacy (ADR 0008): only Enabled and Default.
-const codData = require('../services/cod.json');
-const payAtPharmacyData = require('../services/payatpharmacy.json');
+import { Observable, of } from 'rxjs';
 
-import { PaymentService } from '../services/payment.service';
 import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
+import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
+import { PAYMENT_FIELDS, PaymentField } from '../payment-fields';
+import { PaymentService } from '../services/payment.service';
+
+/** One payment method of the store: on or off, chosen first or not, and the keys it needs. */
 @Component({
-    selector: 'ngx-payment-configure',
-    templateUrl: './configure.component.html',
-    styleUrls: ['./configure.component.scss'],
-    standalone: false,
+  selector: 'ngx-payment-configure',
+  templateUrl: './configure.component.html',
+  styleUrls: ['./configure.component.scss'],
+  standalone: false,
 })
 export class ConfigureComponent implements OnInit {
+  readonly editorConfig = buildQuillModules();
+  readonly htmlValueGetter = quillHtmlValueGetter;
 
-  active = '';
-  error: any;
-  formData: Array<any> = [];
-  loadingList = false;
-  paymentType: any;
-  paymentData: any;
-  editorConfig = buildQuillModules();
-  htmlValueGetter = quillHtmlValueGetter;
+  code: string;
+  fields: PaymentField[] = [];
+  form: FormGroup;
+  loading = true;
+  failed = false;
+  notFound = false;
+  saving = false;
+
+  /** Keys as saved: one without a field here must survive a save. */
+  private savedKeys: Record<string, any> = {};
+
   constructor(
     private paymentService: PaymentService,
-    private toastr: ToastrService,
+    private fb: FormBuilder,
+    private route: ActivatedRoute,
     private router: Router,
-    private errorService: ErrorService,
-    private activatedRoute: ActivatedRoute,
+    private confirm: ConfirmService,
+    private toastr: ToastrService,
+    private translate: TranslateService,
+  ) { }
 
-  ) {
-    // this.getCountry();
-    // this.getLanguages();
-  }
   ngOnInit() {
-    this.error = null;
-    const paymenttype = this.activatedRoute.snapshot.paramMap.get('id');
-     this.paymentType=paymenttype;
-
-    this.formData = [];
-
-    if (paymenttype == 'moneyorder') {
-      this.formData = moneyorder;
-      this.paymentType = 'Money Order';
-    } else if (paymenttype == 'beanstream') {
-      this.formData = beanStreamData;
-      this.paymentType = 'Beanstream';
-    } else if (paymenttype == 'stripe') {
-      this.formData = stripeData;
-      this.paymentType = 'Stripe';
-    } else if (paymenttype == 'paytm') {
-      this.formData = paytmData;
-      this.paymentType = 'Paytm';
-    } else if (paymenttype == 'cod') {
-      this.formData = codData;
-      this.paymentType = 'Cash on delivery';
-    } else if (paymenttype == 'payatpharmacy') {
-      this.formData = payAtPharmacyData;
-      this.paymentType = 'Pay at the pharmacy';
-    }
-    this.getPaymentConfigureDetails(paymenttype);
-  }
-  getPaymentConfigureDetails(type) {
-
-    this.loadingList = true;
-    this.paymentService.getPaymentModulesDetails(type)
-      .subscribe(data => {
-        this.loadingList = false;
-        this.paymentData = data;
-        if(data!=null && this.paymentData.length==0) {
-
-        }
-        this.setConfigureData();
-      }, error => {
-        if(error.status === 404) {// payment not found
-          this.error = error;
-          this.errorService.error('ERROR.SYSTEM_ERROR_TEXT', 404);
-        } else {
-          this.errorService.error('ERROR.SYSTEM_ERROR_TEXT', 500);
-        }
-        this.loadingList = false;
-      });
+    this.code = this.route.snapshot.paramMap.get('id');
+    this.load();
   }
 
-  setConfigureData() {
-    console.log(JSON.stringify(this.formData));
-    this.formData.map(async (value, i) => {
-      console.log('Value of i ' + i);
-      console.log('Value of value ' + value);
-      if (value.type == 'radio') {
-        const varType = Array.isArray(this.paymentData[value.objectKey][value.name]);
-        this.formData[i].value = varType ? this.paymentData[value.objectKey][value.name][0] : this.paymentData[value.objectKey][value.name];
-      } else if (value.type == 'groupcheckbox') {
-        if (value.objectKey == '') {
-        } else {
-          this.paymentData[value.objectKey][value.name].map((option) => {
-            const a = value.optionData.findIndex((a) => a.value === option);
-            value.optionData[a].checked = true;
-          });
+  load() {
+    this.fields = PAYMENT_FIELDS[this.code];
+    this.loading = true;
+    this.failed = this.notFound = false;
+    this.paymentService.getPaymentModulesDetails(this.code).subscribe({
+      next: saved => {
+        this.loading = false;
+        // a method without a form would be saved without its keys
+        this.notFound = !this.fields;
+        if (this.fields) {
+          this.fill(saved || {});
         }
-      } else {
-        this.formData[i].value = value.objectKey == '' ? this.paymentData[value.name] : this.paymentData[value.objectKey][value.name];
-      }
+      },
+      error: error => {
+        this.loading = false;
+        this.notFound = error?.status === 404;
+        this.failed = !this.notFound;
+      },
     });
   }
+
+  missing(field: PaymentField): boolean {
+    const control = this.form.get(['keys', field.name]);
+    return control.touched && control.invalid;
+  }
+
   save() {
-    const paymenttype = this.activatedRoute.snapshot.paramMap.get('id');
-    console.log(this.formData);
-    const param: any = {};
-    this.formData.map((value) => {
-      param[value.name] = value.value;
-    });
-    // console.log(param)
-    let body: any = {};
-    if (paymenttype == 'stripe') {
-      body = { code: paymenttype, active: param.active, defaultSelected: param.defaultSelected, integrationKeys: { publishableKey: param.publishableKey, secretKey: param.secretKey, transaction: param.transaction }, integrationOptions: null };
-    } else if (paymenttype == 'moneyorder') {
-      body = { code: paymenttype, active: param.active, defaultSelected: param.defaultSelected, integrationKeys: { address: param.address }, integrationOptions: null };
-    } else if (paymenttype == 'beanstream') {
-      body = { code: paymenttype, active: param.active, defaultSelected: param.defaultSelected, integrationKeys: { merchantid: param.merchantid, username: param.username, password: param.password, transaction: param.transaction }, integrationOptions: null };
-    } else if (paymenttype == 'cod' || paymenttype == 'payatpharmacy') {
-      body = { code: paymenttype, active: param.active, defaultSelected: param.defaultSelected, integrationKeys: {}, integrationOptions: null };
+    this.form.markAllAsTouched();
+    if (this.form.invalid) {
+      this.toastr.error(this.translate.instant('STORE_FORM.FIX_ERRORS'));
+      return;
     }
-    this.savePayment(body);
-  }
-  savePayment(param) {
-    this.paymentService.savePayment(param)
-      .subscribe(data => {
-        // console.log(data);
-        this.loadingList = false;
-        this.toastr.success('Payment data has been configured successfully.');
-        // this.goToback()
-      }, error => {
-        this.toastr.error('Payment data configured has been failed.');
-        this.loadingList = false;
-      });
+    this.saving = true;
+    const { active, defaultSelected, keys } = this.form.value;
+    this.paymentService.savePayment({
+      code: this.code, active, defaultSelected, integrationKeys: { ...this.savedKeys, ...keys }, integrationOptions: null,
+    }).subscribe({
+      next: () => {
+        this.saving = false;
+        this.form.markAsPristine();
+        this.toastr.success(this.translate.instant('PAYMENT.SAVED'));
+        this.router.navigate(['/pages/payment/methods']);
+      },
+      // the global error interceptor says why; the form keeps what was typed
+      error: () => this.saving = false,
+    });
   }
 
-  goBack() {
-    this.router.navigate(['pages/payment/methods']);
+  /** Asked by the router before it leaves this page. */
+  canDeactivate(): Observable<boolean> {
+    return !this.form?.dirty ? of(true) : this.confirm.ask({
+      heading: 'UI.DISCARD', text: 'UI.DISCARD_TEXT', danger: true,
+      confirm: 'UI.DISCARD_CONFIRM', cancel: 'UI.KEEP_EDITING',
+    });
+  }
+
+  private fill(saved: any) {
+    this.savedKeys = saved.integrationKeys || {};
+    this.form = this.fb.group({
+      active: [!!saved.active],
+      defaultSelected: [!!saved.defaultSelected],
+      keys: this.fb.group(Object.fromEntries(this.fields.map(({ name, required }) => {
+        const value = this.savedKeys[name];
+        return [name, [(Array.isArray(value) ? value[0] : value) ?? '', required ? Validators.required : []]];
+      }))),
+    });
   }
 }

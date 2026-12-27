@@ -1,33 +1,51 @@
-<nb-card class="page-card inner_pages">
-  <nb-card-body
-    [nbSpinner]="loadingList"
-    nbSpinnerSize="large"
-    nbSpinnerStatus="primary"
-    class="categoryList"
-  >
-    <div class="inner_pages_legacy">
-      <nb-card-header class="main_header">
-        <h1 class="page_title">{{ "COMPONENTS.CATEGORIES" | translate }}</h1>
-        <div class="content_spacing_empty"></div>
-      </nb-card-header>
+<ngx-page-header [heading]="'NAV.CATEGORIES' | translate" [text]="'CATEGORIES.TEXT' | translate">
+  <ngx-store-autocomplete *ngIf="isSuperAdmin" [store]="store" (onStore)="showStore($event)"></ngx-store-autocomplete>
+  <button type="button" nbButton status="primary" (click)="edit()">{{ 'CATEGORIES.ADD' | translate }}</button>
+</ngx-page-header>
+<p *ngIf="isSuperAdmin" class="ly-note">{{ 'CATEGORIES.OF_STORE' | translate:{ store: store } }}</p>
+<p *ngIf="total > most" class="ly-note">{{ 'CATEGORIES.TOO_MANY' | translate:{ most: most, total: total } }}</p>
 
-    
-      <angular2-smart-table
-        [settings]="settings"
-        [source]="source"
-        (custom)="route($event)"
-        class="home-table"
-      >
-      </angular2-smart-table>
+<p class="ly-note" role="status"><ng-container *ngIf="ordering">{{ 'CATEGORIES.ORDERING' | translate }}</ng-container></p>
 
-      <ngx-paginator
-        (changePage)="changePage($event)"
-        [pagesToShow]="5"
-        [currentPage]="currentPage"
-        [perPage]="perPage"
-        [count]="totalCount"
-      >
-      </ngx-paginator>
-    </div>
-  </nb-card-body>
-</nb-card>
+<section class="ly-list" [attr.aria-busy]="loading || ordering">
+  <div *ngIf="loading && !nodes.length" class="ly-wait"><ngx-skeleton [rows]="6"></ngx-skeleton></div>
+  <ngx-error-state *ngIf="failed && !loading" (retry)="reload()"></ngx-error-state>
+  <ngx-empty-state *ngIf="!loading && !failed && !nodes.length" [heading]="'CATEGORIES.NONE' | translate"
+    [text]="'CATEGORIES.NONE_TEXT' | translate"></ngx-empty-state>
+  <ng-container *ngIf="nodes.length" [ngTemplateOutlet]="level"
+    [ngTemplateOutletContext]="{ $implicit: nodes, label: 'NAV.CATEGORIES' | translate }"></ng-container>
+</section>
+
+<ng-template #level let-siblings let-label="label">
+  <ul cdkDropList [cdkDropListData]="siblings" [cdkDropListDisabled]="ordering" (cdkDropListDropped)="drop($event)"
+    [attr.aria-label]="label">
+    <li *ngFor="let node of siblings; let i = index; let first = first; let last = last" cdkDrag cdkDragLockAxis="y">
+      <div class="ly-row">
+        <span class="ly-handle" cdkDragHandle aria-hidden="true"><nb-icon icon="menu-outline"></nb-icon></span>
+        <button type="button" class="ly-name" (click)="edit(node)">{{ node.name }}</button>
+        <span class="ly-tools">
+          <ngx-switch [checked]="node.visible" [busy]="busy.has(node.id)" [label]="'CATEGORIES.SHOW_ONE' | translate:node"
+            (toggled)="setVisible(node, $event)"></ngx-switch>
+          <button type="button" nbButton ghost size="small" status="basic" [disabled]="first || ordering"
+            [attr.aria-label]="'CATEGORIES.UP' | translate:node" (click)="place(siblings, i, i - 1)">
+            <nb-icon icon="arrow-upward-outline"></nb-icon></button>
+          <button type="button" nbButton ghost size="small" status="basic" [disabled]="last || ordering"
+            [attr.aria-label]="'CATEGORIES.DOWN' | translate:node" (click)="place(siblings, i, i + 1)">
+            <nb-icon icon="arrow-downward-outline"></nb-icon></button>
+          <button type="button" nbButton size="tiny" status="basic" [disabled]="busy.has(node.id)"
+            [attr.aria-label]="'CATEGORIES.DELETE_ONE' | translate:node" (click)="remove(node)">{{ 'COMMON.DELETE' | translate }}</button>
+        </span>
+      </div>
+      <ng-container *ngIf="node.children.length" [ngTemplateOutlet]="level"
+        [ngTemplateOutletContext]="{ $implicit: node.children, label: 'CATEGORIES.INSIDE_ONE' | translate:node }"></ng-container>
+    </li>
+  </ul>
+</ng-template>
+
+<ngx-drawer [open]="!!editing" [heading]="(editing?.id ? 'CATEGORIES.EDIT' : 'CATEGORIES.ADD') | translate"
+  [dirty]="editor?.dirty" (closed)="closeEditor()">
+  <ng-template>
+    <ngx-category-form [categoryId]="editing.id" [store]="storeParam" (saved)="closeEditor()"
+      (cancelled)="closeEditor()"></ngx-category-form>
+  </ng-template>
+</ngx-drawer>

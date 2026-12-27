@@ -1,168 +1,89 @@
+import { Location } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import { ToastrService } from 'ngx-toastr';
+import { forkJoin } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 
+import { StorageService } from '../../../shared/services/storage.service';
+import { asList } from '../../../shared/utils/as-list';
+import { CategoryRow, categoryRows } from '../../../shared/utils/category-tree';
 import { CategoryService } from '../../categories/services/category.service';
 import { ProductService } from '../services/product.service';
-import { TranslateService } from '@ngx-translate/core';
-import { StorageService } from '../../../shared/services/storage.service';
-import { forkJoin } from 'rxjs';
-import { Location } from '@angular/common';
-import { asList } from '../../../shared/utils/as-list';
 
+/** The categories of a product. A tick is stored at once. */
 @Component({
-    selector: 'ngx-product-to-category',
-    templateUrl: './product-to-category.component.html',
-    styleUrls: ['./product-to-category.component.scss'],
-    standalone: false,
+  selector: 'ngx-product-to-category',
+  templateUrl: './product-to-category.component.html',
+  styleUrls: ['./product-to-category.component.scss'],
+  standalone: false,
 })
 export class ProductToCategoryComponent implements OnInit {
+  categories: CategoryRow[] = [];
+  chosen = new Set<number>();
+  /** Categories whose change is being stored. */
+  busy = new Set<number>();
+  loading = false;
+  failed = false;
 
-    id: any;
-    loaded = false;
-    loading = false;
+  private id: string;
 
-    perPage = 50;//ideally display all category
-    currentPage = 1;
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private location: Location,
+    private categoryService: CategoryService,
+    private productService: ProductService,
+    private storageService: StorageService,
+    private toastr: ToastrService,
+    private translate: TranslateService,
+  ) { }
 
-    dropdownList = [];
-    categories = [];
-    selectedItems = [];
-    dropdownSettings = {};
-    categoryLoading = false;
-    filteredCategories = [];
+  ngOnInit() {
+    this.id = this.route.snapshot.paramMap.get('productId')
+      || this.productService.getProductIdRoute(this.router, this.location);
+    document.getElementById('tabs')?.scrollIntoView();
+    this.load();
+  }
 
-    params = this.loadParams();
-    // nb-select updates the model before it emits selectedChange, so the previous selection is kept here.
-    private previousSelection: Array<any> = [];
-    constructor(
-        private translate: TranslateService,
-        private categoryService: CategoryService,
-        private storageService: StorageService,
-        private productService: ProductService,
-        private location: Location,
-        private router: Router,
-    ) {
-        this.dropdownSettings = {
-            singleSelection: false,
-            idField: 'id',
-            textField: 'name',
-            enableCheckAll: false,
-            searchPlaceholderText: 'Search by code',
-            // unSelectAllText: 'UnSelect All',
-            itemsShowLimit: 10,
-            allowSearchFilter: true,
-            allowRemoteDataSearch: true,
+  load() {
+    this.loading = true;
+    this.failed = false;
+    forkJoin([
+      this.categoryService.getCategoryByProductId(this.id),
+      this.categoryService.getListOfCategories({ count: 1000, page: 0, lang: this.storageService.getLanguage() }),
+    ]).pipe(finalize(() => this.loading = false)).subscribe({
+      next: ([own, all]) => {
+        const chosen = asList<any>(own?.categories);
+        this.categories = categoryRows(all?.categories);
+        // a category that is not in the list can still be taken off the product
+        const missing = chosen.filter(c => !this.categories.some(row => row.id === c.id));
+        this.categories.push(...categoryRows(missing.map(c => ({ ...c, children: [] }))));
+        this.chosen = new Set(chosen.map(c => c.id));
+      },
+      error: () => this.failed = true,
+    });
+  }
 
-        };
-    }
-    loadParams() {
-        return {
-            count: this.perPage,
-            page: 0,
-            lang: localStorage.getItem('lang'),
-        };
-    }
-    ngOnInit() {
-        this.id = this.productService.getProductIdRoute(this.router,this.location);
-
-        this.load();
-
-        //specify add image url to image component
-        const el = document.getElementById('tabs');
-        el?.scrollIntoView();
-    }
-
-    compareById(a: any, b: any): boolean {
-        return a && b ? a.id === b.id : a === b;
-    }
-
-    // nb-select emits the whole selection; translate it into the per-item select/deselect calls
-    // that ng-multiselect-dropdown used to emit.
-    onSelectionChange(selection: Array<any>) {
-        const current = selection || [];
-        const previous = this.previousSelection;
-        this.previousSelection = [...current];
-        current
-            .filter((item) => !previous.some((prev) => prev.id === item.id))
-            .forEach((item) => this.onItemSelect(item));
-        previous
-            .filter((prev) => !current.some((item) => item.id === prev.id))
-            .forEach((item) => this.onItemDeSelect(item));
-    }
-
-    private load() {
-        this.loading = true;
-
-        const p$ = this.categoryService.getCategoryByProductId(this.id);
-        const c$ = this.categoryService.getListOfCategories(this.params);
-
-        forkJoin([p$, c$])
-            .subscribe(([p$, c$]) => {
-                asList(p$?.categories).forEach((data) => {
-                    this.selectedItems.push({ id: data.id, name: data.code });
-                });
-                asList(c$?.categories).forEach((value) => {
-                    this.getChildren(value);
-
-                });
-                // Keep the selected categories in the option list so nb-select does not drop them from the selection.
-                this.selectedItems.forEach((selected) => {
-                    if (!this.categories.some((option) => option.id === selected.id)) {
-                        this.categories.push(selected);
-                    }
-                });
-                this.previousSelection = [...this.selectedItems];
-                this.loading = false;
-        });
-
-    }
-
-
-
-    getChildren(node) {
-
-        if (node.children && node.children.length !== 0) {
-            this.categories.push({ id: node.id, name: node.description.name });
-            node.children.forEach((el) => {
-                this.getChildren(el);
-            });
+  toggle(category: CategoryRow, box: HTMLInputElement) {
+    const add = box.checked;
+    this.busy.add(category.id);
+    (add
+      ? this.productService.addProductToCategory(this.id, category.id)
+      : this.productService.removeProductFromCategory(this.id, category.id)
+    ).pipe(finalize(() => this.busy.delete(category.id))).subscribe({
+      next: () => {
+        if (add) {
+          this.chosen.add(category.id);
         } else {
-            this.categories.push({ id: node.id, name: node.description.name });
+          this.chosen.delete(category.id);
         }
-    }
-
-    onFilterChange(e) {
-        //console.log(e);
-        if (e.length > 2) {
-            this.params['name'] = e;
-            this.categoryService.filterCategory(this.params).subscribe(res => {
-            }, error => {
-
-            },
-        );
-            // this.getList();
-        }
-    }
-
-    onItemSelect(item: any) {
-        this.addProductToCategory(this.id, item.id);
-    }
-    onItemDeSelect(item: any) {
-        this.removeProductFromCategory(this.id, item.id);
-    }
-    addProductToCategory(productId, groupCode) {
-        this.productService.addProductToCategory(productId, groupCode)
-            .subscribe(res => {
-                this.load();
-        });
-    }
-
-    removeProductFromCategory(productId, groupCode) {
-        this.productService.removeProductFromCategory(productId, groupCode)
-            .subscribe(res => {
-                this.load();
-        });
-    }
-
-
+      },
+      error: () => {
+        box.checked = !add;
+        this.toastr.error(this.translate.instant('PRODUCT_FORM.CATEGORY_FAILED', { name: category.name }));
+      },
+    });
+  }
 }
