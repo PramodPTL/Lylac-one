@@ -3,6 +3,7 @@
 ## 2026-12-27 (list paging, filtering and sorting, ADR 0050)
 Every list below keeps its old answer when called without the new parameters, except where marked **behaviour change**. A `sort` the list does not name answers 400 `LIST_SORT`, a bad `direction` 400 `LIST_DIRECTION`, a bad filter value 400 `LIST_FILTER`. `count` runs from 1 to 200 unless stated; `size` is accepted as another name for `count`.
 - All `Readable*List` wrappers built with `RepositoryHelper`: **behaviour change**, `totalPages` is rounded up (it was rounded down), and `count=0` no longer fails.
+- `GET /api/v1/private/content/pages` and `.../content/boxes`: **behaviour change**, `recordsTotal` is the total on all pages (it was the number on the page shown).
 - CORS: responses expose `X-Total-Count` and `Content-Disposition` (`Access-Control-Expose-Headers`).
 - `GET /api/v1/private/orders`: new `size`, `sort` (`id`, `date`, `total`, `status`, `customer`), `direction`, `from` and `to` (`yyyy-MM-dd`, both days included). Default `count` 25. An unknown `status` answers 400 `LIST_FILTER`. A page past the end keeps `recordsTotal` and `totalPages`. Paged in SQL (ids first).
 - `GET /api/v1/private/orders/customers/{id}`: new `page`; `count` 1 to 200 (default 100).
