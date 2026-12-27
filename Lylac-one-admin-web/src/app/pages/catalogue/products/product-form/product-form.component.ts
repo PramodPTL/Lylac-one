@@ -19,6 +19,7 @@ import { slugify } from '../../../shared/utils/slugifying';
 import { validators } from '../../../shared/validation/validators';
 import { regularPrice } from '../price/amount';
 import { ProductService } from '../services/product.service';
+import { textLanguage } from '../../../shared/utils/languages';
 
 const DATE = 'YYYY-MM-DD';
 const TEXTS = ['name', 'friendlyUrl', 'title', 'highlights', 'keyWords', 'metaDescription', 'description'];
@@ -41,7 +42,7 @@ export class ProductFormComponent implements OnInit {
   manufacturers: { value: string; label: string }[] = [];
   productTypes: { value: string; label: string }[] = [];
   languages: any[] = [];
-  language = localStorage.getItem('lang');
+  language = textLanguage();
 
   readonly sizes = ['width', 'height', 'length', 'weight'];
   readonly tabs = [

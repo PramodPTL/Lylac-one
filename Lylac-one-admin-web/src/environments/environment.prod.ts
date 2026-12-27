@@ -15,10 +15,10 @@ export const environment = {
     client: {
         language: {
             default: window['env']['APP_DEFAULT_LANGUAGE'] || 'en',
-            array: [
-                'fr',
-                'en',
-            ],
+            // the languages of the admin's own screens: one file each in assets/i18n
+            array: ['en', 'hi', 'gu', 'kn', 'pa'],
+            // the languages of the shops' texts, which the API must know (its LANGUAGE table)
+            texts: ['en'],
         },
     },
 };

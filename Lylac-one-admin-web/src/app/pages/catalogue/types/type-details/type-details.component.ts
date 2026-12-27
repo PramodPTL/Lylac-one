@@ -11,6 +11,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ConfigService } from '../../../shared/services/config.service';
 import { asList } from '../../../shared/utils/as-list';
+import { textLanguage } from '../../../shared/utils/languages';
 @Component({
     selector: 'ngx-types',
     templateUrl: './type-details.component.html',
@@ -25,7 +26,7 @@ export class TypeDetailsComponent implements OnInit {
   isReadonlyCode = false;
   isCodeExist = false;
   isValidCode = true;
-  defaultLanguage = localStorage.getItem('lang');
+  defaultLanguage = textLanguage();
   languages = [];
   type = {
     id: '',

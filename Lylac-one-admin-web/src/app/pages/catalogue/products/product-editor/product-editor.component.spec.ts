@@ -17,7 +17,7 @@ const stored = () => ({
   manufacturer: { code: 'micro', description: { name: 'Micro' } },
   categories: [{ id: 1, code: 'fever' }, { id: 9, code: 'tablets' }], images: [], inventory: { quantity: 7 },
   descriptions: [
-    { language: 'fr', name: 'Dolo FR', friendlyUrl: 'dolo-fr', description: '<p>fr</p>' },
+    { language: 'es', name: 'Dolo ES', friendlyUrl: 'dolo-es', description: '<p>es</p>' },
     { language: 'en', name: 'Dolo', friendlyUrl: 'dolo', description: '<p>en</p>' },
   ],
 });
@@ -43,7 +43,7 @@ describe('ProductEditorComponent', () => {
     brands = jasmine.createSpyObj('BrandService', { createBrand: of({ id: 1 }) });
     images = jasmine.createSpyObj('ProductImageService', { createImage: of(null) });
     const categories = [{ id: 1 }, { id: 2 }];
-    const languages = [{ code: 'en' }, { code: 'fr' }];
+    const languages = [{ code: 'en' }, { code: 'es' }];
     const makers = [{ code: 'micro' }, { code: 'abbott' }];
     TestBed.configureTestingModule(adminTestingModule(ProductEditorComponent, {
       providers: [
@@ -96,7 +96,7 @@ describe('ProductEditorComponent', () => {
       sku: 'CROCIN', identifier: 'CROCIN', manufacturer: 'abbott', price: 28, quantity: 10, categories: [{ id: 2 }],
     }));
     expect(body.descriptions.map((one: any) => [one.language, one.name, one.friendlyUrl]))
-      .toEqual([['en', 'Crocin 500', 'crocin-500'], ['fr', 'Crocin 500', 'crocin-500']]);
+      .toEqual([['en', 'Crocin 500', 'crocin-500'], ['es', 'Crocin 500', 'crocin-500']]);
     // nothing was said about a prescription, so nothing is recorded about it
     expect(products.savePharmacyDetails).not.toHaveBeenCalled();
     expect(savedTimes()).toBe(1);
@@ -152,7 +152,7 @@ describe('ProductEditorComponent', () => {
       categories: [],
     }));
     expect(body.descriptions.map((one: any) => [one.name, one.friendlyUrl, one.description]))
-      .toEqual([['Dolo FR', 'dolo-fr', '<p>fr</p>'], ['Dolo 650', 'dolo', '<p>en</p>']]);
+      .toEqual([['Dolo ES', 'dolo-es', '<p>es</p>'], ['Dolo 650', 'dolo', '<p>en</p>']]);
     expect(products.updatePrice).not.toHaveBeenCalled();
     expect(products.savePharmacyDetails).not.toHaveBeenCalled();
   });

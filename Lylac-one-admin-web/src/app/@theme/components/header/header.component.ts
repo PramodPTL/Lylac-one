@@ -9,6 +9,7 @@ import { CurrentStoreService } from '../../../pages/shared/services/current-stor
 import { CommandPaletteService } from '../../../pages/shared/services/command-palette.service';
 import { SecurityService } from '../../../pages/shared/services/security.service';
 import { StoreStatus, storeStatus } from '../../../pages/shared/utils/store-status';
+import { screenLanguage } from '../../../pages/shared/utils/languages';
 import { environment } from '../../../../environments/environment';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -34,8 +35,6 @@ export class HeaderComponent implements OnInit {
 
   languages = [];
 
-  langMap = {};
-
   constructor(private sidebarService: NbSidebarService,
               private menuService: NbMenuService,
               private userService: UserService,
@@ -58,13 +57,12 @@ export class HeaderComponent implements OnInit {
       }
       // language events
       if (el.tag === 'language') {
-        const lang = el.item.title;
-        const langCode = this.langMap[el.item.title];
-        this.setLanguage(langCode);
+        this.setLanguage(el.item.data);
       }
     });
     this.localedMenu = [...this.localedMenu];
-    this.translate.onLangChange.subscribe((lang) => {
+    this.translate.onLangChange.subscribe(() => {
+      this.getLanguageArray();
       this.localedMenu = this.translateMenu(this.localedMenu);
     });
   }
@@ -74,7 +72,7 @@ export class HeaderComponent implements OnInit {
     this.userService.getUserProfile()
       .subscribe((user: any) => {
         this.user = user.firstName + ' ' + user.lastName;
-        this.setLanguage(localStorage.getItem('lang'));
+        this.setLanguage(screenLanguage());
       });
   }
 
@@ -99,15 +97,11 @@ export class HeaderComponent implements OnInit {
   }
 
   getLanguageArray() {
-    environment.client.language.array.forEach(lg => {
-      this.langMap[this.translateLang(lg)] = lg;
-      this.languages = [...this.languages, {title: this.translateLang(lg)}];
-    });
+    this.languages = environment.client.language.array.map(lg => ({ title: this.translateLang(lg), data: lg }));
   }
 
   setLanguage(lang) {
     localStorage.setItem('lang', lang);
-    this.translate.setDefaultLang(lang);
     this.translate.use(lang);
     this.language = lang;
   }

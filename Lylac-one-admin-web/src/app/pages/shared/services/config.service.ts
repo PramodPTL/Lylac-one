@@ -85,8 +85,9 @@ export class ConfigService {
     });
   }
 
+  /** The languages a store's texts and a user's emails can be in. */
   getListOfGlobalLanguages(): Language[] {
-      const langs: string[] = environment.client.language.array;
+      const langs: string[] = environment.client.language.texts;
       const languages: Language[] = [];
       langs.forEach(lang => {
         const l = new Language(0,lang,this.translate.instant('LANG.' + lang));

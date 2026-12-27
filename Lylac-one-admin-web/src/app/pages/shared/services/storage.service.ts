@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 
 import { UserService } from './user.service';
-import { environment } from '../../../../environments/environment';
+import { textLanguage } from '../utils/languages';
 
 @Injectable({
   providedIn: 'root',
@@ -45,8 +45,9 @@ export class StorageService {
     return localStorage.getItem('defaultCountry');
   }
 
+  /** The language of the shops' texts, for the API; the screens can be in another one. */
   getLanguage() {
-    return localStorage.getItem('lang') || environment.client.language.default;
+    return textLanguage();
   }
 
   getUserRoles() {

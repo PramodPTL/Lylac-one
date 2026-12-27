@@ -6,6 +6,7 @@ import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { CategoryService } from '../../categories/services/category.service';
 import { StorageService } from '../../../shared/services/storage.service';
 import { asList } from '../../../shared/utils/as-list';
+import { textLanguage } from '../../../shared/utils/languages';
 @Component({
     selector: 'ngx-product-ordering',
     templateUrl: './product-ordering.component.html',
@@ -42,7 +43,7 @@ export class ProductOrderingComponent implements OnInit {
     return {
       count: 50,
       page: 0,
-      lang: localStorage.getItem('lang'),
+      lang: textLanguage(),
     };
   }
   ngOnInit(): void {

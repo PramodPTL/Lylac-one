@@ -12,6 +12,7 @@ import { slugify } from '../../shared/utils/slugifying';
 import { TranslateService } from '@ngx-translate/core';
 import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
 import { asList } from '../../shared/utils/as-list';
+import { textLanguage } from '../../shared/utils/languages';
 
 @Component({
     selector: 'add-page',
@@ -38,9 +39,9 @@ export class AddPageComponent implements OnInit {
   // description: Array<any> = []
   languages = [];
 
-  defaultLanguage = localStorage.getItem('lang');
+  defaultLanguage = textLanguage();
   //changed from seo section
-  currentLanguage = localStorage.getItem('lang');
+  currentLanguage = textLanguage();
 
   isCodeExists = false;
   message = '';
