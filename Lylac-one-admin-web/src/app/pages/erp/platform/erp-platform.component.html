@@ -42,7 +42,9 @@
 
       <div class="erp-section" *ngIf="has('platform.reports.view')">
         <h2>{{ 'ERP.PLAT.BUSINESSES' | translate }}</h2>
-        <ngx-erp-table [columns]="businessColumns" [rows]="businesses"></ngx-erp-table>
+        <ngx-filter-bar [searchLabel]="'ERP.PLAT.SEARCH_BUSINESSES' | translate" [search]="businessList.filters.q"
+          (searchChange)="businessList.setFilters({ q: $event })" (cleared)="businessList.clearFilters()"></ngx-filter-bar>
+        <ngx-erp-table [columns]="businessColumns" [list]="businessList"></ngx-erp-table>
       </div>
 
       <div class="erp-section" *ngIf="has('platform.support.read')">

@@ -1,9 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+import { FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
+import { PagedList } from '../../shared/utils/paged-list';
+import { languageOf, Memo } from '../../shared/utils/memo';
 
 type SalesTab = 'counter' | 'invoices' | 'customers' | 'returns' | 'register';
 
@@ -17,7 +20,7 @@ type SalesTab = 'counter' | 'invoices' | 'customers' | 'returns' | 'register';
   styleUrls: ['../erp-page.scss', './erp-sales.component.scss'],
   standalone: false,
 })
-export class ErpSalesComponent implements OnInit {
+export class ErpSalesComponent implements OnInit, OnDestroy {
   tab: SalesTab = 'counter';
   loading = false;
   canSell = false;
@@ -27,27 +30,33 @@ export class ErpSalesComponent implements OnInit {
   /** The cashier's open counter session: cash refunds are paid from it. */
   session: any = null;
 
-  invoices: any[] = [];
+  /** Lists paged, sorted and filtered by the API (ADR 0050). */
+  readonly invoiceList = new PagedList(p => this.erp.getPage('/sales/invoices', p),
+    { size: 50, storageKey: 'erp.sales.invoices' });
+  readonly customerList = new PagedList(p => this.erp.getPage('/sales/customers', p),
+    { size: 50, sort: 'name', direction: 'asc' }); // a search here can be a customer's name: not kept
+  readonly returnList = new PagedList(p => this.erp.getPage('/sales/returns', p),
+    { size: 50, storageKey: 'erp.sales.returns' });
+  /** Days of the Schedule H1 register; empty means the last 30 days. */
+  registerDates: Record<string, string> = {};
   invoice: any = null;
   returning: { [lineId: number]: number } = {};
   returnReason = '';
   refundMethod = 'CASH';
-  customers: any[] = [];
   customer = this.emptyCustomer();
   statement: any = null;
-  returns: any[] = [];
   inspecting: any = null;
   decisions: { [lineId: number]: string } = {};
   register: any[] = [];
 
   invoiceColumns: ErpColumn[] = [
-    { key: 'invoiceDate', title: 'ERP.COL.DATE', type: 'date' },
-    { key: 'number', title: 'ERP.COL.NUMBER' },
+    { key: 'invoiceDate', title: 'ERP.COL.DATE', type: 'date', sort: 'date' },
+    { key: 'number', title: 'ERP.COL.NUMBER', sort: 'number' },
     { key: 'channel', title: 'ERP.SAL.CHANNEL', type: 'badge' },
     { key: 'customerName', title: 'ERP.SAL.CUSTOMER' },
     { key: 'taxableTotal', title: 'ERP.GST.TAXABLE', type: 'money' },
     { key: 'taxTotal', title: 'GST', type: 'money' },
-    { key: 'grandTotal', title: 'ERP.COL.AMOUNT', type: 'money' },
+    { key: 'grandTotal', title: 'ERP.COL.AMOUNT', type: 'money', sort: 'total' },
     { key: 'creditAmount', title: 'ERP.SAL.ON_CREDIT', type: 'money' },
   ];
   invoiceActions: ErpRowAction[] = [{ id: 'open', label: 'ERP.OPEN' }];
@@ -65,8 +74,8 @@ export class ErpSalesComponent implements OnInit {
     { key: 'returnedQuantity', title: 'ERP.COL.RETURNED', type: 'number' },
   ];
   customerColumns: ErpColumn[] = [
-    { key: 'name', title: 'ERP.COL.NAME' },
-    { key: 'phone', title: 'ERP.COL.PHONE' },
+    { key: 'name', title: 'ERP.COL.NAME', sort: 'name' },
+    { key: 'phone', title: 'ERP.COL.PHONE', sort: 'phone' },
     { key: 'gstin', title: 'ERP.F.GSTIN' },
     { key: 'creditLimit', title: 'ERP.SAL.CREDIT_LIMIT', type: 'money' },
     { key: 'creditDays', title: 'ERP.COL.TERMS', type: 'number' },
@@ -82,8 +91,8 @@ export class ErpSalesComponent implements OnInit {
     { key: 'balance', title: 'ERP.COL.BALANCE', type: 'money' },
   ];
   returnColumns: ErpColumn[] = [
-    { key: 'returnDate', title: 'ERP.COL.DATE', type: 'date' },
-    { key: 'number', title: 'ERP.COL.NUMBER' },
+    { key: 'returnDate', title: 'ERP.COL.DATE', type: 'date', sort: 'date' },
+    { key: 'number', title: 'ERP.COL.NUMBER', sort: 'number' },
     { key: 'reason', title: 'ERP.COL.REASON' },
     { key: 'refundMethod', title: 'ERP.SAL.REFUND' },
     { key: 'total', title: 'ERP.COL.AMOUNT', type: 'money' },
@@ -102,7 +111,33 @@ export class ErpSalesComponent implements OnInit {
     { key: 'quantity', title: 'ERP.COL.QUANTITY', type: 'number' },
   ];
 
+  private readonly memo = new Memo();
+
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
+
+  get invoiceSelects(): FilterSelect[] {
+    return this.memo.get('invoiceSelects', [...languageOf(this.translate)], () => [{
+      key: 'channel', label: this.translate.instant('ERP.SAL.CHANNEL'), all: this.translate.instant('ERP.ALL_CHANNELS'),
+      options: ['POS', 'ONLINE'].map(v => ({ value: v, label: v })),
+    }]);
+  }
+
+  get returnSelects(): FilterSelect[] {
+    return this.memo.get('returnSelects', [...languageOf(this.translate)], () => [{
+      key: 'status', label: this.translate.instant('ERP.COL.STATUS'), all: this.translate.instant('ERP.ALL_STATUSES'),
+      options: ['PENDING_INSPECTION', 'INSPECTED'].map(v => ({ value: v, label: v })),
+    }]);
+  }
+
+  ngOnDestroy() {
+    [this.invoiceList, this.customerList, this.returnList].forEach(l => l.close());
+  }
+
+  /** The register for other days (it is a complete register of those days, never cut into pages). */
+  showRegister(dates: Record<string, string>) {
+    this.registerDates = { ...this.registerDates, ...dates };
+    this.load();
+  }
 
   ngOnInit() {
     this.canSell = this.erp.can('pos.sell');
@@ -127,28 +162,26 @@ export class ErpSalesComponent implements OnInit {
     const done = () => this.loading = false;
     this.loading = true;
     if (this.tab === 'invoices') {
-      this.erp.get('/sales/invoices').subscribe(i => {
- this.invoices = i; done();
-}, done);
+      this.invoiceList.load();
+      done();
     } else if (this.tab === 'customers') {
       this.loadCustomers(done);
     } else if (this.tab === 'returns') {
-      this.erp.get('/sales/returns').subscribe(r => {
- this.returns = r; done();
-}, done);
+      this.returnList.load();
+      done();
     } else {
-      this.erp.get('/sales/schedule-register').subscribe(r => {
+      const dates = Object.fromEntries(Object.entries(this.registerDates).filter(([, v]) => !!v));
+      this.erp.get('/sales/schedule-register', dates).subscribe(r => {
  this.register = r; done();
 }, done);
     }
   }
 
   loadCustomers(then?: () => void) {
-    this.erp.get('/sales/customers').subscribe(c => {
- this.customers = c; if (then) {
- then();
-}
-});
+    this.customerList.load();
+    if (then) {
+      then();
+    }
   }
 
   pdf(invoiceId: number, format: string) {

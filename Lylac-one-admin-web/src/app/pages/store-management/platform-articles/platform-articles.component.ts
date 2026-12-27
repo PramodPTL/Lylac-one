@@ -58,6 +58,12 @@ export class PlatformArticlesComponent implements OnInit {
   saving = false;
   status = '';
   articles: StaffArticle[] = [];
+  /** The page shown (from 1), its size and the number of articles on all pages (ADR 0050). */
+  page = 1;
+  perPage = 20;
+  total = 0;
+  /** The API returns at most 50 articles a page. */
+  readonly pageSizes = [10, 20, 50];
   reviewers: Reviewer[] = [];
   reviewersLoading = false;
   reviewersFailed = false;
@@ -122,15 +128,24 @@ export class PlatformArticlesComponent implements OnInit {
     });
   }
 
-  load() {
+  load(page = this.page) {
+    this.page = Math.max(1, page);
     this.loading = true;
     this.loadFailed = false;
-    const params: any = { page: 0, count: 50 };
+    const params: any = { page: this.page - 1, count: this.perPage };
     if (this.status) {
       params.status = this.status;
     }
     this.crud.get('/v1/private/platform/articles', params).subscribe(res => {
+      const total = Number(res?.recordsTotal) || 0;
+      const last = Math.max(1, Math.ceil(total / this.perPage));
+      // a change of status or an archive elsewhere can leave fewer pages than the one shown
+      if (!(res?.articles || []).length && this.page > last) {
+        this.load(last);
+        return;
+      }
       this.articles = res?.articles || [];
+      this.total = total;
       this.loading = false;
     }, () => {
       this.loadFailed = true;
@@ -182,6 +197,11 @@ export class PlatformArticlesComponent implements OnInit {
 
   tone(article: StaffArticle): Tone {
     return article.status === 'PUBLISHED' ? 'success' : (article.status === 'IN_REVIEW' ? 'pending' : 'neutral');
+  }
+
+  setPerPage(size: number) {
+    this.perPage = size;
+    this.load(1);
   }
 
   startCreate() {

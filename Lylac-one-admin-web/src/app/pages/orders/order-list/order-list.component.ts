@@ -7,10 +7,16 @@ import { ChosenStoreService } from '../../shared/services/chosen-store.service';
 import { StorageService } from '../../shared/services/storage.service';
 import { DataColumn } from '../../shared/ui/data-table/data-table.component';
 import { asList } from '../../shared/utils/as-list';
+import {
+  listChange, ListQuery, listParams, PAGE_SIZES, readListQuery, SortDirection,
+} from '../../shared/utils/list-query';
 import { ORDER_STATUSES, orderSearch, orderStatusTone } from '../../shared/utils/order-status';
 import { OrdersService } from '../services/orders.service';
 
-/** Orders by status. Tab, search, page and (platform admin) store are in the address, so they survive a refresh. */
+/**
+ * Orders by status. Tab, search, dates, page, size, sort and (platform admin) store are in the address,
+ * so they survive a refresh; the API filters, sorts and pages (ADR 0050).
+ */
 @Component({
   selector: 'ngx-order-list',
   templateUrl: './order-list.component.html',
@@ -20,21 +26,24 @@ import { OrdersService } from '../services/orders.service';
 export class OrderListComponent implements OnInit, OnDestroy {
   readonly statuses = ORDER_STATUSES;
   readonly tone = orderStatusTone;
-  readonly perPage = 20;
+  readonly pageSizes = PAGE_SIZES;
+  readonly sorts = ['id', 'date', 'total', 'status', 'customer'];
   readonly isSuperAdmin = !!this.storageService.getUserRoles()?.isSuperadmin;
   readonly columns: DataColumn[] = [
-    { key: 'id', title: 'ORDERS.NUMBER' },
-    { key: 'customer', title: 'ORDERS.CUSTOMER' },
+    { key: 'id', title: 'ORDERS.NUMBER', sort: 'id' },
+    { key: 'customer', title: 'ORDERS.CUSTOMER', sort: 'customer' },
     { key: 'billing.phone', title: 'ORDERS.PHONE' },
-    { key: 'total', title: 'ORDERS.VALUE', type: 'money' },
-    { key: 'datePurchased', title: 'ORDERS.DATE', type: 'date' },
+    { key: 'total', title: 'ORDERS.VALUE', type: 'money', sort: 'total' },
+    { key: 'datePurchased', title: 'ORDERS.DATE', type: 'date', sort: 'date' },
     { key: 'orderStatus', title: 'ORDERS.STATUS' },
   ];
 
   store: string;
   status = '';
   search = '';
-  page = 1;
+  /** Days placed, `yyyy-MM-dd`, both included. */
+  dates: Record<string, string> = {};
+  list: ListQuery = { page: 1, size: 20, sort: null, direction: null };
 
   orders: any[] = [];
   total = 0;
@@ -80,14 +89,13 @@ export class OrderListComponent implements OnInit, OnDestroy {
     return [order.billing?.firstName, order.billing?.lastName].filter(Boolean).join(' ');
   }
 
-  /** Changes the address; the list follows it. A new filter starts at page 1. */
-  show(change: { status?: string; q?: string; page?: number; store?: string }) {
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParamsHandling: 'merge',
-      queryParams: Object.fromEntries(
-        Object.entries({ page: null, ...change }).map(([key, value]) => [key, value || null])),
-    });
+  /** Changes the address; the list follows it. A new filter, sort or size starts at page 1. */
+  show(change: Record<string, any>) {
+    this.router.navigate([], { relativeTo: this.route, queryParamsHandling: 'merge', queryParams: listChange(change) });
+  }
+
+  sortBy(state: { sort: string | null; direction: SortDirection | null }) {
+    this.show({ sort: state.sort, dir: state.direction });
   }
 
   reload() {
@@ -108,7 +116,8 @@ export class OrderListComponent implements OnInit, OnDestroy {
     const store = this.chosenStore.of(params);
     this.status = params.get('status') || '';
     this.search = params.get('q') || '';
-    this.page = Math.max(1, Number(params.get('page')) || 1);
+    this.list = readListQuery(params, { sorts: this.sorts });
+    this.dates = Object.fromEntries(['from', 'to'].map(k => [k, params.get(k) || '']).filter(([, v]) => !!v));
     this.loading = true;
     if (store !== this.store) {
       this.store = store;
@@ -129,9 +138,9 @@ export class OrderListComponent implements OnInit, OnDestroy {
   private query() {
     return {
       store: this.store,
-      count: this.perPage,
-      page: this.page - 1,
+      ...listParams(this.list),
       ...(this.status ? { status: this.status } : {}),
+      ...this.dates,
       ...orderSearch(this.search),
     };
   }

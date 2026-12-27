@@ -4,7 +4,7 @@
     <input nbInput size="small" [(ngModel)]="reason" [placeholder]="'ERP.F.REASON' | translate">
     <button nbButton status="primary" size="small" (click)="start()">{{ 'ERP.COUNT.START' | translate }}</button>
   </div>
-  <ngx-erp-table [columns]="columns" [rows]="counts" [loading]="loading" [actions]="actions"
+  <ngx-erp-table [columns]="columns" [list]="list" [actions]="actions"
     (action)="onAction($event)"></ngx-erp-table>
 </div>
 

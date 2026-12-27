@@ -11,7 +11,7 @@
   <section *ngIf="enabled || loading" class="ly-list">
     <label class="ly-status">
       <span class="ly-label">{{ 'ARTICLES.STATUS' | translate }}</span>
-      <select [(ngModel)]="status" (ngModelChange)="load()">
+      <select [(ngModel)]="status" (ngModelChange)="load(1)">
         <option value="">{{ 'ARTICLES.STATUS_ALL' | translate }}</option>
         <option value="DRAFT">{{ 'ARTICLES.STATUS_DRAFT' | translate }}</option>
         <option value="IN_REVIEW">{{ 'ARTICLES.STATUS_IN_REVIEW' | translate }}</option>
@@ -20,6 +20,8 @@
       </select>
     </label>
     <ngx-data-table [columns]="columns" [rows]="articles" [actions]="actions" [loading]="loading" [failed]="loadFailed"
+      [page]="page" [perPage]="perPage" [total]="total" [pageSizes]="pageSizes"
+      (pageChange)="load($event)" (perPageChange)="setPerPage($event)"
       [emptyHeading]="'ARTICLES.NONE' | translate" (action)="act($event.action, $event.row)" (retry)="load()">
       <ng-template ngxCell="title" let-article>
         <div class="ly-article">

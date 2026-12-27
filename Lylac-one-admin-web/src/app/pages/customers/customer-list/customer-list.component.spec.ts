@@ -34,7 +34,7 @@ describe('CustomerListComponent', () => {
 
   beforeEach(() => {
     customers = jasmine.createSpyObj('CustomersService', {
-      getCustomers: of({ totalPages: 45, customers: [{
+      getCustomers: of({ recordsTotal: 45, totalPages: 3, customers: [{
         id: 7, firstName: 'Asha', lastName: 'Rao', emailAddress: 'a@x.test', billing: { phone: '98', city: 'Jodhpur' },
       }] }),
     });
@@ -44,18 +44,31 @@ describe('CustomerListComponent', () => {
     signOutTestAdmin();
   });
 
-  it('asks the API for a row offset (its `page` is the first row)', async () => {
+  it('asks the API for the page of the address, counted from 0 (ADR 0050)', async () => {
     await open('/list?page=3');
 
-    expect(asked()).toEqual({ store: 'TEST_STORE', count: 20, page: 40 });
+    expect(asked()).toEqual({ store: 'TEST_STORE', page: '2', count: '20' });
   });
 
-  it('links each customer to the profile and offers no search, which the API cannot do', async () => {
+  it('sends the search, the sort and the page size of the address', async () => {
+    await open('/list?q=asha&sort=email&dir=desc&size=50');
+
+    expect(asked())
+      .toEqual({ store: 'TEST_STORE', page: '0', count: '50', sort: 'email', direction: 'desc', q: 'asha' });
+  });
+
+  it('ignores a sort the screen does not offer', async () => {
+    await open('/list?sort=password');
+
+    expect(asked().sort).toBeUndefined();
+  });
+
+  it('links each customer to the profile and offers a search', async () => {
     const { page } = await open('/list');
 
     expect(page.querySelector('td a').getAttribute('href')).toBe('/pages/customer/7');
     expect(page.textContent).toContain('Jodhpur');
-    expect(page.querySelector('input[type=search], ngx-filter-bar')).toBeNull();
+    expect(page.querySelector('ngx-filter-bar input[type=search]')).not.toBeNull();
   });
 
   it('shows a store owner their own store only, whatever the address says', async () => {
@@ -77,7 +90,7 @@ describe('CustomerListComponent', () => {
     const { list, render, page } = await open('/list');
     expect(list.failed).toBeTrue();
 
-    customers.getCustomers.and.returnValue(of({ customers: [], totalPages: 0 }));
+    customers.getCustomers.and.returnValue(of({ customers: [], recordsTotal: 0, totalPages: 0 }));
     list.reload();
     render();
     expect(list.failed).toBeFalse();

@@ -16,11 +16,9 @@
   </nav>
 
   <div class="erp-section" *ngIf="tab === 'stock'">
-    <div class="erp-actions">
-      <input nbInput size="small" [(ngModel)]="query" (keyup.enter)="load()" [placeholder]="'ERP.SEARCH' | translate">
-      <button nbButton size="small" (click)="load()">{{ 'ERP.SEARCH' | translate }}</button>
-    </div>
-    <ngx-erp-table [columns]="stockColumns" [rows]="stock" [loading]="loading" [actions]="stockActions"
+    <ngx-filter-bar [searchLabel]="'ERP.SEARCH_PRODUCTS' | translate" [search]="stockList.filters.q"
+      (searchChange)="stockList.setFilters({ q: $event })" (cleared)="stockList.clearFilters()"></ngx-filter-bar>
+    <ngx-erp-table [columns]="stockColumns" [list]="stockList" [actions]="stockActions"
       (action)="onStockAction($event)"></ngx-erp-table>
   </div>
 
@@ -29,7 +27,11 @@
       <span class="erp-note">{{ 'ERP.INV.FILTERED' | translate }}</span>
       <button nbButton size="tiny" (click)="clearProduct()">{{ 'ERP.INV.ALL_PRODUCTS' | translate }}</button>
     </div>
-    <ngx-erp-table [columns]="batchColumns" [rows]="batches" [loading]="loading" [actions]="batchActions"
+    <ngx-filter-bar [searchLabel]="'ERP.INV.SEARCH_BATCH' | translate" [search]="batchList.filters.q"
+      [selects]="batchSelects" [values]="batchList.chosen"
+      (searchChange)="batchList.setFilters({ q: $event })" (valuesChange)="batchList.setFilters($event)"
+      (cleared)="productId = null; batchList.clearFilters()"></ngx-filter-bar>
+    <ngx-erp-table [columns]="batchColumns" [list]="batchList" [actions]="batchActions"
       (action)="onBatchAction($event)"></ngx-erp-table>
 
     <div class="erp-section" *ngIf="adjusting">
@@ -52,9 +54,9 @@
       <div class="erp-form">
         <div>
           <label>{{ 'ERP.COL.PRODUCT' | translate }}</label>
-          <nb-select size="small" [(selected)]="receipt.productId">
-            <nb-option *ngFor="let p of products" [value]="p.productId">{{ p.sku }} · {{ p.name }}</nb-option>
-          </nb-select>
+          <ngx-erp-product-picker [label]="'ERP.COL.PRODUCT' | translate" [placeholder]="'ERP.FIND_PRODUCT' | translate"
+            [product]="receiptProduct" (picked)="receiptProduct = $event; receipt.productId = $event.productId">
+          </ngx-erp-product-picker>
         </div>
         <div><label>{{ 'ERP.COL.BATCH' | translate }}</label><input [attr.aria-label]="'ERP.COL.BATCH' | translate" nbInput [(ngModel)]="receipt.batchNo"></div>
         <div><label>{{ 'ERP.F.MFG_DATE' | translate }}</label><input [attr.aria-label]="'ERP.F.MFG_DATE' | translate" nbInput type="date" [(ngModel)]="receipt.mfgDate"></div>
@@ -88,11 +90,15 @@
 
   <div class="erp-section" *ngIf="tab === 'movements'">
     <p class="erp-note">{{ 'ERP.INV.LEDGER_NOTE' | translate }}</p>
-    <ngx-erp-table [columns]="movementColumns" [rows]="movements" [loading]="loading"></ngx-erp-table>
+    <ngx-filter-bar [selects]="movementSelects" [values]="movementList.chosen"
+      (valuesChange)="movementList.setFilters($event)" (cleared)="productId = null; movementList.clearFilters()"></ngx-filter-bar>
+    <ngx-erp-table [columns]="movementColumns" [list]="movementList"></ngx-erp-table>
   </div>
 
   <div class="erp-section" *ngIf="tab === 'reservations'">
     <p class="erp-note">{{ 'ERP.INV.RESERVATION_NOTE' | translate }}</p>
-    <ngx-erp-table [columns]="reservationColumns" [rows]="reservations" [loading]="loading"></ngx-erp-table>
+    <ngx-filter-bar [selects]="reservationSelects" [values]="reservationList.chosen"
+      (valuesChange)="reservationList.setFilters($event)" (cleared)="reservationList.clearFilters()"></ngx-filter-bar>
+    <ngx-erp-table [columns]="reservationColumns" [list]="reservationList"></ngx-erp-table>
   </div>
 </ng-container>

@@ -13,7 +13,7 @@
     <div><label>{{ 'ERP.TO' | translate }}</label><input [attr.aria-label]="'ERP.TO' | translate" nbInput fullWidth type="date" [(ngModel)]="filter.to"></div>
     <div><button nbButton status="primary" (click)="search()">{{ 'ERP.SEARCH' | translate }}</button></div>
   </div>
-  <ngx-erp-table [columns]="columns" [rows]="rows" [actions]="actions" [loading]="loading"
+  <ngx-erp-table [columns]="columns" [list]="list" [actions]="actions"
     (action)="onAction($event)"></ngx-erp-table>
   <p class="erp-note">{{ 'ERP.DOC.NOTE' | translate }}</p>
 </div>

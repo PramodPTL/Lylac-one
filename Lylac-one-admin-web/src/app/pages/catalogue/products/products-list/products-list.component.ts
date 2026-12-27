@@ -12,6 +12,7 @@ import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.servic
 import { DataColumn, RowAction } from '../../../shared/ui/data-table/data-table.component';
 import { FilterSelect } from '../../../shared/ui/filter-bar/filter-bar.component';
 import { asList } from '../../../shared/utils/as-list';
+import { listChange, ListQuery, PAGE_SIZES, readListQuery, SortDirection } from '../../../shared/utils/list-query';
 import { categoryOptions } from '../../../shared/utils/category-tree';
 import { CategoryService } from '../../categories/services/category.service';
 import { amountOf, regularPrice } from '../price/amount';
@@ -26,12 +27,13 @@ import { ProductService } from '../services/product.service';
   standalone: false,
 })
 export class ProductsListComponent implements OnInit, OnDestroy {
-  readonly perPage = 20;
+  readonly pageSizes = PAGE_SIZES;
+  readonly sorts = ['name', 'price', 'date'];
   readonly isSuperAdmin = !!this.storage.getUserRoles()?.isSuperadmin;
   readonly columns: DataColumn[] = [
-    { key: 'name', title: 'PRODUCTS.PRODUCT' },
+    { key: 'name', title: 'PRODUCTS.PRODUCT', sort: 'name' },
     { key: 'manufacturer.description.name', title: 'PRODUCTS.BRAND' },
-    { key: 'price', title: 'PRODUCTS.PRICE', type: 'money' },
+    { key: 'price', title: 'PRODUCTS.PRICE', type: 'money', sort: 'price' },
     { key: 'quantity', title: 'PRODUCTS.STOCK', type: 'number' },
     { key: 'available', title: 'PRODUCTS.SHOWN' },
   ];
@@ -48,7 +50,7 @@ export class ProductsListComponent implements OnInit, OnDestroy {
   filters: Record<string, string> = {};
   /** Categories and brands belong to a store, so saved filters do too. */
   filterKey = '';
-  page = 1;
+  list: ListQuery = { page: 1, size: 20, sort: null, direction: null };
 
   products: any[] = [];
   total = 0;
@@ -114,12 +116,7 @@ export class ProductsListComponent implements OnInit, OnDestroy {
 
   /** Changes the address; the list follows it. A new filter starts at page 1. */
   show(change: Record<string, any>) {
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParamsHandling: 'merge',
-      queryParams: Object.fromEntries(
-        Object.entries({ page: null, ...change }).map(([key, value]) => [key, value || null])),
-    });
+    this.router.navigate([], { relativeTo: this.route, queryParamsHandling: 'merge', queryParams: listChange(change) });
   }
 
   clear() {
@@ -173,14 +170,18 @@ export class ProductsListComponent implements OnInit, OnDestroy {
       next: () => {
         this.toastr.success(this.translate.instant('PRODUCT.PRODUCT_REMOVED'));
         // the last one of a page takes the page with it
-        if (this.products.length === 1 && this.page > 1) {
-          this.show({ page: this.page - 1 });
+        if (this.products.length === 1 && this.list.page > 1) {
+          this.show({ page: this.list.page - 1 });
         } else {
           this.reload();
         }
       },
       error: () => { },
     }));
+  }
+
+  sortBy(state: { sort: string | null; direction: SortDirection | null }) {
+    this.show({ sort: state.sort, dir: state.direction });
   }
 
   private change(product: any, change: { available?: boolean; quantity?: number; price?: number }, done: string) {
@@ -205,7 +206,7 @@ export class ProductsListComponent implements OnInit, OnDestroy {
     this.chosen = Object.fromEntries(['category', 'brand', 'shown'].map(key => [key, params.get(key) || '']));
     this.filters = { q: this.search, ...this.chosen };
     this.filterKey = `ly-filters:products:${this.storage.getUserId()}:${store}`;
-    this.page = Math.max(1, Number(params.get('page')) || 1);
+    this.list = readListQuery(params, { sorts: this.sorts });
     this.loading = true;
     if (store !== this.store) {
       this.store = store;
@@ -214,16 +215,27 @@ export class ProductsListComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** The API's product orders (ADR 0050): name, price or date, in either direction; newest first by default. */
+  private apiSort(): string {
+    const down = this.list.direction === 'desc';
+    switch (this.list.sort) {
+      case 'name': return down ? 'NAME_DESC' : 'NAME_ASC';
+      case 'price': return down ? 'PRICE_DESC' : 'PRICE_ASC';
+      case 'date': return down ? 'NEWEST' : 'OLDEST';
+      default: return 'NEWEST';
+    }
+  }
+
   /** The API joins name and SKU with "and", so the SKU is tried when no name matches. */
   private find(): Observable<any> {
     const query = {
       store: this.store,
       lang: this.storage.getLanguage(),
-      count: this.perPage,
-      page: this.page - 1,
+      count: this.list.size,
+      page: this.list.page - 1,
       origin: 'admin',
-      // newest first; the API answers 500 to a category filter without a sort for this origin
-      sort: 'NEWEST',
+      // newest first unless a column is sorted; the API answers 500 to a category filter without a sort for this origin
+      sort: this.apiSort(),
       ...(this.chosen.category ? { categoryIds: this.chosen.category } : {}),
       ...(this.chosen.brand ? { manufacturerId: this.chosen.brand } : {}),
       ...(this.chosen.shown ? { available: this.chosen.shown } : {}),

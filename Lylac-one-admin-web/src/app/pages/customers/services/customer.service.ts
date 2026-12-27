@@ -13,8 +13,12 @@ export class CustomersService {
     private crudService: CrudService,
   ) {
   }
-  /** `page` is the first row, not a page number; the answer's `totalPages` is the number of customers. */
-  getCustomers(params: { store: string; count: number; page: number }): Observable<any> {
+  /**
+   * One page of the store's customers (ADR 0050): `page` counted from 0, `count` rows, an optional
+   * `q` (name, e-mail or phone), `sort` (name, email, created) and `direction`. The answer carries
+   * `recordsTotal` and `totalPages`.
+   */
+  getCustomers(params: Record<string, string>): Observable<any> {
     return this.crudService.get('/v1/private/customers', params);
   }
   getCustomerDetails(customerID: string, store?: string): Observable<any> {

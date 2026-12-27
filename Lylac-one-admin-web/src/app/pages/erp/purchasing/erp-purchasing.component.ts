@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -6,6 +6,10 @@ import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
 import { PackUnit, usualPack } from '../shared/pack-units';
 import { asList } from '../../shared/utils/as-list';
+import { FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
+import { PagedList } from '../../shared/utils/paged-list';
+import { languageOf, Memo } from '../../shared/utils/memo';
+import { map } from 'rxjs/operators';
 
 type PurchasingTab = 'bills' | 'entry' | 'suppliers' | 'returns' | 'expiry';
 
@@ -19,21 +23,31 @@ type PurchasingTab = 'bills' | 'entry' | 'suppliers' | 'returns' | 'expiry';
   styleUrls: ['../erp-page.scss', './erp-purchasing.component.scss'],
   standalone: false,
 })
-export class ErpPurchasingComponent implements OnInit {
+export class ErpPurchasingComponent implements OnInit, OnDestroy {
   tab: PurchasingTab = 'bills';
   loading = false;
   canManage = false;
   suppliers: any[] = [];
   products: any[] = [];
-  bills: any[] = [];
+  /** Lists paged, sorted and filtered by the API, kept where they were left in this tab of the browser (ADR 0050). */
+  readonly billList = new PagedList(p => this.erp.getPage('/purchasing/invoices', p),
+    { size: 50, storageKey: 'erp.purchasing.bills' });
+  readonly supplierList = new PagedList(p => this.erp.getPage('/purchasing/suppliers', p),
+    { size: 50, sort: 'name', direction: 'asc', storageKey: 'erp.purchasing.suppliers' });
+  readonly returnList = new PagedList(p => this.erp.getPage('/purchasing/returns', p),
+    { size: 50, storageKey: 'erp.purchasing.returns' });
+  readonly expiryList = new PagedList(p => this.erp.getPage('/purchasing/expiry-returns', p).pipe(
+    map(page => ({
+      ...page,
+      items: page.items.map(x => ({ ...x, supplierName: this.suppliers.find(s => s.id === x.supplierId)?.name })),
+    }))),
+  { size: 50, storageKey: 'erp.purchasing.expiry' });
   bill: any = null;
-  returns: any[] = [];
   statement: any = null;
   entry = this.emptyBill();
   supplier = this.emptySupplier();
   returning: { [lineId: number]: number } = {};
   returnReason = '';
-  expiryReturns: any[] = [];
   expired: any[] = [];
   expirySupplier: number = null;
   expirySend: { [batchId: number]: number } = {};
@@ -51,12 +65,12 @@ export class ErpPurchasingComponent implements OnInit {
     { id: 'reject', label: 'ERP.XR.REJECTED', when: (r: any) => r.status === 'SENT' }];
 
   billColumns: ErpColumn[] = [
-    { key: 'invoiceDate', title: 'ERP.COL.DATE', type: 'date' },
+    { key: 'invoiceDate', title: 'ERP.COL.DATE', type: 'date', sort: 'date' },
     { key: 'supplierName', title: 'ERP.COL.SUPPLIER' },
     { key: 'supplierInvoiceNo', title: 'ERP.COL.BILL_NO' },
-    { key: 'number', title: 'ERP.COL.NUMBER' },
-    { key: 'grandTotal', title: 'ERP.COL.AMOUNT', type: 'money' },
-    { key: 'dueDate', title: 'ERP.COL.DUE', type: 'date' },
+    { key: 'number', title: 'ERP.COL.NUMBER', sort: 'number' },
+    { key: 'grandTotal', title: 'ERP.COL.AMOUNT', type: 'money', sort: 'total' },
+    { key: 'dueDate', title: 'ERP.COL.DUE', type: 'date', sort: 'due' },
     { key: 'status', title: 'ERP.COL.STATUS', type: 'badge' },
   ];
   billActions: ErpRowAction[] = [{ id: 'open', label: 'ERP.OPEN' }];
@@ -74,7 +88,7 @@ export class ErpPurchasingComponent implements OnInit {
     { key: 'returnedQuantity', title: 'ERP.COL.RETURNED', type: 'number' },
   ];
   supplierColumns: ErpColumn[] = [
-    { key: 'name', title: 'ERP.COL.NAME' },
+    { key: 'name', title: 'ERP.COL.NAME', sort: 'name' },
     { key: 'gstin', title: 'ERP.F.GSTIN' },
     { key: 'stateCode', title: 'ERP.COL.STATE' },
     { key: 'phone', title: 'ERP.COL.PHONE' },
@@ -91,14 +105,31 @@ export class ErpPurchasingComponent implements OnInit {
     { key: 'balance', title: 'ERP.COL.BALANCE', type: 'money' },
   ];
   returnColumns: ErpColumn[] = [
-    { key: 'returnDate', title: 'ERP.COL.DATE', type: 'date' },
-    { key: 'number', title: 'ERP.COL.NUMBER' },
+    { key: 'returnDate', title: 'ERP.COL.DATE', type: 'date', sort: 'date' },
+    { key: 'number', title: 'ERP.COL.NUMBER', sort: 'number' },
     { key: 'reason', title: 'ERP.COL.REASON' },
     { key: 'supplierCreditNote', title: 'ERP.COL.CREDIT_NOTE' },
-    { key: 'total', title: 'ERP.COL.AMOUNT', type: 'money' },
+    { key: 'total', title: 'ERP.COL.AMOUNT', type: 'money', sort: 'total' },
   ];
 
+  private readonly memo = new Memo();
+
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
+
+  /** Filters of the bill list: status and supplier (the supplier choices are the whole supplier list). */
+  get billSelects(): FilterSelect[] {
+    return this.memo.get('billSelects', [...languageOf(this.translate), this.suppliers], () => [
+      {
+        key: 'status', label: this.translate.instant('ERP.COL.STATUS'), all: this.translate.instant('ERP.ALL_STATUSES'),
+        options: ['DRAFT', 'RECEIVED', 'CANCELLED'].map(v => ({ value: v, label: v })),
+      },
+      {
+        key: 'supplierId', label: this.translate.instant('ERP.COL.SUPPLIER'),
+        all: this.translate.instant('ERP.ALL_SUPPLIERS'),
+        options: asList(this.suppliers).map(s => ({ value: String(s.id), label: s.name })),
+      },
+    ]);
+  }
 
   /** Until a line's unit is known, its quantity could be saved as tablets when strips were meant. */
   get unitsKnown(): boolean {
@@ -112,6 +143,10 @@ export class ErpPurchasingComponent implements OnInit {
     this.load();
   }
 
+  ngOnDestroy() {
+    [this.billList, this.supplierList, this.returnList, this.expiryList].forEach(l => l.close());
+  }
+
   show(tab: PurchasingTab) {
     this.tab = tab;
     this.bill = null;
@@ -123,20 +158,17 @@ export class ErpPurchasingComponent implements OnInit {
     const done = () => this.loading = false;
     this.loading = true;
     if (this.tab === 'bills') {
-      this.erp.get('/purchasing/invoices').subscribe(b => {
- this.bills = b; done();
-}, done);
+      this.billList.load();
+      done();
     } else if (this.tab === 'returns') {
-      this.erp.get('/purchasing/returns').subscribe(r => {
- this.returns = r; done();
-}, done);
+      this.returnList.load();
+      done();
     } else if (this.tab === 'suppliers') {
+      this.supplierList.load();
       this.loadSuppliers(done);
     } else if (this.tab === 'expiry') {
-      this.erp.get('/purchasing/expiry-returns').subscribe(r => {
-        this.expiryReturns = r.map(x => ({ ...x, supplierName: this.suppliers.find(s => s.id === x.supplierId)?.name }));
-        done();
-      }, done);
+      this.expiryList.load();
+      done();
       this.erp.get('/inventory/expiry', { days: 0 }).subscribe(e => this.expired = asList(e?.rows).filter(x => x.state === 'EXPIRED'));
     } else {
       done();
@@ -211,6 +243,19 @@ export class ErpPurchasingComponent implements OnInit {
   }
 
   /** Medicines are bought by the strip: a line starts in it, and the rate and MRP are for one of its unit. */
+  /** The product of a line, as the picker shows it, from those found so far. */
+  productOf(productId: number): any {
+    return productId ? this.products.find(p => p.productId === productId) ?? null : null;
+  }
+
+  /** A product found by searching (ADR 0050: the bill no longer lists only the first 100 products). */
+  pickProduct(line: any, product: any) {
+    if (!this.products.some(p => p.productId === product.productId)) {
+      this.products = [...this.products, product];
+    }
+    this.chooseProduct(line, product.productId);
+  }
+
   chooseProduct(line: any, productId: number) {
     Object.assign(line, { productId, unit: null, units: [], unitsFailed: false });
     const base: PackUnit = { code: this.products.find(p => p.productId === productId)?.baseUnit || '', factor: 1 };
