@@ -48,9 +48,10 @@ export class OptionsSetListComponent implements OnInit {
 
   setSettings() {
     this.settings = {
+      noDataMessage: this.translate.instant('COMMON.NO_ITEMS'),
       hideSubHeader: true,
       actions: {
-        columnTitle: 'Action',
+        columnTitle: this.translate.instant('ORDER.ACTIONS'),
         add: false,
         edit: false,
         delete: false,

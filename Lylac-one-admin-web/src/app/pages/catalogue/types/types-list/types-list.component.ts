@@ -71,6 +71,7 @@ export class TypesListComponent implements OnInit {
 
   setSettings() {
     this.settings = {
+      noDataMessage: this.translate.instant('COMMON.NO_ITEMS'),
       actions: {
         columnTitle: '',
         add: false,

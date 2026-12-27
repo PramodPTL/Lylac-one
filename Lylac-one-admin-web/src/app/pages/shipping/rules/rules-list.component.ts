@@ -74,6 +74,7 @@ export class RulesListComponent implements OnInit {
   setSettings() {
     const me = this;
     this.settings = {
+      noDataMessage: this.translate.instant('COMMON.NO_ITEMS'),
       mode: 'external',
       hideSubHeader: true,
       actions: {

@@ -48,6 +48,7 @@ export class VariationsListComponent implements OnInit {
 
   setSettings() {
     this.settings = {
+      noDataMessage: this.translate.instant('COMMON.NO_ITEMS'),
       mode: 'external',
       hideSubHeader: true,
       actions: {

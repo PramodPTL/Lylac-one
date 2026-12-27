@@ -60,6 +60,7 @@ export class RetailerStoresComponent implements OnInit {
 
   setSettings() {
     this.settings = {
+      noDataMessage: this.translate.instant('COMMON.NO_ITEMS'),
       actions: {
         columnTitle: '',
         add: false,

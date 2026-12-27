@@ -78,6 +78,7 @@ export class PageComponent {
   }
   setSettings() {
     this.settings = {
+      noDataMessage: this.translate.instant('COMMON.NO_ITEMS'),
       mode: 'external',
       hideSubHeader: true,
       actions: {

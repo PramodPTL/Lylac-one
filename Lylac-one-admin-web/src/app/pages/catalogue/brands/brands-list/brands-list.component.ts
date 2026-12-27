@@ -69,6 +69,7 @@ export class BrandsListComponent implements OnInit {
   }
   setSettings() {
     this.settings = {
+      noDataMessage: this.translate.instant('COMMON.NO_ITEMS'),
       actions: {
         columnTitle: '',
         add: false,

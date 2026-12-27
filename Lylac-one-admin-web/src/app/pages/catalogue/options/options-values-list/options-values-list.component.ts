@@ -85,6 +85,7 @@ export class OptionsValuesListComponent implements OnInit {
 
   setSettings() {
     this.settings = {
+      noDataMessage: this.translate.instant('COMMON.NO_ITEMS'),
       hideSubHeader: false,
       actions: {
         columnTitle: '',
