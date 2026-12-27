@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Search,
   X,
@@ -29,14 +29,20 @@ import {
   StoreCard,
   CategoryCard,
 } from "../../store/components/Cards";
-import { useProducts, useLiveStore, useCategories } from "@/hooks/useCatalog";
+import { useLiveStore, useCategories } from "@/hooks/useCatalog";
 import { STORE_CODE } from "@/lib/api";
 import { viewingStore } from "@/lib/storeContext";
 import { StoreState } from "@/modules/store/components/StoreState";
 import { filterProducts, PRICE_SLIDER_MAX } from "@/modules/search/lib/filterProducts";
+import { DEFAULT_SEARCH, type SearchState } from "@/modules/search/lib/searchQuery";
+import { useProductSearch } from "@/modules/search/hooks/useProductSearch";
+import { PRODUCT_SORTS, SORT_LABELS } from "@/modules/store/lib/listQuery";
 import type { ScreenProps } from "@/modules/marketplace/screenProps";
 import type { ProductId } from "@/modules/saved/lib/savedItems";
 import { useT } from "@/i18n/LanguageProvider";
+
+/** How long the typing pauses before the search is sent (ADR 0050). */
+const TYPING_PAUSE_MS = 300;
 
 export function SearchView({
   onBack,
@@ -44,16 +50,42 @@ export function SearchView({
   cart,
   onOpenMedicine,
   onOpenStore,
-}: Pick<ScreenProps, "onBack" | "onAddToCart" | "cart" | "onOpenMedicine" | "onOpenStore">) {
+  initial = DEFAULT_SEARCH,
+  onStateChange,
+}: Pick<ScreenProps, "onBack" | "onAddToCart" | "cart" | "onOpenMedicine" | "onOpenStore"> & {
+  /** The search in the address when the screen opens. */
+  initial?: SearchState;
+  /** Called with the search once the typing pauses or a filter changes, to keep it in the address. */
+  onStateChange?: (state: SearchState) => void;
+}) {
   const t = useT();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initial.q);
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({
     rx: false,
-    inStock: true,
-    priceRange: [0, PRICE_SLIDER_MAX],
+    inStock: initial.inStock,
+    priceRange: [initial.minPrice, initial.maxPrice],
     discount: 0,
   });
+  const [sort, setSort] = useState<SearchState["sort"]>(initial.sort);
+  // the words sent to the API, once the typing pauses
+  const [sentQuery, setSentQuery] = useState(initial.q);
+  useEffect(() => {
+    const timer = setTimeout(() => setSentQuery(query.trim()), TYPING_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [query]);
+  const search: SearchState = {
+    q: sentQuery,
+    inStock: filters.inStock,
+    minPrice: filters.priceRange[0],
+    maxPrice: filters.priceRange[1],
+    sort,
+  };
+  const searchKey = JSON.stringify(search);
+  useEffect(() => {
+    onStateChange?.(JSON.parse(searchKey) as SearchState);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the callback changes on every render of the app
+  }, [searchKey]);
   const [savedSearches, setSavedSearches] = usePersistedState<unknown>(RECENT_SEARCHES_KEY, []);
   const recentSearches = readRecentSearches(savedSearches);
   const remember = () => setSavedSearches((list: unknown) => rememberSearch(list, query));
@@ -64,12 +96,15 @@ export function SearchView({
   // The store is part of the query, so another pharmacy's cached list is never shown (and
   // then added to this pharmacy's cart).
   const searchStore = viewingStore.get() || STORE_CODE;
-  const productsQuery = useProducts({ store: searchStore, count: 100, name: query || undefined });
+  const productsQuery = useProductSearch(searchStore, search);
   const storeQuery = useLiveStore(STORE_CODE);
 
   const getQty = (id: ProductId) => cart.find((c) => String(c.id) === String(id))?.qty || 0;
 
-  const filteredMeds = filterProducts(productsQuery.data?.products || [], filters);
+  // name, stock, price and sort are applied by the API; prescription and discount have no API filter,
+  // so they narrow the pages already loaded
+  const filteredMeds = filterProducts(productsQuery.products, { ...filters, inStock: false, priceRange: [0, PRICE_SLIDER_MAX] });
+  const narrowedHere = filters.rx || filters.discount > 0;
 
   const filteredStores =
     storeQuery.data &&
@@ -163,6 +198,21 @@ export function SearchView({
                   </label>
                 </div>
                 <div>
+                  <h4 className="font-semibold mb-3">{t("Sort by")}</h4>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(["", ...PRODUCT_SORTS] as const).map((value) => (
+                      <button
+                        key={value || "recommended"}
+                        aria-pressed={sort === value}
+                        onClick={() => setSort(value)}
+                        className={`px-3 py-2 rounded-lg text-xs font-medium border ${sort === value ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}
+                      >
+                        {t(SORT_LABELS[value])}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
                   <h4 className="font-semibold mb-3">{t("Discount")}</h4>
                   <div className="grid grid-cols-4 gap-2">
                     {[0, 10, 20, 30].map((d) => (
@@ -252,7 +302,7 @@ export function SearchView({
         <div className="container py-4">
           <div className="text-sm text-muted-foreground mb-3">
             {t.rich('Showing {medicines} medicines & {stores} stores for "{query}"', {
-              medicines: filteredMeds.length,
+              medicines: narrowedHere ? filteredMeds.length : productsQuery.total,
               stores: filteredStores.length,
               query: <span className="font-semibold text-foreground">{query}</span>,
             })}
@@ -273,7 +323,7 @@ export function SearchView({
           )}
           <div>
             <h3 className="font-semibold mb-3">
-              {t("Medicines ({count})", { count: filteredMeds.length })}
+              {t("Medicines ({count})", { count: narrowedHere ? filteredMeds.length : productsQuery.total })}
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
               {filteredMeds.map((m) => (
@@ -291,11 +341,23 @@ export function SearchView({
                 />
               ))}
             </div>
+            {productsQuery.hasMore && (
+              <div className="mt-6 text-center">
+                <Button
+                  variant="outline"
+                  className="rounded-full h-11"
+                  disabled={productsQuery.loadingMore}
+                  onClick={() => productsQuery.more()}
+                >
+                  {productsQuery.loadingMore ? t("Loading...") : t("Show more medicines")}
+                </Button>
+              </div>
+            )}
             {productsQuery.isLoading && <StoreState kind="loading" title={t("Searching")} />}
             {productsQuery.isError && (
               <StoreState kind="error" title={t("Search is not available right now.")} onRetry={() => productsQuery.refetch()} />
             )}
-            {!productsQuery.isLoading && !productsQuery.isError && filteredMeds.length === 0 && (
+            {!productsQuery.isLoading && !productsQuery.isError && !productsQuery.hasMore && sentQuery === query.trim() && filteredMeds.length === 0 && (
               <div className="text-center py-16 text-muted-foreground">
                 <Search className="w-12 h-12 mx-auto opacity-30 mb-3" />
                 <p>{t("No medicines found. Try a different search.")}</p>

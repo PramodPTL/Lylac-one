@@ -8,6 +8,7 @@ import { useStoreCompare } from "@/modules/product/hooks/useStoreCompare";
 import { productSegment, storePaths } from "@/lib/storeSlug";
 import type { NormalizedProduct } from "@/modules/medicine/services/medicine.service";
 import { useT } from "@/i18n/LanguageProvider";
+import { pagerItems } from "@/lib/pager";
 
 /**
  * A grid of the store's products. Lists (the category and search pages) pass `listActions` for a
@@ -72,19 +73,40 @@ export function StorePager({
   const t = useT();
   const { theme } = useStoreShell();
   if (totalPages <= 1) return null;
-  const link = "px-4 h-10 inline-flex items-center rounded-full border text-sm font-semibold";
+  const link = "min-w-10 px-3 h-10 inline-flex items-center justify-center rounded-full border text-sm font-semibold";
+  const style = { borderColor: theme.primary, color: theme.primary };
+  // numbered pages with the first and the last always shown (ADR 0050); plain links, so each page
+  // has its own address for the back button, a shared link and search engines
   return (
-    <nav aria-label={t("Pages")} className="mt-8 flex items-center justify-center gap-3">
+    <nav aria-label={t("Pages")} className="mt-8 flex flex-wrap items-center justify-center gap-2">
       {page > 1 ? (
-        <a href={hrefFor(page - 1)} className={link} style={{ borderColor: theme.primary, color: theme.primary }}>
+        <a href={hrefFor(page - 1)} rel="prev" className={link} style={style}>
           {t("Previous")}
         </a>
       ) : null}
-      <span className="text-sm text-muted-foreground">
-        {t("Page {page} of {totalPages}", { page, totalPages })}
-      </span>
+      {pagerItems(page, totalPages).map((item, i) =>
+        item === "gap" ? (
+          <span key={`gap-${i}`} aria-hidden="true" className="px-1 text-muted-foreground">
+            …
+          </span>
+        ) : item === page ? (
+          <span
+            key={item}
+            aria-current="page"
+            className={link}
+            style={{ borderColor: theme.primary, background: theme.primary, color: theme.onPrimary }}
+          >
+            <span className="sr-only">{t("Page {page} of {totalPages}", { page, totalPages })}</span>
+            <span aria-hidden="true">{item}</span>
+          </span>
+        ) : (
+          <a key={item} href={hrefFor(item)} className={link} style={style} aria-label={t("Page {page}", { page: item })}>
+            {item}
+          </a>
+        ),
+      )}
       {page < totalPages ? (
-        <a href={hrefFor(page + 1)} className={link} style={{ borderColor: theme.primary, color: theme.primary }}>
+        <a href={hrefFor(page + 1)} rel="next" className={link} style={style}>
           {t("Next")}
         </a>
       ) : null}

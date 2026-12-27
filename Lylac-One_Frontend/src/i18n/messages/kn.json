@@ -1124,5 +1124,10 @@
   "{alt} (no picture)": "{alt} (ಚಿತ್ರವಿಲ್ಲ)",
   "Close": "ಮುಚ್ಚಿ",
   "Details": "ವಿವರಗಳು",
-  "Done": "ಮುಗಿದಿದೆ"
+  "Done": "ಮುಗಿದಿದೆ",
+  "Sort by": "ಈ ಕ್ರಮದಲ್ಲಿ ತೋರಿಸಿ",
+  "Show more medicines": "ಇನ್ನಷ್ಟು ಔಷಧಿಗಳನ್ನು ತೋರಿಸಿ",
+  "Show more pharmacies": "ಇನ್ನಷ್ಟು ಫಾರ್ಮಸಿಗಳನ್ನು ತೋರಿಸಿ",
+  "There is no page {page}.": "ಪುಟ {page} ಇಲ್ಲ.",
+  "Page {page}": "ಪುಟ {page}"
 }

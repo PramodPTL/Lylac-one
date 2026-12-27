@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { ReadableStoreReviewList } from "@/types/api";
 import { starShare, summaryLine } from "../lib/reviewText";
-import { useStoreReviews } from "../hooks/useReviews";
+import { useStoreReviewPages } from "../hooks/useReviews";
 import { ReviewItem } from "./ReviewItem";
 import { Stars } from "./Stars";
 import { useT } from "@/i18n/LanguageProvider";
@@ -40,23 +39,22 @@ export function ReviewSummary({ data }: { data: ReadableStoreReviewList }) {
 /** The pharmacy's reviews for its information page; nothing while reviews are off. */
 export function StoreReviewsBlock({ storeCode, storeName, headingId = "store-reviews" }: { storeCode: string; storeName: string; headingId?: string }) {
   const t = useT();
-  const [count, setCount] = useState(10);
-  const { enabled, data } = useStoreReviews(storeCode, count);
-  if (!enabled || !data) return null;
+  const { enabled, first, reviews, hasMore, loadingMore, more } = useStoreReviewPages(storeCode);
+  if (!enabled || !first) return null;
   return (
     <section className="mt-8" aria-labelledby={headingId}>
       <h2 id={headingId} className="text-xl font-bold mb-3">{t("Reviews of {storeName}", { storeName })}</h2>
-      <ReviewSummary data={data} />
-      {data.reviews.length > 0 && (
+      <ReviewSummary data={first} />
+      {reviews.length > 0 && (
         <ul className="mt-4 space-y-3">
-          {data.reviews.map((review) => (
+          {reviews.map((review) => (
             <ReviewItem key={review.id} review={review} kind="store" storeCode={storeCode} storeName={storeName} />
           ))}
         </ul>
       )}
-      {data.recordsTotal > data.reviews.length && (
-        <Button variant="outline" className="mt-4 h-11 rounded-full" onClick={() => setCount((c) => c + 10)}>
-          {t("Show more reviews")}
+      {hasMore && (
+        <Button variant="outline" className="mt-4 h-11 rounded-full" disabled={loadingMore} onClick={() => more()}>
+          {loadingMore ? t("Loading...") : t("Show more reviews")}
         </Button>
       )}
     </section>
