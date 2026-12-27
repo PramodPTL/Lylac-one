@@ -1,5 +1,6 @@
 import api, { fixImageUrl, isApiError } from "@/lib/api";
 import { isStoreSlug, normalizeStoreSlug } from "@/lib/storeSlug";
+import { assetUrl } from "@/modules/store/lib/typedLink";
 import type {
   BusinessHoursDetails,
   DeliveryConfigDetails,
@@ -131,6 +132,11 @@ function formatLocalTime(value: LocalTimeJson | undefined): string | null {
   return value || null;
 }
 
+/** The admin saves an uploaded picture as a path on the API host ("/static/files/..."), so it gets that host. */
+function storePicture(value: string | null | undefined): string | null {
+  return assetUrl(value) ?? fixImageUrl(value);
+}
+
 function normalizeImageFields<T extends object, K extends keyof T>(
   record: T,
   fields: K[],
@@ -147,7 +153,7 @@ function normalizeImageFields<T extends object, K extends keyof T>(
   return fields.reduce<T>(
     (normalized, field) => ({
       ...normalized,
-      [field]: fixImageUrl(normalized[field] as string | null | undefined),
+      [field]: storePicture(normalized[field] as string | null | undefined),
     }),
     record,
   );
@@ -241,7 +247,7 @@ export function normalizeStore(s: ReadableMerchantStore | null | undefined): Nor
   const profile = s.profile || {};
   const storeName = s.name;
   const logoUrl = fixImageUrl(s.logo?.path || s.logo?.imageUrl);
-  const coverImageUrl = profile.coverImageUrl ? fixImageUrl(profile.coverImageUrl) : null;
+  const coverImageUrl = storePicture(profile.coverImageUrl);
   return {
     id: `live-${storeCode}`,
     // The store's web address name (ADR 0006); a store without one falls back to its code.

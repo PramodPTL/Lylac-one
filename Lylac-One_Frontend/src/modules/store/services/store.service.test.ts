@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import api from "@/lib/api";
+import api, { API_BASE } from "@/lib/api";
 import { getStoreBySlug, normalizeStore } from "./store.service";
 import type { ReadableMerchantStore } from "@/types/api";
 
@@ -16,6 +16,15 @@ describe("normalizeStore", () => {
       logo: { path: "https://cdn.example.test/logo.png" },
     } as ReadableMerchantStore)!;
     expect(normalized.logoUrl).toBe("https://cdn.example.test/logo.png");
+  });
+
+  it("loads a cover picture chosen in the admin, saved as a path, from the API host", () => {
+    const normalized = normalizeStore({
+      code: "CITYCARE",
+      name: "City Care",
+      profile: { coverImageUrl: "/static/files/CITYCARE/IMAGE/cover.jpg" },
+    } as ReadableMerchantStore)!;
+    expect(normalized.coverImageUrl).toBe(`${API_BASE}/static/files/CITYCARE/IMAGE/cover.jpg`);
   });
 
   it("maps the store's own profile", () => {
