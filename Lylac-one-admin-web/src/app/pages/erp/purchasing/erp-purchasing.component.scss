@@ -26,4 +26,11 @@
   .unit {
     min-width: 7.5rem;
   }
+
+  .failed {
+    display: block;
+    min-width: 7.5rem;
+    color: var(--ly-color-danger-text);
+    font-size: 0.8125rem;
+  }
 }

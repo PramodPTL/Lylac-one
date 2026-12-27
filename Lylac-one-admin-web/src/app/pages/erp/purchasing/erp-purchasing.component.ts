@@ -212,17 +212,22 @@ export class ErpPurchasingComponent implements OnInit {
 
   /** Medicines are bought by the strip: a line starts in it, and the rate and MRP are for one of its unit. */
   chooseProduct(line: any, productId: number) {
-    Object.assign(line, { productId, unit: null, units: [] });
+    Object.assign(line, { productId, unit: null, units: [], unitsFailed: false });
     const base: PackUnit = { code: this.products.find(p => p.productId === productId)?.baseUnit || '', factor: 1 };
-    const use = (units: any[]) => {
-      // another product may have been chosen since
-      if (line.productId === productId) {
-        const packs = units.filter(u => u.factor > 1).map(u => ({ code: u.unitCode, factor: u.factor }));
+    // another product may have been chosen since
+    const current = () => line.productId === productId;
+    this.erp.getQuietly(`/catalog/products/${productId}/units`).subscribe(units => {
+      if (current()) {
+        const packs = asList<any>(units).filter(u => u.factor > 1).map(u => ({ code: u.unitCode, factor: u.factor }));
         line.units = [base, ...packs];
         line.unit = (usualPack(packs) || base).code;
       }
-    };
-    this.erp.get(`/catalog/products/${productId}/units`).subscribe(u => use(asList(u)), () => use([]));
+    }, () => {
+      // the unit stays unknown, so the bill cannot be saved: the line offers another try
+      if (current()) {
+        line.unitsFailed = true;
+      }
+    });
   }
 
   addLine() {
@@ -251,7 +256,7 @@ export class ErpPurchasingComponent implements OnInit {
 
   saveDraft() {
     const body = { ...this.entry, lines: this.entry.lines.filter(l => l.productId)
-      .map(l => ({ ...l, units: undefined })) };
+      .map(l => ({ ...l, units: undefined, unitsFailed: undefined })) };
     this.erp.post('/purchasing/invoices', body).subscribe(b => {
       this.toastr.success(this.translate.instant('ERP.PUR.DRAFTED'));
       this.entry = this.emptyBill();
@@ -280,7 +285,7 @@ export class ErpPurchasingComponent implements OnInit {
 
   private emptyLine() {
     return { productId: null, batchNo: '', expiryDate: null, mrp: null, sellingPrice: null, quantity: 1,
-      freeQuantity: 0, unit: null, units: [], rate: null, discountPercent: 0 };
+      freeQuantity: 0, unit: null, units: [], unitsFailed: false, rate: null, discountPercent: 0 };
   }
 
   private emptySupplier() {
