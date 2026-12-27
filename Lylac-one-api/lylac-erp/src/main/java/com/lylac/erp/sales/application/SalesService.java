@@ -25,6 +25,8 @@ import com.lylac.erp.accounting.domain.PostingRoles;
 import com.lylac.erp.audit.application.AuditService;
 import com.lylac.erp.catalog.application.CatalogService;
 import com.lylac.erp.catalog.application.ProductInfo;
+import com.lylac.erp.catalog.application.SaleQuantity;
+import com.lylac.erp.catalog.domain.ProductUnit;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.common.error.ErpException;
@@ -58,7 +60,8 @@ public class SalesService {
 
 	public static final String SOURCE = "SALES_INVOICE";
 
-	public record LineInput(Long productId, int quantity, Long batchId, BigDecimal discountPercent) {
+	/** {@code quantity} counts {@code unit}, a pack of the product; with no unit, its smallest unit (ADR 0049). */
+	public record LineInput(Long productId, int quantity, Long batchId, BigDecimal discountPercent, String unit) {
 	}
 
 	public record PaymentInput(String method, BigDecimal amount, String reference) {
@@ -78,8 +81,18 @@ public class SalesService {
 			BigDecimal roundOff, BigDecimal grandTotal, boolean prescriptionNeeded) {
 	}
 
+	/**
+	 * One line of the preview. {@code quantity} and {@code unitPrice} are in the unit asked for; {@code baseQuantity},
+	 * {@code available} and the batches are in the smallest unit. A line with an {@code issue} cannot be sold as it
+	 * is: it has no price and is not in the totals.
+	 */
 	public record QuoteLine(Long productId, String productName, int quantity, BigDecimal unitPrice,
-			BigDecimal discountPercent, BigDecimal amount, BigDecimal tax, String drugSchedule, boolean prescriptionRequired) {
+			BigDecimal discountPercent, BigDecimal amount, BigDecimal tax, String drugSchedule, boolean prescriptionRequired,
+			String unit, int baseQuantity, long available, List<QuoteBatch> batches, String issue) {
+	}
+
+	/** A batch the line would be sold from. */
+	public record QuoteBatch(Long batchId, String batchNo, LocalDate expiryDate, int quantity, BigDecimal mrp) {
 	}
 
 	/** A sales invoice as the payments module sees it: what was sold on credit and what credit notes took off. */
@@ -155,9 +168,18 @@ public class SalesService {
 		LocalDate today = LocalDate.now();
 		PrescriptionInput rx = in.prescription();
 		boolean needsRx = false;
+		Map<Long, List<ProductUnit>> packs = packsOf(c.businessId(), in.lines());
+		List<ProductInfo> sold = new ArrayList<>();
+		List<Integer> quantities = new ArrayList<>();
 		for (LineInput l : in.lines()) {
 			checkDiscount(c, s, l.discountPercent());
 			ProductInfo p = catalog.product(c.businessId(), l.productId());
+			SaleQuantity q = SaleQuantity.of(p, packs.getOrDefault(p.productId(), List.of()), l.unit(), l.quantity());
+			if (q.issue() != null) {
+				throw q.refusal();
+			}
+			sold.add(p);
+			quantities.add(q.baseQuantity());
 			needsRx |= p.prescriptionRequired() || p.scheduledDrug();
 		}
 		if (needsRx && s.isPrescriptionEnforced() && !prescriptionGiven(rx)) {
@@ -187,9 +209,10 @@ public class SalesService {
 		inv = invoices.saveAndFlush(inv);
 
 		int lineNo = 0;
-		for (LineInput l : in.lines()) {
-			ProductInfo p = catalog.product(c.businessId(), l.productId());
-			List<FefoAllocator.Pick> picks = inventory.issueFefo(l.productId(), l.quantity(), l.batchId(),
+		for (int n = 0; n < sold.size(); n++) {
+			LineInput l = in.lines().get(n);
+			ProductInfo p = sold.get(n);
+			List<FefoAllocator.Pick> picks = inventory.issueFefo(l.productId(), quantities.get(n), l.batchId(),
 					MovementType.SALE, SOURCE, inv.getId(), "sale:" + inv.getId() + ":" + lineNo);
 			for (FefoAllocator.Pick pick : picks) {
 				inv.addLine(line(c.businessId(), c.branchId(), ++lineNo, p, pick.batch(), pick.quantity(),
@@ -267,44 +290,55 @@ public class SalesService {
 		}
 	}
 
-	/** Prices a basket without selling it (no stock moves): what the counter screen shows before payment. */
+	/**
+	 * Prices a basket without selling it (no stock moves): what the counter screen shows before payment. The lines
+	 * and totals are made as the sale makes them. A line that cannot be sold says why, and the others keep their prices.
+	 */
 	@Transactional(readOnly = true)
 	public Quote quote(Long customerId, List<LineInput> lines) {
 		ErpContext c = ErpContextHolder.current();
 		BusinessSettings s = organisation.requireSettings(c.businessId());
 		String state = customerId == null ? null : customers.get(c.businessId(), customerId).getStateCode();
+		LocalDate today = LocalDate.now();
+		List<LineInput> asked = lines == null ? List.of() : lines;
+		Map<Long, List<ProductUnit>> packs = packsOf(c.businessId(), asked);
+		// never saved: it only adds up as the invoice will
+		SalesInvoice bill = new SalesInvoice();
 		List<QuoteLine> out = new ArrayList<>();
-		BigDecimal taxable = BigDecimal.ZERO, tax = BigDecimal.ZERO, discount = BigDecimal.ZERO, total = BigDecimal.ZERO;
 		boolean rx = false;
-		for (LineInput l : lines == null ? List.<LineInput>of() : lines) {
+		for (LineInput l : asked) {
 			checkDiscount(c, s, l.discountPercent());
 			ProductInfo p = catalog.product(c.businessId(), l.productId());
-			List<FefoAllocator.Pick> picks = inventory.previewFefo(l.productId(), l.quantity(), l.batchId());
-			if (picks.isEmpty()) {
-				throw ErpException.conflict("INSUFFICIENT_STOCK", "Not enough sellable stock of " + p.name());
-			}
-			BigDecimal lineTotal = BigDecimal.ZERO, lineTax = BigDecimal.ZERO, gross = BigDecimal.ZERO;
-			for (FefoAllocator.Pick pick : picks) {
-				BigDecimal price = unitPrice(pick.batch(), p);
-				BigDecimal g = price.multiply(BigDecimal.valueOf(pick.quantity()));
-				BigDecimal disc = discountOf(g, l.discountPercent());
-				TaxSnapshot t = gst.forProduct(c.businessId(), c.branchId(), p.productId(), g.subtract(disc),
-						GstCalculator.Mode.INCLUSIVE, state, true, LocalDate.now());
-				taxable = taxable.add(t.getTaxableValue());
-				tax = tax.add(t.tax());
-				discount = discount.add(disc);
-				total = total.add(t.total());
-				lineTotal = lineTotal.add(t.total());
-				lineTax = lineTax.add(t.tax());
-				gross = gross.add(g);
-			}
-			BigDecimal unit = gross.divide(BigDecimal.valueOf(l.quantity()), 2, RoundingMode.HALF_UP);
-			out.add(new QuoteLine(p.productId(), p.name(), l.quantity(), unit, nz(l.discountPercent()), lineTotal, lineTax,
-					p.drugSchedule(), p.prescriptionRequired()));
 			rx |= p.prescriptionRequired() || p.scheduledDrug();
+			SaleQuantity q = SaleQuantity.of(p, packs.getOrDefault(p.productId(), List.of()), l.unit(), l.quantity());
+			InventoryService.SalePreview stock = inventory.previewFefo(l.productId(), q.baseQuantity(), l.batchId());
+			String issue = q.issue() != null ? q.issue() : stock.picks().isEmpty() ? "INSUFFICIENT_STOCK"
+					: stock.picks().stream().anyMatch(k -> priceOf(k.batch(), p) == null) ? "NO_PRICE" : null;
+			BigDecimal amount = null, tax = null, unitPrice = null;
+			List<QuoteBatch> batches = List.of();
+			if (issue == null) {
+				BigDecimal gross = BigDecimal.ZERO;
+				amount = BigDecimal.ZERO;
+				tax = BigDecimal.ZERO;
+				for (FefoAllocator.Pick pick : stock.picks()) {
+					SalesInvoiceLine line = line(c.businessId(), c.branchId(), out.size() + 1, p, pick.batch(), pick.quantity(),
+							unitPrice(pick.batch(), p), l.discountPercent(), state, today);
+					bill.addLine(line);
+					gross = gross.add(line.getUnitPrice().multiply(BigDecimal.valueOf(pick.quantity())));
+					amount = amount.add(line.getTax().total());
+					tax = tax.add(line.getTax().tax());
+				}
+				unitPrice = gross.divide(BigDecimal.valueOf(l.quantity()), 2, RoundingMode.HALF_UP);
+				batches = stock.picks().stream().map(k -> new QuoteBatch(k.batch().getId(), k.batch().getBatchNo(),
+						k.batch().getExpiryDate(), k.quantity(), k.batch().getMrp())).toList();
+			}
+			out.add(new QuoteLine(p.productId(), p.name(), l.quantity(), unitPrice, nz(l.discountPercent()), amount, tax,
+					p.drugSchedule(), p.prescriptionRequired(), trim(l.unit()) == null ? p.baseUnit() : trim(l.unit()),
+					q.baseQuantity(), stock.available(), batches, issue));
 		}
-		BigDecimal grand = total.setScale(0, RoundingMode.HALF_UP).setScale(2);
-		return new Quote(out, taxable, tax, discount, grand.subtract(total), grand, rx && s.isPrescriptionEnforced());
+		totals(bill);
+		return new Quote(out, bill.getTaxableTotal(), bill.getTaxTotal(), bill.getDiscountTotal(), bill.getRoundOff(),
+				bill.getGrandTotal(), rx && s.isPrescriptionEnforced());
 	}
 
 	// ---------------------------------------------------------------- online orders
@@ -520,15 +554,24 @@ public class SalesService {
 		}
 	}
 
-	/** The batch's selling price (GST included), else the product's shop price. */
-	private static BigDecimal unitPrice(InventoryBatch batch, ProductInfo p) {
+	/** The batch's selling price (GST included), else the product's shop price, else null. */
+	static BigDecimal priceOf(InventoryBatch batch, ProductInfo p) {
 		if (batch.getSellingPrice() != null && batch.getSellingPrice().signum() > 0) {
 			return batch.getSellingPrice();
 		}
-		if (p.price() != null && p.price().signum() > 0) {
-			return p.price();
+		return p.price() != null && p.price().signum() > 0 ? p.price() : null;
+	}
+
+	private static BigDecimal unitPrice(InventoryBatch batch, ProductInfo p) {
+		BigDecimal price = priceOf(batch, p);
+		if (price == null) {
+			throw ErpException.conflict("NO_PRICE", p.name() + " has no selling price");
 		}
-		throw ErpException.conflict("NO_PRICE", p.name() + " has no selling price");
+		return price;
+	}
+
+	private Map<Long, List<ProductUnit>> packsOf(Integer businessId, List<LineInput> lines) {
+		return catalog.packs(businessId, lines.stream().map(LineInput::productId).filter(Objects::nonNull).distinct().toList());
 	}
 
 	static BigDecimal discountOf(BigDecimal gross, BigDecimal pct) {

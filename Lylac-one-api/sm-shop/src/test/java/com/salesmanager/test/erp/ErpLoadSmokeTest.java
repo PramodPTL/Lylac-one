@@ -117,6 +117,10 @@ class ErpLoadSmokeTest extends ErpPostgresTestSupport {
 		urls.add(ERP + "/sales/invoices");
 		urls.add(ERP + "/inventory/stock");
 		urls.add(ERP + "/inventory/stock?q=" + "LOAD");
+		// the counter searches while the cashier types: every product matches, one matches, none does
+		urls.add(ERP + "/sales/pos/products?q=medicine");
+		urls.add(ERP + "/sales/pos/products?q=L5999");
+		urls.add(ERP + "/sales/pos/products?q=paracetamol");
 		urls.add(ERP + "/inventory/expiry");
 		urls.add(ERP + "/accounting/trial-balance");
 		urls.add(ERP + "/accounting/profit-and-loss?from=" + from + "&to=" + to);

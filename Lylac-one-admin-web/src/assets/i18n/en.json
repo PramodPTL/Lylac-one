@@ -1559,7 +1559,14 @@
       "SESSION": "Session",
       "CASHIER": "Cashier",
       "EXPECTED_CASH": "Cash expected in the drawer",
-      "FIND": "Medicine name or SKU",
+      "FIND": "Medicine, generic name, brand, SKU or barcode",
+      "ISSUE": {
+        "INSUFFICIENT_STOCK": "Only {{available}} {{unit}} in stock",
+        "LOOSE_NOT_ALLOWED": "Sold only in whole packs",
+        "UNIT_NOT_SELLABLE": "Not sold in this unit",
+        "NO_PRICE": "No selling price",
+        "INVALID_QUANTITY": "Enter a quantity"
+      },
       "ADD": "Add",
       "BILL": "Bill",
       "TO_PAY": "To pay",

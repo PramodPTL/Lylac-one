@@ -42,6 +42,14 @@ public interface InventoryBalanceRepository extends JpaRepository<InventoryBalan
 			+ "and (t.expiryDate is null or t.expiryDate >= :day)")
 	long sellableAvailable(Integer businessId, Integer branchId, Long productId, LocalDate day);
 
+	/** Batches of the products that can be sold now, each with what is available of it: [batch, quantity]. */
+	@Query("select t, b.onHand - b.reserved from InventoryBalance b, InventoryBatch t "
+			+ "where t.id = b.batchId and b.businessId = :businessId and t.businessId = :businessId "
+			+ "and b.branchId = :branchId and b.productId in :productIds and b.onHand > b.reserved "
+			+ "and t.status = com.lylac.erp.inventory.domain.BatchStatus.ACTIVE "
+			+ "and (t.expiryDate is null or t.expiryDate >= :day)")
+	List<Object[]> sellableBatches(Integer businessId, Integer branchId, Collection<Long> productIds, LocalDate day);
+
 	/** Per product totals of a branch: on hand, reserved, quarantined, sellable available. */
 	@Query("select b.productId, sum(b.onHand), sum(b.reserved), sum(b.quarantined), "
 			+ "sum(case when t.status = com.lylac.erp.inventory.domain.BatchStatus.ACTIVE "

@@ -14,7 +14,8 @@ const TYPING_PAUSE_MS = 200;
 
 /**
  * Finds a medicine while the cashier types. The suggestions belong to the text in the box only once
- * `state` is 'ready': until then Enter never picks one, unless it turns out to be the exact SKU.
+ * `state` is 'ready': until then Enter never picks one, unless it turns out to be the exact SKU or barcode.
+ * The API puts the best match first.
  */
 @Component({
   selector: 'ngx-erp-medicine-search',
@@ -26,7 +27,7 @@ const TYPING_PAUSE_MS = 200;
 export class ErpMedicineSearchComponent implements OnInit, AfterViewInit, OnDestroy {
   /** A suggestion was chosen from the list. */
   @Output() picked = new EventEmitter<any>();
-  /** An exact SKU was entered faster than the list could open, as a scanner does. */
+  /** A barcode was scanned, or an exact SKU entered faster than the list could open: the cursor stays here. */
   @Output() scanned = new EventEmitter<any>();
 
   @ViewChild('box') box: ElementRef<HTMLInputElement>;
@@ -38,7 +39,7 @@ export class ErpMedicineSearchComponent implements OnInit, AfterViewInit, OnDest
   state: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
   failure = '';
 
-  /** Enter was pressed before the answer: add the medicine only if its SKU is exactly the text. */
+  /** Enter was pressed before the answer: add the medicine only if its SKU or barcode is exactly the text. */
   private enterWaiting = false;
   private readonly searches = new Subject<{ q: string; wait: number }>();
   private searching: Subscription = null;
@@ -54,7 +55,7 @@ export class ErpMedicineSearchComponent implements OnInit, AfterViewInit, OnDest
     this.searching = this.searches.pipe(
       switchMap(({ q, wait }) => q.length < MIN_LETTERS ? of(null) : timer(wait).pipe(
         switchMap(() => this.erp.getQuietly('/sales/pos/products', { q })),
-        map(found => ({ found: this.ranked(found || [], q), error: null })),
+        map(found => ({ found: found || [], error: null })),
         catchError(error => of({ found: [], error })),
       )),
     ).subscribe(answer => answer && this.show(answer.found, answer.error));
@@ -131,8 +132,20 @@ export class ErpMedicineSearchComponent implements OnInit, AfterViewInit, OnDest
   pick(p: any) {
     if (p && p.available > 0) {
       this.clear();
-      this.picked.emit(p);
+      // after a scan the next one must not land in a quantity box
+      (p.match === 'BARCODE' ? this.scanned : this.picked).emit(p);
     }
+  }
+
+  /** The price of the unit the medicine will be billed in: a strip, a tablet. */
+  unitPrice(p: any): number {
+    return p.price * (p.units?.find(u => u.code === p.saleUnit)?.factor || 1);
+  }
+
+  /** The generic name, brand or composition: the one that matched the text, else the first there is. */
+  about(p: any): string {
+    const known = [p.genericName, p.brand, p.composition].filter(Boolean);
+    return known.find(k => k.toLowerCase().includes(this.query.toLowerCase())) || known[0] || '';
   }
 
   /** The name in three parts, the middle one being the letters that were typed. */
@@ -192,25 +205,11 @@ export class ErpMedicineSearchComponent implements OnInit, AfterViewInit, OnDest
     this.state = error ? 'failed' : 'ready';
     this.failure = error?.status === 403 ? 'COMMON.NOT_ALLOWED' : 'UI.LOAD_FAILED';
     this.highlighted = found.findIndex(p => p.available > 0);
-    const exact = entered && found.find(p => this.rank(p, this.query) === 0 && p.available > 0);
+    const exact = entered && found.find(p => (p.match === 'BARCODE' || p.match === 'SKU') && p.available > 0);
     if (exact) {
       this.clear();
       this.scanned.emit(exact);
     }
     this.cdr.markForCheck();
-  }
-
-  /** The API answers in product id order: the best match goes first, and what is in stock before what is not. */
-  private ranked(found: any[], q: string): any[] {
-    const order = (p: any) => this.rank(p, q) * 2 + (p.available > 0 ? 0 : 1);
-    return [...found].sort((a, b) => order(a) - order(b));
-  }
-
-  private rank(p: any, q: string): number {
-    const text = q.toLowerCase();
-    if ((p.sku || '').toLowerCase() === text) {
-      return 0;
-    }
-    return (p.name || '').toLowerCase().startsWith(text) ? 1 : 2;
   }
 }

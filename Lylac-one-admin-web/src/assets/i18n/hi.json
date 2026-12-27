@@ -1559,7 +1559,14 @@
       "SESSION": "सत्र",
       "CASHIER": "कैशियर",
       "EXPECTED_CASH": "गल्ले में अपेक्षित नकद",
-      "FIND": "दवा का नाम या SKU",
+      "FIND": "दवा, जेनेरिक नाम, ब्रांड, SKU या बारकोड",
+      "ISSUE": {
+        "INSUFFICIENT_STOCK": "स्टॉक में केवल {{available}} {{unit}}",
+        "LOOSE_NOT_ALLOWED": "केवल पूरे पैक में बिकती है",
+        "UNIT_NOT_SELLABLE": "इस इकाई में नहीं बिकती",
+        "NO_PRICE": "बिक्री मूल्य नहीं है",
+        "INVALID_QUANTITY": "मात्रा भरें"
+      },
       "ADD": "जोड़ें",
       "BILL": "बिल",
       "TO_PAY": "भुगतान की राशि",

@@ -19,7 +19,7 @@ describe('ErpMedicineSearchComponent', () => {
   let picked: any[];
   let scanned: any[];
   let box: HTMLInputElement;
-  const dolo = { productId: 1, name: 'Dolo 650', sku: 'DOLO650', price: 3, available: 120 };
+  const dolo = { productId: 1, name: 'Dolo 650', sku: 'DOLO650', price: 3, available: 120, match: 'TEXT' };
   const indolor = { productId: 2, name: 'Indolor gel', sku: 'IND1', price: 90, available: 4 };
   const doloDrops = { productId: 3, name: 'Dolo drops', sku: 'DOLOD', price: 40, available: 0 };
 
@@ -91,11 +91,22 @@ describe('ErpMedicineSearchComponent', () => {
     expect(names()).toEqual(['Dolo 650']);
   }));
 
-  it('puts the best match first and what is in stock before what is not', fakeAsync(() => {
+  it('keeps the order of the API and highlights the first that is in stock', fakeAsync(() => {
     type('dolo');
-    answer([indolor, doloDrops, dolo]);
-    expect(names()).toEqual(['Dolo 650', 'Dolo drops', 'Indolor gel']);
+    answer([doloDrops, dolo, indolor]);
+    expect(names()).toEqual(['Dolo drops', 'Dolo 650', 'Indolor gel']);
     expect(highlighted()).toBe('Dolo 650');
+  }));
+
+  it('shows the price of the unit that will be billed, and why a medicine was found', fakeAsync(() => {
+    type('para');
+    answer([{ ...dolo, genericName: 'Paracetamol', brand: 'Micro', baseUnit: 'TABLET', saleUnit: 'STRIP',
+      units: [{ code: 'TABLET', factor: 1 }, { code: 'STRIP', factor: 15 }] }]);
+    const row = fixture.nativeElement.querySelector('li').textContent;
+    expect(row).toContain('₹45.00 / STRIP');
+    expect(row).toContain('Paracetamol');
+    type('micro');
+    expect(fixture.componentInstance.about({ genericName: 'Paracetamol', brand: 'Micro' })).toBe('Micro');
   }));
 
   it('is worked with the keyboard: arrows choose, Enter picks and empties the box', fakeAsync(() => {
@@ -136,10 +147,23 @@ describe('ErpMedicineSearchComponent', () => {
   it('adds an exact SKU at once, as a scanner enters it', fakeAsync(() => {
     type('dolo650', 0);
     press('Enter');
-    answer([indolor, dolo]);
-    expect(scanned).toEqual([dolo]);
+    const exact = { ...dolo, match: 'SKU' };
+    answer([exact, indolor]);
+    expect(scanned).toEqual([exact]);
     expect(picked).toEqual([]);
     expect(fixture.componentInstance.text).toBe('');
+  }));
+
+  it('keeps the cursor here after a scanned barcode, whether Enter comes before or after the answer', fakeAsync(() => {
+    const strip = { ...dolo, match: 'BARCODE', saleUnit: 'STRIP' };
+    type('8901234567890', 0);
+    press('Enter');
+    answer([strip]);
+    type('8901234567890');
+    answer([strip]);
+    press('Enter');
+    expect(scanned).toEqual([strip, strip]);
+    expect(picked).toEqual([]);
   }));
 
   it('ignores a held Enter and the Enter that ends a composed letter', fakeAsync(() => {

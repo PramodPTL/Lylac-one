@@ -21,16 +21,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.lylac.erp.access.domain.ErpPermissions;
 import com.lylac.erp.accounting.application.LedgerService;
-import com.lylac.erp.catalog.application.CatalogService;
-import com.lylac.erp.catalog.application.ProductInfo;
-import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.common.security.RequiresErpPermission;
 import com.lylac.erp.common.security.RequiresFeature;
 import com.lylac.erp.common.web.ErpWebConfiguration;
 import com.lylac.erp.entitlement.domain.ErpFeatures;
 import com.lylac.erp.gst.domain.TaxSnapshot;
-import com.lylac.erp.inventory.application.InventoryService;
+import com.lylac.erp.sales.application.CounterProducts;
 import com.lylac.erp.sales.application.CustomerService;
 import com.lylac.erp.sales.application.InvoicePdf;
 import com.lylac.erp.sales.application.PosSessionService;
@@ -53,18 +50,16 @@ public class SalesApi {
 	private final PosSessionService sessions;
 	private final SalesReturnService returns;
 	private final CustomerService customers;
-	private final CatalogService catalog;
-	private final InventoryService inventory;
+	private final CounterProducts products;
 	private final InvoicePdf pdf;
 
 	public SalesApi(SalesService sales, PosSessionService sessions, SalesReturnService returns, CustomerService customers,
-			CatalogService catalog, InventoryService inventory, InvoicePdf pdf) {
+			CounterProducts products, InvoicePdf pdf) {
 		this.sales = sales;
 		this.sessions = sessions;
 		this.returns = returns;
 		this.customers = customers;
-		this.catalog = catalog;
-		this.inventory = inventory;
+		this.products = products;
 		this.pdf = pdf;
 	}
 
@@ -155,10 +150,6 @@ public class SalesApi {
 	public record QuoteInput(Long customerId, List<SalesService.LineInput> lines) {
 	}
 
-	public record PosProduct(Long productId, String name, String sku, BigDecimal price, long available,
-			String drugSchedule, boolean prescriptionRequired, String hsnCode) {
-	}
-
 	public record RegisterRow(LocalDate invoiceDate, String invoiceNumber, String patientName, String prescriberName,
 			String prescriberRegistration, String productName, String drugSchedule, String batchNo, int quantity) {
 	}
@@ -197,13 +188,8 @@ public class SalesApi {
 
 	@GetMapping("/pos/products")
 	@RequiresErpPermission(ErpPermissions.POS_SELL)
-	@Transactional(readOnly = true)
-	public List<PosProduct> products(@RequestParam(required = false) String q) {
-		ErpContext c = ErpContextHolder.current();
-		List<ProductInfo> found = catalog.search(c.businessId(), List.of(c.branchId()), q, 30);
-		return found.stream().map(p -> new PosProduct(p.productId(), p.name(), p.sku(), p.price(),
-				inventory.available(c.businessId(), c.branchId(), p.productId()), p.drugSchedule(), p.prescriptionRequired(),
-				p.hsnCode())).toList();
+	public List<CounterProducts.CounterProduct> products(@RequestParam(required = false) String q) {
+		return products.search(q);
 	}
 
 	@PostMapping("/pos/quote")

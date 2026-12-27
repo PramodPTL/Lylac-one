@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -42,6 +44,14 @@ public class InventoryService {
 	/** What a receipt creates or tops up. Prices are per base unit. */
 	public record BatchSpec(Long productId, String batchNo, LocalDate mfgDate, LocalDate expiryDate,
 			BigDecimal purchaseCost, BigDecimal sellingPrice, BigDecimal mrp) {
+	}
+
+	/** What a branch can sell of a product now, and the batch it is sold from first. */
+	public record SaleStock(long available, InventoryBatch next) {
+	}
+
+	/** The batches a sale would take from (none when there is not enough) and what could be sold in all. */
+	public record SalePreview(List<FefoAllocator.Pick> picks, long available) {
 	}
 
 	private final InventoryBatchRepository batches;
@@ -146,7 +156,8 @@ public class InventoryService {
 		}
 		List<FefoAllocator.Pick> picks = FefoAllocator.allocate(candidates, quantity, LocalDate.now());
 		if (picks.isEmpty()) {
-			throw ErpException.conflict("INSUFFICIENT_STOCK", "Not enough sellable stock");
+			throw ErpException.conflict("INSUFFICIENT_STOCK",
+					"Not enough sellable stock of " + catalog.product(c.businessId(), productId).name());
 		}
 		for (FefoAllocator.Pick p : picks) {
 			apply(c, p.batch(), p.balance(), type, -p.quantity(), 0, 0, referenceType, referenceId,
@@ -174,7 +185,7 @@ public class InventoryService {
 
 	/** The FEFO picks a sale of {@code quantity} would make now, without moving stock (counter price preview). */
 	@Transactional(readOnly = true)
-	public List<FefoAllocator.Pick> previewFefo(Long productId, int quantity, Long chosenBatchId) {
+	public SalePreview previewFefo(Long productId, int quantity, Long chosenBatchId) {
 		ErpContext c = ctx();
 		List<InventoryBalance> rows = balances.ofProduct(c.businessId(), c.branchId(), productId);
 		Map<Long, InventoryBatch> byId = batches
@@ -186,7 +197,26 @@ public class InventoryService {
 				candidates.add(new FefoAllocator.Candidate(byId.get(b.getBatchId()), b));
 			}
 		}
-		return FefoAllocator.allocate(candidates, quantity, LocalDate.now());
+		LocalDate today = LocalDate.now();
+		long available = candidates.stream().filter(x -> x.batch().isSellableOn(today))
+				.mapToLong(x -> x.balance().available()).sum();
+		return new SalePreview(FefoAllocator.allocate(candidates, quantity, today), available);
+	}
+
+	/** Sellable stock of several products in one query; a product with nothing to sell is not in the map. */
+	@Transactional(readOnly = true)
+	public Map<Long, SaleStock> saleStock(Integer businessId, Integer branchId, Collection<Long> productIds) {
+		Map<Long, SaleStock> stock = new HashMap<>();
+		if (productIds.isEmpty()) {
+			return stock;
+		}
+		for (Object[] row : balances.sellableBatches(businessId, branchId, productIds, LocalDate.now())) {
+			InventoryBatch batch = (InventoryBatch) row[0];
+			stock.merge(batch.getProductId(), new SaleStock(((Number) row[1]).longValue(), batch),
+					(a, b) -> new SaleStock(a.available() + b.available(),
+							FefoAllocator.ORDER.compare(a.next(), b.next()) <= 0 ? a.next() : b.next()));
+		}
+		return stock;
 	}
 
 	/**

@@ -24,7 +24,12 @@ public class StoreProductQuery {
 			String composition) {
 	}
 
-	private static final String SELECT = "select p.product_id, p.merchant_id, p.sku, "
+	/** A counter search result: the product, its ERP details, and whether the SKU or a pack's barcode is the text. */
+	public record SaleRow(StoreProductRow product, Long globalProductId, String genericName, String brand,
+			String baseUnit, Boolean looseSaleAllowed, Integer reorderLevel, boolean skuMatch, String barcodeUnit) {
+	}
+
+	private static final String COLUMNS = "select p.product_id, p.merchant_id, p.sku, "
 			+ "(select d.name from salesmanager.product_description d where d.product_id = p.product_id "
 			+ "  order by d.language_id limit 1) as name, "
 			+ "(select pr.product_price_amount from salesmanager.product_price pr "
@@ -37,11 +42,19 @@ public class StoreProductQuery {
 			+ "coalesce(g.hsn_code, pp.hsn_code) as hsn_code, pp.gst_rate, "
 			+ "case when g.id is not null then g.drug_schedule else pp.drug_schedule end as drug_schedule, "
 			+ "case when g.id is not null then g.prescription_required else pp.prescription_required end as prescription_required, "
-			+ "coalesce(g.composition, pp.composition) as composition "
-			+ "from salesmanager.product p "
+			+ "coalesce(g.composition, pp.composition) as composition ";
+
+	private static final String FROM = "from salesmanager.product p "
 			+ "left join lylac_storefront.pharmacy_product pp on pp.product_id = p.product_id "
 			+ "left join lylac_erp.erp_product_profile epp on epp.product_id = p.product_id "
 			+ "left join lylac_erp.erp_global_product g on g.id = epp.global_product_id ";
+
+	private static final String SELECT = COLUMNS + FROM;
+
+	/** The brand: the shared master's, else the store's own (not the placeholder every new store starts with). */
+	private static final String BRAND = "coalesce(g.brand, (select md.name from salesmanager.manufacturer mf "
+			+ "join salesmanager.manufacturer_description md on md.manufacturer_id = mf.manufacturer_id "
+			+ "where mf.manufacturer_id = p.manufacturer_id and mf.code <> 'DEFAULT' order by md.language_id limit 1))";
 
 	private final NamedParameterJdbcTemplate jdbc;
 
@@ -56,6 +69,35 @@ public class StoreProductQuery {
 		return jdbc.query(SELECT + "where p.merchant_id in (:stores) and (:exact = '' or lower(p.sku) like :q or "
 				+ "exists (select 1 from salesmanager.product_description d where d.product_id = p.product_id "
 				+ "and lower(d.name) like :q)) order by p.product_id limit :limit", p, StoreProductQuery::row);
+	}
+
+	/**
+	 * Products of one branch for the counter, best match first: exact SKU or barcode, name starting with the
+	 * text, name or SKU containing it, then generic name, brand or composition. What is in stock comes first
+	 * within each group, by the v1 quantity (the projection of sellable stock, ADR 0029).
+	 */
+	public List<SaleRow> searchForSale(Integer businessId, Integer storeId, String text, int limit) {
+		String raw = text == null ? "" : text.trim();
+		MapSqlParameterSource p = new MapSqlParameterSource().addValue("business", businessId).addValue("store", storeId)
+				.addValue("raw", raw).addValue("q", raw.toLowerCase()).addValue("limit", limit);
+		String name = "exists (select 1 from salesmanager.product_description d where d.product_id = p.product_id and ";
+		String unit = "from lylac_erp.erp_product_unit u where u.product_id = p.product_id "
+				+ "and u.business_id = :business and u.barcode = :raw";
+		String ranked = "select p.product_id, case when lower(p.sku) = :q or g.gtin = :raw or exists (select 1 " + unit
+				+ ") then 0 when " + name + "starts_with(lower(d.name), :q)) then 1 "
+				+ "when strpos(lower(p.sku), :q) > 0 or " + name + "strpos(lower(d.name), :q) > 0) then 2 "
+				+ "when strpos(lower(concat_ws(chr(10), g.generic_name, " + BRAND
+				+ ", coalesce(g.composition, pp.composition))), :q) > 0 then 3 end as rank, "
+				+ "exists (select 1 from salesmanager.product_availability a where a.product_id = p.product_id "
+				+ "and a.quantity > 0) as in_stock " + FROM + "where p.merchant_id = :store";
+		return jdbc.query(COLUMNS + ", g.id as global_id, g.generic_name, " + BRAND + " as brand, epp.base_unit, "
+				+ "epp.loose_sale_allowed, epp.reorder_level, lower(p.sku) = :q as sku_match, "
+				+ "(select u.unit_code " + unit + " and u.sellable limit 1) as barcode_unit " + FROM
+				+ "join (" + ranked + ") m on m.product_id = p.product_id where p.merchant_id = :store "
+				+ "and m.rank is not null order by m.rank, m.in_stock desc, name, p.product_id limit :limit", p,
+				(rs, n) -> new SaleRow(row(rs, n), (Long) rs.getObject("global_id"), rs.getString("generic_name"),
+						rs.getString("brand"), rs.getString("base_unit"), (Boolean) rs.getObject("loose_sale_allowed"),
+						(Integer) rs.getObject("reorder_level"), rs.getBoolean("sku_match"), rs.getString("barcode_unit")));
 	}
 
 	public Optional<StoreProductRow> get(Collection<Integer> storeIds, Long productId) {

@@ -412,7 +412,194 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 		assertTrue(getList(SALES + "/customers", b.owner()).stream().noneMatch(c -> customer.equals(((Number) c.get("id")).longValue())));
 	}
 
+	@Test
+	void theCounterFindsAMedicineByBarcodeNameGenericBrandOrComposition() {
+		Pharmacy p = ready("FIND");
+		String word = unique("zyx").toLowerCase();
+		Long starts = named(p, word + " tablet");
+		Long contains = named(p, "New " + word);
+		Long outOfStock = named(p, word + " drops");
+		Long generic = named(p, "Brandname A");
+		Long branded = named(p, "Brandname B");
+		Long composed = named(p, "Brandname C");
+		for (Long id : List.of(starts, contains, generic, branded, composed)) {
+			receive(p, id, "F1", LocalDate.now().plusYears(1), 50, 1, 3, 4);
+		}
+		link(p, generic, Map.of("name", "Master A", "genericName", "Gen " + word));
+		link(p, branded, Map.of("name", "Master B", "brand", "Brand " + word));
+		pharmacyDetails(p, composed, "30049099", null, false);
+		jdbc.update("update lylac_storefront.pharmacy_product set composition = ? where product_id = ?", "Has " + word + " 5 mg",
+				composed);
+
+		// starts with the text, contains it, then the other fields; in stock before out of stock in each group
+		List<Map<String, Object>> found = search(p, word.toUpperCase());
+		assertEquals(List.of(starts, outOfStock, contains, generic, branded, composed), ids(found));
+		assertEquals("Gen " + word, found.get(3).get("genericName"));
+		assertEquals("Brand " + word, found.get(4).get("brand"));
+		assertTrue(found.stream().allMatch(f -> "TEXT".equals(f.get("match"))));
+
+		// a barcode finds its pack and nothing else; the SKU finds the product
+		String barcode = unique("890");
+		unit(p, starts, "STRIP", 10, barcode, true);
+		String bought = unique("891");
+		unit(p, starts, "CARTON", 1000, bought, false);
+		Map<String, Object> scanned = search(p, barcode).get(0);
+		assertEquals(List.of(starts), ids(search(p, barcode)));
+		assertEquals("BARCODE", scanned.get("match"));
+		assertEquals("STRIP", scanned.get("saleUnit"));
+		assertEquals("TEXT", search(p, bought).get(0).get("match"), "a pack that is not sold is shown, not scanned in");
+		String sku = String.valueOf(scanned.get("sku"));
+		assertEquals("SKU", search(p, sku).get(0).get("match"));
+		// % and _ are letters like any other
+		assertTrue(search(p, "%").isEmpty());
+
+		// another pharmacy finds none of it
+		Pharmacy other = ready("FINDB");
+		for (String text : List.of(barcode, sku, word)) {
+			assertTrue(search(other, text).isEmpty());
+		}
+	}
+
+	@Test
+	void theCounterShowsThePriceItBillsAndSellsByThePack() {
+		Pharmacy p = ready("PACK");
+		Long product = newProduct(p, unique("pk"), 0, "30049099", 12.0);
+		unit(p, product, "STRIP", 10, null, true);
+		unit(p, product, "CARTON", 1000, null, false);
+		profile(p, product, false);
+		receive(p, product, "LATER", LocalDate.now().plusYears(2), 100, 2, 4.35, 5);
+		receive(p, product, "FIRST", LocalDate.now().plusMonths(8), 25, 2, 3.33, 5);
+		Long session = openSession(p.owner(), 0);
+
+		// the shop price is 25: the list shows the batch that is sold first
+		Map<String, Object> listed = search(p, "medicine pk").get(0);
+		assertMoney("3.33", listed.get("price"));
+		assertEquals(125, listed.get("available"));
+		assertEquals("STRIP", listed.get("saleUnit"));
+		assertEquals(List.of(Map.of("code", "TABLET", "factor", 1), Map.of("code", "STRIP", "factor", 10)), listed.get("units"));
+
+		// three strips span both batches; the preview and the sale agree
+		Map<String, Object> line = line(product, 3, 10);
+		line.put("unit", "STRIP");
+		Map<String, Object> quote = post(SALES + "/pos/quote", p.owner(), Map.of("lines", List.of(line)));
+		Map<String, Object> priced = lines(quote).get(0);
+		assertEquals(30, priced.get("baseQuantity"));
+		assertEquals(List.of("FIRST", "LATER"), batches(priced).stream().map(b -> b.get("batchNo")).toList());
+		assertEquals(List.of(25, 5), batches(priced).stream().map(b -> b.get("quantity")).toList());
+		double total = money(quote.get("grandTotal")).doubleValue();
+		Map<String, Object> inv = post(SALES + "/pos/sales", p.owner(), sale(session, null, List.of(line), List.of(pay("CASH", total))));
+		for (String figure : List.of("taxableTotal", "taxTotal", "discountTotal", "roundOff", "grandTotal")) {
+			assertMoney(String.valueOf(quote.get(figure)), inv.get(figure));
+		}
+		assertEquals(95, onHand(p, product));
+
+		// a part pack is refused until the product may be sold loose; whole packs may be counted in tablets
+		assertEquals("LOOSE_NOT_ALLOWED", issue(p, line(product, 7, 0)));
+		assertEquals(409, status(HttpMethod.POST, SALES + "/pos/sales", p.owner(),
+				sale(session, null, List.of(line(product, 7, 0)), List.of(pay("CASH", 30)))));
+		assertEquals(null, issue(p, line(product, 20, 0)));
+		profile(p, product, true);
+		assertEquals(null, issue(p, line(product, 7, 0)));
+		assertEquals("TABLET", search(p, "medicine pk").get(0).get("saleUnit"));
+		Map<String, Object> carton = line(product, 1, 0);
+		carton.put("unit", "CARTON");
+		assertEquals("UNIT_NOT_SELLABLE", issue(p, carton));
+		assertEquals(409, status(HttpMethod.POST, SALES + "/pos/sales", p.owner(),
+				sale(session, null, List.of(carton), List.of(pay("CASH", 1000)))));
+		assertEquals(95, onHand(p, product));
+		assertTrialBalanceBalances(p);
+	}
+
+	@Test
+	void aLineThatCannotBeSoldSaysWhyAndTheOthersKeepTheirPrices() {
+		Pharmacy p = ready("ISSUE");
+		Long good = newProduct(p, unique("ok"), 0, "30049099", 12.0);
+		Long few = newProduct(p, unique("few"), 0, "30049099", 12.0);
+		receive(p, good, "OK1", LocalDate.now().plusYears(1), 10, 80, 112, 120);
+		receive(p, few, "FEW1", LocalDate.now().plusYears(1), 3, 80, 112, 120);
+		receive(p, few, "FEW2", LocalDate.now().plusYears(2), 2, 80, 56, 120);
+		Long session = openSession(p.owner(), 0);
+
+		Map<String, Object> quote = post(SALES + "/pos/quote", p.owner(), Map.of("lines",
+				List.of(line(few, 6, 0), line(good, 1, 0), line(good, 0, 0))));
+		assertEquals("INSUFFICIENT_STOCK", lines(quote).get(0).get("issue"));
+		assertEquals(5, lines(quote).get(0).get("available"));
+		assertEquals(null, lines(quote).get(0).get("amount"));
+		assertMoney("112.00", lines(quote).get(1).get("amount"));
+		assertEquals("INVALID_QUANTITY", lines(quote).get(2).get("issue"));
+		assertMoney("112.00", quote.get("grandTotal"));
+
+		// the refused sale names the medicine and moves nothing, not even the line that could be sold
+		ResponseEntity<String> refused = exchange(HttpMethod.POST, SALES + "/pos/sales", p.owner(),
+				sale(session, null, List.of(line(good, 1, 0), line(few, 6, 0)), List.of(pay("CASH", 112))), String.class);
+		assertEquals(409, refused.getStatusCode().value());
+		assertTrue(refused.getBody().contains("Medicine few"), refused.getBody());
+		assertEquals(10, onHand(p, good));
+
+		// a chosen batch is the only one used, in the preview and in the sale
+		Long later = jdbc.queryForObject("select id from lylac_erp.erp_inventory_batch where product_id = ? and batch_no = 'FEW2'",
+				Long.class, few);
+		Map<String, Object> chosen = line(few, 2, 0);
+		chosen.put("batchId", later);
+		assertMoney("112.00", post(SALES + "/pos/quote", p.owner(), Map.of("lines", List.of(chosen))).get("grandTotal"));
+		Map<String, Object> inv = post(SALES + "/pos/sales", p.owner(), sale(session, null, List.of(chosen), List.of(pay("CASH", 112))));
+		assertEquals("FEW2", lines(inv).get(0).get("batchNo"));
+		assertEquals(3, onHand(p, few));
+		assertEquals("INSUFFICIENT_STOCK", issue(p, chosen));
+		assertEquals(409, status(HttpMethod.POST, SALES + "/pos/sales", p.owner(),
+				sale(session, null, List.of(chosen), List.of(pay("CASH", 112)))));
+	}
+
 	// ---- helpers ----
+
+	private Long named(Pharmacy p, String name) {
+		Long id = newProduct(p, unique("nm"), 0, "30049099", 12.0);
+		jdbc.update("update salesmanager.product_description set name = ? where product_id = ?", name, id);
+		return id;
+	}
+
+	private void unit(Pharmacy p, Long product, String code, int factor, String barcode, boolean sellable) {
+		Map<String, Object> u = new HashMap<>();
+		u.put("unitCode", code);
+		u.put("factor", factor);
+		u.put("barcode", barcode);
+		u.put("sellable", sellable);
+		post(ERP + "/catalog/products/" + product + "/units", p.owner(), u);
+	}
+
+	private void profile(Pharmacy p, Long product, boolean loose) {
+		assertEquals(200, status(HttpMethod.PUT, ERP + "/catalog/products/" + product + "/profile", p.owner(),
+				Map.of("baseUnit", "TABLET", "looseSaleAllowed", loose)));
+	}
+
+	private void link(Pharmacy p, Long product, Map<String, Object> master) {
+		profile(p, product, false);
+		Long id = jdbc.queryForObject("insert into lylac_erp.erp_global_product (name, generic_name, brand, prescription_required, "
+				+ "status, created_at, version) values (?, ?, ?, false, 'ACTIVE', now(), 0) returning id", Long.class,
+				master.get("name"), master.get("genericName"), master.get("brand"));
+		jdbc.update("update lylac_erp.erp_product_profile set global_product_id = ? where product_id = ?", id, product);
+	}
+
+	private List<Map<String, Object>> search(Pharmacy p, String text) {
+		ResponseEntity<List<Map<String, Object>>> r = rest.exchange(SALES + "/pos/products?q={q}", HttpMethod.GET,
+				new HttpEntity<>(p.owner()), new org.springframework.core.ParameterizedTypeReference<List<Map<String, Object>>>() {
+				}, text);
+		assertEquals(HttpStatus.OK, r.getStatusCode());
+		return r.getBody();
+	}
+
+	private static List<Long> ids(List<Map<String, Object>> found) {
+		return found.stream().map(f -> ((Number) f.get("productId")).longValue()).toList();
+	}
+
+	private Object issue(Pharmacy p, Map<String, Object> line) {
+		return lines(post(SALES + "/pos/quote", p.owner(), Map.of("lines", List.of(line)))).get(0).get("issue");
+	}
+
+	@SuppressWarnings("unchecked")
+	private static List<Map<String, Object>> batches(Map<String, Object> line) {
+		return (List<Map<String, Object>>) line.get("batches");
+	}
 
 	private Pharmacy ready(String prefix) {
 		Pharmacy p = activatedPharmacy(prefix);

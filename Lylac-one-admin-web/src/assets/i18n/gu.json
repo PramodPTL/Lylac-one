@@ -1559,7 +1559,14 @@
       "SESSION": "સત્ર",
       "CASHIER": "કૅશિયર",
       "EXPECTED_CASH": "ગલ્લામાં અપેક્ષિત રોકડ",
-      "FIND": "દવાનું નામ કે SKU",
+      "FIND": "દવા, જેનરિક નામ, બ્રાન્ડ, SKU કે બારકોડ",
+      "ISSUE": {
+        "INSUFFICIENT_STOCK": "સ્ટોકમાં ફક્ત {{available}} {{unit}}",
+        "LOOSE_NOT_ALLOWED": "ફક્ત આખા પૅકમાં વેચાય છે",
+        "UNIT_NOT_SELLABLE": "આ એકમમાં વેચાતી નથી",
+        "NO_PRICE": "વેચાણ કિંમત નથી",
+        "INVALID_QUANTITY": "જથ્થો લખો"
+      },
       "ADD": "ઉમેરો",
       "BILL": "બિલ",
       "TO_PAY": "ચૂકવવાના",

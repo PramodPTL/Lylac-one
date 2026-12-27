@@ -17,10 +17,11 @@
         <span class="name">
           <b *ngIf="parts(p.name) as n">{{ n[0] }}<mark>{{ n[1] }}</mark>{{ n[2] }}</b>
           <ngx-status-badge *ngIf="p.drugSchedule" tone="pending" [label]="('ERP.COL.SCHEDULE' | translate) + ' ' + p.drugSchedule"></ngx-status-badge>
+          <small class="about" *ngIf="about(p) as text">{{ text }}</small>
           <small>{{ p.sku }}</small>
         </span>
-        <span class="price">₹{{ p.price | number:'1.2-2' }}</span>
-        <ngx-status-badge [tone]="p.available > 0 ? 'success' : 'danger'" [label]="p.available + ' ' + ('ERP.COL.AVAILABLE' | translate | lowercase)"></ngx-status-badge>
+        <span class="price">₹{{ unitPrice(p) | number:'1.2-2' }}<small *ngIf="p.saleUnit"> / {{ p.saleUnit }}</small></span>
+        <ngx-status-badge [tone]="p.available > 0 ? 'success' : 'danger'" [label]="p.available + ' ' + (p.units?.length > 1 ? p.baseUnit + ' ' : '') + ('ERP.COL.AVAILABLE' | translate | lowercase)"></ngx-status-badge>
       </li>
     </ul>
     <p *ngIf="state === 'failed'" class="failed">{{ failure | translate }}

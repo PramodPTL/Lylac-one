@@ -77,6 +77,22 @@ public class CatalogService {
 		return rows.stream().map(r -> info(businessId, r, byProduct.get(r.productId()))).toList();
 	}
 
+	/** Finds what the counter can sell in one branch: by barcode, SKU, name, generic name, brand or composition. */
+	@Transactional(readOnly = true)
+	public List<SaleMatch> searchForSale(Integer businessId, Integer branchId, String text, int limit) {
+		if (!storesOf(businessId).contains(branchId)) {
+			return List.of();
+		}
+		return products.searchForSale(businessId, branchId, text, limit).stream().map(r -> {
+			StoreProductRow p = r.product();
+			return new SaleMatch(new ProductInfo(p.productId(), p.storeId(), p.sku(), p.name(), p.price(), p.v1Quantity(),
+					r.globalProductId(), p.hsnCode(), p.gstRate(), p.drugSchedule(),
+					Boolean.TRUE.equals(p.prescriptionRequired()), p.composition(),
+					r.baseUnit() == null ? "UNIT" : r.baseUnit(), Boolean.TRUE.equals(r.looseSaleAllowed()),
+					r.reorderLevel() == null ? 0 : r.reorderLevel()), r.genericName(), r.brand(), r.skuMatch(), r.barcodeUnit());
+		}).toList();
+	}
+
 	/** Every product of the business's stores, with no paging (for one-off setup such as seeding GST rates). */
 	@Transactional(readOnly = true)
 	public List<ProductInfo> all(Integer businessId) {
@@ -164,6 +180,14 @@ public class CatalogService {
 		return units.findByBusinessIdAndProductIdOrderByFactorAsc(businessId, productId);
 	}
 
+	/** The pack units of several products at once, smallest first; a product with none is not in the map. */
+	@Transactional(readOnly = true)
+	public Map<Long, List<ProductUnit>> packs(Integer businessId, Collection<Long> productIds) {
+		return productIds.isEmpty() ? Map.of()
+				: units.findByBusinessIdAndProductIdInOrderByFactorAsc(businessId, productIds).stream()
+						.collect(Collectors.groupingBy(ProductUnit::getProductId));
+	}
+
 	@Transactional
 	public ProductUnit addUnit(Integer businessId, Long productId, String code, int factor, String barcode,
 			boolean sellable) {
@@ -201,7 +225,7 @@ public class CatalogService {
 		audit.record("ProductUnit", unitId, "DELETE", u.getUnitCode(), null);
 	}
 
-	/** Base units in {@code quantity} of the given pack unit; partial packs need loose sale allowed (D8). */
+	/** Base units in {@code quantity} of the given pack unit, for stock coming in; see SaleQuantity for a sale. */
 	@Transactional(readOnly = true)
 	public int toBaseUnits(Integer businessId, Long productId, String unitCode, int quantity) {
 		if (quantity <= 0) {
@@ -215,19 +239,6 @@ public class CatalogService {
 				.filter(u -> u.getUnitCode().equalsIgnoreCase(unitCode)).findFirst()
 				.orElseThrow(() -> ErpException.invalid("Unknown unit " + unitCode));
 		return Math.multiplyExact(quantity, unit.getFactor());
-	}
-
-	/** A sale in base units of a product sold in packs needs loose sale allowed when it breaks a pack. */
-	@Transactional(readOnly = true)
-	public void checkLooseSale(Integer businessId, Long productId, String unitCode, int baseQuantity) {
-		ProductInfo info = product(businessId, productId);
-		List<ProductUnit> packs = units.findByBusinessIdAndProductIdOrderByFactorAsc(businessId, productId).stream()
-				.filter(u -> u.getFactor() > 1 && u.isSellable()).toList();
-		boolean baseSale = unitCode == null || unitCode.isBlank() || unitCode.equalsIgnoreCase(info.baseUnit());
-		if (baseSale && !packs.isEmpty() && !info.looseSaleAllowed()
-				&& packs.stream().noneMatch(p -> baseQuantity % p.getFactor() == 0)) {
-			throw ErpException.invalid("Loose sale of " + info.name() + " is not allowed; sell whole packs");
-		}
 	}
 
 	// platform master (V2.1, D5)

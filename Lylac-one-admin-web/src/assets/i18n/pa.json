@@ -1559,7 +1559,14 @@
       "SESSION": "ਸੈਸ਼ਨ",
       "CASHIER": "ਕੈਸ਼ੀਅਰ",
       "EXPECTED_CASH": "ਦਰਾਜ਼ ਵਿੱਚ ਹੋਣੀ ਚਾਹੀਦੀ ਨਕਦੀ",
-      "FIND": "ਦਵਾਈ ਦਾ ਨਾਂ ਜਾਂ SKU",
+      "FIND": "ਦਵਾਈ, ਜੈਨੇਰਿਕ ਨਾਂ, ਬ੍ਰਾਂਡ, SKU ਜਾਂ ਬਾਰਕੋਡ",
+      "ISSUE": {
+        "INSUFFICIENT_STOCK": "ਸਟਾਕ ਵਿੱਚ ਸਿਰਫ਼ {{available}} {{unit}}",
+        "LOOSE_NOT_ALLOWED": "ਸਿਰਫ਼ ਪੂਰੇ ਪੈਕ ਵਿੱਚ ਵਿਕਦੀ ਹੈ",
+        "UNIT_NOT_SELLABLE": "ਇਸ ਇਕਾਈ ਵਿੱਚ ਨਹੀਂ ਵਿਕਦੀ",
+        "NO_PRICE": "ਵਿਕਰੀ ਕੀਮਤ ਨਹੀਂ ਹੈ",
+        "INVALID_QUANTITY": "ਮਾਤਰਾ ਭਰੋ"
+      },
       "ADD": "ਜੋੜੋ",
       "BILL": "ਬਿਲ",
       "TO_PAY": "ਦੇਣ ਵਾਲੀ ਰਕਮ",

@@ -79,8 +79,13 @@ export class ErpCounterComponent implements OnInit, OnChanges {
   }
 
   get canComplete(): boolean {
-    return !this.selling && !this.repricing && !!this.quote
+    return !this.selling && !this.repricing && !!this.quote && !this.blocked
       && this.paise(this.paid) === this.paise(this.quote.grandTotal);
+  }
+
+  /** A line cannot be sold as it is: there is no total to take until it is put right. */
+  get blocked(): boolean {
+    return !!this.quote?.lines.some(l => l.issue);
   }
 
   /** F2 goes to the medicine search from anywhere on the counter. */
@@ -171,13 +176,27 @@ export class ErpCounterComponent implements OnInit, OnChanges {
 
   add(p: any) {
     const existing = this.cart.find(l => l.productId === p.productId);
-    if (existing) {
+    if (existing && p.match === 'BARCODE' && existing.unit !== p.saleUnit) {
+      this.addPack(existing, p.saleUnit);
+    } else if (existing) {
       existing.quantity++;
     } else {
       this.cart.push({ productId: p.productId, name: p.name, quantity: 1, discountPercent: 0, available: p.available,
-        batch: null, drugSchedule: p.drugSchedule, prescriptionRequired: p.prescriptionRequired });
+        batch: null, drugSchedule: p.drugSchedule, prescriptionRequired: p.prescriptionRequired,
+        unit: p.saleUnit, units: p.units || [] });
     }
     this.reprice();
+  }
+
+  /** The price of a bill line, or null while the one on screen is for another bill. */
+  priced(i: number): any {
+    const line = this.quote?.lines[i];
+    return line?.productId === this.cart[i].productId ? line : null;
+  }
+
+  /** How many of the line's unit its stock holds. */
+  mostOf(l: any): number {
+    return Math.floor((l.batch ? l.batch.available : l.available) / this.factor(l, l.unit));
   }
 
   /** Sells the line from one batch, or from the one that expires first when there is none chosen. */
@@ -266,6 +285,20 @@ export class ErpCounterComponent implements OnInit, OnChanges {
     this.erp.blob(`/sales/invoices/${invoiceId}/pdf`, { format }).subscribe(b => this.erp.open(b), e => this.error(e));
   }
 
+  /** One line per medicine: a strip scanned onto a line of tablets is counted with them. */
+  private addPack(line: any, unit: string) {
+    const [had, added] = [this.factor(line, line.unit), this.factor(line, unit)];
+    const base = (+line.quantity || 0) * had + added;
+    const smaller = had < added ? line.unit : unit;
+    const whole = base % this.factor(line, smaller) === 0;
+    line.unit = whole ? smaller : line.units[0].code;
+    line.quantity = base / this.factor(line, line.unit);
+  }
+
+  private factor(line: any, unit: string): number {
+    return line.units.find(u => u.code === unit)?.factor || 1;
+  }
+
   private setSession(session: any) {
     this.session = session;
     this.sessionChange.emit(session);
@@ -281,7 +314,7 @@ export class ErpCounterComponent implements OnInit, OnChanges {
 
   private saleLines() {
     return this.cart.map(l => ({ productId: l.productId, quantity: l.quantity, batchId: l.batch?.id ?? null,
-      discountPercent: l.discountPercent }));
+      discountPercent: l.discountPercent, unit: l.unit ?? null }));
   }
 
   private error(e: any) {

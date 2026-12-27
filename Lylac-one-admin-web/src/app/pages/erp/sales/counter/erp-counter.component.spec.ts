@@ -213,6 +213,56 @@ describe('ErpCounterComponent', () => {
     expect(sent('/quote').pop().body.lines[0].batchId).toBeNull();
   });
 
+  const dolo = { productId: 1, name: 'Dolo 650', available: 95, saleUnit: 'STRIP', units: [
+    { code: 'TABLET', factor: 1 }, { code: 'STRIP', factor: 10 }, { code: 'BOX', factor: 100 }] };
+
+  it('bills in the unit of the line and allows no more of it than the stock holds', () => {
+    screen.add(dolo);
+    expect(sent('/quote').pop().body.lines[0]).toEqual(jasmine.objectContaining({ quantity: 1, unit: 'STRIP' }));
+    expect(screen.mostOf(screen.cart[0])).toBe(9);
+    screen.cart[0].batch = { id: 3, available: 25 };
+    expect(screen.mostOf(screen.cart[0])).toBe(2);
+    screen.cart[0].unit = 'TABLET';
+    screen.reprice();
+    const priced = sent('/quote').pop();
+    expect(priced.body.lines[0].unit).toBe('TABLET');
+    priced.reply.next({ grandTotal: 3, lines: [{ productId: 1 }] });
+    screen.sell();
+    expect(sent('/pos/sales')[0].body.lines[0].unit).toBe('TABLET');
+  });
+
+  it('counts a scanned pack with the line of the same medicine', () => {
+    const line = () => [screen.cart[0].quantity, screen.cart[0].unit];
+    const scan = (unit: string) => screen.add({ ...dolo, saleUnit: unit, match: 'BARCODE' });
+    scan('STRIP');
+    scan('STRIP');
+    expect(line()).toEqual([2, 'STRIP']);
+    scan('BOX');
+    expect(line()).toEqual([12, 'STRIP']);
+    scan('TABLET');
+    expect(line()).toEqual([121, 'TABLET']);
+    // chosen from the list, it is one more of what the line already sells
+    screen.add(dolo);
+    expect(line()).toEqual([122, 'TABLET']);
+    expect(screen.cart.length).toBe(1);
+  });
+
+  it('does not sell while a line cannot be sold, and keeps the prices of the others', () => {
+    screen.add(dolo);
+    screen.add({ productId: 2, name: 'Azithral', available: 5 });
+    sent('/quote').pop().reply.next({ grandTotal: 40, lines: [
+      { productId: 1, issue: 'LOOSE_NOT_ALLOWED', amount: null }, { productId: 2, issue: null, amount: 40 }] });
+    expect(screen.priced(0).issue).toBe('LOOSE_NOT_ALLOWED');
+    expect(screen.priced(1).amount).toBe(40);
+    expect(screen.canComplete).toBeFalse();
+
+    screen.remove(0);
+    // until the new price comes, the old one is not shown beside another medicine
+    expect(screen.priced(0)).toBeNull();
+    sent('/quote').pop().reply.next({ grandTotal: 40, lines: [{ productId: 2, issue: null, amount: 40 }] });
+    expect(screen.canComplete).toBeTrue();
+  });
+
   it('prices and sells to the chosen customer, then starts the next bill as a walk-in', () => {
     billOf(50);
     expect(sent('/quote').pop().body.customerId).toBeNull();

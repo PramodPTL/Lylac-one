@@ -109,6 +109,28 @@ ngx-erp-medicine-search {
     font-weight: 700;
   }
 
+  .unit {
+    @include ly.focus-ring;
+
+    max-width: 8.5rem;
+    padding: 0.25rem;
+    border: 1px solid var(--ly-color-border-control);
+    border-radius: var(--ly-radius);
+    background: var(--ly-color-surface);
+    color: inherit;
+  }
+
+  tbody .refused {
+    background: var(--ly-color-danger-bg);
+  }
+
+  .issue {
+    display: block;
+    color: var(--ly-color-danger-text);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
   .batch {
     @include ly.focus-ring;
 

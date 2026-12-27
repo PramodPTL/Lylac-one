@@ -297,7 +297,33 @@ Taken from the reference screen or considered, but not planned: doctor directory
 | Phase | State |
 |---|---|
 | 1 Compact, coloured layout | Built 2026-12-27. The counter is its own component (`sales/counter/`). Search starts 108 px below the top of the ERP card at 1366×768 (259 before). The total and the button stay in view on laptops and phones. Checked in a browser with made-up API answers, not against a real pharmacy |
-| 2 Live search and keyboard | Partly built 2026-12-27. Done: search while typing, F2, arrows, Enter, Escape, quantity and back to search, exact SKU + Enter, errors inside the list. The best-match order is made on screen from the 30 rows the API returns; phase 3 moves it to the backend. Not done: Ctrl+Delete with Undo, arrows between bill lines, Enter on an empty search, digits-only quantity, the shortcut list, F8 and F9 |
+| 2 Live search and keyboard | Partly built 2026-12-27. Done: search while typing, F2, arrows, Enter, Escape, quantity and back to search, exact SKU + Enter, errors inside the list. Not done: Ctrl+Delete with Undo, arrows between bill lines, Enter on an empty search, digits-only quantity, the shortcut list, F8 and F9 |
 | 4 Batch choice only | Built 2026-12-27, at the owner's request ahead of phase 3. A Batch button on each bill line lists the sellable batches (`GET /inventory/batches`) and sends the chosen `batchId`. Until phase 3 the line shows "Automatic", not the batch that will be taken |
 | 5 Customer only | Built 2026-12-27, at the owner's request. Live customer search by name or phone (F4) and "New customer" with name and phone. Payment buttons, Ctrl+Enter and the draft are not built |
-| 3, rest of 4 and 5, 6 | Not started |
+| 3 Backend search, units and line detail | Built 2026-12-27 (`feature/counter-search-and-units`), not released. See "What phase 3 built" below |
+| 4 Units and line problems | Built with phase 3, as without them a refused part pack could not be put right on screen: unit choice on each line, scanning a pack, red lines with the reason. Not done: expiry in the suggestions, the message when batch stock is not switched on |
+| Rest of 5, 6 | Not started |
+
+### What phase 3 built
+- **`GET /sales/pos/products?q=`** finds by barcode, SKU, name, generic name, brand and composition. `price` is now what the bill charges per smallest unit: the price of the batch sold next, else the shop price. New fields: `genericName`, `brand`, `composition`, `baseUnit`, `looseSaleAllowed`, `units` (`code`, `factor`), `saleUnit` (the scanned pack, else the unit a new line starts in) and `match` (`BARCODE`, `SKU` or `TEXT`).
+- **Brand** is the shared master's, else the store's own brand (manufacturer). The barcode kept on the shared master finds the product, but does not add it by itself, because it does not say which pack it is.
+- **`POST /sales/pos/quote`** takes `unit` on a line. Each line returns `unit`, `baseQuantity`, `available`, `batches` (with quantity and MRP per smallest unit) and `issue`: `INSUFFICIENT_STOCK`, `LOOSE_NOT_ALLOWED`, `UNIT_NOT_SELLABLE`, `NO_PRICE` or `INVALID_QUANTITY`. A line with an issue has no price and is not in the totals. It no longer fails the whole quote, so a client must not sell while any line has one.
+- **`POST /sales/pos/sales`** takes `unit` and refuses the same lines. The stock refusal names the medicine.
+- The preview builds its lines and totals with the invoice's own code, so the two cannot drift apart.
+
+### Before release: products that will stop selling loose
+Run this on the live database and give each pharmacy its list. These products have a pack that is sold and "Can be sold loose" off, so a part pack will be refused. The pharmacy switches it on in ERP > Products for what it sells loose.
+
+```sql
+SELECT s.store_name AS branch, p.sku,
+       (SELECT d.name FROM salesmanager.product_description d
+        WHERE d.product_id = p.product_id ORDER BY d.language_id LIMIT 1) AS product,
+       string_agg(u.unit_code || ' x ' || u.factor, ', ' ORDER BY u.factor) AS packs
+FROM lylac_erp.erp_product_unit u
+JOIN salesmanager.product p ON p.product_id = u.product_id
+JOIN salesmanager.merchant_store s ON s.merchant_id = p.merchant_id
+LEFT JOIN lylac_erp.erp_product_profile pr ON pr.product_id = p.product_id
+WHERE u.sellable AND u.factor > 1 AND NOT coalesce(pr.loose_sale_allowed, false)
+GROUP BY s.store_name, p.product_id, p.sku
+ORDER BY s.store_name, product;
+```
