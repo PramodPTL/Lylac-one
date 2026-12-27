@@ -3,7 +3,7 @@
 **Read when:** working on, reviewing or planning anything in the v2 ERP.
 **Skip when:** working on v1 storefront, admin or backend features; v1 scope is still set by [product/product-brief.md](../product/product-brief.md).
 
-**Status:** In build. The owner accepted [ADR 0026](../decisions/0026-bring-erp-into-scope-for-v2.md) on 2026-12-22 and asked for every phase to be built without stopping for approval. The open decisions were taken with the plan's recommendations ([decisions-log.md](decisions-log.md)). Work lands on the long-lived branch `v2/erp`, one pull request per phase; nothing is merged into `main` and nothing is deployed.
+**Status:** In build. The owner accepted [ADR 0026](../decisions/0026-bring-erp-into-scope-for-v2.md) on 2026-12-22 and asked for every phase to be built without stopping for approval. The open decisions were taken with the plan's recommendations ([decisions-log.md](decisions-log.md)). The phases were built on the branch `v2/erp`, one pull request each, and that work is now in `main`. Nothing is deployed.
 
 | Document | What it holds |
 |---|---|
@@ -12,6 +12,7 @@
 | [implementation-plan.md](implementation-plan.md) | Phase-wise plan (phases 0 to 12): modules, migrations, APIs, dependencies, deliverables, acceptance criteria, risks, tests; mapping from the baseline's phases; recommended v2.0 cut |
 | [open-decisions.md](open-decisions.md) | Decisions the owner needs to take (D1 to D28), with options, a recommendation and which adviser to ask |
 | [decisions-log.md](decisions-log.md) | What the build chose for each of D1 to D28, why, and which still need an adviser's review |
+| [counter-billing-plan.md](counter-billing-plan.md) | Faster counter billing: findings, screen design, API changes, phases and progress log |
 
 Rules while v2 is in build:
 - Build phases in plan order; each phase is one pull request into `v2/erp`, merged only when its CI and tests pass.

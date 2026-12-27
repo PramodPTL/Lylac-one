@@ -1,7 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
-import { Subscription } from 'rxjs';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
@@ -9,9 +8,8 @@ import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
 type SalesTab = 'counter' | 'invoices' | 'customers' | 'returns' | 'register';
 
 /**
- * Sales (plan V6.1 to V6.6, V6.8): the counter (open a session, pick medicines, take payment), the
- * invoices with their PDF, customer accounts with what they owe, returns with inspection, and the
- * Schedule H1 register.
+ * Sales (plan V6.1 to V6.6, V6.8): the counter (counter/), the invoices with their PDF, customer accounts
+ * with what they owe, returns with inspection, and the Schedule H1 register.
  */
 @Component({
   selector: 'ngx-erp-sales',
@@ -26,27 +24,8 @@ export class ErpSalesComponent implements OnInit {
   canReturn = false;
   canManageCustomers = false;
 
+  /** The cashier's open counter session: cash refunds are paid from it. */
   session: any = null;
-  openFloat = 0;
-  counterName = 'Counter 1';
-  search = '';
-  found: any[] = [];
-  cart: any[] = [];
-  quote: any = null;
-  customerId: number = null;
-  payments: any[] = [{ method: 'CASH', amount: null, reference: '' }];
-  rx = { prescriberName: '', prescriberRegistration: '', patientName: '', prescriptionRef: '' };
-  lastInvoice: any = null;
-  /** The sale is being saved: nothing on the bill can change or be sent again until the answer comes. */
-  selling = false;
-  /** One key per bill: a retry with the same key returns the invoice already made, never a second one. */
-  saleKey = this.newSaleKey();
-  /** The bill changed and its new price is not here yet: the total on screen is the earlier one. */
-  repricing = false;
-
-  closingCounter = false;
-  closing = false;
-  countedCash: number = null;
 
   invoices: any[] = [];
   invoice: any = null;
@@ -122,8 +101,6 @@ export class ErpSalesComponent implements OnInit {
     { key: 'quantity', title: 'ERP.COL.QUANTITY', type: 'number' },
   ];
 
-  private pricing: Subscription = null;
-
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
 
   ngOnInit() {
@@ -131,7 +108,6 @@ export class ErpSalesComponent implements OnInit {
     this.canReturn = this.erp.can('sales.return');
     this.canManageCustomers = this.erp.can('customers.manage');
     this.tab = this.canSell ? 'counter' : 'invoices';
-    this.loadCustomers();
     this.load();
   }
 
@@ -144,13 +120,12 @@ export class ErpSalesComponent implements OnInit {
   }
 
   load() {
+    if (this.tab === 'counter') {
+      return; // it loads itself
+    }
     const done = () => this.loading = false;
     this.loading = true;
-    if (this.tab === 'counter') {
-      this.erp.get('/sales/pos/session').subscribe(s => {
- this.session = s.open ? s.session : null; done();
-}, done);
-    } else if (this.tab === 'invoices') {
+    if (this.tab === 'invoices') {
       this.erp.get('/sales/invoices').subscribe(i => {
  this.invoices = i; done();
 }, done);
@@ -175,153 +150,8 @@ export class ErpSalesComponent implements OnInit {
 });
   }
 
-  // counter
-
-  openSession() {
-    this.erp.post('/sales/pos/sessions', { counterName: this.counterName, openingFloat: this.openFloat })
-      .subscribe(s => this.session = s, e => this.error(e));
-  }
-
-  /** Asks for the counted cash; the expected cash is read again, as a refund may have changed it. */
-  startClosing() {
-    this.countedCash = null;
-    this.erp.get('/sales/pos/session').subscribe(s => {
-      this.session = s.open ? s.session : null;
-      this.closingCounter = !!this.session;
-    }, e => this.error(e));
-  }
-
-  get cashCounted(): boolean {
-    return this.countedCash !== null && this.countedCash !== undefined && String(this.countedCash) !== ''
-      && +this.countedCash >= 0;
-  }
-
-  /** Counted less expected, in rupees: below 0 the drawer is short. */
-  get cashDifference(): number {
-    return (this.paise(this.countedCash) - this.paise(this.session?.expectedCash)) / 100;
-  }
-
-  closeSession() {
-    if (this.closing || !this.cashCounted) {
-      return;
-    }
-    this.closing = true;
-    this.erp.post(`/sales/pos/sessions/${this.session.id}/close`, { countedCash: +this.countedCash }).subscribe(s => {
-      this.closing = false;
-      this.closingCounter = false;
-      this.toastr.success(this.translate.instant('ERP.SAL.CLOSED', { cash: s.countedCash }));
-      this.session = null;
-    }, e => {
-      this.closing = false;
-      if (e?.error?.code === 'SESSION_CLOSED') {
-        // an earlier try did close it: show the counter as it is
-        this.closingCounter = false;
-        this.load();
-      }
-      this.error(e);
-    });
-  }
-
-  find() {
-    this.erp.get('/sales/pos/products', { q: this.search }).subscribe(p => this.found = p);
-  }
-
-  add(p: any) {
-    const existing = this.cart.find(l => l.productId === p.productId);
-    if (existing) {
-      existing.quantity++;
-    } else {
-      this.cart.push({ productId: p.productId, name: p.name, quantity: 1, discountPercent: 0, available: p.available,
-        drugSchedule: p.drugSchedule, prescriptionRequired: p.prescriptionRequired });
-    }
-    this.reprice();
-  }
-
-  remove(i: number) {
-    this.cart.splice(i, 1);
-    this.reprice();
-  }
-
-  reprice() {
-    // drop a price still on its way: it is for the bill as it was
-    this.pricing?.unsubscribe();
-    this.repricing = false;
-    if (!this.cart.length) {
-      this.quote = null;
-      return;
-    }
-    this.repricing = true;
-    const bill = { customerId: this.customerId, lines: this.saleLines() };
-    this.pricing = this.erp.post('/sales/pos/quote', bill).subscribe(q => {
-      this.repricing = false;
-      this.quote = q;
-      if (this.payments.length === 1) {
-        this.payments[0].amount = q.grandTotal;
-      }
-    }, e => {
-      // no total is better than the total of an earlier bill
-      this.repricing = false;
-      this.quote = null;
-      this.error(e);
-    });
-  }
-
-  get needsRx(): boolean {
-    return this.cart.some(l => l.prescriptionRequired || ['H', 'H1', 'X'].includes((l.drugSchedule || '').toUpperCase()));
-  }
-
-  get paid(): number {
-    return this.payments.reduce((s, p) => s + this.paise(p.amount), 0) / 100;
-  }
-
-  get canComplete(): boolean {
-    return !this.selling && !this.repricing && !!this.quote
-      && this.paise(this.paid) === this.paise(this.quote.grandTotal);
-  }
-
-  addPayment() {
-    this.payments.push({ method: 'UPI', amount: null, reference: '' });
-  }
-
-  sell() {
-    if (!this.canComplete) {
-      return;
-    }
-    this.selling = true;
-    const body: any = { idempotencyKey: this.saleKey, sessionId: this.session.id,
-      customerId: this.customerId, lines: this.saleLines(), payments: this.payments.filter(p => +p.amount > 0) };
-    if (this.rx.prescriberName || this.rx.patientName) {
-      body.prescription = this.rx;
-    }
-    this.erp.post('/sales/pos/sales', body).subscribe(inv => {
-      this.selling = false;
-      this.saleKey = this.newSaleKey();
-      this.lastInvoice = inv;
-      this.toastr.success(this.translate.instant('ERP.SAL.SOLD', { number: inv.number }));
-      this.cart = [];
-      this.quote = null;
-      this.found = [];
-      this.search = '';
-      this.customerId = null;
-      this.payments = [{ method: 'CASH', amount: null, reference: '' }];
-      this.rx = { prescriberName: '', prescriberRegistration: '', patientName: '', prescriptionRef: '' };
-      this.load();
-    }, e => {
-      this.selling = false;
-      if (e?.error?.code === 'SALE_KEY_REUSED') {
-        // the first try did go through and the bill was changed since: the message names that invoice,
-        // and only a further press sells the changed bill
-        this.saleKey = this.newSaleKey();
-      }
-      this.error(e);
-    });
-  }
-
   pdf(invoiceId: number, format: string) {
-    this.erp.blob(`/sales/invoices/${invoiceId}/pdf`, { format }).subscribe(b => {
-      const url = URL.createObjectURL(b);
-      window.open(url, '_blank');
-    }, e => this.error(e));
+    this.erp.blob(`/sales/invoices/${invoiceId}/pdf`, { format }).subscribe(b => this.erp.open(b), e => this.error(e));
   }
 
   // invoices and returns
@@ -372,18 +202,6 @@ export class ErpSalesComponent implements OnInit {
 
   onCustomerAction(e: { action: string; row: any }) {
     this.erp.get(`/sales/customers/${e.row.id}/statement`).subscribe(s => this.statement = { ...s, name: e.row.name });
-  }
-
-  private newSaleKey(): string {
-    return 'pos-' + Date.now() + '-' + Math.random().toString(36).slice(2);
-  }
-
-  private paise(rupees: any): number {
-    return Math.round((+rupees || 0) * 100);
-  }
-
-  private saleLines() {
-    return this.cart.map(l => ({ productId: l.productId, quantity: l.quantity, discountPercent: l.discountPercent }));
   }
 
   private emptyCustomer() {

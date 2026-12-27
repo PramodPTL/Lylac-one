@@ -1,4 +1,6 @@
-import { HTTP_INTERCEPTORS, HttpClient, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import {
+  HTTP_INTERCEPTORS, HttpClient, HttpContext, provideHttpClient, withInterceptorsFromDi,
+} from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -7,7 +9,7 @@ import { ToastrService } from 'ngx-toastr';
 
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../auth/services/auth.service';
-import { GlobalHttpInterceptorService } from './globalError.interceptor';
+import { GlobalHttpInterceptorService, SHOWS_OWN_ERROR } from './globalError.interceptor';
 
 describe('GlobalHttpInterceptorService', () => {
   let http: HttpClient;
@@ -128,5 +130,20 @@ describe('GlobalHttpInterceptorService', () => {
     await settle();
 
     expect(toastr.error).not.toHaveBeenCalled();
+  });
+
+  it('says nothing about a call whose screen shows its own message, but still checks the session', async () => {
+    const context = new HttpContext().set(SHOWS_OWN_ERROR, true);
+    for (const status of [403, 500]) {
+      http.get(`${api}/v1/country`, { context }).subscribe(ignore);
+      failWith(`${api}/v1/country`, status);
+      failWith(`${api}/v1/country`, status);
+      await settle();
+    }
+    expect(toastr.error).not.toHaveBeenCalled();
+
+    http.post(`${api}/v1/private/category`, {}, { context }).subscribe(ignore);
+    failWith(`${api}/v1/private/category`, 401);
+    backend.expectOne(profile).flush({});
   });
 });

@@ -1,0 +1,44 @@
+@use '../../../../../@theme/styles/ly';
+
+:host {
+  display: block;
+}
+
+p {
+  margin: 0;
+}
+
+.failed {
+  color: var(--ly-color-danger-text);
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem;
+  white-space: normal;
+
+  button {
+    @include ly.focus-ring;
+
+    display: grid;
+    align-content: start;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--ly-color-border-control);
+    border-radius: var(--ly-radius);
+    background: var(--ly-color-surface);
+    color: var(--ly-color-text);
+    text-align: left;
+    overflow-wrap: anywhere;
+
+    &:hover {
+      border-color: var(--ly-color-accent);
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--ly-color-accent);
+      background: var(--ly-color-accent);
+      color: var(--ly-color-on-accent);
+    }
+  }
+}

@@ -100,11 +100,14 @@
     display: none;
   }
 
-  a {
+  a,
+  button {
     flex: none;
     white-space: nowrap;
     cursor: pointer;
     padding: 0.4rem 0;
+    background: none;
+    border: 0;
     font-weight: 600;
     color: var(--ly-color-text-muted);
     border-bottom: 2px solid transparent;

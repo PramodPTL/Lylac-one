@@ -1,23 +1,10 @@
-// The amount the customer pays outranks the figures it is made of
-.erp-stats .stat.to-pay {
-  border-color: #3366ff;
-  background: rgba(51, 102, 255, 0.08);
+// The tabs, with the counter's session beside them and the counter below (counter/erp-counter.component.scss)
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 0.75rem;
 
-  .label {
-    color: inherit;
+  .erp-tabs {
+    margin-bottom: 0;
   }
-
-  .value {
-    font-size: 2rem;
-    line-height: 1.25;
-  }
-}
-
-.erp-stats .stat .value.short {
-  color: #db2c66;
-}
-
-.erp-stats .stat.to-pay.stale .value,
-.bill.saving {
-  opacity: 0.6;
 }

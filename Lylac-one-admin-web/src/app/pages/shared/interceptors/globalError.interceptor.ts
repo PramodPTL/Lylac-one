@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
-import { HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
+import {
+  HttpContextToken, HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest,
+} from '@angular/common/http';
 
 import { Observable, throwError } from 'rxjs';
 import { catchError, retry } from 'rxjs/operators';
@@ -10,6 +12,9 @@ import { AuthService } from '../../auth/services/auth.service';
 
 /** The longest server message shown to the user; anything longer is not written for people. */
 const MAX_SERVER_MESSAGE = 300;
+
+/** Set on a call whose failure the screen shows itself: no message pops up. A 401 is still handled here. */
+export const SHOWS_OWN_ERROR = new HttpContextToken<boolean>(() => false);
 
 @Injectable()
 export class GlobalHttpInterceptorService implements HttpInterceptor {
@@ -30,6 +35,8 @@ export class GlobalHttpInterceptorService implements HttpInterceptor {
       catchError((error: HttpErrorResponse) => {
         if (error.status === 401) {
           this.handleUnauthorized(req);
+        } else if (req.context.get(SHOWS_OWN_ERROR)) {
+          return throwError(() => error);
         } else if (error.status === 403) {
           this.toastr.error(this.translate.instant('COMMON.NOT_ALLOWED'));
         } else if (this.shouldReport(req, error)) {

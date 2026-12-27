@@ -6,7 +6,7 @@
     </div>
     <div class="erp-branch" *ngIf="context?.branches?.length > 0">
       <label>{{ 'ERP.BRANCH' | translate }}</label>
-      <nb-select size="small" [selected]="context.branchId" (selectedChange)="changeBranch($event)">
+      <nb-select size="tiny" [selected]="context.branchId" (selectedChange)="changeBranch($event)">
         <nb-option *ngFor="let b of context.branches" [value]="b.id">{{ b.code }} · {{ b.name }}</nb-option>
       </nb-select>
     </div>

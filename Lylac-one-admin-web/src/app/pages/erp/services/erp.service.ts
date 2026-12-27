@@ -1,9 +1,10 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 
 import { CrudService } from '../../shared/services/crud.service';
+import { SHOWS_OWN_ERROR } from '../../shared/interceptors/globalError.interceptor';
 import { ERP_BRANCH_KEY } from '../../shared/interceptors/erp-branch.interceptor';
 import { asList } from '../../shared/utils/as-list';
 
@@ -62,6 +63,12 @@ export class ErpService {
 
   get(path: string, params?: any): Observable<any> {
     return this.crud.get(`${this.base}${path}`, params);
+  }
+
+  /** A read whose failure the screen shows itself, in its place: no message pops up. */
+  getQuietly(path: string, params?: any): Observable<any> {
+    return this.http.get(`${this.crud.url}${this.base}${path}`,
+      { params, context: new HttpContext().set(SHOWS_OWN_ERROR, true) });
   }
 
   post(path: string, body: any): Observable<any> {

@@ -1,0 +1,36 @@
+<div class="head">
+  <label for="customer-box">{{ 'ERP.SAL.CUSTOMER' | translate }}<ng-container *ngIf="!customer">: <b>{{ 'ERP.SAL.WALK_IN' | translate }}</b></ng-container></label>
+  <button nbButton size="tiny" ghost status="primary" *ngIf="canAdd && !adding" (click)="startAdding()">+ {{ 'ERP.SAL.NEW_CUSTOMER' | translate }}</button>
+</div>
+
+<div class="chosen" *ngIf="customer && !adding">
+  <span><b>{{ customer.name }}</b><small *ngIf="customer.phone">{{ customer.phone }}</small></span>
+  <button #remove type="button" [attr.aria-label]="('ERP.DELETE' | translate) + ' ' + customer.name" (click)="choose(null)">×</button>
+</div>
+
+<div class="search" *ngIf="!customer && !adding" (focusout)="onFocusOut($event)">
+  <nb-icon icon="search-outline" aria-hidden="true"></nb-icon>
+  <input #box id="customer-box" nbInput fullWidth size="small" type="text" role="combobox" autocomplete="off" spellcheck="false"
+    aria-autocomplete="list" aria-controls="customer-list" aria-keyshortcuts="F4" [placeholder]="'ERP.SAL.FIND_CUSTOMER' | translate"
+    [attr.aria-expanded]="found.length > 0" [attr.aria-activedescendant]="highlighted >= 0 ? 'customer-' + highlighted : null"
+    [(ngModel)]="text" (ngModelChange)="typed()" (keydown)="onKey($event)">
+  <kbd aria-hidden="true">F4</kbd>
+  <!-- pressing the mouse here must not take the cursor out of the box -->
+  <ul id="customer-list" class="panel" role="listbox" [attr.aria-label]="'ERP.SAL.CUSTOMERS' | translate" *ngIf="found.length" (mousedown)="$event.preventDefault()">
+    <li *ngFor="let c of found; let i = index; trackBy: customerId" role="option" [id]="'customer-' + i" [class.highlighted]="i === highlighted"
+      [attr.aria-selected]="i === highlighted" (click)="choose(c)"><b>{{ c.name }}</b><small>{{ c.phone }}</small></li>
+  </ul>
+  <p class="panel" role="status" *ngIf="state !== 'idle' && !found.length">{{ state === 'loading' ? ('PRODUCT_RELATED.SEARCHING' | translate)
+    : state === 'failed' ? ('UI.LOAD_FAILED' | translate) : ('filemanager.no_results_found_for' | translate) + ' ' + query }}</p>
+</div>
+
+<form class="adding" *ngIf="adding" (ngSubmit)="save()" (keydown.escape)="adding = null">
+  <label for="new-customer-name">{{ 'ERP.COL.NAME' | translate }}</label>
+  <input #newName id="new-customer-name" name="name" nbInput fullWidth size="small" autocomplete="off" required maxlength="160" [(ngModel)]="adding.name">
+  <label for="new-customer-phone">{{ 'ERP.COL.PHONE' | translate }}</label>
+  <input id="new-customer-phone" name="phone" nbInput fullWidth size="small" type="tel" maxlength="20" autocomplete="off" [(ngModel)]="adding.phone">
+  <div class="buttons">
+    <button nbButton type="submit" size="tiny" status="primary" [disabled]="saving || !adding.name.trim()">{{ 'ERP.SAVE' | translate }}</button>
+    <button nbButton type="button" size="tiny" ghost [disabled]="saving" (click)="adding = null">{{ 'ERP.CANCEL' | translate }}</button>
+  </div>
+</form>

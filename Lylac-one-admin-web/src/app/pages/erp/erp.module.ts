@@ -16,6 +16,10 @@ import { ErpAccountingComponent } from './accounting/erp-accounting.component';
 import { ErpGstComponent } from './gst/erp-gst.component';
 import { ErpPurchasingComponent } from './purchasing/erp-purchasing.component';
 import { ErpSalesComponent } from './sales/erp-sales.component';
+import { ErpCounterComponent } from './sales/counter/erp-counter.component';
+import { ErpBatchChoiceComponent } from './sales/counter/batch-choice/erp-batch-choice.component';
+import { ErpCustomerPickerComponent } from './sales/counter/customer-picker/erp-customer-picker.component';
+import { ErpMedicineSearchComponent } from './sales/counter/medicine-search/erp-medicine-search.component';
 import { ErpDocumentsComponent } from './documents/erp-documents.component';
 import { ErpImportsComponent } from './imports/erp-imports.component';
 import { ErpReportsComponent } from './reports/erp-reports.component';
@@ -39,6 +43,10 @@ import { ErpMoneyComponent } from './money/erp-money.component';
     ErpGstComponent,
     ErpPurchasingComponent,
     ErpSalesComponent,
+    ErpCounterComponent,
+    ErpMedicineSearchComponent,
+    ErpBatchChoiceComponent,
+    ErpCustomerPickerComponent,
     ErpMoneyComponent,
     ErpDocumentsComponent,
     ErpImportsComponent,

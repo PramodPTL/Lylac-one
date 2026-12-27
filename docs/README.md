@@ -74,6 +74,7 @@ For Claude Code, the root `CLAUDE.md` imports the shared `AGENTS.md`; other agen
 | Writing tests | [testing-strategy.md](development/testing-strategy.md) § for that app | Other apps' sections |
 | Branches, commits, PRs | [git-workflow.md](development/git-workflow.md) | Everything else |
 | Home page sections, offers, reviews, articles, store navigation or mini-cart (planned work) | [storefront-experience-progress.md](customer-frontend/storefront-experience-progress.md) first; [storefront-experience-architecture.md](architecture/storefront-experience-architecture.md): the release's table in §17 and the sections it names; [storefront-architecture.md](architecture/storefront-architecture.md) for the code as it is | The archived version 1 |
+| Counter billing (ERP > Sales > Counter) | admin and API `CLAUDE.md`; [v2/counter-billing-plan.md](v2/counter-billing-plan.md); [ADR 0033](decisions/0033-sales-invoices-counter-sessions-and-returns.md), [ADR 0049](decisions/0049-counter-sells-in-pack-units.md) | v1 storefront docs |
 | v2 ERP planning or review | [v2/README.md](v2/README.md) and the v2 file it points to; [decisions/README.md](decisions/README.md) | v1 storefront and admin UI docs |
 
 If a task is not listed, pick the closest row. When documentation is missing or thin, read the source code; do not guess.
