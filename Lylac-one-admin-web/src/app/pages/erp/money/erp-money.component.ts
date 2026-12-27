@@ -1,10 +1,14 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
 import { asList } from '../../shared/utils/as-list';
+import { FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
+import { PagedList } from '../../shared/utils/paged-list';
+import { languageOf, Memo } from '../../shared/utils/memo';
+import { map } from 'rxjs/operators';
 
 type MoneyTab = 'payments' | 'cash' | 'expenses' | 'ageing';
 
@@ -18,7 +22,7 @@ type MoneyTab = 'payments' | 'cash' | 'expenses' | 'ageing';
   styleUrls: ['../erp-page.scss'],
   standalone: false,
 })
-export class ErpMoneyComponent implements OnInit {
+export class ErpMoneyComponent implements OnInit, OnDestroy {
   tab: MoneyTab = 'payments';
   loading = false;
   canManage = false;
@@ -27,27 +31,34 @@ export class ErpMoneyComponent implements OnInit {
   accounts: any[] = [];
   customers: any[] = [];
   suppliers: any[] = [];
-  payments: any[] = [];
+  /** Lists paged, sorted and filtered by the API (ADR 0050). */
+  readonly paymentList = new PagedList(p => this.erp.getPage('/payments', p).pipe(
+    map(page => ({ ...page, items: page.items.map(x => this.withParty(x)) }))),
+  { size: 50, storageKey: 'erp.money.payments' });
+  readonly transferList = new PagedList(p => this.erp.getPage('/payments/transfers', p).pipe(
+    map(page => ({ ...page, items: page.items.map(x => ({ ...x,
+      fromName: this.accountName(x.fromAccountId), toName: this.accountName(x.toAccountId) })) }))), { size: 20 });
+  readonly expenseList = new PagedList(p => this.erp.getPage('/expenses', p).pipe(
+    map(page => ({ ...page, items: page.items.map(x => this.expenseRow(x)) }))),
+  { size: 50, storageKey: 'erp.money.expenses' });
   payment = this.emptyPayment();
   openDocs: any[] = [];
   allocate: { [docId: number]: number } = {};
   cashBook: any[] = [];
-  transfers: any[] = [];
   transfer = { fromAccountId: null, toAccountId: null, amount: null, charges: 0, reference: '' };
   newAccount = { name: '', kind: 'BANK', bankName: '', accountLast4: '', openingBalance: 0 };
-  expenses: any[] = [];
   categories: any[] = [];
   expense = this.emptyExpense();
   ageingType = 'CUSTOMER';
   ageing: any[] = [];
 
   paymentColumns: ErpColumn[] = [
-    { key: 'date', title: 'ERP.COL.DATE', type: 'date' },
-    { key: 'number', title: 'ERP.COL.NUMBER' },
+    { key: 'date', title: 'ERP.COL.DATE', type: 'date', sort: 'date' },
+    { key: 'number', title: 'ERP.COL.NUMBER', sort: 'number' },
     { key: 'direction', title: 'ERP.MON.DIRECTION', type: 'badge' },
     { key: 'partyName', title: 'ERP.MON.PARTY' },
     { key: 'method', title: 'ERP.SAL.METHOD' },
-    { key: 'amount', title: 'ERP.COL.AMOUNT', type: 'money' },
+    { key: 'amount', title: 'ERP.COL.AMOUNT', type: 'money', sort: 'amount' },
     { key: 'unallocated', title: 'ERP.MON.UNALLOCATED', type: 'money' },
     { key: 'status', title: 'ERP.COL.STATUS', type: 'badge' },
   ];
@@ -61,22 +72,22 @@ export class ErpMoneyComponent implements OnInit {
     { key: 'closing', title: 'ERP.COL.BALANCE', type: 'money' },
   ];
   transferColumns: ErpColumn[] = [
-    { key: 'date', title: 'ERP.COL.DATE', type: 'date' },
+    { key: 'date', title: 'ERP.COL.DATE', type: 'date', sort: 'date' },
     { key: 'number', title: 'ERP.COL.NUMBER' },
     { key: 'kind', title: 'ERP.COL.TYPE', type: 'badge' },
     { key: 'fromName', title: 'ERP.COL.FROM' },
     { key: 'toName', title: 'ERP.COL.TO' },
-    { key: 'amount', title: 'ERP.COL.AMOUNT', type: 'money' },
+    { key: 'amount', title: 'ERP.COL.AMOUNT', type: 'money', sort: 'amount' },
     { key: 'charges', title: 'ERP.MON.CHARGES', type: 'money' },
   ];
   expenseColumns: ErpColumn[] = [
-    { key: 'date', title: 'ERP.COL.DATE', type: 'date' },
-    { key: 'number', title: 'ERP.COL.NUMBER' },
+    { key: 'date', title: 'ERP.COL.DATE', type: 'date', sort: 'date' },
+    { key: 'number', title: 'ERP.COL.NUMBER', sort: 'number' },
     { key: 'categoryName', title: 'ERP.MON.CATEGORY' },
-    { key: 'payee', title: 'ERP.MON.PAYEE' },
+    { key: 'payee', title: 'ERP.MON.PAYEE', sort: 'payee' },
     { key: 'taxableAmount', title: 'ERP.GST.TAXABLE', type: 'money' },
     { key: 'gst', title: 'GST', type: 'money' },
-    { key: 'total', title: 'ERP.COL.AMOUNT', type: 'money' },
+    { key: 'total', title: 'ERP.COL.AMOUNT', type: 'money', sort: 'total' },
     { key: 'paidState', title: 'ERP.MON.PAID', type: 'badge' },
   ];
   ageingColumns: ErpColumn[] = [
@@ -89,7 +100,35 @@ export class ErpMoneyComponent implements OnInit {
     { key: 'total', title: 'ERP.ACC.TOTAL', type: 'money' },
   ];
 
+  private readonly memo = new Memo();
+
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
+
+  get paymentSelects(): FilterSelect[] {
+    return this.memo.get('paymentSelects', [...languageOf(this.translate)], () => [{
+      key: 'partyType', label: this.translate.instant('ERP.MON.PARTY'), all: this.translate.instant('ERP.ALL_PARTIES'),
+      options: [{ value: 'CUSTOMER', label: this.translate.instant('ERP.SAL.CUSTOMER') },
+        { value: 'SUPPLIER', label: this.translate.instant('ERP.COL.SUPPLIER') }],
+    }, {
+      key: 'method', label: this.translate.instant('ERP.SAL.METHOD'), all: this.translate.instant('ERP.ALL_METHODS'),
+      options: [{ value: 'CASH', label: this.translate.instant('ERP.SAL.CASH') }, { value: 'UPI', label: 'UPI' },
+        { value: 'CARD', label: this.translate.instant('ERP.SAL.CARD') },
+        { value: 'BANK_TRANSFER', label: this.translate.instant('ERP.MON.BANK_TRANSFER') },
+        { value: 'CHEQUE', label: this.translate.instant('ERP.MON.CHEQUE') }],
+    }]);
+  }
+
+  get expenseSelects(): FilterSelect[] {
+    return this.memo.get('expenseSelects', [...languageOf(this.translate), this.categories], () => [{
+      key: 'categoryId', label: this.translate.instant('ERP.MON.CATEGORY'),
+      all: this.translate.instant('ERP.ALL_CATEGORIES'),
+      options: asList(this.categories).map((c: any) => ({ value: String(c.id), label: c.name })),
+    }]);
+  }
+
+  ngOnDestroy() {
+    [this.paymentList, this.transferList, this.expenseList].forEach(l => l.close());
+  }
 
   ngOnInit() {
     this.canManage = this.erp.can('payments.manage');
@@ -110,19 +149,16 @@ export class ErpMoneyComponent implements OnInit {
     const done = () => this.loading = false;
     this.loading = true;
     if (this.tab === 'payments') {
-      this.erp.get('/payments').subscribe(p => {
- this.payments = asList(p).map(x => this.withParty(x)); done();
-}, done);
+      this.paymentList.load();
+      done();
     } else if (this.tab === 'cash') {
       this.erp.get('/payments/cash-book').subscribe(c => {
  this.cashBook = c; done();
 }, done);
-      this.erp.get('/payments/transfers').subscribe(t => this.transfers = asList(t).map(x => ({ ...x,
-        fromName: this.accountName(x.fromAccountId), toName: this.accountName(x.toAccountId) })));
+      this.transferList.load();
     } else if (this.tab === 'expenses') {
-      this.erp.get('/expenses').subscribe(e => {
- this.expenses = asList(e).map(x => this.expenseRow(x)); done();
-}, done);
+      this.expenseList.load();
+      done();
     } else {
       this.erp.get('/payments/ageing', { partyType: this.ageingType }).subscribe(a => {
  this.ageing = a; done();

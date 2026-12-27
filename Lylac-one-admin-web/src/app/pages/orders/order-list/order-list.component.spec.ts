@@ -46,7 +46,7 @@ describe('OrderListComponent', () => {
   it('reads tab, search and page from the address (the API pages from 0)', async () => {
     const { page } = await open('/list?status=ORDERED&q=asha&page=2');
 
-    expect(asked()).toEqual({ store: 'TEST_STORE', count: 20, page: 1, status: 'ORDERED', name: 'Asha' });
+    expect(asked()).toEqual({ store: 'TEST_STORE', count: '20', page: '1', status: 'ORDERED', name: 'Asha' });
     expect(page.querySelector('.ly-active').textContent).toContain('ORDER_STATUS.ORDERED');
   });
 
@@ -66,7 +66,22 @@ describe('OrderListComponent', () => {
     list.show({ q: '9812345673' });
     await harness.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/list?status=ORDERED&q=9812345673');
-    expect(asked()).toEqual({ store: 'TEST_STORE', count: 20, page: 0, status: 'ORDERED', phone: '9812345673' });
+    expect(asked()).toEqual({ store: 'TEST_STORE', count: '20', page: '0', status: 'ORDERED', phone: '9812345673' });
+  });
+
+  it('sends the days, the sort and the page size of the address (ADR 0050)', async () => {
+    await open('/list?from=2026-12-01&to=2026-12-15&sort=total&dir=desc&size=50&page=2');
+
+    expect(asked()).toEqual({ store: 'TEST_STORE', count: '50', page: '1', sort: 'total', direction: 'desc',
+      from: '2026-12-01', to: '2026-12-15' });
+  });
+
+  it('a click on a column title sorts and starts at page 1', async () => {
+    const { list, harness } = await open('/list?page=3');
+
+    list.sortBy({ sort: 'date', direction: 'asc' });
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/list?sort=date&dir=asc');
   });
 
   it('ignores a store in the address unless it is the platform admin', async () => {

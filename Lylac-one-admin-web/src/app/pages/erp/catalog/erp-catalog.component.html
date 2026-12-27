@@ -1,10 +1,8 @@
 <div class="erp-section">
   <h2>{{ 'ERP.NAV.PRODUCTS' | translate }}</h2>
-  <div class="erp-actions">
-    <input nbInput size="small" [(ngModel)]="query" (keyup.enter)="load()" [placeholder]="'ERP.SEARCH' | translate">
-    <button nbButton size="small" (click)="load()">{{ 'ERP.SEARCH' | translate }}</button>
-  </div>
-  <ngx-erp-table [columns]="columns" [rows]="products" [loading]="loading" [actions]="actions"
+  <ngx-filter-bar [searchLabel]="'ERP.SEARCH_PRODUCTS' | translate" [search]="productList.filters.q"
+    (searchChange)="productList.setFilters({ q: $event })" (cleared)="productList.clearFilters()"></ngx-filter-bar>
+  <ngx-erp-table [columns]="columns" [list]="productList" [actions]="actions"
     (action)="onAction($event)"></ngx-erp-table>
 </div>
 

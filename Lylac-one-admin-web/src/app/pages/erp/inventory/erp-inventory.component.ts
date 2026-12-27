@@ -1,9 +1,12 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+import { FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
+import { PagedList } from '../../shared/utils/paged-list';
+import { languageOf, Memo } from '../../shared/utils/memo';
 
 type InventoryTab = 'stock' | 'batches' | 'expiry' | 'movements' | 'reservations';
 
@@ -17,7 +20,7 @@ type InventoryTab = 'stock' | 'batches' | 'expiry' | 'movements' | 'reservations
   styleUrls: ['../erp-page.scss'],
   standalone: false,
 })
-export class ErpInventoryComponent implements OnInit {
+export class ErpInventoryComponent implements OnInit, OnDestroy {
   expiry: any = null;
   expiryDays: number = null;
   expiryColumns: ErpColumn[] = [
@@ -35,22 +38,25 @@ export class ErpInventoryComponent implements OnInit {
   active = false;
   canAdjust = false;
   loading = false;
-  query = '';
   productId: number = null;
 
-  stock: any[] = [];
-  batches: any[] = [];
-  movements: any[] = [];
-  reservations: any[] = [];
-  products: any[] = [];
+  /** Lists paged, sorted and filtered by the API (ADR 0050). */
+  readonly stockList = new PagedList(p => this.erp.getPage('/inventory/stock', p),
+    { size: 50, storageKey: 'erp.inventory.stock' });
+  readonly batchList = new PagedList(p => this.erp.getPage('/inventory/batches', p), { size: 50 });
+  readonly movementList = new PagedList(p => this.erp.getPage('/inventory/movements', p), { size: 50 });
+  readonly reservationList = new PagedList(p => this.erp.getPage('/inventory/reservations', p),
+    { size: 50, filters: { status: 'ACTIVE' } });
+  /** The product chosen to receive stock, as the picker shows it. */
+  receiptProduct: any = null;
 
   receipt = this.emptyReceipt();
   adjusting: any = null;
   adjustment = { quantity: 0, reason: '' };
 
   stockColumns: ErpColumn[] = [
-    { key: 'sku', title: 'ERP.COL.SKU' },
-    { key: 'name', title: 'ERP.COL.PRODUCT' },
+    { key: 'sku', title: 'ERP.COL.SKU', sort: 'sku' },
+    { key: 'name', title: 'ERP.COL.PRODUCT', sort: 'name' },
     { key: 'drugSchedule', title: 'ERP.COL.SCHEDULE' },
     { key: 'onHand', title: 'ERP.COL.ON_HAND', type: 'number' },
     { key: 'reserved', title: 'ERP.COL.RESERVED', type: 'number' },
@@ -61,9 +67,9 @@ export class ErpInventoryComponent implements OnInit {
   ];
   stockActions: ErpRowAction[] = [{ id: 'batches', label: 'ERP.INV.SHOW_BATCHES' }];
   batchColumns: ErpColumn[] = [
-    { key: 'productName', title: 'ERP.COL.PRODUCT' },
-    { key: 'batchNo', title: 'ERP.COL.BATCH' },
-    { key: 'expiryDate', title: 'ERP.COL.EXPIRY', type: 'date' },
+    { key: 'productName', title: 'ERP.COL.PRODUCT', sort: 'product' },
+    { key: 'batchNo', title: 'ERP.COL.BATCH', sort: 'batch' },
+    { key: 'expiryDate', title: 'ERP.COL.EXPIRY', type: 'date', sort: 'expiry' },
     { key: 'expiryState', title: 'ERP.COL.EXPIRY_STATE', type: 'badge' },
     { key: 'status', title: 'ERP.COL.STATUS', type: 'badge' },
     { key: 'mrp', title: 'ERP.COL.MRP', type: 'money' },
@@ -97,19 +103,54 @@ export class ErpInventoryComponent implements OnInit {
     { key: 'batchId', title: 'ERP.COL.BATCH_ID' },
     { key: 'quantity', title: 'ERP.COL.QUANTITY', type: 'number' },
     { key: 'status', title: 'ERP.COL.STATUS', type: 'badge' },
-    { key: 'expiresAt', title: 'ERP.COL.EXPIRES', type: 'datetime' },
+    { key: 'expiresAt', title: 'ERP.COL.EXPIRES', type: 'datetime', sort: 'expires' },
   ];
 
+  readonly movementTypes = ['OPENING', 'RECEIPT', 'ISSUE', 'ADJUSTMENT', 'TRANSFER_OUT', 'TRANSFER_IN', 'RESERVE',
+    'RELEASE', 'SALE', 'PURCHASE_RETURN', 'CUSTOMER_RETURN', 'RESTOCK', 'EXPIRY_WRITE_OFF', 'WRITE_OFF'];
+
+  private readonly memo = new Memo();
+
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
+
+  /** Filters of the batch list (the backend's batch statuses) and of the movement list. */
+  get batchSelects(): FilterSelect[] {
+    return this.memo.get('batchSelects', [...languageOf(this.translate)], () => [{
+      key: 'status', label: this.translate.instant('ERP.COL.STATUS'), all: this.translate.instant('ERP.ALL_STATUSES'),
+      options: ['ACTIVE', 'QUARANTINED', 'RECALLED', 'WRITTEN_OFF'].map(v => ({ value: v, label: v })),
+    }, {
+      key: 'expiringInDays', label: this.translate.instant('ERP.INV.EXPIRING'),
+      all: this.translate.instant('ERP.INV.ANY_EXPIRY'),
+      options: ['30', '90', '180']
+        .map(v => ({ value: v, label: this.translate.instant('ERP.INV.WITHIN_DAYS', { days: v }) })),
+    }]);
+  }
+
+  get movementSelects(): FilterSelect[] {
+    return this.memo.get('movementSelects', [...languageOf(this.translate)], () => [{
+      key: 'type', label: this.translate.instant('ERP.COL.TYPE'), all: this.translate.instant('ERP.ALL_TYPES'),
+      options: this.movementTypes.map(v => ({ value: v, label: v })),
+    }]);
+  }
+
+  get reservationSelects(): FilterSelect[] {
+    return this.memo.get('reservationSelects', [...languageOf(this.translate)], () => [{
+      key: 'status', label: this.translate.instant('ERP.COL.STATUS'), all: this.translate.instant('ERP.ALL_STATUSES'),
+      options: ['ACTIVE', 'CONSUMED', 'RELEASED'].map(v => ({ value: v, label: v })),
+    }]);
+  }
 
   ngOnInit() {
     const c = this.erp.context$.value;
     this.active = !!c && c.erpInventoryActive;
     this.canAdjust = this.erp.can('inventory.adjust');
     if (this.active) {
-      this.erp.get('/catalog/products').subscribe(p => this.products = p);
       this.load();
     }
+  }
+
+  ngOnDestroy() {
+    [this.stockList, this.batchList, this.movementList, this.reservationList].forEach(l => l.close());
   }
 
   show(tab: InventoryTab) {
@@ -122,15 +163,13 @@ export class ErpInventoryComponent implements OnInit {
     const done = () => this.loading = false;
     switch (this.tab) {
       case 'stock':
-        this.erp.get('/inventory/stock', this.query ? { q: this.query } : {}).subscribe(r => {
- this.stock = r; done();
-}, done);
+        this.stockList.load();
+        done();
         break;
       case 'batches':
-        this.erp.get('/inventory/batches', this.productId ? { productId: this.productId } : {})
-          .subscribe(r => {
- this.batches = r; done();
-}, done);
+        this.batchList.filters = { ...this.batchList.filters, productId: this.productId ? String(this.productId) : '' };
+        this.batchList.load();
+        done();
         break;
       case 'expiry':
         this.erp.get('/inventory/expiry', this.expiryDays ? { days: this.expiryDays } : {})
@@ -139,15 +178,15 @@ export class ErpInventoryComponent implements OnInit {
 }, done);
         break;
       case 'movements':
-        this.erp.get('/inventory/movements', this.productId ? { productId: this.productId } : {})
-          .subscribe(r => {
- this.movements = r; done();
-}, done);
+        this.movementList.filters = {
+          ...this.movementList.filters, productId: this.productId ? String(this.productId) : '',
+        };
+        this.movementList.load();
+        done();
         break;
       case 'reservations':
-        this.erp.get('/inventory/reservations').subscribe(r => {
- this.reservations = r; done();
-}, done);
+        this.reservationList.load();
+        done();
         break;
     }
   }
@@ -198,6 +237,7 @@ export class ErpInventoryComponent implements OnInit {
     this.erp.post('/inventory/receipts', this.receipt).subscribe(() => {
       this.toastr.success(this.translate.instant('ERP.INV.RECEIVED'));
       this.receipt = this.emptyReceipt();
+      this.receiptProduct = null;
       this.load();
     }, e => this.error(e));
   }

@@ -10,7 +10,14 @@ export interface FilterSelect {
   options: { value: string; label: string }[];
 }
 
-/** Search box and select filters above a list. The parent keeps the values and asks the server. */
+/** A date filter: one day box, its value `yyyy-MM-dd` under `key` (ADR 0050). */
+export interface FilterDate {
+  key: string;
+  /** Already translated. */
+  label: string;
+}
+
+/** Search box, select and date filters above a list. The parent keeps the values and asks the server. */
 @Component({
   selector: 'ngx-filter-bar',
   templateUrl: './filter-bar.component.html',
@@ -22,6 +29,7 @@ export class FilterBarComponent implements OnInit, OnDestroy {
   @Input() searchLabel: string;
   @Input() search = '';
   @Input() selects: FilterSelect[] = [];
+  @Input() dates: FilterDate[] = [];
   /** The chosen value per select key. */
   @Input() values: Record<string, string> = {};
 

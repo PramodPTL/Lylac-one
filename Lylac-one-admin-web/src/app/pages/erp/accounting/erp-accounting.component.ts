@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+import { PagedList } from '../../shared/utils/paged-list';
 import { asList } from '../../shared/utils/as-list';
 
 type AccountingTab = 'trial' | 'pl' | 'bs' | 'journals' | 'ledger' | 'accounts' | 'periods';
@@ -26,7 +27,9 @@ export class ErpAccountingComponent implements OnInit {
   postable: any[] = [];
   groups: any[] = [];
   trial: any = null;
-  journals: any[] = [];
+  /** Every branch's journal entries, paged, sorted and filtered by the API (ADR 0050). */
+  readonly journalList = new PagedList(p => this.erp.getPage('/accounting/journals', p),
+    { size: 50, filters: { allBranches: 'true' }, storageKey: 'erp.accounting.journals' });
   journal: any = null;
   ledger: any = null;
   ledgerAccount: number = null;
@@ -45,11 +48,11 @@ export class ErpAccountingComponent implements OnInit {
   ];
   trialActions: ErpRowAction[] = [{ id: 'ledger', label: 'ERP.ACC.LEDGER' }];
   journalColumns: ErpColumn[] = [
-    { key: 'date', title: 'ERP.COL.DATE', type: 'date' },
-    { key: 'number', title: 'ERP.COL.NUMBER' },
+    { key: 'date', title: 'ERP.COL.DATE', type: 'date', sort: 'date' },
+    { key: 'number', title: 'ERP.COL.NUMBER', sort: 'number' },
     { key: 'sourceType', title: 'ERP.COL.SOURCE', type: 'badge' },
     { key: 'narration', title: 'ERP.COL.NARRATION' },
-    { key: 'total', title: 'ERP.COL.AMOUNT', type: 'money' },
+    { key: 'total', title: 'ERP.COL.AMOUNT', type: 'money', sort: 'total' },
     { key: 'status', title: 'ERP.COL.STATUS', type: 'badge' },
   ];
   journalActions: ErpRowAction[] = [{ id: 'open', label: 'ERP.OPEN' }];
@@ -126,9 +129,8 @@ export class ErpAccountingComponent implements OnInit {
 }, done);
         break;
       case 'journals':
-        this.erp.get('/accounting/journals', { allBranches: true }).subscribe(j => {
- this.journals = j; done();
-}, done);
+        this.journalList.load();
+        done();
         break;
       case 'ledger':
         if (this.ledgerAccount) {

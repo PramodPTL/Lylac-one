@@ -74,18 +74,20 @@ export class TaxClassListComponent implements OnInit {
     };
   }
   getTaxClassList() {
-    this.params.page = this.currentPage;
+    this.params.page = this.currentPage - 1;
 
     this.loadingList = true;
     this.taxService.getTaxClass(this.params)
       .subscribe(data => {
         this.loadingList = false;
-        if (data.items && data.items.length !== 0) {
-          this.source.load(asList(data?.items));
-        } else {
-          this.source.load([]);
+        // The API returns the store's whole (short) list, so the pager pages it here (ADR 0050).
+        const items = asList(data?.items);
+        const last = Math.max(1, Math.ceil(items.length / this.perPage));
+        if (this.currentPage > last) {
+          this.currentPage = last;
         }
-        this.totalCount = data.recordsTotal;
+        this.source.load(items.slice((this.currentPage - 1) * this.perPage, this.currentPage * this.perPage));
+        this.totalCount = items.length;
       }, error => {
         this.loadingList = false;
         this.source.load([]);

@@ -12,6 +12,13 @@ export interface DataColumn {
   /** Translation key of the column title. */
   title: string;
   type?: 'text' | 'number' | 'money' | 'date' | 'datetime' | 'badge' | 'bool';
+  /** The API's sort key for this column; with it the title is a button that sorts the list (ADR 0050). */
+  sort?: string;
+}
+
+export interface SortState {
+  sort: string | null;
+  direction: 'asc' | 'desc' | null;
 }
 
 export interface RowAction {
@@ -24,8 +31,10 @@ export interface RowAction {
 
 /**
  * A list as a table, and as one card per row on phones. Sorting, paging and filtering happen on the
- * server. A row opens with `rowLink` (a page) or `rowClick` (a drawer): the first column then holds
- * a real link or button, so it also works from the keyboard.
+ * server: a column with a `sort` key has a sort button in its title, and the pager offers the first,
+ * previous, next and last pages and, with `pageSizes`, the page size (ADR 0050). A row opens with
+ * `rowLink` (a page) or `rowClick` (a drawer): the first column then holds a real link or button, so
+ * it also works from the keyboard.
  */
 @Component({
   selector: 'ngx-data-table',
@@ -51,10 +60,18 @@ export class DataTableComponent implements OnChanges {
   @Input() perPage = 20;
   /** Number of rows on all pages; without it there is no pager. */
   @Input() total: number;
+  /** The column the list is sorted by, as an API sort key, and its direction. */
+  @Input() sort: string | null = null;
+  @Input() direction: 'asc' | 'desc' | null = null;
+  /** Page sizes to choose from; without them the size is fixed. */
+  @Input() pageSizes: number[] = [];
 
   @Output() action = new EventEmitter<{ action: string; row: any }>();
   @Output() rowClick = new EventEmitter<any>();
   @Output() pageChange = new EventEmitter<number>();
+  /** A sortable column's title was clicked: its key, and the direction it should now take. */
+  @Output() sortChange = new EventEmitter<SortState>();
+  @Output() perPageChange = new EventEmitter<number>();
   @Output() retry = new EventEmitter<void>();
 
   @ContentChildren(CellDirective) cells: QueryList<CellDirective>;
@@ -75,6 +92,37 @@ export class DataTableComponent implements OnChanges {
 
   get to(): number {
     return Math.min(this.page * this.perPage, this.total);
+  }
+
+  /** The pager shows when there is more than one page, or a page size to choose. */
+  get paged(): boolean {
+    return this.total > 0 && (this.total > this.perPage || this.pageSizes?.length > 0);
+  }
+
+  ariaSort(column: DataColumn): 'ascending' | 'descending' | 'none' | null {
+    if (!column.sort) {
+      return null;
+    }
+    if (column.sort !== this.sort) {
+      return 'none';
+    }
+    return this.direction === 'desc' ? 'descending' : 'ascending';
+  }
+
+  /** The same column flips its direction; another starts ascending. */
+  toggleSort(column: DataColumn) {
+    if (!column.sort || this.loading) {
+      return;
+    }
+    const direction = column.sort === this.sort && this.direction !== 'desc' ? 'desc' : 'asc';
+    this.sortChange.emit({ sort: column.sort, direction });
+  }
+
+  changeSize(value: string) {
+    const size = Number(value);
+    if (size && size !== this.perPage) {
+      this.perPageChange.emit(size);
+    }
   }
 
   ngOnChanges() {

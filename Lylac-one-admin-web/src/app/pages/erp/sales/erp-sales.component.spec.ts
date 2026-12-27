@@ -7,6 +7,7 @@ describe('ErpSalesComponent', () => {
     const erp = {
       can: (permission: string) => canSell || permission !== 'pos.sell',
       get: jasmine.createSpy('get').and.returnValue(of([])),
+      getPage: jasmine.createSpy('getPage').and.returnValue(of({ items: [], total: 0 })),
       post: jasmine.createSpy('post').and.returnValue(of({})),
     };
     const toastr = { success: () => { } };
@@ -19,7 +20,7 @@ describe('ErpSalesComponent', () => {
     expect(screenFor(true).screen.tab).toBe('counter');
     const { erp, screen } = screenFor(false);
     expect(screen.tab).toBe('invoices');
-    expect(erp.get).toHaveBeenCalledWith('/sales/invoices');
+    expect(erp.getPage).toHaveBeenCalledWith('/sales/invoices', jasmine.objectContaining({ page: '0' }));
   });
 
   it('pays a cash refund from the session the counter has open', () => {

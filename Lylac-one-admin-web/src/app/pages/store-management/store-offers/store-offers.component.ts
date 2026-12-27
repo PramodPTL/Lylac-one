@@ -29,6 +29,12 @@ export class StoreOffersComponent implements OnInit {
   saving = false;
   loadFailed = false;
   offers: Offer[] = [];
+  /** The page shown (from 1), its size and the number of offers on all pages (ADR 0050). */
+  page = 1;
+  perPage = 20;
+  total = 0;
+  /** The API returns at most 50 offers a page. */
+  readonly pageSizes = [10, 20, 50];
   categories: { id: number; name: string }[] = [];
   editing: Offer | null = null;
   creating = false;
@@ -100,16 +106,30 @@ export class StoreOffersComponent implements OnInit {
     });
   }
 
-  load() {
+  load(page = this.page) {
+    this.page = Math.max(1, page);
     this.loading = true;
     this.loadFailed = false;
-    this.crud.get('/v1/private/offers', { count: 50, page: 0 }).subscribe(res => {
+    this.crud.get('/v1/private/offers', { count: this.perPage, page: this.page - 1 }).subscribe(res => {
+      const total = Number(res?.recordsTotal) || 0;
+      const last = Math.max(1, Math.ceil(total / this.perPage));
+      // an offer ended or removed elsewhere can leave fewer pages than the one shown
+      if (!(res?.offers || []).length && this.page > last) {
+        this.load(last);
+        return;
+      }
       this.offers = res?.offers || [];
+      this.total = total;
       this.loading = false;
     }, () => {
       this.loadFailed = true;
       this.loading = false;
     });
+  }
+
+  setPerPage(size: number) {
+    this.perPage = size;
+    this.load(1);
   }
 
   startCreate() {

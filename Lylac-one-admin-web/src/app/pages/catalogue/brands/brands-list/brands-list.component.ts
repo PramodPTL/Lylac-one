@@ -28,7 +28,7 @@ export class BrandsListComponent implements OnInit {
   totalCount: any;
 
   // request params
-  params = {
+  params: { lang: string; store: string | null; count: number; page: number; name?: string } = {
     lang: this.storageService.getLanguage(),
     store: this.storageService.getMerchant(),
     count: this.perPage,
@@ -65,7 +65,24 @@ export class BrandsListComponent implements OnInit {
   }
   onSelectStore(e: string | null) {
     this.params['store'] = e;
+    this.currentPage = 1;
     this.getList();
+  }
+
+  /** Finds brands by name on the server (ADR 0050); a new search starts at page 1. */
+  onSearch(value: string) {
+    this.searchValue = (value || '').trim();
+    if (this.searchValue) {
+      this.params.name = this.searchValue;
+    } else {
+      delete this.params.name;
+    }
+    this.currentPage = 1;
+    this.getList();
+  }
+
+  resetSearch() {
+    this.onSearch('');
   }
   setSettings() {
     this.settings = {

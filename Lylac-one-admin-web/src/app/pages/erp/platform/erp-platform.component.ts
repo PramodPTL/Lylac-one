@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn } from '../shared/erp-table.component';
+import { PagedList } from '../../shared/utils/paged-list';
 import { asList } from '../../shared/utils/as-list';
 
 /** Lylac-One's own books, platform permissions, pharmacies on the ERP and support access (plan V11.1, V11.3). */
@@ -20,7 +21,8 @@ export class ErpPlatformComponent implements OnInit {
   accounts: any[] = [];
   trialBalance: any = null;
   journals: any[] = [];
-  businesses: any[] = [];
+  /** Every pharmacy business on the platform, searched and paged by the API (ADR 0050). */
+  readonly businessList = new PagedList(p => this.erp.getPage('/platform/reports/businesses', p), { size: 50 });
   grants: any[] = [];
   users: any[] = [];
   entry: any = { narration: '', debitAccount: null, creditAccount: null, amount: null };
@@ -77,7 +79,7 @@ export class ErpPlatformComponent implements OnInit {
       this.erp.get('/platform/books/journals').subscribe(j => this.journals = j);
     }
     if (this.has('platform.reports.view')) {
-      this.erp.get('/platform/reports/businesses').subscribe(b => this.businesses = b);
+      this.businessList.load();
     }
     if (this.has('platform.support.read')) {
       this.erp.get('/platform/support/grants').subscribe(g => this.grants = g);

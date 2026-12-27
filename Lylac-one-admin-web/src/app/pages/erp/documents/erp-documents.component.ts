@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+import { PagedList } from '../../shared/utils/paged-list';
 
 /** Issued documents: search, original PDF, reprints and attachments (plan V9.4). */
 @Component({
@@ -15,16 +16,16 @@ import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
 export class ErpDocumentsComponent implements OnInit {
   filter = { q: '', type: '', from: '', to: '' };
   types = ['SALES_INVOICE', 'CREDIT_NOTE', 'PURCHASE_BILL'];
-  rows: any[] = [];
-  loading = true;
+  /** The branch's documents, paged and sorted by the API (ADR 0050); the form above sets the filters. */
+  readonly list = new PagedList(p => this.erp.getPage('/documents', p), { size: 50 });
   selected: any = null;
 
   columns: ErpColumn[] = [
-    { key: 'docDate', title: 'ERP.COL.DATE', type: 'date' },
-    { key: 'number', title: 'ERP.COL.NUMBER' },
+    { key: 'docDate', title: 'ERP.COL.DATE', type: 'date', sort: 'date' },
+    { key: 'number', title: 'ERP.COL.NUMBER', sort: 'number' },
     { key: 'docType', title: 'ERP.COL.TYPE', type: 'badge' },
-    { key: 'partyName', title: 'ERP.COL.PARTY' },
-    { key: 'amount', title: 'ERP.COL.AMOUNT', type: 'money' },
+    { key: 'partyName', title: 'ERP.COL.PARTY', sort: 'party' },
+    { key: 'amount', title: 'ERP.COL.AMOUNT', type: 'money', sort: 'amount' },
     { key: 'pdfStatus', title: 'ERP.DOC.PDF', type: 'badge' },
     { key: 'printCount', title: 'ERP.DOC.REPRINTS', type: 'number' },
   ];
@@ -49,13 +50,7 @@ export class ErpDocumentsComponent implements OnInit {
   }
 
   search() {
-    this.loading = true;
-    const params: any = {};
-    Object.keys(this.filter).filter(k => this.filter[k]).forEach(k => params[k] = this.filter[k]);
-    this.erp.get('/documents', params).subscribe(rows => {
-      this.rows = rows;
-      this.loading = false;
-    }, () => this.loading = false);
+    this.list.setFilters({ ...this.filter });
   }
 
   onAction(e: { action: string; row: any }) {

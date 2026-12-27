@@ -11,7 +11,14 @@
     <table class="ly-table">
       <thead>
         <tr>
-          <th *ngFor="let c of columns" scope="col" [class.ly-num]="isNumeric(c)">{{ c.title | translate }}</th>
+          <th *ngFor="let c of columns" scope="col" [class.ly-num]="isNumeric(c)" [attr.aria-sort]="ariaSort(c)">
+            <button *ngIf="c.sort; else plainTitle" type="button" class="ly-sort" [class.ly-sorted]="c.sort === sort"
+              [disabled]="loading" (click)="toggleSort(c)">
+              {{ c.title | translate }}
+              <span class="ly-sort-mark" aria-hidden="true">{{ c.sort !== sort ? '↕' : direction === 'desc' ? '↓' : '↑' }}</span>
+            </button>
+            <ng-template #plainTitle>{{ c.title | translate }}</ng-template>
+          </th>
           <th *ngIf="actions?.length" scope="col"><span class="ly-sr">{{ 'UI.ACTIONS' | translate }}</span></th>
         </tr>
       </thead>
@@ -40,12 +47,25 @@
     </table>
   </div>
 
-  <nav *ngIf="rows.length && total > perPage" class="ly-pager" [attr.aria-label]="'UI.PAGES' | translate">
+  <nav *ngIf="rows.length && paged" class="ly-pager" [attr.aria-label]="'UI.PAGES' | translate">
     <span>{{ 'UI.RANGE' | translate:{ from: from, to: to, total: total } }}</span>
-    <button type="button" nbButton size="small" status="basic" [disabled]="loading || page <= 1"
-      (click)="pageChange.emit(page - 1)">{{ 'UI.PREVIOUS' | translate }}</button>
-    <button type="button" nbButton size="small" status="basic" [disabled]="loading || page >= pages"
-      (click)="pageChange.emit(page + 1)">{{ 'UI.NEXT' | translate }}</button>
+    <label *ngIf="pageSizes?.length" class="ly-page-size">
+      {{ 'UI.PER_PAGE' | translate }}
+      <select [value]="perPage" [disabled]="loading" (change)="changeSize($any($event.target).value)">
+        <option *ngFor="let s of pageSizes" [value]="s" [selected]="s === perPage">{{ s }}</option>
+      </select>
+    </label>
+    <ng-container *ngIf="pages > 1">
+      <button *ngIf="pages > 2" type="button" nbButton size="small" status="basic" [disabled]="loading || page <= 1"
+        [attr.aria-label]="'UI.FIRST_PAGE' | translate" (click)="pageChange.emit(1)">«</button>
+      <button type="button" nbButton size="small" status="basic" [disabled]="loading || page <= 1"
+        (click)="pageChange.emit(page - 1)">{{ 'UI.PREVIOUS' | translate }}</button>
+      <span class="ly-page-of" aria-live="polite">{{ 'UI.PAGE_OF' | translate:{ page: page, pages: pages } }}</span>
+      <button type="button" nbButton size="small" status="basic" [disabled]="loading || page >= pages"
+        (click)="pageChange.emit(page + 1)">{{ 'UI.NEXT' | translate }}</button>
+      <button *ngIf="pages > 2" type="button" nbButton size="small" status="basic" [disabled]="loading || page >= pages"
+        [attr.aria-label]="'UI.LAST_PAGE' | translate" (click)="pageChange.emit(pages)">»</button>
+    </ng-container>
   </nav>
 </ng-template>
 

@@ -162,3 +162,52 @@
     }
   }
 }
+
+.ly-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  text-align: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: progress;
+  }
+}
+
+.ly-sort-mark {
+  @include ly.muted;
+
+  font-size: 0.75rem;
+}
+
+.ly-sorted .ly-sort-mark {
+  color: inherit;
+}
+
+.ly-page-size {
+  @include ly.muted;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+
+  select {
+    @include ly.control;
+
+    width: auto;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+}
+
+.ly-pager .ly-page-of {
+  margin-right: 0;
+}

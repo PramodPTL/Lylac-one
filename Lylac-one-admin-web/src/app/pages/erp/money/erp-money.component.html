@@ -7,7 +7,12 @@
 
 <ng-container *ngIf="tab === 'payments'">
   <div class="erp-section">
-    <ngx-erp-table [columns]="paymentColumns" [rows]="payments" [loading]="loading"
+    <ngx-filter-bar [searchLabel]="'ERP.MON.SEARCH_PAYMENTS' | translate" [search]="paymentList.filters.q"
+      [selects]="paymentSelects" [values]="paymentList.chosen" [dates]="[{ key: 'from', label: 'UI.DATE_FROM' | translate }, { key: 'to', label: 'UI.DATE_TO' | translate }]"
+      (searchChange)="paymentList.setFilters({ q: $event })" (valuesChange)="paymentList.setFilters($event)"
+      (cleared)="paymentList.clearFilters()"></ngx-filter-bar>
+    <p class="erp-note" *ngIf="!paymentList.filters.from">{{ 'ERP.SAL.LAST_30_DAYS' | translate }}</p>
+    <ngx-erp-table [columns]="paymentColumns" [list]="paymentList"
       [actions]="canManage ? paymentActions : []" (action)="onPaymentAction($event)"></ngx-erp-table>
   </div>
   <div class="erp-section" *ngIf="canManage">
@@ -86,7 +91,7 @@
       <div><label>{{ 'ERP.COL.REFERENCE' | translate }}</label><input [attr.aria-label]="'ERP.COL.REFERENCE' | translate" nbInput [(ngModel)]="transfer.reference"></div>
     </div>
     <div class="erp-actions"><button nbButton status="primary" size="small" (click)="move()">{{ 'ERP.MON.MOVE' | translate }}</button></div>
-    <ngx-erp-table [columns]="transferColumns" [rows]="transfers"></ngx-erp-table>
+    <ngx-erp-table [columns]="transferColumns" [list]="transferList"></ngx-erp-table>
   </div>
   <div class="erp-section" *ngIf="canManage">
     <h2>{{ 'ERP.MON.NEW_ACCOUNT' | translate }}</h2>
@@ -108,7 +113,12 @@
 
 <ng-container *ngIf="tab === 'expenses'">
   <div class="erp-section">
-    <ngx-erp-table [columns]="expenseColumns" [rows]="expenses" [loading]="loading"></ngx-erp-table>
+    <ngx-filter-bar [searchLabel]="'ERP.MON.SEARCH_EXPENSES' | translate" [search]="expenseList.filters.q"
+      [selects]="expenseSelects" [values]="expenseList.chosen" [dates]="[{ key: 'from', label: 'UI.DATE_FROM' | translate }, { key: 'to', label: 'UI.DATE_TO' | translate }]"
+      (searchChange)="expenseList.setFilters({ q: $event })" (valuesChange)="expenseList.setFilters($event)"
+      (cleared)="expenseList.clearFilters()"></ngx-filter-bar>
+    <p class="erp-note" *ngIf="!expenseList.filters.from">{{ 'ERP.SAL.LAST_30_DAYS' | translate }}</p>
+    <ngx-erp-table [columns]="expenseColumns" [list]="expenseList"></ngx-erp-table>
   </div>
   <div class="erp-section" *ngIf="canExpense">
     <h2>{{ 'ERP.MON.NEW_EXPENSE' | translate }}</h2>

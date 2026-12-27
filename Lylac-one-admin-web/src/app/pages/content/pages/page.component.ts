@@ -69,7 +69,7 @@ export class PageComponent {
       .subscribe(data => {
         this.source = data.items;
         this.tempData = data.items;
-        this.totalCount = data.recordsTotal * data.totalPages;
+        this.totalCount = data.recordsTotal;
         this.loadingList = false;
       }, error => {
         this.loadingList = false;

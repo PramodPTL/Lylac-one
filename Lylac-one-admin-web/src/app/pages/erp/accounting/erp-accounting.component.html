@@ -70,7 +70,12 @@
 
 <ng-container *ngIf="tab === 'journals'">
   <div class="erp-section" *ngIf="!journal">
-    <ngx-erp-table [columns]="journalColumns" [rows]="journals" [loading]="loading" [actions]="journalActions"
+    <ngx-filter-bar [searchLabel]="'ERP.ACC.SEARCH_JOURNALS' | translate" [search]="journalList.filters.q"
+      [values]="journalList.chosen" [dates]="[{ key: 'from', label: 'UI.DATE_FROM' | translate }, { key: 'to', label: 'UI.DATE_TO' | translate }]"
+      (searchChange)="journalList.setFilters({ q: $event })" (valuesChange)="journalList.setFilters($event)"
+      (cleared)="journalList.clearFilters()"></ngx-filter-bar>
+    <p class="erp-note" *ngIf="!journalList.filters.from">{{ 'ERP.ACC.LAST_3_MONTHS' | translate }}</p>
+    <ngx-erp-table [columns]="journalColumns" [list]="journalList" [actions]="journalActions"
       (action)="onJournalAction($event)"></ngx-erp-table>
   </div>
   <div class="erp-section" *ngIf="journal">

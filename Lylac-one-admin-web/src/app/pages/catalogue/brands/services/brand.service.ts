@@ -13,7 +13,8 @@ export class BrandService {
   ) {
   }
 
-  getListOfBrands(params: { lang: string; store: string | null; count: number; page: number }): Observable<any> {
+  getListOfBrands(params: { lang: string; store: string | null; count: number; page: number; name?: string }):
+    Observable<any> {
     return this.crudService.get(`/v1/private/manufacturers/`, params);
   }
 

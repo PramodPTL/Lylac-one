@@ -9,6 +9,8 @@
 
 <ng-template #list>
   <ngx-data-table [columns]="columns" [rows]="offers" [actions]="actions" [loading]="loading" [failed]="loadFailed"
+    [page]="page" [perPage]="perPage" [total]="total" [pageSizes]="pageSizes"
+    (pageChange)="load($event)" (perPageChange)="setPerPage($event)"
     [emptyHeading]="'OFFERS.NONE' | translate" [emptyText]="'OFFERS.NONE_TEXT' | translate"
     (rowClick)="startEdit($event)" (action)="endNow($event.row)" (retry)="load()">
     <ng-template ngxCell="value" let-offer>

@@ -12,7 +12,13 @@
 
 <ng-container *ngIf="tab === 'invoices'">
   <div class="erp-section" *ngIf="!invoice">
-    <ngx-erp-table [columns]="invoiceColumns" [rows]="invoices" [loading]="loading" [actions]="invoiceActions"
+    <ngx-filter-bar [searchLabel]="'ERP.SAL.SEARCH_INVOICES' | translate" [search]="invoiceList.filters.q"
+      [selects]="invoiceSelects" [values]="invoiceList.chosen"
+      [dates]="[{ key: 'from', label: 'UI.DATE_FROM' | translate }, { key: 'to', label: 'UI.DATE_TO' | translate }]"
+      (searchChange)="invoiceList.setFilters({ q: $event })" (valuesChange)="invoiceList.setFilters($event)"
+      (cleared)="invoiceList.clearFilters()"></ngx-filter-bar>
+    <p class="erp-note" *ngIf="!invoiceList.filters.from">{{ 'ERP.SAL.LAST_30_DAYS' | translate }}</p>
+    <ngx-erp-table [columns]="invoiceColumns" [list]="invoiceList" [actions]="invoiceActions"
       (action)="openInvoice($event)"></ngx-erp-table>
   </div>
   <div class="erp-section" *ngIf="invoice">
@@ -59,7 +65,9 @@
 
 <ng-container *ngIf="tab === 'customers'">
   <div class="erp-section" *ngIf="!statement">
-    <ngx-erp-table [columns]="customerColumns" [rows]="customers" [loading]="loading" [actions]="customerActions"
+    <ngx-filter-bar [searchLabel]="'ERP.SAL.SEARCH_CUSTOMERS' | translate" [search]="customerList.filters.q"
+      (searchChange)="customerList.setFilters({ q: $event })" (cleared)="customerList.clearFilters()"></ngx-filter-bar>
+    <ngx-erp-table [columns]="customerColumns" [list]="customerList" [actions]="customerActions"
       (action)="onCustomerAction($event)"></ngx-erp-table>
   </div>
   <div class="erp-section" *ngIf="statement">
@@ -86,7 +94,9 @@
 <ng-container *ngIf="tab === 'returns'">
   <div class="erp-section" *ngIf="!inspecting">
     <p class="erp-note">{{ 'ERP.SAL.RETURNS_NOTE' | translate }}</p>
-    <ngx-erp-table [columns]="returnColumns" [rows]="returns" [loading]="loading" [actions]="canReturn ? returnActions : []"
+    <ngx-filter-bar [selects]="returnSelects" [values]="returnList.chosen"
+      (valuesChange)="returnList.setFilters($event)" (cleared)="returnList.clearFilters()"></ngx-filter-bar>
+    <ngx-erp-table [columns]="returnColumns" [list]="returnList" [actions]="canReturn ? returnActions : []"
       (action)="onReturnAction($event)"></ngx-erp-table>
   </div>
   <div class="erp-section" *ngIf="inspecting">
@@ -115,5 +125,8 @@
 
 <div class="erp-section" *ngIf="tab === 'register'">
   <p class="erp-note">{{ 'ERP.SAL.REGISTER_NOTE' | translate }}</p>
+  <ngx-filter-bar [values]="registerDates"
+    [dates]="[{ key: 'from', label: 'UI.DATE_FROM' | translate }, { key: 'to', label: 'UI.DATE_TO' | translate }]"
+    (valuesChange)="showRegister($event)" (cleared)="registerDates = {}; load()"></ngx-filter-bar>
   <ngx-erp-table [columns]="registerColumns" [rows]="register" [loading]="loading"></ngx-erp-table>
 </div>

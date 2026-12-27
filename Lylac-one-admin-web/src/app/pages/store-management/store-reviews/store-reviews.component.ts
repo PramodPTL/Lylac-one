@@ -83,6 +83,12 @@ export class StoreReviewsComponent implements OnInit {
       params.status = this.status;
     }
     this.crud.get(this.base, params).subscribe(res => {
+      const pages = res?.totalPages || 0;
+      // a review moved out of this status elsewhere can leave fewer pages than the one asked for
+      if (!(res?.reviews || []).length && page > 0 && page >= pages) {
+        this.load(Math.max(0, pages - 1));
+        return;
+      }
       this.reviews = res?.reviews || [];
       this.page = page;
       this.totalPages = res?.totalPages || 0;
