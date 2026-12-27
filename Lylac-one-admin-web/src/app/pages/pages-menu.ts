@@ -1,9 +1,9 @@
-import { erpMenuItems } from './erp/erp-menu';
 import { MenuItem } from './menu-item';
 import { environment } from '../../environments/environment';
 
 /**
  * Side menus: the store's own (daily work first, set-up under "Advanced") and the platform admin's.
+ * The pharmacy ERP has its own tab and menu (erp/erp-menu.ts), opened from the header.
  * Guards only shape the menu; the route guards and the API decide what a role may do.
  */
 type Role = 'isSuperadmin' | 'isAdmin' | 'isAdminRetail' | 'isAdminStore' | 'isAdminCatalogue'
@@ -15,9 +15,6 @@ const has = (...roles: Role[]) => () => {
 };
 
 const ADMINS: Role[] = ['isSuperadmin', 'isAdmin', 'isAdminRetail'];
-/** Key of the ERP group, whose entries depend on the ERP context instead of on roles. */
-export const ERP_GROUP = 'COMPONENTS.ERP';
-
 const anAdmin = has(...ADMINS);
 const storeRole = has(...ADMINS, 'isAdminStore');
 const catalogueRole = has(...ADMINS, 'isAdminCatalogue');
@@ -90,8 +87,6 @@ export const storeMenu = (store: string): MenuItem[] => [
   reviews('star-outline'),
   activity('activity-outline'),
   item('NAV.SETTINGS', '/pages/store-management/settings', storeRole, { icon: 'settings-2-outline' }),
-  // v2 ERP: hidden until the API says what this user may see there (pages.component.ts)
-  group(ERP_GROUP, erpMenuItems(), { icon: 'briefcase-outline' }),
   group('NAV.ADVANCED', [
     catalogueSetUp(),
     content(),

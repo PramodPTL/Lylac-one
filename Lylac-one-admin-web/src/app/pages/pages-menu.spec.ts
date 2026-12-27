@@ -3,7 +3,6 @@ import { PagesComponent } from './pages.component';
 import { platformMenu, storeMenu } from './pages-menu';
 
 describe('side menus', () => {
-  // the ERP group follows the ERP context, which pages.component.spec.ts covers
   const ON = { offers: true, reviews: true, articles: true, analytics: true };
   let previous: string | null;
   beforeEach(() => previous = localStorage.getItem('roles'));
@@ -24,7 +23,7 @@ describe('side menus', () => {
 
     expect(top(keys)).toEqual(['NAV.DASHBOARD', 'NAV.ORDERS', 'NAV.PRODUCTS', 'NAV.CATEGORIES', 'NAV.CUSTOMERS',
       'NAV.STOREFRONT', 'COMPONENTS.STORE_OFFERS', 'COMPONENTS.STORE_REVIEWS', 'COMPONENTS.STORE_ACTIVITY',
-      'NAV.SETTINGS', 'COMPONENTS.ERP', 'NAV.ADVANCED']);
+      'NAV.SETTINGS', 'NAV.ADVANCED']);
     expect(keys).toContain('NAV.ADVANCED > NAV.TAX > COMPONENTS.TAX_RATE');
   });
 
@@ -35,11 +34,11 @@ describe('side menus', () => {
 
   it('shows single-role staff only their part', () => {
     const staff: Record<string, string[]> = {
-      isAdminOrder: ['NAV.DASHBOARD', 'NAV.ORDERS', 'NAV.CUSTOMERS', 'COMPONENTS.ERP'],
-      isAdminCatalogue: ['NAV.DASHBOARD', 'NAV.PRODUCTS', 'COMPONENTS.ERP', 'NAV.ADVANCED'],
-      isAdminContent: ['NAV.DASHBOARD', 'COMPONENTS.ERP', 'NAV.ADVANCED'],
+      isAdminOrder: ['NAV.DASHBOARD', 'NAV.ORDERS', 'NAV.CUSTOMERS'],
+      isAdminCatalogue: ['NAV.DASHBOARD', 'NAV.PRODUCTS', 'NAV.ADVANCED'],
+      isAdminContent: ['NAV.DASHBOARD', 'NAV.ADVANCED'],
       isAdminStore: ['NAV.DASHBOARD', 'NAV.STOREFRONT', 'COMPONENTS.STORE_OFFERS', 'COMPONENTS.STORE_REVIEWS',
-        'COMPONENTS.STORE_ACTIVITY', 'NAV.SETTINGS', 'COMPONENTS.ERP', 'NAV.ADVANCED'],
+        'COMPONENTS.STORE_ACTIVITY', 'NAV.SETTINGS', 'NAV.ADVANCED'],
     };
     Object.keys(staff).forEach(role => expect(top(visible(storeMenu('CITY'), role, ON))).toEqual(staff[role]));
 

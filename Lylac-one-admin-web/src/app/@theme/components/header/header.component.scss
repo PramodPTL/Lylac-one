@@ -45,7 +45,8 @@
 
 .ly-icon-button,
 .ly-user,
-.ly-live {
+.ly-live,
+.ly-switch {
   @include ly.focus-ring;
 
   display: inline-flex;
@@ -80,6 +81,32 @@
 
   nb-icon {
     font-size: 1.125rem;
+  }
+
+  // the icon is enough where the store name needs the room
+  @media (max-width: 1199.98px) {
+    span {
+      display: none;
+    }
+  }
+}
+
+// between the store admin and the ERP: the strongest button of the header
+.ly-switch {
+  padding: 0 1rem;
+  background: var(--ly-color-accent);
+  color: var(--ly-color-on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+
+  nb-icon {
+    font-size: 1.125rem;
+  }
+
+  &:hover {
+    background: var(--ly-color-accent-hover);
+    color: var(--ly-color-on-accent);
   }
 }
 
@@ -126,12 +153,16 @@
     gap: 0;
   }
 
-  .ly-logo,
-  .ly-live span {
+  .ly-logo {
     display: none;
   }
 
+  .ly-switch {
+    padding: 0;
+  }
+
   // still read out: it is the name of the button
+  .ly-switch > span,
   .ly-user > span {
     position: absolute;
     width: 1px;

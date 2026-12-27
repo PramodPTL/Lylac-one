@@ -12,7 +12,7 @@ const item = (path: string, key: string, icon: string, feature?: string, permiss
   title: key, key, icon, link: `/pages/erp/${path}`, pathMatch: 'prefix', feature, permission,
 });
 
-/** The ERP group of the store's side menu. */
+/** Side menu of the ERP, which has its own tab and replaces the store admin menu there. */
 export const erpMenuItems = (): ErpMenuItem[] => [
   { ...item('dashboard', 'ERP.NAV.DASHBOARD', 'home'), entry: true },
   item('products', 'ERP.NAV.PRODUCTS', 'pricetags', 'inventory', 'inventory.view'),

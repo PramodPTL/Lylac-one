@@ -4,7 +4,7 @@ import { Subscription } from 'rxjs';
 
 import { ErpContext, ErpService } from './services/erp.service';
 
-/** ERP workspace shell (plan V1.11): title and branch switcher. Navigation is the side menu (erp-menu.ts). */
+/** ERP workspace shell (plan V1.11): title and branch switcher. Navigation is the ERP's own side menu (erp-menu.ts). */
 @Component({
   selector: 'ngx-erp',
   templateUrl: './erp.component.html',

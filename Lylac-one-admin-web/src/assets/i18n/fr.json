@@ -115,7 +115,6 @@
     "MANAGE_OPTIONS": "Gérer les options",
     "VARIATIONS_LIST": "Liste des variantes",
     "ADD_VARIATIONS": "Ajouter une variante",
-    "ERP": "ERP",
     "PLATFORM_ERP": "Comptes de la plateforme",
     "PLATFORM_OVERVIEW": "Vue d'ensemble de la plateforme"
   },
@@ -151,7 +150,9 @@
     "VIEW_STORE": "Voir la boutique en ligne",
     "SKIP": "Aller au contenu",
     "MENU": "Menu",
-    "FIND": "Rechercher"
+    "FIND": "Rechercher",
+    "OPEN_ERP": "Ouvrir l'ERP",
+    "OPEN_STORE_ADMIN": "Admin boutique"
   },
   "HOME": {
     "STORE_INFORMATION": "Informations sur la boutique",

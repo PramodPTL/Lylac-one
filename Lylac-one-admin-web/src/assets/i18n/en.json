@@ -115,7 +115,6 @@
     "MANAGE_OPTIONS": "Manage Options",
     "VARIATIONS_LIST": "Variations List",
     "ADD_VARIATIONS": "Add Variation",
-    "ERP": "ERP",
     "PLATFORM_ERP": "Platform books",
     "PLATFORM_OVERVIEW": "Platform overview"
   },
@@ -151,7 +150,9 @@
     "VIEW_STORE": "View live store",
     "SKIP": "Skip to the content",
     "MENU": "Menu",
-    "FIND": "Find"
+    "FIND": "Find",
+    "OPEN_ERP": "Open ERP",
+    "OPEN_STORE_ADMIN": "Store admin"
   },
   "HOME": {
     "STORE_INFORMATION": "Store information",

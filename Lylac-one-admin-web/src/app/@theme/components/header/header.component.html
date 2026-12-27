@@ -2,7 +2,7 @@
   <button type="button" class="ly-icon-button" [attr.aria-label]="'HEADER.TOGGLE_MENU' | translate" (click)="toggleSidebar()">
     <nb-icon icon="menu-2-outline"></nb-icon>
   </button>
-  <a class="ly-logo" routerLink="/pages/home">
+  <a class="ly-logo" [routerLink]="(workspace.erp$ | async) ? '/pages/erp/dashboard' : '/pages/home'">
     <img src="assets/img/shopizer-logo.png" alt="Lylac-One">
   </a>
   <div class="ly-store">
@@ -17,6 +17,18 @@
 </div>
 
 <div class="ly-header-end">
+  <ng-container *ngIf="!isSuperAdmin">
+    <a *ngIf="workspace.erp$ | async; else toErp" class="ly-switch" routerLink="/pages/home" [target]="storeTab"
+      (click)="workspace.open($event)">
+      <nb-icon icon="shopping-bag-outline"></nb-icon><span>{{ 'HEADER.OPEN_STORE_ADMIN' | translate }}</span>
+    </a>
+    <ng-template #toErp>
+      <a *ngIf="erp.context$ | async" class="ly-switch" routerLink="/pages/erp/dashboard" [target]="erpTab"
+        (click)="workspace.open($event)">
+        <nb-icon icon="briefcase-outline"></nb-icon><span>{{ 'HEADER.OPEN_ERP' | translate }}</span>
+      </a>
+    </ng-template>
+  </ng-container>
   <button type="button" class="ly-find" (click)="palette.asked$.next()" aria-keyshortcuts="Control+K">
     <nb-icon icon="search-outline"></nb-icon><span>{{ 'HEADER.FIND' | translate }}</span><kbd>Ctrl K</kbd>
   </button>

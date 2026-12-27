@@ -3,25 +3,27 @@ import { NbDialogService } from '@nebular/theme';
 
 import { CommandPaletteComponent } from './command-palette/command-palette.component';
 import { menuEntries } from './command-palette/palette-entries';
-import { ERP_GROUP, platformMenu, storeMenu } from './pages-menu';
+import { platformMenu, storeMenu } from './pages-menu';
 import { TranslateService } from '@ngx-translate/core';
 import { ConnectionStatusService } from './shared/services/connection-status.service';
 import { ToastrService } from 'ngx-toastr';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { applyErpAccess } from './erp/erp-menu';
+import { applyErpAccess, erpMenuItems } from './erp/erp-menu';
 import { CommandPaletteService } from './shared/services/command-palette.service';
 import { ErpService } from './erp/services/erp.service';
 import { SecurityService } from './shared/services/security.service';
 import { StorefrontFeaturesService } from './shared/services/storefront-features.service';
 import { StorefrontFeatures } from './shared/services/storefront-features';
+import { ERP_TAB, STORE_TAB, WorkspaceService } from './shared/services/workspace.service';
 
 @Component({
     selector: 'ngx-pages',
     styleUrls: ['pages.component.scss'],
     template: `
     <ngx-sample-layout>
-      <nb-menu [items]="menu"></nb-menu>
+      <nb-menu *ngIf="!erpMode" [items]="menu"></nb-menu>
+      <nb-menu *ngIf="erpMode" [items]="erpMenu"></nb-menu>
       <router-outlet></router-outlet>
     </ngx-sample-layout>
   `,
@@ -29,7 +31,8 @@ import { StorefrontFeatures } from './shared/services/storefront-features';
 })
 export class PagesComponent implements OnDestroy {
   menu;
-  private features: StorefrontFeatures;
+  readonly erpMenu = erpMenuItems();
+  erpMode = false;
   private subs = new Subscription();
 
   constructor(
@@ -42,25 +45,29 @@ export class PagesComponent implements OnDestroy {
     private security: SecurityService,
     private dialogs: NbDialogService,
     palette: CommandPaletteService,
+    workspace: WorkspaceService,
   ) {
     // left over from whoever was signed in before in this tab
     this.erp.context$.next(null);
     this.menu = this.security.isSuperAdmin() ? platformMenu() : storeMenu(localStorage.getItem('merchant'));
     this.translateMenu(this.menu);
-    this.refreshMenu();
-    this.subs.add(this.storefrontFeatures.features().subscribe(f => {
-      this.features = f;
-      this.refreshMenu();
+    this.translateMenu(this.erpMenu);
+    this.checkAccess(this.menu);
+    this.subs.add(this.storefrontFeatures.features().subscribe(f => this.checkAccess(this.menu, f)));
+    this.subs.add(this.erp.context$.subscribe(() => applyErpAccess(this.erpMenu, this.erp)));
+    this.subs.add(workspace.erp$.subscribe(open => {
+      this.erpMode = open;
+      window.name = open ? ERP_TAB : STORE_TAB;
     }));
-    this.subs.add(this.erp.context$.subscribe(() => this.refreshMenu()));
     if (!this.security.isSuperAdmin()) {
-      // staff without the ERP get "not found" here, and no ERP group
+      // staff without the ERP get "not found" here, and no ERP button in the header
       this.subs.add(this.erp.loadContext().subscribe({ error: () => { } }));
     }
     this.subs.add(palette.asked$.subscribe(() => this.openPalette()));
     this.checkConnection();
     this.translate.onLangChange.subscribe((lang) => {
       this.translateMenu(this.menu);
+      this.translateMenu(this.erpMenu);
     });
   }
 
@@ -78,20 +85,12 @@ export class PagesComponent implements OnDestroy {
   }
 
   openPalette() {
-    this.dialogs.open(CommandPaletteComponent, { context: { entries: menuEntries(this.menu) } });
+    const entries = menuEntries(this.erpMode ? this.erpMenu : this.menu);
+    this.dialogs.open(CommandPaletteComponent, { context: { entries } });
   }
 
   ngOnDestroy() {
     this.subs.unsubscribe();
-  }
-
-  private refreshMenu() {
-    this.checkAccess(this.menu, this.features);
-    const erpGroup = this.menu.find(el => el.key === ERP_GROUP);
-    if (erpGroup) {
-      applyErpAccess(erpGroup.children, this.erp);
-      erpGroup.hidden = !this.erp.context$.value || erpGroup.children.every(child => child.hidden);
-    }
   }
 
   /** Hides what the admin's roles do not cover, and features switched off (until known, hidden). */

@@ -214,7 +214,7 @@ Also: `pages/error-500` and `**` (`NotFoundComponent`).
 
 | # | Decision |
 |---|---|
-| D1 | ERP screens get the new tokens and one shared sidebar; they are not redesigned |
+| D1 | ERP screens get the new tokens; they are not redesigned. The shared sidebar was reversed by the owner on 2026-12-27: the ERP is a product of its own, with its own tab and menu, opened from a header button (see the progress log) |
 | D2 | Stay on Angular 21.2; no upgrade in this work |
 | D3 | Nebular is primary; `ngx-erp-table` becomes DataTable; retire `angular2-smart-table` gradually |
 | D4 | Phase 0 first: cross-store tests, hide refund and capture, remove broken password and delete actions |
@@ -287,7 +287,7 @@ Also: `pages/error-500` and `**` (`NotFoundComponent`).
 
 ```
 ┌──────────┬───────────────────────────────────────────────┐
-│ Lylac-One│ [Store name • Live]      [View live store] [☺]│
+│ Lylac-One│ [Store name • Live] [Open ERP] [View live store] [☺]│
 ├──────────┼───────────────────────────────────────────────┤
 │ Dashboard│ Orders › #1042            (nested pages only) │
 │ Orders   │                                               │
@@ -296,13 +296,12 @@ Also: `pages/error-500` and `**` (`NotFoundComponent`).
 │ Customers│                                               │
 │ Storefront                                               │
 │ Settings │                                               │
-│ ▸ ERP    │                                               │
 │ ▸ Advanced                                               │
 └──────────┴───────────────────────────────────────────────┘
 phone: sidebar becomes a drawer behind ☰
 ```
 
-- **Store owner:** Dashboard, Orders, Products, Categories, Customers, Storefront, Settings; ERP group (items still filtered by `applyErpAccess`); Advanced group (brands, options, types, groups, content, shipping, payment, tax, users).
+- **Store owner:** Dashboard, Orders, Products, Categories, Customers, Storefront, Settings; Advanced group (brands, options, types, groups, content, shipping, payment, tax, users).
 - **Super Admin:** Overview, Stores, Orders, Products, Categories, Users and Roles, Platform Settings (tax, shipping modules, articles, reviews), Platform ERP.
 - No command search button until Ctrl+K exists (Phase 7); the top bar only leaves room.
 - "View live store" = `environment.storefrontUrl` + `/` + slug; hidden when either is missing.
@@ -501,7 +500,7 @@ Separate work, each with its own plan, tests and owner approval. No UI phase wai
 | 1.2 ★ ✓ | `SharedUiModule`: PageHeader, StatusBadge, StatCard, EmptyState, ErrorState, Skeleton, ConfirmDialog, DataTable, FilterBar | `pages/shared/ui/` (new); ERP table stays working | L (split per component if large) |
 | 1.3 ★ ✓ | Nebular theme takes the tokens | `@theme/styles/themes.scss` | S |
 | 1.4 ★ ✓ | Header (brand, store name, status, View live store), grouped sidebar by role, remove "Support Us" button and Shopizer logo from the shell only (license and attribution files stay) | `@theme/components/header/`, `@theme/layouts/sample/`, `pages/pages-menu.ts`, `pages/pages.component.ts` | M |
-| 1.5 ✓ | ERP inside the same sidebar, no new tab; load ERP context for pharmacy staff | `pages/pages.component.ts`, `pages/erp/erp-menu.ts` | M |
+| 1.5 ✓ | ERP inside the same sidebar, no new tab (reversed 2026-12-27, see D1); load ERP context for pharmacy staff | `pages/pages.component.ts`, `pages/erp/erp-menu.ts` | M |
 
 **Verify also:** menu specs for SA, owner and single-role staff; every route in §2.5 marked Works still opens.
 
@@ -713,3 +712,9 @@ Run on Node 26.15; the project names Node 24.
 - **7.3:** `fr.json` has every key of `en.json` (1,113 were missing), with the same placeholders. A French speaker should read it once. **Open point:** with the admin in French, the products and categories lists stay empty for a store whose texts are only in English, because the lists ask the API for the language of the admin. This was so before.
 - **7.4:** about 1,000 lines of global styles and four unused global stylesheets are gone: the stylesheet went from 1.60 to 1.52 MB (88.6 to 76.6 kB compressed), the first load from 459.8 to 447.9 kB compressed. `angular2-smart-table` stays, because 18 legacy lists use it. The packages `typeface-exo`, `ionicons`, `socicon` and `@ali-hm/angular-tree-component` are no longer used but are still in `package.json`.
 - Checks: build passes, 406 of 406 specs pass, no new lint or style findings (ESLint 649, baseline 1,052; stylelint 22, baseline 70). Browser at 1280px and 360px as store owner and platform admin. For 7.4, 142 screenshots of 70 pages and 18 of open menus, dialogs, hover and errors are the same before and after. In French, about 35 pages were opened at both sizes; the ERP pages behind activation and the platform overview were not seen with data.
+
+### ERP as its own workspace (2026-12-27, owner's decision, reverses 1.5)
+
+- The ERP group left the store's side menu. A header button, "Open ERP", shows the ERP in its own tab with its own menu; the same button there, "Store admin", leads back.
+- A second click goes to the tab that is already open, as it was left, so an unfinished sale is not lost.
+- Staff without the ERP get no button. Ctrl+K lists the pages of the open workspace only.

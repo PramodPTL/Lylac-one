@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { EMPTY, of, throwError } from 'rxjs';
+import { NbDialogService } from '@nebular/theme';
+import { BehaviorSubject, EMPTY, of, throwError } from 'rxjs';
 
 import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../testing/admin-testing';
 import { ErpService } from './erp/services/erp.service';
@@ -7,31 +8,36 @@ import { PagesComponent } from './pages.component';
 import { ConnectionStatusService } from './shared/services/connection-status.service';
 import { CrudService } from './shared/services/crud.service';
 import { StorefrontFeaturesService } from './shared/services/storefront-features.service';
+import { WorkspaceService } from './shared/services/workspace.service';
 
-describe('PagesComponent, ERP in the side menu', () => {
+describe('PagesComponent, the store admin and the ERP', () => {
+  let erp$: BehaviorSubject<boolean>;
+  let tabName: string;
   const open = (role: string, erp: any) => {
     signInTestAdmin({ [role]: true });
+    erp$ = new BehaviorSubject(false);
     const get = jasmine.createSpy('get').and.returnValue(erp ? of(erp) : throwError(() => ({ status: 404 })));
     TestBed.configureTestingModule(adminTestingModule(PagesComponent, { providers: [
       { provide: CrudService, useValue: { get } },
       { provide: ConnectionStatusService, useValue: { getStatusConnection: () => EMPTY } },
       { provide: StorefrontFeaturesService, useValue: { features: () => EMPTY } },
+      { provide: WorkspaceService, useValue: { erp$ } },
     ] }));
     const page = TestBed.createComponent(PagesComponent).componentInstance;
-    const group = page.menu.find((item: any) => item.key === 'COMPONENTS.ERP');
-    const shown = () => group.children.filter((i: any) => !i.hidden).map((i: any) => i.link.split('/').pop());
-    return { get, group, shown };
+    const shown = () => page.erpMenu.filter(i => !i.hidden).map(i => i.link.split('/').pop());
+    return { get, page, shown };
   };
   const context = { activated: true, owner: false, permissions: ['sales.view'], features: ['sales', 'inventory'] };
 
+  beforeEach(() => tabName = window.name);
   afterEach(() => {
+    window.name = tabName;
     TestBed.resetTestingModule();
     signOutTestAdmin();
   });
 
   it('shows staff the ERP parts their plan and permissions cover', () => {
-    const { group, shown } = open('isAdminOrder', context);
-    expect(group.hidden).toBeFalse();
+    const { shown } = open('isAdminOrder', context);
     expect(shown()).toEqual(['dashboard', 'sales', 'settings']);
   });
 
@@ -42,13 +48,29 @@ describe('PagesComponent, ERP in the side menu', () => {
     expect(shown()).toContain('inventory');
   });
 
-  it('has no ERP group for staff without the ERP', () => {
-    expect(open('isAdminContent', null).group.hidden).toBeTrue();
+  it('names the tab after the open workspace and searches its pages only', () => {
+    const { page } = open('isAdminOrder', context);
+    const dialogs = TestBed.inject(NbDialogService).open as jasmine.Spy;
+    const links = () => {
+      page.openPalette();
+      return dialogs.calls.mostRecent().args[1].context.entries.map((e: any) => e.link);
+    };
+    expect(page.erpMode).toBeFalse();
+    expect(window.name).toBe('lylac-store-admin');
+    expect(links().some((l: string) => l.startsWith('/pages/erp'))).toBeFalse();
+
+    erp$.next(true);
+    expect(page.erpMode).toBeTrue();
+    expect(window.name).toBe('lylac-erp');
+    expect(links().every((l: string) => l.startsWith('/pages/erp'))).toBeTrue();
+  });
+
+  it('leaves staff without the ERP without a context, so without the ERP button', () => {
+    open('isAdminContent', null);
+    expect(TestBed.inject(ErpService).context$.value).toBeNull();
   });
 
   it('does not ask for a pharmacy context as the platform admin', () => {
-    const { get, group } = open('isSuperadmin', null);
-    expect(get).not.toHaveBeenCalled();
-    expect(group).toBeUndefined();
+    expect(open('isSuperadmin', null).get).not.toHaveBeenCalled();
   });
 });

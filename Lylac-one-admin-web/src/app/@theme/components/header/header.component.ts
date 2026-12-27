@@ -7,7 +7,9 @@ import { AuthService } from '../../../pages/auth/services/auth.service';
 import { UserService } from '../../../pages/shared/services/user.service';
 import { CurrentStoreService } from '../../../pages/shared/services/current-store.service';
 import { CommandPaletteService } from '../../../pages/shared/services/command-palette.service';
+import { ErpService } from '../../../pages/erp/services/erp.service';
 import { SecurityService } from '../../../pages/shared/services/security.service';
+import { ERP_TAB, STORE_TAB, WorkspaceService } from '../../../pages/shared/services/workspace.service';
 import { StoreStatus, storeStatus } from '../../../pages/shared/utils/store-status';
 import { environment } from '../../../../environments/environment';
 import { TranslateService } from '@ngx-translate/core';
@@ -22,6 +24,8 @@ export class HeaderComponent implements OnInit {
 
   readonly isSuperAdmin = !!this.security.isSuperAdmin();
   readonly store$ = this.currentStore.store$;
+  readonly erpTab = ERP_TAB;
+  readonly storeTab = STORE_TAB;
 
   user = '';
   language: string;
@@ -45,7 +49,9 @@ export class HeaderComponent implements OnInit {
               private translate: TranslateService,
               private security: SecurityService,
               private currentStore: CurrentStoreService,
-              public palette: CommandPaletteService) {
+              public palette: CommandPaletteService,
+              public workspace: WorkspaceService,
+              public erp: ErpService) {
 
     this.getLanguageArray();
     menuService.onItemClick().subscribe((el) => {
