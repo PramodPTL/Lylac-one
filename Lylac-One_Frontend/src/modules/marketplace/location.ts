@@ -1,3 +1,5 @@
+import { msg } from "@/i18n/translate";
+
 // The customer's chosen location for the marketplace home (plan module 2.8, ADR 0014).
 // Coordinates go to GET /api/v1/nearbyStore as latitude and longitude, by name.
 
@@ -80,13 +82,13 @@ export function withDistances<T extends { latitude?: number; longitude?: number;
 export function currentPosition(): Promise<PickedLocation> {
   return new Promise((resolve, reject) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      reject(new Error("This browser cannot share your location. Pick an area instead."));
+      reject(new Error(msg("This browser cannot share your location. Pick an area instead.")));
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (position) =>
         resolve({
-          label: "Current location",
+          label: msg("Current location"),
           latitude: Number(position.coords.latitude.toFixed(6)),
           longitude: Number(position.coords.longitude.toFixed(6)),
         }),
@@ -94,8 +96,8 @@ export function currentPosition(): Promise<PickedLocation> {
         reject(
           new Error(
             error.code === error.PERMISSION_DENIED
-              ? "Location access was turned down. Pick an area instead."
-              : "Your location could not be found. Pick an area instead.",
+              ? msg("Location access was turned down. Pick an area instead.")
+              : msg("Your location could not be found. Pick an area instead."),
           ),
         ),
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },

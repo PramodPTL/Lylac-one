@@ -1,33 +1,34 @@
 import type { Address, ReadableOrder, ReadableOrderStep, ReadableOrderTotal } from "@/types/api";
 import { formatMoney, totalLines } from "@/modules/cart/lib/cartEngine";
 import { paymentLabel } from "./checkout";
+import { type Translate, english, msg } from "@/i18n/translate";
 
 const STATUS_LABELS: Record<string, string> = {
-  ORDERED: "Order placed",
-  PROCESSED: "Being prepared",
-  OUT_FOR_DELIVERY: "Out for delivery",
-  READY_FOR_PICKUP: "Ready for pickup",
-  DELIVERED: "Delivered",
-  SHIPPED: "On the way",
-  CANCELED: "Cancelled",
-  REFUNDED: "Refunded",
-  PREPARED: "Ready",
-  INITIATED: "Awaiting payment",
+  ORDERED: msg("Order placed"),
+  PROCESSED: msg("Being prepared"),
+  OUT_FOR_DELIVERY: msg("Out for delivery"),
+  READY_FOR_PICKUP: msg("Ready for pickup"),
+  DELIVERED: msg("Delivered"),
+  SHIPPED: msg("On the way"),
+  CANCELED: msg("Cancelled"),
+  REFUNDED: msg("Refunded"),
+  PREPARED: msg("Ready"),
+  INITIATED: msg("Awaiting payment"),
 };
 
 /** The backend's order status in the customer's words. */
-export function orderStatusLabel(status: string | null | undefined): string {
-  if (!status) return "Unknown";
+export function orderStatusLabel(status: string | null | undefined, t: Translate = english): string {
+  if (!status) return t("Unknown");
   const key = String(status).toUpperCase();
-  return STATUS_LABELS[key] || key.charAt(0) + key.slice(1).toLowerCase().replace(/_/g, " ");
+  return (STATUS_LABELS[key] && t(STATUS_LABELS[key])) || key.charAt(0) + key.slice(1).toLowerCase().replace(/_/g, " ");
 }
 
 /** The order date as a short day, e.g. 18 Dec 2026; empty when the backend sent none. */
-export function orderDate(value: string | number | null | undefined): string {
+export function orderDate(value: string | number | null | undefined, t: Translate = english): string {
   if (value === null || value === undefined || value === "") return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return date.toLocaleDateString(t.locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
 /** An address as display lines: name, street, city and postal code, phone. */
@@ -53,11 +54,11 @@ const PICKUP_PATH = ["ORDERED", "PROCESSED", "READY_FOR_PICKUP", "DELIVERED"];
 const FINAL = new Set(["CANCELED", "REFUNDED"]);
 
 /** A step's time as a short day and clock time; empty when there is none. */
-export function stepTime(value: string | null | undefined, timeZone?: string): string {
+export function stepTime(value: string | null | undefined, timeZone?: string, t: Translate = english): string {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString("en-IN", {
+  return date.toLocaleString(t.locale, {
     day: "numeric",
     month: "short",
     hour: "numeric",
@@ -76,6 +77,7 @@ export function orderTimeline(
   currentStatus: string | null | undefined,
   history: ReadableOrderStep[] | null | undefined,
   timeZone?: string,
+  t: Translate = english,
 ): TimelineStep[] {
   const reached = (history || [])
     .filter((step) => step && step.status)
@@ -86,16 +88,16 @@ export function orderTimeline(
   // The latest time the order reached each status (a failed delivery can reach PROCESSED twice).
   const timeOf = (status: string) => {
     const hits = reached.filter((step) => step.status === status);
-    return stepTime(hits.at(-1)?.date, timeZone);
+    return stepTime(hits.at(-1)?.date, timeZone, t);
   };
   // A cancellation the customer made themselves reads as theirs (Phase 4, 4.6 and 4.3).
   const byCustomer = reached.some((step) => step.status === "CANCELED" && step.byCustomer);
   const label = (status: string) =>
     pickup && status === "DELIVERED"
-      ? "Collected"
+      ? t("Collected")
       : status === "CANCELED" && byCustomer
-        ? "Cancelled by you"
-        : orderStatusLabel(status);
+        ? t("Cancelled by you")
+        : orderStatusLabel(status, t);
 
   if (FINAL.has(current)) {
     const seen = path.filter((status) => reached.some((step) => step.status === status));
@@ -177,16 +179,16 @@ export function canCustomerCancel(order: Pick<ReadableOrder, "orderStatus" | "ne
 }
 
 /** How the customer gets the order, from its deliveryMethod attribute (ADR 0020). */
-export function deliveryMethodLabel(order: Pick<ReadableOrder, "attributes">): string {
+export function deliveryMethodLabel(order: Pick<ReadableOrder, "attributes">, t: Translate = english): string {
   const value = (order.attributes || []).find((attribute) => attribute.key === "deliveryMethod")?.value;
   const method = String(value || "").toUpperCase();
-  if (method === "PICKUP") return "Pickup at the pharmacy";
-  if (method === "DELIVERY") return "Delivery";
+  if (method === "PICKUP") return t("Pickup at the pharmacy");
+  if (method === "DELIVERY") return t("Delivery");
   return "";
 }
 
 /** What the order detail screen shows, from GET /api/v1/auth/orders/{id}. */
-export function orderDetailView(order: ReadableOrder, timeZone?: string): OrderDetailView {
+export function orderDetailView(order: ReadableOrder, timeZone?: string, t: Translate = english): OrderDetailView {
   const totals: ReadableOrderTotal[] = order.totals?.length
     ? order.totals
     : order.total
@@ -195,13 +197,13 @@ export function orderDetailView(order: ReadableOrder, timeZone?: string): OrderD
   const totalValue = (code: string) => totals.find((line) => line.code === code)?.value ?? 0;
   return {
     id: order.id,
-    status: orderStatusLabel(order.orderStatus),
-    date: orderDate(order.datePurchased),
+    status: orderStatusLabel(order.orderStatus, t),
+    date: orderDate(order.datePurchased, t),
     storeName: order.store?.name || order.store?.code || "",
     storeCode: order.store?.code ?? null,
     items: (order.products || []).map((line, index) => ({
       key: String(line.id ?? index),
-      name: line.productName || line.product?.description?.name || line.sku || line.product?.sku || "Item",
+      name: line.productName || line.product?.description?.name || line.sku || line.product?.sku || t("Item"),
       sku: line.sku || line.product?.sku || "",
       quantity: line.orderedQuantity ?? 1,
       image: line.image || null,
@@ -218,7 +220,7 @@ export function orderDetailView(order: ReadableOrder, timeZone?: string): OrderD
           released: String(order.offer.status || "").toUpperCase() === "RELEASED",
         }
       : null,
-    method: deliveryMethodLabel(order),
+    method: deliveryMethodLabel(order, t),
     storePhone: order.store?.phone?.trim() || "",
     storeWhatsapp: order.store?.profile?.whatsappNumber?.trim() || "",
     storeSlug: order.store?.profile?.slug || null,
@@ -234,11 +236,12 @@ export function orderDetailView(order: ReadableOrder, timeZone?: string): OrderD
         total: totalValue("order.total.total"),
       },
       order.currency,
+      t,
     ),
-    payment: order.paymentModule ? paymentLabel({ code: order.paymentModule }).label : "",
+    payment: order.paymentModule ? t(paymentLabel({ code: order.paymentModule }).label) : "",
     delivery: addressLines(order.delivery || order.billing),
     comments: order.comments || "",
-    timeline: orderTimeline(order.orderStatus, order.statusHistory, timeZone),
+    timeline: orderTimeline(order.orderStatus, order.statusHistory, timeZone, t),
   };
 }
 

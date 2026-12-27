@@ -18,6 +18,7 @@
 
 import { fixImageUrl } from "@/lib/api";
 import type { ReadableAccountCart, ReadableCartOffer, ReadableClaimedCart, ReadableOrderTotal, ReadableShoppingCart } from "@/types/api";
+import { type Translate, english, msg } from "@/i18n/translate";
 
 export interface CartStoreRef {
   code: string;
@@ -320,7 +321,7 @@ export function createCartEngine(
                 const carts = [...state.carts, { ...emptyStoreCart(item) }];
                 emit({ carts });
               }
-              emit({ error: errorMessage(error, "Could not load your cart") });
+              emit({ error: errorMessage(error, msg("Could not load your cart")) });
             }
           }
         }
@@ -371,7 +372,7 @@ export function createCartEngine(
             apply(store, await api.createCart({ productSku: sku, quantity: next, store: store.code }));
           }
         } catch (error) {
-          emit({ error: errorMessage(error, "Could not update your cart") });
+          emit({ error: errorMessage(error, msg("Could not update your cart")) });
           throw error;
         } finally {
           settle(key);
@@ -404,7 +405,7 @@ export function createCartEngine(
             apply(cart.store, null);
             return;
           }
-          emit({ error: errorMessage(error, "Could not remove the item") });
+          emit({ error: errorMessage(error, msg("Could not remove the item")) });
           throw error;
         } finally {
           settle(key);
@@ -483,7 +484,7 @@ export function createCartEngine(
           }
           return result;
         } catch (error) {
-          emit({ error: errorMessage(error, "Could not load your cart") });
+          emit({ error: errorMessage(error, msg("Could not load your cart")) });
           throw error;
         } finally {
           emit({ loading: false, ready: true });
@@ -605,18 +606,19 @@ export function formatMoney(value: number | null | undefined, currency?: string 
 }
 
 const TOTAL_LABELS: Record<string, string> = {
-  "order.total.subtotal": "Subtotal",
-  "order.total.shipping": "Delivery",
-  "order.total.handling": "Handling",
-  "order.total.tax": "Tax",
-  "order.total.discount": "Discount",
-  "order.total.total": "Total",
+  "order.total.subtotal": msg("Subtotal"),
+  "order.total.shipping": msg("Delivery"),
+  "order.total.handling": msg("Handling"),
+  "order.total.tax": msg("Tax"),
+  "order.total.discount": msg("Discount"),
+  "order.total.total": msg("Total"),
 };
 
 /** The backend's order total lines, labelled for the customer, the grand total last. */
 export function totalLines(
   state: Pick<StoreCart, "totals" | "subtotal" | "total">,
   currency?: string | null,
+  t: Translate = english,
 ): { code: string; label: string; amount: string; grand: boolean }[] {
   const source = state.totals.length
     ? state.totals
@@ -629,14 +631,14 @@ export function totalLines(
     .map((line) => {
       const code = String(line.code || line.title);
       const label =
-        TOTAL_LABELS[code] ||
+        (TOTAL_LABELS[code] && t(TOTAL_LABELS[code])) ||
         (line.title && !line.title.includes(".") ? line.title : null) ||
         code.replace(/^order\.total\./, "").replace(/^\w/, (c) => c.toUpperCase());
       // the offer's line: the code is its text and the amount a saving (storefront plan R3)
       if (code === "order.total.discount") {
         return {
           code,
-          label: line.text ? `Offer ${line.text}` : label,
+          label: line.text ? t("Offer {code}", { code: line.text }) : label,
           amount: `−${formatMoney(Math.abs(Number(line.value) || 0), currency)}`,
           grand: false,
         };

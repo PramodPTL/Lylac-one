@@ -2,6 +2,7 @@
 
 import { AlertTriangle, Loader2, PackageSearch } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useT } from "@/i18n/LanguageProvider";
 
 type StoreStateProps = {
   kind: 'loading' | 'empty' | 'error';
@@ -15,6 +16,7 @@ type StoreStateProps = {
 // One look for loading, empty and error on every store page (plan module 4.6), so an
 // outage shows a retry and an empty list says so instead of showing sample data.
 export function StoreState({ kind, title, detail, theme, onRetry, action }: StoreStateProps) {
+  const t = useT();
   const Icon = kind === 'loading' ? Loader2 : kind === 'error' ? AlertTriangle : PackageSearch;
   return (
     <div
@@ -33,7 +35,7 @@ export function StoreState({ kind, title, detail, theme, onRetry, action }: Stor
         <div className="mt-4 flex justify-center gap-2">
           {kind === 'error' && onRetry && (
             <Button onClick={onRetry} style={{ background: theme?.primary, color: theme?.onPrimary }} className="text-white">
-              Try again
+              {t("Try again")}
             </Button>
           )}
           {action && (

@@ -8,7 +8,7 @@ const nav = vi.hoisted(() => ({
   redirect: vi.fn((to: string) => { throw new Error(`REDIRECT ${to}`); }),
 }));
 vi.mock("next/navigation", () => nav);
-vi.mock("next/headers", () => ({ headers: async () => new Map([["host", "localhost"]]) }));
+vi.mock("next/headers", () => ({ headers: async () => new Map([["host", "localhost"]]), cookies: async () => new Map() }));
 const features = vi.hoisted(() => ({ articles: false }));
 vi.mock("@/modules/offers/services/offers.service", () => ({
   getStorefrontFeatures: async () => ({ offers: false, reviews: false, articles: features.articles, analytics: false }),

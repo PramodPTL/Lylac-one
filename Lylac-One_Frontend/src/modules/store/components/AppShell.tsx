@@ -22,6 +22,8 @@ import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { isScreenAvailable } from "@/lib/previewScreens";
 import type { ColourTheme } from "@/shared/hooks/usePersistedState";
+import { useT } from "@/i18n/LanguageProvider";
+import { LanguageSelect } from "@/i18n/LanguageSelect";
 
 // ─────────────────────────────────────────────
 // Types
@@ -97,6 +99,7 @@ export function Navbar({
   onLoginClick,
   isAuthed,
 }: NavbarProps) {
+  const t = useT();
   // Hooks MUST be inside the component
   const [mounted, setMounted] = useState(false);
 
@@ -149,7 +152,7 @@ export function Navbar({
             >
               <Search className="w-4 h-4" />
 
-              <span>Search medicines, stores, health products…</span>
+              <span>{t("Search medicines, stores, health products…")}</span>
             </button>
           </div>
 
@@ -158,31 +161,33 @@ export function Navbar({
           <nav className="flex items-center gap-1">
             <NavLink
               icon={Home}
-              label="Home"
+              label={t("Home")}
               active={currentView === "home"}
               onClick={() => onNavigate("home")}
             />
 
             <NavLink
               icon={Grid3x3}
-              label="Categories"
+              label={t("Categories")}
               active={currentView === "categories"}
               onClick={() => onNavigate("categories")}
             />
 
             <NavLink
               icon={Package}
-              label="Orders"
+              label={t("Orders")}
               active={currentView === "orders"}
               onClick={() => onNavigate("orders")}
             />
+
+            <LanguageSelect compact />
 
             {/* Desktop Theme Toggle */}
 
             <button
               onClick={onToggleTheme}
               className="p-2 rounded-full hover:bg-muted transition"
-              aria-label="Toggle theme"
+              aria-label={t("Toggle theme")}
             >
               <ThemeIcon theme={theme} mounted={mounted} />
             </button>
@@ -194,7 +199,7 @@ export function Navbar({
             <button
               onClick={() => onNavigate("cart")}
               className="relative p-2 rounded-full hover:bg-muted transition"
-              aria-label={cartCount > 0 ? `Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}` : "Cart"}
+              aria-label={cartCount > 0 ? t(cartCount === 1 ? "Cart, {cartCount} item" : "Cart, {cartCount} items", { cartCount }) : t("Cart")}
             >
               <ShoppingCart className="w-5 h-5" />
 
@@ -208,7 +213,7 @@ export function Navbar({
             {/* Profile / Login */}
 
             {isAuthed ? (
-              <button aria-label="Account"
+              <button aria-label={t("Account")}
                 onClick={() => onNavigate("profile")}
                 className="p-2 rounded-full hover:bg-muted transition"
               >
@@ -220,7 +225,7 @@ export function Navbar({
                 onClick={onLoginClick}
                 className="rounded-full ml-1"
               >
-                Login
+                {t("Login")}
               </Button>
             )}
           </nav>
@@ -241,7 +246,7 @@ export function Navbar({
 
             <div className="min-w-0">
               <div className="text-xs text-muted-foreground uppercase font-semibold">
-                Deliver to
+                {t("Deliver to")}
               </div>
 
               <div className="text-sm font-semibold truncate max-w-[180px]">
@@ -253,12 +258,14 @@ export function Navbar({
           {/* Mobile Actions */}
 
           <div className="flex items-center gap-1">
+            <LanguageSelect compact />
+
             {/* Mobile Theme Toggle */}
 
             <button
               onClick={onToggleTheme}
               className="p-2 rounded-full hover:bg-muted"
-              aria-label="Toggle theme"
+              aria-label={t("Toggle theme")}
             >
               <ThemeIcon theme={theme} mounted={mounted} />
             </button>
@@ -272,7 +279,7 @@ export function Navbar({
             <button
               onClick={() => onNavigate("cart")}
               className="relative p-2 rounded-full hover:bg-muted"
-              aria-label="Cart"
+              aria-label={t("Cart")}
             >
               <ShoppingCart className="w-5 h-5" />
 
@@ -294,7 +301,7 @@ export function Navbar({
           >
             <Search className="w-4 h-4" />
 
-            <span>Search medicines, stores…</span>
+            <span>{t("Search medicines, stores…")}</span>
           </button>
         </div>
       </header>
@@ -329,20 +336,21 @@ export function BottomNav({
   currentView,
   onNavigate,
 }: BottomNavProps) {
+  const t = useT();
   const items: {
     id: View;
     icon: LucideIcon;
     label: string;
   }[] = [
-    { id: "home", icon: Home, label: "Home" },
+    { id: "home", icon: Home, label: t("Home") },
     {
       id: "categories",
       icon: Grid3x3,
-      label: "Categories",
+      label: t("Categories"),
     },
-    { id: "search", icon: Search, label: "Search" },
-    { id: "orders", icon: Package, label: "Orders" },
-    { id: "profile", icon: User, label: "Profile" },
+    { id: "search", icon: Search, label: t("Search") },
+    { id: "orders", icon: Package, label: t("Orders") },
+    { id: "profile", icon: User, label: t("Profile") },
   ];
 
   return (
@@ -391,6 +399,7 @@ export function BottomNav({
 // ─────────────────────────────────────────────
 
 export function Footer() {
+  const t = useT();
   return (
     <footer className="hidden md:block border-t border-border bg-muted/30 mt-16">
       <div className="container py-12 grid grid-cols-2 md:grid-cols-5 gap-8">
@@ -408,7 +417,7 @@ export function Footer() {
           </div>
 
           <p className="text-sm text-muted-foreground max-w-sm">
-            Order from your neighbourhood pharmacy online.
+            {t("Order from your neighbourhood pharmacy online.")}
           </p>
         </div>
 
@@ -417,7 +426,7 @@ export function Footer() {
       {/* Copyright */}
 
       <div className="border-t border-border py-4 text-center text-xs text-muted-foreground">
-        © 2026 Lylac One. All rights reserved.
+        {t("© 2026 Lylac One. All rights reserved.")}
       </div>
     </footer>
   );
@@ -425,12 +434,13 @@ export function Footer() {
 
 /** The header bell (customer frontend 5.2): opens the order updates, with the number new on this device. */
 function OrderUpdatesBell({ onOpen }: { onOpen: () => void }) {
+  const t = useT();
   const { unseen } = useOrderUpdates();
   return (
     <button
       onClick={onOpen}
       className="relative p-2 rounded-full hover:bg-muted"
-      aria-label={unseen > 0 ? `Order updates, ${unseen} new` : "Order updates"}
+      aria-label={unseen > 0 ? t("Order updates, {unseen} new", { unseen }) : t("Order updates")}
     >
       <Bell className="w-5 h-5" />
       {unseen > 0 && (

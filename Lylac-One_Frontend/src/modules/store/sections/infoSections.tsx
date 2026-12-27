@@ -39,8 +39,10 @@ import type {
 import { SectionTitle } from "./common";
 import type { HomeContext } from "./context";
 import { whatsappHref } from "../lib/typedLink";
+import { useT } from "@/i18n/LanguageProvider";
 
 export function FeaturesSection({ ctx }: { ctx: HomeContext }) {
+  const t = useT();
   const { store, brand, theme } = ctx;
   const content = ctx.content;
   const homepageSections = content.homepageSections || [];
@@ -62,11 +64,11 @@ export function FeaturesSection({ ctx }: { ctx: HomeContext }) {
       {features.length > 0 && (
         <section className="container mt-14">
           <SectionTitle
-            title={featureSection?.title || `Why choose ${store.name}?`}
+            title={featureSection?.title || t("Why choose {name}?", { name: store.name })}
             subtitle={
               featureSection?.subtitle ||
               (brand.yearsInBusiness
-                ? `${brand.yearsInBusiness} years of serving your community`
+                ? t("{yearsInBusiness} years of serving your community", { yearsInBusiness: brand.yearsInBusiness })
                 : undefined)
             }
             theme={theme}
@@ -106,6 +108,7 @@ export type StoreInfoPart = (typeof STORE_INFO_PARTS)[number];
  * §7.2, STORE_INFO); without it every part shows, as on today's page.
  */
 export function StoreInfoSection({ ctx, show }: { ctx: HomeContext; show?: readonly StoreInfoPart[] }) {
+  const t = useT();
   const { store, brand, details, theme, paymentMethods = [] } = ctx;
   const shows = (part: StoreInfoPart) => !show || show.includes(part);
   const content = ctx.content;
@@ -140,13 +143,13 @@ export function StoreInfoSection({ ctx, show }: { ctx: HomeContext; show?: reado
               className="text-xs uppercase font-bold tracking-wider"
               style={{ color: theme.primary }}
             >
-              About {store.name}
+              {t("About {name}", { name: store.name })}
             </div>
             <h2 className="text-2xl md:text-3xl font-extrabold mt-2">
               {aboutPage?.title ||
                 (brand.established
-                  ? `Serving since ${brand.established}`
-                  : `Welcome to ${store.name}`)}
+                  ? t("Serving since {established}", { established: brand.established })
+                  : t("Welcome to {name}", { name: store.name }))}
             </h2>
             <p className="text-sm md:text-base text-muted-foreground mt-3 leading-relaxed">
               {aboutPage?.description || details.description}
@@ -171,27 +174,26 @@ export function StoreInfoSection({ ctx, show }: { ctx: HomeContext; show?: reado
                   <ShieldCheck
                     className="w-3.5 h-3.5"
                     style={{ color: theme.primary }}
-                  />{" "}
-                  Verified Pharmacy
+                  />{" "}{t("Verified Pharmacy")}
                 </div>
                 {brand.licenseNo && (
                   <div className="text-muted-foreground mt-0.5">
-                    Pharmacy license: {brand.licenseNo}
+                    {t("Pharmacy license: {licenseNo}", { licenseNo: brand.licenseNo })}
                   </div>
                 )}
                 {details.drugLicenseNumber && (
                   <div className="text-muted-foreground mt-0.5">
-                    Drug license: {details.drugLicenseNumber}
+                    {t("Drug license: {drugLicenseNumber}", { drugLicenseNumber: details.drugLicenseNumber })}
                   </div>
                 )}
                 {details.gstNumber && (
                   <div className="text-muted-foreground mt-0.5">
-                    GST: {details.gstNumber}
+                    {t("GST: {gstNumber}", { gstNumber: details.gstNumber })}
                   </div>
                 )}
                 {details.licenseExpiryDate && (
                   <div className="text-muted-foreground mt-0.5">
-                    License expires: {details.licenseExpiryDate}
+                    {t("License expires: {licenseExpiryDate}", { licenseExpiryDate: details.licenseExpiryDate })}
                   </div>
                 )}
               </div>
@@ -205,29 +207,29 @@ export function StoreInfoSection({ ctx, show }: { ctx: HomeContext; show?: reado
       {shows("contact") && (
       <section id="contact" className="container mt-14">
         <SectionTitle
-          title={contactPage?.title || "Visit us or get in touch"}
-          subtitle={contactPage?.description || "We are here to help"}
+          title={contactPage?.title || t("Visit us or get in touch")}
+          subtitle={contactPage?.description || t("We are here to help")}
           theme={theme}
         />
         <div className="grid md:grid-cols-2 gap-4">
           <Card className="min-w-0 p-5 space-y-3">
             <ContactRow
               icon={MapPin}
-              label="Address"
+              label={t("Address")}
               value={
                 [
                   store.address,
-                  details.deliveryRadius !== "Not specified" && `Delivery radius ${details.deliveryRadius}`,
+                  details.deliveryRadius !== t("Not specified") && t("Delivery radius {distance}", { distance: details.deliveryRadius }),
                 ]
                   .filter(Boolean)
-                  .join(" · ") || "Address not provided"
+                  .join(" · ") || t("Address not provided")
               }
               color={theme.primary}
             />
             {shows("hours") && store.hours && (
               <ContactRow
                 icon={Clock}
-                label="Store Hours"
+                label={t("Store Hours")}
                 value={store.hours}
                 color={theme.primary}
               />
@@ -235,13 +237,13 @@ export function StoreInfoSection({ ctx, show }: { ctx: HomeContext; show?: reado
             {shows("hours") && <OpenNowText hours={store.hoursList} className="block text-sm font-semibold" />}
             {shows("licences") && (
               <Link href={storePaths.about(store.slug)} className="inline-block text-sm font-semibold underline">
-                Store information, hours and licences
+                {t("Store information, hours and licences")}
               </Link>
             )}
             {brand.contact && (
               <ContactRow
                 icon={PhoneCall}
-                label="Call"
+                label={t("Call")}
                 value={brand.contact}
                 color={theme.primary}
                 href={`tel:${brand.contact}`}
@@ -250,7 +252,7 @@ export function StoreInfoSection({ ctx, show }: { ctx: HomeContext; show?: reado
             {brand.whatsapp && (
               <ContactRow
                 icon={MessageCircle}
-                label="WhatsApp"
+                label={t("WhatsApp")}
                 value={brand.whatsapp}
                 color={theme.primary}
                 href={whatsappHref(brand.whatsapp, store.name)}
@@ -259,7 +261,7 @@ export function StoreInfoSection({ ctx, show }: { ctx: HomeContext; show?: reado
             {store.supportEmail && (
               <ContactRow
                 icon={Send}
-                label="Email"
+                label={t("Email")}
                 value={store.supportEmail}
                 color={theme.primary}
                 href={`mailto:${store.supportEmail}`}
@@ -268,45 +270,45 @@ export function StoreInfoSection({ ctx, show }: { ctx: HomeContext; show?: reado
             <div className="flex flex-wrap gap-2 pt-2">
               {details.minimumOrder != null && (
                 <InfoBadge
-                  text={`Minimum order ₹${details.minimumOrder}`}
+                  text={t("Minimum order ₹{minimumOrder}", { minimumOrder: details.minimumOrder })}
                   theme={theme}
                 />
               )}
               {details.deliveryCharge != null && (
                 <InfoBadge
-                  text={`Delivery ₹${details.deliveryCharge}`}
+                  text={t("Delivery ₹{deliveryCharge}", { deliveryCharge: details.deliveryCharge })}
                   theme={theme}
                 />
               )}
               {details.freeDeliveryAbove != null && (
                 <InfoBadge
-                  text={`Free delivery above ₹${details.freeDeliveryAbove}`}
+                  text={t("Free delivery above ₹{freeDeliveryAbove}", { freeDeliveryAbove: details.freeDeliveryAbove })}
                   theme={theme}
                 />
               )}
               {details.pickupEnabled && (
-                <InfoBadge text="Store pickup available" theme={theme} />
+                <InfoBadge text={t("Store pickup available")} theme={theme} />
               )}
               {details.sameDayDelivery && (
-                <InfoBadge text="Same-day delivery" theme={theme} />
+                <InfoBadge text={t("Same-day delivery")} theme={theme} />
               )}
               {details.expressDelivery && (
-                <InfoBadge text="Express delivery" theme={theme} />
+                <InfoBadge text={t("Express delivery")} theme={theme} />
               )}
               {paymentMethods.length > 0 && (
                 <InfoBadge
-                  text={`Payments: ${paymentMethods.join(", ")}`}
+                  text={t("Payments: {value}", { value: paymentMethods.join(", ") })}
                   theme={theme}
                 />
               )}
               {details.deliveryEnabled === false && (
-                <InfoBadge text="Delivery unavailable" theme={theme} />
+                <InfoBadge text={t("Delivery unavailable")} theme={theme} />
               )}
             </div>
             {content.deliveryZones?.length > 0 && (
               <div className="pt-3 border-t border-border">
                 <div className="text-xs uppercase font-bold text-muted-foreground mb-2">
-                  Delivery areas
+                  {t("Delivery areas")}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {content.deliveryZones.map((zone) => (
@@ -330,12 +332,12 @@ export function StoreInfoSection({ ctx, show }: { ctx: HomeContext; show?: reado
             {previewScreensOn() && (
               <div className="pt-3 border-t border-border">
                 <div className="text-xs text-muted-foreground mb-2 font-semibold uppercase">
-                  Send us a message
+                  {t("Send us a message")}
                 </div>
                 <div className="flex gap-2">
-                  <Input placeholder="Your message..." aria-label="Your message" className="h-10" />
+                  <Input placeholder={t("Your message...")} aria-label={t("Your message")} className="h-10" />
                   <Button
-                    aria-label="Send message"
+                    aria-label={t("Send message")}
                     className="rounded-full text-white h-10 px-4"
                     style={{ background: theme.primary, color: theme.onPrimary }}
                   >
@@ -374,7 +376,7 @@ export function StoreInfoSection({ ctx, show }: { ctx: HomeContext; show?: reado
                 rel="noreferrer"
                 className="absolute bottom-3 right-3 bg-background rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm inline-flex items-center gap-1 hover:shadow-md"
               >
-                <ExternalLink className="w-3 h-3" /> Directions
+                <ExternalLink className="w-3 h-3" /> {" "}{t("Directions")}
               </a>
             </div>
           </Card>
@@ -422,7 +424,7 @@ export function StoreInfoSection({ ctx, show }: { ctx: HomeContext; show?: reado
 
       {shows("policies") && standalonePolicies.length > 0 && (
         <section className="container mt-14">
-          <SectionTitle title="Store policies" subtitle={undefined} theme={theme} />
+          <SectionTitle title={t("Store policies")} subtitle={undefined} theme={theme} />
           <div className="grid md:grid-cols-2 gap-4">
             {standalonePolicies.map((policy) => (
               <Card key={policy.id || policy.policyType} className="p-5">
@@ -578,6 +580,7 @@ function NotFoundBlock({
   onSearchAll: () => void;
   onNotify: () => void;
 }) {
+  const t = useT();
   return (
     <div
       className="rounded-2xl p-6 md:p-8 text-center"
@@ -585,11 +588,10 @@ function NotFoundBlock({
     >
       <div className="text-5xl mb-3">🔍</div>
       <h2 className="text-xl md:text-2xl font-bold">
-        Can&apos;t find your medicine at {store.name}?
+        {t("Can't find your medicine at {name}?", { name: store.name })}
       </h2>
       <p className="text-sm text-muted-foreground mt-2 max-w-lg mx-auto">
-        Ask the pharmacy whether they can get it for you, or search other
-        pharmacies on Lylac One.
+        {t("Ask the pharmacy whether they can get it for you, or search other pharmacies on Lylac One.")}
       </p>
       <div className="mt-5 flex flex-col sm:flex-row gap-2 justify-center">
         {/* Nothing records the request yet, so it is offered only with preview screens on. */}
@@ -600,7 +602,7 @@ function NotFoundBlock({
           className="rounded-full text-white font-semibold"
           style={{ background: theme.primary, color: theme.onPrimary }}
         >
-          <Sparkles className="w-4 h-4 mr-2" /> Notify me when available
+          <Sparkles className="w-4 h-4 mr-2" /> {" "}{t("Notify me when available")}
         </Button>
         )}
         <Button
@@ -610,7 +612,7 @@ function NotFoundBlock({
           className="rounded-full font-semibold border-2"
           style={{ borderColor: theme.primary, color: theme.primary }}
         >
-          Search across all Lylac One pharmacies
+          {t("Search across all Lylac One pharmacies")}
         </Button>
       </div>
     </div>
@@ -633,6 +635,7 @@ function StoreFooter({
   onMarketplace: () => void;
   onScroll: (id: string) => void;
 }) {
+  const t = useT();
   // Only what the store has set up (plan module 4.6): no sample policy names.
   const policyLinks = content.policies;
   const socialLinks =
@@ -656,7 +659,7 @@ function StoreFooter({
                     key={link.id || link.url}
                     icon={Object.prototype.hasOwnProperty.call(SOCIAL_ICONS, platform) ? SOCIAL_ICONS[platform] : ExternalLink}
                     href={link.url!}
-                    label={link.platform ? `${store.name} on ${link.platform}` : `${store.name} online`}
+                    label={link.platform ? t("{name} on {platform}", { name: store.name, platform: link.platform }) : t("{name} online", { name: store.name })}
                   />
                 );
               })
@@ -664,7 +667,7 @@ function StoreFooter({
           </div>
         </div>
         <div>
-          <h3 className="font-bold text-sm uppercase mb-3">Store</h3>
+          <h3 className="font-bold text-sm uppercase mb-3">{t("Store")}</h3>
           <ul className="space-y-2 text-sm opacity-80">
             {store.hours && (
               <li>
@@ -674,7 +677,7 @@ function StoreFooter({
             )}
             <li>
               <Link href={storePaths.about(store.slug)} className="underline">
-                Store information
+                {t("Store information")}
               </Link>
             </li>
             <li>
@@ -688,7 +691,7 @@ function StoreFooter({
           </ul>
         </div>
         <div>
-          <h3 className="font-bold text-sm uppercase mb-3">Policies</h3>
+          <h3 className="font-bold text-sm uppercase mb-3">{t("Policies")}</h3>
           <ul className="space-y-2 text-sm opacity-80">
             {policyLinks.map((policy) => (
               <li key={policy.id || policy.policyType || policy.title}>
@@ -696,17 +699,17 @@ function StoreFooter({
               </li>
             ))}
             <li onClick={() => onScroll("about")} className="cursor-pointer">
-              About Us
+              {t("About Us")}
             </li>
             <li onClick={() => onScroll("contact")} className="cursor-pointer">
-              Contact Us
+              {t("Contact Us")}
             </li>
           </ul>
         </div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs opacity-80">
         <button onClick={onMarketplace}>
-          Powered by <span className="font-bold text-white">Lylac One</span>
+          {t.rich("Powered by {name}", { name: <span className="font-bold text-white">Lylac One</span> })}
         </button>
       </div>
     </footer>

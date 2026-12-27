@@ -7,6 +7,7 @@ import { StoreQuickView } from "./StoreQuickView";
 import { useStoreCompare } from "@/modules/product/hooks/useStoreCompare";
 import { productSegment, storePaths } from "@/lib/storeSlug";
 import type { NormalizedProduct } from "@/modules/medicine/services/medicine.service";
+import { useT } from "@/i18n/LanguageProvider";
 
 /**
  * A grid of the store's products. Lists (the category and search pages) pass `listActions` for a
@@ -68,22 +69,23 @@ export function StorePager({
   totalPages: number;
   hrefFor: (page: number) => string;
 }) {
+  const t = useT();
   const { theme } = useStoreShell();
   if (totalPages <= 1) return null;
   const link = "px-4 h-10 inline-flex items-center rounded-full border text-sm font-semibold";
   return (
-    <nav aria-label="Pages" className="mt-8 flex items-center justify-center gap-3">
+    <nav aria-label={t("Pages")} className="mt-8 flex items-center justify-center gap-3">
       {page > 1 ? (
         <a href={hrefFor(page - 1)} className={link} style={{ borderColor: theme.primary, color: theme.primary }}>
-          Previous
+          {t("Previous")}
         </a>
       ) : null}
       <span className="text-sm text-muted-foreground">
-        Page {page} of {totalPages}
+        {t("Page {page} of {totalPages}", { page, totalPages })}
       </span>
       {page < totalPages ? (
         <a href={hrefFor(page + 1)} className={link} style={{ borderColor: theme.primary, color: theme.primary }}>
-          Next
+          {t("Next")}
         </a>
       ) : null}
     </nav>

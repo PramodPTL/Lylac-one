@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { scrollBehavior } from "@/lib/motion";
+import { useT } from "@/i18n/LanguageProvider";
 
 export interface CarouselSlide {
   key: string;
@@ -35,6 +36,7 @@ export function ImageCarousel({
   autoplay?: boolean;
   accent?: string;
 }) {
+  const t = useT();
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -68,9 +70,9 @@ export function ImageCarousel({
         element.scrollTo({ left: target * element.clientWidth, behavior: scrollBehavior() });
       }
       setIndex(target);
-      if (byCustomer) setAnnounce(`Slide ${target + 1} of ${count}: ${slides[target]?.name ?? ""}`);
+      if (byCustomer) setAnnounce(t("Slide {number} of {count}: {name}", { number: target + 1, count, name: slides[target]?.name ?? "" }));
     },
-    [count, slides],
+    [count, slides, t],
   );
 
   const playing = autoplay && count > 1 && !paused && !hovered && !focused && !hidden && !reduced;
@@ -128,7 +130,7 @@ export function ImageCarousel({
             key={slide.key}
             role="group"
             aria-roledescription="slide"
-            aria-label={`Slide ${position + 1} of ${count}: ${slide.name}`}
+            aria-label={t("Slide {number} of {count}: {name}", { number: position + 1, count, name: slide.name })}
             aria-hidden={position !== index ? true : undefined}
             className="w-full shrink-0 snap-start"
           >
@@ -141,7 +143,7 @@ export function ImageCarousel({
           <button
             type="button"
             onClick={() => setPaused((value) => !value)}
-            aria-label={paused || reduced || !autoplay ? "Play slides" : "Pause slides"}
+            aria-label={paused || reduced || !autoplay ? t("Play slides") : t("Pause slides")}
             className="h-11 w-11 inline-flex items-center justify-center rounded-full border border-border bg-background"
           >
             {paused || reduced || !autoplay ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
@@ -149,7 +151,7 @@ export function ImageCarousel({
           <button
             type="button"
             onClick={() => goTo(index - 1, true)}
-            aria-label="Previous slide"
+            aria-label={t("Previous slide")}
             className="h-11 w-11 inline-flex items-center justify-center rounded-full border border-border bg-background"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -160,7 +162,7 @@ export function ImageCarousel({
                 key={slide.key}
                 type="button"
                 onClick={() => goTo(position, true)}
-                aria-label={`Slide ${position + 1} of ${count}: ${slide.name}`}
+                aria-label={t("Slide {number} of {count}: {name}", { number: position + 1, count, name: slide.name })}
                 aria-current={position === index ? "true" : undefined}
                 className="h-11 w-8 inline-flex items-center justify-center"
               >
@@ -174,7 +176,7 @@ export function ImageCarousel({
           <button
             type="button"
             onClick={() => goTo(index + 1, true)}
-            aria-label="Next slide"
+            aria-label={t("Next slide")}
             className="h-11 w-11 inline-flex items-center justify-center rounded-full border border-border bg-background"
           >
             <ChevronRight className="w-5 h-5" />

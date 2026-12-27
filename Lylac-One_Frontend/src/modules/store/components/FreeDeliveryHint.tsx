@@ -1,5 +1,6 @@
 import { Truck } from "lucide-react";
 import { formatMoney } from "@/modules/cart/lib/cartEngine";
+import { useT } from "@/i18n/LanguageProvider";
 
 /** A pharmacy's own free delivery threshold (its delivery settings). */
 export interface FreeDeliveryRule {
@@ -16,11 +17,12 @@ export function amountToFreeDelivery(rule: FreeDeliveryRule | undefined, subtota
 
 /** "Add ₹120 more for free delivery" from the store's own setting (storefront plan §8.7). */
 export function FreeDeliveryHint({ rule, subtotal, currency }: { rule: FreeDeliveryRule; subtotal: number; currency?: string | null }) {
+  const t = useT();
   const left = amountToFreeDelivery(rule, subtotal);
   return (
     <p className="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-sm">
       <Truck className="w-4 h-4 shrink-0" aria-hidden />
-      {left === null ? "Delivery is free for this order." : `Add ${formatMoney(left, currency || "INR")} more for free delivery.`}
+      {left === null ? t("Delivery is free for this order.") : t("Add {amount} more for free delivery.", { amount: formatMoney(left, currency || "INR") })}
     </p>
   );
 }

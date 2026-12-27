@@ -7,6 +7,7 @@ import { StoreCard } from "@/modules/store/components/Cards";
 import { StoreState } from "@/modules/store/components/StoreState";
 import { useNearbyStores } from "@/hooks/useCatalog";
 import type { PickedLocation } from "@/modules/marketplace/location";
+import { useT } from "@/i18n/LanguageProvider";
 
 type AllPharmaciesViewProps = {
   location: PickedLocation | null;
@@ -18,6 +19,7 @@ type AllPharmaciesViewProps = {
 // Every pharmacy near the chosen location, from the same nearby search as the home page
 // (plan module 7.5 found this list still showed the built-in sample pharmacies).
 export function AllPharmaciesView({ location, onBack, onOpenStore, onPickLocation }: AllPharmaciesViewProps) {
+  const t = useT();
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<"distance" | "name">("distance");
   const nearby = useNearbyStores(location);
@@ -30,21 +32,21 @@ export function AllPharmaciesView({ location, onBack, onOpenStore, onPickLocatio
   if (!location) {
     body = (
       <div className="py-10 text-center">
-        <p className="text-sm text-muted-foreground">Choose your area, or share your location, to see pharmacies near you.</p>
+        <p className="text-sm text-muted-foreground">{t("Choose your area, or share your location, to see pharmacies near you.")}</p>
         <Button className="mt-3 rounded-full" onClick={onPickLocation}>
-          <MapPin className="w-4 h-4 mr-2" /> Choose location
+          <MapPin className="w-4 h-4 mr-2" /> {" "}{t("Choose location")}
         </Button>
       </div>
     );
   } else if (nearby.isLoading) {
-    body = <StoreState kind="loading" title="Finding pharmacies near you" />;
+    body = <StoreState kind="loading" title={t("Finding pharmacies near you")} />;
   } else if (nearby.isError) {
-    body = <StoreState kind="error" title="Nearby pharmacies could not be loaded" onRetry={() => nearby.refetch()} />;
+    body = <StoreState kind="error" title={t("Nearby pharmacies could not be loaded")} onRetry={() => nearby.refetch()} />;
   } else if (pharmacies.length === 0) {
     body = (
       <StoreState
         kind="empty"
-        title={q ? "No pharmacy matches your search" : `No pharmacy near ${location.label} has joined yet`}
+        title={q ? t("No pharmacy matches your search") : t("No pharmacy near {label} has joined yet", { label: t(location.label) })}
       />
     );
   } else {
@@ -61,27 +63,27 @@ export function AllPharmaciesView({ location, onBack, onOpenStore, onPickLocatio
     <div className="pb-24 md:pb-8">
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="container flex items-center gap-2 py-3">
-          <button aria-label="Back" onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-muted">
+          <button aria-label={t("Back")} onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-muted">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-lg font-bold flex-1">Nearby Pharmacies</h1>
+          <h1 className="text-lg font-bold flex-1">{t("Nearby Pharmacies")}</h1>
         </div>
         <div className="container pb-3 flex gap-2">
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search pharmacies…"
-            aria-label="Search pharmacies"
+            placeholder={t("Search pharmacies…")}
+            aria-label={t("Search pharmacies")}
             className="h-10 rounded-full flex-1"
           />
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value === "name" ? "name" : "distance")}
-            aria-label="Sort pharmacies"
+            aria-label={t("Sort pharmacies")}
             className="h-10 rounded-full px-3 border border-border bg-background text-sm"
           >
-            <option value="distance">Nearest</option>
-            <option value="name">Name</option>
+            <option value="distance">{t("Nearest")}</option>
+            <option value="name">{t("Name")}</option>
           </select>
         </div>
       </div>

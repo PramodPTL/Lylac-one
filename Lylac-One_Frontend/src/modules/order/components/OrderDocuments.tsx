@@ -9,6 +9,7 @@ import { orderApi } from "@/services";
 import type { OrderDocumentKind } from "../services/order.service";
 import type { OrderDocumentView } from "../lib/orderDetail";
 import { orderErrorMessage } from "../lib/orderErrors";
+import { useT } from "@/i18n/LanguageProvider";
 
 /** Saves a downloaded file in the browser under its name. */
 function saveFile(blob: Blob, fileName: string) {
@@ -39,6 +40,7 @@ export function OrderDocuments({
   invoice: OrderDocumentView;
   creditNote: OrderDocumentView;
 }) {
+  const t = useT();
   const [busy, setBusy] = useState<OrderDocumentKind | null>(null);
 
   const download = async (kind: OrderDocumentKind, number: string) => {
@@ -49,8 +51,8 @@ export function OrderDocuments({
     } catch (error) {
       toast.error(
         (error as { status?: number } | null)?.status === 404
-          ? "This document is not available yet."
-          : orderErrorMessage(error, "We couldn't download this document. Please try again."),
+          ? t("This document is not available yet.")
+          : t(orderErrorMessage(error, t("We couldn't download this document. Please try again."))),
       );
     } finally {
       setBusy(null);
@@ -59,16 +61,16 @@ export function OrderDocuments({
 
   return (
     <Card className="p-5 print:hidden">
-      <h3 className="font-bold mb-2">Invoice</h3>
+      <h3 className="font-bold mb-2">{t("Invoice")}</h3>
       <div className="flex flex-col gap-2 text-sm">
         {invoice.state === "none" && (
           <p className="text-muted-foreground">
-            {storeName || "This pharmacy"} does not issue invoices online. Ask the pharmacy for a bill.
+            {t("{storeName} does not issue invoices online. Ask the pharmacy for a bill.", { storeName: storeName || t("This pharmacy") })}
           </p>
         )}
         {invoice.state === "pending" && (
           <p className="text-muted-foreground">
-            The invoice is issued when the pharmacy sends or hands over your order.
+            {t("The invoice is issued when the pharmacy sends or hands over your order.")}
           </p>
         )}
         {invoice.state === "ready" && (
@@ -76,29 +78,29 @@ export function OrderDocuments({
             type="button"
             variant="outline"
             size="sm"
-            className="rounded-full w-fit"
+            className="h-auto min-h-8 w-fit max-w-full whitespace-normal rounded-full py-1.5 text-left"
             disabled={busy !== null}
             onClick={() => download("invoice", invoice.number)}
           >
             <FileText className="w-4 h-4 mr-1" aria-hidden />
-            {busy === "invoice" ? "Downloading..." : `Download tax invoice${invoice.number ? ` ${invoice.number}` : ""}`}
+            {busy === "invoice" ? t("Downloading...") : t("Download tax invoice {number}", { number: invoice.number }).trim()}
           </Button>
         )}
         {creditNote.state === "ready" && (
           <>
             <p className="text-muted-foreground">
-              This order was cancelled after it was invoiced, so the pharmacy issued a credit note that cancels the invoice.
+              {t("This order was cancelled after it was invoiced, so the pharmacy issued a credit note that cancels the invoice.")}
             </p>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="rounded-full w-fit"
+              className="h-auto min-h-8 w-fit max-w-full whitespace-normal rounded-full py-1.5 text-left"
               disabled={busy !== null}
               onClick={() => download("credit-note", creditNote.number)}
             >
               <FileText className="w-4 h-4 mr-1" aria-hidden />
-              {busy === "credit-note" ? "Downloading..." : `Download credit note${creditNote.number ? ` ${creditNote.number}` : ""}`}
+              {busy === "credit-note" ? t("Downloading...") : t("Download credit note {number}", { number: creditNote.number }).trim()}
             </Button>
           </>
         )}

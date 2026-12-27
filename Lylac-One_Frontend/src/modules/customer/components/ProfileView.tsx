@@ -32,6 +32,7 @@ import { Card } from "@/components/ui/card";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import type { Navigate } from "@/lib/appNav";
 import { AccountDashboard } from "./AccountDashboard";
+import { useT } from "@/i18n/LanguageProvider";
 
 // =============== PROFILE ===============
 type ProfileItem = {
@@ -43,26 +44,27 @@ type ProfileItem = {
 };
 
 export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavigate: Navigate }) {
+  const t = useT();
   const { profile, logout, isAuthed } = useAuth();
   const profileName =
     [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") ||
-    "Your profile";
+    t("Your profile");
   const profileEmail =
-    profile?.emailAddress || "Sign in to manage your account";
+    profile?.emailAddress || t("Sign in to manage your account");
   const groups: { t: string; items: ProfileItem[] }[] = [
     {
-      t: "Orders & Prescriptions",
+      t: t("Orders & Prescriptions"),
       items: [
         {
           icon: Package,
-          label: "My Orders",
-          sub: "Your orders and their status",
+          label: t("My Orders"),
+          sub: t("Your orders and their status"),
           route: "orders",
         },
         {
           icon: Heart,
-          label: "Wishlist",
-          sub: "Saved medicines",
+          label: t("Wishlist"),
+          sub: t("Saved medicines"),
           route: "wishlist",
         },
         {
@@ -115,18 +117,18 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
       ],
     },
     {
-      t: "Account",
+      t: t("Account"),
       items: [
         {
           icon: User,
-          label: "Edit Profile",
-          sub: "Name, email, phone",
+          label: t("Edit Profile"),
+          sub: t("Name, email, phone"),
           route: "settings",
         },
         {
           icon: MapPinned,
-          label: "Your addresses",
-          sub: "Home, work and other addresses",
+          label: t("Your addresses"),
+          sub: t("Home, work and other addresses"),
           route: "addresses",
         },
         {
@@ -143,8 +145,8 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
         },
         {
           icon: Bell,
-          label: "Notifications",
-          sub: "Order updates",
+          label: t("Notifications"),
+          sub: t("Order updates"),
           route: "notifications",
         },
         {
@@ -162,7 +164,7 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
       ],
     },
     {
-      t: "Support & More",
+      t: t("Support & More"),
       items: [
         {
           icon: HelpCircle,
@@ -186,15 +188,15 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
         },
         {
           icon: Settings,
-          label: "Settings",
-          sub: "Preferences",
+          label: t("Settings"),
+          sub: t("Preferences"),
           route: "settings",
         },
       ],
     },
     {
       t: "",
-      items: [{ icon: LogOut, label: "Logout", danger: true, route: "logout" }],
+      items: [{ icon: LogOut, label: t("Logout"), danger: true, route: "logout" }],
     },
   ];
 
@@ -202,13 +204,13 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
     <div className="pb-24 md:pb-8">
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="container flex items-center gap-2 py-3">
-          <button aria-label="Back"
+          <button aria-label={t("Back")}
             onClick={onBack}
             className="p-2 -ml-2 rounded-full hover:bg-muted md:hidden"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-lg font-bold">Profile</h1>
+          <h1 className="text-lg font-bold">{t("Profile")}</h1>
         </div>
       </div>
       <div className="container py-4 max-w-3xl">
@@ -224,7 +226,7 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
                 onClick={() => onNavigate("settings")}
                 className="text-xs mt-1 underline opacity-90"
               >
-                Edit profile
+                {t("Edit profile")}
               </button>
             </div>
           </div>
@@ -258,9 +260,9 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
           <AccountDashboard profile={profile} onNavigate={onNavigate} />
         ) : (
           <Card className="p-4 mt-4 text-sm">
-            <p>Sign in to see your orders, saved products and address.</p>
+            <p>{t("Sign in to see your orders, saved products and address.")}</p>
             <button type="button" className="mt-2 font-semibold text-primary" onClick={() => onNavigate("auth")}>
-              Sign in
+              {t("Sign in")}
             </button>
           </Card>
         )}
@@ -269,19 +271,19 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
         <div className="grid grid-cols-3 md:grid-cols-4 gap-2 mt-4">
           {[
             {
-              l: "Wishlist",
+              l: t("Wishlist"),
               i: Heart,
               r: "wishlist",
               c: "bg-rose-100 dark:bg-rose-950 text-rose-600",
             },
             {
-              l: "Recent",
+              l: t("Recent"),
               i: Clock,
               r: "recently-viewed",
               c: "bg-blue-100 dark:bg-blue-950 text-blue-600",
             },
             {
-              l: "Compare",
+              l: t("Compare"),
               i: SlidersHorizontal,
               r: "compare",
               c: "bg-purple-100 dark:bg-purple-950 text-purple-600",

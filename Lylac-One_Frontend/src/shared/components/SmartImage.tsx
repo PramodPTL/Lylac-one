@@ -3,6 +3,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { ImageOff } from "lucide-react";
 import { canOptimiseImage, imageHosts } from "@/config/imageHosts";
+import { useT } from "@/i18n/LanguageProvider";
 
 // NEXT_PUBLIC_* values are inlined at build time, so they are read one by one.
 const HOSTS = imageHosts({
@@ -25,13 +26,14 @@ type SmartImageProps = {
  * is shown as it is, loaded only when it scrolls into view.
  */
 export function SmartImage({ src, alt, className, sizes, priority = false }: SmartImageProps) {
+  const t = useT();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   // No picture, or one that does not load: a quiet placeholder, not a broken image.
   if (!src || failedSrc === src) {
     return (
       <span
         className="flex w-full h-full items-center justify-center bg-muted text-muted-foreground/50"
-        {...(alt ? { role: "img", "aria-label": `${alt} (no picture)` } : { "aria-hidden": true })}
+        {...(alt ? { role: "img", "aria-label": t("{alt} (no picture)", { alt }) } : { "aria-hidden": true })}
       >
         <ImageOff className="w-1/4 h-1/4 max-w-10 max-h-10" aria-hidden />
       </span>

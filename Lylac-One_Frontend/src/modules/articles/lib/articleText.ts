@@ -1,16 +1,17 @@
 import type { ArticleBlock } from "@/types/api";
+import { english, type Translate } from "@/i18n/translate";
 
 /** "Reviewed 3 March 2026", in Indian English, from an ISO date; empty when there is none. */
-export function articleDate(iso?: string | null): string {
+export function articleDate(iso?: string | null, t: Translate = english): string {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+  return date.toLocaleDateString(t.locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 }
 
-export function readingTime(minutes: number): string {
+export function readingTime(minutes: number, t: Translate = english): string {
   const value = Math.max(1, Math.round(minutes || 1));
-  return `${value} min read`;
+  return t("{minutes} min read", { minutes: value });
 }
 
 /** Blocks the page knows how to draw; anything else is left out rather than guessed at. */

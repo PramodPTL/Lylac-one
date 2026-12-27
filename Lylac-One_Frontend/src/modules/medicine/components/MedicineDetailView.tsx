@@ -25,6 +25,7 @@ import type { ScreenProps, SavedProductInput } from "@/modules/marketplace/scree
 import type { ProductId } from "@/modules/saved/lib/savedItems";
 import type { LucideIcon } from "lucide-react";
 import { canAddOneMore, canAddToCart } from "@/modules/cart/lib/canAddToCart";
+import { useT } from "@/i18n/LanguageProvider";
 
 export function MedicineDetailView({
   medicineId,
@@ -44,6 +45,7 @@ export function MedicineDetailView({
   compare: ProductId[];
   storeCode?: string;
 }) {
+  const t = useT();
   // Keep product identity aligned with the server cart. When opened from a
   // store page, load that store's catalog and tag the medicine with its store
   // so the cart is created in the right store.
@@ -82,14 +84,14 @@ export function MedicineDetailView({
 
   if (!medicine && (productQ.isLoading || liveProductsQ.isLoading))
     return (
-      <div className="container py-16 text-center">Loading medicine...</div>
+      <div className="container py-16 text-center">{t("Loading medicine...")}</div>
     );
   if (!medicine)
     return (
       <div className="container py-16 text-center">
-        <h1 className="text-xl font-bold">Medicine not found</h1>
+        <h1 className="text-xl font-bold">{t("Medicine not found")}</h1>
         <Button onClick={onBack} className="mt-4 rounded-full">
-          Back to medicines
+          {t("Back to medicines")}
         </Button>
       </div>
     );
@@ -98,7 +100,7 @@ export function MedicineDetailView({
     <div className="pb-28 md:pb-8">
       <div className="sticky top-0 z-30 bg-background border-b border-border">
         <div className="container flex items-center justify-between py-3">
-          <button aria-label="Back"
+          <button aria-label={t("Back")}
             onClick={onBack}
             className="p-2 -ml-2 rounded-full hover:bg-muted"
           >
@@ -108,7 +110,7 @@ export function MedicineDetailView({
             <button
               onClick={() => toggleWishlist?.(medicine.id)}
               className="p-2 rounded-full hover:bg-muted"
-              aria-label="Wishlist"
+              aria-label={t("Wishlist")}
             >
               <Heart
                 className={`w-5 h-5 ${isWishlisted ? "fill-rose-500 text-rose-500" : ""}`}
@@ -117,7 +119,7 @@ export function MedicineDetailView({
             <button
               onClick={() => addToCompare?.(medicine.id)}
               className={`p-2 rounded-full hover:bg-muted ${inCompare ? "text-primary" : ""}`}
-              aria-label="Compare"
+              aria-label={t("Compare")}
             >
               <svg
                 width="20"
@@ -133,12 +135,12 @@ export function MedicineDetailView({
               </svg>
             </button>
             <button
-              aria-label="Share"
+              aria-label={t("Share")}
               className="p-2 rounded-full hover:bg-muted"
               onClick={async () => {
                 const outcome = await shareLink(medicine.name, window.location.href);
-                if (outcome === "copied") toast.success("Link copied");
-                if (outcome === "failed") toast.error("Could not share this page");
+                if (outcome === "copied") toast.success(t("Link copied"));
+                if (outcome === "failed") toast.error(t("Could not share this page"));
               }}
             >
               <Share2 className="w-5 h-5" />
@@ -163,18 +165,17 @@ export function MedicineDetailView({
         <div>
           {medicine.rx && (
             <Badge variant="secondary" className="mb-2 gap-1">
-              <Pill className="w-3 h-3" /> Prescription Required
+              <Pill className="w-3 h-3" /> {" "}{t("Prescription Required")}
             </Badge>
           )}
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
             {medicine.name}
           </h1>
           <p className="text-muted-foreground mt-1">
-            by{" "}
-            <span className="text-foreground font-medium">
-              {medicine.brand}
-            </span>{" "}
-            • {medicine.manufacturer}
+            {t.rich("by {brand} • {manufacturer}", {
+              brand: <span className="text-foreground font-medium">{medicine.brand}</span>,
+              manufacturer: t(medicine.manufacturer),
+            })}
           </p>
 
           {medicine.rating != null && (
@@ -183,7 +184,7 @@ export function MedicineDetailView({
                 <Star className="w-3.5 h-3.5 fill-current" aria-hidden /> {medicine.rating}
               </div>
               <span className="text-sm text-muted-foreground">
-                {medicine.reviews.toLocaleString()} reviews
+                {t("{value} reviews", { value: medicine.reviews.toLocaleString() })}
               </span>
             </div>
           )}
@@ -197,7 +198,7 @@ export function MedicineDetailView({
                     ₹{medicine.mrp}
                   </span>
                   <Badge className="bg-success text-white">
-                    {medicine.discount}% OFF
+                    {t("{discount}% OFF", { discount: medicine.discount })}
                   </Badge>
                 </>
               )}
@@ -208,7 +209,7 @@ export function MedicineDetailView({
           </div>
 
           <p className="mt-4 text-sm text-muted-foreground">
-            Ask the pharmacy whether this medicine needs a prescription.
+            {t("Ask the pharmacy whether this medicine needs a prescription.")}
           </p>
 
         </div>
@@ -218,11 +219,11 @@ export function MedicineDetailView({
         <Tabs defaultValue="uses">
           <TabsList className="w-full justify-start overflow-x-auto no-scrollbar h-auto bg-transparent border-b border-border rounded-none p-0">
             {[
-              { v: "uses", l: "Uses" },
-              { v: "composition", l: "Composition" },
-              { v: "dosage", l: "Dosage" },
-              { v: "side", l: "Side Effects" },
-              { v: "reviews", l: "Reviews" },
+              { v: "uses", l: t("Uses") },
+              { v: "composition", l: t("Composition") },
+              { v: "dosage", l: t("Dosage") },
+              { v: "side", l: t("Side Effects") },
+              { v: "reviews", l: t("Reviews") },
             ].map((t) => (
               <TabsTrigger
                 key={t.v}
@@ -234,26 +235,26 @@ export function MedicineDetailView({
             ))}
           </TabsList>
           <TabsContent value="uses" className="pt-4">
-            <InfoBlock icon={Info} title="Medical Uses" text={medicine.uses} />
+            <InfoBlock icon={Info} title={t("Medical Uses")} text={medicine.uses} />
           </TabsContent>
           <TabsContent value="composition" className="pt-4">
             <InfoBlock
               icon={Pill}
-              title="Active Ingredients"
+              title={t("Active Ingredients")}
               text={medicine.composition}
             />
           </TabsContent>
           <TabsContent value="dosage" className="pt-4">
             <InfoBlock
               icon={Info}
-              title="Recommended Dosage"
+              title={t("Recommended Dosage")}
               text={medicine.dosage}
             />
           </TabsContent>
           <TabsContent value="side" className="pt-4">
             <InfoBlock
               icon={AlertTriangle}
-              title="Possible Side Effects"
+              title={t("Possible Side Effects")}
               text={medicine.sideEffects}
               tone="warning"
             />
@@ -261,14 +262,14 @@ export function MedicineDetailView({
           <TabsContent value="reviews" className="pt-4">
             <div className="grid gap-3">
               {reviewList.length === 0 && (
-                <p className="text-sm text-muted-foreground">No reviews yet.</p>
+                <p className="text-sm text-muted-foreground">{t("No reviews yet.")}</p>
               )}
               {reviewList.map((review, index) => (
                 <Card key={review.id ?? index} className="p-4">
                   <div className="flex items-center justify-between">
                     <div className="font-semibold text-sm">{review.firstName}</div>
                     {typeof review.rating === "number" && (
-                      <div className="flex items-center gap-0.5 text-amber-500" role="img" aria-label={`${review.rating} out of 5`}>
+                      <div className="flex items-center gap-0.5 text-amber-500" role="img" aria-label={t("{rating} out of 5", { rating: review.rating })}>
                         {Array.from({ length: Math.round(review.rating) }).map((_, star) => (
                           <Star key={star} className="w-3.5 h-3.5 fill-current" />
                         ))}
@@ -285,7 +286,7 @@ export function MedicineDetailView({
 
       {related.length > 0 && (
       <div className="container mt-10">
-        <h3 className="text-xl font-bold mb-4">Related products</h3>
+        <h3 className="text-xl font-bold mb-4">{t("Related products")}</h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {related.map((m) => (
             <MedicineCard
@@ -306,7 +307,7 @@ export function MedicineDetailView({
       <div className="fixed bottom-16 md:bottom-0 inset-x-0 z-30 bg-background border-t border-border p-3 shadow-lg">
         <div className="container flex items-center gap-3">
           <div className="flex-1">
-            <div className="text-xs text-muted-foreground">Total</div>
+            <div className="text-xs text-muted-foreground">{t("Total")}</div>
             <div className="text-lg font-bold">
               ₹{medicine.price}{" "}
               {medicine.mrp > medicine.price && (
@@ -331,7 +332,7 @@ export function MedicineDetailView({
                 <button
                   onClick={() => onAddToCart(medicine, 1)}
                   disabled={!canAddOneMore(medicine, qty)}
-                  aria-label={canAddOneMore(medicine, qty) ? "Increase quantity" : "Increase quantity (no more in stock)"}
+                  aria-label={canAddOneMore(medicine, qty) ? t("Increase quantity") : t("Increase quantity (no more in stock)")}
                   className="p-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   +
@@ -342,12 +343,12 @@ export function MedicineDetailView({
                 onClick={() => onNavigate("cart")}
                 className="rounded-full flex-1 bg-secondary hover:bg-secondary/90"
               >
-                Go to Cart
+                {t("Go to Cart")}
               </Button>
             </>
           ) : !canAddToCart(medicine) ? (
             <Button size="lg" variant="outline" disabled className="rounded-full flex-1">
-              Out of stock
+              {t("Out of stock")}
             </Button>
           ) : (
             <>
@@ -357,7 +358,7 @@ export function MedicineDetailView({
                 onClick={() => onAddToCart(medicine, 1)}
                 className="rounded-full border-primary text-primary flex-1"
               >
-                Add to Cart
+                {t("Add to Cart")}
               </Button>
               <Button
                 size="lg"
@@ -367,7 +368,7 @@ export function MedicineDetailView({
                 }}
                 className="rounded-full bg-secondary hover:bg-secondary/90 flex-1"
               >
-                Buy Now
+                {t("Buy Now")}
               </Button>
             </>
           )}
@@ -378,6 +379,7 @@ export function MedicineDetailView({
 }
 
 function InfoBlock({ icon: Icon, title, text, tone = "default" }: { icon: LucideIcon; title: string; text: string; tone?: string }) {
+  const t = useT();
   return (
     <div
       className={`p-4 rounded-2xl border ${tone === "warning" ? "border-amber-200 bg-amber-50" : "border-border bg-muted/30"}`}
@@ -389,7 +391,7 @@ function InfoBlock({ icon: Icon, title, text, tone = "default" }: { icon: Lucide
         {title}
       </div>
       <p className="text-sm text-muted-foreground leading-relaxed">
-        {text || "The pharmacy has not added this yet. Ask the pharmacist before use."}
+        {text || t("The pharmacy has not added this yet. Ask the pharmacist before use.")}
       </p>
     </div>
   );

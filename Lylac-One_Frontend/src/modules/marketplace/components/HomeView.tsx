@@ -40,6 +40,7 @@ import type { LucideIcon } from "lucide-react";
 import type { PickedLocation } from "@/modules/marketplace/location";
 import type { ScreenProps } from "@/modules/marketplace/screenProps";
 import type { ProductId } from "@/modules/saved/lib/savedItems";
+import { useT } from "@/i18n/LanguageProvider";
 
 export function HomeView({
   onNavigate,
@@ -54,6 +55,7 @@ export function HomeView({
   ScreenProps,
   "onNavigate" | "onAddToCart" | "cart" | "onOpenMedicine" | "onOpenStore" | "wishlist" | "toggleWishlist"
 > & { location: PickedLocation | null }) {
+  const t = useT();
   // Back on the marketplace: calls use the configured store again (plan module 2.4).
   useEffect(() => {
     viewingStore.set(null);
@@ -89,24 +91,23 @@ export function HomeView({
                   animate={{ opacity: 1, y: 0 }}
                 >
                   <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold mb-3">
-                    <ShieldCheck className="w-3.5 h-3.5" /> Order from your
-                    local pharmacy
+                    <ShieldCheck className="w-3.5 h-3.5" /> {" "}{t("Order from your local pharmacy")}
                   </div>
                   <h1 className="text-2xl md:text-4xl font-extrabold leading-tight text-balance">
-                    Your neighbourhood pharmacy,{" "}
-                    <span className="text-amber-200">now online.</span>
+                    {t.rich("Your neighbourhood pharmacy, {online}", {
+                      online: <span className="text-amber-200">{t("now online.")}</span>,
+                    })}
                   </h1>
 
                   <p className="mt-2 text-white/90 max-w-lg text-sm md:text-base">
-                    Find pharmacies near you. Delivery, pickup and charges are
-                    set by each pharmacy.
+                    {t("Find pharmacies near you. Delivery, pickup and charges are set by each pharmacy.")}
                   </p>
                   <div className="mt-4 flex flex-col sm:flex-row gap-2">
                     <Button
                       onClick={() => onNavigate("search")}
                       className="bg-white text-primary hover:bg-white/95 font-semibold rounded-full h-11 px-5"
                     >
-                      <Search className="w-4 h-4 mr-2" /> Search Medicines
+                      <Search className="w-4 h-4 mr-2" /> {" "}{t("Search Medicines")}
                     </Button>
                     {isScreenAvailable("upload") && (
                     <Button
@@ -114,7 +115,7 @@ export function HomeView({
                       variant="outline"
                       className="border-white/40 bg-white/10 backdrop-blur-sm hover:bg-white/20 text-white rounded-full h-11 px-5"
                     >
-                      <Upload className="w-4 h-4 mr-2" /> Upload Prescription
+                      <Upload className="w-4 h-4 mr-2" /> {" "}{t("Upload Prescription")}
                     </Button>
                     )}
                   </div>
@@ -129,7 +130,7 @@ export function HomeView({
                 <div className="relative">
                   <img
                     src="https://images.pexels.com/photos/7460048/pexels-photo-7460048.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=400&w=600"
-                    alt="Medicines"
+                    alt={t("Medicines")}
                     className="relative rounded-2xl shadow-2xl w-full h-52 object-cover"
                   />
                 </div>
@@ -144,15 +145,15 @@ export function HomeView({
       <SectionHeader
         title={
           location
-            ? `Choose a pharmacy near ${location.label.split(",")[0]}`
-            : "Find a pharmacy near you"
+            ? t("Choose a pharmacy near {value}", { value: t(location.label).split(",")[0] })
+            : t("Find a pharmacy near you")
         }
         subtitle={
           !location
-            ? "Pick your area to see pharmacies within 10 km"
+            ? t("Pick your area to see pharmacies within 10 km")
             : nearbyStoresQ.isSuccess
-              ? `${pharmacies.length} ${pharmacies.length === 1 ? "pharmacy" : "pharmacies"} within 10 km`
-              : "Pharmacies within 10 km"
+              ? t(pharmacies.length === 1 ? "{count} pharmacy within 10 km" : "{count} pharmacies within 10 km", { count: pharmacies.length })
+              : t("Pharmacies within 10 km")
         }
         onSeeAll={() => onNavigate("all-pharmacies")}
       />
@@ -160,22 +161,22 @@ export function HomeView({
         {!location ? (
           <div className="py-10 text-center">
             <p className="text-sm text-muted-foreground">
-              Choose your area, or share your location, to see pharmacies near you.
+              {t("Choose your area, or share your location, to see pharmacies near you.")}
             </p>
             <Button className="mt-3 rounded-full" onClick={() => onNavigate("location")}>
-              <MapPin className="w-4 h-4 mr-2" /> Choose location
+              <MapPin className="w-4 h-4 mr-2" /> {" "}{t("Choose location")}
             </Button>
           </div>
         ) : nearbyStoresQ.isLoading ? (
           <SkeletonRow count={4} />
         ) : nearbyStoresQ.isError ? (
           <ErrorBlock
-            message="Couldn't load nearby pharmacies"
+            message={t("Couldn't load nearby pharmacies")}
             onRetry={() => nearbyStoresQ.refetch()}
           />
         ) : pharmacies.length === 0 ? (
           <div className="py-12 text-center text-sm text-muted-foreground">
-            No pharmacy within 10 km of {location.label} has joined yet.
+            {t("No pharmacy within 10 km of {label} has joined yet.", { label: t(location.label) })}
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -191,19 +192,19 @@ export function HomeView({
       </section>
       {/* Categories */}
       <SectionHeader
-        title="Shop by Category"
+        title={t("Shop by Category")}
         subtitle={
           displayedCategories.length
-            ? "Everything you need, organised"
-            : "Categories coming soon"
+            ? t("Everything you need, organised")
+            : t("Categories coming soon")
         }
         onSeeAll={() => onNavigate("categories")}
       />
       <section className="container">
         {displayedCategories.length === 0 ? (
           <EmptyBlock
-            title="Categories unavailable"
-            message="The backend has no category data right now. Please check back later."
+            title={t("Categories unavailable")}
+            message={t("The backend has no category data right now. Please check back later.")}
             icon={Search}
           />
         ) : (
@@ -245,11 +246,11 @@ export function HomeView({
       )}
       {/* Featured Medicines */}
       <SectionHeader
-        title="Featured Medicines"
+        title={t("Featured Medicines")}
         subtitle={
           liveProducts.length
-            ? `From ${liveStoreQ.data?.name || "nearby pharmacies"}`
-            : "Medicines from local pharmacies"
+            ? t("From {name}", { name: liveStoreQ.data?.name || t("nearby pharmacies") })
+            : t("Medicines from local pharmacies")
         }
         onSeeAll={() => onNavigate("search")}
       />
@@ -258,12 +259,12 @@ export function HomeView({
           <SkeletonRow count={5} />
         ) : liveProductsQ.isError ? (
           <ErrorBlock
-            message="Couldn't load medicines from the pharmacy API"
+            message={t("Couldn't load medicines from the pharmacy API")}
             onRetry={() => liveProductsQ.refetch()}
           />
         ) : liveProducts.length === 0 ? (
           <div className="py-12 text-center text-sm text-muted-foreground">
-            No medicines are available in this store yet.
+            {t("No medicines are available in this store yet.")}
           </div>
         ) : (
           <>
@@ -387,6 +388,7 @@ export function SectionHeader({
   onSeeAll?: () => void;
   pillLabel?: string;
 }) {
+  const t = useT();
   return (
     <div className="container mt-8 mb-4 flex items-end justify-between gap-3">
       <div className="min-w-0">
@@ -412,7 +414,7 @@ export function SectionHeader({
           onClick={onSeeAll}
           className="shrink-0 whitespace-nowrap text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1"
         >
-          See all <ChevronRight className="w-4 h-4" />
+          {t("See all")}{" "} <ChevronRight className="w-4 h-4" />
         </button>
       )}
     </div>
@@ -440,12 +442,13 @@ export function SkeletonRow({ count = 4 }) {
 }
 
 export function ErrorBlock({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  const t = useT();
   return (
     <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-center">
       <AlertTriangle className="w-8 h-8 mx-auto text-destructive mb-2" />
       <div className="font-semibold">{message}</div>
       <div className="text-xs text-muted-foreground mt-1">
-        Please check your connection and try again.
+        {t("Please check your connection and try again.")}
       </div>
       {onRetry && (
         <Button
@@ -453,7 +456,7 @@ export function ErrorBlock({ message, onRetry }: { message: string; onRetry?: ()
           onClick={onRetry}
           className="mt-3 rounded-full"
         >
-          Retry
+          {t("Retry")}
         </Button>
       )}
     </div>

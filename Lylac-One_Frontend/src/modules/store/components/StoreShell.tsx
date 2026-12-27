@@ -27,6 +27,7 @@ import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { type ProductId, savedIds } from "@/modules/saved/lib/savedItems";
 import { useWishlist } from "@/modules/saved/hooks/useAccountLists";
 import { useAnalyticsSwitch } from "@/modules/analytics/useAnalyticsSwitch";
+import { useT } from "@/i18n/LanguageProvider";
 
 // How many matches the header search shows before "See all" (plan module 4.5).
 export const HEADER_SEARCH_COUNT = 15;
@@ -52,9 +53,10 @@ export function useStoreShell(): StoreShellValue {
 // Every page under /[storeSlug] sits inside this shell (plan module 4.2): the store's
 // theme, header, search, cart button and WhatsApp link stay the same on each page.
 export function StoreShell({ store: input, children }: { store: StoreWithConfiguration; children: React.ReactNode }) {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
-  const experience = useMemo(() => buildStoreExperience(input), [input]);
+  const experience = useMemo(() => buildStoreExperience(input, t), [input, t]);
   const { store, brand } = experience;
   const theme = brand.theme;
   const home = storePaths.home(store.slug);
@@ -100,7 +102,7 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
     onFirstAdd: () => {
       if (wide()) setMiniCart(true);
     },
-    addedAction: { label: "Go to cart", onClick: () => router.push(storePaths.cart(store.slug)) },
+    addedAction: { label: t("Go to cart"), onClick: () => router.push(storePaths.cart(store.slug)) },
   });
   const categoriesQuery = useCategories(store.code);
   // The search box's categories and brands are matched on the device as the shopper types (§8.5).
@@ -147,7 +149,7 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
     setSavedStores((current) =>
       current.includes(store.id) ? current.filter((id) => id !== store.id) : [...current, store.id],
     );
-    toast.success(saved ? "Removed from saved pharmacies" : "Saved to your pharmacies");
+    toast.success(saved ? t("Removed from saved pharmacies") : t("Saved to your pharmacies"));
   };
   // the store's live offer codes (storefront plan R3); none while offers are switched off
   const liveOffers = useStoreOffers(store.code).offers.length;
@@ -215,7 +217,7 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
     fontFamily: theme.font,
   } as React.CSSProperties;
   const searching = query.trim().length > 0;
-  const notify = () => toast.success("We will notify you when it is available");
+  const notify = () => toast.success(t("We will notify you when it is available"));
 
   return (
     <StoreShellContext.Provider value={value}>

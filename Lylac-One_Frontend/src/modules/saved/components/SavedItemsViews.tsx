@@ -14,6 +14,7 @@ import { canAddToCart } from "@/modules/cart/lib/canAddToCart";
 import type { AddToCart } from "@/modules/marketplace/screenProps";
 import type { CartViewItem } from "@/modules/cart/lib/cartEngine";
 import type { ProductId, SavedRef } from "@/modules/saved/lib/savedItems";
+import { useT } from "@/i18n/LanguageProvider";
 
 interface SavedListProps {
   onBack: () => void;
@@ -39,8 +40,9 @@ function SavedProductsState({
   emptyDetail?: string;
   icon: ReactNode;
 }) {
-  if (loading && count === 0) return <StoreState kind="loading" title="Loading your saved items" />;
-  if (failed && count === 0) return <StoreState kind="error" title="Your saved items could not be loaded" onRetry={retry} />;
+  const t = useT();
+  if (loading && count === 0) return <StoreState kind="loading" title={t("Loading your saved items")} />;
+  if (failed && count === 0) return <StoreState kind="error" title={t("Your saved items could not be loaded")} onRetry={retry} />;
   return (
     <div className="text-center py-16">
       <div className="w-20 h-20 rounded-full bg-accent mx-auto flex items-center justify-center mb-3">{icon}</div>
@@ -62,20 +64,21 @@ export function WishlistView({
   removeFromWishlist: (id: ProductId) => void;
   onOpenMedicine: (id: ProductId, storeCode?: string | null) => void;
 }) {
+  const t = useT();
   const { products: items, missing, loading, failed, retry } = useSavedProducts(wishlist);
   return (
     <div className="pb-24 md:pb-8">
-      <Header title={`Wishlist (${items.length})`} onBack={onBack} />
+      <Header title={t("Wishlist ({count})", { count: items.length })} onBack={onBack} />
       <div className="container py-4">
         {missing.length > 0 && (
           <div className="mb-4 rounded-xl border border-border p-3 text-sm flex items-center justify-between gap-3">
             <span>
               {missing.length === 1
-                ? "One saved item is no longer sold by its pharmacy."
-                : `${missing.length} saved items are no longer sold by their pharmacies.`}
+                ? t("One saved item is no longer sold by its pharmacy.")
+                : t("{count} saved items are no longer sold by their pharmacies.", { count: missing.length })}
             </span>
             <Button size="sm" variant="outline" onClick={() => missing.forEach((ref) => removeFromWishlist(ref.id))}>
-              Remove
+              {t("Remove")}
             </Button>
           </div>
         )}
@@ -85,8 +88,8 @@ export function WishlistView({
             failed={failed}
             retry={retry}
             count={items.length}
-            emptyTitle="Your wishlist is empty"
-            emptyDetail="Tap the heart on a product to save it"
+            emptyTitle={t("Your wishlist is empty")}
+            emptyDetail={t("Tap the heart on a product to save it")}
             icon={<Heart className="w-10 h-10 text-primary" />}
           />
         ) : (
@@ -136,13 +139,14 @@ function WishlistGroup({
   onOpenMedicine: (id: ProductId, storeCode?: string | null) => void;
   removeFromWishlist: (id: ProductId) => void;
 }) {
+  const t = useT();
   const store = useQuery({
     queryKey: ["store", storeCode],
     queryFn: () => getStore(storeCode as string),
     enabled: !!storeCode,
     staleTime: 5 * 60_000,
   });
-  const name = store.data?.name || storeCode || "Pharmacy";
+  const name = store.data?.name || storeCode || t("Pharmacy");
   const inCart = (m: SavedProduct) => cart.find((c) => String(c.id) === String(m.id))?.qty || 0;
   // A cart started from here is named after its pharmacy, not its code.
   const withStore = (m: SavedProduct) => (store.data?.name ? { ...m, storeName: store.data.name } : m);
@@ -153,20 +157,20 @@ function WishlistGroup({
     const skipped = items.filter((m) => inCart(m) === 0 && !addable.includes(m));
     addable.forEach((m) => addToCart(withStore(m), 1));
     if (addable.length === 0) {
-      toast.info(closed ? `${name} is not taking orders right now.` : "Nothing more from this pharmacy can go into your cart now.");
+      toast.info(closed ? t("{name} is not taking orders right now.", { name }) : t("Nothing more from this pharmacy can go into your cart now."));
     } else {
       toast.success(
-        `${addable.length} added to your ${name} cart.` +
-          (skipped.length > 0 ? ` Not added: ${skipped.map((m) => m.name).join(", ")} (out of stock).` : ""),
+        t("{count} added to your {name} cart.", { count: addable.length, name }) +
+          (skipped.length > 0 ? t(" Not added: {value} (out of stock).", { value: skipped.map((m) => m.name).join(", ") }) : ""),
       );
     }
   };
   return (
-    <section aria-label={`Saved from ${name}`}>
+    <section aria-label={t("Saved from {name}", { name })}>
       <div className="flex items-center justify-between gap-3 mb-2">
         <h2 className="font-semibold">{name}</h2>
         <Button size="sm" variant="outline" onClick={addAll}>
-          Add all to cart
+          {t("Add all to cart")}
         </Button>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
@@ -182,7 +186,7 @@ function WishlistGroup({
             />
             <button
               onClick={() => removeFromWishlist(m.id)}
-              aria-label={`Remove ${m.name} from wishlist`}
+              aria-label={t("Remove {name} from wishlist", { name: m.name })}
               className="absolute top-2 right-2 w-8 h-8 rounded-full bg-card shadow-lg flex items-center justify-center hover:bg-destructive hover:text-white transition"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -201,10 +205,11 @@ export function CompareView({
   removeCompare,
   addToCart,
 }: SavedListProps & { compareRefs: SavedRef[]; removeCompare: (id: ProductId) => void }) {
+  const t = useT();
   const { products: items, loading, failed, retry } = useSavedProducts(compareRefs);
   return (
     <div className="pb-24 md:pb-8">
-      <Header title={`Compare (${items.length})`} onBack={onBack} />
+      <Header title={t("Compare ({count})", { count: items.length })} onBack={onBack} />
       <div className="container py-4">
         {items.length === 0 ? (
           <SavedProductsState
@@ -212,8 +217,8 @@ export function CompareView({
             failed={failed}
             retry={retry}
             count={items.length}
-            emptyTitle="Nothing to compare yet"
-            emptyDetail="Add products to compare their price and details side by side."
+            emptyTitle={t("Nothing to compare yet")}
+            emptyDetail={t("Add products to compare their price and details side by side.")}
             icon={<span className="text-3xl">⚖️</span>}
           />
         ) : (
@@ -223,7 +228,7 @@ export function CompareView({
                 <thead>
                   <tr>
                     <th className="text-left p-3 text-xs font-bold text-muted-foreground uppercase sticky left-0 bg-background z-10 border-b border-border">
-                      Attribute
+                      {t("Attribute")}
                     </th>
                     {items.map((m) => (
                       <th
@@ -233,7 +238,7 @@ export function CompareView({
                         <div className="relative rounded-xl bg-muted p-3">
                           <button
                             onClick={() => removeCompare(m.id)}
-                            aria-label={`Remove ${m.name} from compare`}
+                            aria-label={t("Remove {name} from compare", { name: m.name })}
                             className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-destructive text-white flex items-center justify-center text-xs"
                           >
                             ×
@@ -254,7 +259,7 @@ export function CompareView({
                   {(
                     [
                       [
-                        "Price",
+                        t("Price"),
                         (m) => (
                           <span className="font-bold text-lg">
                             ₹{m.price}{" "}
@@ -265,34 +270,34 @@ export function CompareView({
                         ),
                       ],
                       [
-                        "Discount",
+                        t("Discount"),
                         (m) => (
                           <span className="text-success font-semibold">
-                            {m.discount}% OFF
+                            {t("{discount}% OFF", { discount: m.discount })}
                           </span>
                         ),
                       ],
                       [
-                        "Rating",
+                        t("Rating"),
                         (m) =>
                           m.reviews > 0 ? (
                             <span>
                               ⭐ {m.rating} ({m.reviews})
                             </span>
                           ) : (
-                            <span className="text-sm text-muted-foreground">No reviews yet</span>
+                            <span className="text-sm text-muted-foreground">{t("No reviews yet")}</span>
                           ),
                       ],
                       [
-                        "Pack",
+                        t("Pack"),
                         (m) => <span className="text-sm">{m.pack}</span>,
                       ],
                       [
-                        "Composition",
+                        t("Composition"),
                         (m) => <span className="text-sm">{m.composition}</span>,
                       ],
                       [
-                        "Uses",
+                        t("Uses"),
                         (m) => (
                           <span className="text-sm text-muted-foreground">
                             {m.uses}
@@ -300,7 +305,7 @@ export function CompareView({
                         ),
                       ],
                       [
-                        "Manufacturer",
+                        t("Manufacturer"),
                         (m) => (
                           <span className="text-sm">{m.manufacturer}</span>
                         ),
@@ -327,7 +332,7 @@ export function CompareView({
                           className="rounded-full w-full"
                           onClick={() => addToCart(m, 1)}
                         >
-                          Add to Cart
+                          {t("Add to Cart")}
                         </Button>
                       </td>
                     ))}
@@ -349,10 +354,11 @@ export function RecentlyViewedView({
   cart,
   onOpenMedicine,
 }: SavedListProps & { recentRefs: SavedRef[]; onOpenMedicine: (id: ProductId, storeCode?: string | null) => void }) {
+  const t = useT();
   const { products: items, loading, failed, retry } = useSavedProducts(recentRefs);
   return (
     <div className="pb-24 md:pb-8">
-      <Header title={`Recently Viewed (${items.length})`} onBack={onBack} />
+      <Header title={t("Recently Viewed ({count})", { count: items.length })} onBack={onBack} />
       <div className="container py-4">
         {items.length === 0 ? (
           <SavedProductsState
@@ -360,7 +366,7 @@ export function RecentlyViewedView({
             failed={failed}
             retry={retry}
             count={items.length}
-            emptyTitle="Nothing viewed yet"
+            emptyTitle={t("Nothing viewed yet")}
             icon={<span className="text-3xl">👁️</span>}
           />
         ) : (

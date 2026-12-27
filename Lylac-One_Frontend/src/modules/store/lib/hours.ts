@@ -1,3 +1,5 @@
+import { type Translate, english, msg } from "@/i18n/translate";
+
 // A pharmacy's weekly hours and whether it is open now (customer frontend 6.7), always in the
 // pharmacy's own time zone, never the browser's. Stores carry no time-zone field yet; they are all
 // in India, so Asia/Kolkata is used. Days are 1 = Monday to 7 = Sunday. Hours saved without days
@@ -13,7 +15,9 @@ export interface HoursEntry {
 }
 
 export const STORE_TIME_ZONE = "Asia/Kolkata";
-const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const DAY_NAMES = [
+  msg("Monday"), msg("Tuesday"), msg("Wednesday"), msg("Thursday"), msg("Friday"), msg("Saturday"), msg("Sunday"),
+];
 
 const minutes = (value: string | null | undefined): number | null => {
   const match = value?.match(/^(\d{1,2}):(\d{2})/);
@@ -23,10 +27,10 @@ const minutes = (value: string | null | undefined): number | null => {
 };
 
 /** 12-hour time with AM/PM, as people in India write it: "9 AM", "9:30 PM", "12 midnight". */
-export function clockText(total: number): string {
+export function clockText(total: number, t: Translate = english): string {
   const day = ((total % 1440) + 1440) % 1440;
-  if (day === 0) return "12 midnight";
-  if (day === 720) return "12 noon";
+  if (day === 0) return t("12 midnight");
+  if (day === 720) return t("12 noon");
   const hour = Math.floor(day / 60);
   const minute = day % 60;
   return `${hour % 12 || 12}${minute ? `:${String(minute).padStart(2, "0")}` : ""} ${hour >= 12 ? "PM" : "AM"}`;
@@ -60,19 +64,19 @@ export interface DayHours {
 }
 
 /** The seven days, Monday first, as text; empty when the store set no hours. */
-export function weeklyHours(hours: HoursEntry[] | null | undefined): DayHours[] {
+export function weeklyHours(hours: HoursEntry[] | null | undefined, t: Translate = english): DayHours[] {
   const entries = Array.isArray(hours) ? hours : [];
   if (!entries.length) return [];
   return DAY_NAMES.map((name, index) => {
     const entry = entryFor(entries, index + 1);
-    let text = "Not given";
-    if (entry?.closed) text = "Closed";
-    else if (entry?.twentyFourHours) text = "Open 24 hours";
+    let text = t("Not given");
+    if (entry?.closed) text = t("Closed");
+    else if (entry?.twentyFourHours) text = t("Open 24 hours");
     else {
       const span = spanOf(entry);
-      if (span) text = `${clockText(span.open)} to ${clockText(span.close)}`;
+      if (span) text = t("{from} to {until}", { from: clockText(span.open, t), until: clockText(span.close, t) });
     }
-    return { day: index + 1, name, text };
+    return { day: index + 1, name: t(name), text };
   });
 }
 
@@ -101,28 +105,38 @@ export interface OpenState {
  * Whether the pharmacy is open at this moment in its time zone, with when it closes or opens next.
  * Null when the store set no hours, or when the days around now have none to go by.
  */
-export function openNow(hours: HoursEntry[] | null | undefined, now: Date = new Date(), zone = STORE_TIME_ZONE): OpenState | null {
+export function openNow(
+  hours: HoursEntry[] | null | undefined,
+  now: Date = new Date(),
+  zone = STORE_TIME_ZONE,
+  t: Translate = english,
+): OpenState | null {
   const entries = Array.isArray(hours) ? hours : [];
   if (!entries.length) return null;
   const { day, minute } = localTime(now, zone);
   const dayAt = (offset: number) => ((day - 1 + offset + 7 * 2) % 7) + 1;
 
   const today = spanOf(entryFor(entries, day));
-  if (today?.allDay) return { open: true, text: "Open 24 hours today" };
+  if (today?.allDay) return { open: true, text: t("Open 24 hours today") };
   if (today && minute >= today.open && minute < today.close) {
-    return { open: true, text: `Open now, closes ${clockText(today.close)}` };
+    return { open: true, text: t("Open now, closes {time}", { time: clockText(today.close, t) }) };
   }
   // Last night's hours that run past midnight.
   const yesterday = spanOf(entryFor(entries, dayAt(-1)));
   if (yesterday && !yesterday.allDay && yesterday.close > 1440 && minute < yesterday.close - 1440) {
-    return { open: true, text: `Open now, closes ${clockText(yesterday.close)}` };
+    return { open: true, text: t("Open now, closes {time}", { time: clockText(yesterday.close, t) }) };
   }
-  if (today && minute < today.open) return { open: false, text: `Closed, opens ${clockText(today.open)}` };
+  if (today && minute < today.open) return { open: false, text: t("Closed, opens {time}", { time: clockText(today.open, t) }) };
   for (let offset = 1; offset <= 7; offset++) {
     const next = spanOf(entryFor(entries, dayAt(offset)));
     if (!next) continue;
-    const when = offset === 1 ? "tomorrow" : DAY_NAMES[dayAt(offset) - 1];
-    return { open: false, text: next.allDay ? `Closed, open 24 hours ${when}` : `Closed, opens ${clockText(next.open)} ${when}` };
+    const day = t(offset === 1 ? "tomorrow" : DAY_NAMES[dayAt(offset) - 1]);
+    return {
+      open: false,
+      text: next.allDay
+        ? t("Closed, open 24 hours {day}", { day })
+        : t("Closed, opens {time} {day}", { time: clockText(next.open, t), day }),
+    };
   }
-  return { open: false, text: "Closed" };
+  return { open: false, text: t("Closed") };
 }

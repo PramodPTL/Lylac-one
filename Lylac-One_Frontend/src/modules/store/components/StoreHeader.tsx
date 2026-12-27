@@ -21,13 +21,16 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { StoreImage } from "./StoreImage";
 import { StoreSearchBox, type SearchExtras } from "./StoreSearchBox";
 import type { ConfigRecord, StoreBrand, StoreInfo, StoreTheme } from "../lib/storeExperience";
+import { useT } from "@/i18n/LanguageProvider";
+import { LanguageSelect } from "@/i18n/LanguageSelect";
+import { msg } from "@/i18n/translate";
 
 export const STORE_NAV_ITEMS = [
-  { id: "home", label: "Home" },
-  { id: "medicines", label: "Medicines" },
-  { id: "offers", label: "Offers" },
-  { id: "articles", label: "Articles" },
-  { id: "about", label: "About Us" },
+  { id: "home", label: msg("Home") },
+  { id: "medicines", label: msg("Medicines") },
+  { id: "offers", label: msg("Offers") },
+  { id: "articles", label: msg("Articles") },
+  { id: "about", label: msg("About Us") },
 ];
 
 /** A category in the store menu, with its subcategories (storefront plan §8.2). */
@@ -106,6 +109,7 @@ export function StoreHeader({
   wishlistCount = 0,
   searchExtras,
 }: StoreHeaderProps) {
+  const t = useT();
   const [mobileMenu, setMobileMenu] = useState(false);
   const navItems = navigation.length
     ? navigation
@@ -122,7 +126,7 @@ export function StoreHeader({
           label: String(item.label),
           url: typeof item.url === "string" ? item.url : undefined,
         }))
-    : defaultStoreNavItems({ hasOffers, hasArticles });
+    : defaultStoreNavItems({ hasOffers, hasArticles }).map((item) => ({ ...item, label: t(item.label) }));
   // The store's own menu wins; otherwise its categories sit after Home and Medicines.
   const menuCategories = navigation.length ? [] : categories.slice(0, MENU_CATEGORIES);
   const moreCategories = !navigation.length && categories.length > MENU_CATEGORIES;
@@ -167,9 +171,7 @@ export function StoreHeader({
                     : "rgba(20, 83, 45, 0.45)",
               }}
             >
-              {store.acceptingOrders === false
-                ? "Not accepting orders"
-                : "Accepting orders"}
+              {t(store.acceptingOrders === false ? "Not accepting orders" : "Accepting orders")}
             </span>
           </div>
         </div>
@@ -184,7 +186,7 @@ export function StoreHeader({
             {store.logoUrl ? (
               <StoreImage
                 src={store.logoUrl}
-                alt={`${store.name} logo`}
+                alt={t("{name} logo", { name: store.name })}
                 className="w-11 h-11 rounded-2xl object-contain shadow-xs"
                 fallback={initial}
               />
@@ -208,8 +210,8 @@ export function StoreHeader({
             <StoreSearchBox
               storeCode={store.code}
               idPrefix="store-search"
-              label={`Search medicines at ${store.name}`}
-              placeholder={`Search medicines at ${store.name.split(" ")[0]}...`}
+              label={t("Search medicines at {name}", { name: store.name })}
+              placeholder={t("Search medicines at {value}...", { value: store.name.split(" ")[0] })}
               query={query}
               onQueryChange={onQueryChange}
               onSearch={(term) => onSubmitSearch?.(term)}
@@ -224,7 +226,7 @@ export function StoreHeader({
             <Link
               href="/?view=wishlist"
               className="relative hidden sm:flex p-2.5 rounded-full hover:bg-muted"
-              aria-label={wishlistCount ? `Wishlist, ${wishlistCount} ${wishlistCount === 1 ? "product" : "products"}` : "Wishlist"}
+              aria-label={wishlistCount ? t(wishlistCount === 1 ? "Wishlist, {wishlistCount} product" : "Wishlist, {wishlistCount} products", { wishlistCount }) : t("Wishlist")}
             >
               <Heart className="w-5 h-5" />
               {wishlistCount > 0 && (
@@ -237,10 +239,13 @@ export function StoreHeader({
                 </Badge>
               )}
             </Link>
+            <span className="hidden sm:inline-flex">
+              <LanguageSelect compact />
+            </span>
             <button
               onClick={onToggleTheme}
               className="hidden sm:flex p-2.5 rounded-full hover:bg-muted"
-              aria-label="Toggle theme"
+              aria-label={t("Toggle theme")}
             >
               {darkTheme === "dark" ? (
                 <Sun className="w-5 h-5" />
@@ -251,7 +256,7 @@ export function StoreHeader({
             <button
               onClick={onOpenCart}
               className="relative p-2.5 rounded-full hover:bg-muted"
-              aria-label={cartCount ? `Open cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}` : "Open cart"}
+              aria-label={cartCount ? t(cartCount === 1 ? "Open cart, {cartCount} item" : "Open cart, {cartCount} items", { cartCount }) : t("Open cart")}
             >
               <ShoppingCart className="w-5 h-5" />
               {cartCount > 0 && (
@@ -269,7 +274,7 @@ export function StoreHeader({
               <SheetTrigger asChild>
                 <button
                   className="md:hidden p-2.5 rounded-full hover:bg-muted"
-                  aria-label="Open store menu"
+                  aria-label={t("Open store menu")}
                 >
                   <Menu className="w-5 h-5" />
                 </button>
@@ -282,7 +287,7 @@ export function StoreHeader({
                   >
                     {store.name}
                   </div>
-                  <nav aria-label="Store menu">
+                  <nav aria-label={t("Store menu")}>
                     {visibleNavItems.map((item) => (
                       <button
                         key={item.id}
@@ -294,7 +299,7 @@ export function StoreHeader({
                     ))}
                     {(menuCategories.length > 0 || moreCategories) && (
                       <div className="py-3 border-b border-border">
-                        <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">Categories</div>
+                        <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">{t("Categories")}</div>
                         <ul>
                           {menuCategories.map((category) => (
                             <li key={category.id}>
@@ -314,7 +319,7 @@ export function StoreHeader({
                               className="block py-2.5 font-semibold"
                               style={{ color: theme.primary }}
                             >
-                              All categories
+                              {t("All categories")}
                             </Link>
                           </li>
                         </ul>
@@ -327,22 +332,23 @@ export function StoreHeader({
                     aria-pressed={saved}
                     className="flex w-full items-center gap-2 text-left py-3 border-b border-border font-medium"
                   >
-                    <Store className="w-4 h-4" aria-hidden /> {saved ? "Saved pharmacy" : "Save pharmacy"}
+                    <Store className="w-4 h-4" aria-hidden /> {" "}{t(saved ? "Saved pharmacy" : "Save pharmacy")}
                   </button>
+                  <LanguageSelect className="flex w-full py-1.5 border-b border-border font-medium" />
                   <button
                     type="button"
                     onClick={onToggleTheme}
                     className="flex w-full items-center gap-2 text-left py-3 border-b border-border font-medium sm:hidden"
                   >
                     {darkTheme === "dark" ? <Sun className="w-4 h-4" aria-hidden /> : <Moon className="w-4 h-4" aria-hidden />}
-                    {darkTheme === "dark" ? "Light theme" : "Dark theme"}
+                    {t(darkTheme === "dark" ? "Light theme" : "Dark theme")}
                   </button>
                   <Link
                     href="/"
                     onClick={(event) => { event.preventDefault(); setMobileMenu(false); onMarketplace(); }}
                     className="flex items-center gap-1 w-full text-left py-3 mt-4 text-sm text-muted-foreground"
                   >
-                    <ChevronLeft className="w-4 h-4" aria-hidden /> Back to Marketplace
+                    <ChevronLeft className="w-4 h-4" aria-hidden /> {" "}{t("Back to Marketplace")}
                   </Link>
                 </div>
               </SheetContent>
@@ -350,7 +356,7 @@ export function StoreHeader({
           </div>
         </div>
 
-        <nav className="hidden md:block border-t border-border" aria-label="Store menu">
+        <nav className="hidden md:block border-t border-border" aria-label={t("Store menu")}>
           <ul className="container flex flex-wrap items-center gap-1 min-h-11 py-1">
             {visibleNavItems.map((item) => (
               <li key={item.id}>
@@ -375,7 +381,7 @@ export function StoreHeader({
                 {category.children.length > 0 && (
                   // opens on hover and when a link inside has the keyboard focus
                   <ul
-                    aria-label={`Inside ${category.name}`}
+                    aria-label={t("Inside {name}", { name: category.name })}
                     className="absolute left-0 top-full z-50 hidden min-w-48 rounded-xl border border-border bg-background py-1 shadow-lg group-hover:block group-focus-within:block"
                   >
                     {category.children.map((child) => (
@@ -396,7 +402,7 @@ export function StoreHeader({
                   className="px-3 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap hover:bg-muted"
                   style={{ color: theme.primary }}
                 >
-                  All categories
+                  {t("All categories")}
                 </Link>
               </li>
             )}
@@ -406,8 +412,8 @@ export function StoreHeader({
           <StoreSearchBox
             storeCode={store.code}
             idPrefix="store-search-phone"
-            label={`Search medicines at ${store.name}`}
-            placeholder="Search medicines..."
+            label={t("Search medicines at {name}", { name: store.name })}
+            placeholder={t("Search medicines...")}
             query={query}
             onQueryChange={onQueryChange}
             onSearch={(term) => onSubmitSearch?.(term)}

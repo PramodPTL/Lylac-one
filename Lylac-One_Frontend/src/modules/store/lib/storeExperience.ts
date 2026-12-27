@@ -4,6 +4,7 @@
 
 import { readableTextOn } from "@/lib/color";
 import type { NormalizedStore, StoreWithConfiguration } from "@/modules/store/services/store.service";
+import { english, type Translate } from "@/i18n/translate";
 
 // The platform's own colours, used where a store has not set a theme.
 export const DEFAULT_STORE_THEME = {
@@ -107,6 +108,7 @@ export function formatBusinessHours(
   hours: StoreWithConfiguration["configuration"]["hours"],
   fallback: string | null,
   now: Date = new Date(),
+  t: Translate = english,
 ): string | null {
   const entries = Array.isArray(hours) ? hours : [];
   if (!entries.length) return fallback;
@@ -115,29 +117,29 @@ export function formatBusinessHours(
     ? entries.find((entry) => entry.dayOfWeek === weekdayInIndia(now))
     : entries.find((entry) => !entry.closed) ?? entries[0];
   if (!today) return fallback;
-  if (today.closed) return "Closed today";
-  if (today.twentyFourHours) return "Open 24 hours";
+  if (today.closed) return t("Closed today");
+  if (today.twentyFourHours) return t("Open 24 hours");
   const openingTime = formatTime(today.openingTime);
   const closingTime = formatTime(today.closingTime);
   return openingTime && closingTime ? `${openingTime} - ${closingTime}` : fallback;
 }
 
-export function buildStoreExperience(store: StoreWithConfiguration) {
+export function buildStoreExperience(store: StoreWithConfiguration, t: Translate = english) {
   const configuration = store.configuration || {};
   const merchant = configuration.merchant || store.raw || {};
   // Only what the store itself has set: no sample pharmacy, photos or numbers
   // stand in for missing data (plan module 4.6).
   const fallbackBrand = {
-    slogan: store.shortDescription || `Welcome to ${store.name}`,
+    slogan: store.shortDescription || t("Welcome to {name}", { name: store.name }),
     tagline:
-      store.description || `Shop healthcare essentials from ${store.name}.`,
+      store.description || t("Shop healthcare essentials from {name}.", { name: store.name }),
     yearsInBusiness: 0,
     established: merchant.inBusinessSince
       ? new Date(merchant.inBusinessSince).getFullYear()
       : null,
     licenseNo: store.pharmacyLicenseNumber || "",
     ownerName: store.name,
-    ownerTitle: "Pharmacy Team",
+    ownerTitle: t("Pharmacy Team"),
     ownerImage: store.image || null,
     contact: store.phone || "",
     whatsapp: store.whatsappNumber || "",
@@ -148,9 +150,9 @@ export function buildStoreExperience(store: StoreWithConfiguration) {
   };
   const fallbackDetails = {
     description:
-      store.description || `Learn more about ${store.name} and its services.`,
-    avgDelivery: "at checkout",
-    deliveryRadius: "Not specified",
+      store.description || t("Learn more about {name} and its services.", { name: store.name }),
+    avgDelivery: t("at checkout"),
+    deliveryRadius: t("Not specified"),
     minimumOrderAmount: null as number | null,
     license: store.pharmacyLicenseNumber || "",
   };
@@ -187,6 +189,8 @@ export function buildStoreExperience(store: StoreWithConfiguration) {
   const hours = formatBusinessHours(
     configuration.hours || [],
     store.hours ?? null,
+    undefined,
+    t,
   );
   const yearsInBusiness = merchant.inBusinessSince
     ? Math.max(
@@ -244,9 +248,9 @@ export function buildStoreExperience(store: StoreWithConfiguration) {
   const deliveryTime =
     delivery.estimatedDeliveryMin != null &&
     delivery.estimatedDeliveryMax != null
-      ? `${delivery.estimatedDeliveryMin}-${delivery.estimatedDeliveryMax} min`
+      ? t("{minutes} min", { minutes: `${delivery.estimatedDeliveryMin}-${delivery.estimatedDeliveryMax}` })
       : delivery.estimatedDeliveryMin != null
-        ? `${delivery.estimatedDeliveryMin} min`
+        ? t("{minutes} min", { minutes: delivery.estimatedDeliveryMin })
         : fallbackDetails.avgDelivery;
   const deliveryZones = recordsFromConfiguration(
     configuration.deliveryZonesRecords,
@@ -259,9 +263,9 @@ export function buildStoreExperience(store: StoreWithConfiguration) {
     avgDelivery: deliveryTime,
     deliveryRadius:
       delivery.deliveryRadiusKm != null
-        ? `${delivery.deliveryRadiusKm} km`
+        ? t("{distance} km", { distance: delivery.deliveryRadiusKm })
         : deliveryZones.length
-          ? `${deliveryZones.length} delivery zones`
+          ? t("{count} delivery zones", { count: deliveryZones.length })
           : fallbackDetails.deliveryRadius,
     minimumOrder:
       delivery.minimumOrderAmount ?? fallbackDetails.minimumOrderAmount,

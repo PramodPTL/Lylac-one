@@ -14,6 +14,9 @@ import type { Navigate } from '@/lib/appNav';
 import { previewScreensOn } from '@/lib/previewScreens';
 import type { LucideIcon } from 'lucide-react';
 import { asColourTheme, type ColourTheme } from '@/shared/hooks/usePersistedState';
+import { useT } from "@/i18n/LanguageProvider";
+import { LANGUAGES } from "@/i18n/languages";
+import { useChooseLanguage } from "@/i18n/LanguageSelect";
 
 type SettingsSectionId =
   | 'account'
@@ -29,7 +32,7 @@ type SettingsSectionId =
   | 'delete'
   | 'logout';
 
-const WORKING_SECTIONS: ReadonlySet<SettingsSectionId> = new Set(['account', 'personal', 'password', 'theme', 'notifications', 'delete', 'logout']);
+const WORKING_SECTIONS: ReadonlySet<SettingsSectionId> = new Set(['account', 'personal', 'password', 'language', 'theme', 'notifications', 'delete', 'logout']);
 
 interface ThemeProps {
   theme: ColourTheme;
@@ -37,21 +40,22 @@ interface ThemeProps {
 }
 
 export function SettingsView({ onBack, theme, setTheme }: ThemeProps & { onBack: () => void; onNavigate?: Navigate }) {
+  const t = useT();
   const [section, setSection] = useState<Exclude<SettingsSectionId, 'logout'> | null>(null);
   const { logout } = useAuth();
   const sections: { id: SettingsSectionId; label: string; icon: LucideIcon; sub: string; danger?: boolean }[] = [
-    { id: 'account', label: 'Account Settings', icon: User, sub: 'Manage your Lylac account' },
-    { id: 'personal', label: 'Personal Information', icon: User, sub: 'Name, phone, gender' },
-    { id: 'password', label: 'Change Password', icon: Key, sub: 'Update your password' },
-    { id: 'language', label: 'Language', icon: Globe, sub: 'English (India)' },
-    { id: 'theme', label: 'Theme', icon: Sun, sub: `${theme.charAt(0).toUpperCase() + theme.slice(1)}` },
-    { id: 'notifications', label: 'Notification Preferences', icon: Bell, sub: 'Offers and news by e-mail' },
-    { id: 'location', label: 'Location Preferences', icon: MapPin, sub: 'Delivery radius, address' },
-    { id: 'privacy', label: 'Privacy Settings', icon: Eye, sub: 'Data sharing, ads' },
-    { id: 'security', label: 'Security Settings', icon: ShieldCheck, sub: '2FA, biometrics' },
-    { id: 'devices', label: 'Connected Devices', icon: Smartphone, sub: '3 devices' },
-    { id: 'delete', label: 'Delete Account', icon: Trash2, sub: 'Permanently remove data', danger: true },
-    { id: 'logout', label: 'Logout', icon: LogOut, sub: 'Sign out of Lylac One', danger: true },
+    { id: 'account', label: t("Account Settings"), icon: User, sub: t("Manage your Lylac account") },
+    { id: 'personal', label: t("Personal Information"), icon: User, sub: t("Name, phone, gender") },
+    { id: 'password', label: t("Change Password"), icon: Key, sub: t("Update your password") },
+    { id: 'language', label: t("Language"), icon: Globe, sub: LANGUAGES.find((language) => language.code === t.language)?.name ?? '' },
+    { id: 'theme', label: t("Theme"), icon: Sun, sub: { light: t("Light"), dark: t("Dark"), system: t("System") }[theme] },
+    { id: 'notifications', label: t("Notification Preferences"), icon: Bell, sub: t("Offers and news by e-mail") },
+    { id: 'location', label: "Location Preferences", icon: MapPin, sub: "Delivery radius, address" },
+    { id: 'privacy', label: "Privacy Settings", icon: Eye, sub: "Data sharing, ads" },
+    { id: 'security', label: "Security Settings", icon: ShieldCheck, sub: '2FA, biometrics' },
+    { id: 'devices', label: "Connected Devices", icon: Smartphone, sub: '3 devices' },
+    { id: 'delete', label: t("Delete Account"), icon: Trash2, sub: t("Permanently remove data"), danger: true },
+    { id: 'logout', label: t("Logout"), icon: LogOut, sub: t("Sign out of Lylac One"), danger: true },
   ];
 
   // Only these sections work. The rest hold sample data and switches that save nothing, so
@@ -62,7 +66,7 @@ export function SettingsView({ onBack, theme, setTheme }: ThemeProps & { onBack:
 
   return (
     <div className="pb-24 md:pb-8">
-      <Header title="Settings" onBack={onBack} />
+      <Header title={t("Settings")} onBack={onBack} />
       <div className="container py-4 max-w-2xl">
         <Card className="divide-y divide-border overflow-hidden">
           {shown.map((s) => {
@@ -87,7 +91,9 @@ export function SettingsView({ onBack, theme, setTheme }: ThemeProps & { onBack:
 }
 
 function SettingsSection({ id, onBack, theme, setTheme }: ThemeProps & { id: Exclude<SettingsSectionId, 'logout'>; onBack: () => void }) {
-  const titles: Record<Exclude<SettingsSectionId, 'logout'>, string> = { account: 'Account Settings', personal: 'Personal Information', password: 'Change Password', language: 'Language', theme: 'Theme', notifications: 'Notification Preferences', location: 'Location Preferences', privacy: 'Privacy Settings', security: 'Security Settings', devices: 'Connected Devices', delete: 'Delete Account' };
+  const t = useT();
+  const chooseLanguage = useChooseLanguage();
+  const titles: Record<Exclude<SettingsSectionId, 'logout'>, string> = { account: t("Account Settings"), personal: t("Personal Information"), password: t("Change Password"), language: t("Language"), theme: t("Theme"), notifications: t("Notification Preferences"), location: "Location Preferences", privacy: "Privacy Settings", security: "Security Settings", devices: "Connected Devices", delete: t("Delete Account") };
   return (
     <div className="pb-24 md:pb-8">
       <Header title={titles[id]} onBack={onBack} />
@@ -96,9 +102,9 @@ function SettingsSection({ id, onBack, theme, setTheme }: ThemeProps & { id: Exc
           <Card className="p-5">
             <RadioGroup value={theme} onValueChange={(value) => setTheme(asColourTheme(value))} className="space-y-2">
               {[
-                { v: 'light', l: 'Light', icon: Sun, s: 'Bright interface' },
-                { v: 'dark', l: 'Dark', icon: Moon, s: 'Easier on the eyes' },
-                { v: 'system', l: 'System', icon: Monitor, s: 'Match device setting' },
+                { v: 'light', l: t("Light"), icon: Sun, s: t("Bright interface") },
+                { v: 'dark', l: t("Dark"), icon: Moon, s: t("Easier on the eyes") },
+                { v: 'system', l: t("System"), icon: Monitor, s: t("Match device setting") },
               ].map((t) => {
                 const I = t.icon;
                 return (
@@ -116,11 +122,11 @@ function SettingsSection({ id, onBack, theme, setTheme }: ThemeProps & { id: Exc
         {id === 'password' && <ChangePasswordForm />}
         {id === 'language' && (
           <Card className="p-5">
-            <RadioGroup defaultValue="en-in" className="space-y-2">
-              {['English (India)', 'हिंदी', 'বাংলা', 'தமிழ்', 'తెలుగు', 'ಕನ್ನಡ', 'മലയാളം', 'मराठी'].map((l, i) => (
-                <label key={l} className="flex items-center gap-3 p-3 rounded-xl border-2 border-border hover:bg-muted/50 cursor-pointer">
-                  <RadioGroupItem value={i === 0 ? 'en-in' : l} />
-                  <span className="font-medium">{l}</span>
+            <RadioGroup value={t.language} onValueChange={chooseLanguage} className="space-y-2">
+              {LANGUAGES.map((language) => (
+                <label key={language.code} className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer ${t.language === language.code ? 'border-primary bg-accent' : 'border-border'}`}>
+                  <RadioGroupItem value={language.code} />
+                  <span className="font-medium" lang={language.code}>{language.name}</span>
                 </label>
               ))}
             </RadioGroup>
@@ -159,9 +165,9 @@ function SettingsSection({ id, onBack, theme, setTheme }: ThemeProps & { id: Exc
         {id === 'devices' && (
           <Card className="divide-y divide-border overflow-hidden">
             {[
-              { d: 'iPhone 15 Pro', o: 'iOS 18', last: 'Active now', current: true },
-              { d: 'MacBook Air', o: 'Chrome • macOS', last: '2 hours ago' },
-              { d: 'Samsung Galaxy', o: 'Android 14', last: '3 days ago' },
+              { d: 'iPhone 15 Pro', o: 'iOS 18', last: "Active now", current: true },
+              { d: "MacBook Air", o: "Chrome • macOS", last: "2 hours ago" },
+              { d: "Samsung Galaxy", o: "Android 14", last: "3 days ago" },
             ].map((d) => (
               <div key={d.d} className="flex items-center gap-3 p-4">
                 <div className="w-10 h-10 rounded-lg bg-accent text-primary flex items-center justify-center"><Smartphone className="w-4 h-4" /></div>
@@ -196,10 +202,11 @@ function ToggleRow({ icon: Icon, label, sub, defaultChecked }: { icon?: React.El
 }
 
 export function Header({ title, onBack, right }: { title: string; onBack: () => void; right?: React.ReactNode }) {
+  const t = useT();
   return (
     <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
       <div className="container flex items-center gap-2 py-3">
-        <button aria-label="Back" onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-muted"><ArrowLeft className="w-5 h-5" /></button>
+        <button aria-label={t("Back")} onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-muted"><ArrowLeft className="w-5 h-5" /></button>
         <h1 className="text-lg font-bold flex-1">{title}</h1>
         {right}
       </div>

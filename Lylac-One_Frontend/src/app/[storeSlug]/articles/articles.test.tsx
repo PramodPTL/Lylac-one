@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 
 // Library articles inside a pharmacy's pages (storefront plan R5): not found while switched off;
 // with the switch on, links stay in the store and the canonical address is /health/<slug>.
+vi.mock("next/headers", () => ({ cookies: async () => new Map() }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); } }));
 const features = vi.hoisted(() => ({ articles: false }));
 vi.mock("@/modules/offers/services/offers.service", () => ({

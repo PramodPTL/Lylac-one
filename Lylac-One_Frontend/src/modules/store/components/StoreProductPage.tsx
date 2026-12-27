@@ -25,10 +25,12 @@ import { ManufacturerCard } from "@/modules/product/components/ManufacturerCard"
 import { useStoreCompare } from "@/modules/product/hooks/useStoreCompare";
 import { scheduleInfo } from "@/modules/product/lib/productInfo";
 import { track } from "@/modules/analytics/lib/events";
+import { useT } from "@/i18n/LanguageProvider";
 
 // A product of this store at its own address, /<store>/product/<friendly URL>
 // (plan module 4.3), so it opens again after a reload or from a shared link.
 export function StoreProductPage({ segment }: { segment: string }) {
+  const t = useT();
   const { store, theme, cart, wishlist, toggleWishlist } = useStoreShell();
   const compare = useStoreCompare(store.code);
   const key = productKey(segment);
@@ -85,13 +87,13 @@ export function StoreProductPage({ segment }: { segment: string }) {
   if (product.isError)
     return (
       <main className="container py-10">
-        <StoreState kind="error" theme={theme} title="We could not load this product." onRetry={() => product.refetch()} />
+        <StoreState kind="error" theme={theme} title={t("We could not load this product.")} onRetry={() => product.refetch()} />
       </main>
     );
   if (product.isLoading)
     return (
       <main className="container py-10">
-        <StoreState kind="loading" theme={theme} title="Loading product" />
+        <StoreState kind="loading" theme={theme} title={t("Loading product")} />
       </main>
     );
   const medicine = product.data;
@@ -101,8 +103,8 @@ export function StoreProductPage({ segment }: { segment: string }) {
         <StoreState
           kind="empty"
           theme={theme}
-          title={`${store.name} does not list this product.`}
-          action={{ label: `Back to ${store.name}`, onClick: () => window.location.assign(storePaths.home(store.slug)) }}
+          title={t("{name} does not list this product.", { name: store.name })}
+          action={{ label: t("Back to {name}", { name: store.name }), onClick: () => window.location.assign(storePaths.home(store.slug)) }}
         />
       </main>
     );
@@ -116,8 +118,8 @@ export function StoreProductPage({ segment }: { segment: string }) {
   // description; dosage and side effects stay out until the shop has real fields for them (D18).
   const description = medicine.description || "";
   const medicineInfo = [
-    ["Composition", medicine.composition && medicine.composition !== description ? medicine.composition : ""],
-    ["Drug schedule", schedule ? [schedule.label, schedule.explanation].filter(Boolean).join(": ") : ""],
+    [t("Composition"), medicine.composition && medicine.composition !== description ? medicine.composition : ""],
+    [t("Drug schedule"), schedule ? [t(schedule.label), schedule.explanation && t(schedule.explanation)].filter(Boolean).join(": ") : ""],
   ].filter(([, value]) => value);
   const uses = medicine.uses && medicine.uses !== description ? medicine.uses : "";
   const highlights = medicine.highlights || [];
@@ -126,7 +128,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
 
   return (
     <main className="container py-8">
-      <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground mb-4">
+      <nav aria-label={t("Breadcrumb")} className="text-sm text-muted-foreground mb-4">
         <Link href={storePaths.home(store.slug)} className="hover:underline">
           {store.name}
         </Link>{" "}
@@ -155,21 +157,21 @@ export function StoreProductPage({ segment }: { segment: string }) {
             {medicine.mrp > medicine.price && (
               <>
                 <span className="text-muted-foreground line-through">₹{medicine.mrp}</span>
-                <span className="text-sm font-semibold text-success">{medicine.discount}% off</span>
+                <span className="text-sm font-semibold text-success">{t("{discount}% off", { discount: medicine.discount })}</span>
               </>
             )}
           </div>
           {medicine.rx && (
             <p className="mt-3 text-sm flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4" style={{ color: theme.primary }} />
-              This medicine needs a prescription. {store.name} may ask you for it.
+              {t("This medicine needs a prescription. {name} may ask you for it.", { name: store.name })}
             </p>
           )}
           {/* One label for the same data everywhere (6.9); "In stock" is not repeated here. */}
           {availability.kind === "out_of_stock" || availability.kind === "not_sold_online" ? (
-            <p className="mt-3 text-sm font-semibold text-destructive">{availability.text}</p>
+            <p className="mt-3 text-sm font-semibold text-destructive">{t(availability.text)}</p>
           ) : availability.kind === "few_left" ? (
-            <p className="mt-3 text-sm font-semibold text-amber-800">{availability.text}</p>
+            <p className="mt-3 text-sm font-semibold text-amber-800">{t(availability.text)}</p>
           ) : null}
           <div ref={buyBox} className="mt-6 flex flex-wrap items-center gap-3">
             {quantity > 0 ? (
@@ -178,7 +180,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
                   size="icon"
                   variant="ghost"
                   className="rounded-full text-white"
-                  aria-label="One less"
+                  aria-label={t("One less")}
                   onClick={() => cart.addToCart(medicine, -1)}
                 >
                   <Minus className="w-4 h-4" />
@@ -188,7 +190,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
                   size="icon"
                   variant="ghost"
                   className="rounded-full text-white"
-                  aria-label="One more"
+                  aria-label={t("One more")}
                   onClick={() => cart.addToCart(medicine, 1)}
                 >
                   <Plus className="w-4 h-4" />
@@ -202,7 +204,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
                 disabled={!medicine.inStock}
                 onClick={() => cart.addToCart(medicine, 1)}
               >
-                Add to cart
+                {t("Add to cart")}
               </Button>
             )}
             <Button
@@ -213,17 +215,17 @@ export function StoreProductPage({ segment }: { segment: string }) {
               onClick={() => toggleWishlist(medicine.id)}
             >
               <Heart className={`w-4 h-4 mr-2 ${wished ? "fill-current" : ""}`} />
-              {wished ? "In wishlist" : "Wishlist"}
+              {t(wished ? "In wishlist" : "Wishlist")}
             </Button>
             <Button
               size="icon"
               variant="outline"
               className="rounded-full shrink-0"
-              aria-label="Share this product"
+              aria-label={t("Share this product")}
               onClick={async () => {
                 const outcome = await shareLink(medicine.name, window.location.href);
-                if (outcome === "copied") toast.success("Link copied");
-                if (outcome === "failed") toast.error("Could not share this page");
+                if (outcome === "copied") toast.success(t("Link copied"));
+                if (outcome === "failed") toast.error(t("Could not share this page"));
               }}
             >
               <Share2 className="w-4 h-4" />
@@ -236,25 +238,25 @@ export function StoreProductPage({ segment }: { segment: string }) {
               onClick={() => compare.toggle(medicine.id)}
             >
               <Scale className="w-4 h-4 mr-2" />
-              {compared ? "In compare" : "Compare"}
+              {t(compared ? "In compare" : "Compare")}
             </Button>
           </div>
           {compare.entries.length > 0 && (
             <p className="mt-3 text-sm">
-              {compare.entries.length} {compare.entries.length === 1 ? "product" : "products"} to compare.{" "}
+              {t(compare.entries.length === 1 ? "{count} product to compare." : "{count} products to compare.", { count: compare.entries.length })}{" "}
               {compare.entries.length > 1 ? (
                 <Link href={storePaths.compare(store.slug)} className="font-semibold underline">
-                  Compare now
+                  {t("Compare now")}
                 </Link>
               ) : (
-                <span className="text-muted-foreground">Add another product of {store.name} to compare.</span>
+                <span className="text-muted-foreground">{t("Add another product of {name} to compare.", { name: store.name })}</span>
               )}
             </p>
           )}
           {/* No pharmacy details saved: no claim either way (6.3). */}
           {!medicine.pharmacySaved && (
             <p className="mt-4 text-sm text-muted-foreground">
-              Ask {store.name} whether this medicine needs a prescription.
+              {t("Ask {name} whether this medicine needs a prescription.", { name: store.name })}
             </p>
           )}
         </div>
@@ -264,14 +266,14 @@ export function StoreProductPage({ segment }: { segment: string }) {
         {(medicineInfo.length > 0 || medicine.pharmacySaved) && (
           <section aria-labelledby="medicine-information">
             <h2 id="medicine-information" className="text-xl font-bold mb-3">
-              Medicine information
+              {t("Medicine information")}
             </h2>
             <dl className="space-y-4">
               {medicine.pharmacySaved && (
                 <div>
-                  <dt className="text-sm font-semibold">Prescription needed</dt>
+                  <dt className="text-sm font-semibold">{t("Prescription needed")}</dt>
                   <dd className="text-sm text-muted-foreground mt-1">
-                    {medicine.rx ? `Yes. ${store.name} may ask you for the prescription.` : "No"}
+                    {medicine.rx ? t("Yes. {name} may ask you for the prescription.", { name: store.name }) : t("No")}
                   </dd>
                 </div>
               )}
@@ -287,7 +289,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
         {(description || uses || highlights.length > 0) && (
           <section aria-labelledby="product-details">
             <h2 id="product-details" className="text-xl font-bold mb-3">
-              Product details
+              {t("Product details")}
             </h2>
             {highlights.length > 0 && (
               <ul className="list-disc pl-5 space-y-1 text-sm mb-3">
@@ -299,7 +301,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
             {description && <p className="text-sm text-muted-foreground whitespace-pre-line">{description}</p>}
             {uses && (
               <>
-                <h3 className="text-sm font-semibold mt-4">Uses</h3>
+                <h3 className="text-sm font-semibold mt-4">{t("Uses")}</h3>
                 <p className="text-sm text-muted-foreground mt-1 whitespace-pre-line">{uses}</p>
               </>
             )}
@@ -308,14 +310,14 @@ export function StoreProductPage({ segment }: { segment: string }) {
         {specifications.length > 0 && (
           <section aria-labelledby="product-specifications">
             <h2 id="product-specifications" className="text-xl font-bold mb-3">
-              Specifications
+              {t("Specifications")}
             </h2>
             <table className="w-full text-sm">
               <tbody>
                 {specifications.map((row) => (
                   <tr key={row.label} className="border-t">
                     <th scope="row" className="py-2 pr-4 text-left font-semibold align-top w-1/3">
-                      {row.label}
+                      {t(row.label)}
                     </th>
                     <td className="py-2 text-muted-foreground">{row.value}</td>
                   </tr>
@@ -334,21 +336,21 @@ export function StoreProductPage({ segment }: { segment: string }) {
 
       {(related.data || []).length > 0 && (
         <section className="mt-12">
-          <h2 className="text-xl font-bold mb-4">Related products</h2>
+          <h2 className="text-xl font-bold mb-4">{t("Related products")}</h2>
           <StoreProductGrid items={(related.data || []).slice(0, 10)} />
         </section>
       )}
 
       {(together.data || []).length > 0 && (
         <section className="mt-12">
-          <h2 className="text-xl font-bold mb-4">Bought together</h2>
+          <h2 className="text-xl font-bold mb-4">{t("Bought together")}</h2>
           <StoreProductGrid items={(together.data || []).slice(0, 10)} />
         </section>
       )}
 
       {features.reviews && reviewList.length > 0 && (
         <section className="mt-12" aria-labelledby="product-reviews">
-          <h2 id="product-reviews" className="text-xl font-bold mb-4">Reviews</h2>
+          <h2 id="product-reviews" className="text-xl font-bold mb-4">{t("Reviews")}</h2>
           <ul className="space-y-3">
             {reviewList.map((review, index) => (
               <ReviewItem key={review.id ?? index} review={review} kind="product" storeCode={store.code} storeName={store.name} />
@@ -367,7 +369,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
             style={{ background: theme.primary, color: theme.onPrimary }}
             onClick={() => cart.addToCart(medicine, 1)}
           >
-            Add to cart
+            {t("Add to cart")}
           </Button>
         </div>
       )}

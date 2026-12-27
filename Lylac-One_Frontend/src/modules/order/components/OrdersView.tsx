@@ -17,6 +17,7 @@ import {
   type OrderStatusGroup,
 } from "@/modules/order/lib/orderFilters";
 import { orderErrorMessage } from "@/modules/order/lib/orderErrors";
+import { useT } from "@/i18n/LanguageProvider";
 
 export const ORDERS_PAGE_SIZE = 20;
 
@@ -35,6 +36,7 @@ export function OrdersView({
   filters?: OrderFilters;
   onFiltersChange?: (filters: OrderFilters) => void;
 }) {
+  const t = useT();
   const { isAuthed } = useAuth();
   const ordersQuery = useInfiniteQuery({
     queryKey: ["orders", filters],
@@ -69,18 +71,18 @@ export function OrdersView({
     <div className="pb-24 md:pb-8">
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="container flex items-center gap-2 py-3">
-          <button aria-label="Back"
+          <button aria-label={t("Back")}
             onClick={onBack}
             className="p-2 -ml-2 rounded-full hover:bg-muted md:hidden"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-lg font-bold">My Orders</h1>
+          <h1 className="text-lg font-bold">{t("My Orders")}</h1>
         </div>
       </div>
       <div className="container py-4 space-y-3 max-w-3xl">
         {isAuthed && onFiltersChange && (
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter orders">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Filter orders")}>
             {GROUPS.map((group) => (
               <button
                 key={group || "all"}
@@ -89,18 +91,18 @@ export function OrdersView({
                 onClick={() => change({ group })}
                 className={`rounded-full border px-3 py-1 text-sm ${filters.group === group ? "bg-primary text-primary-foreground border-primary" : ""}`}
               >
-                {ORDER_GROUP_LABELS[group]}
+                {t(ORDER_GROUP_LABELS[group])}
               </button>
             ))}
             {pharmacies.size > 0 && (
               <label className="inline-flex items-center gap-2 text-sm ml-auto">
-                <span className="font-semibold">Pharmacy</span>
+                <span className="font-semibold">{t("Pharmacy")}</span>
                 <select
                   className="h-9 rounded-full border bg-background px-3"
                   value={filters.pharmacy}
                   onChange={(event) => change({ pharmacy: event.target.value })}
                 >
-                  <option value="">All pharmacies</option>
+                  <option value="">{t("All pharmacies")}</option>
                   {[...pharmacies].map(([code, name]) => (
                     <option key={code} value={code}>
                       {name}
@@ -113,23 +115,23 @@ export function OrdersView({
         )}
         {ordersQuery.isLoading && (
           <div className="py-12 text-center text-muted-foreground">
-            Loading orders...
+            {t("Loading orders...")}
           </div>
         )}
         {!isAuthed && (
           <div className="py-12 text-center text-muted-foreground">
-            Sign in to view your orders.
+            {t("Sign in to view your orders.")}
           </div>
         )}
         {isAuthed && ordersQuery.isError && (
           <div className="py-12 text-center text-muted-foreground" role="alert">
-            <p>{orderErrorMessage(ordersQuery.error, "We couldn't load your orders.")}</p>
+            <p>{t(orderErrorMessage(ordersQuery.error, t("We couldn't load your orders.")))}</p>
             <button
               type="button"
               className="mt-3 text-sm font-semibold text-primary"
               onClick={() => ordersQuery.refetch()}
             >
-              Try again
+              {t("Try again")}
             </button>
           </div>
         )}
@@ -138,11 +140,11 @@ export function OrdersView({
           !ordersQuery.isError &&
           orders.length === 0 && (
             <div className="py-12 text-center text-muted-foreground">
-              {filtered ? "No orders match these filters." : "No orders yet."}
+              {t(filtered ? "No orders match these filters." : "No orders yet.")}
               {filtered && onFiltersChange && (
                 <div>
                   <button type="button" className="mt-3 text-sm font-semibold text-primary" onClick={() => onFiltersChange(NO_ORDER_FILTERS)}>
-                    Show all orders
+                    {t("Show all orders")}
                   </button>
                 </div>
               )}
@@ -150,7 +152,7 @@ export function OrdersView({
           )}
         {isAuthed && total > 0 && (
           <p className="text-sm text-muted-foreground">
-            {orders.length} of {total} {total === 1 ? "order" : "orders"}
+            {t(total === 1 ? "{count} of {total} order" : "{count} of {total} orders", { count: orders.length, total })}
           </p>
         )}
         {orders.map((o) => (
@@ -170,13 +172,13 @@ export function OrdersView({
                         : "bg-secondary text-white"
                     }
                   >
-                    {orderStatusLabel(o.status)}
+                    {orderStatusLabel(o.status, t)}
                   </Badge>
                 </div>
                 <div className="text-sm text-muted-foreground mt-0.5">
-                  {o.pharmacy ? `${o.pharmacy} • ` : ""}{o.items} {o.items === 1 ? "item" : "items"}
+                  {o.pharmacy ? `${o.pharmacy} • ` : ""}{t(o.items === 1 ? "{items} item" : "{items} items", { items: o.items })}
                 </div>
-                <div className="text-xs text-muted-foreground">{orderDate(o.date)}</div>
+                <div className="text-xs text-muted-foreground">{orderDate(o.date, t)}</div>
               </div>
               <div className="text-right">
                 <div className="font-bold">{formatMoney(o.total, o.raw?.currency || "INR")}</div>
@@ -192,7 +194,7 @@ export function OrdersView({
             disabled={ordersQuery.isFetchingNextPage}
             onClick={() => ordersQuery.fetchNextPage()}
           >
-            {ordersQuery.isFetchingNextPage ? "Loading..." : "Load more orders"}
+            {t(ordersQuery.isFetchingNextPage ? "Loading..." : "Load more orders")}
           </Button>
         )}
       </div>

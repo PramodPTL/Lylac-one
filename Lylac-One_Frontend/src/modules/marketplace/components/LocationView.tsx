@@ -4,6 +4,7 @@ import { ArrowLeft, MapPin, Check, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { PRESET_LOCATIONS, currentPosition, type PickedLocation } from "@/modules/marketplace/location";
+import { useT } from "@/i18n/LanguageProvider";
 
 // =============== LOCATION ===============
 // Picks the location used for nearby pharmacies (plan module 2.8): the device position,
@@ -18,14 +19,15 @@ export function LocationView({
   currentLocation: PickedLocation | null;
   onSelect: (location: PickedLocation) => void;
 }) {
+  const t = useT();
   const [locating, setLocating] = useState(false);
   const useDevicePosition = async () => {
     setLocating(true);
     try {
       onSelect(await currentPosition());
-      toast.success("Showing pharmacies near you");
+      toast.success(t("Showing pharmacies near you"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Your location could not be found.");
+      toast.error(error instanceof Error ? error.message : t("Your location could not be found."));
     } finally {
       setLocating(false);
     }
@@ -34,13 +36,13 @@ export function LocationView({
     <div className="pb-24 md:pb-8">
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="container flex items-center gap-2 py-3">
-          <button aria-label="Back"
+          <button aria-label={t("Back")}
             onClick={onBack}
             className="p-2 -ml-2 rounded-full hover:bg-muted"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-lg font-bold">Select Location</h1>
+          <h1 className="text-lg font-bold">{t("Select Location")}</h1>
         </div>
       </div>
       <div className="container py-4 max-w-2xl">
@@ -54,9 +56,9 @@ export function LocationView({
               <MapPin className="w-5 h-5" />
             </div>
             <div className="flex-1">
-              <div className="font-semibold">Use current location</div>
+              <div className="font-semibold">{t("Use current location")}</div>
               <div className="text-xs text-muted-foreground">
-                {locating ? "Finding your location…" : "Your browser asks before sharing it"}
+                {t(locating ? "Finding your location…" : "Your browser asks before sharing it")}
               </div>
             </div>
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
@@ -64,7 +66,7 @@ export function LocationView({
         </Card>
         <div className="mt-6">
           <h3 className="text-xs font-bold text-muted-foreground uppercase mb-2">
-            Popular Locations
+            {t("Popular Locations")}
           </h3>
           <Card className="divide-y divide-border overflow-hidden">
             {PRESET_LOCATIONS.map((l) => (

@@ -10,6 +10,7 @@ import type {
   ReadableShippingSummary,
   ReadableTransaction,
 } from '@/types/api';
+import { msg } from "@/i18n/translate";
 
 export interface CartCallArgs<P = Record<string, unknown>> {
   code: string;
@@ -100,11 +101,11 @@ export async function getOrder(id: number | string, storeCode?: string | null): 
 
 /** The short list of reasons a customer can give when cancelling (decision D8); every one is optional. */
 export const CANCEL_REASONS = [
-  { code: "ORDERED_BY_MISTAKE", label: "I ordered by mistake" },
-  { code: "CHANGED_MIND", label: "I changed my mind" },
-  { code: "DELIVERY_TOO_SLOW", label: "It will take too long" },
-  { code: "FOUND_ELSEWHERE", label: "I found it elsewhere" },
-  { code: "OTHER", label: "Another reason" },
+  { code: "ORDERED_BY_MISTAKE", label: msg("I ordered by mistake") },
+  { code: "CHANGED_MIND", label: msg("I changed my mind") },
+  { code: "DELIVERY_TOO_SLOW", label: msg("It will take too long") },
+  { code: "FOUND_ELSEWHERE", label: msg("I found it elsewhere") },
+  { code: "OTHER", label: msg("Another reason") },
 ] as const;
 
 export type CancelReason = (typeof CANCEL_REASONS)[number]["code"];

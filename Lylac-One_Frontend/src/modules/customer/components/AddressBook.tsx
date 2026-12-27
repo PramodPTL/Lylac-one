@@ -47,12 +47,15 @@ import {
   listAddresses,
   makeDefaultAddress,
 } from "../services/address.service";
+import { useT } from "@/i18n/LanguageProvider";
+import { msg } from "@/i18n/translate";
 
 export const ADDRESSES_KEY = ["customer-addresses"] as const;
 
 type Editing = { mode: "add" } | { mode: "edit"; address: ReadableCustomerAddress } | null;
 
 export function AddressBook() {
+  const t = useT();
   const { isAuthed } = useAuth();
   const qc = useQueryClient();
   const [editing, setEditing] = useState<Editing>(null);
@@ -67,28 +70,28 @@ export function AddressBook() {
     mutationFn: (id: number) => deleteAddress(id),
     onSuccess: async () => {
       await refresh();
-      toast.success("The address is deleted.");
+      toast.success(t("The address is deleted."));
     },
-    onError: (err) => toast.error(isApiError(err) ? err.message : "Could not delete the address."),
+    onError: (err) => toast.error(isApiError(err) ? err.message : t("Could not delete the address.")),
   });
   const makeDefault = useMutation({
     mutationFn: (id: number) => makeDefaultAddress(id),
     onSuccess: async () => {
       await refresh();
-      toast.success("That is now your default address.");
+      toast.success(t("That is now your default address."));
     },
-    onError: (err) => toast.error(isApiError(err) ? err.message : "Could not change your default address."),
+    onError: (err) => toast.error(isApiError(err) ? err.message : t("Could not change your default address.")),
   });
 
   if (!isAuthed) {
-    return <Card className="p-5 text-sm text-muted-foreground">Sign in to see and change your addresses.</Card>;
+    return <Card className="p-5 text-sm text-muted-foreground">{t("Sign in to see and change your addresses.")}</Card>;
   }
-  if (book.isLoading) return <Card className="p-5 text-sm text-muted-foreground">Loading your addresses…</Card>;
+  if (book.isLoading) return <Card className="p-5 text-sm text-muted-foreground">{t("Loading your addresses…")}</Card>;
   if (book.isError) {
     return (
       <Card className="p-5 text-sm">
-        <p className="text-muted-foreground mb-3">Your addresses could not be loaded.</p>
-        <Button variant="outline" className="rounded-full" onClick={() => book.refetch()}>Try again</Button>
+        <p className="text-muted-foreground mb-3">{t("Your addresses could not be loaded.")}</p>
+        <Button variant="outline" className="rounded-full" onClick={() => book.refetch()}>{t("Try again")}</Button>
       </Card>
     );
   }
@@ -111,16 +114,16 @@ export function AddressBook() {
   }
 
   return (
-    <section aria-label="Your addresses" className="space-y-3">
+    <section aria-label={t("Your addresses")} className="space-y-3">
       {addresses.length === 0 ? (
         <Card className="p-5 text-sm text-muted-foreground">
-          You have no saved addresses yet. Add one here, or at checkout with your next order.
+          {t("You have no saved addresses yet. Add one here, or at checkout with your next order.")}
         </Card>
       ) : (
         <ul className="space-y-3">
           {addresses.map((a) => {
             const [line1, line2] = addressLines(a);
-            const name = labelText(a);
+            const name = t(labelText(a));
             return (
               <li key={a.id}>
                 <Card className="p-4">
@@ -129,45 +132,43 @@ export function AddressBook() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-semibold">{name}</span>
-                        {a.defaultAddress && <Badge variant="secondary">Default</Badge>}
+                        {a.defaultAddress && <Badge variant="secondary">{t("Default")}</Badge>}
                       </div>
                       <p className="text-sm mt-1">{[a.firstName, a.lastName].filter(Boolean).join(" ")} · {a.phone}</p>
                       <p className="text-sm text-muted-foreground">{line1}</p>
                       <p className="text-sm text-muted-foreground">{line2}</p>
                       <div className="flex gap-2 mt-3 flex-wrap">
-                        <Button size="sm" variant="outline" className="rounded-full" aria-label={`Edit ${name}`} onClick={() => setEditing({ mode: "edit", address: a })}>
-                          Edit
+                        <Button size="sm" variant="outline" className="rounded-full" aria-label={t("Edit {name}", { name })} onClick={() => setEditing({ mode: "edit", address: a })}>
+                          {t("Edit")}
                         </Button>
                         {!a.defaultAddress && (
                           <Button
                             size="sm"
                             variant="outline"
                             className="rounded-full"
-                            aria-label={`Make default ${name}`}
+                            aria-label={t("Make default {name}", { name })}
                             disabled={makeDefault.isPending}
                             onClick={() => makeDefault.mutate(a.id)}
                           >
-                            Make default
+                            {t("Make default")}
                           </Button>
                         )}
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                            <Button size="sm" variant="ghost" className="rounded-full text-red-700 dark:text-red-400" aria-label={`Delete ${name}`} disabled={remove.isPending}>
-                              Delete
+                            <Button size="sm" variant="ghost" className="rounded-full text-red-700 dark:text-red-400" aria-label={t("Delete {name}", { name })} disabled={remove.isPending}>
+                              {t("Delete")}
                             </Button>
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
+                              <AlertDialogTitle>{t("Delete {name}?", { name })}</AlertDialogTitle>
                               <AlertDialogDescription>
-                                {a.defaultAddress && addresses.length > 1
-                                  ? "Your most recently changed other address becomes the default. Orders already placed keep their address."
-                                  : "Orders already placed keep their address."}
+                                {t(a.defaultAddress && addresses.length > 1 ? "Your most recently changed other address becomes the default. Orders already placed keep their address." : "Orders already placed keep their address.")}
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                              <AlertDialogCancel>Keep it</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => remove.mutate(a.id)}>Delete address</AlertDialogAction>
+                              <AlertDialogCancel>{t("Keep it")}</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => remove.mutate(a.id)}>{t("Delete address")}</AlertDialogAction>
                             </AlertDialogFooter>
                           </AlertDialogContent>
                         </AlertDialog>
@@ -182,11 +183,11 @@ export function AddressBook() {
       )}
       {full ? (
         <p className="text-sm text-muted-foreground">
-          You can keep up to {MAX_ADDRESSES} addresses. Delete one to add another.
+          {t("You can keep up to {MAX_ADDRESSES} addresses. Delete one to add another.", { MAX_ADDRESSES })}
         </p>
       ) : (
         <Button className="rounded-full" onClick={() => setEditing({ mode: "add" })}>
-          <Plus className="w-4 h-4 mr-1" aria-hidden /> Add address
+          <Plus className="w-4 h-4 mr-1" aria-hidden /> {" "}{t("Add address")}
         </Button>
       )}
     </section>
@@ -194,14 +195,14 @@ export function AddressBook() {
 }
 
 const TEXT_FIELDS: ReadonlyArray<{ name: keyof BookForm; label: string; autoComplete: string; type?: string; optional?: boolean }> = [
-  { name: "firstName", label: "First name", autoComplete: "given-name" },
-  { name: "lastName", label: "Last name", autoComplete: "family-name", optional: true },
-  { name: "phone", label: "Phone", autoComplete: "tel", type: "tel" },
-  { name: "addressLine", label: "House, street and area", autoComplete: "street-address" },
-  { name: "landmark", label: "Landmark", autoComplete: "off", optional: true },
-  { name: "city", label: "City", autoComplete: "address-level2" },
-  { name: "stateProvince", label: "State", autoComplete: "address-level1", optional: true },
-  { name: "postalCode", label: "PIN code", autoComplete: "postal-code" },
+  { name: "firstName", label: msg("First name"), autoComplete: "given-name" },
+  { name: "lastName", label: msg("Last name"), autoComplete: "family-name", optional: true },
+  { name: "phone", label: msg("Phone"), autoComplete: "tel", type: "tel" },
+  { name: "addressLine", label: msg("House, street and area"), autoComplete: "street-address" },
+  { name: "landmark", label: msg("Landmark"), autoComplete: "off", optional: true },
+  { name: "city", label: msg("City"), autoComplete: "address-level2" },
+  { name: "stateProvince", label: msg("State"), autoComplete: "address-level1", optional: true },
+  { name: "postalCode", label: msg("PIN code"), autoComplete: "postal-code" },
 ];
 
 export function AddressForm({
@@ -215,6 +216,7 @@ export function AddressForm({
   onCancel: () => void;
   onSaved: () => void | Promise<void>;
 }) {
+  const t = useT();
   const [form, setForm] = useState<BookForm>(() => (initial ? bookFormFrom(initial) : EMPTY_BOOK_FORM));
   const [makeDefault, setMakeDefault] = useState(false);
   const [errors, setErrors] = useState<BookErrors>({});
@@ -229,17 +231,17 @@ export function AddressForm({
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    const found = validateBookForm(form, country);
+    const found = validateBookForm(form, country, t);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     setSaving(true);
     try {
       if (initial) await editAddress(initial.id, bookPayload(form, country));
       else await createAddress(bookPayload(form, country, makeDefault));
-      toast.success(initial ? "The address is saved." : "The address is added.");
+      toast.success(initial ? t("The address is saved.") : t("The address is added."));
       await onSaved();
     } catch (err) {
-      toast.error(isApiError(err) ? err.message : "Could not save the address.");
+      toast.error(isApiError(err) ? err.message : t("Could not save the address."));
     } finally {
       setSaving(false);
     }
@@ -247,10 +249,10 @@ export function AddressForm({
 
   return (
     <Card className="p-5">
-      <h2 className="font-semibold mb-3">{initial ? `Edit ${labelText(initial)}` : "Add an address"}</h2>
+      <h2 className="font-semibold mb-3">{initial ? t("Edit {value}", { value: t(labelText(initial)) }) : t("Add an address")}</h2>
       <form onSubmit={save} noValidate className="space-y-3">
         <fieldset>
-          <legend className="text-xs font-semibold uppercase text-muted-foreground">Label</legend>
+          <legend className="text-xs font-semibold uppercase text-muted-foreground">{t("Label")}</legend>
           <div className="flex gap-2 mt-1.5" role="radiogroup">
             {LABELS.map((l) => (
               <label
@@ -265,7 +267,7 @@ export function AddressForm({
                   onChange={() => setForm((current) => ({ ...current, label: l.value }))}
                   className="sr-only"
                 />
-                {l.text}
+                {t(l.text)}
               </label>
             ))}
           </div>
@@ -273,40 +275,40 @@ export function AddressForm({
         {form.label === "OTHER" && (
           <TextField
             id="addr-customLabel"
-            label="Name for this address (optional)"
+            label={t("Name for this address (optional)")}
             value={form.customLabel}
             onChange={set("customLabel")}
             maxLength={CUSTOM_LABEL_MAX}
-            error={errors.customLabel}
+            error={errors.customLabel && t(errors.customLabel)}
           />
         )}
         {TEXT_FIELDS.map((field) => (
           <TextField
             key={field.name}
             id={`addr-${field.name}`}
-            label={field.optional ? `${field.label} (optional)` : field.label}
+            label={field.optional ? t("{label} (optional)", { label: t(field.label) }) : t(field.label)}
             type={field.type ?? "text"}
             value={form[field.name]}
             onChange={set(field.name)}
             autoComplete={field.autoComplete}
-            error={errors[field.name]}
+            error={errors[field.name] && t(errors[field.name]!)}
           />
         ))}
         {!initial && !first && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={makeDefault} onChange={(e) => setMakeDefault(e.target.checked)} />
-            Make this my default address
+            {t("Make this my default address")}
           </label>
         )}
         {!initial && first && (
-          <p className="text-xs text-muted-foreground">Your first address becomes your default address.</p>
+          <p className="text-xs text-muted-foreground">{t("Your first address becomes your default address.")}</p>
         )}
         <div className="flex gap-2">
           <Button type="submit" className="rounded-full" disabled={saving}>
-            {saving ? "Saving…" : initial ? "Save address" : "Add address"}
+            {saving ? t("Saving…") : initial ? t("Save address") : t("Add address")}
           </Button>
           <Button type="button" variant="outline" className="rounded-full" onClick={onCancel} disabled={saving}>
-            Cancel
+            {t("Cancel")}
           </Button>
         </div>
       </form>

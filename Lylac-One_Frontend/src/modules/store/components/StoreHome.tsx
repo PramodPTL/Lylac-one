@@ -16,10 +16,12 @@ import { StorePageEnd } from "../sections/infoSections";
 import type { HomeContext } from "../sections/context";
 import { StoreHomeSections, useCategoryCoverage } from "./StoreHomeSections";
 import { useStoreShell } from "./StoreShell";
+import { useT } from "@/i18n/LanguageProvider";
 
 // The store's home page inside StoreShell: its sections in order (storefront plan §7), then the
 // end of the page. A store that has not arranged its page gets today's layout.
 export function StoreHome() {
+  const t = useT();
   const router = useRouter();
   const { isAuthed } = useAuth();
   const { store, brand, details, theme, cart, wishlist, toggleWishlist, openMedicine, openCategory, goToSection } =
@@ -74,10 +76,10 @@ export function StoreHome() {
     onToggleWishlist: toggleWishlist,
     onScroll: goToSection,
     onOpenCategory: openCategory,
-    paymentMethods: offeredMethods(paymentQuery.data).map((method) => paymentLabel(method).label),
+    paymentMethods: offeredMethods(paymentQuery.data).map((method) => t(paymentLabel(method).label)),
     onMarketplace: () => router.push("/"),
     onSearchAll: () => router.push("/?view=search"),
-    onNotify: () => toast.success("We will notify you when it is available"),
+    onNotify: () => toast.success(t("We will notify you when it is available")),
     signedIn: isAuthed,
   };
 

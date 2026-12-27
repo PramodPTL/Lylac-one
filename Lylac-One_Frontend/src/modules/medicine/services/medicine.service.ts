@@ -10,6 +10,7 @@ import type {
   ValueList,
 } from "@/types/api";
 import { highlightPoints, plainText, specificationRows, type SpecRow } from "@/modules/product/lib/productInfo";
+import { msg } from "@/i18n/translate";
 
 // GET /api/v1/products (list)
 export type ProductListParams = {
@@ -343,9 +344,9 @@ export function normalizeProduct(p: ReadableProduct | null | undefined): Normali
     id: p.id,
     sku: p.sku,
     slug: desc.friendlyUrl || `product-${p.id}`,
-    name: desc.name || "Unnamed product",
+    name: desc.name || msg("Unnamed product"),
     brand: p.manufacturer?.description?.name || p.manufacturer?.code || "",
-    manufacturer: p.manufacturer?.description?.name || "Unknown",
+    manufacturer: p.manufacturer?.description?.name || msg("Unknown"),
     image: fixImageUrl(p.image?.imageUrl || p.images?.[0]?.imageUrl),
     images: [
       ...new Set(

@@ -5,13 +5,15 @@ import { listArticles } from "@/modules/articles/services/articles.service";
 import { ArticleCard } from "@/modules/articles/components/ArticleCard";
 import { HealthChrome } from "@/modules/articles/components/HealthChrome";
 import { requestOrigin } from "@/app/[storeSlug]/storeLoader";
+import { getT } from "@/i18n/server";
 
 // Lylac-One's health library (storefront plan R5, §9.4): published, reviewed articles only.
 // Not found while articles are switched off (ADR 0044).
 export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
   return {
-    title: "Health articles | Lylac-One",
-    description: "Plain-language articles on using medicines safely, each checked by a medical reviewer.",
+    title: `${t("Health articles")} | Lylac-One`,
+    description: t("Plain-language articles on using medicines safely, each checked by a medical reviewer."),
     alternates: { canonical: `${await requestOrigin()}/health` },
   };
 }
@@ -33,23 +35,24 @@ export default async function HealthPage({ searchParams }: Props) {
   const current = Math.max(0, Number(page) || 0);
   const list = await listArticles({ page: current, count: 12 }).catch(() => null);
   if (!list) notFound();
+  const t = await getT();
   return (
-    <HealthChrome>
-      <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Health articles</h1>
+    <HealthChrome t={t}>
+      <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">{t("Health articles")}</h1>
       <p className="mt-2 text-muted-foreground">
-        Plain-language guides on using medicines safely. A medical reviewer checks each article before it is published.
+        {t("Plain-language guides on using medicines safely. A medical reviewer checks each article before it is published.")}
       </p>
       {list.articles.length ? (
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-          {list.articles.map((card) => <ArticleCard key={card.id} article={card} headingLevel={2} />)}
+          {list.articles.map((card) => <ArticleCard key={card.id} t={t} article={card} headingLevel={2} />)}
         </ul>
       ) : (
-        <p className="mt-6">No articles are published yet.</p>
+        <p className="mt-6">{t("No articles are published yet.")}</p>
       )}
       {list.totalPages > 1 && (
-        <nav className="mt-6 flex gap-4 text-sm font-semibold" aria-label="Article pages">
-          {current > 0 && <a href={`/health?page=${current - 1}`} className="hover:underline">Newer articles</a>}
-          {current + 1 < list.totalPages && <a href={`/health?page=${current + 1}`} className="hover:underline">Older articles</a>}
+        <nav className="mt-6 flex gap-4 text-sm font-semibold" aria-label={t("Article pages")}>
+          {current > 0 && <a href={`/health?page=${current - 1}`} className="hover:underline">{t("Newer articles")}</a>}
+          {current + 1 < list.totalPages && <a href={`/health?page=${current + 1}`} className="hover:underline">{t("Older articles")}</a>}
         </nav>
       )}
     </HealthChrome>

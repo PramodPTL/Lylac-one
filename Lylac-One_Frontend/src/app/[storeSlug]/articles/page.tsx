@@ -5,6 +5,7 @@ import { getStorefrontFeatures } from "@/modules/offers/services/offers.service"
 import { listArticles } from "@/modules/articles/services/articles.service";
 import { ArticleCard } from "@/modules/articles/components/ArticleCard";
 import { loadStoreBySlug, requestOrigin, type StoreRouteParams } from "../storeLoader";
+import { getT } from "@/i18n/server";
 
 // Lylac-One's health articles inside a pharmacy's pages (storefront plan R5, §12): the same
 // published articles as /health, which stays their one canonical address. Pharmacies do not write
@@ -17,7 +18,8 @@ export async function generateMetadata({ params }: StoreRouteParams): Promise<Me
   try {
     const store = await loadStoreBySlug(storeSlug);
     if (!store) return {};
-    return { title: `Health articles at ${store.name}`, alternates: { canonical: `${await requestOrigin()}/health` } };
+    const t = await getT();
+    return { title: t("Health articles at {name}", { name: store.name }), alternates: { canonical: `${await requestOrigin()}/health` } };
   } catch {
     return {};
   }
@@ -30,18 +32,19 @@ export default async function StoreArticlesPage({ params }: StoreRouteParams) {
   if (!store) notFound();
   const list = await listArticles({ count: 24 }).catch(() => null);
   if (!list) notFound();
+  const t = await getT();
   return (
     <main id="main" className="container max-w-4xl py-8">
-      <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Health articles</h1>
-      <p className="mt-2 text-muted-foreground">Plain-language guides from Lylac-One, each checked by a medical reviewer.</p>
+      <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">{t("Health articles")}</h1>
+      <p className="mt-2 text-muted-foreground">{t("Plain-language guides from Lylac-One, each checked by a medical reviewer.")}</p>
       {list.articles.length ? (
         <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {list.articles.map((card) => (
-            <ArticleCard key={card.id} article={card} headingLevel={2} href={storePaths.article(store.slug, card.slug)} />
+            <ArticleCard key={card.id} t={t} article={card} headingLevel={2} href={storePaths.article(store.slug, card.slug)} />
           ))}
         </ul>
       ) : (
-        <p className="mt-6">No articles are published yet.</p>
+        <p className="mt-6">{t("No articles are published yet.")}</p>
       )}
     </main>
   );

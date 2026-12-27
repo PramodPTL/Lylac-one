@@ -6,12 +6,14 @@ import { scrollBehavior } from "@/lib/motion";
 import { MedicineCard } from "@/modules/store/components/Cards";
 import { useStoreShell } from "@/modules/store/components/StoreShell";
 import type { NormalizedProduct } from "@/modules/medicine/services/medicine.service";
+import { useT } from "@/i18n/LanguageProvider";
 
 /**
  * A row of product cards (storefront plan §8.1): a side scroll on phones with part of the next card
  * showing, 4 across on tablets and 5 on desktops, with arrows when there are more.
  */
 export function ProductCarousel({ items, label }: { items: NormalizedProduct[]; label: string }) {
+  const t = useT();
   const { cart, wishlist, toggleWishlist, openMedicine } = useStoreShell();
   const track = useRef<HTMLDivElement>(null);
   const [canBack, setCanBack] = useState(false);
@@ -63,7 +65,7 @@ export function ProductCarousel({ items, label }: { items: NormalizedProduct[]; 
         <button
           type="button"
           onClick={() => move(-1)}
-          aria-label={`Show earlier products in ${label}`}
+          aria-label={t("Show earlier products in {label}", { label })}
           className="hidden lg:inline-flex absolute -left-4 top-1/3 h-11 w-11 items-center justify-center rounded-full border border-border bg-background shadow"
         >
           <ChevronLeft className="w-5 h-5" />
@@ -73,7 +75,7 @@ export function ProductCarousel({ items, label }: { items: NormalizedProduct[]; 
         <button
           type="button"
           onClick={() => move(1)}
-          aria-label={`Show more products in ${label}`}
+          aria-label={t("Show more products in {label}", { label })}
           className="hidden lg:inline-flex absolute -right-4 top-1/3 h-11 w-11 items-center justify-center rounded-full border border-border bg-background shadow"
         >
           <ChevronRight className="w-5 h-5" />
