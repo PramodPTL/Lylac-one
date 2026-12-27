@@ -24,4 +24,7 @@ public interface PosSessionRepository extends JpaRepository<PosSession, Long> {
 			Long cashierUserId, String status);
 
 	List<PosSession> findByBusinessIdAndBranchIdOrderByIdDesc(Integer businessId, Integer branchId, Pageable page);
+
+	/** One page of the branch's counter sessions; the order comes from {@code page} (ADR 0050). */
+	org.springframework.data.domain.Page<PosSession> findByBusinessIdAndBranchId(Integer businessId, Integer branchId, Pageable page);
 }

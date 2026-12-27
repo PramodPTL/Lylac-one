@@ -135,7 +135,7 @@ public class ContentFacadeImpl implements ContentFacade {
 
 			items.setTotalPages(contentPages.getTotalPages());
 			items.setNumber(contentPages.getContent().size());
-			items.setRecordsTotal(contentPages.getNumberOfElements());
+			items.setRecordsTotal(contentPages.getTotalElements());
 
 			List<ReadableContentBox> boxes = contentPages.getContent().stream()
 					.map(content -> convertContentToReadableContentBox(store, language, content))
@@ -466,7 +466,7 @@ public class ContentFacadeImpl implements ContentFacade {
 
 			items.setTotalPages(contentBoxes.getTotalPages());
 			items.setNumber(contentBoxes.getContent().size());
-			items.setRecordsTotal(contentBoxes.getNumberOfElements());
+			items.setRecordsTotal(contentBoxes.getTotalElements());
 
 			List<ReadableContentBox> boxes = contentBoxes.getContent().stream()
 					.map(content -> convertContentToReadableContentBox(store, language, content))

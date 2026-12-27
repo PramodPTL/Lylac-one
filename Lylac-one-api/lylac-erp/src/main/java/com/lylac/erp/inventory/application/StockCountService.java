@@ -200,6 +200,14 @@ public class StockCountService {
 		}
 	}
 
+	/** One page of the branch's stock counts, newest first by default (100 a page). */
+	@Transactional(readOnly = true)
+	public org.springframework.data.domain.Page<StockCount> page(com.lylac.erp.common.web.ErpPaging.Request request) {
+		ErpContext c = ErpContextHolder.current();
+		return counts.findByBusinessIdAndBranchId(c.businessId(), c.branchId(), com.lylac.erp.common.web.ErpPaging.pageable(request, 100,
+				com.lylac.erp.common.web.ErpPaging.Sorts.by("id", org.springframework.data.domain.Sort.Direction.DESC, "id").and("number", "number")));
+	}
+
 	@Transactional(readOnly = true)
 	public List<StockCount> list() {
 		ErpContext c = ErpContextHolder.current();

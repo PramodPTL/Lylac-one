@@ -11,6 +11,30 @@ public class OrderCriteria extends Criteria {
 	private String paymentMethod;
 	private Long customerId;
 	private String email;
+	/** Lylac-One (ADR 0050): sort field; null keeps the order number. */
+	private OrderListSort sort;
+	/** Lylac-One (ADR 0050): placed on or after this instant (inclusive). */
+	private java.util.Date placedFrom;
+	/** Lylac-One (ADR 0050): placed before this instant (exclusive). */
+	private java.util.Date placedBefore;
+	public OrderListSort getSort() {
+		return sort;
+	}
+	public void setSort(OrderListSort sort) {
+		this.sort = sort;
+	}
+	public java.util.Date getPlacedFrom() {
+		return placedFrom;
+	}
+	public void setPlacedFrom(java.util.Date placedFrom) {
+		this.placedFrom = placedFrom;
+	}
+	public java.util.Date getPlacedBefore() {
+		return placedBefore;
+	}
+	public void setPlacedBefore(java.util.Date placedBefore) {
+		this.placedBefore = placedBefore;
+	}
 	public void setPaymentMethod(String paymentMethod) {
 		this.paymentMethod = paymentMethod;
 	}

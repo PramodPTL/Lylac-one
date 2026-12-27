@@ -223,6 +223,13 @@ public class CashBankService {
 		return t;
 	}
 
+	/** One page of the business's transfers, newest first (100 a page by default). */
+	@Transactional(readOnly = true)
+	public org.springframework.data.domain.Page<CashTransfer> transfersPage(Integer businessId, com.lylac.erp.common.web.ErpPaging.Request request) {
+		return transfers.page(businessId, com.lylac.erp.common.web.ErpPaging.pageable(request, 100, com.lylac.erp.common.web.ErpPaging.Sorts.by("date", org.springframework.data.domain.Sort.Direction.DESC, "transferDate")
+				.and("amount", "amount")));
+	}
+
 	@Transactional(readOnly = true)
 	public List<CashTransfer> transfers(Integer businessId) {
 		return transfers.recent(businessId, PageRequest.of(0, 100));

@@ -77,6 +77,35 @@ public class CatalogService {
 		return rows.stream().map(r -> info(businessId, r, byProduct.get(r.productId()))).toList();
 	}
 
+	/** Sort keys of a product list (ADR 0050); the default is the product number. */
+	public static final List<String> PRODUCT_SORTS = List.of("id", "sku", "name");
+
+	/**
+	 * One page of the products of {@code storeIds} (only the business's own) matching {@code text},
+	 * sorted by {@link #PRODUCT_SORTS}; {@code defaultCount} rows when none is asked for.
+	 */
+	@Transactional(readOnly = true)
+	public org.springframework.data.domain.Page<ProductInfo> page(Integer businessId, Collection<Integer> storeIds,
+			String text, com.lylac.erp.common.web.ErpPaging.Request request, int defaultCount) {
+		org.springframework.data.domain.Pageable pageable = com.lylac.erp.common.web.ErpPaging.pageable(request,
+				defaultCount, null);
+		String key = com.lylac.erp.common.web.ErpPaging.key(request, PRODUCT_SORTS, "id");
+		boolean descending = com.lylac.erp.common.web.ErpPaging.descending(request, false);
+		List<Integer> allowed = storesOf(businessId).stream().filter(storeIds::contains).toList();
+		if (allowed.isEmpty()) {
+			return new org.springframework.data.domain.PageImpl<>(List.of(), pageable, 0);
+		}
+		long total = products.count(allowed, text);
+		List<StoreProductRow> rows = total == 0 ? List.of()
+				: products.page(allowed, text, StoreProductQuery.ProductOrder.valueOf(key.toUpperCase(java.util.Locale.ROOT)),
+						descending, pageable.getOffset(), pageable.getPageSize());
+		Map<Long, ProductProfile> byProduct = rows.isEmpty() ? Map.of() : profiles
+				.findByBusinessIdAndProductIdIn(businessId, rows.stream().map(StoreProductRow::productId).toList())
+				.stream().collect(Collectors.toMap(ProductProfile::getProductId, Function.identity()));
+		return new org.springframework.data.domain.PageImpl<>(
+				rows.stream().map(r -> info(businessId, r, byProduct.get(r.productId()))).toList(), pageable, total);
+	}
+
 	/** Finds what the counter can sell in one branch: by barcode, SKU, name, generic name, brand or composition. */
 	@Transactional(readOnly = true)
 	public List<SaleMatch> searchForSale(Integer businessId, Integer branchId, String text, int limit) {

@@ -31,6 +31,14 @@ public interface InventoryBatchRepository extends JpaRepository<InventoryBatch, 
 	List<InventoryBatch> listBefore(Integer businessId, Integer branchId, Long productId, BatchStatus status,
 			LocalDate expiringBefore, Pageable page);
 
+	/** One page of a branch's batches; the order comes from {@code page} (ADR 0050). */
+	@Query("select b from InventoryBatch b where b.businessId = :businessId and b.branchId = :branchId "
+			+ "and (:productId is null or b.productId = :productId) and (:status is null or b.status = :status) "
+			+ "and (b.expiryDate is null or b.expiryDate < :expiringBefore) "
+			+ "and (:batchNo is null or lower(b.batchNo) like :batchNo)")
+	org.springframework.data.domain.Page<InventoryBatch> pageBefore(Integer businessId, Integer branchId, Long productId,
+			BatchStatus status, LocalDate expiringBefore, String batchNo, Pageable page);
+
 	/**
 	 * Batches of a branch, soonest expiry first, optionally of one product, one status, or expiring before
 	 * a day. (PostgreSQL cannot type a date parameter tested only for null, so "no limit" is a far date.)

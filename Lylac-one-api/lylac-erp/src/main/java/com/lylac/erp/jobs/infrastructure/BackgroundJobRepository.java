@@ -27,4 +27,7 @@ public interface BackgroundJobRepository extends JpaRepository<BackgroundJob, Lo
 	List<BackgroundJob> lockDue(Instant now, Pageable page);
 
 	List<BackgroundJob> findByBusinessIdOrderByIdDesc(Integer businessId, Pageable page);
+
+	/** One page of the business's jobs; the order comes from {@code page} (ADR 0050). */
+	org.springframework.data.domain.Page<BackgroundJob> findByBusinessId(Integer businessId, Pageable page);
 }

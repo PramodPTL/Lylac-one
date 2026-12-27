@@ -106,6 +106,34 @@ public class PurchaseService {
 		this.audit = audit;
 	}
 
+	/** Sort keys of the purchase bill list (ADR 0050); the default is the newest bill first. */
+	public static final com.lylac.erp.common.web.ErpPaging.Sorts INVOICE_SORTS = com.lylac.erp.common.web.ErpPaging.Sorts.by("date", org.springframework.data.domain.Sort.Direction.DESC, "invoiceDate")
+			.and("number", "number").and("due", "dueDate").and("total", "grandTotal");
+
+	/** Sort keys of the returns list; the default is the newest return first. */
+	public static final com.lylac.erp.common.web.ErpPaging.Sorts RETURN_SORTS = com.lylac.erp.common.web.ErpPaging.Sorts.by("date", org.springframework.data.domain.Sort.Direction.DESC, "returnDate")
+			.and("number", "number").and("total", "total");
+
+	/** One page of the branch's purchase bills (100 a page by default). */
+	@Transactional(readOnly = true)
+	public org.springframework.data.domain.Page<PurchaseInvoice> page(Long supplierId, String status, String q, java.time.LocalDate from,
+			java.time.LocalDate to, com.lylac.erp.common.web.ErpPaging.Request request) {
+		ErpContext c = ErpContextHolder.current();
+		String like = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase(java.util.Locale.ROOT) + "%";
+		return invoices.page(c.businessId(), c.branchId(), supplierId, status == null || status.isBlank() ? null : status.trim(),
+				// PostgreSQL cannot type a date parameter tested only for null, so "no limit" is a far date
+				like, from == null ? java.time.LocalDate.of(1900, 1, 1) : from,
+				to == null ? java.time.LocalDate.of(9999, 12, 31) : to,
+				com.lylac.erp.common.web.ErpPaging.pageable(request, 100, INVOICE_SORTS));
+	}
+
+	/** One page of the branch's returns to suppliers (100 a page by default). */
+	@Transactional(readOnly = true)
+	public org.springframework.data.domain.Page<PurchaseReturn> returnsPage(Long supplierId, com.lylac.erp.common.web.ErpPaging.Request request) {
+		ErpContext c = ErpContextHolder.current();
+		return returns.page(c.businessId(), c.branchId(), supplierId, com.lylac.erp.common.web.ErpPaging.pageable(request, 100, RETURN_SORTS));
+	}
+
 	@Transactional(readOnly = true)
 	public List<PurchaseInvoice> list(Long supplierId, String status, int page) {
 		ErpContext c = ErpContextHolder.current();

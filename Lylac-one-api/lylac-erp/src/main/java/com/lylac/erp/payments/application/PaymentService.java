@@ -231,6 +231,22 @@ public class PaymentService {
 		return allocations.findByBusinessIdAndPaymentIdOrderByIdAsc(ErpContextHolder.current().businessId(), paymentId);
 	}
 
+	/** Sort keys of the payment list (ADR 0050); the default is the newest first. */
+	public static final com.lylac.erp.common.web.ErpPaging.Sorts SORTS = com.lylac.erp.common.web.ErpPaging.Sorts.by("date", org.springframework.data.domain.Sort.Direction.DESC, "paymentDate")
+			.and("number", "number").and("amount", "amount");
+
+	/** One page of the branch's payments of the dates (default the last 30 days); 200 a page by default. */
+	@Transactional(readOnly = true)
+	public org.springframework.data.domain.Page<Payment> page(String partyType, Long partyId, String method, String q, LocalDate from, LocalDate to,
+			com.lylac.erp.common.web.ErpPaging.Request request) {
+		ErpContext c = ErpContextHolder.current();
+		LocalDate t = to == null ? LocalDate.now() : to;
+		LocalDate f = from == null ? t.minusDays(30) : from;
+		String like = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase(java.util.Locale.ROOT) + "%";
+		return payments.page(c.businessId(), c.branchId(), partyType == null || partyType.isBlank() ? null : upper(partyType),
+				partyId, method == null || method.isBlank() ? null : upper(method), like, f, t, com.lylac.erp.common.web.ErpPaging.pageable(request, 200, SORTS));
+	}
+
 	@Transactional(readOnly = true)
 	public List<Payment> list(String partyType, Long partyId, LocalDate from, LocalDate to) {
 		ErpContext c = ErpContextHolder.current();

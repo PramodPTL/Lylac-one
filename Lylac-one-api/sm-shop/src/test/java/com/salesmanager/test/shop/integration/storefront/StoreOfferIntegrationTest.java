@@ -211,7 +211,13 @@ class StoreOfferIntegrationTest extends StorefrontTestSupport {
     list.path("offers").forEach(o -> codes.add(o.path("code").asText()));
     assertTrue(codes.contains(code), list.toString());
     JsonNode listB = json(send(HttpMethod.GET, "/api/v1/private/offers?store=" + STORE_B, null, storeB).getBody());
-    listB.path("offers").forEach(o -> assertEquals("FLAT", o.path("kind").asText(), "store B sees only its own"));
+    // store B has its own offer with the same code (FLAT); store A's (PERCENT) never shows there. Other
+    // tests also add offers to store B, so only this code is checked (the shared test database).
+    listB.path("offers").forEach(o -> {
+      if (code.equalsIgnoreCase(o.path("code").asText())) {
+        assertEquals("FLAT", o.path("kind").asText(), "store B sees only its own");
+      }
+    });
   }
 
   @Test

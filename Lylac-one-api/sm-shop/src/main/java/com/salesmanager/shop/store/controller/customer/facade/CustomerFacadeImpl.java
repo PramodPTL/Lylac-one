@@ -1003,7 +1003,9 @@ public class CustomerFacadeImpl implements CustomerFacade {
 
     ReadableCustomerList readableCustomerList = new ReadableCustomerList();
     readableCustomerList.setCustomers(readableCustomers);
-    readableCustomerList.setTotalPages(Math.toIntExact(customerList.getTotalCount()));
+    // Lylac-One (ADR 0050): the total is the row count; the caller works out the pages.
+    readableCustomerList.setRecordsTotal(customerList.getTotalCount());
+    readableCustomerList.setNumber(readableCustomers.size());
     return readableCustomerList;
   }
 

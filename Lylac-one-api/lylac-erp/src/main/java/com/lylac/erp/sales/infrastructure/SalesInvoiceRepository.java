@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -26,11 +27,13 @@ public interface SalesInvoiceRepository extends JpaRepository<SalesInvoice, Long
 
 	Optional<SalesInvoice> findByBusinessIdAndOrderId(Integer businessId, Long orderId);
 
+	/** One page of the branch's invoices; the order comes from {@code page} (ADR 0050). */
 	@Query("select i from SalesInvoice i where i.businessId = :businessId and i.branchId = :branchId "
 			+ "and (:channel is null or i.channel = :channel) and (:customerId is null or i.customerAccountId = :customerId) "
-			+ "and i.invoiceDate between :from and :to order by i.invoiceDate desc, i.id desc")
-	List<SalesInvoice> list(Integer businessId, Integer branchId, String channel, Long customerId, LocalDate from,
-			LocalDate to, Pageable page);
+			+ "and (:number is null or lower(i.number) like :number) "
+			+ "and i.invoiceDate between :from and :to")
+	Page<SalesInvoice> list(Integer businessId, Integer branchId, String channel, Long customerId, String number,
+			LocalDate from, LocalDate to, Pageable page);
 
 	@Query("select coalesce(sum(p.amount), 0) from SalesPayment p where p.businessId = :businessId "
 			+ "and p.method = 'CASH' and p.invoice.posSessionId = :sessionId")

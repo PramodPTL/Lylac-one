@@ -135,14 +135,21 @@ public class InventoryApi {
 	/** Stock per product in the branch: on hand, reserved, quarantined, sellable available. */
 	@GetMapping("/stock")
 	@Transactional(readOnly = true)
-	public List<StockRow> stock(@RequestParam(required = false) String q) {
+	public List<StockRow> stock(@RequestParam(required = false) String q,
+			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, jakarta.servlet.http.HttpServletResponse response) {
 		ErpContext c = ErpContextHolder.current();
 		Map<Long, Object[]> totals = new HashMap<>();
 		for (Object[] t : balances.totalsByProduct(c.businessId(), c.branchId(), LocalDate.now())) {
 			totals.put((Long) t[0], t);
 		}
 		List<StockRow> rows = new ArrayList<>();
-		for (ProductInfo p : catalog.search(c.businessId(), List.of(c.branchId()), q, 200)) {
+		// Lylac-One (ADR 0050): a page of products (200 by default, as before) with the total header
+		org.springframework.data.domain.Page<ProductInfo> products = catalog.page(c.businessId(), List.of(c.branchId()), q,
+				com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction), 200);
+		com.lylac.erp.common.web.ErpPaging.total(response, products.getTotalElements());
+		for (ProductInfo p : products.getContent()) {
 			Object[] t = totals.get(p.productId());
 			int onHand = t == null ? 0 : ((Number) t[1]).intValue();
 			int reserved = t == null ? 0 : ((Number) t[2]).intValue();
@@ -157,29 +164,47 @@ public class InventoryApi {
 	@GetMapping("/batches")
 	@Transactional(readOnly = true)
 	public List<BatchView> batches(@RequestParam(required = false) Long productId,
-			@RequestParam(required = false) BatchStatus status, @RequestParam(required = false) Integer expiringInDays) {
+			@RequestParam(required = false) BatchStatus status, @RequestParam(required = false) Integer expiringInDays,
+			@RequestParam(required = false) String q, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, jakarta.servlet.http.HttpServletResponse response) {
 		ErpContext c = ErpContextHolder.current();
-		LocalDate before = expiringInDays == null ? null : LocalDate.now().plusDays(expiringInDays + 1L);
-		List<InventoryBatch> list = batches.list(c.businessId(), c.branchId(), productId, status, before,
-				PageRequest.of(0, 500));
-		return views(c, list);
+		LocalDate before = expiringInDays == null ? LocalDate.of(9999, 12, 31) : LocalDate.now().plusDays(expiringInDays + 1L);
+		// Lylac-One (ADR 0050): a page (500 by default, as before), soonest expiry first by default, total in the header
+		String batchNo = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase(java.util.Locale.ROOT) + "%";
+		org.springframework.data.domain.Page<InventoryBatch> found = batches.pageBefore(c.businessId(), c.branchId(), productId, status, before, batchNo,
+				com.lylac.erp.common.web.ErpPaging.pageable(com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction), 500, BATCH_SORTS));
+		return views(c, com.lylac.erp.common.web.ErpPaging.respond(found, response));
 	}
+
+	/** Sort keys of the batch list (ADR 0050); the default is the soonest expiry first. */
+	static final com.lylac.erp.common.web.ErpPaging.Sorts BATCH_SORTS = com.lylac.erp.common.web.ErpPaging.Sorts.by("expiry", org.springframework.data.domain.Sort.Direction.ASC, "expiryDate")
+			.and("batch", "batchNo").and("product", "productId").and("id", "id");
 
 	@GetMapping("/movements")
 	@Transactional(readOnly = true)
 	public List<MovementView> movements(@RequestParam(required = false) Long productId,
-			@RequestParam(required = false) Long batchId, @RequestParam(defaultValue = "0") int page) {
+			@RequestParam(required = false) Long batchId,
+			@RequestParam(required = false) com.lylac.erp.inventory.domain.MovementType type, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, jakarta.servlet.http.HttpServletResponse response) {
 		ErpContext c = ErpContextHolder.current();
-		return movements.list(c.businessId(), c.branchId(), productId, batchId, PageRequest.of(Math.max(0, page), 100))
-				.stream().map(MovementView::of).toList();
+		return com.lylac.erp.common.web.ErpPaging.respond(movements.page(c.businessId(), c.branchId(), productId, batchId, type,
+				com.lylac.erp.common.web.ErpPaging.pageable(com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction), 100,
+						com.lylac.erp.common.web.ErpPaging.Sorts.by("id", org.springframework.data.domain.Sort.Direction.DESC, "id"))), response).stream().map(MovementView::of).toList();
 	}
 
 	@GetMapping("/reservations")
 	@Transactional(readOnly = true)
-	public List<ReservationView> reservations(@RequestParam(defaultValue = "ACTIVE") ReservationStatus status) {
+	public List<ReservationView> reservations(@RequestParam(defaultValue = "ACTIVE") ReservationStatus status,
+			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, jakarta.servlet.http.HttpServletResponse response) {
 		ErpContext c = ErpContextHolder.current();
-		return reservations.findByBusinessIdAndBranchIdAndStatusOrderByIdDesc(c.businessId(), c.branchId(), status,
-				PageRequest.of(0, 200)).stream().map(ReservationView::of).toList();
+		return com.lylac.erp.common.web.ErpPaging.respond(reservations.findByBusinessIdAndBranchIdAndStatus(c.businessId(), c.branchId(), status,
+				com.lylac.erp.common.web.ErpPaging.pageable(com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction), 200,
+						com.lylac.erp.common.web.ErpPaging.Sorts.by("id", org.springframework.data.domain.Sort.Direction.DESC, "id").and("expires", "expiresAt"))), response)
+				.stream().map(ReservationView::of).toList();
 	}
 
 	/** Switches the business from v1 stock to batch inventory (plan V2.7). */
@@ -288,9 +313,11 @@ public class InventoryApi {
 	}
 
 	@GetMapping("/counts")
-	public List<CountView> counts() {
-		return counts.list().stream().map(c -> new CountView(c.getId(), c.getNumber(), c.getStatus(), c.getReason(),
-				c.getCreatedAt(), c.getPostedAt(), List.of())).toList();
+	public List<CountView> counts(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String direction, jakarta.servlet.http.HttpServletResponse response) {
+		return com.lylac.erp.common.web.ErpPaging.respond(counts.page(com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, null, direction)), response).stream()
+				.map(c -> new CountView(c.getId(), c.getNumber(), c.getStatus(), c.getReason(), c.getCreatedAt(),
+						c.getPostedAt(), List.of())).toList();
 	}
 
 	@GetMapping("/counts/{id}")

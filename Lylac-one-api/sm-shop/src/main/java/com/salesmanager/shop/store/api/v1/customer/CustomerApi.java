@@ -1,5 +1,9 @@
 package com.salesmanager.shop.store.api.v1.customer;
 
+import org.apache.commons.lang3.StringUtils;
+import com.salesmanager.shop.store.api.ListParams;
+import com.salesmanager.core.model.customer.CustomerListSort;
+import com.salesmanager.core.model.common.CriteriaOrderBy;
 import java.security.Principal;
 import java.util.List;
 import java.util.Optional;
@@ -126,10 +130,28 @@ public class CustomerApi {
 	@Parameters({ @Parameter(name = "store", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "DEFAULT")),
 			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
 	public ReadableCustomerList list(@RequestParam(value = "page", required = false) Integer page,
-			@RequestParam(value = "count", required = false) Integer count, @Parameter(hidden = true) MerchantStore merchantStore,
+			@RequestParam(value = "count", required = false) Integer count,
+			@RequestParam(value = "size", required = false) Integer size,
+			@RequestParam(value = "q", required = false) String q,
+			@RequestParam(value = "email", required = false) String email,
+			@RequestParam(value = "sort", required = false) String sort,
+			@RequestParam(value = "direction", required = false) String direction,
+			@Parameter(hidden = true) MerchantStore merchantStore,
 			@Parameter(hidden = true) Language language) {
-		CustomerCriteria customerCriteria = createCustomerCriteria(page, count);
-		return customerFacade.getListByStore(merchantStore, customerCriteria, language);
+		// Lylac-One (ADR 0050): page is a page number (from 0) and count its size, 1 to 200 (default
+		// 20); it used to be a row offset, with the row count reported as totalPages.
+		int rows = ListParams.count(count, size, 20);
+		int pageNumber = ListParams.page(page);
+		CustomerCriteria customerCriteria = new CustomerCriteria();
+		customerCriteria.setStartIndex(pageNumber * rows);
+		customerCriteria.setMaxCount(rows);
+		customerCriteria.setQuery(StringUtils.trimToNull(q));
+		customerCriteria.setEmail(StringUtils.trimToNull(email));
+		customerCriteria.setSort(ListParams.sort(sort, CustomerListSort.class, null));
+		customerCriteria.setOrderBy(ListParams.direction(direction, CriteriaOrderBy.DESC));
+		ReadableCustomerList list = customerFacade.getListByStore(merchantStore, customerCriteria, language);
+		list.setTotalPages(ListParams.totalPages(list.getRecordsTotal(), rows));
+		return list;
 	}
 
 	private CustomerCriteria createCustomerCriteria(Integer start, Integer count) {

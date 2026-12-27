@@ -1,5 +1,7 @@
 package com.salesmanager.shop.store.api.v1.product;
 
+import org.springframework.web.bind.annotation.RequestParam;
+import com.salesmanager.shop.store.api.ListParams;
 import com.salesmanager.core.business.services.customer.CustomerService;
 import com.salesmanager.core.model.customer.Customer;
 import com.salesmanager.shop.model.storefront.review.PersistableCustomerProductReview;
@@ -120,8 +122,11 @@ public class ProductReviewApi {
 			@Parameter(name = "lang", in = ParameterIn.QUERY, schema = @Schema(type = "string", defaultValue = "en")) })
   public List<ReadablePublicReview> getAll(
       @PathVariable final Long id,
+      @RequestParam(value = "page", required = false) Integer page,
+      @RequestParam(value = "count", required = false) Integer count,
       @Parameter(hidden = true) MerchantStore merchantStore,
-      @Parameter(hidden = true) Language language) {
+      @Parameter(hidden = true) Language language,
+      jakarta.servlet.http.HttpServletResponse response) {
 
     // only a product this store has published (storefront plan R0, P2); anything else is "not found"
     Product product = productService.retrieveById(id, merchantStore).orElse(null);
@@ -129,10 +134,14 @@ public class ProductReviewApi {
       throw new ResourceNotFoundException("Product id " + id + " does not exists");
     }
     // with reviews on, only published reviews from delivered orders (R4); before that, R0's list
-    if (reviewsOn()) {
-      return storeReviews.productReviews(product, language);
+    List<ReadablePublicReview> all = reviewsOn() ? storeReviews.productReviews(product, language)
+        : productCommonFacade.getPublicProductReviews(product, merchantStore, language);
+    // Lylac-One (ADR 0050): with page or count, one page of them (count 1 to 50, default 10) and
+    // the total in X-Total-Count; without either, every review as before.
+    if (page == null && count == null) {
+      return all;
     }
-    return productCommonFacade.getPublicProductReviews(product, merchantStore, language);
+    return ListParams.slice(all, ListParams.page(page), Math.min(50, ListParams.count(count, null, 10)), response);
   }
 
   @RequestMapping(

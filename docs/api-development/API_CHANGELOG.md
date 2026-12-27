@@ -1,5 +1,43 @@
 # API changelog
 
+## 2026-12-27 (list paging, filtering and sorting, ADR 0050)
+Every list below keeps its old answer when called without the new parameters, except where marked **behaviour change**. A `sort` the list does not name answers 400 `LIST_SORT`, a bad `direction` 400 `LIST_DIRECTION`, a bad filter value 400 `LIST_FILTER`. `count` runs from 1 to 200 unless stated; `size` is accepted as another name for `count`.
+- All `Readable*List` wrappers built with `RepositoryHelper`: **behaviour change**, `totalPages` is rounded up (it was rounded down), and `count=0` no longer fails.
+- `GET /api/v1/private/content/pages` and `.../content/boxes`: **behaviour change**, `recordsTotal` is the total on all pages (it was the number on the page shown).
+- CORS: responses expose `X-Total-Count` and `Content-Disposition` (`Access-Control-Expose-Headers`).
+- `GET /api/v1/private/orders`: new `size`, `sort` (`id`, `date`, `total`, `status`, `customer`), `direction`, `from` and `to` (`yyyy-MM-dd`, both days included). Default `count` 25. An unknown `status` answers 400 `LIST_FILTER`. A page past the end keeps `recordsTotal` and `totalPages`. Paged in SQL (ids first).
+- `GET /api/v1/private/orders/customers/{id}`: new `page`; `count` 1 to 200 (default 100).
+- `GET /api/v1/private/customers`: **behaviour change**, `page` is a page number from 0 (it was a row offset). New `count` (default 20), `size`, `q` (name, email or telephone, any case), `email`, `sort` (`id`, `name`, `email`, `created`), `direction`. `recordsTotal` is the total (it was in `totalPages`), and `totalPages` is set.
+- `GET /api/v1/products` (and the admin product list): new `sort` values `oldest`, `name_asc`, `name_desc` beside `price_asc`, `price_desc`, `newest`. Plain store lists page in SQL.
+- `GET /api/v1/private/manufacturers`, `GET /api/v1/manufacturers`: ordered by name (or code), then id, so pages are stable; `name` searches as before.
+- `GET /api/v1/nearbyStore`: new `q` (part of the store name) and `sort` (`distance`, the default, or `name`). **Behaviour change:** `page` and `count` are honoured when `count` is given (they were ignored); without `count`, every store within 10 km as before. `recordsTotal` and `totalPages` are set.
+- `GET /api/v1/product/{id}/reviews`: new `page` and `count` (1 to 50, default 10); with either, one page and the total in `X-Total-Count`. Without both, every review as before.
+- ERP lists (`/api/v1/private/erp/...`): new `page`, `count`, `size`, `sort`, `direction`; every list sets `X-Total-Count`; bodies stay plain arrays.
+
+  | List | Default count | Sort keys | New filters |
+  |---|---|---|---|
+  | `sales/invoices` | 100 | `date` (default, newest first), `number`, `total`, `due` | `q` (number) |
+  | `sales/customers` | 200 | `name` (walk-in first), `phone` | |
+  | `sales/returns` | 100 | `id`, `date`, `number` | |
+  | `sales/pos/sessions` | 100 | | |
+  | `purchasing/invoices` | 100 | `date`, `number`, `due`, `total` | `q`, `from`, `to` |
+  | `purchasing/returns` | 100 | `date`, `number`, `total` | `supplierId` |
+  | `purchasing/expiry-returns` | 100 | | |
+  | `purchasing/suppliers` | every supplier without paging, 200 with | `name` | `q` (name, phone, GSTIN) |
+  | `catalog/products`, `inventory/stock` | 100, 200 | `id`, `sku`, `name` | |
+  | `inventory/batches` | 500 | `expiry` (default), `batch`, `product`, `id` | `q` (batch number) |
+  | `inventory/movements` | 100 | `id` | `type` |
+  | `inventory/reservations` | 200 | `id`, `expires` | |
+  | `inventory/counts` | 100 | `id`, `number` | |
+  | `payments` | 200 | `date`, `number`, `amount` | `method`, `q` |
+  | `expenses` | 200 | `date`, `number`, `payee`, `total` | `categoryId`, `q` |
+  | `payments/transfers` | 100 | `date`, `amount` | |
+  | `accounting/journals` | 100 | `date`, `number`, `total` | `q` |
+  | `documents` | 100 | `date`, `number`, `party`, `amount` | |
+  | `audit` | as before | | `count` as another name |
+  | `jobs` | 100 | | |
+  | `platform/reports/businesses` | every business without paging, 200 with | | `q` (legal name) |
+
 ## 2026-12-25 (storefront plan R6)
 Analytics are switched off by default (ADR 0044): while off, both counter routes answer 404. Rules in ADR 0048.
 - `POST /api/v1/store/events?store=`: new, public (the one public write, ADR 0048). Body `{"events": [{"event", "target"}]}`, at most 20; answers 202. Events: `SECTION_SEEN`, `BANNER_CLICK` (target a section key), `PRODUCT_VIEW`, `ADD_TO_CART` (a product of the store), `SEARCH` (words, kept only when they name a product, category or brand of the store), `SEARCH_NO_RESULT`, `OFFER_COPIED`, `OFFER_APPLIED` (an offer code of the store), `CHECKOUT_STARTED`. 400 `EVENT_FIELD` for any other field, `EVENT_UNKNOWN`, `EVENT_TARGET`, `EVENT_TOO_MANY`; 429 `EVENT_RATE` after 30 requests a minute from one address.
