@@ -60,6 +60,7 @@ export class PricesListComponent implements OnInit {
 
   setSettings() {
     this.settings = {
+      noDataMessage: this.translate.instant('COMMON.NO_ITEMS'),
       actions: {
         columnTitle: this.translate.instant('ORDER.ACTIONS'),
         add: false,

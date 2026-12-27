@@ -48,7 +48,7 @@ describe('UserFormComponent', () => {
     users.updateUser.and.returnValue(of(null));
     config = jasmine.createSpyObj('ConfigService', ['getListOfGroups', 'getListOfGlobalLanguages']);
     config.getListOfGroups.and.returnValue(of(ROLES.map((name, i) => ({ id: i + 1, name, type: 'ADMIN' }))));
-    config.getListOfGlobalLanguages.and.returnValue([{ code: 'fr' }, { code: 'en' }]);
+    config.getListOfGlobalLanguages.and.returnValue([{ code: 'es' }, { code: 'en' }]);
     stores = jasmine.createSpyObj('StoreService', ['getListOfMerchantStoreNames']);
     stores.getListOfMerchantStoreNames.and.returnValue(of([{ code: 'TEST_STORE', name: 'Test' }]));
     toastr = jasmine.createSpyObj('ToastrService', ['success', 'error']);

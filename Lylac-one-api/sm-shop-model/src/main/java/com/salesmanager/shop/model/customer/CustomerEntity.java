@@ -30,7 +30,7 @@ public class CustomerEntity extends Customer implements Serializable {
 	@Schema(description = "Customer gender M | F")
 	private String gender;
 
-	@Schema(description = "2 letters language code en | fr | ...")
+	@Schema(description = "2 letters language code en | es | ...")
 	private String language;
 	private String firstName;
 	private String lastName;

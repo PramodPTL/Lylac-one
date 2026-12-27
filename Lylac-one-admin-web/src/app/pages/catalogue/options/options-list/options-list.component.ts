@@ -79,9 +79,10 @@ export class OptionsListComponent implements OnInit {
 
   setSettings() {
     this.settings = {
+      noDataMessage: this.translate.instant('COMMON.NO_ITEMS'),
       //hideSubHeader: true,
       actions: {
-        columnTitle: 'Action',
+        columnTitle: this.translate.instant('ORDER.ACTIONS'),
         add: false,
         edit: false,
         delete: false,
@@ -124,7 +125,7 @@ export class OptionsListComponent implements OnInit {
           },
         },
         type: {
-          title: 'Type',
+          title: this.translate.instant('COMMON.TYPE'),
           type: 'string',
           isFilterable: false,
           valuePrepareFunction: (type) => this.translate.instant('COMMON.' + type),

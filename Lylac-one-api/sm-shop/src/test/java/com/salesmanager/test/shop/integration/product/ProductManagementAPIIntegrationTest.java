@@ -348,9 +348,9 @@ public class ProductManagementAPIIntegrationTest extends ServicesTestSupport {
 
 		descriptions.add(description);
 
-		// add french description
+		// add spanish description
 		description = new ProductDescription();
-		description.setLanguage("fr");
+		description.setLanguage("es");
 		description.setTitle("Tête de Statue");
 		description.setName("Tête de Statue");
 		description.setDescription(description.getName());

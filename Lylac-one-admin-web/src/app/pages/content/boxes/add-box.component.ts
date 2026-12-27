@@ -10,6 +10,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ConfigService } from '../../shared/services/config.service';
 import { buildQuillModules, quillHtmlValueGetter } from '../../shared/editor/quill-config';
 import { asList } from '../../shared/utils/as-list';
+import { textLanguage } from '../../shared/utils/languages';
 
 @Component({
     selector: 'add-box',
@@ -30,9 +31,9 @@ export class AddBoxComponent implements OnInit {
   action: any = 'save';
 
   //default selected lang
-  defaultLanguage = localStorage.getItem('lang');
+  defaultLanguage = textLanguage();
   //changed from seo section
-  currentLanguage = localStorage.getItem('lang');
+  currentLanguage = textLanguage();
   uploadData = new FormData();
   description: Array<any> = [];
   page = {

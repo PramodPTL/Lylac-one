@@ -25,7 +25,7 @@ public class CategoryTest extends com.salesmanager.test.common.AbstractSalesMana
 	public void testCategory() throws Exception {
 
 	    Language en = languageService.getByCode("en");
-	    Language fr = languageService.getByCode("fr");
+	    Language es = languageService.getByCode("es");
 
 	    MerchantStore store = merchantService.getByCode(MerchantStore.DEFAULT_STORE);
 
@@ -38,14 +38,14 @@ public class CategoryTest extends com.salesmanager.test.common.AbstractSalesMana
 	    bookEnglishDescription.setCategory(materingstuff);
 	    bookEnglishDescription.setLanguage(en);
 
-	    CategoryDescription bookFrenchDescription = new CategoryDescription();
-	    bookFrenchDescription.setName("Livre");
-	    bookFrenchDescription.setCategory(materingstuff);
-	    bookFrenchDescription.setLanguage(fr);
+	    CategoryDescription bookSpanishDescription = new CategoryDescription();
+	    bookSpanishDescription.setName("Libro");
+	    bookSpanishDescription.setCategory(materingstuff);
+	    bookSpanishDescription.setLanguage(es);
 
 	    Set<CategoryDescription> descriptions = new HashSet<CategoryDescription>();
 	    descriptions.add(bookEnglishDescription);
-	    descriptions.add(bookFrenchDescription);
+	    descriptions.add(bookSpanishDescription);
 	    materingstuff.setDescriptions(descriptions);
 
 	    categoryService.create(materingstuff);

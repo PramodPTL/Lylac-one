@@ -22,7 +22,7 @@ describe('PriceFormComponent', () => {
     discountStartDate: '2026-01-01',
     discountEndDate: '2026-02-01',
     description: { id: 1, language: 'en', name: 'DEFAULT' },
-    descriptions: [{ id: 2, language: 'fr', name: 'DEFAULT' }],
+    descriptions: [{ id: 2, language: 'es', name: 'DEFAULT' }],
   };
 
   beforeEach(waitForAsync(() => {

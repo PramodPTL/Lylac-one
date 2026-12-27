@@ -7,6 +7,7 @@ import { Component, OnInit } from '@angular/core';
 
 import { TranslateService } from '@ngx-translate/core';
 import { environment } from '../environments/environment';
+import { screenLanguage } from './pages/shared/utils/languages';
 import { ConfigService } from './pages/shared/services/config.service';
 
 @Component({
@@ -21,14 +22,15 @@ export class AppComponent implements OnInit {
     public configService: ConfigService,
   ) {
     this.configService.getListOfSystemSupportedLanguages();
-    if (!localStorage.getItem('lang')) {
-      localStorage.setItem('lang', environment.client.language.default);
-    }
+    // a saved language that is no longer offered gives way to the default one
+    const language = screenLanguage();
+    localStorage.setItem('lang', language);
     // screen readers choose their voice by it
     translate.onLangChange.subscribe(({ lang }) => document.documentElement.lang = lang);
     translate.addLangs([...environment.client.language.array]);
-    translate.setDefaultLang(localStorage.getItem('lang'));
-    translate.use(localStorage.getItem('lang'));
+    // a text that has no translation yet shows in English
+    translate.setDefaultLang('en');
+    translate.use(language);
   }
 
   ngOnInit(): void {

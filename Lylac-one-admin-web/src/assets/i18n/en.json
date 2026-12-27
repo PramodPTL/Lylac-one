@@ -1073,9 +1073,12 @@
   },
   "LANG": {
     "en": "English",
-    "fr": "French",
-    "ru": "Russian",
-    "es": "Spanish"
+    "hi": "हिन्दी",
+    "gu": "ગુજરાતી",
+    "kn": "ಕನ್ನಡ",
+    "pa": "ਪੰਜਾਬੀ",
+    "es": "Spanish",
+    "ru": "Russian"
   },
   "filemanager": {
     "title": "File Manager",

@@ -9,6 +9,7 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { validators } from '../../../shared/validation/validators';
 import { asList } from '../../../shared/utils/as-list';
+import { textLanguage } from '../../../shared/utils/languages';
 
 @Component({
     selector: 'ngx-option',
@@ -22,7 +23,7 @@ export class OptionComponent implements OnInit {
   loadingInfo = false;
   option = new Option();
   languages = [];
-  defaultLanguage = localStorage.getItem('lang');
+  defaultLanguage = textLanguage();
   types = [
     'select', 'radio', 'checkbox', 'text',
   ];

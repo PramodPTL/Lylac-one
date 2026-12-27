@@ -152,13 +152,6 @@ public class UPSShippingQuote implements ShippingQuoteModule {
 			//throw new IntegrationException("UPS Not configured for shipping in country " + country.getIsoCode());
 		}
 
-		// supports en and fr
-		String language = locale.getLanguage();
-		if (!language.equals(Locale.FRENCH.getLanguage())
-				&& !language.equals(Locale.ENGLISH.getLanguage())) {
-			language = Locale.ENGLISH.getLanguage();
-		}
-		
 		String pack = configuration.getIntegrationOptions().get("packages").get(0);
 		Map<String,String> keys = configuration.getIntegrationKeys();
 		

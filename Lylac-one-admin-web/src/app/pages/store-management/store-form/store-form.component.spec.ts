@@ -17,7 +17,7 @@ const CITY = {
 };
 const OWN = {
   ...CITY, id: 1, code: 'DEFAULT', name: 'Platform', currency: 'CAD', weight: 'LB',
-  address: { country: 'CA', stateProvince: 'QC' }, supportedLanguages: [{ code: 'fr' }], defaultLanguage: 'fr',
+  address: { country: 'CA', stateProvince: 'QC' }, supportedLanguages: [{ code: 'es' }], defaultLanguage: 'es',
 };
 
 describe('StoreFormComponent', () => {
@@ -33,7 +33,7 @@ describe('StoreFormComponent', () => {
     config.getListOfSupportedCurrency.and.returnValue(of([{ code: 'INR' }, { code: 'CAD' }]));
     config.getWeightAndSizes.and.returnValue(of({ weights: ['KG', 'LB'], measures: ['CM', 'IN'] }));
     config.getListOfZonesProvincesByCountry.and.returnValue(of([{ code: 'Goa', name: 'Goa' }]));
-    config.getListOfGlobalLanguages.and.returnValue([{ code: 'fr' }, { code: 'en' }]);
+    config.getListOfGlobalLanguages.and.returnValue([{ code: 'es' }, { code: 'en' }]);
     TestBed.configureTestingModule(adminTestingModule(StoreFormComponent, {
       providers: [
         { provide: ConfigService, useValue: config },
@@ -97,7 +97,7 @@ describe('StoreFormComponent', () => {
   it('starts a new store with the formats of the signed-in store', () => {
     const { form } = open(undefined);
     expect(form.form.value).toEqual(jasmine.objectContaining({
-      name: '', code: '', currency: 'CAD', weight: 'LB', supportedLanguages: ['fr'],
+      name: '', code: '', currency: 'CAD', weight: 'LB', supportedLanguages: ['es'],
     }));
     expect(form.form.get('address.country').value).toBe('CA');
     expect(form.dirty).toBeFalse();
@@ -161,7 +161,7 @@ describe('StoreFormComponent', () => {
     let left: boolean;
     form.canLeave().subscribe(ok => left = ok);
     expect(left).toBeTrue();
-    form.toggleLanguage('fr');
+    form.toggleLanguage('es');
     form.canLeave().subscribe(ok => left = ok);
     expect(left).toBeFalse();
   });

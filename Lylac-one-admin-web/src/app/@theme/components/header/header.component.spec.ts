@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { RouterModule } from '@angular/router';
 import { NbMenuService, NbSidebarService } from '@nebular/theme';
-import { BehaviorSubject, EMPTY, of } from 'rxjs';
+import { TranslateService } from '@ngx-translate/core';
+import { BehaviorSubject, of, Subject } from 'rxjs';
 
 import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../testing/admin-testing';
 import { LayoutService } from '../../../@core/utils';
@@ -13,12 +14,15 @@ import { SharedUiModule } from '../../../pages/shared/ui/shared-ui.module';
 import { HeaderComponent } from './header.component';
 
 describe('HeaderComponent', () => {
+  let clicks: Subject<any>;
+
   const show = (roles: Record<string, boolean>, profile: any, erp = false, context: any = null) => {
     signInTestAdmin(roles);
+    clicks = new Subject();
     TestBed.configureTestingModule(adminTestingModule(HeaderComponent, {
       imports: [RouterModule, SharedUiModule],
       providers: [
-        { provide: NbMenuService, useValue: { onItemClick: () => EMPTY } },
+        { provide: NbMenuService, useValue: { onItemClick: () => clicks } },
         { provide: NbSidebarService, useValue: {} },
         { provide: LayoutService, useValue: {} },
         { provide: AuthService, useValue: {} },
@@ -78,5 +82,12 @@ describe('HeaderComponent', () => {
     expect(button.getAttribute('href')).toBe('/pages/home');
     expect(button.getAttribute('target')).toBe('lylac-store-admin');
     expect(header.querySelector('.ly-logo').getAttribute('href')).toBe('/pages/erp/dashboard');
+  });
+
+  it('changes to the language chosen in its menu and remembers it', () => {
+    show({ isAdmin: true }, { slug: 'city-care' });
+    clicks.next({ tag: 'language', item: { title: 'ਪੰਜਾਬੀ', data: 'pa' } });
+    expect(TestBed.inject(TranslateService).currentLang).toBe('pa');
+    expect(localStorage.getItem('lang')).toBe('pa');
   });
 });

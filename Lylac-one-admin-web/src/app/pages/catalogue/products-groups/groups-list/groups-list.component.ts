@@ -53,13 +53,14 @@ export class GroupsListComponent implements OnInit {
 
     setSettings() {
         this.settings = {
+          noDataMessage: this.translate.instant('COMMON.NO_ITEMS'),
             // mode: 'inline',
             // delete: {
             //   deleteButtonContent: '<i class="nb-trash"></i>',
             //   confirmDelete: true
             // },
             actions: {
-                columnTitle: 'Action',
+                columnTitle: this.translate.instant('ORDER.ACTIONS'),
                 add: false,
                 edit: false,
                 delete: false,

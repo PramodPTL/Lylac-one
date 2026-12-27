@@ -10,6 +10,7 @@ import { validators } from '../../../shared/validation/validators';
 import { slugify } from '../../../shared/utils/slugifying';
 import { buildQuillModules, quillHtmlValueGetter } from '../../../shared/editor/quill-config';
 import { asList } from '../../../shared/utils/as-list';
+import { textLanguage } from '../../../shared/utils/languages';
 
 @Component({
     selector: 'ngx-brand-form',
@@ -22,7 +23,7 @@ export class BrandFormComponent implements OnInit {
   @Input() title = '';
   form: UntypedFormGroup | undefined;
   loader = false;
-  defaultLanguage = localStorage.getItem('lang');
+  defaultLanguage = textLanguage();
   languages = [];
   config = buildQuillModules();
   htmlValueGetter = quillHtmlValueGetter;

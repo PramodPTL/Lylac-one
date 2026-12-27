@@ -39,7 +39,7 @@ describe('ProductFormComponent', () => {
       productSpecifications: { weight: 1.5 },
       descriptions: [
         { language: 'en', name: 'Dolo', friendlyUrl: 'dolo', highlights: 'Fever', title: '' },
-        { language: 'fr', name: 'Dolo FR', friendlyUrl: 'dolo-fr', highlights: null, title: null },
+        { language: 'es', name: 'Dolo ES', friendlyUrl: 'dolo-es', highlights: null, title: null },
       ],
     };
     let products: jasmine.SpyObj<ProductService>;
@@ -68,7 +68,7 @@ describe('ProductFormComponent', () => {
           { provide: ManufactureService, useValue: { getManufacturers: () => of([{ code: 'micro' }]) } },
           {
             provide: ConfigService,
-            useValue: { getListOfSupportedLanguages: () => of([{ code: 'en' }, { code: 'fr' }]) },
+            useValue: { getListOfSupportedLanguages: () => of([{ code: 'en' }, { code: 'es' }]) },
           },
         ],
         schemas: [NO_ERRORS_SCHEMA],
@@ -88,7 +88,7 @@ describe('ProductFormComponent', () => {
         price: 30, quantity: 7, sortOrder: 2,
       }));
       expect(body.descriptions.map(d => [d.language, d.name, d.highlights, d.title])).toEqual([
-        ['en', 'Dolo', 'Fever', 'Dolo'], ['fr', 'Dolo FR', 'Fever', 'Dolo FR'],
+        ['en', 'Dolo', 'Fever', 'Dolo'], ['es', 'Dolo ES', 'Fever', 'Dolo ES'],
       ]);
       expect(navigate).not.toHaveBeenCalled();
     });
@@ -99,7 +99,7 @@ describe('ProductFormComponent', () => {
       component.descriptions.at(1).patchValue({ name: ' ' });
       component.save();
       expect(products.updateProduct).not.toHaveBeenCalled();
-      expect(component.language).toBe('fr');
+      expect(component.language).toBe('es');
     });
 
     it('refuses a SKU that another product has, but not its own', () => {

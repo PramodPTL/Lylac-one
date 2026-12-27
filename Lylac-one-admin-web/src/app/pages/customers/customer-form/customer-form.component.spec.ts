@@ -15,7 +15,7 @@ describe('CustomerFormComponent', () => {
     firstName: 'Asha', lastName: 'Rao', phone: '9812345670', address: '4 Lake Road', city: 'Jodhpur',
     postalCode: '342001', company: '', country: 'IN', zone: '',
   };
-  const config = { getListOfSupportedLanguages: () => of([{ code: 'fr' }, { code: 'hi' }]) };
+  const config = { getListOfSupportedLanguages: () => of([{ code: 'es' }, { code: 'hi' }]) };
   const open = (customer?: any, store?: string) => {
     signInTestAdmin();
     TestBed.configureTestingModule(adminTestingModule(CustomerFormComponent, {
@@ -59,7 +59,7 @@ describe('CustomerFormComponent', () => {
     form.save();
 
     expect(customers.addCustomers).toHaveBeenCalledWith({
-      emailAddress: 'a@x.test', language: 'fr', billing: { ...billing, zone: null, stateProvince: 'Goa' },
+      emailAddress: 'a@x.test', language: 'es', billing: { ...billing, zone: null, stateProvince: 'Goa' },
     }, 'OTHER');
     expect(saved).toHaveBeenCalledWith({ id: 8 });
   });

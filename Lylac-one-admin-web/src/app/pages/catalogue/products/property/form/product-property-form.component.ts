@@ -6,6 +6,7 @@ import { ConfigService } from '../../../../shared/services/config.service';
 import { ProductAttributesService } from '../../services/product-attributes.service';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
+import { textLanguage } from '../../../../shared/utils/languages';
 
 @Component({
     selector: 'ngx-product-property-form',
@@ -75,7 +76,7 @@ export class ProductPropertyForm implements OnInit {
     }
 
     getProductProperty() {
-        this.propertiesService.getProductProperties(this.productType, localStorage.getItem('lang'))
+        this.propertiesService.getProductProperties(this.productType, textLanguage())
             .subscribe(property => {
                 const temp = [];
                 property.map((data) => {

@@ -82,13 +82,13 @@ public class TaxRateIntegrationTest extends ServicesTestSupport {
     	en.setName("TaxCode1EN");
     	en.setDescription("TaxCode1EN description");
     	
-    	TaxRateDescription fr = new TaxRateDescription();
-    	fr.setLanguage("fr");
-    	fr.setName("TaxCode1FR");
-    	fr.setDescription("TaxCode1fr description");
+    	TaxRateDescription es = new TaxRateDescription();
+    	es.setLanguage("es");
+    	es.setName("TaxCode1ES");
+    	es.setDescription("TaxCode1es description");
     	
     	taxRate.getDescriptions().add(en);
-    	taxRate.getDescriptions().add(fr);
+    	taxRate.getDescriptions().add(es);
 
     	
         final HttpEntity<PersistableTaxRate> taxClassEntity = new HttpEntity<>(taxRate, getHeader());

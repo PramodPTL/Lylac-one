@@ -8,7 +8,7 @@ Paths are relative to `Lylac-one-admin-web/src/app/`. **Verified** by reading at
 ## Stack
 - Angular 21.2 (CLI 21.2, browser builder, TypeScript 5.9, RxJS 7.5) on Node 24 (npm 11; install with `npm ci`) with NgModules. No standalone components.
 - UI: Nebular `@nebular/theme` 17 (`nb-*` components in about 97 templates), `angular2-smart-table` 4.2 for lists (about 26 templates), `ngx-toastr` for notifications (`ToastrService` in about 68 files), quill 2 / ngx-quill 29 for rich text.
-- i18n: `@ngx-translate` with `assets/i18n/{en,es,fr,ru}.json`. Templates use the `| translate` pipe (about 97 templates). The default language comes from `environment.client.language`.
+- i18n: `@ngx-translate` with `assets/i18n/{en,hi,gu,kn,pa}.json` (English, Hindi, Gujarati, Kannada, Punjabi; `es` and `ru` are empty Shopizer leftovers). Templates use the `| translate` pipe (about 97 templates). `environment.client.language` lists the languages of the screens (`array`), the languages of the shops' own texts (`texts`, only `en`) and the default. A screen in Hindi still reads and saves product names and other shop texts in English: use `textLanguage()` from `pages/shared/utils/languages.ts` for data and `screenLanguage()` for the screens.
 - Environment: `environments/environment.ts`.
   - `apiUrl` is `http://localhost:8080/api`.
   - `mode` is one of `MARKETPLACE`, `BTB` or `STANDARD`. In `MARKETPLACE` mode categories and options are global; in `STORE` mode they are store-specific.
@@ -64,7 +64,7 @@ The admin is being moved to one design system, screen by screen ([plan and progr
 - **Accessibility:** one `h1` per page through `ngx-page-header`, which also sets the browser tab's title. Links and buttons get their focus ring from `custom.scss`, fields from the mixins of `_ly.scss`. An icon button needs an `aria-label`, an input a `<label for>`. Menus of the header use `ngxMenuKeys` (arrows, Enter, Esc), rich text editors `quill-labels.directive.ts`. Use `--ly-color-text-muted` for quiet text; lighter greys fail the contrast check.
 - **Settings:** `store-management/settings` is one page of cards that lead to store details, delivery, stock import, payment, users and the profile; it shows only what the role may open. Payment methods are described in `payment/payment-fields.ts` (which keys each method takes); keys that the admin does not know are kept when saving. Customers have a page each (`customers/customer-details/:id`); `customer-form` is shared by editing and creating.
 - SCSS per component. Global styles live in `@theme/styles/`. Lint with stylelint (`npm run lint:styles`).
-- Every user-facing string goes through ngx-translate keys in `assets/i18n/*.json` (add at least `en`). `fr.json` is complete since 2026-12-27; a missing French key shows as its raw name, so add both when you can.
+- Every user-facing string goes through ngx-translate keys in `assets/i18n/*.json`. Add each new key to all five files: a spec fails when a key or a placeholder is missing. A text without a translation shows in English.
 - Guidance carried over from the earlier `AGENTS.md`: treat this as an enterprise tool for pharmacy staff. Prefer information density and clarity over animation, handle loading, empty, error and permission states, and keep the current store visible where relevant.
 
 ## Store management (Lylac focus)

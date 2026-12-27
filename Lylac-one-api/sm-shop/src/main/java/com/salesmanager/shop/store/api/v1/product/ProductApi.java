@@ -210,7 +210,7 @@ public class ProductApi {
 	/**
 	 * List products
 	 * Filtering product lists based on product option and option value ?category=1
-	 * &manufacturer=2 &type=... &lang=en|fr NOT REQUIRED, will use request language
+	 * &manufacturer=2 &type=... &lang=en|es NOT REQUIRED, will use request language
 	 * &start=0 NOT REQUIRED, can be used for pagination &count=10 NOT REQUIRED, can
 	 * be used to limit item count
 	 *
@@ -351,7 +351,7 @@ public class ProductApi {
 	 * Removed in 3.2.5 in favor of /product/sku
 	 *
 	 * @param id
-	 * @param lang     ?lang=fr|en|...
+	 * @param lang     ?lang=en|es|...
 	 * @param response
 	 * @return ReadableProduct
 	 * @throws Exception
@@ -408,7 +408,7 @@ public class ProductApi {
 	 * API for getting a product
 	 *
 	 * @param friendlyUrl
-	 * @param lang        ?lang=fr|en
+	 * @param lang        ?lang=en|es
 	 * @param response
 	 * @return ReadableProduct
 	 * @throws Exception
