@@ -298,12 +298,12 @@ Taken from the reference screen or considered, but not planned: doctor directory
 | Phase | State |
 |---|---|
 | 1 Compact, coloured layout | Built 2026-12-27. The counter is its own component (`sales/counter/`). Search starts 108 px below the top of the ERP card at 1366×768 (259 before). The total and the button stay in view on laptops and phones. Checked in a browser with made-up API answers, not against a real pharmacy |
-| 2 Live search and keyboard | Partly built 2026-12-27. Done: search while typing, F2, arrows, Enter, Escape, quantity and back to search, exact SKU + Enter, errors inside the list. Not done: Ctrl+Delete with Undo, arrows between bill lines, Enter on an empty search, digits-only quantity, the shortcut list, F8 and F9 |
+| 2 Live search and keyboard | Built 2026-12-27. A sale needs no mouse: search while typing, arrows, Enter, digits-only quantity, up and down between lines, Ctrl+Delete with Undo, Enter on an empty search to the payment, and a "Shortcuts" list beside the session. Keys: F2, F4, F8, F9 |
 | 4 Batch choice only | Built 2026-12-27, at the owner's request ahead of phase 3. A Batch button on each bill line lists the sellable batches (`GET /inventory/batches`) and sends the chosen `batchId`. The line shows the batch and expiry that will be taken. The batches open as a dropdown, soonest expiry first, with stock and price in the unit of the line. At the owner's request a bill line reads Product, Batch, Quantity, Unit, MRP, Discount, GST, Amount. MRP is for the unit sold, from the phase 3 quote (`batches[].mrp`), and shows "–" without it; the selling price, which the amount is worked out from, is under it |
-| 5 Customer only | Built 2026-12-27, at the owner's request. Live customer search by name or phone (F4) and "New customer" with name and phone. Payment buttons, Ctrl+Enter and the draft are not built |
+| 5 Customer, payment and recovery | Built 2026-12-27: customer search (F4) and "New customer", payment buttons with splitting, Ctrl+Enter, the kept bill, and a clear answer when a sale is not confirmed. See "What phase 5 built" below |
 | 3 Backend search, units and line detail | Built 2026-12-27 (`feature/counter-search-and-units`), not released. See "What phase 3 built" below |
-| 4 Units and line problems | Built with phase 3, as without them a refused part pack could not be put right on screen: unit choice on each line, scanning a pack, red lines with the reason. Not done: expiry in the suggestions, the message when batch stock is not switched on |
-| Rest of 5, 6 | Not started |
+| 4 Units and line problems | Built 2026-12-27: unit choice on each line, scanning a pack, red lines with the reason, expiry, "Expiring soon" and "Low stock" in the suggestions, a message when batch stock is not switched on, and "Choose another batch" when the chosen one has nothing left |
+| 6 Release check | Partly done 2026-12-27. Done by script: accessibility, the end-to-end run on a real backend, load figures. **Open, and needed before a pharmacy uses it:** a real scanner and thermal printer, someone who reads each language to check the translations, the loose-sale list below, and one day in one pharmacy. See "Release check" below |
 
 ### What phase 3 built
 - **`GET /sales/pos/products?q=`** finds by barcode, SKU, name, generic name, brand and composition. `price` is now what the bill charges per smallest unit: the price of the batch sold next, else the shop price. New fields: `genericName`, `brand`, `composition`, `baseUnit`, `looseSaleAllowed`, `units` (`code`, `factor`), `saleUnit` (the scanned pack, else the unit a new line starts in) and `match` (`BARCODE`, `SKU` or `TEXT`).
@@ -311,6 +311,32 @@ Taken from the reference screen or considered, but not planned: doctor directory
 - **`POST /sales/pos/quote`** takes `unit` on a line. Each line returns `unit`, `baseQuantity`, `available`, `batches` (with quantity and MRP per smallest unit) and `issue`: `INSUFFICIENT_STOCK`, `LOOSE_NOT_ALLOWED`, `UNIT_NOT_SELLABLE`, `NO_PRICE` or `INVALID_QUANTITY`. A line with an issue has no price and is not in the totals. It no longer fails the whole quote, so a client must not sell while any line has one.
 - **`POST /sales/pos/sales`** takes `unit` and refuses the same lines. The stock refusal names the medicine.
 - The preview builds its lines and totals with the invoice's own code, so the two cannot drift apart.
+
+### What phase 5 built
+- **The open bill is kept** in the browser tab (`sessionStorage`), per counter session: lines, payment methods and amounts, the customer's id and the bill's key. A reload or a visit to another screen brings it back, and it is priced again. The customer's name, prescription details and payment references are not stored. It is cleared when the sale is made or the bill is emptied.
+- **No answer to a sale** within 20 seconds, or a lost connection, shows "not confirmed". Completing it again sends the same key, so the invoice already made is returned.
+- **A bill that was saved and then changed** is not sold again by pressing once more. The cashier reads which invoice exists and chooses "Start a new bill" or "Sell this bill too".
+- **Ctrl+Enter** never bills a total that was not on screen: after a change the first press only shows the new total. If something is missing it goes there: a quantity, a batch, the customer for a sale on account, prescription details, or the amounts.
+- **Split payments** always come to the total: typing one amount moves another.
+- **API, additions only.** `GET /sales/pos/products` returns `nextExpiry`, `nearExpiry` (within the pharmacy's expiry alert days) and `lowStock` (at or under the reorder level). `POST /sales/pos/quote` returns `customerName`, null for a walk-in.
+
+### Release check
+Section G, checked on 2026-12-27 with made-up data:
+
+| # | Result |
+|---|---|
+| 1 | Met. Three medicines for a walk-in: 2.5 s by script, keyboard only |
+| 2 | Met on a laptop: with 6,000 products a search takes 59 to 103 ms (median of three; slowest single call 122 ms), after the 200 ms typing pause |
+| 3 | Met: 5 queries for 1 result and for 30, 3 when nothing matches |
+| 4 | Met in `ErpSalesIntegrationTest` |
+| 5 | Met. The end-to-end run lost the answer after the server had saved the sale, then reloaded and completed again: one invoice |
+| 6 | Met. The drawer agreed to the paisa, debits equalled credits, and `ErpReconciliationTest` passes |
+| 7 | Met in the PostgreSQL tests |
+| 8 | Partly. All text is in five languages, but hi, gu, kn and pa were not checked by a reader. axe-core (WCAG A and AA) reports nothing on the counter at 1366 and 360 px |
+| 9 | ERP and admin suites pass. The H2 suite of the shop (non-ERP) was not run: no shop code changed |
+| 10 | Not done: no real scanner, printer or pharmacy day yet |
+
+The end-to-end run used the packaged backend, a new PostgreSQL database and a real browser: open the counter, scan, strips and loose tablets, another batch, a new customer with a split payment, a lost answer, stock taken by another till, a refused part pack, a return, and closing the counter.
 
 ### Before release: products that will stop selling loose
 Run this on the live database and give each pharmacy its list. These products have a pack that is sold and "Can be sold loose" off, so a part pack will be refused. The pharmacy switches it on in ERP > Products for what it sells loose.

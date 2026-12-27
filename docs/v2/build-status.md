@@ -94,7 +94,7 @@ Tests: `ErpPurchasingIntegrationTest` (7, PostgreSQL).
 | Module | Status | Notes |
 |---|---|---|
 | V6.1 POS session | Built | one open session per cashier and branch; opening float; closing at the counter asks for the counted cash, shows the difference and posts it (V7.4) |
-| V6.2 Counter sale | Built | search by barcode, SKU, name, generic name, brand and composition; sold by strip, box or smallest unit, part packs only when loose sale is allowed ([ADR 0049](../decisions/0049-counter-sells-in-pack-units.md)); the preview names what is wrong with a line ([counter-billing-plan.md](counter-billing-plan.md)); FEFO batch with override; discount limit with manager override; GST included in price; rupee round off; cash, UPI, card, on-account payments recorded (not processed); one idempotency key per bill, so a repeated request returns the first invoice; no scanner hardware tested |
+| V6.2 Counter sale | Built | search by barcode, SKU, name, generic name, brand and composition; search shows the next expiry, "Expiring soon" and "Low stock"; sold by strip, box or smallest unit, part packs only when loose sale is allowed ([ADR 0049](../decisions/0049-counter-sells-in-pack-units.md)); the preview names what is wrong with a line ([counter-billing-plan.md](counter-billing-plan.md)); FEFO batch with override; discount limit with manager override; GST included in price; rupee round off; cash, UPI, card, on-account payments recorded (not processed); one idempotency key per bill, so a repeated request returns the first invoice; the counter screen works by keyboard alone, keeps an open bill through a reload and says when a sale is not confirmed; no scanner or printer hardware tested |
 | V6.3 Sales invoice for counter and online | Partial | online invoice raised once at dispatch or pickup from the consumed reservations; delivery charges are not on the invoice yet |
 | V6.4 Prescription and H1 capture | Built | prescriber, registration, patient, reference; enforcement off by default (owner's choice), on per business; H1 register |
 | V6.5 Customer accounts | Built | walk-in, named and storefront-linked accounts; credit off by default, limit and due dates; statements from receivables lines |
@@ -103,7 +103,7 @@ Tests: `ErpPurchasingIntegrationTest` (7, PostgreSQL).
 | V6.8 Invoice layouts | Built | PDF in A4 and 80 mm (OpenPDF); reprint from the invoice; not tried on a real thermal printer |
 | V6.9 POS offline | Not implemented | v2.x, online only in v2.0 (D19) |
 
-Tests: `SaleQuantityTest` (4) and `ErpSalesIntegrationTest` (12, PostgreSQL), including twelve counter sales racing a shop order for ten units.
+Tests: `SaleQuantityTest` (4) and `ErpSalesIntegrationTest` (13, PostgreSQL), including twelve counter sales racing a shop order for ten units.
 
 ## Phase 7: payments, cash and bank, expenses
 
