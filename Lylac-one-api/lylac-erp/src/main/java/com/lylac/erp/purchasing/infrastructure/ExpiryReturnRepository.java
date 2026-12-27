@@ -22,4 +22,8 @@ public interface ExpiryReturnRepository extends JpaRepository<ExpiryReturn, Long
 
 	@Query("select r from ExpiryReturn r where r.businessId = :businessId and r.branchId = :branchId order by r.id desc")
 	List<ExpiryReturn> list(Integer businessId, Integer branchId, Pageable page);
+
+	/** One page of the branch's expiry returns; the order comes from {@code page} (ADR 0050). */
+	@Query("select r from ExpiryReturn r where r.businessId = :businessId and r.branchId = :branchId")
+	org.springframework.data.domain.Page<ExpiryReturn> page(Integer businessId, Integer branchId, Pageable page);
 }

@@ -25,6 +25,14 @@ public interface PurchaseInvoiceRepository extends JpaRepository<PurchaseInvoice
 			+ "order by i.invoiceDate desc, i.id desc")
 	List<PurchaseInvoice> list(Integer businessId, Integer branchId, Long supplierId, String status, Pageable page);
 
+	/** One page of the branch's purchase bills; the order comes from {@code page} (ADR 0050). */
+	@Query("select i from PurchaseInvoice i where i.businessId = :businessId and i.branchId = :branchId "
+			+ "and (:supplierId is null or i.supplierId = :supplierId) and (:status is null or i.status = :status) "
+			+ "and (:q is null or lower(i.number) like :q or lower(i.supplierInvoiceNo) like :q) "
+			+ "and i.invoiceDate between :from and :to")
+	org.springframework.data.domain.Page<PurchaseInvoice> page(Integer businessId, Integer branchId, Long supplierId, String status, String q,
+			java.time.LocalDate from, java.time.LocalDate to, Pageable page);
+
 	@Query("select count(i) > 0 from PurchaseInvoice i where i.businessId = :businessId and i.supplierId = :supplierId "
 			+ "and lower(i.supplierInvoiceNo) = lower(:no) and i.status <> 'CANCELLED' and (:exceptId is null or i.id <> :exceptId)")
 	boolean duplicate(Integer businessId, Long supplierId, String no, Long exceptId);

@@ -1,5 +1,6 @@
 package com.salesmanager.shop.store.api.v1.product;
 
+import com.salesmanager.shop.store.api.ListParams;
 import com.salesmanager.shop.store.facade.storefront.PromotableProducts;
 
 import com.salesmanager.shop.store.api.PageSize;
@@ -568,7 +569,7 @@ public class ProductApi {
 		try {
 			return ProductSort.valueOf(sort.trim().toUpperCase(Locale.ROOT));
 		} catch (IllegalArgumentException e) {
-			throw new RestApiException("sort must be one of price_asc, price_desc, newest");
+			throw new RestApiException(ListParams.SORT_ERROR, "sort must be one of price_asc, price_desc, newest, oldest, name_asc, name_desc");
 		}
 	}
 

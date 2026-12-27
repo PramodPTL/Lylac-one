@@ -59,6 +59,19 @@ public class CustomerService {
 		return accounts.findByBusinessIdAndId(businessId, id).orElseThrow(() -> ErpException.notFound("Customer"));
 	}
 
+	/** Sort keys of the customer list (ADR 0050); walk-in customers stay first by default. */
+	public static final com.lylac.erp.common.web.ErpPaging.Sorts SORTS = com.lylac.erp.common.web.ErpPaging.Sorts
+			.by("name", org.springframework.data.domain.Sort.Direction.ASC, "-walkIn", "name").and("phone", "phone");
+
+	/** One page of the customer list (200 a page by default). */
+	@Transactional
+	public org.springframework.data.domain.Page<CustomerAccount> page(Integer businessId, String q,
+			com.lylac.erp.common.web.ErpPaging.Request request) {
+		walkIn(businessId);
+		String like = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase() + "%";
+		return accounts.page(businessId, like, com.lylac.erp.common.web.ErpPaging.pageable(request, 200, SORTS));
+	}
+
 	@Transactional
 	public List<CustomerAccount> search(Integer businessId, String q) {
 		walkIn(businessId);

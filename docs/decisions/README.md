@@ -64,6 +64,7 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0047](0047-health-articles.md) | Health articles with a medical reviewer | Accepted (on Pramod's delegation) | 2026-12-25 |
 | [0048](0048-storefront-counters.md) | Storefront counters through a public write | Accepted (on Pramod's delegation) | 2026-12-25 |
 | [0049](0049-counter-sells-in-pack-units.md) | v2: The counter sells in pack units, and part packs need loose sale allowed | Accepted | 2026-12-27 |
+| [0050](0050-list-paging-filtering-and-sorting.md) | One way to page, filter and sort lists | Accepted (on Pramod's delegation; 4 points open) | 2026-12-27 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.

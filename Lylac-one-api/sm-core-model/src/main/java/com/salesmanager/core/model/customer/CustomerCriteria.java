@@ -9,6 +9,22 @@ public class CustomerCriteria extends Criteria {
 	private String name;
 	private String email;
 	private String country;
+	/** Lylac-One (ADR 0050): one box that matches name, e-mail or phone. */
+	private String query;
+	/** Lylac-One (ADR 0050): sort field; null keeps the account number. */
+	private CustomerListSort sort;
+	public String getQuery() {
+		return query;
+	}
+	public void setQuery(String query) {
+		this.query = query;
+	}
+	public CustomerListSort getSort() {
+		return sort;
+	}
+	public void setSort(CustomerListSort sort) {
+		this.sort = sort;
+	}
 	public String getFirstName() {
 		return firstName;
 	}

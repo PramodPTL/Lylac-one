@@ -50,16 +50,22 @@ public class AuditApi {
 
 	@GetMapping("/audit")
 	public List<AuditView> audit(@RequestParam(required = false) String entityType,
-			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size,
+			@RequestParam(required = false) Integer count, jakarta.servlet.http.HttpServletResponse response) {
 		Integer business = ErpContextHolder.current().businessId();
-		PageRequest p = PageRequest.of(Math.max(0, page), Math.min(200, Math.max(1, size)));
+		int rows = count != null ? count : size;
+		PageRequest p = PageRequest.of(Math.max(0, page), Math.min(200, Math.max(1, rows)));
 		var result = entityType == null ? events.findByBusinessIdOrderByIdDesc(business, p)
 				: events.findByBusinessIdAndEntityTypeOrderByIdDesc(business, entityType, p);
+		// Lylac-One (ADR 0050): the total goes in X-Total-Count; count is another name for size
+		com.lylac.erp.common.web.ErpPaging.total(response, result.getTotalElements());
 		return result.map(AuditView::of).getContent();
 	}
 
 	@GetMapping("/jobs")
-	public List<JobView> jobs() {
-		return jobs.recent(ErpContextHolder.current().businessId()).stream().map(JobView::of).toList();
+	public List<JobView> jobs(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, jakarta.servlet.http.HttpServletResponse response) {
+		return com.lylac.erp.common.web.ErpPaging.respond(jobs.page(ErpContextHolder.current().businessId(), com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, null, null)),
+				response).stream().map(JobView::of).toList();
 	}
 }

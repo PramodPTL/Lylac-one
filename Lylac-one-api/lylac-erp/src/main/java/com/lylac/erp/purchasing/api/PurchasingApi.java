@@ -1,5 +1,7 @@
 package com.lylac.erp.purchasing.api;
 
+import com.lylac.erp.common.web.ErpPaging;
+import jakarta.servlet.http.HttpServletResponse;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -114,10 +116,15 @@ public class PurchasingApi {
 
 	@GetMapping("/suppliers")
 	@Transactional
-	public List<SupplierView> suppliers() {
+	public List<SupplierView> suppliers(@RequestParam(required = false) String q,
+			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, HttpServletResponse response) {
 		Integer business = ErpContextHolder.current().businessId();
 		Map<Long, BigDecimal> balances = suppliers.balances(business);
-		return suppliers.list(business).stream().map(s -> SupplierView.of(s, balances.get(s.getId()))).toList();
+		// Lylac-One (ADR 0050): every supplier was returned; a page of 200 by default now, with the total header
+		return ErpPaging.respond(suppliers.page(business, q, ErpPaging.Request.of(page, count, size, sort, direction)),
+				response).stream().map(s -> SupplierView.of(s, balances.get(s.getId()))).toList();
 	}
 
 	@PostMapping("/suppliers")
@@ -146,8 +153,13 @@ public class PurchasingApi {
 	@GetMapping("/invoices")
 	@Transactional(readOnly = true)
 	public List<InvoiceView> invoices(@RequestParam(required = false) Long supplierId,
-			@RequestParam(required = false) String status, @RequestParam(defaultValue = "0") int page) {
-		return purchases.list(supplierId, status, page).stream().map(i -> view(i, false)).toList();
+			@RequestParam(required = false) String status, @RequestParam(required = false) String q,
+			@RequestParam(required = false) java.time.LocalDate from, @RequestParam(required = false) java.time.LocalDate to,
+			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, HttpServletResponse response) {
+		return ErpPaging.respond(purchases.page(supplierId, status, q, from, to,
+				ErpPaging.Request.of(page, count, size, sort, direction)), response).stream().map(i -> view(i, false)).toList();
 	}
 
 	@GetMapping("/invoices/{id}")
@@ -188,8 +200,12 @@ public class PurchasingApi {
 	// returns
 
 	@GetMapping("/returns")
-	public List<ReturnView> returns(@RequestParam(defaultValue = "0") int page) {
-		return purchases.returns(page).stream().map(ReturnView::of).toList();
+	public List<ReturnView> returns(@RequestParam(required = false) Long supplierId,
+			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, HttpServletResponse response) {
+		return ErpPaging.respond(purchases.returnsPage(supplierId, ErpPaging.Request.of(page, count, size, sort, direction)),
+				response).stream().map(ReturnView::of).toList();
 	}
 
 	@PostMapping("/returns")
@@ -232,8 +248,11 @@ public class PurchasingApi {
 
 	@GetMapping("/expiry-returns")
 	@Transactional(readOnly = true)
-	public List<ExpiryReturnView> expiryReturns() {
-		return expiryReturns.list().stream().map(ExpiryReturnView::of).toList();
+	public List<ExpiryReturnView> expiryReturns(@RequestParam(required = false) Integer page,
+			@RequestParam(required = false) Integer count, @RequestParam(required = false) Integer size,
+			@RequestParam(required = false) String direction, HttpServletResponse response) {
+		return ErpPaging.respond(expiryReturns.page(ErpPaging.Request.of(page, count, size, null, direction)), response)
+				.stream().map(ExpiryReturnView::of).toList();
 	}
 
 	@PostMapping("/expiry-returns")

@@ -1,5 +1,7 @@
 package com.lylac.erp.sales.api;
 
+import com.lylac.erp.common.web.ErpPaging;
+import jakarta.servlet.http.HttpServletResponse;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -164,8 +166,11 @@ public class SalesApi {
 	}
 
 	@GetMapping("/pos/sessions")
-	public List<SessionView> sessionList() {
-		return sessions.list().stream().map(this::view).toList();
+	public List<SessionView> sessionList(@RequestParam(required = false) Integer page,
+			@RequestParam(required = false) Integer count, @RequestParam(required = false) Integer size,
+			@RequestParam(required = false) String direction, HttpServletResponse response) {
+		return ErpPaging.respond(sessions.page(ErpPaging.Request.of(page, count, size, null, direction)), response)
+				.stream().map(this::view).toList();
 	}
 
 	@PostMapping("/pos/sessions")
@@ -212,8 +217,12 @@ public class SalesApi {
 	@Transactional(readOnly = true)
 	public List<InvoiceView> invoices(@RequestParam(required = false) String channel,
 			@RequestParam(required = false) Long customerId, @RequestParam(required = false) LocalDate from,
-			@RequestParam(required = false) LocalDate to, @RequestParam(defaultValue = "0") int page) {
-		return sales.list(channel, customerId, from, to, page).stream().map(this::view).toList();
+			@RequestParam(required = false) LocalDate to, @RequestParam(required = false) String q,
+			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, HttpServletResponse response) {
+		return ErpPaging.respond(sales.page(channel, customerId, q, from, to,
+				ErpPaging.Request.of(page, count, size, sort, direction)), response).stream().map(this::view).toList();
 	}
 
 	@GetMapping("/invoices/{id}")
@@ -245,10 +254,14 @@ public class SalesApi {
 
 	@GetMapping("/customers")
 	@Transactional
-	public List<CustomerView> customers(@RequestParam(required = false) String q) {
+	public List<CustomerView> customers(@RequestParam(required = false) String q,
+			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, HttpServletResponse response) {
 		Integer business = ErpContextHolder.current().businessId();
 		Map<Long, BigDecimal> owed = customers.balances(business);
-		return customers.search(business, q).stream().map(a -> CustomerView.of(a, owed.get(a.getId()))).toList();
+		return ErpPaging.respond(customers.page(business, q, ErpPaging.Request.of(page, count, size, sort, direction)),
+				response).stream().map(a -> CustomerView.of(a, owed.get(a.getId()))).toList();
 	}
 
 	@PostMapping("/customers")
@@ -275,8 +288,12 @@ public class SalesApi {
 	// ---------------------------------------------------------------- returns
 
 	@GetMapping("/returns")
-	public List<ReturnView> returnList(@RequestParam(required = false) String status) {
-		return returns.list(status).stream().map(ReturnView::of).toList();
+	public List<ReturnView> returnList(@RequestParam(required = false) String status,
+			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, HttpServletResponse response) {
+		return ErpPaging.respond(returns.page(status, ErpPaging.Request.of(page, count, size, sort, direction)), response)
+				.stream().map(ReturnView::of).toList();
 	}
 
 	@GetMapping("/returns/{id}")

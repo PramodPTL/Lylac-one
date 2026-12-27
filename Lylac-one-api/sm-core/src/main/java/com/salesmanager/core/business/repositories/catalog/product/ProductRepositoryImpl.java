@@ -586,7 +586,7 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 	@Override
 	public ProductList listByStore(MerchantStore store, Language language, ProductCriteria criteria) {
 
-		if (criteria.needsOrderedQuery()) {
+		if (criteria.needsOrderedQuery() || pagesInSql(criteria)) {
 			return listOrderedByStore(store, language, criteria);
 		}
 
@@ -1000,6 +1000,18 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 	 * first, so the database does the ordering and paging, and then the normal list query loads
 	 * those products. Every condition is a subquery, so no product appears twice.
 	 */
+	/**
+	 * Lylac-One (ADR 0050): a list with none of the filters only the plain query knows (attributes,
+	 * status, owner, option value codes, a given set of ids) is paged in SQL by the ordered query,
+	 * in the store's own order. The plain query fetches collections, so Hibernate cut its page in
+	 * memory after loading every matching product.
+	 */
+	private static boolean pagesInSql(ProductCriteria criteria) {
+		return CollectionUtils.isEmpty(criteria.getProductIds()) && CollectionUtils.isEmpty(criteria.getAttributeCriteria())
+				&& StringUtils.isBlank(criteria.getStatus()) && criteria.getOwnerId() == null
+				&& CollectionUtils.isEmpty(criteria.getOptionValueIds()) && CollectionUtils.isEmpty(criteria.getOptionValueCodes());
+	}
+
 	private ProductList listOrderedByStore(MerchantStore store, Language language, ProductCriteria criteria) {
 		boolean anyLanguage = criteria.getLanguage() == null || criteria.getLanguage().equals("_all");
 		Map<String, Object> parameters = new HashMap<>();
@@ -1078,6 +1090,14 @@ public class ProductRepositoryImpl implements ProductRepositoryCustom {
 			parameters.put("now", now);
 		} else if (criteria.getSort() == ProductSort.NEWEST) {
 			order = "p.auditSection.dateCreated desc nulls last, p.id desc";
+		} else if (criteria.getSort() == ProductSort.OLDEST) {
+			order = "p.auditSection.dateCreated asc nulls last, p.id asc";
+		} else if (criteria.getSort() == ProductSort.NAME_ASC || criteria.getSort() == ProductSort.NAME_DESC) {
+			// The product's name in the list's language (any language for "_all"), then the id.
+			String direction = criteria.getSort() == ProductSort.NAME_ASC ? " asc" : " desc";
+			order = "(select min(lower(dn.name)) from ProductDescription dn where dn.product = p"
+					+ (anyLanguage ? "" : " and dn.language.code = :lang") + ")" + direction
+					+ " nulls last, p.id" + direction;
 		} else {
 			order = "p.sortOrder asc, p.id asc";
 		}

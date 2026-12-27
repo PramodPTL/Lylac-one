@@ -1,5 +1,8 @@
 package com.lylac.erp.sales.application;
 
+import com.lylac.erp.common.web.ErpPaging;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
@@ -405,12 +408,32 @@ public class SalesService {
 		return i;
 	}
 
+	/** Sort keys of the invoice list (ADR 0050); the default is the newest first. */
+	public static final ErpPaging.Sorts INVOICE_SORTS = ErpPaging.Sorts.by("date", Sort.Direction.DESC, "invoiceDate")
+			.and("number", "number").and("total", "grandTotal").and("due", "dueDate");
+
 	@Transactional(readOnly = true)
 	public List<SalesInvoice> list(String channel, Long customerId, LocalDate from, LocalDate to, int page) {
+		return page(channel, customerId, null, from, to, ErpPaging.Request.of(page, null, null, null, null)).getContent();
+	}
+
+	/** The branch's invoices of the dates (default the last 30 days), filtered, sorted and paged (100 a page by default). */
+	@Transactional(readOnly = true)
+	public Page<SalesInvoice> page(String channel, Long customerId, String number, LocalDate from, LocalDate to,
+			ErpPaging.Request request) {
 		ErpContext c = ErpContextHolder.current();
 		LocalDate f = from == null ? LocalDate.now().minusDays(30) : from;
 		LocalDate t = to == null ? LocalDate.now() : to;
-		return invoices.list(c.businessId(), c.branchId(), channel, customerId, f, t, PageRequest.of(Math.max(0, page), 100));
+		return invoices.list(c.businessId(), c.branchId(), blankToNull(channel), customerId, like(number), f, t,
+				ErpPaging.pageable(request, 100, INVOICE_SORTS));
+	}
+
+	private static String blankToNull(String value) {
+		return value == null || value.isBlank() ? null : value.trim();
+	}
+
+	private static String like(String value) {
+		return value == null || value.isBlank() ? null : "%" + value.trim().toLowerCase(java.util.Locale.ROOT) + "%";
 	}
 
 	/** The register of Schedule H1 and X sales the Drugs and Cosmetics Rules ask a pharmacy to keep (V6.4). */

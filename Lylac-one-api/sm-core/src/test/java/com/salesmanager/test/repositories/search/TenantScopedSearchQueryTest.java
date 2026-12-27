@@ -31,7 +31,11 @@ public class TenantScopedSearchQueryTest {
 				.thenReturn(countQuery);
 		when(resultQuery.setParameter(anyString(), org.mockito.ArgumentMatchers.any()))
 				.thenReturn(resultQuery);
-		when(countQuery.getSingleResult()).thenReturn(0L);
+		when(countQuery.getSingleResult()).thenReturn(2L);
+		// ADR 0050: the ids of the page are read in a second, equally scoped query
+		when(resultQuery.setFirstResult(org.mockito.ArgumentMatchers.anyInt())).thenReturn(resultQuery);
+		when(resultQuery.setMaxResults(org.mockito.ArgumentMatchers.anyInt())).thenReturn(resultQuery);
+		when(resultQuery.getResultList()).thenReturn(java.util.List.of());
 
 		CustomerRepositoryImpl repository = new CustomerRepositoryImpl();
 		ReflectionTestUtils.setField(repository, "em", entityManager);
@@ -52,8 +56,8 @@ public class TenantScopedSearchQueryTest {
 			assertTrue(query.contains(
 					"where c.id in (select l.id.customerId from CustomerStore l where l.id.merchantId = :mId)"));
 			assertTrue(query.contains(
-					"and (c.billing.firstName like:nm or c.billing.lastName like:nm)"));
-			assertTrue(query.contains("and c.billing.firstName like:fn"));
+					"and (c.billing.firstName like :nm or c.billing.lastName like :nm)"));
+			assertTrue(query.contains("and c.billing.firstName like :fn"));
 			assertTrue(!query.contains("c..billing"));
 		}
 	}
@@ -68,7 +72,11 @@ public class TenantScopedSearchQueryTest {
 				.thenReturn(countQuery);
 		when(resultQuery.setParameter(anyString(), org.mockito.ArgumentMatchers.any()))
 				.thenReturn(resultQuery);
-		when(countQuery.getSingleResult()).thenReturn(0L);
+		when(countQuery.getSingleResult()).thenReturn(2L);
+		// ADR 0050: the ids of the page are read in a second, equally scoped query
+		when(resultQuery.setFirstResult(org.mockito.ArgumentMatchers.anyInt())).thenReturn(resultQuery);
+		when(resultQuery.setMaxResults(org.mockito.ArgumentMatchers.anyInt())).thenReturn(resultQuery);
+		when(resultQuery.getResultList()).thenReturn(java.util.List.of());
 
 		OrderRepositoryImpl repository = new OrderRepositoryImpl();
 		ReflectionTestUtils.setField(repository, "em", entityManager);
@@ -87,9 +95,9 @@ public class TenantScopedSearchQueryTest {
 		for (String query : queryCaptor.getAllValues()) {
 			assertTrue(query.contains("where o.merchant.code=:mCode"));
 			assertTrue(query.contains(
-					"and (o.billing.firstName like:name or o.billing.lastName like:name)"));
+					"and (o.billing.firstName like :name or o.billing.lastName like :name)"));
 			assertTrue(query.contains(
-					"and (o.billing.telephone like:phone or o.delivery.telephone like:phone)"));
+					"and (o.billing.telephone like :phone or o.delivery.telephone like :phone)"));
 		}
 	}
 
@@ -103,7 +111,11 @@ public class TenantScopedSearchQueryTest {
 				.thenReturn(countQuery);
 		when(resultQuery.setParameter(anyString(), org.mockito.ArgumentMatchers.any()))
 				.thenReturn(resultQuery);
-		when(countQuery.getSingleResult()).thenReturn(0L);
+		when(countQuery.getSingleResult()).thenReturn(2L);
+		// ADR 0050: the ids of the page are read in a second, equally scoped query
+		when(resultQuery.setFirstResult(org.mockito.ArgumentMatchers.anyInt())).thenReturn(resultQuery);
+		when(resultQuery.setMaxResults(org.mockito.ArgumentMatchers.anyInt())).thenReturn(resultQuery);
+		when(resultQuery.getResultList()).thenReturn(java.util.List.of());
 
 		OrderRepositoryImpl repository = new OrderRepositoryImpl();
 		ReflectionTestUtils.setField(repository, "em", entityManager);
@@ -121,7 +133,7 @@ public class TenantScopedSearchQueryTest {
 		for (String query : queryCaptor.getAllValues()) {
 			assertTrue(query.contains("where o.merchant.id=:mId"));
 			assertTrue(query.contains(
-					"and (o.billing.firstName like:nm or o.billing.lastName like:nm)"));
+					"and (o.billing.firstName like :nm or o.billing.lastName like :nm)"));
 		}
 	}
 }

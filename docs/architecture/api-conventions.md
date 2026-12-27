@@ -34,7 +34,7 @@ Paths are relative to `Lylac-one-api/`. **Verified** at snapshot `e07e945` (2026
   | anything else | 500 |
 
   Throw these exceptions rather than writing responses by hand.
-- **Paging:** `page` and `count` query parameters; list wrappers carry `recordsTotal` and `totalPages`.
+- **Paging, filtering and sorting** ([ADR 0050](../decisions/0050-list-paging-filtering-and-sorting.md)): `page` (from 0) and `count` (1 to 200; `size` is another name), `sort` with the keys the list names and `direction` (`asc`/`desc`). An unknown sort is 400 `LIST_SORT`, a bad direction `LIST_DIRECTION`, a bad filter value `LIST_FILTER`. Shopizer list wrappers carry `recordsTotal` and `totalPages` (rounded up); ERP lists return plain arrays with the total in `X-Total-Count`. Use `store/api/ListParams.java` (shop) or `lylac-erp/.../common/web/ErpPaging.java` (ERP). Page in SQL; with fetch joins, page the ids first. End every sort with the id. Without paging parameters, an existing list answers as before.
 - **Documentation:** springdoc-openapi 3 (OpenAPI 3, `DocumentationConfiguration`, `io.swagger.v3` annotations), served at `/swagger-ui/index.html`; JSON at `/v3/api-docs`.
 - **Store APIs:** `store/api/v1/store/MerchantStoreApi.java`.
   - Public: `GET /api/v1/merchant/store/{code}[/details]` and `GET /api/v1/nearbyStore`.
@@ -61,7 +61,7 @@ These are Verified. Do not copy these patterns.
 - Put admin operations under `/api/v1/private/**` and customer operations under `/api/v1/auth/**`. Public endpoints must be read-only unless an ADR says otherwise.
 - Take the store from the `MerchantStore` argument, and check that every loaded record belongs to it ([tenant-isolation.md](../security/tenant-isolation.md)).
 - Enforce authorization on the backend: `UserFacade.authorizedGroup` / `authorizedStore` today ([authentication-authorization.md](../security/authentication-authorization.md)).
-- Validate input. Use the exceptions handled by `RestErrorHandler`. Paginate collections with `page` / `count`.
+- Validate input. Use the exceptions handled by `RestErrorHandler`. Paginate collections with `page` / `count`, and whitelist `sort` keys (ADR 0050).
 - Use correct HTTP methods. Version public endpoints.
 - Avoid exposing internal database identifiers where a code or slug exists.
 - Add or update integration tests under `sm-shop/src/test/.../integration/` ([testing-strategy.md](../development/testing-strategy.md)).

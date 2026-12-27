@@ -62,6 +62,45 @@ public class StoreProductQuery {
 		this.jdbc = jdbc;
 	}
 
+	/** Where a product list matches its search text (SKU or any of its names). */
+	private static final String MATCHES = "where p.merchant_id in (:stores) and (:exact = '' or lower(p.sku) like :q or "
+			+ "exists (select 1 from salesmanager.product_description d where d.product_id = p.product_id "
+			+ "and lower(d.name) like :q)) ";
+
+	/** The orders a product page may take (ADR 0050); each is a fixed SQL fragment. */
+	public enum ProductOrder {
+		ID("p.product_id"),
+		SKU("lower(p.sku)"),
+		NAME("(select lower(d.name) from salesmanager.product_description d where d.product_id = p.product_id "
+				+ "order by d.language_id limit 1)");
+
+		private final String sql;
+
+		ProductOrder(String sql) {
+			this.sql = sql;
+		}
+	}
+
+	private static MapSqlParameterSource matching(Collection<Integer> storeIds, String text) {
+		String q = text == null ? "" : text.trim().toLowerCase();
+		return new MapSqlParameterSource().addValue("stores", storeIds).addValue("q", "%" + q + "%").addValue("exact", q);
+	}
+
+	/** How many products of {@code storeIds} match {@code text}. */
+	public long count(Collection<Integer> storeIds, String text) {
+		Long n = jdbc.queryForObject("select count(*) " + FROM + MATCHES, matching(storeIds, text), Long.class);
+		return n == null ? 0 : n;
+	}
+
+	/** One page of the products of {@code storeIds} that match {@code text}, in {@code order}. */
+	public List<StoreProductRow> page(Collection<Integer> storeIds, String text, ProductOrder order, boolean descending,
+			long offset, int limit) {
+		String direction = descending ? " desc" : " asc";
+		MapSqlParameterSource p = matching(storeIds, text).addValue("limit", limit).addValue("offset", offset);
+		return jdbc.query(SELECT + MATCHES + "order by " + order.sql + direction + " nulls last, p.product_id" + direction
+				+ " limit :limit offset :offset", p, StoreProductQuery::row);
+	}
+
 	public List<StoreProductRow> search(Collection<Integer> storeIds, String text, int limit) {
 		String q = text == null ? "" : text.trim().toLowerCase();
 		MapSqlParameterSource p = new MapSqlParameterSource().addValue("stores", storeIds)

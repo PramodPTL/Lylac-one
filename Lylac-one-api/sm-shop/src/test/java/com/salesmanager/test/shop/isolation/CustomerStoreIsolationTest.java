@@ -133,7 +133,7 @@ public class CustomerStoreIsolationTest {
 		public void listingOrdersOfAnotherStoresCustomerIsNotFound() throws Exception {
 			when(customerService.getById(300L)).thenReturn(customerOfStoreB());
 
-			api.list(300L, null, null, storeA(), null, response);
+			api.list(300L, null, null, null, storeA(), null, response);
 
 			verify(response).sendError(eq(404), anyString());
 			verify(orderFacade, never()).getReadableOrderList(any(), any(Customer.class), anyInt(), anyInt(), any());

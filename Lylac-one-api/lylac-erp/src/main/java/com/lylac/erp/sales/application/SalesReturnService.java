@@ -244,6 +244,23 @@ public class SalesReturnService {
 		return r;
 	}
 
+	/** Sort keys of the returns list (ADR 0050); the default is the newest first. */
+	public static final com.lylac.erp.common.web.ErpPaging.Sorts SORTS = com.lylac.erp.common.web.ErpPaging.Sorts
+			.by("id", org.springframework.data.domain.Sort.Direction.DESC, "id").and("date", "returnDate")
+			.and("number", "number");
+
+	/** One page of the branch's returns (100 a page by default), with their lines read. */
+	@Transactional(readOnly = true)
+	public org.springframework.data.domain.Page<SalesReturn> page(String status,
+			com.lylac.erp.common.web.ErpPaging.Request request) {
+		ErpContext c = ErpContextHolder.current();
+		org.springframework.data.domain.Page<SalesReturn> out = returns.page(c.businessId(), c.branchId(),
+				status == null || status.isBlank() ? null : status.trim(),
+				com.lylac.erp.common.web.ErpPaging.pageable(request, 100, SORTS));
+		out.forEach(r -> r.getLines().size());
+		return out;
+	}
+
 	@Transactional(readOnly = true)
 	public List<SalesReturn> list(String status) {
 		ErpContext c = ErpContextHolder.current();

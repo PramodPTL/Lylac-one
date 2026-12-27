@@ -55,8 +55,10 @@ public class DocumentsApi {
 	@GetMapping
 	public List<DocumentRow> search(@RequestParam(required = false) String q,
 			@RequestParam(required = false) String type, @RequestParam(required = false) LocalDate from,
-			@RequestParam(required = false) LocalDate to, @RequestParam(defaultValue = "0") int page) {
-		return documents.search(q, type, from, to, page);
+			@RequestParam(required = false) LocalDate to, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, jakarta.servlet.http.HttpServletResponse response) {
+		return com.lylac.erp.common.web.ErpPaging.respond(documents.page(q, type, from, to, com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction)), response);
 	}
 
 	@GetMapping("/{id}")

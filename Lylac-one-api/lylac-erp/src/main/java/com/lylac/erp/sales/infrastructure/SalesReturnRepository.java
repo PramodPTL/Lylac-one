@@ -25,6 +25,11 @@ public interface SalesReturnRepository extends JpaRepository<SalesReturn, Long> 
 			+ "and (:status is null or r.status = :status) order by r.id desc")
 	List<SalesReturn> list(Integer businessId, Integer branchId, String status, Pageable page);
 
+	/** One page of the branch's returns; the order comes from {@code page} (ADR 0050). */
+	@Query("select r from SalesReturn r where r.businessId = :businessId and r.branchId = :branchId "
+			+ "and (:status is null or r.status = :status)")
+	org.springframework.data.domain.Page<SalesReturn> page(Integer businessId, Integer branchId, String status, Pageable page);
+
 	@Query("select coalesce(sum(r.total), 0) from SalesReturn r where r.businessId = :businessId "
 			+ "and r.refundMethod = 'CASH' and r.posSessionId = :sessionId")
 	BigDecimal cashRefundedIn(Integer businessId, Long sessionId);

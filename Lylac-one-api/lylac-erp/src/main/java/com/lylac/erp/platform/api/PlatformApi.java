@@ -143,8 +143,22 @@ public class PlatformApi {
 	}
 
 	@GetMapping("/reports/businesses")
-	public List<Map<String, Object>> businesses() {
-		return reports.businesses();
+	public List<Map<String, Object>> businesses(@RequestParam(required = false) String q,
+			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, jakarta.servlet.http.HttpServletResponse response) {
+		// Lylac-One (ADR 0050): every business was returned; q keeps the names that hold it, and with
+		// page, count or size one page of them (200 by default). The total goes in X-Total-Count.
+		List<Map<String, Object>> all = reports.businesses();
+		if (q != null && !q.isBlank()) {
+			String wanted = q.trim().toLowerCase(java.util.Locale.ROOT);
+			all = all.stream().filter(b -> String.valueOf(b.getOrDefault("legal_name", "")).toLowerCase(java.util.Locale.ROOT)
+					.contains(wanted)).toList();
+		}
+		if (page == null && count == null && size == null) {
+			com.lylac.erp.common.web.ErpPaging.total(response, all.size());
+			return all;
+		}
+		return com.lylac.erp.common.web.ErpPaging.slice(all, com.lylac.erp.common.web.ErpPaging.pageable(com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, null, null), 200, null), response);
 	}
 
 	@GetMapping("/reports/overview")

@@ -116,4 +116,31 @@ public class NearbyStoresIntegrationTest extends ServicesTestSupport {
         "/api/v1/nearbyStore?latitude=120&longitude=77.6", String.class);
     assertEquals(HttpStatus.BAD_REQUEST, outOfRange.getStatusCode());
   }
+
+  @Test
+  public void pagesFiltersAndSortsWhenAsked() {
+    storeAt(NEAR, "12.9352000", "77.6245000");
+    storeAt(MG_ROAD, "12.9756000", "77.6066000");
+
+    ResponseEntity<ReadableMerchantStoreList> first = testRestTemplate.getForEntity(
+        "/api/v1/nearbyStore?latitude=12.9350&longitude=77.6240&q=Test+pharmacy+near&count=1&page=0",
+        ReadableMerchantStoreList.class);
+    assertEquals(HttpStatus.OK, first.getStatusCode());
+    assertEquals(1, first.getBody().getData().size());
+    assertEquals(NEAR, first.getBody().getData().get(0).getCode());
+    assertTrue(first.getBody().getRecordsTotal() >= 2, String.valueOf(first.getBody().getRecordsTotal()));
+    assertEquals(first.getBody().getRecordsTotal(), first.getBody().getTotalPages());
+
+    // by name, "nearkoramangala" comes before "nearmgroad" whatever the distance
+    ResponseEntity<ReadableMerchantStoreList> byName = testRestTemplate.getForEntity(
+        "/api/v1/nearbyStore?latitude=12.9756&longitude=77.6066&q=Test+pharmacy+near&sort=name&count=50",
+        ReadableMerchantStoreList.class);
+    List<String> codes = byName.getBody().getData().stream().map(ReadableMerchantStore::getCode)
+        .collect(Collectors.toList());
+    assertTrue(codes.indexOf(NEAR) < codes.indexOf(MG_ROAD), codes.toString());
+
+    ResponseEntity<String> badSort = testRestTemplate.getForEntity(
+        "/api/v1/nearbyStore?latitude=12.9350&longitude=77.6240&sort=rating", String.class);
+    assertEquals(HttpStatus.BAD_REQUEST, badSort.getStatusCode());
+  }
 }

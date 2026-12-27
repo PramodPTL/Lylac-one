@@ -40,6 +40,21 @@ public class SupplierService {
 		this.audit = audit;
 	}
 
+	/** Sort keys of the supplier list (ADR 0050); the default is by name. */
+	public static final com.lylac.erp.common.web.ErpPaging.Sorts SORTS = com.lylac.erp.common.web.ErpPaging.Sorts.by("name", org.springframework.data.domain.Sort.Direction.ASC, "name");
+
+	/**
+	 * One page of the business's suppliers (200 a page); without paging parameters every supplier,
+	 * as before, because the supplier choices of bills and payments read this list whole.
+	 */
+	@Transactional(readOnly = true)
+	public org.springframework.data.domain.Page<Supplier> page(Integer businessId, String q, com.lylac.erp.common.web.ErpPaging.Request request) {
+		String like = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase(java.util.Locale.ROOT) + "%";
+		boolean paged = request != null && (request.page() != null || request.count() != null || request.size() != null);
+		return suppliers.page(businessId, like, com.lylac.erp.common.web.ErpPaging.pageable(request,
+				paged ? 200 : Integer.MAX_VALUE, SORTS));
+	}
+
 	@Transactional(readOnly = true)
 	public List<Supplier> list(Integer businessId) {
 		return suppliers.findByBusinessIdOrderByNameAsc(businessId);

@@ -943,7 +943,10 @@ public class OrderFacadeImpl implements OrderFacade {
 			com.salesmanager.shop.model.order.v0.ReadableOrderList returnList = new com.salesmanager.shop.model.order.v0.ReadableOrderList();
 
 			if (CollectionUtils.isEmpty(orders)) {
-				returnList.setRecordsTotal(0);
+				// a page past the end still reports the totals (ADR 0050)
+				returnList.setRecordsTotal(orderList.getTotalCount());
+				returnList.setTotalPages(orderList.getTotalPages());
+				returnList.setOrders(new ArrayList<>());
 				return returnList;
 			}
 

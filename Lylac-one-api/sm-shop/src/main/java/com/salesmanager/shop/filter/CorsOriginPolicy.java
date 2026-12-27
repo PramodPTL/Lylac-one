@@ -29,6 +29,9 @@ public class CorsOriginPolicy {
 	static final String ALLOWED_METHODS = "POST, GET, PUT, OPTIONS, DELETE, PATCH";
 	static final String ALLOWED_HEADERS = "X-Auth-Token, Content-Type, Authorization, Cache-Control, X-Requested-With, X-Session, X-CSRF-Token";
 
+	/** Response headers a browser page may read: list totals (ADR 0050) and download names. */
+	static final String EXPOSED_HEADERS = "X-Total-Count, Content-Disposition";
+
 	private final Set<String> allowedOrigins;
 
 	static final String PROPERTY = "lylac.cors.allowed-origins";
@@ -94,5 +97,6 @@ public class CorsOriginPolicy {
 		response.setHeader("Access-Control-Allow-Methods", ALLOWED_METHODS);
 		response.setHeader("Access-Control-Allow-Headers", ALLOWED_HEADERS);
 		response.setHeader("Access-Control-Allow-Credentials", "true");
+		response.setHeader("Access-Control-Expose-Headers", EXPOSED_HEADERS);
 	}
 }

@@ -96,8 +96,12 @@ public class ExpensesApi {
 
 	@GetMapping
 	public List<ExpenseView> list(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-		return expenses.list(from, to).stream().map(ExpenseView::of).toList();
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+			@RequestParam(required = false) Long categoryId, @RequestParam(required = false) String q, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, jakarta.servlet.http.HttpServletResponse response) {
+		return com.lylac.erp.common.web.ErpPaging.respond(expenses.page(categoryId, q, from, to, com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction)),
+				response).stream().map(ExpenseView::of).toList();
 	}
 
 	@GetMapping("/{id}")

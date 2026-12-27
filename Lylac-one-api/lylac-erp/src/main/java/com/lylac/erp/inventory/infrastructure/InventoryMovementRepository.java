@@ -18,6 +18,13 @@ public interface InventoryMovementRepository extends JpaRepository<InventoryMove
 			+ "order by m.id desc")
 	List<InventoryMovement> list(Integer businessId, Integer branchId, Long productId, Long batchId, Pageable page);
 
+	/** One page of a branch's movements; the order comes from {@code page} (ADR 0050). */
+	@Query("select m from InventoryMovement m where m.businessId = :businessId and m.branchId = :branchId "
+			+ "and (:productId is null or m.productId = :productId) and (:batchId is null or m.batchId = :batchId) "
+			+ "and (:type is null or m.type = :type)")
+	org.springframework.data.domain.Page<InventoryMovement> page(Integer businessId, Integer branchId, Long productId, Long batchId,
+			com.lylac.erp.inventory.domain.MovementType type, Pageable page);
+
 	@Query("select coalesce(sum(m.onHandChange), 0) from InventoryMovement m where m.businessId = :businessId "
 			+ "and m.batchId = :batchId")
 	long sumOnHand(Integer businessId, Long batchId);
