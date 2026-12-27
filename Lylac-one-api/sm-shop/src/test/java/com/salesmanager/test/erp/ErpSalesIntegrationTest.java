@@ -550,6 +550,37 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 				sale(session, null, List.of(chosen), List.of(pay("CASH", 112)))));
 	}
 
+	@Test
+	void theCounterWarnsOfLowAndSoonExpiringStockAndNamesTheCustomerOfAPreview() {
+		Pharmacy p = ready("WARN");
+		Long product = newProduct(p, unique("wn"), 0, "30049099", 12.0);
+		LocalDate expiry = LocalDate.now().plusDays(20);
+		receive(p, product, "W2", LocalDate.now().plusYears(2), 4, 80, 112, 120);
+		receive(p, product, "W1", expiry, 5, 80, 112, 120);
+		profile(p, product, true);
+
+		setting(p, "expiryAlertDays", 30);
+		Map<String, Object> listed = search(p, "medicine wn").get(0);
+		assertEquals(expiry.toString(), listed.get("nextExpiry"), "the batch that is sold next");
+		assertEquals(true, listed.get("nearExpiry"));
+		assertEquals(false, listed.get("lowStock"));
+		setting(p, "expiryAlertDays", 10);
+		assertEquals(200, status(HttpMethod.PUT, ERP + "/catalog/products/" + product + "/profile", p.owner(),
+				Map.of("reorderLevel", 9)));
+		listed = search(p, "medicine wn").get(0);
+		assertEquals(false, listed.get("nearExpiry"));
+		assertEquals(true, listed.get("lowStock"));
+
+		// a restored bill keeps only the customer's id: the preview says who it is
+		Object customer = post(SALES + "/customers", p.owner(), Map.of("name", "Asha Verma")).get("id");
+		Map<String, Object> bill = new HashMap<>(Map.of("lines", List.of(line(product, 1, 0))));
+		assertEquals(null, post(SALES + "/pos/quote", p.owner(), bill).get("customerName"));
+		bill.put("customerId", customer);
+		assertEquals("Asha Verma", post(SALES + "/pos/quote", p.owner(), bill).get("customerName"));
+		assertEquals(404, status(HttpMethod.POST, SALES + "/pos/quote", ready("WARNB").owner(),
+				Map.of("customerId", customer, "lines", List.of())), "another pharmacy's customer");
+	}
+
 	// ---- helpers ----
 
 	private Long named(Pharmacy p, String name) {

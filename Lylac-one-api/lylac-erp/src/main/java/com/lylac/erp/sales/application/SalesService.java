@@ -76,9 +76,12 @@ public class SalesService {
 			PrescriptionInput prescription, String idempotencyKey) {
 	}
 
-	/** What a counter sale would come to, before it is made: the cashier tells the customer this total. */
+	/**
+	 * What a counter sale would come to, before it is made: the cashier tells the customer this total.
+	 * {@code customerName} is null for a walk-in.
+	 */
 	public record Quote(List<QuoteLine> lines, BigDecimal taxableTotal, BigDecimal taxTotal, BigDecimal discountTotal,
-			BigDecimal roundOff, BigDecimal grandTotal, boolean prescriptionNeeded) {
+			BigDecimal roundOff, BigDecimal grandTotal, boolean prescriptionNeeded, String customerName) {
 	}
 
 	/**
@@ -298,7 +301,8 @@ public class SalesService {
 	public Quote quote(Long customerId, List<LineInput> lines) {
 		ErpContext c = ErpContextHolder.current();
 		BusinessSettings s = organisation.requireSettings(c.businessId());
-		String state = customerId == null ? null : customers.get(c.businessId(), customerId).getStateCode();
+		CustomerAccount customer = customerId == null ? null : customers.get(c.businessId(), customerId);
+		String state = customer == null ? null : customer.getStateCode();
 		LocalDate today = LocalDate.now();
 		List<LineInput> asked = lines == null ? List.of() : lines;
 		Map<Long, List<ProductUnit>> packs = packsOf(c.businessId(), asked);
@@ -338,7 +342,7 @@ public class SalesService {
 		}
 		totals(bill);
 		return new Quote(out, bill.getTaxableTotal(), bill.getTaxTotal(), bill.getDiscountTotal(), bill.getRoundOff(),
-				bill.getGrandTotal(), rx && s.isPrescriptionEnforced());
+				bill.getGrandTotal(), rx && s.isPrescriptionEnforced(), customer == null ? null : customer.getName());
 	}
 
 	// ---------------------------------------------------------------- online orders
