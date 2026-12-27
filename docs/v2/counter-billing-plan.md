@@ -106,7 +106,7 @@ Colour never carries meaning alone; each state also has text.
 | Field | Treatment |
 |---|---|
 | Medicine, quantity | Always shown; the only typing a normal sale needs |
-| Unit | Preselected: scanned pack, else smallest unit if loose sale is allowed or there are no packs, else smallest sellable pack |
+| Unit | Preselected: scanned pack, else the smallest unit if loose sale is allowed or there are no packs, else the smallest sellable pack (owner, 2026-12-27) |
 | Batch, expiry, price, GST | Filled in automatically; batch can be changed on the line |
 | Discount | On the line, 0 by default |
 | Customer | Walk-in by default |
@@ -129,7 +129,8 @@ Colour never carries meaning alone; each state also has text.
 | F2 | Medicine search |
 | ↑ ↓ | Move through suggestions, or between bill lines |
 | Enter | Suggestion: add it and go to quantity. Quantity: back to search. Empty search: go to payment |
-| Tab / Shift+Tab | Normal order: quantity, unit, batch, discount |
+| + after a quantity | Counts it in strips: 2+ is 2 strips. Without a strip, the smallest pack |
+| Tab / Shift+Tab | Normal order: batch, quantity, unit, discount |
 | Esc | Close suggestions, then clear the text. Never clears the bill |
 | Ctrl+Delete | Remove the current line, with Undo |
 | F4 / F8 / F9 | Customer / payment / print last bill |
@@ -298,7 +299,7 @@ Taken from the reference screen or considered, but not planned: doctor directory
 |---|---|
 | 1 Compact, coloured layout | Built 2026-12-27. The counter is its own component (`sales/counter/`). Search starts 108 px below the top of the ERP card at 1366×768 (259 before). The total and the button stay in view on laptops and phones. Checked in a browser with made-up API answers, not against a real pharmacy |
 | 2 Live search and keyboard | Partly built 2026-12-27. Done: search while typing, F2, arrows, Enter, Escape, quantity and back to search, exact SKU + Enter, errors inside the list. Not done: Ctrl+Delete with Undo, arrows between bill lines, Enter on an empty search, digits-only quantity, the shortcut list, F8 and F9 |
-| 4 Batch choice only | Built 2026-12-27, at the owner's request ahead of phase 3. A Batch button on each bill line lists the sellable batches (`GET /inventory/batches`) and sends the chosen `batchId`. Until phase 3 the line shows "Automatic", not the batch that will be taken |
+| 4 Batch choice only | Built 2026-12-27, at the owner's request ahead of phase 3. A Batch button on each bill line lists the sellable batches (`GET /inventory/batches`) and sends the chosen `batchId`. The line shows the batch and expiry that will be taken. The batches open as a dropdown, soonest expiry first, with stock and price in the unit of the line. At the owner's request a bill line reads Product, Batch, Quantity, Unit, MRP, Discount, GST, Amount. MRP is for the unit sold, from the phase 3 quote (`batches[].mrp`), and shows "–" without it; the selling price, which the amount is worked out from, is under it |
 | 5 Customer only | Built 2026-12-27, at the owner's request. Live customer search by name or phone (F4) and "New customer" with name and phone. Payment buttons, Ctrl+Enter and the draft are not built |
 | 3 Backend search, units and line detail | Built 2026-12-27 (`feature/counter-search-and-units`), not released. See "What phase 3 built" below |
 | 4 Units and line problems | Built with phase 3, as without them a refused part pack could not be put right on screen: unit choice on each line, scanning a pack, red lines with the reason. Not done: expiry in the suggestions, the message when batch stock is not switched on |

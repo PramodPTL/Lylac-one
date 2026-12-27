@@ -7,6 +7,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 
 import { ErpService } from '../../services/erp.service';
+import { usualPack } from '../../shared/pack-units';
 import { ErpCustomerPickerComponent } from './customer-picker/erp-customer-picker.component';
 import { ErpMedicineSearchComponent } from './medicine-search/erp-medicine-search.component';
 
@@ -194,6 +195,38 @@ export class ErpCounterComponent implements OnInit, OnChanges {
     return line?.productId === this.cart[i].productId ? line : null;
   }
 
+  /** The MRP of the line's unit in each batch it is priced from, each once: a quantity can span batches. */
+  mrps(i: number): number[] {
+    const line = this.priced(i);
+    // the batches give the MRP of the smallest unit
+    const factor = line?.quantity ? line.baseQuantity / line.quantity : 1;
+    const all: number[] = (line?.batches || []).map(b => this.paise(b.mrp * factor) / 100);
+    return [...new Set(all)].filter(mrp => mrp > 0);
+  }
+
+  /** The batches the line is sold from: the chosen one, else those that expire first. */
+  soldFrom(i: number): any[] {
+    const { batch } = this.cart[i];
+    return batch ? [batch] : this.priced(i)?.batches || [];
+  }
+
+  /** Plus after a quantity counts it in strips: 2+ is two strips. */
+  packKey(event: KeyboardEvent, line: any) {
+    if (event.key !== '+') {
+      return;
+    }
+    event.preventDefault();
+    const pack = usualPack(line.units);
+    if (pack && line.quantity) {
+      line.unit = pack.code;
+      this.reprice();
+    }
+  }
+
+  factor(line: any, unit: string): number {
+    return line.units.find(u => u.code === unit)?.factor || 1;
+  }
+
   /** How many of the line's unit its stock holds. */
   mostOf(l: any): number {
     return Math.floor((l.batch ? l.batch.available : l.available) / this.factor(l, l.unit));
@@ -293,10 +326,6 @@ export class ErpCounterComponent implements OnInit, OnChanges {
     const whole = base % this.factor(line, smaller) === 0;
     line.unit = whole ? smaller : line.units[0].code;
     line.quantity = base / this.factor(line, line.unit);
-  }
-
-  private factor(line: any, unit: string): number {
-    return line.units.find(u => u.code === unit)?.factor || 1;
   }
 
   private setSession(session: any) {

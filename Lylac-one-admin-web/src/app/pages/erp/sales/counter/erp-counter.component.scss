@@ -89,8 +89,17 @@ ngx-erp-medicine-search {
 .erp-count-lines {
   margin-top: 0.75rem;
 
+  // eight columns beside the payment panel, without scrolling sideways on a laptop
+  th,
+  td {
+    padding-right: 0.3rem;
+    padding-left: 0.3rem;
+  }
+
   input {
-    width: 4.5rem;
+    width: 4rem;
+    padding-right: 0.5rem;
+    padding-left: 0.5rem;
   }
 
   th {
@@ -107,6 +116,13 @@ ngx-erp-medicine-search {
 
   .quantity {
     font-weight: 700;
+  }
+
+  // the selling price under the MRP
+  .num small {
+    display: block;
+    white-space: nowrap;
+    color: var(--ly-color-text-muted);
   }
 
   .unit {
@@ -142,10 +158,10 @@ ngx-erp-medicine-search {
     color: var(--ly-color-accent);
     font-weight: 600;
     text-align: left;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 
     &::after {
-      content: ' ▾';
+      content: '\a0▾';
     }
 
     &.set {

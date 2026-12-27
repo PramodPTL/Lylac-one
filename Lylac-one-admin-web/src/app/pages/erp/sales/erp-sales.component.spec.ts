@@ -32,4 +32,13 @@ describe('ErpSalesComponent', () => {
     expect(erp.post).toHaveBeenCalledWith('/sales/returns', { invoiceId: 31, reason: 'Damaged', refundMethod: 'CASH',
       sessionId: 7, lines: [{ invoiceLineId: 4, quantity: 2 }] });
   });
+
+  it('shows the lines of an invoice in the order of the counter, with their GST', () => {
+    const { erp, screen } = screenFor(true);
+    erp.get.and.returnValue(of({ id: 31, lines: [{ id: 4, tax: { taxableValue: 100, total: 112 } }, { id: 5 }] }));
+    screen.openInvoice({ action: 'open', row: { id: 31 } });
+    expect(screen.invoice.lines.map(l => l.gst)).toEqual([12, null]);
+    const asked = ['productName', 'batchNo', 'quantity', 'mrp', 'discountPercent', 'gst', 'tax.total'];
+    expect(screen.lineColumns.map(c => c.key).filter(k => asked.includes(k))).toEqual(asked);
+  });
 });

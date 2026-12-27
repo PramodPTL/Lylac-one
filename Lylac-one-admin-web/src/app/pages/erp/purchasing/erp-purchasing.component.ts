@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+import { PackUnit, usualPack } from '../shared/pack-units';
 import { asList } from '../../shared/utils/as-list';
 
 type PurchasingTab = 'bills' | 'entry' | 'suppliers' | 'returns' | 'expiry';
@@ -15,7 +16,7 @@ type PurchasingTab = 'bills' | 'entry' | 'suppliers' | 'returns' | 'expiry';
 @Component({
   selector: 'ngx-erp-purchasing',
   templateUrl: './erp-purchasing.component.html',
-  styleUrls: ['../erp-page.scss'],
+  styleUrls: ['../erp-page.scss', './erp-purchasing.component.scss'],
   standalone: false,
 })
 export class ErpPurchasingComponent implements OnInit {
@@ -98,6 +99,11 @@ export class ErpPurchasingComponent implements OnInit {
   ];
 
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
+
+  /** Until a line's unit is known, its quantity could be saved as tablets when strips were meant. */
+  get unitsKnown(): boolean {
+    return this.entry.lines.every(l => !l.productId || l.unit !== null);
+  }
 
   ngOnInit() {
     this.canManage = this.erp.can('purchasing.manage');
@@ -204,6 +210,21 @@ export class ErpPurchasingComponent implements OnInit {
     }, e => this.error(e));
   }
 
+  /** Medicines are bought by the strip: a line starts in it, and the rate and MRP are for one of its unit. */
+  chooseProduct(line: any, productId: number) {
+    Object.assign(line, { productId, unit: null, units: [] });
+    const base: PackUnit = { code: this.products.find(p => p.productId === productId)?.baseUnit || '', factor: 1 };
+    const use = (units: any[]) => {
+      // another product may have been chosen since
+      if (line.productId === productId) {
+        const packs = units.filter(u => u.factor > 1).map(u => ({ code: u.unitCode, factor: u.factor }));
+        line.units = [base, ...packs];
+        line.unit = (usualPack(packs) || base).code;
+      }
+    };
+    this.erp.get(`/catalog/products/${productId}/units`).subscribe(u => use(asList(u)), () => use([]));
+  }
+
   addLine() {
     this.entry.lines.push(this.emptyLine());
   }
@@ -229,7 +250,8 @@ export class ErpPurchasingComponent implements OnInit {
   }
 
   saveDraft() {
-    const body = { ...this.entry, lines: this.entry.lines.filter(l => l.productId) };
+    const body = { ...this.entry, lines: this.entry.lines.filter(l => l.productId)
+      .map(l => ({ ...l, units: undefined })) };
     this.erp.post('/purchasing/invoices', body).subscribe(b => {
       this.toastr.success(this.translate.instant('ERP.PUR.DRAFTED'));
       this.entry = this.emptyBill();
@@ -258,7 +280,7 @@ export class ErpPurchasingComponent implements OnInit {
 
   private emptyLine() {
     return { productId: null, batchNo: '', expiryDate: null, mrp: null, sellingPrice: null, quantity: 1,
-      freeQuantity: 0, unit: null, rate: null, discountPercent: 0 };
+      freeQuantity: 0, unit: null, units: [], rate: null, discountPercent: 0 };
   }
 
   private emptySupplier() {

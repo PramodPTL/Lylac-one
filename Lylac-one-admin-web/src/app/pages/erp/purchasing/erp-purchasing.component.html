@@ -59,18 +59,21 @@
   <table class="erp-count-lines">
     <thead><tr>
       <th>{{ 'ERP.COL.PRODUCT' | translate }}</th><th>{{ 'ERP.COL.BATCH' | translate }}</th><th>{{ 'ERP.COL.EXPIRY' | translate }}</th>
-      <th class="num">{{ 'ERP.COL.QUANTITY' | translate }}</th><th class="num">{{ 'ERP.COL.FREE' | translate }}</th>
-      <th class="num">{{ 'ERP.COL.RATE' | translate }}</th><th class="num">{{ 'ERP.COL.DISC' | translate }}</th>
+      <th class="num">{{ 'ERP.COL.QUANTITY' | translate }}</th><th>{{ 'ERP.COL.UNIT' | translate }}</th>
+      <th class="num">{{ 'ERP.COL.FREE' | translate }}</th><th class="num">{{ 'ERP.COL.RATE' | translate }}</th><th class="num">{{ 'ERP.COL.DISC' | translate }}</th>
       <th class="num">{{ 'ERP.COL.MRP' | translate }}</th><th class="num">{{ 'ERP.COL.AMOUNT' | translate }}</th><th></th>
     </tr></thead>
     <tbody>
       <tr *ngFor="let l of entry.lines; let i = index">
-        <td><nb-select size="tiny" [(selected)]="l.productId">
+        <td><nb-select size="tiny" [selected]="l.productId" (selectedChange)="chooseProduct(l, $event)">
           <nb-option *ngFor="let p of products" [value]="p.productId">{{ p.sku }} · {{ p.name }}</nb-option>
         </nb-select></td>
         <td><input nbInput size="tiny" [(ngModel)]="l.batchNo"></td>
         <td><input nbInput size="tiny" type="date" [(ngModel)]="l.expiryDate"></td>
         <td class="num"><input nbInput size="tiny" type="number" min="1" [(ngModel)]="l.quantity"></td>
+        <td><nb-select size="tiny" class="unit" *ngIf="l.units.length" [attr.aria-label]="'ERP.COL.UNIT' | translate" [(selected)]="l.unit">
+          <nb-option *ngFor="let u of l.units" [value]="u.code">{{ u.code }}{{ u.factor > 1 ? ' × ' + u.factor : '' }}</nb-option>
+        </nb-select></td>
         <td class="num"><input nbInput size="tiny" type="number" min="0" [(ngModel)]="l.freeQuantity"></td>
         <td class="num"><input nbInput size="tiny" type="number" min="0" step="0.01" [(ngModel)]="l.rate"></td>
         <td class="num"><input nbInput size="tiny" type="number" min="0" [(ngModel)]="l.discountPercent"></td>
@@ -78,13 +81,13 @@
         <td class="num">{{ lineAmount(l) | number:'1.2-2' }}</td>
         <td><button nbButton size="tiny" ghost (click)="removeLine(i)" *ngIf="entry.lines.length > 1">×</button></td>
       </tr>
-      <tr><td colspan="8"></td><td class="num"><b>{{ entryTotal | number:'1.2-2' }}</b></td><td></td></tr>
+      <tr><td colspan="9"></td><td class="num"><b>{{ entryTotal | number:'1.2-2' }}</b></td><td></td></tr>
     </tbody>
   </table>
   <p class="erp-note">{{ 'ERP.PUR.TAX_NOTE' | translate }}</p>
   <div class="erp-actions">
     <button nbButton size="small" (click)="addLine()">{{ 'ERP.ACC.ADD_LINE' | translate }}</button>
-    <button nbButton size="small" status="primary" [disabled]="!entry.supplierId || !entry.supplierInvoiceNo" (click)="saveDraft()">{{ 'ERP.PUR.SAVE_DRAFT' | translate }}</button>
+    <button nbButton size="small" status="primary" [disabled]="!entry.supplierId || !entry.supplierInvoiceNo || !unitsKnown" (click)="saveDraft()">{{ 'ERP.PUR.SAVE_DRAFT' | translate }}</button>
   </div>
 </div>
 

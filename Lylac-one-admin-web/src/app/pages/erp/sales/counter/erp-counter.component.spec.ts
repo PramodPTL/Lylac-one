@@ -263,6 +263,46 @@ describe('ErpCounterComponent', () => {
     expect(screen.canComplete).toBeTrue();
   });
 
+  it('shows the MRP of the unit sold, for every batch the line is priced from, once each', () => {
+    billOf(50);
+    expect(screen.mrps(0)).toEqual([]);
+    const batches = [{ mrp: 5.5 }, { mrp: 6 }, { mrp: 5.5 }, { mrp: 0 }];
+    const line = { productId: 1, quantity: 2, baseQuantity: 20, batches };
+    screen.quote = { lines: [line] };
+    expect(screen.mrps(0)).toEqual([55, 60]);
+    screen.quote = { lines: [{ ...line, productId: 2 }] };
+    expect(screen.mrps(0)).toEqual([]);
+  });
+
+  it('counts in strips when plus follows the quantity', () => {
+    const press = (key: string) => {
+      const event = new KeyboardEvent('keydown', { key, cancelable: true });
+      screen.packKey(event, screen.cart[0]);
+      return event.defaultPrevented;
+    };
+    screen.add({ ...dolo, saleUnit: 'TABLET' });
+    screen.cart[0].quantity = 2;
+    expect(press('3')).toBeFalse();
+    expect(screen.cart[0].unit).toBe('TABLET');
+    expect(press('+')).toBeTrue();
+    expect(sent('/quote').pop().body.lines[0]).toEqual(jasmine.objectContaining({ quantity: 2, unit: 'STRIP' }));
+  });
+
+  it('leaves a medicine without packs in its only unit', () => {
+    screen.add({ ...dolo, saleUnit: 'BOTTLE', units: [{ code: 'BOTTLE', factor: 1 }] });
+    screen.packKey(new KeyboardEvent('keydown', { key: '+' }), screen.cart[0]);
+    expect(screen.cart[0].unit).toBe('BOTTLE');
+  });
+
+  it('names the batches a line is sold from, whether chosen or not', () => {
+    screen.add(dolo);
+    expect(screen.soldFrom(0)).toEqual([]);
+    screen.quote = { lines: [{ productId: 1, batches: [{ batchNo: 'D21' }, { batchNo: 'D30' }] }] };
+    expect(screen.soldFrom(0).map(b => b.batchNo)).toEqual(['D21', 'D30']);
+    screen.cart[0].batch = { id: 13, batchNo: 'D44' };
+    expect(screen.soldFrom(0).map(b => b.batchNo)).toEqual(['D44']);
+  });
+
   it('prices and sells to the chosen customer, then starts the next bill as a walk-in', () => {
     billOf(50);
     expect(sent('/quote').pop().body.customerId).toBeNull();

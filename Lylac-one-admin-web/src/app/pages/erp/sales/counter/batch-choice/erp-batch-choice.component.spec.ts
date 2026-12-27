@@ -22,6 +22,35 @@ describe('ErpBatchChoiceComponent', () => {
     expect(choice.state).toBe('ready');
   });
 
+  it('moves through the list with the arrow keys and stops at its ends', () => {
+    const list = document.createElement('div');
+    list.innerHTML = '<button>1</button><button>2</button>';
+    document.body.append(list);
+    choice = new ErpBatchChoiceComponent({ getQuietly } as any, null, { nativeElement: list });
+    const rows = list.querySelectorAll('button');
+    const key = new KeyboardEvent('keydown', { cancelable: true });
+    rows[0].focus();
+    choice.move(key, 1);
+    expect(document.activeElement).toBe(rows[1]);
+    expect(key.defaultPrevented).toBeTrue();
+    choice.move(key, 1);
+    expect(document.activeElement).toBe(rows[1]);
+    choice.move(key, -1);
+    choice.move(key, -1);
+    expect(document.activeElement).toBe(rows[0]);
+    list.remove();
+  });
+
+  it('gives the stock in the unit of the line, with what is left over', () => {
+    expect(choice.stock({ available: 12 }).trim()).toBe('12');
+    choice.unit = 'STRIP';
+    choice.factor = 10;
+    choice.baseUnit = 'TABLET';
+    expect(choice.stock({ available: 40 })).toBe('4 STRIP');
+    expect(choice.stock({ available: 45 })).toBe('4 STRIP + 5 TABLET');
+    expect(choice.stock({ available: 8 })).toBe('8 TABLET');
+  });
+
   it('can be tried again after a failure', () => {
     reply.error({ status: 500 });
     expect(choice.state).toBe('failed');

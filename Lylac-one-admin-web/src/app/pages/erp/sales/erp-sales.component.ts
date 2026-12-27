@@ -53,14 +53,15 @@ export class ErpSalesComponent implements OnInit {
   invoiceActions: ErpRowAction[] = [{ id: 'open', label: 'ERP.OPEN' }];
   lineColumns: ErpColumn[] = [
     { key: 'productName', title: 'ERP.COL.PRODUCT' },
-    { key: 'drugSchedule', title: 'ERP.COL.SCHEDULE' },
     { key: 'batchNo', title: 'ERP.COL.BATCH' },
     { key: 'expiryDate', title: 'ERP.COL.EXPIRY', type: 'date' },
     { key: 'quantity', title: 'ERP.COL.QUANTITY', type: 'number' },
+    { key: 'mrp', title: 'ERP.COL.MRP', type: 'money' },
     { key: 'unitPrice', title: 'ERP.COL.PRICE', type: 'money' },
     { key: 'discountPercent', title: 'ERP.COL.DISC', type: 'number' },
-    { key: 'tax.taxableValue', title: 'ERP.GST.TAXABLE', type: 'money' },
+    { key: 'gst', title: 'ERP.NAV.GST', type: 'money' },
     { key: 'tax.total', title: 'ERP.COL.AMOUNT', type: 'money' },
+    { key: 'drugSchedule', title: 'ERP.COL.SCHEDULE' },
     { key: 'returnedQuantity', title: 'ERP.COL.RETURNED', type: 'number' },
   ];
   customerColumns: ErpColumn[] = [
@@ -158,7 +159,8 @@ export class ErpSalesComponent implements OnInit {
 
   openInvoice(e: { action: string; row: any }) {
     this.erp.get(`/sales/invoices/${e.row.id}`).subscribe(i => {
-      this.invoice = i;
+      const gst = (l: any) => l.tax ? l.tax.total - l.tax.taxableValue : null;
+      this.invoice = { ...i, lines: i.lines?.map(l => ({ ...l, gst: gst(l) })) };
       this.returning = {};
       this.returnReason = '';
     });

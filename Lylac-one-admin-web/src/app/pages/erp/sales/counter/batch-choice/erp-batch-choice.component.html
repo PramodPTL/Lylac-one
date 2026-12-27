@@ -4,12 +4,13 @@
 <div class="choices" role="group" [attr.aria-label]="'ERP.COL.BATCH' | translate" *ngIf="state === 'ready'">
   <button type="button" [attr.aria-pressed]="!chosenId" (click)="chosen.emit(null)">
     <b>{{ 'ERP.SAL.BATCH_AUTO' | translate }}</b>
-    <span>{{ 'ERP.SAL.BATCH_AUTO_NOTE' | translate }}</span>
+    <span class="auto-note">{{ 'ERP.SAL.BATCH_AUTO_NOTE' | translate }}</span>
   </button>
   <button type="button" *ngFor="let b of batches" [attr.aria-pressed]="b.id === chosenId" (click)="chosen.emit(b)">
     <b>{{ b.batchNo }}</b>
     <span>{{ 'ERP.COL.EXPIRY' | translate }} {{ (b.expiryDate | date:'MM/yyyy') || '–' }}
       <ngx-status-badge *ngIf="b.expiryState === 'NEAR_EXPIRY'" tone="pending" [label]="'ERP.EXPIRY.NEAR' | translate"></ngx-status-badge></span>
-    <span>{{ b.available }} {{ 'ERP.COL.AVAILABLE' | translate | lowercase }}<ng-container *ngIf="b.sellingPrice"> · ₹{{ b.sellingPrice | number:'1.2-2' }}</ng-container></span>
+    <span class="stock">{{ stock(b) }} {{ 'ERP.COL.AVAILABLE' | translate | lowercase }}
+      <b *ngIf="b.sellingPrice">₹{{ b.sellingPrice * factor | number:'1.2-2' }}{{ unit ? ' / ' + unit : '' }}</b></span>
   </button>
 </div>

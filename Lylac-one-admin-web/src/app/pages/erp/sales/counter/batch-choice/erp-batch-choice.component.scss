@@ -2,43 +2,68 @@
 
 :host {
   display: block;
+  width: 26rem;
+  max-width: 95vw;
+  max-height: 16rem;
+  margin: 0.25rem 0;
+  overflow-y: auto;
+  border: 1px solid var(--ly-color-border-control);
+  border-radius: var(--ly-radius);
+  background: var(--ly-color-surface);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 18%);
+  color: var(--ly-color-text);
+  font-size: 0.85rem;
 }
 
 p {
   margin: 0;
+  padding: 0.625rem 0.75rem;
 }
 
 .failed {
   color: var(--ly-color-danger-text);
 }
 
-.choices {
+.choices button {
+  @include ly.focus-ring;
+
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  grid-template-columns: 1fr 1.3fr 1.3fr;
   gap: 0.5rem;
-  white-space: normal;
+  align-items: center;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: none;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
 
-  button {
-    @include ly.focus-ring;
+  & + button {
+    border-top: 1px solid var(--ly-color-border);
+  }
 
-    display: grid;
-    align-content: start;
-    padding: 0.5rem 0.625rem;
-    border: 1px solid var(--ly-color-border-control);
-    border-radius: var(--ly-radius);
-    background: var(--ly-color-surface);
-    color: var(--ly-color-text);
-    text-align: left;
-    overflow-wrap: anywhere;
+  &:hover,
+  &:focus {
+    background: var(--ly-color-neutral-bg);
+  }
 
-    &:hover {
-      border-color: var(--ly-color-accent);
-    }
+  &[aria-pressed='true'] {
+    border-left-color: var(--ly-color-accent);
+    background: var(--ly-color-accent-soft);
+  }
 
-    &[aria-pressed='true'] {
-      border-color: var(--ly-color-accent);
-      background: var(--ly-color-accent);
-      color: var(--ly-color-on-accent);
+  .auto-note {
+    grid-column: 2 / -1;
+  }
+
+  .stock {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+
+    b {
+      display: block;
     }
   }
 }
