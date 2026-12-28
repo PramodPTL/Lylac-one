@@ -42,7 +42,7 @@
 
 		<!-- B3d: replacements of the Stripe 19.5.0, AWS SDK v1 1.11.640 and google-cloud-storage 1.74.0 dependencies -->
 		<stripe-java.version>34.2.0</stripe-java.version>
-		<aws-sdk-v2.version>2.61.4</aws-sdk-v2.version>
+		<aws-sdk-v2.version>2.61.7</aws-sdk-v2.version>
 		<google-cloud-libraries-bom.version>26.97.0</google-cloud-libraries-bom.version>
 		<!-- B5: commons-lang3 is Boot-managed (3.21.0 with Boot 4.2); springdoc 3 needs 3.18+ (org.apache.commons.lang3.Strings).
 		     Up to B4 it was pinned to 3.5 here. -->
@@ -73,7 +73,7 @@
 		<httpclient.version>4.5.14</httpclient.version>
 
 		<!-- api documentation: springdoc-openapi 3.x is the Spring Boot 4 line (3.3.0 is built on Boot 4.2.0) -->
-		<springdoc.version>3.3.0</springdoc.version>
+		<springdoc.version>3.3.1</springdoc.version>
 		<!-- swagger-annotations version used by springdoc 3.3.0 (swagger-core 3 has no separate -jakarta artifacts) -->
 		<swagger-annotations.version>3.0.0</swagger-annotations.version>
 
