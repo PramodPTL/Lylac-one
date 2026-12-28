@@ -41,7 +41,7 @@
 		<maven.compiler.release>${java.version}</maven.compiler.release>
 
 		<!-- B3d: replacements of the Stripe 19.5.0, AWS SDK v1 1.11.640 and google-cloud-storage 1.74.0 dependencies -->
-		<stripe-java.version>34.2.0</stripe-java.version>
+		<stripe-java.version>35.0.0</stripe-java.version>
 		<aws-sdk-v2.version>2.61.4</aws-sdk-v2.version>
 		<google-cloud-libraries-bom.version>26.97.0</google-cloud-libraries-bom.version>
 		<!-- B5: commons-lang3 is Boot-managed (3.21.0 with Boot 4.2); springdoc 3 needs 3.18+ (org.apache.commons.lang3.Strings).
