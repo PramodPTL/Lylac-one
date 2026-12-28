@@ -46,7 +46,7 @@
     "quill": "^2.0.3",
     "roboto-fontface": "0.8.0",
     "rxjs": "~7.5.7",
-    "sass": "^1.43.2",
+    "sass": "^2.3.0",
     "socicon": "3.0.5",
     "tslib": "^2.3.0",
     "typeface-exo": "1.1.13",
