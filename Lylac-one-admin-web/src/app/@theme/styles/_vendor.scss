@@ -343,3 +343,34 @@ query-builder {
     border-color: var(--ly-color-border);
   }
 }
+
+// angular2-smart-table brings its own link, arrow and selected-row colours
+.nb-theme-corporate angular2-smart-table {
+  a {
+    color: var(--ly-color-accent);
+  }
+
+  a.sort::after {
+    color: var(--ly-color-text-muted);
+  }
+
+  .angular2-smart-filter input {
+    border: 1px solid var(--ly-color-border-control);
+    background: var(--ly-color-surface);
+    color: var(--ly-color-text);
+
+    &::placeholder {
+      color: var(--ly-color-text-muted);
+    }
+  }
+
+  .angular2-smart-row.selected {
+    background: var(--ly-color-neutral-bg);
+  }
+}
+
+// Black pictures used as icon buttons
+img[src$='img/magnifying-glass.png'],
+img[src$='img/reload.png'] {
+  filter: var(--ly-icon-filter);
+}

@@ -1,6 +1,6 @@
 .image-preview {
   position: relative;
-  background: #ffffff;
+  background: var(--ly-color-surface);
   border-radius: 4px;
   padding: 16px;
   max-width: 90vw;
@@ -36,7 +36,7 @@
   font-size: 48px;
   line-height: 1;
   cursor: pointer;
-  color: #222b45;
+  color: var(--ly-color-text);
 
   &:disabled {
     visibility: hidden;
@@ -48,5 +48,5 @@
   justify-content: space-between;
   margin-top: 8px;
   font-size: 14px;
-  color: #222b45;
+  color: var(--ly-color-text);
 }

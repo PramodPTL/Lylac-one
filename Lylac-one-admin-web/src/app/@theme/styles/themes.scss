@@ -148,6 +148,16 @@ $nb-themes: nb-register-theme(map-merge($ly-palette, (
   select-outline-basic-border-color: ly('border-control'),
   select-outline-basic-hover-border-color: ly('border-control'),
 
+  // quiet buttons stay readable on their hover and focus film
+  button-outline-basic-text-color: ly('neutral-text'),
+  button-outline-basic-focus-text-color: ly('neutral-text'),
+  button-outline-basic-hover-text-color: ly('neutral-text'),
+  button-outline-basic-active-text-color: ly('neutral-text'),
+  button-ghost-basic-text-color: ly('neutral-text'),
+  button-ghost-basic-focus-text-color: ly('neutral-text'),
+  button-ghost-basic-hover-text-color: ly('neutral-text'),
+  button-ghost-basic-active-text-color: ly('neutral-text'),
+
   // the side menu; its nb-menu is coloured in custom.scss, because context menus are nb-menus too
   header-background-color: ly('surface'),
   header-text-color: ly('text'),

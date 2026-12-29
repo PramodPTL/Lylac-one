@@ -8,7 +8,7 @@
 }
 
 ::ng-deep .file-drop-wrapper {
-  background: #ffffff !important;
+  background: var(--ly-color-surface) !important;
   padding-top: 0 !important;
   width: 100%;
 }
@@ -26,8 +26,8 @@
           height: 12px !important;
           border-top: 1px solid transparent !important;
           border-left: 1px solid transparent !important;
-          border-right: 2px solid #fff !important;
-          border-bottom: 2px solid #fff !important;
+          border-right: 2px solid var(--ly-color-surface) !important;
+          border-bottom: 2px solid var(--ly-color-surface) !important;
           -webkit-transform: rotateZ(37deg) !important;
           transform: rotateZ(37deg);
           -webkit-transform-origin: 20% 40% !important;
@@ -39,8 +39,7 @@
 
   .ng-star-inserted {
     background: transparent;
-    // border-bottom: 1px solid #ebeef1
-  }
+    }
 }
 .content {
   display: flex;
@@ -111,15 +110,15 @@
     }
 
     .cdk-drag-preview {
-      background-color: red !important;
+      background-color: var(--ly-color-surface) !important;
       box-sizing: border-box;
       border-radius: 4px;
-      box-shadow: 0 5px 5px -3px rgba(0, 0, 0, 0.2),
-        0 8px 10px 1px rgba(0, 0, 0, 0.14), 0 3px 14px 2px rgba(0, 0, 0, 0.12);
+      box-shadow: 0 5px 5px -3px var(--ly-color-shadow),
+        0 8px 10px 1px var(--ly-color-shadow), 0 3px 14px 2px var(--ly-color-shadow);
     }
 
     .cdk-drag-placeholder {
-      background-color: fuchsia !important;
+      background-color: var(--ly-color-accent-soft) !important;
     }
 
     .cdk-drag-animating {
@@ -135,22 +134,22 @@
     .example-box {
       width: 250px;
       height: auto;
-      border: solid 1px #ccc;
+      border: solid 1px var(--ly-color-border);
       font-size: 40px;
       font-weight: bold;
-      color: rgba(0, 0, 0, 0.87);
+      color: var(--ly-color-text);
       cursor: move;
       display: flex;
       justify-content: flex-start;
       align-items: flex-start;
       text-align: center;
-      background: #fff;
+      background: var(--ly-color-surface);
       border-radius: 4px;
       position: relative;
       z-index: 1;
       transition: box-shadow 200ms cubic-bezier(0, 0, 0.2, 1);
-      box-shadow: 0 3px 1px -2px rgba(0, 0, 0, 0.2), 0 2px 2px 0 rgba(0, 0, 0, 0.14),
-        0 1px 5px 0 rgba(0, 0, 0, 0.12);
+      box-shadow: 0 3px 1px -2px var(--ly-color-shadow), 0 2px 2px 0 var(--ly-color-shadow),
+        0 1px 5px 0 var(--ly-color-shadow);
         img {
           height: 180px;
           width: 100%;

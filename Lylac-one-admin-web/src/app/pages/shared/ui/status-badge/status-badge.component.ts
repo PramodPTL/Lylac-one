@@ -1,6 +1,6 @@
 import { Component, Input } from '@angular/core';
 
-export type Tone = 'neutral' | 'success' | 'pending' | 'danger';
+export type Tone = 'neutral' | 'success' | 'pending' | 'danger' | 'info';
 
 /** A status as text on a colour. The text carries the meaning; the colour only helps to scan. */
 @Component({

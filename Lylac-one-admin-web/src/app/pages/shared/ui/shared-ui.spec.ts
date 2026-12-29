@@ -11,6 +11,7 @@ import { FilterBarComponent } from './filter-bar/filter-bar.component';
 import { PageHeaderComponent } from './page-header/page-header.component';
 import { SharedUiModule } from './shared-ui.module';
 import { StatCardComponent } from './stat-card/stat-card.component';
+import { StatusBadgeComponent } from './status-badge/status-badge.component';
 import { SwitchComponent } from './switch/switch.component';
 
 @Component({
@@ -60,6 +61,17 @@ describe('shared UI', () => {
     fixture.detectChanges();
     expect(all(fixture, 'td').map(cell => cell.textContent.trim())).toEqual(['UI.YES', 'UI.NO']);
     expect(all(fixture, '.ly-badge-pending').length).toBe(1);
+  });
+
+  it('colours a badge by its tone, neutral when none is given', () => {
+    const fixture = TestBed.createComponent(StatusBadgeComponent);
+    fixture.componentRef.setInput('label', 'New');
+    fixture.componentRef.setInput('tone', 'info');
+    fixture.detectChanges();
+    expect(all(fixture, '.ly-badge-info').length).toBe(1);
+    fixture.componentRef.setInput('tone', undefined);
+    fixture.detectChanges();
+    expect(all(fixture, '.ly-badge-neutral').length).toBe(1);
   });
 
   it('names the browser tab after the screen, and gives the name back', () => {

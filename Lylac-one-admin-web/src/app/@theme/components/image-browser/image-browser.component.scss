@@ -3,19 +3,19 @@
     // height: 500px;
     width: 98%;
     margin: auto;
-    background: #fff;
+    background: var(--ly-color-surface);
     padding: 30px;
-    border: 1px solid #eee;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.15);
+    border: 1px solid var(--ly-color-border);
+    box-shadow: 0 0 10px var(--ly-color-shadow);
     font-size: 16px;
     line-height: 24px;
     // font-family: "Helvetica Neue", "Helvetica", Helvetica, Arial, sans-serif;
-    color: #555;
+    color: var(--ly-color-neutral-text);
 
     .titleBar {
         display: flex;
         justify-content: space-between;
-        border-bottom: 1px solid grey;
+        border-bottom: 1px solid var(--ly-color-border);
         align-items: center;
         margin: -26px 0 0;
 
@@ -47,7 +47,7 @@
                 content: ' ';
                 height: 20px;
                 width: 2px;
-                background-color: #333;
+                background-color: var(--ly-color-text);
             }
 
             &::before {
@@ -85,7 +85,7 @@
                 -o-transition: all 0.5s ease;
                 display: block;
                 padding: 0;
-                background: #ffffff;
+                background: var(--ly-color-surface);
                 position: relative;
                 height: 100%;
                 width: 100%;
@@ -99,6 +99,7 @@
                 }
 
                 .image-title-main {
+                    // white on a dark film over the photo, the same in every theme
                     background-color: rgba(0, 0, 0, 0.5);
                     width: 100%;
                     height: 100%;
@@ -149,7 +150,7 @@
                     i {
                         width: 35px;
                         height: 35px;
-                        background-color: #ffffff;
+                        background-color: var(--ly-color-surface);
                         border-radius: 35px;
                         display: inline-block;
                         line-height: 35px;
@@ -160,14 +161,14 @@
                         float: left;
                         margin-left: 12px;
                         font-size: 16px !important;
-                        color: #f79726 !important;
+                        color: var(--ly-color-pending-text) !important;
                     }
 
                     .fa-trash {
                         float: right;
                         margin-right: 12px;
                         font-size: 15px !important;
-                        color: #ff0018 !important;
+                        color: var(--ly-color-danger-text) !important;
                     }
 
                 }
