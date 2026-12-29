@@ -44,6 +44,7 @@
     [attr.aria-label]="('COMMON.LANGUAGE' | translate) + ': ' + ('LANG.' + language | translate)">
     <nb-icon icon="globe-outline"></nb-icon>
   </button>
+  <ngx-theme-menu></ngx-theme-menu>
   <button type="button" class="ly-user" [nbContextMenu]="localedMenu" ngxMenuKeys>
     <nb-user aria-hidden="true" size="small" [name]="user" onlyPicture></nb-user>
     <span>{{ user }}</span>

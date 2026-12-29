@@ -142,6 +142,16 @@
     "FAIL": "Password don't match",
     "RESET": "Reset Password"
   },
+  "THEME": {
+    "TITLE": "Theme",
+    "LIGHT": "Light",
+    "MIDNIGHT": "Midnight",
+    "LILAC": "Lilac",
+    "MINT": "Mint",
+    "NAVY": "Navy",
+    "SAND": "Sand",
+    "CONTRAST": "High contrast"
+  },
   "HEADER": {
     "PROFILE": "Profile",
     "LOGOUT": "Log out",

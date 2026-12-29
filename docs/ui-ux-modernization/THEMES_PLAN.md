@@ -191,4 +191,5 @@ Progress log: baseline numbers, then per step the date, commit, check results, v
 ### Steps
 | Step | Commit | Build, unit tests, ESLint, stylelint | Visible changes to light | Notes |
 |---|---|---|---|---|
-| 1 | see the next row's commit | passes, 832 of 832, 640, 22 | Old Bootstrap fields, Quill's frame and icons a little darker; toasts take the status colours | The seven themes pass every contrast pair |
+| 1 | `df4a5f7a` | passes, 832 of 832, 640, 22 | Old Bootstrap fields, Quill's frame and icons a little darker; toasts take the status colours | The seven themes pass every contrast pair |
+| 2 | see the next row's commit | passes, 836 of 836, 640, 22 | A theme button in the header; on phones the store name gets 40px less | Keyboard use is covered by the spec |

@@ -1,0 +1,89 @@
+@use '../../styles/ly';
+
+.ly-theme-button {
+  @include ly.focus-ring;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--ly-radius);
+  color: var(--ly-color-text);
+  font-size: 1.375rem;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ly-color-neutral-bg);
+  }
+}
+
+.ly-themes {
+  @include ly.card(0.25rem);
+
+  display: flex;
+  flex-direction: column;
+  min-width: 13rem;
+  border-radius: var(--ly-radius);
+  box-shadow: 0 0.5rem 1.5rem var(--ly-color-shadow);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.5rem;
+    padding: 0 0.625rem;
+    background: none;
+    border: 0;
+    border-radius: calc(var(--ly-radius) - 2px);
+    color: var(--ly-color-text);
+    font-size: 0.875rem;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &:focus {
+      background: var(--ly-color-neutral-bg);
+    }
+
+    // Bootstrap's outline, also after a click
+    &:focus {
+      outline: none;
+    }
+
+    @include ly.focus-ring;
+  }
+
+  nb-icon {
+    color: var(--ly-color-accent);
+    font-size: 1.125rem;
+  }
+}
+
+.ly-theme-name {
+  flex: 1;
+}
+
+// the theme's own colours: side menu, page and accent
+.ly-swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 1.25rem;
+  background: var(--ly-color-bg);
+  border: 1px solid var(--ly-color-border-control);
+  border-left: 0.5rem solid var(--ly-color-sidebar);
+  border-radius: 4px;
+  box-shadow: -1px 0 0 var(--ly-color-border-control);
+
+  i {
+    width: 0.75rem;
+    height: 0.5rem;
+    background: var(--ly-color-accent);
+    border-radius: 2px;
+  }
+}
