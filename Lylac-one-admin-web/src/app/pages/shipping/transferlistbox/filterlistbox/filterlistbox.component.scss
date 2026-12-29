@@ -37,11 +37,11 @@
     }
 
     &:nth-child(even) {
-        background: #ebeff3;
+        background: var(--ly-color-neutral-bg);
     }
 
     &:nth-child(odd) {
-        background: #fff;
+        background: var(--ly-color-surface);
     }
 
     &:hover {
@@ -51,15 +51,15 @@
 
     i {
         margin-left: -1.25rem;
-        color: #007bff;
+        color: var(--ly-color-accent);
     }
 
     &[data-activedesendent='true'] {
-        background: #007bff;
-        color: #fff;
+        background: var(--ly-color-accent);
+        color: var(--ly-color-on-accent);
 
         i {
-            color: #fff;
+            color: var(--ly-color-on-accent);
         }
     }
 }
