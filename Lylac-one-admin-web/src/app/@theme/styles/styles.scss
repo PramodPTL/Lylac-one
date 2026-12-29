@@ -45,11 +45,8 @@
 
 // the picture grid and the details panel of Content > Images
 .image-content {
-  $main-color: lightgrey;
-  $contrast-color: #fff;
-
   i {
-    color: $main-color;
+    color: var(--ly-color-text-muted);
   }
 
   .file-manager-item {
@@ -60,8 +57,8 @@
     cursor: pointer;
     position: relative;
     margin: 15px;
-    color: #000;
-    border-color: #ccc;
+    color: var(--ly-color-text);
+    border-color: var(--ly-color-border);
     transition: background-color 0.3s ease;
 
     .file-name {
@@ -76,22 +73,22 @@
   }
 
   .file-manager-item:hover {
-    color: $contrast-color;
-    background-color: $main-color;
-    border: 1px solid white;
+    color: var(--ly-color-text);
+    background-color: var(--ly-color-neutral-bg);
+    border: 1px solid var(--ly-color-surface);
     transition: background-color 0s;
 
     i {
-      color: $contrast-color;
+      color: var(--ly-color-text);
     }
 
     .file-name {
       height: auto;
       width: 100%;
       z-index: 1;
-      color: $contrast-color;
-      background-color: $main-color;
-      border: 1px solid $main-color;
+      color: var(--ly-color-text);
+      background-color: var(--ly-color-neutral-bg);
+      border: 1px solid var(--ly-color-border);
       border-radius: 0.25rem;
       margin: 0;
       padding: 5px;
@@ -107,7 +104,7 @@
     top: 60%;
     text-align: center;
     font-weight: bold;
-    color: $main-color;
+    color: var(--ly-color-text-muted);
     width: 80%;
     margin: 0 auto;
   }
@@ -123,8 +120,8 @@
     white-space: nowrap;
     overflow-x: hidden;
     overflow-y: auto;
-    background-color: #fff;
-    border: 1px solid $main-color;
+    background-color: var(--ly-color-surface);
+    border: 1px solid var(--ly-color-border);
     border-radius: 0.25rem;
     margin: 5px;
     padding: 0 5px;

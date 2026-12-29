@@ -3,7 +3,7 @@
     <nb-icon icon="menu-2-outline"></nb-icon>
   </button>
   <a class="ly-logo" [routerLink]="(workspace.erp$ | async) ? '/pages/erp/dashboard' : '/pages/home'">
-    <img src="assets/img/shopizer-logo.png" alt="Lylac-One">
+    <img class="ly-logo-plate" src="assets/img/shopizer-logo.png" alt="Lylac-One">
   </a>
   <div class="ly-store">
     <ng-container *ngIf="!isSuperAdmin; else platform">

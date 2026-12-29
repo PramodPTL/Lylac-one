@@ -12,7 +12,7 @@ a:active {
 
 a:focus-visible,
 button:focus-visible {
-  outline: 2px solid var(--ly-color-accent) !important;
+  outline: 2px solid var(--ly-color-focus) !important;
   outline-offset: -2px;
 }
 
@@ -28,11 +28,11 @@ button:focus-visible {
 
 button {
   &.success_button {
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+    box-shadow: 0 1px 3px var(--ly-color-shadow), 0 1px 2px var(--ly-color-shadow);
     cursor: pointer !important;
 
     &:hover {
-      box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
+      box-shadow: 0 7px 15px var(--ly-color-shadow), 1px 3px 8px var(--ly-color-shadow);
     }
   }
 }
@@ -43,22 +43,18 @@ label {
   font-size: 14.5px;
 
   span {
-    color: #f44336;
+    color: var(--ly-color-danger-text);
   }
 }
 
 .main-container {
-  background-color: #ffffff !important;
+  background-color: var(--ly-color-surface) !important;
   border: 0 !important;
-  box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-  -webkit-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-  -moz-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-  -ms-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-  -o-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
+  box-shadow: 0 0.5rem 1rem 0 var(--ly-color-shadow);
 }
 
 nb-menu {
-  background: #ffffff !important;
+  background: var(--ly-color-surface) !important;
 
   // a closed group is only shrunk to no height: keep the keyboard out of it
   .menu-items.collapsed {
@@ -66,14 +62,46 @@ nb-menu {
   }
 }
 
+// The side menu has colours of its own. Setting the tokens here also colours what it holds, the focus ring
+// included; the --menu names are Nebular's, which takes them from the page and not from here.
+nb-sidebar {
+  --ly-color-surface: var(--ly-color-sidebar);
+  --ly-color-text: var(--ly-color-sidebar-text);
+  --ly-color-focus: var(--ly-color-sidebar-text);
+  --menu-text-color: var(--ly-color-sidebar-text);
+  --menu-group-text-color: var(--ly-color-sidebar-text);
+  --menu-item-icon-color: var(--ly-color-sidebar-icon);
+  --menu-item-divider-color: color-mix(in srgb, var(--ly-color-sidebar-text) 12%, transparent);
+  --menu-item-hover-background-color: var(--ly-color-sidebar-active);
+  --menu-item-hover-text-color: var(--ly-color-sidebar-active-text);
+  --menu-item-icon-hover-color: var(--ly-color-sidebar-active-text);
+  --menu-item-active-background-color: var(--ly-color-sidebar-active);
+  --menu-item-active-text-color: var(--ly-color-sidebar-active-text);
+  --menu-item-icon-active-color: var(--ly-color-sidebar-active-text);
+  --menu-submenu-text-color: var(--ly-color-sidebar-text);
+  --menu-submenu-item-hover-background-color: var(--ly-color-sidebar-active);
+  --menu-submenu-item-hover-text-color: var(--ly-color-sidebar-active-text);
+  --menu-submenu-item-icon-hover-color: var(--ly-color-sidebar-active-text);
+  --menu-submenu-item-active-background-color: var(--ly-color-sidebar-active);
+  --menu-submenu-item-active-border-color: var(--ly-color-sidebar-active-text);
+  --menu-submenu-item-active-text-color: var(--ly-color-sidebar-active-text);
+  --menu-submenu-item-icon-active-color: var(--ly-color-sidebar-active-text);
+  --menu-submenu-item-active-hover-background-color: var(--ly-color-sidebar-active);
+  --menu-submenu-item-active-hover-border-color: var(--ly-color-sidebar-active-text);
+  --menu-submenu-item-active-hover-text-color: var(--ly-color-sidebar-active-text);
+  --menu-submenu-item-icon-active-hover-color: var(--ly-color-sidebar-active-text);
+}
+
+// The logo's picture has a white background: a small white plate in every theme.
+.ly-logo-plate {
+  background: #ffffff;
+  border-radius: 6px;
+}
+
 nb-layout-footer {
   .fixed {
     border-top: 0 !important;
-    box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -webkit-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -moz-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -ms-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -o-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
+    box-shadow: 0 0.5rem 1rem 0 var(--ly-color-shadow);
 
     ngx-footer {
       justify-content: center !important;
@@ -83,7 +111,7 @@ nb-layout-footer {
 
 .page-header {
   font-size: 30px;
-  color: black;
+  color: var(--ly-color-text);
   padding-bottom: 10px;
 }
 
@@ -124,7 +152,7 @@ angular2-st-tbody-custom {
 }
 
 .nb-theme-corporate nb-card {
-  background-color: #ffffff !important;
+  background-color: var(--ly-color-surface) !important;
   border: 1px solid var(--ly-color-border);
 }
 
@@ -132,19 +160,15 @@ angular2-st-tbody-custom {
   angular2-smart-table {
     nav.angular2-smart-pagination-nav {
       .pagination {
-        -moz-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-        -ms-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-        -o-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-        box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-        -webkit-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
+        box-shadow: 0 0.5rem 1rem 0 var(--ly-color-shadow);
         margin: 0;
         border-radius: 5px;
         overflow: hidden;
         border: 0;
 
         li {
-          background-color: #ffffff;
-          border-right: 1px solid #f1f5f8 !important;
+          background-color: var(--ly-color-surface);
+          border-right: 1px solid var(--ly-color-border) !important;
 
           a {
             padding: 12px 16px 10px;
@@ -196,13 +220,9 @@ angular2-st-tbody-custom {
     justify-content: flex-end;
     display: flex;
     align-items: center;
-    background-color: #fff !important;
+    background-color: var(--ly-color-surface) !important;
     border-radius: 0.25rem !important;
-    box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -webkit-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -moz-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -ms-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -o-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
+    box-shadow: 0 0.5rem 1rem 0 var(--ly-color-shadow);
     margin-top: 10px;
     margin-bottom: 30px;
 
@@ -252,13 +272,9 @@ angular2-st-tbody-custom {
     justify-content: flex-end;
     display: flex;
     align-items: center;
-    background-color: #fff !important;
+    background-color: var(--ly-color-surface) !important;
     border-radius: 0.25rem !important;
-    box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -webkit-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -moz-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -ms-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -o-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
+    box-shadow: 0 0.5rem 1rem 0 var(--ly-color-shadow);
     margin-top: 10px;
     margin-bottom: 30px;
 
@@ -283,12 +299,8 @@ angular2-st-tbody-custom {
   .nb-card {
     border: 0 solid transparent;
     border-radius: 0.25rem;
-    box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -webkit-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -moz-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -ms-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -o-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    color: #192038;
+    box-shadow: 0 0.5rem 1rem 0 var(--ly-color-shadow);
+    color: var(--ly-color-text);
     font-size: 0.9375rem;
     font-weight: 400;
     line-height: 1.25rem;
@@ -301,10 +313,10 @@ angular2-st-tbody-custom {
       padding: 15px;
       display: block;
       margin: 0;
-      border-bottom: 1px solid #edf1f7;
+      border-bottom: 1px solid var(--ly-color-border);
       border-top-left-radius: 0.25rem;
       border-top-right-radius: 0.25rem;
-      color: #192038;
+      color: var(--ly-color-text);
       font-family: var(--ly-font);
       font-size: 15px;
       font-weight: 600;
@@ -324,22 +336,22 @@ angular2-st-tbody-custom {
   }
 
   .form-control {
-    background-color: #f7f9fc;
-    color: #192038;
-    border: 1px solid #edf1f7;
+    background-color: var(--ly-color-bg);
+    color: var(--ly-color-text);
+    border: 1px solid var(--ly-color-border-control);
     border-radius: 5px !important;
 
     &:focus {
       outline: none;
-      border: 1px solid #edf1f7;
+      border: 1px solid var(--ly-color-focus);
     }
   }
 
   nb-select {
     button {
-      background-color: #f7f9fc !important;
-      color: #000 !important;
-      border: 1px solid #edf1f7 !important;
+      background-color: var(--ly-color-bg) !important;
+      color: var(--ly-color-text) !important;
+      border: 1px solid var(--ly-color-border-control) !important;
       border-radius: 5px !important;
       font-size: 1rem !important;
       font-weight: 300 !important;
@@ -361,7 +373,7 @@ angular2-st-tbody-custom {
   right: 0;
   top: -28px;
   margin: 0;
-  border: 2px dashed #d1e9ff !important;
+  border: 2px dashed var(--ly-color-border-control) !important;
   font-size: 15px !important;
   height: 80px !important;
   width: 300px;
@@ -380,7 +392,7 @@ angular2-st-tbody-custom {
 
 .dropzone_custom {
   margin-bottom: 15px;
-  border: 2px dashed #d1e9ff !important;
+  border: 2px dashed var(--ly-color-border-control) !important;
   font-size: 15px !important;
   font-family: var(--ly-font) !important;
 }
@@ -413,21 +425,21 @@ angular2-st-tbody-custom {
               .nb-edit {
                 &::before {
                   font-size: 24px !important;
-                  color: #ffbe00;
+                  color: var(--ly-color-pending-text);
                 }
               }
 
               .nb-trash {
                 &::before {
                   font-size: 24px !important;
-                  color: #ff0018;
+                  color: var(--ly-color-danger-text);
                 }
               }
 
               .fas {
                 &::before {
                   font-size: 17px !important;
-                  color: #ff0018;
+                  color: var(--ly-color-danger-text);
                 }
               }
             }
@@ -441,12 +453,8 @@ angular2-st-tbody-custom {
       width: 100%;
 
       tr {
-        background: #ffffff !important;
-        -moz-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-        -ms-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-        -o-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-        -webkit-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-        box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
+        background: var(--ly-color-surface) !important;
+        box-shadow: 0 0.5rem 1rem 0 var(--ly-color-shadow);
       }
     }
 
@@ -454,7 +462,7 @@ angular2-st-tbody-custom {
       border: 0;
 
       tr {
-        border-bottom: 1px solid #cdd5dc;
+        border-bottom: 1px solid var(--ly-color-border);
 
         td,
         th {
@@ -546,7 +554,7 @@ angular2-st-tbody-custom {
     }
 
     .filter_section {
-      background: #fff;
+      background: var(--ly-color-surface);
       padding: 10px 15px;
       margin: -10px 0 10px;
     }
@@ -577,9 +585,9 @@ angular2-st-tbody-custom {
 
     .createBtn {
       padding: 8px 10px 9.5px;
-      background-color: #f7f9fc !important;
-      color: #000 !important;
-      border: 1px solid #edf1f7 !important;
+      background-color: var(--ly-color-bg) !important;
+      color: var(--ly-color-text) !important;
+      border: 1px solid var(--ly-color-border-control) !important;
       border-radius: 5px;
       margin-left: 20px;
 
@@ -611,8 +619,8 @@ angular2-st-tbody-custom {
       .success_button {
         background-color: var(--ly-color-accent);
         border-color: var(--ly-color-accent);
-        color: #fff;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+        color: var(--ly-color-on-accent);
+        box-shadow: 0 1px 3px var(--ly-color-shadow), 0 1px 2px var(--ly-color-shadow);
         text-transform: uppercase;
         font-weight: 600;
         font-size: 0.875rem;
@@ -629,7 +637,7 @@ angular2-st-tbody-custom {
         &:hover {
           background-color: var(--ly-color-accent-hover);
           border-color: var(--ly-color-accent-hover);
-          box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
+          box-shadow: 0 7px 15px var(--ly-color-shadow), 1px 3px 8px var(--ly-color-shadow);
         }
       }
 

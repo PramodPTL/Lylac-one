@@ -5,7 +5,7 @@
 @mixin focus-ring {
   &:focus-visible {
     // the global sheet removes outlines with !important
-    outline: 2px solid var(--ly-color-accent) !important;
+    outline: 2px solid var(--ly-color-focus) !important;
     outline-offset: 2px;
   }
 }
@@ -49,8 +49,8 @@
   }
 
   &:focus-visible {
-    border-color: var(--ly-color-accent);
-    outline: 2px solid var(--ly-color-accent) !important;
+    border-color: var(--ly-color-focus);
+    outline: 2px solid var(--ly-color-focus) !important;
     outline-offset: 0;
   }
 
@@ -100,7 +100,7 @@
   font: inherit;
   font-weight: 600;
   text-align: left;
-  text-decoration: none;
+  text-decoration: var(--ly-link-decoration);
   cursor: pointer;
 
   &:hover {
@@ -146,7 +146,7 @@
     }
 
     &:focus-visible {
-      outline: 2px solid var(--ly-color-accent) !important;
+      outline: 2px solid var(--ly-color-focus) !important;
       outline-offset: -2px;
     }
 
