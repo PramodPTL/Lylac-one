@@ -1,6 +1,6 @@
 # Admin themes: implementation plan
 
-**Status:** approved by the owner on 2026-12-29, in progress on `feature/admin-themes`. The progress log is in section 7.
+**Status:** done. Approved by the owner on 2026-12-29, built on `feature/admin-themes` and merged to `main` through one pull request. The progress log is in section 7.
 **Read when:** building or changing the admin themes. The design system it extends is in [PLAN.md](PLAN.md) section 4 and [admin-architecture.md](../architecture/admin-architecture.md) section "UI and styling".
 
 ## 1. Goal and limits
@@ -203,4 +203,5 @@ Progress log: baseline numbers, then per step the date, commit, check results, v
 | 10a | `1becf8da` | Build pass; 838/838 tests; ESLint 640, stylelint 22. The three customer screens seen in light and midnight | None on the screens in use | Only the old customer-option forms had colours; no route leads to them, so they were converted but not seen |
 | 10b | `5505265b` | Build pass; 838/838 tests; ESLint 640, stylelint 22. All 7 content screens seen in light and midnight at 1280 and 360 px | Fields, Create buttons and the drop zone have a clear outline; the plus of the file manager and the edit pencils are darker | The film over a hovered picture keeps its literal: it lies on a photo |
 | 10c | `38087bc7` | Build pass; 838/838 tests; ESLint 640, stylelint 22. The four tax screens seen in light and midnight at 1280 and 360 px | Fields and Create buttons have a clear outline | The list of tax rates shows a server error here with the demo data, as before |
-| 11 | see the next row's commit | Build pass; 838/838 tests; ESLint 640, stylelint 22. All 25 screens seen in light and midnight at 1280 and 360 px | None beyond the shared ones above | These screens were already on the tokens; only a drag shadow and a focus ring changed. The storefront preview keeps the pharmacy's colours in every theme (section 3.7) |
+| 11 | `ef2e62ac` | Build pass; 838/838 tests; ESLint 640, stylelint 22. All 25 screens seen in light and midnight at 1280 and 360 px | None beyond the shared ones above | These screens were already on the tokens; only a drag shadow and a focus ring changed. The storefront preview keeps the pharmacy's colours in every theme (section 3.7) |
+| 12 | see the next row's commit | Build pass; 838/838 tests; ESLint 640, stylelint 22. Production build: all 105 pages at 1280 px in all seven themes went through the automatic contrast and light-box check; the screens and overlays of section 5 were also looked at in all seven. Print from midnight is black on white; a throttled hard reload in midnight shows no light flash | None | Colours left on purpose: text and film over photos, the white logo plate, Nebular's JS themes and its unused default, cosmic and dark themes, the storefront preview and its colour inputs, commented-out code. Only Chromium was used; nothing was printed on paper |
