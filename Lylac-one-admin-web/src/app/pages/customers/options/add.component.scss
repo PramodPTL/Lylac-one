@@ -19,8 +19,8 @@
             .success_button {
                 background-color: var(--ly-color-accent);
                 border-color: var(--ly-color-accent);
-                color: #fff;
-                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+                color: var(--ly-color-on-accent);
+                box-shadow: 0 1px 3px var(--ly-color-shadow), 0 1px 2px var(--ly-color-shadow);
                 text-transform: uppercase;
                 font-weight: 600;
                 font-size: 0.875rem;
@@ -37,15 +37,15 @@
                 &:hover {
                     background-color: var(--ly-color-accent-hover);
                     border-color: var(--ly-color-accent-hover);
-                    box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
+                    box-shadow: 0 7px 15px var(--ly-color-shadow), 1px 3px 8px var(--ly-color-shadow);
                 }
             }
 
             .cancel_button {
                 background-color: var(--ly-color-neutral-text);
                 border-color: var(--ly-color-neutral-text);
-                color: #ffffff;
-                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+                color: var(--ly-color-surface);
+                box-shadow: 0 1px 3px var(--ly-color-shadow), 0 1px 2px var(--ly-color-shadow);
 
                 text-transform: uppercase;
                 font-weight: 600;
@@ -54,7 +54,7 @@
                 &:hover {
                     background-color: var(--ly-color-text);
                     border-color: var(--ly-color-text);
-                    box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25);
+                    box-shadow: 0 7px 15px var(--ly-color-shadow), 1px 3px 8px var(--ly-color-shadow);
                 }
             }
 
@@ -84,9 +84,9 @@
         line-height: 1.5rem;
         padding: 0.6875rem 1rem;
         width: 100%;
-        background-color: #f7f9fc;
-        border-color: #e4e9f2;
-        color: #222b45;
+        background-color: var(--ly-color-bg);
+        border-color: var(--ly-color-border-control);
+        color: var(--ly-color-text);
         transition-duration: 0.15s;
         transition-property: border, background-color, color, box-shadow;
         transition-timing-function: ease-in;
@@ -96,32 +96,32 @@
 
         &::-webkit-input-placeholder {
             /* Chrome/Opera/Safari */
-            color: #8e9ab4;
+            color: var(--ly-color-text-muted);
             font-weight: 200;
         }
 
         &::-moz-placeholder {
             /* Firefox 19+ */
             font-weight: 200;
-            color: #8e9ab4;
+            color: var(--ly-color-text-muted);
         }
 
         &:-ms-input-placeholder {
             /* IE 10+ */
             font-weight: 200;
-            color: #8e9ab4;
+            color: var(--ly-color-text-muted);
         }
 
         &:-moz-placeholder {
             /* Firefox 18- */
             font-weight: 200;
-            color: #8e9ab4;
+            color: var(--ly-color-text-muted);
         }
     }
 
     .err-message {
         margin-top: -8px;
-        color: #ff3d71;
+        color: var(--ly-color-danger-text);
         font-size: 12px;
     }
 }
