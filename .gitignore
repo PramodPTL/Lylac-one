@@ -38,6 +38,7 @@ Lylac-one-api/.vscode/*
 # sm-shop: ignore only build output, runtime data and local secrets
 Lylac-one-api/sm-shop/target/
 Lylac-one-api/sm-shop/files/
+Lylac-one-api/files/
 Lylac-one-api/sm-shop/src/main/resources/database.properties
 Lylac-one-api/sm-shop/*.lock.db
 Lylac-one-api/sm-shop/*.trace.db
