@@ -75,7 +75,7 @@ public class CounterProducts {
 		long available = stock == null ? 0 : stock.available();
 		LocalDate expiry = stock == null ? null : stock.next().getExpiryDate();
 		return new CounterProduct(p.productId(), p.name(), p.sku(),
-				stock == null ? p.price() : SalesService.priceOf(stock.next(), p), available,
+				stock == null ? p.basePrice() : SalesService.priceOf(stock.next(), p), available,
 				p.drugSchedule(), p.prescriptionRequired(), p.hsnCode(), m.genericName(), m.brand(), p.composition(),
 				p.baseUnit(), p.looseSaleAllowed(), units,
 				m.barcodeUnit() != null ? m.barcodeUnit() : SaleQuantity.defaultUnit(p, packs),

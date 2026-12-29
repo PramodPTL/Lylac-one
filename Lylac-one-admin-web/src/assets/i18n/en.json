@@ -1481,6 +1481,8 @@
       "LINKED": "Linked to the shared master",
       "UNITS": "Pack units",
       "UNITS_NOTE": "How many base units each pack holds, for example a strip of 10 tablets.",
+      "ONLINE_NOTE": "Online, customers buy whole packs of {{factor}} {{unit}}, at the shop price of ₹{{price}} for each pack.",
+      "BASE_UNIT_CONFIRM": "{{from}} is in stock. Changing the name does not convert it. Is each {{from}} in stock already one {{to}}?",
       "ADD_UNIT": "Add unit",
       "MASTER": "Shared medicine master",
       "MASTER_NOTE": "The platform admin keeps this list. Linking fills in composition, schedule and HSN; your price and name stay yours."

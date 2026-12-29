@@ -1,5 +1,11 @@
 # API changelog
 
+## 2026-12-29 (online orders sell whole packs, ADR 0051)
+- Store products of a pharmacy with batch inventory: **behaviour change**, for a product with a sellable pack (`STRIP`, else the smallest) the public quantity, price and order quantity count whole packs.
+- `PUT /api/v1/private/store/{code}/stock` and `.../stock/csv`: **behaviour change** for the same products, quantities count whole packs.
+- `GET /api/v1/private/erp/catalog/products` and `/{id}`: new `onlineFactor`, the base units in one online unit.
+- `PUT /api/v1/private/erp/catalog/products/{id}/profile`: **behaviour change**, a new `baseUnit` for a product with stock answers 409 `BASE_UNIT_HAS_STOCK` unless `stockCountUnchanged` is true.
+
 ## 2026-12-27 (products list attribute filter)
 - `GET /api/v2/products`: **behaviour change**, an `attributeCriteria[n].attributeCode` that is not a plain option code (letters, digits, `.`, `-`, `_`, up to 100) answers 400 `LIST_FILTER` (it answered 500). The code and value are bound as query values; the code was written into the query text. Two or more attribute filters now run (the count query used to fail). Store fields in the query string (`storeCode`, `storeIds`, `user`) are still accepted and still ignored: the list is always the `store` parameter's store.
 

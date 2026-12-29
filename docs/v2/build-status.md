@@ -36,7 +36,7 @@
 |---|---|---|
 | V2.1 Shared medicine master | Built | `erp_global_product`, platform admin only (`/platform/products`, seed from a pharmacy's products); a pharmacy links its product to it. The link is on `erp_product_profile`, not on `Product` (ADR 0029 deviation) |
 | V2.2 Move global attributes out of `pharmacy_product` | Partial | A linked product takes composition, schedule, prescription flag and HSN from the master in ERP reads. The `pharmacy_product` columns stay and no data is moved, so unlinked products and the v1 screens keep working; the v1 storefront still reads the store row |
-| V2.3 Units | Built | `erp_product_unit` (pack code, base units per pack, barcode, sellable); receipts convert packs to base units |
+| V2.3 Units | Built | `erp_product_unit` (pack code, base units per pack, barcode, sellable); receipts convert packs to base units; online orders sell whole packs ([ADR 0051](../decisions/0051-online-orders-sell-whole-packs.md)) |
 | V2.4 Batches, balances, movements | Built | database checks on-hand, reserved, quarantined ≥ 0 and reserved ≤ on-hand; movement ledger append-only (trigger) |
 | V2.5 `InventoryService` | Built | the only writer of balances; product balances row-locked in id order |
 | V2.6 FEFO and sellable rule | Built | expired, quarantined, recalled or written-off batches never used; receipt of an expired batch refused; selling price ≤ MRP |
@@ -179,3 +179,34 @@ Tests: `ErpPlatformIntegrationTest` (3, PostgreSQL).
 | V12.4 Load and indexes | Partial | opt-in `ErpLoadSmokeTest` at the D26 volumes for 30 days on a laptop container, with query plans ([load-smoke.md](load-smoke.md)); no full year, no staging database, no slow-query monitoring (needs hosting) |
 | V12.5 Backup and restore | Partial | runbook and a passing local point-in-time restore drill ([backup-restore.md](backup-restore.md)); no drill on a real provider (nothing is deployed) |
 | V12.6 Security and dependencies | Partial | review written ([security-review.md](security-review.md)); PostgreSQL driver raised to 42.7.8, unused commons-fileupload removed; no penetration test (needs staging and an outside tester) |
+
+## Before releasing ADR 0051
+Products whose shop price must be for one whole pack. Check each price before the release:
+
+```sql
+select p.merchant_id, p.sku, u.unit_code, u.factor, pr.product_price_amount as shop_price
+from salesmanager.product p
+join lateral (select unit_code, factor from lylac_erp.erp_product_unit
+  where product_id = p.product_id and sellable and factor > 1
+  order by case when unit_code = 'STRIP' then 0 else 1 end, factor limit 1) u on true
+left join salesmanager.product_availability a on a.product_id = p.product_id
+left join salesmanager.product_price pr on pr.product_avail_id = a.product_avail_id
+order by p.merchant_id, p.sku;
+```
+
+At the release, with the shop closed, turn the shop quantities of those products into whole packs. Run it once, and only for pharmacies with batch inventory on:
+
+```sql
+update salesmanager.product_availability a set quantity = coalesce((
+  select sum(b.on_hand - b.reserved) from lylac_erp.erp_inventory_balance b
+  join lylac_erp.erp_inventory_batch t on t.id = b.batch_id
+  where b.product_id = a.product_id and t.status = 'ACTIVE'
+    and (t.expiry_date is null or t.expiry_date >= current_date)), 0) / u.factor
+from salesmanager.product p
+join lylac_erp.erp_product_profile e on e.product_id = p.product_id
+join lylac_erp.erp_business_settings s on s.business_id = e.business_id and s.erp_inventory_active
+join lateral (select factor from lylac_erp.erp_product_unit
+  where product_id = p.product_id and sellable and factor > 1
+  order by case when unit_code = 'STRIP' then 0 else 1 end, factor limit 1) u on true
+where a.product_id = p.product_id;
+```

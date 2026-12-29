@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.lylac.erp.audit.application.AuditService;
 import com.lylac.erp.catalog.application.CatalogService;
+import com.lylac.erp.catalog.application.ProductInfo;
 import com.lylac.erp.catalog.infrastructure.StoreProductQuery.StoreProductRow;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
@@ -62,16 +63,18 @@ public class InventoryActivationService {
 				if (quantity <= 0) {
 					continue;
 				}
-				BigDecimal price = p.price() == null ? BigDecimal.ZERO : p.price();
+				// the shop counts and prices online units; batches count base units (ADR 0051)
+				int base = Math.multiplyExact(quantity, p.onlineFactor());
+				BigDecimal price = p.price() == null ? BigDecimal.ZERO : ProductInfo.perBaseUnit(p.price(), p.onlineFactor());
 				ErpContextHolder.callAs(branchContext, () -> {
 					var m = inventory.receive(new InventoryService.BatchSpec(p.productId(), batchNo, null, null,
-							BigDecimal.ZERO, price, price), quantity, MovementType.OPENING, "OPENING", null,
+							BigDecimal.ZERO, price, price), base, MovementType.OPENING, "OPENING", null,
 							"opening:" + p.productId());
 					inventory.requireBatch(c.businessId(), m.getBatchId()).setDetailsIncomplete(true);
 					return m;
 				});
 				created++;
-				units += quantity;
+				units += base;
 			}
 		}
 		settings.setErpInventoryActive(true);

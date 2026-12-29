@@ -154,7 +154,13 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 			throws ServiceException {
 		Branch b = requireBranch(store);
 		run(b, () -> {
-			stockCounts.setAvailable(product.getId(), availableQuantity, "Stock import counted at " + countedAt);
+			// the count is in online units; loose base units beyond the last whole pack are left alone
+			int factor = catalog.product(b.getBusinessId(), product.getId()).onlineFactor();
+			long now = inventory.available(b.getBusinessId(), b.getStoreId(), product.getId());
+			if (now / factor == availableQuantity) {
+				return null;
+			}
+			stockCounts.setAvailable(product.getId(), Math.multiplyExact(availableQuantity, factor), "Stock import counted at " + countedAt);
 			return null;
 		});
 	}
@@ -167,18 +173,28 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 	private OrderFulfilmentListener.Fulfilment fulfilmentOf(Order order, Branch b, List<StockReservation> consumed) {
 		Map<Long, java.math.BigDecimal> price = new LinkedHashMap<>();
 		Map<Long, java.math.BigDecimal> discount = new LinkedHashMap<>();
+		Map<Long, Integer> ordered = new LinkedHashMap<>();
 		StoreOfferService offerService = offers.getIfAvailable();
 		Map<Long, java.math.BigDecimal> byLine = offerService == null ? Map.of()
 				: offerService.lineDiscounts(order.getOrderProducts().stream().map(OrderProduct::getId).toList());
 		for (OrderProduct op : order.getOrderProducts()) {
 			catalog.bySku(b.getBusinessId(), b.getStoreId(), op.getSku()).ifPresent(p -> {
 				price.putIfAbsent(p.productId(), op.getOneTimeCharge());
+				ordered.merge(p.productId(), op.getProductQuantity(), Integer::sum);
 				java.math.BigDecimal d = byLine.get(op.getId());
 				if (d != null) {
 					discount.merge(p.productId(), d, java.math.BigDecimal::add);
 				}
 			});
 		}
+		// the order's price is for one online unit; what was reserved for it says how many base units that
+		// was when the order was placed, whatever the packs are now (ADR 0051)
+		price.replaceAll((productId, amount) -> {
+			int base = consumed.stream().filter(r -> productId.equals(r.getProductId()))
+					.mapToInt(StockReservation::getQuantity).sum();
+			int factor = base / ordered.get(productId);
+			return amount == null || factor <= 1 ? amount : ProductInfo.perBaseUnit(amount, factor);
+		});
 		Map<Long, java.math.BigDecimal> shareOf = new LinkedHashMap<>();
 		discount.forEach((productId, amount) -> {
 			List<StockReservation> mine = consumed.stream().filter(r -> productId.equals(r.getProductId())).toList();
@@ -200,7 +216,7 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 				order.getCustomerId(), name, order.getCustomerEmailAddress(), phone, lines);
 	}
 
-	/** Ordered quantity per product id; a SKU the branch does not sell fails the order. */
+	/** Ordered quantity per product id, in base units (ADR 0051); a SKU the branch does not sell fails the order. */
 	private Map<Long, Integer> lines(Order order, Branch b) {
 		Map<Long, Integer> lines = new LinkedHashMap<>();
 		if (order.getOrderProducts() == null) {
@@ -213,7 +229,7 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 			ProductInfo p = catalog.bySku(b.getBusinessId(), b.getStoreId(), op.getSku())
 					.orElseThrow(() -> ErpException.conflict("INSUFFICIENT_STOCK",
 							"Product " + op.getSku() + " is not sold by this store"));
-			lines.merge(p.productId(), op.getProductQuantity(), Integer::sum);
+			lines.merge(p.productId(), Math.multiplyExact(op.getProductQuantity(), p.onlineFactor()), Math::addExact);
 		}
 		return lines;
 	}

@@ -74,24 +74,38 @@ export class ErpCatalogComponent implements OnInit {
     this.searchGlobal();
   }
 
-  saveProfile() {
-    this.erp.put(`/catalog/products/${this.selected.productId}/profile`, this.profile).subscribe(p => {
+  saveProfile(stockCountUnchanged = false) {
+    this.erp.put(`/catalog/products/${this.selected.productId}/profile`, { ...this.profile, stockCountUnchanged }).subscribe(p => {
       this.toastr.success(this.translate.instant('ERP.SAVED'));
       this.selected = p;
       this.load();
-    }, e => this.error(e));
+    }, e => {
+      // a new base unit converts nothing, so the stock must already be counted in it
+      if (e?.error?.code !== 'BASE_UNIT_HAS_STOCK') {
+        this.error(e);
+      } else if (window.confirm(this.translate.instant('ERP.CAT.BASE_UNIT_CONFIRM',
+        { from: this.selected.baseUnit, to: this.profile.baseUnit }))) {
+        this.saveProfile(true);
+      }
+    });
   }
 
   addUnit() {
     this.erp.post(`/catalog/products/${this.selected.productId}/units`, this.unit).subscribe(() => {
       this.unit = { unitCode: '', factor: 10, barcode: '', sellable: true };
-      this.erp.get(`/catalog/products/${this.selected.productId}/units`).subscribe(u => this.units = u);
+      this.unitsChanged();
     }, e => this.error(e));
   }
 
   onUnitAction(e: { action: string; row: any }) {
-    this.erp.delete(`/catalog/units/${e.row.id}`).subscribe(() =>
-      this.erp.get(`/catalog/products/${this.selected.productId}/units`).subscribe(u => this.units = u), x => this.error(x));
+    this.erp.delete(`/catalog/units/${e.row.id}`).subscribe(() => this.unitsChanged(), x => this.error(x));
+  }
+
+  /** The packs also decide what one unit is in the online shop, so the product is read again. */
+  private unitsChanged() {
+    const id = this.selected.productId;
+    this.erp.get(`/catalog/products/${id}/units`).subscribe(u => this.units = u);
+    this.erp.get(`/catalog/products/${id}`).subscribe(p => this.selected = p);
   }
 
   searchGlobal() {
