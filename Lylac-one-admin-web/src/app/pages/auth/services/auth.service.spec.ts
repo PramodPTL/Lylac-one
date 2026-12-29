@@ -5,6 +5,7 @@ import { AuthService } from './auth.service';
 import { TokenService } from './token.service';
 import { CrudService } from '../../shared/services/crud.service';
 import { UserService } from '../../shared/services/user.service';
+import { ERP_BRANCH_KEY } from '../../shared/interceptors/erp-branch.interceptor';
 
 describe('AuthService availability checks', () => {
   let service: AuthService;
@@ -25,6 +26,8 @@ describe('AuthService availability checks', () => {
     service = TestBed.inject(AuthService);
   });
 
+  afterEach(() => localStorage.removeItem(ERP_BRANCH_KEY));
+
   it('checks the store code against /v1/store/unique', () => {
     service.checkIfStoreExist('abc').subscribe();
     expect(crud.get).toHaveBeenCalledWith('/v1/store/unique', { code: 'abc' });
@@ -34,6 +37,12 @@ describe('AuthService availability checks', () => {
     sessionStorage.setItem('chosenStore', 'citycare');
     service.logout();
     expect(sessionStorage.getItem('chosenStore')).toBeNull();
+  });
+
+  it('forgets the ERP branch on sign-out, so the next user is not refused for it', () => {
+    localStorage.setItem(ERP_BRANCH_KEY, '7');
+    service.logout();
+    expect(localStorage.getItem(ERP_BRANCH_KEY)).toBeNull();
   });
 
   it('checks the email against /v1/store/signup/email/unique', () => {

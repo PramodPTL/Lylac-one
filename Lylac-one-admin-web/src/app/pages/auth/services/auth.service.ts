@@ -5,6 +5,7 @@ import { TokenService } from './token.service';
 import { CrudService } from '../../shared/services/crud.service';
 import { ChosenStoreService } from '../../shared/services/chosen-store.service';
 import { UserService } from '../../shared/services/user.service';
+import { ERP_BRANCH_KEY } from '../../shared/interceptors/erp-branch.interceptor';
 import { Router } from '@angular/router';
 
 interface CheckIfStoreExistParams {
@@ -48,6 +49,7 @@ export class AuthService {
     };
     localStorage.removeItem('roles');
     localStorage.removeItem('merchant');
+    localStorage.removeItem(ERP_BRANCH_KEY);
     this.chosenStore.forget();
     this.router.navigate(['auth']);
   }
