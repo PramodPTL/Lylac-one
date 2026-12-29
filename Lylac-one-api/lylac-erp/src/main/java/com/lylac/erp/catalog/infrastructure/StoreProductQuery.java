@@ -139,6 +139,44 @@ public class StoreProductQuery {
 						(Integer) rs.getObject("reorder_level"), rs.getBoolean("sku_match"), rs.getString("barcode_unit")));
 	}
 
+	/** The strength and maker of a product where they are known: from the shared master, else the store's brand. */
+	public record LabelRow(Long productId, String strength, String manufacturer) {
+	}
+
+	public List<LabelRow> labels(Integer storeId, Collection<Long> productIds) {
+		MapSqlParameterSource p = new MapSqlParameterSource().addValue("store", storeId).addValue("ids", productIds);
+		return jdbc.query("select p.product_id, nullif(g.strength, '') as strength, coalesce(nullif(g.manufacturer, ''), "
+				+ BRAND + ") as maker " + FROM + "where p.merchant_id = :store and p.product_id in (:ids)", p,
+				(rs, n) -> new LabelRow(rs.getLong("product_id"), rs.getString("strength"), rs.getString("maker")));
+	}
+
+	/** Spaces and punctuation do not tell two names apart: "Dolo-650" is "DOLO 650". */
+	private static final String NAME_NOISE = "[\\s.,()/+-]+";
+	/** Shorter names would be the start of too many others. */
+	private static final int MIN_PREFIX = 4;
+
+	/**
+	 * Products of one branch with the same name but for case, spaces and punctuation, those where one name
+	 * begins the other ("Dolo 650" and "Dolo 650 Tablet"), and the one whose pack has {@code barcode}.
+	 */
+	public List<StoreProductRow> similar(Integer businessId, Integer storeId, String name, String barcode, int limit) {
+		String plain = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT).replaceAll(NAME_NOISE, "");
+		MapSqlParameterSource p = new MapSqlParameterSource().addValue("business", businessId).addValue("store", storeId)
+				.addValue("name", plain).addValue("barcode", barcode == null ? "" : barcode).addValue("noise", NAME_NOISE)
+				.addValue("min", MIN_PREFIX).addValue("limit", limit);
+		String other = "regexp_replace(lower(d.name), :noise, '', 'g')";
+		String same = "exists (select 1 from salesmanager.product_description d where d.product_id = p.product_id and :name <> '' "
+				+ "and " + other + " = :name)";
+		String begins = "exists (select 1 from salesmanager.product_description d where d.product_id = p.product_id "
+				+ "and least(length(:name), length(" + other + ")) >= :min "
+				+ "and (starts_with(" + other + ", :name) or starts_with(:name, " + other + ")))";
+		String barcoded = "exists (select 1 from lylac_erp.erp_product_unit u where u.product_id = p.product_id "
+				+ "and u.business_id = :business and u.barcode = :barcode)";
+		return jdbc.query(SELECT + "where p.merchant_id = :store and (" + barcoded + " or " + same + " or " + begins + ") "
+				+ "order by case when " + barcoded + " then 0 when " + same + " then 1 else 2 end, p.product_id limit :limit",
+				p, StoreProductQuery::row);
+	}
+
 	public Optional<StoreProductRow> get(Collection<Integer> storeIds, Long productId) {
 		MapSqlParameterSource p = new MapSqlParameterSource().addValue("stores", storeIds).addValue("id", productId);
 		return jdbc.query(SELECT + "where p.merchant_id in (:stores) and p.product_id = :id", p, StoreProductQuery::row)

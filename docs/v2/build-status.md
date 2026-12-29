@@ -85,9 +85,9 @@ Tests: `GstCalculatorGoldenTest` (16 golden cases plus a sweep that CGST and SGS
 | V5.3 Purchase order, partial deliveries, three-way match | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
 | V5.4 Cancellation and returns | Built | drafts cancel; received goods go back against bill lines with cost and tax |
 | V5.5 Supplier ledger and statement | Built | from payables lines with the supplier as party; balances add up to the payables account |
-| V5.6 Admin | Built | ERP > Purchases: bills, bill entry laid out like a paper bill, suppliers with statements, returns |
+| V5.6 Admin | Built | ERP > Purchases: bills, bill entry laid out like a paper bill, suppliers with statements, returns. A product or supplier that is missing is added in a drawer over the bill (staff with `products.manage` or `suppliers.manage`; the product is not published online). The batch field suggests the product's earlier batches and warns when an existing number has another expiry or MRP: receiving refuses another expiry, and the batch keeps its own MRP |
 
-Tests: `ErpPurchasingIntegrationTest` (7, PostgreSQL).
+Tests: `ErpPurchasingIntegrationTest` (7, PostgreSQL), `ErpBillEntryIntegrationTest` (5, PostgreSQL).
 
 ## Phase 6: sales, POS and online-order integration
 

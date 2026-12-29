@@ -1560,7 +1560,16 @@
       "ADD_SUPPLIER": "Add supplier",
       "OPENING": "Opening balance you owe",
       "SEARCH_BILLS": "Search bill number",
-      "SEARCH_SUPPLIERS": "Search name, phone or GSTIN"
+      "SEARCH_SUPPLIERS": "Search name, phone or GSTIN",
+      "ITEMS": "Items",
+      "IN_STOCK": "in stock",
+      "FIND_SUPPLIER": "Type a name, GSTIN or phone",
+      "ADD_SUPPLIER_NAMED": "Add supplier “{{name}}”",
+      "EXPIRY_DIFFERS": "Batch {{batch}} is already in stock with expiry {{expiry}}. You will not be able to receive these goods until the expiry is the same.",
+      "MRP_DIFFERS": "Batch {{batch}} is already in stock with MRP ₹{{mrp}}. It will keep that MRP; the one typed here will not change it.",
+      "DIFFERS": "Batch details do not match",
+      "DIFFERS_TEXT": "These batches are in stock with another expiry or MRP: {{batches}}. Check them against the paper bill.",
+      "SAVE_ANYWAY": "Save the draft anyway"
     },
     "SAL": {
       "COUNTER": "Counter",
@@ -1897,7 +1906,35 @@
     "ALL_METHODS": "All methods",
     "ALL_CATEGORIES": "All categories",
     "FIND_PRODUCT": "Type at least 2 letters of the name or SKU",
-    "SEARCH_PRODUCTS": "Search name or SKU"
+    "SEARCH_PRODUCTS": "Search name or SKU",
+    "PICK_ONE": "Choose one from the list",
+    "NO_RESULT": "Nothing found",
+    "ADD_PRODUCT": "Add product",
+    "ADD_PRODUCT_NAMED": "Add product “{{name}}”",
+    "ADD_ANYWAY": "Add anyway",
+    "USE_THIS": "Use this one",
+    "NEWP": {
+      "NOTE": "The product is added to this branch only. It is not shown on your online store until you publish it in the store admin.",
+      "NAME_HINT": "With the strength and form, up to 100 characters: Dolo 650 Tablet",
+      "SKU_WRONG": "Use letters, digits and . _ - / only, up to 64",
+      "PRICE": "Selling price (₹)",
+      "PRICE_HINT": "For one {{unit}}, more than 0",
+      "GST_WRONG": "Enter a rate from 0 to 100",
+      "HSN_WRONG": "4, 6 or 8 digits",
+      "BASE_HINT": "The smallest unit you count, such as TABLET",
+      "PACK": "Pack, such as STRIP",
+      "PACK_WRONG": "Give both the pack and how many it holds",
+      "SIZE_WRONG": "A whole number, 2 or more",
+      "PRESCRIPTION": "Needs a prescription",
+      "COMPOSITION": "Composition",
+      "SIMILAR": "You may have this product already:",
+      "ADDED": "{{name}} added. It is not on your online store yet."
+    },
+    "NEWS": {
+      "GSTIN_WRONG": "A GSTIN has 15 letters and digits",
+      "STATE_HINT": "Two digits; taken from the GSTIN when there is one",
+      "SIMILAR": "You may have this supplier already:"
+    }
   },
   "OFFERS": {
     "TITLE": "Offers",

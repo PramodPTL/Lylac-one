@@ -53,6 +53,8 @@ There is no store library (no NgRx). State lives in singleton services (`provide
 
 The ERP counter keeps its open bill in `sessionStorage` (`erp/sales/counter/bill-draft.ts`), one per counter session, so a reload does not lose it. Never add customer names, prescription details or payment references to it.
 
+ERP search boxes use `ngx-erp-combobox` (`erp/shared`): it searches while the user types, works by keyboard, draws its list over the page and can offer to add what was not found. `ngx-erp-product-picker` and the batch field of a bill are built on it. `ngx-erp-product-form` is the one form that adds a product, on the Products page and over a bill.
+
 ## Forms and validation
 Both styles exist: reactive forms with `FormBuilder` (about 27 component files) and template-driven `ngModel` (about 25 templates). Prefer reactive forms for new or substantially changed forms. Reuse validators in `pages/shared/validation/`.
 

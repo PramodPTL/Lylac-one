@@ -106,6 +106,33 @@ public class CatalogService {
 				rows.stream().map(r -> info(businessId, r, byProduct.get(r.productId()))).toList(), pageable, total);
 	}
 
+	/** Products of one branch for a search box, by name, with what tells nearly equal ones apart. */
+	@Transactional(readOnly = true)
+	public List<ProductChoice> choices(Integer businessId, Integer branchId, String text, int limit) {
+		return storesOf(businessId).contains(branchId) ? choices(businessId, branchId, products.page(List.of(branchId),
+				text, StoreProductQuery.ProductOrder.NAME, false, 0, limit)) : List.of();
+	}
+
+	List<ProductChoice> choices(Integer businessId, Integer branchId, List<StoreProductRow> rows) {
+		if (rows.isEmpty()) {
+			return List.of();
+		}
+		List<Long> ids = rows.stream().map(StoreProductRow::productId).toList();
+		Map<Long, StoreProductQuery.LabelRow> labels = products.labels(branchId, ids).stream()
+				.collect(Collectors.toMap(StoreProductQuery.LabelRow::productId, Function.identity()));
+		Map<Long, ProductProfile> byProduct = profiles.findByBusinessIdAndProductIdIn(businessId, ids).stream()
+				.collect(Collectors.toMap(ProductProfile::getProductId, Function.identity()));
+		Map<Long, List<ProductUnit>> packs = packs(businessId, ids);
+		return rows.stream().map(r -> {
+			StoreProductQuery.LabelRow label = labels.get(r.productId());
+			ProductProfile profile = byProduct.get(r.productId());
+			return new ProductChoice(r.productId(), r.sku(), r.name(), profile == null ? "UNIT" : profile.getBaseUnit(),
+					label == null ? null : label.strength(), label == null ? null : label.manufacturer(),
+					packs.getOrDefault(r.productId(), List.of()).stream().filter(u -> u.getFactor() > 1)
+							.map(u -> new ProductChoice.Pack(u.getUnitCode(), u.getFactor())).toList());
+		}).toList();
+	}
+
 	/** Finds what the counter can sell in one branch: by barcode, SKU, name, generic name, brand or composition. */
 	@Transactional(readOnly = true)
 	public List<SaleMatch> searchForSale(Integer businessId, Integer branchId, String text, int limit) {

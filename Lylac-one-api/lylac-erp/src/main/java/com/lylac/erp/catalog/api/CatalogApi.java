@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.lylac.erp.access.domain.ErpPermissions;
 import com.lylac.erp.catalog.application.CatalogService;
+import com.lylac.erp.catalog.application.NewProductService;
+import com.lylac.erp.catalog.application.ProductChoice;
 import com.lylac.erp.catalog.application.ProductInfo;
 import com.lylac.erp.catalog.domain.GlobalProduct;
 import com.lylac.erp.catalog.domain.ProductUnit;
@@ -32,10 +34,14 @@ import com.lylac.erp.entitlement.domain.ErpFeatures;
 @RequiresErpPermission(ErpPermissions.INVENTORY_VIEW)
 public class CatalogApi {
 
-	private final CatalogService catalog;
+	private static final int CHOICES = 20;
 
-	public CatalogApi(CatalogService catalog) {
+	private final CatalogService catalog;
+	private final NewProductService newProducts;
+
+	public CatalogApi(CatalogService catalog, NewProductService newProducts) {
 		this.catalog = catalog;
+		this.newProducts = newProducts;
 	}
 
 	public record ProfileChange(String baseUnit, Boolean looseSaleAllowed, Integer reorderLevel) {
@@ -59,6 +65,28 @@ public class CatalogApi {
 		// Lylac-One (ADR 0050): pages of 100 by default (the first 100 were all there was), total in X-Total-Count
 		return com.lylac.erp.common.web.ErpPaging.respond(catalog.page(c.businessId(), List.of(c.branchId()), q,
 				com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction), 100), response);
+	}
+
+	/** The best matches for a search box, with pack, strength and maker where known. */
+	@GetMapping("/products/choices")
+	public List<ProductChoice> choices(@RequestParam(required = false) String q) {
+		ErpContext c = ErpContextHolder.current();
+		return catalog.choices(c.businessId(), c.branchId(), q, CHOICES);
+	}
+
+	/** Products a new one may repeat, so the form can warn before it is added. */
+	@GetMapping("/products/similar")
+	@RequiresErpPermission(ErpPermissions.PRODUCTS_MANAGE)
+	public List<ProductChoice> similar(@RequestParam(required = false) String name,
+			@RequestParam(required = false) String barcode) {
+		return newProducts.similar(name, barcode);
+	}
+
+	/** Adds a product to the branch. It is not on the online store until the pharmacy publishes it. */
+	@PostMapping("/products")
+	@RequiresErpPermission(ErpPermissions.PRODUCTS_MANAGE)
+	public ProductInfo add(@RequestBody NewProductService.Request product) {
+		return newProducts.create(product);
 	}
 
 	@GetMapping("/products/{id}")

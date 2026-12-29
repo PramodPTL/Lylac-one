@@ -1,0 +1,75 @@
+// The forms that add a record from a drawer, or in a section of a page: two fields a row
+.add-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem 1rem;
+  align-items: start;
+  padding: 1rem;
+
+  label {
+    display: block;
+    margin-bottom: 0.2rem;
+    color: var(--ly-color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  small,
+  .note {
+    display: block;
+    color: var(--ly-color-text-muted);
+    font-size: 0.75rem;
+  }
+
+  .note {
+    margin: 0;
+  }
+
+  .bad {
+    color: var(--ly-color-danger-text);
+  }
+
+  input[aria-invalid='true'] {
+    border-color: var(--ly-color-danger-text);
+  }
+
+  .wide,
+  .note {
+    grid-column: 1 / -1;
+  }
+
+  .check {
+    align-self: center;
+  }
+
+  .similar {
+    padding: 0.75rem;
+    color: var(--ly-color-pending-text);
+    background: var(--ly-color-pending-bg);
+    border-radius: var(--ly-radius);
+
+    small {
+      color: inherit;
+    }
+
+    ul {
+      margin: 0.5rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.25rem 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+}

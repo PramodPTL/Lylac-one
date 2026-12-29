@@ -1,0 +1,78 @@
+<form class="add-form" [formGroup]="form" (ngSubmit)="submit()">
+  <p class="note">{{ 'ERP.NEWP.NOTE' | translate }}</p>
+  <div class="wide">
+    <label for="np-name">{{ 'ERP.COL.NAME' | translate }} *</label>
+    <input id="np-name" nbInput fullWidth formControlName="name" maxlength="100" [attr.aria-invalid]="wrong('name') || null">
+    <small [class.bad]="wrong('name')">{{ 'ERP.NEWP.NAME_HINT' | translate }}</small>
+  </div>
+  <div>
+    <label for="np-sku">{{ 'ERP.COL.SKU' | translate }} *</label>
+    <input id="np-sku" nbInput fullWidth formControlName="sku" maxlength="64" [attr.aria-invalid]="wrong('sku') || null">
+    <small class="bad" *ngIf="wrong('sku')">{{ 'ERP.NEWP.SKU_WRONG' | translate }}</small>
+  </div>
+  <div>
+    <label for="np-price">{{ 'ERP.NEWP.PRICE' | translate }} *</label>
+    <input id="np-price" nbInput fullWidth type="number" min="0" step="0.01" formControlName="price" [attr.aria-invalid]="wrong('price') || null">
+    <small [class.bad]="wrong('price')">{{ 'ERP.NEWP.PRICE_HINT' | translate:{ unit: form.value.baseUnit } }}</small>
+  </div>
+  <div>
+    <label for="np-gst">{{ 'ERP.COL.GST_RATE' | translate }} *</label>
+    <input id="np-gst" nbInput fullWidth type="number" min="0" max="100" step="0.01" formControlName="gstRate" [attr.aria-invalid]="wrong('gstRate') || null">
+    <small class="bad" *ngIf="wrong('gstRate')">{{ 'ERP.NEWP.GST_WRONG' | translate }}</small>
+  </div>
+  <div>
+    <label for="np-hsn">{{ 'ERP.COL.HSN' | translate }}</label>
+    <input id="np-hsn" nbInput fullWidth inputmode="numeric" maxlength="8" formControlName="hsnCode" [attr.aria-invalid]="wrong('hsnCode') || null">
+    <small class="bad" *ngIf="wrong('hsnCode')">{{ 'ERP.NEWP.HSN_WRONG' | translate }}</small>
+  </div>
+  <div>
+    <label for="np-base">{{ 'ERP.COL.BASE_UNIT' | translate }} *</label>
+    <input id="np-base" nbInput fullWidth list="np-units" formControlName="baseUnit" [attr.aria-invalid]="wrong('baseUnit') || null">
+    <small [class.bad]="wrong('baseUnit')">{{ 'ERP.NEWP.BASE_HINT' | translate }}</small>
+    <datalist id="np-units"><option *ngFor="let u of ['TABLET', 'CAPSULE', 'BOTTLE', 'TUBE', 'VIAL', 'SACHET', 'UNIT']" [value]="u"></option></datalist>
+  </div>
+  <div>
+    <label for="np-barcode">{{ 'ERP.COL.BARCODE' | translate }}</label>
+    <input id="np-barcode" nbInput fullWidth maxlength="64" formControlName="barcode" (keydown.enter)="$event.preventDefault()">
+  </div>
+  <div>
+    <label for="np-pack">{{ 'ERP.NEWP.PACK' | translate }}</label>
+    <input id="np-pack" nbInput fullWidth list="np-packs" formControlName="packUnit" [attr.aria-invalid]="packWrong || wrong('packUnit') || null">
+    <datalist id="np-packs"><option value="STRIP"></option><option value="BOX"></option></datalist>
+    <small class="bad" *ngIf="packWrong">{{ 'ERP.NEWP.PACK_WRONG' | translate }}</small>
+  </div>
+  <div>
+    <label for="np-size">{{ 'ERP.COL.FACTOR' | translate }}</label>
+    <input id="np-size" nbInput fullWidth type="number" min="2" step="1" formControlName="packSize" [attr.aria-invalid]="packWrong || wrong('packSize') || null">
+    <small class="bad" *ngIf="wrong('packSize')">{{ 'ERP.NEWP.SIZE_WRONG' | translate }}</small>
+  </div>
+  <div>
+    <label for="np-schedule">{{ 'ERP.COL.SCHEDULE' | translate }}</label>
+    <nb-select id="np-schedule" fullWidth formControlName="drugSchedule">
+      <nb-option value="">–</nb-option>
+      <nb-option *ngFor="let s of schedules" [value]="s">{{ s }}</nb-option>
+    </nb-select>
+  </div>
+  <div class="check">
+    <nb-checkbox formControlName="prescriptionRequired">{{ 'ERP.NEWP.PRESCRIPTION' | translate }}</nb-checkbox>
+  </div>
+  <div class="wide">
+    <label for="np-composition">{{ 'ERP.NEWP.COMPOSITION' | translate }}</label>
+    <input id="np-composition" nbInput fullWidth maxlength="500" formControlName="composition">
+  </div>
+
+  <div class="wide similar" role="alert" *ngIf="warning">
+    <b>{{ 'ERP.NEWP.SIMILAR' | translate }}</b>
+    <ul>
+      <li *ngFor="let p of similar">
+        <span><b>{{ p.name }}</b><small>{{ details(p) }}</small></span>
+        <button *ngIf="canUse" type="button" nbButton size="small" (click)="used.emit(p)">{{ 'ERP.USE_THIS' | translate }}</button>
+      </li>
+    </ul>
+  </div>
+  <p class="wide bad" role="alert" *ngIf="failure">{{ failure }}</p>
+  <div class="wide actions">
+    <button type="submit" nbButton size="small" status="primary" [disabled]="saving">{{ (warning ? 'ERP.ADD_ANYWAY' : 'ERP.ADD_PRODUCT') | translate }}</button>
+    <button type="button" nbButton size="small" [disabled]="saving" (click)="cancelled.emit()">{{ 'ERP.CANCEL' | translate }}</button>
+  </div>
+</form>

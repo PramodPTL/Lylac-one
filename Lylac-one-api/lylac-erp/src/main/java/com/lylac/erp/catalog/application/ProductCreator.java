@@ -9,8 +9,9 @@ import java.math.BigDecimal;
  */
 public interface ProductCreator {
 
+	/** {@code published} puts the product on the online store at once; otherwise the pharmacy publishes it later. */
 	record NewProduct(String sku, String name, BigDecimal price, String hsnCode, BigDecimal gstRate,
-			boolean prescriptionRequired, String drugSchedule, String composition) {
+			boolean prescriptionRequired, String drugSchedule, String composition, boolean published) {
 	}
 
 	/** Makes the product in the store, with no stock (stock comes from batches), and returns its id. */

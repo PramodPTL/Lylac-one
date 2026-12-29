@@ -1,5 +1,12 @@
 # API changelog
 
+## 2026-12-30 (ERP bill entry)
+New ERP endpoints (`/api/v1/private/erp/...`), all limited to the signed-in user's business and current branch:
+- `POST catalog/products` (`products.manage`): adds a product to the branch. Body `sku`, `name`, `price` (one base unit), and optional `hsnCode`, `gstRate`, `prescriptionRequired`, `drugSchedule`, `composition`, `baseUnit`, `packUnit` with `packSize`, `barcode` (of the pack, else of the base unit). The product is **not published**: the pharmacy publishes it in the store admin. A taken SKU answers 409 `DUPLICATE_SKU`, a taken barcode 409 `DUPLICATE_BARCODE`. Products made by the import are published, as before.
+- `GET catalog/products/similar?name=&barcode=` (`products.manage`): up to 5 likely duplicates: the same barcode, the same name but for case, spaces and punctuation, or one name that begins the other.
+- `GET catalog/products/choices?q=` (`inventory.view`): the first 20 products by name for a search box, with `strength`, `manufacturer` (where the shared master or the store's brand has them) and `packs`.
+- `GET inventory/batches/suggestions?productId=&q=` (`inventory.view`): up to 10 batches of that product in the branch whose number contains `q`; the exact number first, then those starting with it, the latest expiry first. `mrp` is per base unit, as in every batch answer.
+
 ## 2026-12-27 (products list attribute filter)
 - `GET /api/v2/products`: **behaviour change**, an `attributeCriteria[n].attributeCode` that is not a plain option code (letters, digits, `.`, `-`, `_`, up to 100) answers 400 `LIST_FILTER` (it answered 500). The code and value are bound as query values; the code was written into the query text. Two or more attribute filters now run (the count query used to fail). Store fields in the query string (`storeCode`, `storeIds`, `user`) are still accepted and still ignored: the list is always the `store` parameter's store.
 

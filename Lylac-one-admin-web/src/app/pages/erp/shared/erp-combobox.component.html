@@ -1,0 +1,26 @@
+<div cdkOverlayOrigin #origin="cdkOverlayOrigin">
+  <input #box nbInput fullWidth [fieldSize]="size" type="text" role="combobox" autocomplete="off" spellcheck="false"
+    aria-autocomplete="list" [attr.aria-label]="label" [attr.aria-expanded]="showList" [attr.aria-controls]="listId"
+    [attr.aria-activedescendant]="showList && highlighted >= 0 ? listId + '-' + highlighted : null"
+    [attr.aria-invalid]="unmatched || null" [class.unmatched]="unmatched" [placeholder]="placeholder" [title]="text"
+    [value]="text" (input)="type(box.value)" (keydown)="key($event)" (focus)="onFocus()" (blur)="leave()">
+</div>
+<small class="hint" role="alert" *ngIf="unmatched">{{ 'ERP.PICK_ONE' | translate }}</small>
+
+<ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="origin" [cdkConnectedOverlayOpen]="showList"
+  [cdkConnectedOverlayMinWidth]="listWidth" cdkConnectedOverlayPush (detach)="open = false">
+  <!-- pressing the mouse here must not take the cursor out of the box -->
+  <ul class="matches" role="listbox" [id]="listId" [attr.aria-label]="label" (mousedown)="$event.preventDefault()">
+    <li *ngIf="state === 'loading'" class="note" role="status">{{ 'UI.LOADING' | translate }}</li>
+    <li *ngIf="state === 'failed'" class="note failed" role="alert">{{ 'UI.LOAD_FAILED' | translate }}
+      <button type="button" nbButton size="tiny" status="primary" (click)="search()">{{ 'UI.RETRY' | translate }}</button></li>
+    <li *ngIf="state === 'ready' && !found.length" class="note" role="status">{{ 'ERP.NO_RESULT' | translate }}</li>
+    <li *ngFor="let item of found; let i = index" role="option" [id]="listId + '-' + i" [class.active]="i === highlighted"
+      [attr.aria-selected]="i === highlighted" (click)="pick(item)">
+      <ng-container *ngIf="row; else plain" [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: item }"></ng-container>
+      <ng-template #plain>{{ textOf(item) }}</ng-template>
+    </li>
+    <li *ngIf="canAdd" role="option" class="add" [id]="listId + '-0'" [class.active]="highlighted === 0"
+      [attr.aria-selected]="highlighted === 0" (click)="addTyped()">+ {{ addKey | translate:{ name: text.trim() } }}</li>
+  </ul>
+</ng-template>

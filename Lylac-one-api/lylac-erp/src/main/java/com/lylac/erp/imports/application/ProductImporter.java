@@ -6,12 +6,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import com.lylac.erp.catalog.application.CatalogService;
+import com.lylac.erp.catalog.application.NewProductService;
 import com.lylac.erp.catalog.application.ProductCreator;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
@@ -20,9 +20,6 @@ import com.salesmanager.core.business.services.catalog.product.pharmacy.Pharmacy
 /** Products with their pharmacy details, made in the branch's shop catalogue (V9.5). Stock comes from opening stock. */
 @Component
 public class ProductImporter implements Importer {
-
-	private static final Pattern HSN = Pattern.compile("\\d{4}|\\d{6}|\\d{8}");
-	private static final Pattern SKU = Pattern.compile("[A-Za-z0-9._\\-/]{1,64}");
 
 	private final CatalogService catalog;
 	private final ObjectProvider<ProductCreator> creator;
@@ -62,7 +59,7 @@ public class ProductImporter implements Importer {
 			parse(r);
 			String sku = r.text("sku");
 			if (sku != null) {
-				if (!SKU.matcher(sku).matches()) {
+				if (!NewProductService.SKU.matcher(sku).matches()) {
 					r.error("sku", "may use letters, digits and . _ - / only, up to 64");
 				} else if (!seen.add(sku.toLowerCase())) {
 					r.error("sku", "appears twice in the file");
@@ -93,7 +90,7 @@ public class ProductImporter implements Importer {
 			r.error("price", "must be more than 0");
 		}
 		String hsn = r.text("hsn_code");
-		if (hsn != null && !HSN.matcher(hsn).matches()) {
+		if (hsn != null && !NewProductService.HSN.matcher(hsn).matches()) {
 			r.error("hsn_code", "must be 4, 6 or 8 digits");
 		}
 		BigDecimal rate = r.money("gst_rate", false);
@@ -107,6 +104,6 @@ public class ProductImporter implements Importer {
 			r.error("drug_schedule", "must be one of " + String.join(", ", PharmacySchedules.CODES));
 		}
 		return new ProductCreator.NewProduct(sku, name, price, hsn, rate, r.yesNo("prescription_required"), schedule,
-				r.optional("composition", 500));
+				r.optional("composition", 500), true);
 	}
 }

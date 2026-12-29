@@ -1,8 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewChild } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
+import { ErpProductFormComponent } from './product-form/erp-product-form.component';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
 import { PagedList } from '../../shared/utils/paged-list';
 import { map } from 'rxjs/operators';
@@ -18,6 +19,7 @@ import { map } from 'rxjs/operators';
   standalone: false,
 })
 export class ErpCatalogComponent implements OnInit {
+  @ViewChild(ErpProductFormComponent) productForm: ErpProductFormComponent;
   /** The branch's products, paged, searched and sorted by the API (ADR 0050). */
   readonly productList = new PagedList(p => this.erp.getPage('/catalog/products', p).pipe(
     map(page => ({ ...page, items: page.items.map(x => ({ ...x, linked: !!x.globalProductId })) }))),
@@ -29,6 +31,7 @@ export class ErpCatalogComponent implements OnInit {
   profile = { baseUnit: 'UNIT', looseSaleAllowed: false, reorderLevel: 0 };
   unit = { unitCode: '', factor: 10, barcode: '', sellable: true };
   canManage = false;
+  adding = false;
 
   columns: ErpColumn[] = [
     { key: 'sku', title: 'ERP.COL.SKU', sort: 'sku' },
@@ -65,6 +68,12 @@ export class ErpCatalogComponent implements OnInit {
 
   load() {
     this.productList.load();
+  }
+
+  added(product: any) {
+    this.adding = false;
+    this.toastr.success(this.translate.instant('ERP.NEWP.ADDED', { name: product.name }));
+    this.load();
   }
 
   onAction(e: { action: string; row: any }) {

@@ -1,0 +1,48 @@
+<form class="add-form" [formGroup]="form" (ngSubmit)="submit()">
+  <div class="wide">
+    <label for="ns-name">{{ 'ERP.COL.NAME' | translate }} *</label>
+    <input id="ns-name" nbInput fullWidth formControlName="name" [attr.aria-invalid]="wrong('name') || null">
+    <small class="bad" *ngIf="wrong('name')">{{ 'PRODUCT_EDITOR.REQUIRED' | translate }}</small>
+  </div>
+  <div>
+    <label for="ns-gstin">{{ 'ERP.F.GSTIN' | translate }}</label>
+    <input id="ns-gstin" nbInput fullWidth maxlength="15" formControlName="gstin" [attr.aria-invalid]="wrong('gstin') || null">
+    <small class="bad" *ngIf="wrong('gstin')">{{ 'ERP.NEWS.GSTIN_WRONG' | translate }}</small>
+  </div>
+  <div>
+    <label for="ns-state">{{ 'ERP.COL.STATE' | translate }}</label>
+    <input id="ns-state" nbInput fullWidth inputmode="numeric" maxlength="2" formControlName="stateCode" [attr.aria-invalid]="wrong('stateCode') || null">
+    <small [class.bad]="wrong('stateCode')">{{ 'ERP.NEWS.STATE_HINT' | translate }}</small>
+  </div>
+  <div>
+    <label for="ns-phone">{{ 'ERP.COL.PHONE' | translate }}</label>
+    <input id="ns-phone" nbInput fullWidth type="tel" formControlName="phone">
+  </div>
+  <div>
+    <label for="ns-licence">{{ 'ERP.COL.DRUG_LICENCE' | translate }}</label>
+    <input id="ns-licence" nbInput fullWidth formControlName="drugLicence">
+  </div>
+  <div>
+    <label for="ns-terms">{{ 'ERP.COL.TERMS' | translate }}</label>
+    <input id="ns-terms" nbInput fullWidth type="number" min="0" max="365" formControlName="paymentTermsDays" [attr.aria-invalid]="wrong('paymentTermsDays') || null">
+  </div>
+  <div>
+    <label for="ns-opening">{{ 'ERP.PUR.OPENING' | translate }}</label>
+    <input id="ns-opening" nbInput fullWidth type="number" min="0" step="0.01" formControlName="openingBalance" [attr.aria-invalid]="wrong('openingBalance') || null">
+  </div>
+
+  <div class="wide similar" role="alert" *ngIf="warning">
+    <b>{{ 'ERP.NEWS.SIMILAR' | translate }}</b>
+    <ul>
+      <li *ngFor="let s of similar">
+        <span><b>{{ s.name }}</b><small>{{ s.gstin }} {{ s.phone }}</small></span>
+        <button *ngIf="canUse" type="button" nbButton size="small" (click)="used.emit(s)">{{ 'ERP.USE_THIS' | translate }}</button>
+      </li>
+    </ul>
+  </div>
+  <p class="wide bad" role="alert" *ngIf="failure">{{ failure }}</p>
+  <div class="wide actions">
+    <button type="submit" nbButton size="small" status="primary" [disabled]="saving">{{ (warning ? 'ERP.ADD_ANYWAY' : 'ERP.PUR.ADD_SUPPLIER') | translate }}</button>
+    <button *ngIf="canCancel" type="button" nbButton size="small" [disabled]="saving" (click)="cancelled.emit()">{{ 'ERP.CANCEL' | translate }}</button>
+  </div>
+</form>

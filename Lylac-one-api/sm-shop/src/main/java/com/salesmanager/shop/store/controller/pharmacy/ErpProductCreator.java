@@ -18,9 +18,9 @@ import com.salesmanager.shop.model.catalog.product.product.ProductSpecification;
 import com.salesmanager.shop.store.controller.product.facade.ProductCommonFacade;
 
 /**
- * Makes products for the ERP's product import (plan V9.5) through v1 product management, so an
- * imported product is the same as one added on the product screen: visible, available, priced, with
- * no stock until batches come in, and with its pharmacy details saved the v1 way.
+ * Makes products for the ERP's product import (plan V9.5) and its "Add product" form through v1 product
+ * management, so they are the same as one added on the product screen: priced, with no stock until batches
+ * come in, and with pharmacy details saved the v1 way. Only a published one is on the online store.
  */
 @Component
 public class ErpProductCreator implements ProductCreator {
@@ -45,8 +45,8 @@ public class ErpProductCreator implements ProductCreator {
 			Language language = store.getDefaultLanguage() != null ? store.getDefaultLanguage() : languages.defaultLanguage();
 			PersistableProduct p = new PersistableProduct();
 			p.setSku(in.sku());
-			p.setAvailable(true);
-			p.setVisible(true);
+			p.setAvailable(in.published());
+			p.setVisible(in.published());
 			p.setPrice(in.price());
 			p.setQuantity(0);
 			ProductDescription d = new ProductDescription();

@@ -1,14 +1,19 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
 import { PackUnit, usualPack } from '../shared/pack-units';
+import { productDetails } from '../shared/erp-product-picker.component';
+import { ErpProductFormComponent } from '../catalog/product-form/erp-product-form.component';
+import { ErpSupplierFormComponent } from './supplier-form/erp-supplier-form.component';
+import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
 import { asList } from '../../shared/utils/as-list';
 import { FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
 import { PagedList } from '../../shared/utils/paged-list';
 import { languageOf, Memo } from '../../shared/utils/memo';
+import { of } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 type PurchasingTab = 'bills' | 'entry' | 'suppliers' | 'returns' | 'expiry';
@@ -24,6 +29,9 @@ type PurchasingTab = 'bills' | 'entry' | 'suppliers' | 'returns' | 'expiry';
   standalone: false,
 })
 export class ErpPurchasingComponent implements OnInit, OnDestroy {
+  @ViewChild(ErpProductFormComponent) productForm: ErpProductFormComponent;
+  @ViewChild(ErpSupplierFormComponent) supplierForm: ErpSupplierFormComponent;
+
   tab: PurchasingTab = 'bills';
   loading = false;
   canManage = false;
@@ -45,7 +53,13 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   bill: any = null;
   statement: any = null;
   entry = this.emptyBill();
-  supplier = this.emptySupplier();
+  /** The forms over the bill: what was typed, and the line that asked for a product. */
+  addingProduct: { name: string; line: any } = null;
+  addingSupplier: { name: string } = null;
+  supplierText = '';
+  canAddProduct = false;
+  canAddSupplier = false;
+  readonly details = productDetails;
   returning: { [lineId: number]: number } = {};
   returnReason = '';
   expired: any[] = [];
@@ -114,7 +128,8 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
 
   private readonly memo = new Memo();
 
-  constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
+  constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService,
+    private confirm: ConfirmService) { }
 
   /** Filters of the bill list: status and supplier (the supplier choices are the whole supplier list). */
   get billSelects(): FilterSelect[] {
@@ -136,8 +151,15 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
     return this.entry.lines.every(l => !l.productId || l.unit !== null);
   }
 
+  /** Until it is known whether a typed batch exists already, no difference from it could be shown. */
+  get batchesKnown(): boolean {
+    return this.entry.lines.every(l => l.known !== undefined);
+  }
+
   ngOnInit() {
     this.canManage = this.erp.can('purchasing.manage');
+    this.canAddProduct = this.erp.can('products.manage');
+    this.canAddSupplier = this.erp.can('suppliers.manage');
     this.erp.get('/catalog/products').subscribe(p => this.products = p);
     this.loadSuppliers();
     this.load();
@@ -242,7 +264,6 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
     }, e => this.error(e));
   }
 
-  /** Medicines are bought by the strip: a line starts in it, and the rate and MRP are for one of its unit. */
   /** The product of a line, as the picker shows it, from those found so far. */
   productOf(productId: number): any {
     return productId ? this.products.find(p => p.productId === productId) ?? null : null;
@@ -256,7 +277,12 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
     this.chooseProduct(line, product.productId);
   }
 
+  /** Medicines are bought by the strip: a line starts in it, and the rate and MRP are for one of its unit. */
   chooseProduct(line: any, productId: number) {
+    if (productId !== line.productId) {
+      // the batch field looks the number up again, among the batches of this product
+      line.known = (line.batchNo ?? '').trim() ? undefined : null;
+    }
     Object.assign(line, { productId, unit: null, units: [], unitsFailed: false });
     const base: PackUnit = { code: this.products.find(p => p.productId === productId)?.baseUnit || '', factor: 1 };
     // another product may have been chosen since
@@ -266,6 +292,7 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
         const packs = asList<any>(units).filter(u => u.factor > 1).map(u => ({ code: u.unitCode, factor: u.factor }));
         line.units = [base, ...packs];
         line.unit = (usualPack(packs) || base).code;
+        this.fillMrp(line);
       }
     }, () => {
       // the unit stays unknown, so the bill cannot be saved: the line offers another try
@@ -273,6 +300,100 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
         line.unitsFailed = true;
       }
     });
+  }
+
+  // the forms over the bill: nothing entered in the bill is touched until one of them has a record to choose
+
+  /** From the button above the items, the product goes to the first line without one, else to a new line. */
+  startProduct(line: any = this.entry.lines.find(l => !l.productId) ?? null, name: string = line?.typed ?? '') {
+    this.addingProduct = { name, line };
+  }
+
+  productAdded(product: any, isNew = false) {
+    let line = this.addingProduct.line;
+    if (!line) {
+      line = this.emptyLine();
+      this.entry.lines.push(line);
+    }
+    this.addingProduct = null;
+    this.pickProduct(line, product);
+    if (isNew) {
+      this.toastr.success(this.translate.instant('ERP.NEWP.ADDED', { name: product.name }));
+    }
+  }
+
+  readonly findSuppliers = (q: string) => {
+    const text = q.toLowerCase();
+    return of(asList<any>(this.suppliers).filter(s => [s.name, s.gstin, s.phone]
+      .some(v => (v ?? '').toLowerCase().includes(text))));
+  };
+
+  supplierOf(id: number): any {
+    return id ? asList<any>(this.suppliers).find(s => s.id === id) ?? null : null;
+  }
+
+  pickSupplier(supplier: any) {
+    this.entry.supplierId = supplier.id;
+    this.supplierText = '';
+  }
+
+  startSupplier(name: string) {
+    this.addingSupplier = { name };
+  }
+
+  supplierAdded(supplier: any, isNew = false) {
+    this.addingSupplier = null;
+    if (!this.supplierOf(supplier.id)) {
+      this.suppliers = [...asList<any>(this.suppliers), supplier].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    this.pickSupplier(supplier);
+    if (isNew) {
+      this.toastr.success(this.translate.instant('ERP.SAVED'));
+    }
+  }
+
+  // batches: a batch keeps its MRP per base unit, a line has the MRP of one of its unit
+
+  factorOf(line: any): number {
+    return line.units.find((u: PackUnit) => u.code === line.unit)?.factor ?? 1;
+  }
+
+  /** An existing batch fills its own details, all still editable; the rate is this bill's and stays. */
+  pickBatch(line: any, batch: any) {
+    line.expiryDate = batch.expiryDate;
+    line.mrpOf = batch;
+    this.fillMrp(line);
+  }
+
+  batchMrp(line: any): number {
+    return Math.round(line.known.mrp * this.factorOf(line) * 100) / 100;
+  }
+
+  /** How a line differs from the batch in stock with the same number, or null. */
+  mismatch(line: any): { expiry: boolean; mrp: boolean } | null {
+    const batch = line.known;
+    if (!batch) {
+      return null;
+    }
+    const expiry = !!line.expiryDate && !!batch.expiryDate && line.expiryDate !== batch.expiryDate;
+    // compared the way the bill is stored: per base unit, to four decimals
+    const mrp = line.unit !== null && +line.mrp > 0 && +batch.mrp > 0
+      && Math.abs(+line.mrp / this.factorOf(line) - batch.mrp) > 0.0001;
+    return expiry || mrp ? { expiry, mrp } : null;
+  }
+
+  /** Asks first when a batch number is in stock with another expiry or MRP. */
+  checkAndSave() {
+    const differing = this.entry.lines.filter(l => l.productId && this.mismatch(l));
+    if (!differing.length) {
+      this.saveDraft();
+      return;
+    }
+    this.confirm.ask({
+      heading: 'ERP.PUR.DIFFERS', text: 'ERP.PUR.DIFFERS_TEXT',
+      confirm: 'ERP.PUR.SAVE_ANYWAY', cancel: 'UI.KEEP_EDITING',
+      params: { batches: differing.map(l => l.known.batchNo).join(', ') }, danger: true,
+    }).subscribe(yes => yes && this.saveDraft());
   }
 
   addLine() {
@@ -301,7 +422,8 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
 
   saveDraft() {
     const body = { ...this.entry, lines: this.entry.lines.filter(l => l.productId)
-      .map(l => ({ ...l, units: undefined, unitsFailed: undefined })) };
+      .map(l => ({ ...l, units: undefined, unitsFailed: undefined, typed: undefined, known: undefined,
+        mrpOf: undefined })) };
     this.erp.post('/purchasing/invoices', body).subscribe(b => {
       this.toastr.success(this.translate.instant('ERP.PUR.DRAFTED'));
       this.entry = this.emptyBill();
@@ -311,16 +433,22 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
     }, e => this.error(e));
   }
 
-  addSupplier() {
-    this.erp.post('/purchasing/suppliers', this.supplier).subscribe(() => {
-      this.supplier = this.emptySupplier();
-      this.loadSuppliers();
-      this.toastr.success(this.translate.instant('ERP.SAVED'));
-    }, e => this.error(e));
+  /** From the form of the Suppliers tab. */
+  supplierSaved() {
+    this.toastr.success(this.translate.instant('ERP.SAVED'));
+    this.supplierList.load();
+    this.loadSuppliers();
   }
 
   onSupplierAction(e: { action: string; row: any }) {
     this.erp.get(`/purchasing/suppliers/${e.row.id}/statement`).subscribe(s => this.statement = { ...s, name: e.row.name });
+  }
+
+  private fillMrp(line: any) {
+    if (line.mrpOf && line.unit !== null) {
+      line.mrp = Math.round(line.mrpOf.mrp * this.factorOf(line) * 100) / 100;
+      line.mrpOf = null;
+    }
   }
 
   private emptyBill() {
@@ -330,11 +458,8 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
 
   private emptyLine() {
     return { productId: null, batchNo: '', expiryDate: null, mrp: null, sellingPrice: null, quantity: 1,
-      freeQuantity: 0, unit: null, units: [], unitsFailed: false, rate: null, discountPercent: 0 };
-  }
-
-  private emptySupplier() {
-    return { name: '', gstin: '', stateCode: '', phone: '', drugLicence: '', paymentTermsDays: 30, openingBalance: 0 };
+      freeQuantity: 0, unit: null, units: [], unitsFailed: false, rate: null, discountPercent: 0,
+      typed: '', known: null, mrpOf: null };
   }
 
   private error(e: any) {

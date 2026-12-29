@@ -1,10 +1,19 @@
 <div class="erp-section">
-  <h2>{{ 'ERP.NAV.PRODUCTS' | translate }}</h2>
+  <div class="erp-head">
+    <h2>{{ 'ERP.NAV.PRODUCTS' | translate }}</h2>
+    <button *ngIf="canManage" nbButton size="small" status="primary" (click)="adding = true">+ {{ 'ERP.ADD_PRODUCT' | translate }}</button>
+  </div>
   <ngx-filter-bar [searchLabel]="'ERP.SEARCH_PRODUCTS' | translate" [search]="productList.filters.q"
     (searchChange)="productList.setFilters({ q: $event })" (cleared)="productList.clearFilters()"></ngx-filter-bar>
   <ngx-erp-table [columns]="columns" [list]="productList" [actions]="actions"
     (action)="onAction($event)"></ngx-erp-table>
 </div>
+
+<ngx-drawer [open]="adding" [heading]="'ERP.ADD_PRODUCT' | translate" [dirty]="productForm?.form.dirty" (closed)="adding = false">
+  <ng-template>
+    <ngx-erp-product-form (saved)="added($event)" (cancelled)="adding = false"></ngx-erp-product-form>
+  </ng-template>
+</ngx-drawer>
 
 <ng-container *ngIf="selected">
   <div class="erp-section">

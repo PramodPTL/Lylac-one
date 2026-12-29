@@ -40,6 +40,16 @@ public interface InventoryBatchRepository extends JpaRepository<InventoryBatch, 
 			BatchStatus status, LocalDate expiringBefore, String batchNo, Pageable page);
 
 	/**
+	 * Batches of one product in a branch whose number contains {@code text} (upper case, "" for all): the exact
+	 * number first, then those starting with it, the latest expiry first within each.
+	 */
+	@Query("select b from InventoryBatch b where b.businessId = :businessId and b.branchId = :branchId "
+			+ "and b.productId = :productId and locate(:text, upper(b.batchNo)) > 0 "
+			+ "order by case when upper(b.batchNo) = :text then 0 when locate(:text, upper(b.batchNo)) = 1 then 1 else 2 end, "
+			+ "b.expiryDate desc nulls last, b.id desc")
+	List<InventoryBatch> suggest(Integer businessId, Integer branchId, Long productId, String text, Pageable page);
+
+	/**
 	 * Batches of a branch, soonest expiry first, optionally of one product, one status, or expiring before
 	 * a day. (PostgreSQL cannot type a date parameter tested only for null, so "no limit" is a far date.)
 	 */

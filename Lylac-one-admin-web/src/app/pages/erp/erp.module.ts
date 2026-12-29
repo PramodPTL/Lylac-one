@@ -5,6 +5,7 @@ import { SharedModule } from '../shared/shared.module';
 import { ErpRoutingModule } from './erp-routing.module';
 import { ErpComponent } from './erp.component';
 import { ErpTableComponent } from './shared/erp-table.component';
+import { ErpComboboxComponent } from './shared/erp-combobox.component';
 import { ErpProductPickerComponent } from './shared/erp-product-picker.component';
 import { ErpChartComponent } from './shared/erp-chart.component';
 import { ErpDashboardComponent } from './dashboard/erp-dashboard.component';
@@ -14,9 +15,12 @@ import { ErpAuditComponent } from './audit/erp-audit.component';
 import { ErpInventoryComponent } from './inventory/erp-inventory.component';
 import { ErpCountsComponent } from './counts/erp-counts.component';
 import { ErpCatalogComponent } from './catalog/erp-catalog.component';
+import { ErpProductFormComponent } from './catalog/product-form/erp-product-form.component';
 import { ErpAccountingComponent } from './accounting/erp-accounting.component';
 import { ErpGstComponent } from './gst/erp-gst.component';
 import { ErpPurchasingComponent } from './purchasing/erp-purchasing.component';
+import { ErpBatchFieldComponent } from './purchasing/batch-field/erp-batch-field.component';
+import { ErpSupplierFormComponent } from './purchasing/supplier-form/erp-supplier-form.component';
 import { ErpSalesComponent } from './sales/erp-sales.component';
 import { ErpCounterComponent } from './sales/counter/erp-counter.component';
 import { ErpBatchChoiceComponent } from './sales/counter/batch-choice/erp-batch-choice.component';
@@ -34,6 +38,7 @@ import { ErpMoneyComponent } from './money/erp-money.component';
   declarations: [
     ErpComponent,
     ErpTableComponent,
+    ErpComboboxComponent,
     ErpProductPickerComponent,
     ErpChartComponent,
     ErpDashboardComponent,
@@ -41,11 +46,14 @@ import { ErpMoneyComponent } from './money/erp-money.component';
     ErpEmployeesComponent,
     ErpAuditComponent,
     ErpCatalogComponent,
+    ErpProductFormComponent,
     ErpInventoryComponent,
     ErpCountsComponent,
     ErpAccountingComponent,
     ErpGstComponent,
     ErpPurchasingComponent,
+    ErpBatchFieldComponent,
+    ErpSupplierFormComponent,
     ErpSalesComponent,
     ErpCounterComponent,
     ErpMedicineSearchComponent,

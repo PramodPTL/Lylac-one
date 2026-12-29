@@ -177,6 +177,17 @@ public class InventoryApi {
 		return views(c, com.lylac.erp.common.web.ErpPaging.respond(found, response));
 	}
 
+	private static final int SUGGESTIONS = 10;
+
+	/** Earlier batches of one product in the branch for the batch field of a bill; the exact number comes first. */
+	@GetMapping("/batches/suggestions")
+	@Transactional(readOnly = true)
+	public List<BatchView> batchSuggestions(@RequestParam Long productId, @RequestParam(required = false) String q) {
+		ErpContext c = ErpContextHolder.current();
+		String text = q == null ? "" : q.trim().toUpperCase(java.util.Locale.ROOT);
+		return views(c, batches.suggest(c.businessId(), c.branchId(), productId, text, PageRequest.of(0, SUGGESTIONS)));
+	}
+
 	/** Sort keys of the batch list (ADR 0050); the default is the soonest expiry first. */
 	static final com.lylac.erp.common.web.ErpPaging.Sorts BATCH_SORTS = com.lylac.erp.common.web.ErpPaging.Sorts.by("expiry", org.springframework.data.domain.Sort.Direction.ASC, "expiryDate")
 			.and("batch", "batchNo").and("product", "productId").and("id", "id");

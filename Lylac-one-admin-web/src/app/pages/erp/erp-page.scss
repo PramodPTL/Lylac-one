@@ -9,6 +9,20 @@
   }
 }
 
+// a heading with the section's main button at the right
+.erp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+
+  h2 {
+    margin: 0;
+  }
+}
+
 .erp-stats {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
