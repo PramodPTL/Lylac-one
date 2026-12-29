@@ -1,19 +1,19 @@
 .invoice-box {
   width: 800px;
   // margin: auto;
-  background: #fff;
+  background: var(--ly-color-surface);
   padding: 30px;
-  border: 1px solid #eee;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--ly-color-border);
+  box-shadow: 0 0 10px var(--ly-color-shadow);
   font-size: 16px;
   // line-height: 24px;
   // font-family: "Helvetica Neue", "Helvetica", Helvetica, Arial, sans-serif;
-  color: #555;
+  color: var(--ly-color-neutral-text);
 
   .titleBar {
     display: flex;
     justify-content: space-between;
-    border-bottom: 1px solid grey;
+    border-bottom: 1px solid var(--ly-color-border);
     align-items: center;
     margin: -26px 0 0;
 
@@ -45,7 +45,7 @@
         content: ' ';
         height: 20px;
         width: 2px;
-        background-color: #333;
+        background-color: var(--ly-color-text);
       }
 
       &::before {
@@ -83,7 +83,7 @@
         &.title {
           font-size: 45px;
           line-height: 45px;
-          color: #333;
+          color: var(--ly-color-neutral-text);
         }
       }
 
@@ -92,8 +92,8 @@
       }
 
       &.heading td {
-        background: #eee;
-        border-bottom: 1px solid #ddd;
+        background: var(--ly-color-neutral-bg);
+        border-bottom: 1px solid var(--ly-color-border);
         font-weight: bold;
       }
 
@@ -103,11 +103,11 @@
 
       &.item {
         .sku_section {
-          color: #28bef8;
+          color: var(--ly-color-accent);
         }
 
         td {
-          border-bottom: 1px solid #eee;
+          border-bottom: 1px solid var(--ly-color-border);
         }
 
         &.last td {
@@ -116,7 +116,6 @@
       }
 
       &.total td:nth-child(2) {
-        // border-top: 2px solid #eee;
         font-weight: bold;
       }
 
@@ -127,8 +126,8 @@
           padding: 12px 20px !important;
           border: 0 !important;
           margin-top: 65px;
-          background: #73a1ff;
-          color: #fff;
+          background: var(--ly-color-accent);
+          color: var(--ly-color-on-accent);
         }
 
         .total_section {
