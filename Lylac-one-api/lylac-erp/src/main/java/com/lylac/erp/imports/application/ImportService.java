@@ -2,6 +2,7 @@ package com.lylac.erp.imports.application;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -10,7 +11,9 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,7 +21,9 @@ import com.lylac.erp.audit.application.AuditService;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.common.error.ErpException;
+import com.lylac.erp.common.web.ErpPaging;
 import com.lylac.erp.imports.domain.ImportJob;
+import com.lylac.erp.imports.infrastructure.ImportJobQuery;
 import com.lylac.erp.imports.infrastructure.ImportJobRepository;
 
 import tools.jackson.core.type.TypeReference;
@@ -36,13 +41,18 @@ public class ImportService {
 	public static final int MAX_ROWS = 5000;
 	public static final int MAX_BYTES = 2 * 1024 * 1024;
 	private static final ObjectMapper JSON = JsonMapper.builder().build();
+	private static final List<String> KINDS = List.of(ImportJob.PRODUCTS, ImportJob.OPENING_STOCK, ImportJob.CUSTOMERS,
+			ImportJob.SUPPLIERS, ImportJob.OPENING_BALANCES);
+	private static final List<String> STATUSES = List.of(ImportJob.VALID, ImportJob.INVALID, ImportJob.COMMITTED);
 
 	private final ImportJobRepository jobs;
+	private final ImportJobQuery history;
 	private final Map<String, Importer> importers;
 	private final AuditService audit;
 
-	public ImportService(ImportJobRepository jobs, List<Importer> importers, AuditService audit) {
+	public ImportService(ImportJobRepository jobs, ImportJobQuery history, List<Importer> importers, AuditService audit) {
 		this.jobs = jobs;
+		this.history = history;
 		this.importers = importers.stream().collect(Collectors.toMap(Importer::kind, Function.identity()));
 		this.audit = audit;
 	}
@@ -137,10 +147,18 @@ public class ImportService {
 		return job;
 	}
 
+	/** The branch's earlier files, newest first unless another order is asked for (ADR 0050). */
 	@Transactional(readOnly = true)
-	public List<ImportJob> list() {
+	public Page<ImportJobQuery.Row> page(String fileName, String kind, String status, LocalDate from, LocalDate to,
+			ErpPaging.Request request) {
 		ErpContext c = ErpContextHolder.current();
-		return jobs.list(c.businessId(), c.branchId(), PageRequest.of(0, 50));
+		ImportJobQuery.Filter filter = new ImportJobQuery.Filter(fileName, ErpPaging.choice("kind", kind, KINDS),
+				ErpPaging.choice("status", status, STATUSES), ErpPaging.startOf(from), ErpPaging.endOf(to));
+		Pageable page = ErpPaging.pageable(request, 50, null);
+		String sort = ErpPaging.key(request, ImportJobQuery.sorts(), "date");
+		return new PageImpl<>(history.page(c.businessId(), c.branchId(), filter, sort,
+				ErpPaging.descending(request, "date".equals(sort)), page.getPageSize(), page.getOffset()), page,
+				history.count(c.businessId(), c.branchId(), filter));
 	}
 
 	public List<Importer.RowError> errors(ImportJob job) {

@@ -1,5 +1,11 @@
 # API changelog
 
+## 2026-12-30 (ERP import files and audit trail lists)
+Both answer as before when called without parameters, except that the total is now always in `X-Total-Count`. Dates are `yyyy-MM-dd`, both days included.
+- `GET /api/v1/private/erp/imports` (`import.manage`): the branch's earlier files, new `page`, `count`, `size`, `sort` (`date`, the default, newest first; `name`; `status`), `direction`, and the filters `q` (file name), `kind`, `status` (`VALID`, `INVALID`, `COMMITTED`), `from`, `to`.
+- `GET /api/v1/private/erp/audit` (`audit.view`): new `sort` (`date`, the default, newest first; `user`; `action`; `module`), `direction`, and the filters `q` (user, record, action, IP address or a recorded value), `user`, `action`, `module`, `from`, `to` beside `entityType`. Each record has its `module`: `ACCOUNTING`, `DOCUMENTS`, `EMPLOYEES`, `GST`, `IMPORTS`, `INVENTORY`, `MONEY`, `PRODUCTS`, `PURCHASING`, `REPORTS`, `SALES`, `SETTINGS` or `OTHER`.
+- `GET /api/v1/private/erp/audit/choices` (`audit.view`, new): the `users` and `actions` that have a record, for the filters.
+
 ## 2026-12-30 (ERP expense categories)
 - `POST /api/v1/private/erp/expenses/categories` (`expenses.manage`): `accountId` is optional; without it the category posts to the account set for general expenses ("Other expenses", 5430). **Behaviour change:** the name is saved with single spaces, at most 80 characters (else 400), and answers 409 `DUPLICATE_NAME` when the business has it already, whatever its capitals and spaces.
 

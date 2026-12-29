@@ -141,6 +141,29 @@ public final class ErpPaging {
 		return d.isDescending();
 	}
 
+	/** A filter that takes one of a few fixed values, in capitals; null when it is not used, and anything else is refused. */
+	public static String choice(String name, String value, List<String> allowed) {
+		if (value == null || value.isBlank()) {
+			return null;
+		}
+		String chosen = value.trim().toUpperCase(Locale.ROOT);
+		if (!allowed.contains(chosen)) {
+			throw new ErpException(org.springframework.http.HttpStatus.BAD_REQUEST, "LIST_FILTER",
+					name + " must be one of " + String.join(", ", allowed));
+		}
+		return chosen;
+	}
+
+	/** The moment a day starts, for a filter on a moment; null for no day. */
+	public static java.time.Instant startOf(java.time.LocalDate day) {
+		return day == null ? null : day.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant();
+	}
+
+	/** The moment a day is over; null for no day. */
+	public static java.time.Instant endOf(java.time.LocalDate day) {
+		return day == null ? null : startOf(day.plusDays(1));
+	}
+
 	/** The page's rows, with the total in the header. */
 	public static <T> List<T> respond(Page<T> page, HttpServletResponse response) {
 		total(response, page.getTotalElements());

@@ -19,7 +19,7 @@
 <div class="erp-section" *ngIf="result">
   <h2>{{ result.fileName || ('ERP.IMP.KINDS.' + result.kind | translate) }}</h2>
   <p>
-    <span class="erp-badge">{{ result.status }}</span>
+    <span class="erp-badge">{{ 'ERP.IMP.STATUSES.' + result.status | translate }}</span>
     {{ 'ERP.IMP.SUMMARY' | translate:{ rows: result.rowCount, errors: result.errorCount } }}
     <span *ngIf="result.result"> · {{ result.result }}</span>
   </p>
@@ -31,6 +31,10 @@
 
 <div class="erp-section">
   <h2>{{ 'ERP.IMP.HISTORY' | translate }}</h2>
-  <ngx-erp-table [columns]="columns" [rows]="history" [actions]="actions" [loading]="loading"
+  <ngx-filter-bar [searchLabel]="'ERP.IMP.SEARCH' | translate" [search]="history.filters.q"
+    [selects]="selects" [values]="history.chosen" [dates]="dates"
+    (searchChange)="history.setFilters({ q: $event })" (valuesChange)="history.setFilters($event)"
+    (cleared)="history.clearFilters()"></ngx-filter-bar>
+  <ngx-erp-table [columns]="columns" [list]="history" [actions]="actions" [stickyActions]="true"
     (action)="onAction($event)"></ngx-erp-table>
 </div>

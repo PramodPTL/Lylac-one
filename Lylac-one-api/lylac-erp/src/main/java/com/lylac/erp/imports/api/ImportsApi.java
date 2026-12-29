@@ -1,8 +1,10 @@
 package com.lylac.erp.imports.api;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -11,16 +13,19 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.lylac.erp.access.domain.ErpPermissions;
 import com.lylac.erp.common.security.RequiresErpPermission;
 import com.lylac.erp.common.security.RequiresFeature;
+import com.lylac.erp.common.web.ErpPaging;
 import com.lylac.erp.common.web.ErpWebConfiguration;
 import com.lylac.erp.entitlement.domain.ErpFeatures;
 import com.lylac.erp.imports.application.ImportService;
 import com.lylac.erp.imports.application.Importer;
 import com.lylac.erp.imports.domain.ImportJob;
+import com.lylac.erp.imports.infrastructure.ImportJobQuery;
 
 /** Data import: check a CSV file (dry run), read its error report, then commit it (plan V9.5). */
 @RestController
@@ -41,6 +46,10 @@ public class ImportsApi {
 	public record JobView(Long id, String kind, String fileName, String status, int rowCount, int errorCount,
 			List<Importer.RowError> errors, String result, String createdBy, Instant createdAt, String committedBy,
 			Instant committedAt) {
+		static JobView of(ImportJobQuery.Row j) {
+			return new JobView(j.id(), j.kind(), j.fileName(), j.status(), j.rowCount(), j.errorCount(), List.of(), j.result(),
+					j.createdBy(), j.createdAt(), j.committedBy(), j.committedAt());
+		}
 	}
 
 	private JobView view(ImportJob j, boolean withErrors) {
@@ -51,8 +60,15 @@ public class ImportsApi {
 	}
 
 	@GetMapping
-	public List<JobView> list() {
-		return imports.list().stream().map(j -> view(j, false)).toList();
+	public List<JobView> list(@RequestParam(required = false) String q, @RequestParam(required = false) String kind,
+			@RequestParam(required = false) String status,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
+			@RequestParam(required = false) String direction, jakarta.servlet.http.HttpServletResponse response) {
+		return ErpPaging.respond(imports.page(q, kind, status, from, to,
+				ErpPaging.Request.of(page, count, size, sort, direction)), response).stream().map(JobView::of).toList();
 	}
 
 	@GetMapping("/templates/{kind}")

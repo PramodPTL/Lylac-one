@@ -1414,7 +1414,8 @@
       "DRUG_LICENCE": "Drug licence",
       "PARTY": "Party",
       "FILE": "File",
-      "SIGN_IN": "Sign-in"
+      "SIGN_IN": "Sign-in",
+      "MODULE": "Module"
     },
     "F": {
       "LEGAL_NAME": "Legal name",
@@ -1887,6 +1888,12 @@
         "CUSTOMERS": "Customers",
         "SUPPLIERS": "Suppliers",
         "OPENING_BALANCES": "Opening balances (ledger)"
+      },
+      "SEARCH": "Search file name",
+      "STATUSES": {
+        "VALID": "Ready to import",
+        "INVALID": "Has errors",
+        "COMMITTED": "Imported"
       }
     },
     "REP": {
@@ -1996,6 +2003,13 @@
       "GSTIN_WRONG": "A GSTIN has 15 letters and digits",
       "STATE_HINT": "Two digits; taken from the GSTIN when there is one",
       "SIMILAR": "You may have this supplier already:"
+    },
+    "AUD": {
+      "SEARCH": "Search record, value or IP address",
+      "ALL_USERS": "All users",
+      "ALL_ACTIONS": "All actions",
+      "ALL_MODULES": "All modules",
+      "OTHER": "Other"
     }
   },
   "OFFERS": {

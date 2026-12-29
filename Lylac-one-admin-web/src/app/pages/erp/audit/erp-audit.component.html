@@ -1,5 +1,9 @@
 <div class="erp-section">
   <h2>{{ 'ERP.NAV.AUDIT' | translate }}</h2>
+  <ngx-filter-bar [searchLabel]="'ERP.AUD.SEARCH' | translate" [search]="events.filters.q"
+    [selects]="selects" [values]="events.chosen" [dates]="dates"
+    (searchChange)="events.setFilters({ q: $event })" (valuesChange)="events.setFilters($event)"
+    (cleared)="events.clearFilters()"></ngx-filter-bar>
   <ngx-erp-table [columns]="columns" [list]="events"></ngx-erp-table>
 </div>
 <div class="erp-section">

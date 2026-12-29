@@ -1,33 +1,47 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
+import { Subscription } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+import { FilterDate, FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
+import { AddressList } from '../../shared/utils/address-list';
+import { languageOf, Memo } from '../../shared/utils/memo';
 
-/** Data import: check a CSV file, read its errors, then bring it in (plan V9.5). */
+/**
+ * Data import: check a CSV file, read its errors, then bring it in (plan V9.5). The place in the list of
+ * earlier files is in the address (ADR 0051).
+ */
 @Component({
   selector: 'ngx-erp-imports',
   templateUrl: './erp-imports.component.html',
   styleUrls: ['../erp-page.scss'],
   standalone: false,
 })
-export class ErpImportsComponent implements OnInit {
+export class ErpImportsComponent implements OnInit, OnDestroy {
   kinds = ['PRODUCTS', 'OPENING_STOCK', 'CUSTOMERS', 'SUPPLIERS', 'OPENING_BALANCES'];
   kind = 'PRODUCTS';
   fileName = '';
   content = '';
   result: any = null;
-  history: any[] = [];
-  loading = true;
+  readonly statuses = ['VALID', 'INVALID', 'COMMITTED'];
+  readonly history = new AddressList(p => this.erp.getPage('/imports', p).pipe(
+    map(page => ({ ...page, items: page.items.map(f => ({ ...f, kindName: this.kindName(f.kind),
+      statusName: this.statusName(f.status) })) }))),
+  this.router, this.route, {
+    sort: 'date', direction: 'desc', sorts: ['date', 'name', 'status'], filters: ['q', 'kind', 'status', 'from', 'to'],
+  });
 
   columns: ErpColumn[] = [
-    { key: 'createdAt', title: 'ERP.COL.WHEN', type: 'datetime' },
-    { key: 'kind', title: 'ERP.COL.TYPE', type: 'badge' },
-    { key: 'fileName', title: 'ERP.COL.FILE' },
+    { key: 'createdAt', title: 'ERP.COL.WHEN', type: 'datetime', sort: 'date' },
+    { key: 'kindName', title: 'ERP.COL.TYPE' },
+    { key: 'fileName', title: 'ERP.COL.FILE', sort: 'name' },
     { key: 'rowCount', title: 'ERP.IMP.ROWS', type: 'number' },
     { key: 'errorCount', title: 'ERP.IMP.ERRORS', type: 'number' },
-    { key: 'status', title: 'ERP.COL.STATUS', type: 'badge' },
+    { key: 'statusName', title: 'ERP.COL.STATUS', type: 'badge', sort: 'status' },
     { key: 'result', title: 'ERP.IMP.RESULT' },
   ];
   actions: ErpRowAction[] = [
@@ -40,18 +54,37 @@ export class ErpImportsComponent implements OnInit {
     { key: 'message', title: 'ERP.IMP.PROBLEM' },
   ];
 
-  constructor(private erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
+  private readonly memo = new Memo();
+  private readonly subs = new Subscription();
 
-  ngOnInit() {
-    this.load();
+  constructor(private erp: ErpService, private toastr: ToastrService, private translate: TranslateService,
+              private router: Router, private route: ActivatedRoute) { }
+
+  get selects(): FilterSelect[] {
+    return this.memo.get('selects', [...languageOf(this.translate)], () => [
+      { key: 'kind', label: this.translate.instant('ERP.COL.TYPE'), all: this.translate.instant('ERP.ALL_TYPES'),
+        options: this.kinds.map(k => ({ value: k, label: this.kindName(k) })) },
+      { key: 'status', label: this.translate.instant('ERP.COL.STATUS'), all: this.translate.instant('ERP.ALL_STATUSES'),
+        options: this.statuses.map(s => ({ value: s, label: this.statusName(s) })) },
+    ]);
   }
 
-  load() {
-    this.loading = true;
-    this.erp.get('/imports').subscribe(h => {
-      this.history = h;
-      this.loading = false;
-    }, () => this.loading = false);
+  get dates(): FilterDate[] {
+    return this.memo.get('dates', [...languageOf(this.translate)], () => [
+      { key: 'from', label: this.translate.instant('UI.DATE_FROM') },
+      { key: 'to', label: this.translate.instant('UI.DATE_TO') },
+    ]);
+  }
+
+  ngOnInit() {
+    this.subs.add(this.route.queryParamMap.subscribe(address => this.history.read(address)));
+    // the names of kinds and statuses are put in when the page is read
+    this.subs.add(this.translate.onLangChange.subscribe(() => this.history.load()));
+  }
+
+  ngOnDestroy() {
+    this.subs.unsubscribe();
+    this.history.close();
   }
 
   template() {
@@ -73,7 +106,7 @@ export class ErpImportsComponent implements OnInit {
   check() {
     this.erp.post('/imports', { kind: this.kind, fileName: this.fileName, content: this.content }).subscribe(r => {
       this.result = r;
-      this.load();
+      this.history.load();
     });
   }
 
@@ -81,15 +114,24 @@ export class ErpImportsComponent implements OnInit {
     this.erp.post(`/imports/${this.result.id}/commit`, {}).subscribe(r => {
       this.result = { ...this.result, ...r, errors: [] };
       this.toastr.success(r.result);
-      this.load();
+      this.history.load();
     });
   }
 
   onAction(e: { action: string; row: any }) {
     if (e.action === 'errors') {
-      this.erp.blob(`/imports/${e.row.id}/errors.csv`).subscribe(b => this.erp.open(b, `import-${e.row.id}-errors.csv`));
+      this.erp.blob(`/imports/${e.row.id}/errors.csv`)
+        .subscribe(b => this.erp.open(b, `import-${e.row.id}-errors.csv`));
     } else {
       this.erp.get(`/imports/${e.row.id}`).subscribe(r => this.result = r);
     }
+  }
+
+  private kindName(kind: string): string {
+    return this.translate.instant('ERP.IMP.KINDS.' + kind);
+  }
+
+  private statusName(status: string): string {
+    return this.translate.instant('ERP.IMP.STATUSES.' + status);
   }
 }

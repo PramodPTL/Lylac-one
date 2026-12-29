@@ -24,7 +24,7 @@
 | V1.4 Central isolation | Built | explicit `business_id` in every query (enforced by test) plus a Hibernate filter switched on per repository call |
 | V1.5 RBAC | Built | seeded Manager, Pharmacist, Cashier; owner holds every permission; `@RequiresErpPermission` |
 | V1.6 Entitlements | Built | one plan `ERP_ALL` (D4); `@RequiresFeature`; menu reads features |
-| V1.7 Audit | Built | append-only `erp_audit_event` (trigger refuses UPDATE, DELETE, TRUNCATE); admin sign-in success and failure |
+| V1.7 Audit | Built | append-only `erp_audit_event` (trigger refuses UPDATE, DELETE, TRUNCATE); admin sign-in success and failure; the screen pages, filters and sorts on the server (ADR 0051) |
 | V1.8 Document numbering | Built | per branch, type and financial year, row lock; 50 parallel allocations test |
 | V1.9 Jobs and outbox | Partial | job table, worker with back-off and `SKIP LOCKED`, outbox; email channel is a **local stand-in** that logs; v1 password-reset e-mails go through the outbox (channel `SHOP_EMAIL`, sent with the store's mail settings, audit BUG-02); v1 order confirmation e-mails go through the outbox too (`OrderConfirmationEmails`, queued after the order commits); v1 registration and contact e-mails still send from the request |
 | V1.10 PostgreSQL test base | Built | Testcontainers, own Surefire execution `erp-postgresql` |
@@ -141,10 +141,10 @@ Tests: `ErpExpiryGstIntegrationTest` (5, PostgreSQL), `ErpStockScreensIntegratio
 | V9.2 Approval workflows | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
 | V9.3 Notifications (SMS, WhatsApp) | Not implemented | v2.x, no provider (D20); e-mail outbox from phase 1 stays a log-only stand-in |
 | V9.4 Documents | Built | sales invoices, credit notes and purchase bills frozen at issue with a content hash; PDF by background job; reprint marked as a copy; attachments; search |
-| V9.5 Data migration | Built | CSV import of products, opening stock with batches, customers, suppliers and ledger opening balances; dry run with error report, then all-or-nothing commit |
+| V9.5 Data migration | Built | CSV import of products, opening stock with batches, customers, suppliers and ledger opening balances; dry run with error report, then all-or-nothing commit; the earlier files are paged, filtered and sorted on the server (ADR 0051) |
 | V9.6 Inter-branch transfers | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
 
-Tests: `ErpOperationsIntegrationTest` (4, PostgreSQL).
+Tests: `ErpOperationsIntegrationTest` (4, PostgreSQL), `ErpHistoryListsIntegrationTest` (5, PostgreSQL: earlier import files and the audit trail).
 
 ## Phase 10: reports and analytics
 
