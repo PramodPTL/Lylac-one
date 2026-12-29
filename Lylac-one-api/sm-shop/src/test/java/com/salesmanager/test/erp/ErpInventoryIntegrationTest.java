@@ -245,6 +245,65 @@ class ErpInventoryIntegrationTest extends ErpPostgresTestSupport {
 	}
 
 	@Test
+	void anOnlineOrderSellsWholeStrips() throws Exception {
+		Pharmacy p = activatedPharmacy("STRIP");
+		String sku = unique("strip");
+		Long product = createProduct(p, sku, 3);
+		strip(p, product, 10);
+		assertEquals(3, v1Quantity(p, product), "without batch inventory the shop keeps its own figure");
+		// 3 strips at 25 become 30 tablets at 2.50, and the shop still offers 3
+		post(ERP + "/inventory/activation", p.owner(), null);
+		configureCod(p);
+		assertEquals(30, onHandByProduct(p).get(product));
+		assertEquals(0, new java.math.BigDecimal("2.5").compareTo(jdbc.queryForObject(
+				"select selling_price from lylac_erp.erp_inventory_batch where product_id = ?", java.math.BigDecimal.class, product)));
+		assertEquals(3, v1Quantity(p, product));
+
+		receive(p, product, "S1", LocalDate.now().plusYears(1), 5);
+		assertEquals(3, v1Quantity(p, product), "five loose tablets are not a strip");
+		// an import that counts the strips on offer leaves the loose tablets alone
+		stockImport(p, sku, 3);
+		assertEquals(35, onHandByProduct(p).get(product));
+
+		long orderId = checkout(p, product, 2);
+		assertEquals(20, reserved(p, product));
+		assertEquals(1, v1Quantity(p, product));
+		// the pack changing after the order changes neither its stock nor its bill
+		Long unit = ((Number) getList(ERP + "/catalog/products/" + product + "/units", p.owner()).get(0).get("id")).longValue();
+		assertEquals(200, status(HttpMethod.DELETE, ERP + "/catalog/units/" + unit, p.owner(), null));
+		assertEquals(15, v1Quantity(p, product), "with no pack the shop sells tablets");
+		strip(p, product, 5);
+		assertEquals(3, v1Quantity(p, product));
+		assertEquals(200, setOrderStatus(p, orderId, "PROCESSED"));
+		assertEquals(200, setOrderStatus(p, orderId, "OUT_FOR_DELIVERY"));
+		assertEquals(15, onHandByProduct(p).get(product));
+		assertEquals(0, new java.math.BigDecimal("50").compareTo(jdbc.queryForObject(
+				"select sum(l.unit_price * l.quantity) from lylac_erp.erp_sales_invoice_line l where l.product_id = ?",
+				java.math.BigDecimal.class, product)));
+
+		assertNotEquals(HttpStatus.OK, checkoutResponse(p, product, 4).getStatusCode(), "15 tablets are 3 strips");
+		stockImport(p, sku, 4);
+		assertEquals(20, onHandByProduct(p).get(product));
+		assertLedgerMatchesBalances(p.businessId());
+	}
+
+	@Test
+	void theBaseUnitOfStockIsRenamedOnlyWhenItsCountStaysRight() throws Exception {
+		Pharmacy p = activatedPharmacy("BASE");
+		post(ERP + "/inventory/activation", p.owner(), null);
+		Long product = createProduct(p, unique("base"), 0);
+		String url = ERP + "/catalog/products/" + product + "/profile";
+		put(url, p.owner(), Map.of("baseUnit", "STRIP"));
+		receive(p, product, "B1", LocalDate.now().plusYears(1), 20);
+
+		ResponseEntity<String> refused = exchange(HttpMethod.PUT, url, p.owner(), Map.of("baseUnit", "TABLET"), String.class);
+		assertEquals(409, refused.getStatusCode().value());
+		assertTrue(refused.getBody().contains("BASE_UNIT_HAS_STOCK"), refused.getBody());
+		assertEquals("STRIP", put(url, p.owner(), Map.of("baseUnit", "strip", "reorderLevel", 3)).get("baseUnit"));
+		assertEquals("TABLET", put(url, p.owner(), Map.of("baseUnit", "TABLET", "stockCountUnchanged", true)).get("baseUnit"));
+	}
+
+	@Test
 	void aLargeCountDifferenceWaitsForAManager() throws Exception {
 		Pharmacy p = activatedPharmacy("CNT");
 		post(ERP + "/inventory/activation", p.owner(), null);
@@ -387,6 +446,21 @@ class ErpInventoryIntegrationTest extends ErpPostgresTestSupport {
 	}
 
 	// ---- helpers ----
+
+	private void strip(Pharmacy p, Long product, int factor) {
+		post(ERP + "/catalog/products/" + product + "/units", p.owner(), Map.of("unitCode", "STRIP", "factor", factor));
+	}
+
+	private void stockImport(Pharmacy p, String sku, int quantity) {
+		ResponseEntity<String> r = exchange(HttpMethod.PUT, "/api/v1/private/store/" + p.code() + "/stock", p.owner(),
+				"{\"items\":[{\"sku\":\"" + sku + "\",\"quantity\":" + quantity + "}]}", String.class);
+		assertEquals(HttpStatus.OK, r.getStatusCode(), r.getBody());
+	}
+
+	private int reserved(Pharmacy p, Long product) {
+		return jdbc.queryForObject("select sum(reserved) from lylac_erp.erp_inventory_balance where business_id = ? "
+				+ "and product_id = ?", Integer.class, p.businessId(), product);
+	}
 
 	private Long createProduct(Pharmacy p, String sku, int quantity) throws Exception {
 		Map<String, Object> product = new HashMap<>();

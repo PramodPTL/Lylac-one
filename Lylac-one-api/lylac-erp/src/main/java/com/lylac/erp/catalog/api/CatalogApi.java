@@ -38,7 +38,9 @@ public class CatalogApi {
 		this.catalog = catalog;
 	}
 
-	public record ProfileChange(String baseUnit, Boolean looseSaleAllowed, Integer reorderLevel) {
+	/** {@code stockCountUnchanged} confirms that the stock was already counted in the new base unit. */
+	public record ProfileChange(String baseUnit, Boolean looseSaleAllowed, Integer reorderLevel,
+			Boolean stockCountUnchanged) {
 	}
 
 	public record UnitRequest(String unitCode, int factor, String barcode, Boolean sellable) {
@@ -70,7 +72,7 @@ public class CatalogApi {
 	@RequiresErpPermission(ErpPermissions.PRODUCTS_MANAGE)
 	public ProductInfo profile(@PathVariable Long id, @RequestBody ProfileChange change) {
 		return catalog.updateProfile(ErpContextHolder.current().businessId(), id, change.baseUnit(),
-				change.looseSaleAllowed(), change.reorderLevel());
+				change.looseSaleAllowed(), change.reorderLevel(), Boolean.TRUE.equals(change.stockCountUnchanged()));
 	}
 
 	@PutMapping("/products/{id}/link")

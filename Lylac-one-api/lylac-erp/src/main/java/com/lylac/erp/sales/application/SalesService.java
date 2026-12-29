@@ -586,7 +586,7 @@ public class SalesService {
 		if (batch.getSellingPrice() != null && batch.getSellingPrice().signum() > 0) {
 			return batch.getSellingPrice();
 		}
-		return p.price() != null && p.price().signum() > 0 ? p.price() : null;
+		return p.price() != null && p.price().signum() > 0 ? p.basePrice() : null;
 	}
 
 	private static BigDecimal unitPrice(InventoryBatch batch, ProductInfo p) {
