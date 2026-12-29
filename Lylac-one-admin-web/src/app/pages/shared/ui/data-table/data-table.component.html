@@ -84,7 +84,11 @@
       <ng-container *ngSwitchCase="'badge'">
         <ngx-status-badge *ngIf="value(row, c.key) as v" [label]="v" [tone]="tones[v]"></ngx-status-badge>
       </ng-container>
-      <span *ngSwitchCase="'bool'">{{ (value(row, c.key) ? 'UI.YES' : 'UI.NO') | translate }}</span>
+      <ng-container *ngSwitchCase="'bool'">
+        <ngx-status-badge *ngIf="c.yesTone && value(row, c.key); else plainBool" [label]="'UI.YES' | translate"
+          [tone]="c.yesTone"></ngx-status-badge>
+        <ng-template #plainBool><span>{{ (value(row, c.key) ? 'UI.YES' : 'UI.NO') | translate }}</span></ng-template>
+      </ng-container>
       <span *ngSwitchDefault>{{ value(row, c.key) }}</span>
     </ng-container>
   </ng-template>

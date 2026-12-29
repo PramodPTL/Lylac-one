@@ -80,7 +80,7 @@
     </div>
     <div class="erp-stats" *ngIf="expiry">
       <div class="stat"><div class="label">{{ 'ERP.EXPIRY.NEAR' | translate }}</div><div class="value">{{ expiry.nearBatches }} · {{ expiry.nearValue | number:'1.2-2' }}</div></div>
-      <div class="stat"><div class="label">{{ 'ERP.EXPIRY.EXPIRED' | translate }}</div><div class="value neg">{{ expiry.expiredBatches }} · {{ expiry.expiredValue | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.EXPIRY.EXPIRED' | translate }}</div><div class="value" [class.neg]="expiry.expiredBatches">{{ expiry.expiredBatches }} · {{ expiry.expiredValue | number:'1.2-2' }}</div></div>
       <div class="stat"><div class="label">{{ 'ERP.EXPIRY.WINDOW' | translate }}</div><div class="value">{{ expiry.windowDays }}</div></div>
     </div>
     <p class="erp-note">{{ 'ERP.EXPIRY.NOTE' | translate }}</p>

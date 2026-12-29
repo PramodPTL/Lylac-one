@@ -12,6 +12,8 @@ export interface DataColumn {
   /** Translation key of the column title. */
   title: string;
   type?: 'text' | 'number' | 'money' | 'date' | 'datetime' | 'badge' | 'bool';
+  /** Shows the Yes of a `bool` column as a badge in this colour. */
+  yesTone?: Tone;
   /** The API's sort key for this column; with it the title is a button that sorts the list (ADR 0050). */
   sort?: string;
 }

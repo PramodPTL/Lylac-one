@@ -53,6 +53,15 @@ describe('shared UI', () => {
   const all = (f: ComponentFixture<unknown>, css: string) =>
     [...(f.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(css)];
 
+  it('shows the Yes of a marked column as a badge, and No as plain text', () => {
+    const fixture = TestBed.createComponent(DataTableComponent);
+    fixture.componentRef.setInput('columns', [{ key: 'low', title: 'LOW', type: 'bool', yesTone: 'pending' }]);
+    fixture.componentRef.setInput('rows', [{ low: true }, { low: false }]);
+    fixture.detectChanges();
+    expect(all(fixture, 'td').map(cell => cell.textContent.trim())).toEqual(['UI.YES', 'UI.NO']);
+    expect(all(fixture, '.ly-badge-pending').length).toBe(1);
+  });
+
   it('names the browser tab after the screen, and gives the name back', () => {
     const fixture = TestBed.createComponent(PageHeaderComponent);
     fixture.componentRef.setInput('heading', 'Orders');
