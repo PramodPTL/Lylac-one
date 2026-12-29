@@ -37,10 +37,8 @@
     margin: 0;
     padding: 0;
     display: flex;
-    background: #ffffff !important;
-    -ms-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    -o-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-    box-shadow: 0 0.5rem 1rem 0 rgb(44 51 73 / 10%);
+    background: var(--ly-color-surface) !important;
+    box-shadow: 0 0.5rem 1rem 0 var(--ly-color-shadow);
       li {
         font-weight: 600;
         float: left;
@@ -55,16 +53,14 @@
   }
   .example-list {
     width: 100%;
-    background: white;
+    background: var(--ly-color-surface);
     
       .product-order-list {
         list-style: none;
         margin-top: 5px;
         display: flex;
-        background: #ffffff !important;
-        -ms-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-        -o-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-        box-shadow: 0 0.5rem 1rem 0 rgb(44 51 73 / 10%);
+        background: var(--ly-color-surface) !important;
+        box-shadow: 0 0.5rem 1rem 0 var(--ly-color-shadow);
         label {
           display: flex;
           cursor: move;
@@ -78,12 +74,12 @@
       }
       .cdk-drag-preview {
           width: 100%;
-          background-color: #ffffff !important;
+          background-color: var(--ly-color-surface) !important;
           border-radius: 4px;
-          border:1px solid black;
-          box-shadow: 0 5px 5px -3px rgba(0, 0, 0, 0.2),
-                      0 8px 10px 1px rgba(0, 0, 0, 0.14),
-                      0 3px 14px 2px rgba(0, 0, 0, 0.12);
+          border:1px solid var(--ly-color-border-control);
+          box-shadow: 0 5px 5px -3px var(--ly-color-shadow),
+                      0 8px 10px 1px var(--ly-color-shadow),
+                      0 3px 14px 2px var(--ly-color-shadow);
       }
         .cdk-drag-placeholder {
          opacity: 0;
@@ -119,7 +115,7 @@
     }
 
     .filter_section {
-      background: #fff;
+      background: var(--ly-color-surface);
       padding: 10px 15px;
       margin: -10px 0 10px;
     }
@@ -182,9 +178,9 @@
 
     .createBtn {
       padding: 8px 10px 9.5px;
-      background-color: #f7f9fc !important;
-      color: #000 !important;
-      border: 1px solid #edf1f7 !important;
+      background-color: var(--ly-color-bg) !important;
+      color: var(--ly-color-text) !important;
+      border: 1px solid var(--ly-color-border-control) !important;
       border-radius: 5px;
       margin-left: 20px;
 
