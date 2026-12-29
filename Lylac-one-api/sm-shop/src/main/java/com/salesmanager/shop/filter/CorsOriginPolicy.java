@@ -27,7 +27,8 @@ import org.springframework.stereotype.Component;
 public class CorsOriginPolicy {
 
 	static final String ALLOWED_METHODS = "POST, GET, PUT, OPTIONS, DELETE, PATCH";
-	static final String ALLOWED_HEADERS = "X-Auth-Token, Content-Type, Authorization, Cache-Control, X-Requested-With, X-Session, X-CSRF-Token";
+	/** Request headers a browser page may send; X-Lylac-Branch is the branch chosen in the ERP. */
+	static final String ALLOWED_HEADERS = "X-Auth-Token, Content-Type, Authorization, Cache-Control, X-Requested-With, X-Session, X-CSRF-Token, X-Lylac-Branch";
 
 	/** Response headers a browser page may read: list totals (ADR 0050) and download names. */
 	static final String EXPOSED_HEADERS = "X-Total-Count, Content-Disposition";

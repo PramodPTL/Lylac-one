@@ -5,10 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+import com.lylac.erp.common.context.ErpContextResolver;
 import com.salesmanager.shop.filter.CorsOriginPolicy;
 
 public class CorsOriginPolicyTest {
@@ -49,6 +52,19 @@ public class CorsOriginPolicyTest {
 		assertEquals("https://shop.example.in", response.getHeader("Access-Control-Allow-Origin"));
 		assertEquals("true", response.getHeader("Access-Control-Allow-Credentials"));
 		assertEquals("Origin", response.getHeader("Vary"));
+	}
+
+	/** Without it the browser blocks every ERP call of the admin once a branch is chosen. */
+	@Test
+	public void allowedOriginMaySendTheErpBranchHeader() {
+		MockHttpServletRequest request = new MockHttpServletRequest("OPTIONS", "/api/v1/private/erp/context");
+		request.addHeader("Origin", "https://admin.example.in");
+		MockHttpServletResponse response = new MockHttpServletResponse();
+
+		policy.apply(request, response);
+
+		assertTrue(Arrays.asList(response.getHeader("Access-Control-Allow-Headers").split(",\\s*"))
+				.contains(ErpContextResolver.BRANCH_HEADER));
 	}
 
 	@Test
