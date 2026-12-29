@@ -1,5 +1,8 @@
 # API changelog
 
+## 2026-12-30 (ERP expense categories)
+- `POST /api/v1/private/erp/expenses/categories` (`expenses.manage`): `accountId` is optional; without it the category posts to the account set for general expenses ("Other expenses", 5430). **Behaviour change:** the name is saved with single spaces, at most 80 characters (else 400), and answers 409 `DUPLICATE_NAME` when the business has it already, whatever its capitals and spaces.
+
 ## 2026-12-30 (ERP stock adjustments, quarantine and expiry list)
 - `POST /api/v1/private/erp/inventory/adjustments`: also takes `reasonCode` (`DAMAGE`, `COUNT_CORRECTION`, `EXPIRED`, `OTHER`) with an optional `note`, `expectedOnHand` (the quantity the person saw; 409 `STOCK_CHANGED` when the batch holds another) and `idempotencyKey` (the same change sent twice counts once; another change under the key answers 409 `KEY_USED`). A free `reason` and the `Idempotency-Key` header still work. Each adjustment now also writes an audit record (`InventoryBatch`, `ADJUST`), in the same transaction as the stock and the movement.
 - `PUT /api/v1/private/erp/inventory/batches/{id}/status/{status}`: **behaviour change**, body `{"reason": "..."}` is required to set a batch aside (`QUARANTINED`, `RECALLED`), else 400; it is optional for `ACTIVE`. The audit record keeps the earlier status and the reason. A written-off batch answers 409 `WRITTEN_OFF`.

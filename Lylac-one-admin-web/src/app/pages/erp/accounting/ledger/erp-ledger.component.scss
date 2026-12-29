@@ -1,0 +1,140 @@
+@use '../../../../@theme/styles/ly';
+
+.choose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+
+  label {
+    margin: 0;
+    color: var(--ly-color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .which {
+    flex: 0 1 24rem;
+    min-width: 0;
+  }
+
+  select,
+  input {
+    @include ly.control;
+
+    display: block;
+    height: 2.5rem;
+    margin-top: 0.2rem;
+  }
+}
+
+.bad {
+  color: var(--ly-color-danger-text);
+}
+
+.cut {
+  padding: 0.625rem 0.75rem;
+  color: var(--ly-color-pending-text);
+  background: var(--ly-color-pending-bg);
+  border-radius: var(--ly-radius);
+}
+
+// The table scrolls in its own box, so its heading, totals and closing balance stay in sight
+.scroll {
+  @include ly.focus-ring;
+
+  max-height: 70vh;
+  overflow: auto;
+  border: 1px solid var(--ly-color-border);
+  border-radius: var(--ly-radius-card);
+
+  &.busy {
+    opacity: 0.6;
+  }
+}
+
+table {
+  width: 100%;
+  min-width: 48rem;
+  // a collapsed border would scroll away from a sticky row
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--ly-color-text);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--ly-color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: var(--ly-color-text-muted);
+  background: var(--ly-color-bg);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+tfoot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+
+  td {
+    background: var(--ly-color-bg);
+    border-top: 1px solid var(--ly-color-border);
+    border-bottom: 0;
+    font-weight: 600;
+  }
+}
+
+.sum td {
+  font-weight: 600;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.day {
+  white-space: nowrap;
+}
+
+.text {
+  width: 45%;
+  overflow-wrap: anywhere;
+}
+
+small {
+  display: block;
+  color: var(--ly-color-text-muted);
+  font-size: 0.75rem;
+}
+
+.voucher small {
+  white-space: nowrap;
+}
+
+// the same width with and without a side, so the figures stay in line
+.drcr {
+  display: inline-block;
+  width: 1.25rem;
+  color: var(--ly-color-text-muted);
+  font-size: 0.75rem;
+  text-align: left;
+}
+
+.none {
+  color: var(--ly-color-text-muted);
+  text-align: center;
+}

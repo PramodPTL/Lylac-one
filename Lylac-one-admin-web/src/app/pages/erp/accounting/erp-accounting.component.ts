@@ -31,7 +31,6 @@ export class ErpAccountingComponent implements OnInit {
   readonly journalList = new PagedList(p => this.erp.getPage('/accounting/journals', p),
     { size: 50, filters: { allBranches: 'true' }, storageKey: 'erp.accounting.journals' });
   journal: any = null;
-  ledger: any = null;
   ledgerAccount: number = null;
   periods: any[] = [];
   asOf = new Date().toISOString().substring(0, 10);
@@ -62,14 +61,6 @@ export class ErpAccountingComponent implements OnInit {
     { key: 'description', title: 'ERP.COL.DESCRIPTION' },
     { key: 'debit', title: 'ERP.COL.DEBIT', type: 'money' },
     { key: 'credit', title: 'ERP.COL.CREDIT', type: 'money' },
-  ];
-  ledgerColumns: ErpColumn[] = [
-    { key: 'date', title: 'ERP.COL.DATE', type: 'date' },
-    { key: 'number', title: 'ERP.COL.NUMBER' },
-    { key: 'narration', title: 'ERP.COL.NARRATION' },
-    { key: 'debit', title: 'ERP.COL.DEBIT', type: 'money' },
-    { key: 'credit', title: 'ERP.COL.CREDIT', type: 'money' },
-    { key: 'balance', title: 'ERP.COL.BALANCE', type: 'money' },
   ];
   accountColumns: ErpColumn[] = [
     { key: 'code', title: 'ERP.COL.CODE' },
@@ -132,15 +123,7 @@ export class ErpAccountingComponent implements OnInit {
         this.journalList.load();
         done();
         break;
-      case 'ledger':
-        if (this.ledgerAccount) {
-          this.erp.get(`/accounting/ledger/${this.ledgerAccount}`).subscribe(l => {
- this.ledger = l; done();
-}, done);
-        } else {
-          done();
-        }
-        break;
+      case 'ledger': // reads itself
       case 'accounts':
         done();
         break;

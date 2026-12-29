@@ -1,0 +1,5 @@
+@use '../../../../@theme/styles/ly';
+
+select {
+  @include ly.control;
+}

@@ -1,0 +1,25 @@
+<section *ngFor="let s of sides" class="side" [attr.aria-labelledby]="'owe-' + s.type">
+  <header>
+    <h2 [id]="'owe-' + s.type">{{ s.heading | translate }}</h2>
+    <dl *ngIf="s.rows.length">
+      <div *ngIf="s.overdue > 0" class="late"><dt>{{ 'ERP.MON.OVERDUE' | translate }}</dt><dd>{{ s.overdue | inr }}</dd></div>
+      <div><dt>{{ 'ERP.ACC.TOTAL' | translate }}</dt><dd>{{ s.total | inr }}</dd></div>
+    </dl>
+  </header>
+  <ngx-data-table [columns]="s.columns" [rows]="s.rows" [loading]="s.loading" [failed]="s.failed"
+    [emptyHeading]="s.empty | translate" (retry)="load(s)">
+    <ng-template ngxCell="partyName" let-r><span class="party">{{ r.partyName }}</span></ng-template>
+    <ng-template ngxCell="notDue" let-r>
+      <ng-container *ngTemplateOutlet="amount; context: { v: r.notDue }"></ng-container></ng-template>
+    <ng-template *ngFor="let k of late" [ngxCell]="k" let-r>
+      <ng-container *ngTemplateOutlet="amount; context: { v: r[k], late: true }"></ng-container></ng-template>
+    <ng-template ngxCell="overdue" let-r>
+      <strong *ngIf="r.overdue > 0; else none" class="overdue">{{ r.overdue | inr }}</strong></ng-template>
+    <ng-template ngxCell="total" let-r><strong>{{ r.total | inr }}</strong></ng-template>
+  </ngx-data-table>
+</section>
+
+<ng-template #amount let-v="v" let-late="late">
+  <span *ngIf="v > 0; else none" [class.neg]="late">{{ v | inr }}</span>
+</ng-template>
+<ng-template #none><span class="none">–</span></ng-template>

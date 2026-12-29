@@ -57,7 +57,7 @@ Tests: `ErpInventoryIntegrationTest` (11, PostgreSQL), `InventoryUnitTest` (4).
 | V3.3 Journal entries and lines | Built | posted when saved, never edited; database checks balance, book, business and period at commit; lines append-only |
 | V3.4 Periods | Built | months of the financial year; close in order, reopen the latest only; nothing posts into a closed month |
 | V3.5 Posting rules and posting service | Built | post by role, idempotent per source key; stock valuation posts every stock change at batch cost (D25) |
-| V3.6 Reversal, trial balance, ledger | Built | reversal once, never of a reversal |
+| V3.6 Reversal, trial balance, ledger | Built | reversal once, never of a reversal; the ledger screen shows opening and closing balance with Dr or Cr and the totals of the period, for chosen dates; the API answers at most 2,000 lines, and the screen says so when that cuts the list |
 | V3.7 Branch dimension | Built | branch on every line; trial balance and ledger per branch or for the whole business |
 | V3.8 Admin | Built | ERP > Accounts: trial balance, journals with reversal, manual journal, ledger, chart, months |
 
@@ -110,15 +110,15 @@ Tests: `SaleQuantityTest` (4) and `ErpSalesIntegrationTest` (14, PostgreSQL), in
 | Module | Status | Notes |
 |---|---|---|
 | V7.1 Payments and allocations | Partial | in and out, partial allocations, advances, refunds, reversals, idempotency key; not linked to Shopizer transactions because online payment is still the local stand-in (ADR 0008, 0019) |
-| V7.2 Ledgers, outstanding, ageing | Built | party statements; open invoices and bills; ageing by days past due |
+| V7.2 Ledgers, outstanding, ageing | Built | party statements; open invoices and bills; ageing by days past due; the "Who owes what" tab keeps customers and suppliers apart, each with its total and overdue amount |
 | V7.3 Cash and bank accounts | Built | own ledger account each; opening balance once; transfers; card and UPI settlements with charges; last four digits only |
 | V7.4 Daily cash closing | Built | counted against expected per counter session; difference posts once to cash shortage and excess |
-| V7.5 Expenses | Built | categories, input GST when the bill has the supplier's GSTIN, paid now or later, private receipt files, monthly recurring job, approval hook (default approves) |
+| V7.5 Expenses | Built | categories (added from the expense too; a name is taken whatever its capitals and spaces), input GST when the bill has the supplier's GSTIN, paid now or later, private receipt files, monthly recurring job, approval hook (default approves) |
 | V7.6 Bank statement import and reconciliation | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
 | V7.7 Cash-flow forecast | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
 | V7.8 P&L, balance sheet, cash and bank | Built | from journal lines, business or one branch; admin tabs under Accounting and Payments |
 
-Tests: `ErpPaymentsIntegrationTest` (8, PostgreSQL).
+Tests: `ErpPaymentsIntegrationTest` (10, PostgreSQL).
 
 ## Phase 8: expiry operations and GST reporting
 

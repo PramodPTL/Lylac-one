@@ -34,6 +34,10 @@ import { ErpImportsComponent } from './imports/erp-imports.component';
 import { ErpReportsComponent } from './reports/erp-reports.component';
 import { ErpPlatformComponent } from './platform/erp-platform.component';
 import { ErpMoneyComponent } from './money/erp-money.component';
+import { ErpAgeingComponent } from './money/ageing/erp-ageing.component';
+import { ErpCategoryFormComponent } from './money/category-form/erp-category-form.component';
+import { ErpLedgerComponent } from './accounting/ledger/erp-ledger.component';
+import { InrPipe } from './shared/inr.pipe';
 
 /** v2 ERP workspace (docs/v2, plan V1.11): one lazy-loaded area, one route per module screen. */
 @NgModule({
@@ -43,6 +47,7 @@ import { ErpMoneyComponent } from './money/erp-money.component';
     ErpComboboxComponent,
     ErpProductPickerComponent,
     ErpChartComponent,
+    InrPipe,
     ErpDashboardComponent,
     ErpSettingsComponent,
     ErpEmployeesComponent,
@@ -54,6 +59,7 @@ import { ErpMoneyComponent } from './money/erp-money.component';
     ErpQuarantineFormComponent,
     ErpCountsComponent,
     ErpAccountingComponent,
+    ErpLedgerComponent,
     ErpGstComponent,
     ErpPurchasingComponent,
     ErpBatchFieldComponent,
@@ -65,6 +71,8 @@ import { ErpMoneyComponent } from './money/erp-money.component';
     ErpCustomerPickerComponent,
     ErpPaymentComponent,
     ErpMoneyComponent,
+    ErpAgeingComponent,
+    ErpCategoryFormComponent,
     ErpDocumentsComponent,
     ErpImportsComponent,
     ErpReportsComponent,

@@ -136,27 +136,42 @@ public class ExpenseService {
 		return all;
 	}
 
+	/**
+	 * Adds a category; without an account its expenses post to other expenses. A name is taken whatever its
+	 * capitals and spaces, and the business is locked so that two people cannot add the same one at once.
+	 */
 	@Transactional
 	public ExpenseCategory addCategory(String name, Long accountId) {
 		ErpContext c = ErpContextHolder.current();
-		categories(c.businessId());
-		if (name == null || name.isBlank()) {
+		String clean = oneSpaced(name);
+		if (clean.isEmpty()) {
 			throw ErpException.invalid("Give the category a name");
 		}
-		Account a = books.accounts(c.businessId()).stream().filter(x -> x.getId().equals(accountId)).findFirst()
+		if (clean.length() > 80) {
+			throw ErpException.invalid("A category name can have at most 80 characters");
+		}
+		organisation.lockBusiness(c.businessId());
+		categories(c.businessId());
+		Long chosen = accountId == null ? books.accountFor(c.businessId(), PostingRoles.GENERAL_EXPENSE) : accountId;
+		Account a = books.accounts(c.businessId()).stream().filter(x -> x.getId().equals(chosen)).findFirst()
 				.orElseThrow(() -> ErpException.notFound("Account"));
 		if (a.getType() != AccountType.EXPENSE || a.isGroup() || !a.isActive()) {
 			throw ErpException.invalid("Choose an active expense account");
 		}
 		if (categories.findByBusinessIdOrderByNameAsc(c.businessId()).stream()
-				.anyMatch(x -> x.getName().equalsIgnoreCase(name.trim()))) {
-			throw ErpException.conflict("DUPLICATE_NAME", name.trim() + " already exists");
+				.anyMatch(x -> oneSpaced(x.getName()).equalsIgnoreCase(clean))) {
+			throw ErpException.conflict("DUPLICATE_NAME", clean + " already exists");
 		}
 		ExpenseCategory cat = new ExpenseCategory();
 		cat.setBusinessId(c.businessId());
-		cat.setName(name.trim());
+		cat.setName(clean);
 		cat.setAccountId(a.getId());
 		return categories.save(cat);
+	}
+
+	/** Without spaces around it, and with one space between words. */
+	private static String oneSpaced(String name) {
+		return name == null ? "" : name.replaceAll("(?U)\\s+", " ").strip();
 	}
 
 	// ---------------------------------------------------------------- expenses

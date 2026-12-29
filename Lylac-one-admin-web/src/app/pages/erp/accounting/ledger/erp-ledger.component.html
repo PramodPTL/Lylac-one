@@ -1,0 +1,66 @@
+<div class="choose">
+  <label class="which">{{ 'ERP.COL.ACCOUNT' | translate }}
+    <select [ngModel]="accountId" (ngModelChange)="choose($event)">
+      <option [ngValue]="null" disabled>{{ 'ERP.ACC.CHOOSE_ACCOUNT' | translate }}</option>
+      <option *ngFor="let a of accounts" [ngValue]="a.id" [disabled]="a.group">{{ a.code }} · {{ a.name }}</option>
+    </select></label>
+  <label>{{ 'ERP.COL.FROM' | translate }}
+    <input type="date" [max]="to" [(ngModel)]="from" (change)="load()"></label>
+  <label>{{ 'ERP.COL.TO' | translate }}
+    <input type="date" [min]="from" [(ngModel)]="to" (change)="load()"></label>
+</div>
+<p class="bad" role="alert" *ngIf="backwards">{{ 'ERP.ACC.DATES_BACKWARDS' | translate }}</p>
+
+<ngx-error-state *ngIf="failed" (retry)="load()"></ngx-error-state>
+<ngx-skeleton *ngIf="loading && !ledger" [rows]="6"></ngx-skeleton>
+<ngx-empty-state *ngIf="!accountId" [heading]="'ERP.ACC.CHOOSE_ACCOUNT' | translate"></ngx-empty-state>
+
+<ng-container *ngIf="ledger">
+  <p class="cut" role="status" *ngIf="cut">{{ 'ERP.ACC.LEDGER_CUT' | translate:{ count: ledger.rows.length } }}</p>
+  <div class="scroll" tabindex="0" role="region" [attr.aria-label]="ledger.code + ' · ' + ledger.name"
+    [class.busy]="loading" [attr.aria-busy]="loading">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{{ 'ERP.COL.DATE' | translate }}</th>
+          <th scope="col">{{ 'ERP.ACC.PARTICULARS' | translate }}</th>
+          <th scope="col">{{ 'ERP.ACC.VOUCHER_TITLE' | translate }}</th>
+          <th scope="col" class="num">{{ 'ERP.COL.DEBIT' | translate }}</th>
+          <th scope="col" class="num">{{ 'ERP.COL.CREDIT' | translate }}</th>
+          <th scope="col" class="num">{{ 'ERP.COL.BALANCE' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="sum">
+          <td class="day">{{ ledger.from | date:'dd MMM yyyy' }}</td>
+          <td colspan="4">{{ 'ERP.ACC.OPENING_BALANCE' | translate }}</td>
+          <td class="num"><ng-container *ngTemplateOutlet="balance; context: { v: ledger.opening }"></ng-container></td>
+        </tr>
+        <tr *ngFor="let r of ledger.rows">
+          <td class="day">{{ r.date | date:'dd MMM yyyy' }}</td>
+          <td class="text">{{ r.narration }}
+            <small *ngIf="r.description && r.description !== r.narration">{{ r.description }}</small></td>
+          <td class="voucher">{{ voucher(r.sourceType) }}<small>{{ r.number }}</small></td>
+          <td class="num">{{ r.debit ? (r.debit | inr) : '' }}</td>
+          <td class="num">{{ r.credit ? (r.credit | inr) : '' }}</td>
+          <td class="num"><ng-container *ngTemplateOutlet="balance; context: { v: r.balance }"></ng-container></td>
+        </tr>
+        <tr *ngIf="!ledger.rows.length"><td colspan="6" class="none">{{ 'ERP.ACC.NO_ENTRIES' | translate }}</td></tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3">{{ 'ERP.ACC.PERIOD_TOTAL' | translate }}</td>
+          <td class="num">{{ debit | inr }}</td>
+          <td class="num">{{ credit | inr }}</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td colspan="5">{{ 'ERP.ACC.CLOSING_BALANCE' | translate }} · {{ ledger.to | date:'dd MMM yyyy' }}</td>
+          <td class="num"><ng-container *ngTemplateOutlet="balance; context: { v: ledger.closing }"></ng-container></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</ng-container>
+
+<ng-template #balance let-v="v">{{ size(v) | inr }} <span class="drcr">{{ side(v) }}</span></ng-template>

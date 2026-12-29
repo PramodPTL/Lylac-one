@@ -81,6 +81,28 @@
   }
 }
 
+// a label with the button that adds a missing choice at its right
+.with-add {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.link {
+  padding: 0;
+  color: var(--ly-color-accent);
+  background: none;
+  border: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 .erp-actions {
   display: flex;
   gap: 0.5rem;

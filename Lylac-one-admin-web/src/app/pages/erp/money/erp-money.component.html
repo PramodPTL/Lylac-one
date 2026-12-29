@@ -113,6 +113,11 @@
 
 <ng-container *ngIf="tab === 'expenses'">
   <div class="erp-section">
+    <div class="erp-head">
+      <h2>{{ 'ERP.MON.EXPENSES' | translate }}</h2>
+      <button *ngIf="canExpense" type="button" nbButton size="small"
+        (click)="addingCategory = true">+ {{ 'ERP.MON.ADD_CATEGORY' | translate }}</button>
+    </div>
     <ngx-filter-bar [searchLabel]="'ERP.MON.SEARCH_EXPENSES' | translate" [search]="expenseList.filters.q"
       [selects]="expenseSelects" [values]="expenseList.chosen" [dates]="[{ key: 'from', label: 'UI.DATE_FROM' | translate }, { key: 'to', label: 'UI.DATE_TO' | translate }]"
       (searchChange)="expenseList.setFilters({ q: $event })" (valuesChange)="expenseList.setFilters($event)"
@@ -124,7 +129,8 @@
     <h2>{{ 'ERP.MON.NEW_EXPENSE' | translate }}</h2>
     <div class="erp-form">
       <div><label>{{ 'ERP.COL.DATE' | translate }}</label><input [attr.aria-label]="'ERP.COL.DATE' | translate" nbInput type="date" [(ngModel)]="expense.expenseDate"></div>
-      <div><label>{{ 'ERP.MON.CATEGORY' | translate }}</label>
+      <div><div class="with-add"><label>{{ 'ERP.MON.CATEGORY' | translate }}</label>
+        <button type="button" class="link" (click)="addingCategory = true">+ {{ 'ERP.MON.ADD_CATEGORY' | translate }}</button></div>
         <nb-select [(selected)]="expense.categoryId">
           <nb-option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</nb-option>
         </nb-select></div>
@@ -144,12 +150,12 @@
   </div>
 </ng-container>
 
-<div class="erp-section" *ngIf="tab === 'ageing'">
-  <div class="erp-actions">
-    <nb-select size="small" [(selected)]="ageingType" (selectedChange)="load()">
-      <nb-option value="CUSTOMER">{{ 'ERP.MON.CUSTOMERS_OWE' | translate }}</nb-option>
-      <nb-option value="SUPPLIER">{{ 'ERP.MON.WE_OWE' | translate }}</nb-option>
-    </nb-select>
-  </div>
-  <ngx-erp-table [columns]="ageingColumns" [rows]="ageing" [loading]="loading"></ngx-erp-table>
-</div>
+<ngx-erp-ageing *ngIf="tab === 'ageing'"></ngx-erp-ageing>
+
+<ngx-drawer [open]="addingCategory" [heading]="'ERP.MON.ADD_CATEGORY' | translate" [dirty]="categoryForm?.form.dirty"
+  (closed)="addingCategory = false">
+  <ng-template>
+    <ngx-erp-category-form [chart]="chart" (saved)="categoryAdded($event)"
+      (cancelled)="addingCategory = false"></ngx-erp-category-form>
+  </ng-template>
+</ngx-drawer>

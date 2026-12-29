@@ -121,16 +121,7 @@
 </ng-container>
 
 <div class="erp-section" *ngIf="tab === 'ledger'">
-  <div class="erp-actions">
-    <nb-select size="small" [(selected)]="ledgerAccount" (selectedChange)="load()" [placeholder]="'ERP.COL.ACCOUNT' | translate">
-      <nb-option *ngFor="let a of accounts" [value]="a.id" [disabled]="a.group">{{ a.code }} · {{ a.name }}</nb-option>
-    </nb-select>
-  </div>
-  <ng-container *ngIf="ledger">
-    <p class="erp-note">{{ ledger.code }} · {{ ledger.name }}: {{ 'ERP.ACC.OPENING' | translate }} {{ ledger.opening | number:'1.2-2' }},
-      {{ 'ERP.ACC.CLOSING' | translate }} {{ ledger.closing | number:'1.2-2' }}</p>
-    <ngx-erp-table [columns]="ledgerColumns" [rows]="ledger.rows" [loading]="loading"></ngx-erp-table>
-  </ng-container>
+  <ngx-erp-ledger [accounts]="accounts" [(account)]="ledgerAccount"></ngx-erp-ledger>
 </div>
 
 <div class="erp-section" *ngIf="tab === 'accounts'">

@@ -6,10 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -243,6 +248,52 @@ class ErpPaymentsIntegrationTest extends ErpPostgresTestSupport {
 				+ "and recurring_id is not null", Integer.class, p.businessId()));
 		assertMoney("-30000.00", roleBalance(p, "EXPENSES_PAYABLE"));
 		assertTrialBalanceBalances(p);
+	}
+
+	@Test
+	void anExpenseCategoryIsAddedOnceWhateverItsCapitalsAndSpaces() throws Exception {
+		Pharmacy a = ready("CATA");
+		Pharmacy b = ready("CATB");
+		String url = EXP + "/categories";
+		Map<String, Object> fuel = post(url, a.owner(), Map.of("name", "  Fuel   and  travel "));
+		assertEquals("Fuel and travel", fuel.get("name"));
+		// without an account its expenses go to other expenses
+		assertEquals("5430", jdbc.queryForObject("select code from lylac_erp.erp_account where id = ? and business_id = ?",
+				String.class, ((Number) fuel.get("accountId")).longValue(), a.businessId()));
+		for (String same : List.of("Fuel and travel", "FUEL AND TRAVEL", " fuel  and\ttravel", "rent")) {
+			assertEquals(409, status(HttpMethod.POST, url, a.owner(), Map.of("name", same)), same);
+		}
+		assertEquals(400, status(HttpMethod.POST, url, a.owner(), Map.of("name", "  ")));
+		assertEquals(400, status(HttpMethod.POST, url, a.owner(), Map.of("name", "x".repeat(81))));
+
+		// another business has its own names, never sees these, and cannot use this one's account
+		assertEquals(0, getList(url, b.owner()).stream().filter(c -> "Fuel and travel".equals(c.get("name"))).count());
+		assertEquals(404, status(HttpMethod.POST, url, b.owner(), Map.of("name", "Fuel", "accountId", fuel.get("accountId"))));
+		assertEquals(200, status(HttpMethod.POST, url, b.owner(), Map.of("name", "Fuel and travel")));
+
+		// two people adding the same name at the same moment: one is refused
+		List<Callable<Integer>> both = List.of(() -> status(HttpMethod.POST, url, a.owner(), Map.of("name", "Tea")),
+				() -> status(HttpMethod.POST, url, a.owner(), Map.of("name", "TEA ")));
+		List<Integer> answers = new ArrayList<>();
+		try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+			for (Future<Integer> f : pool.invokeAll(both)) {
+				answers.add(f.get());
+			}
+		}
+		answers.sort(null);
+		assertEquals(List.of(200, 409), answers);
+	}
+
+	@Test
+	void onlyStaffWhoManageExpensesAddACategory() {
+		Pharmacy p = ready("CATR");
+		Employee cashier = addEmployee(p.businessId(), p.code());
+		Long role = getList(ERP + "/roles", p.owner()).stream().filter(r -> "CASHIER".equals(r.get("code")))
+				.map(ErpPaymentsIntegrationTest::id).findFirst().orElseThrow();
+		post(ERP + "/employees/assignments", p.owner(), Map.of("userId", cashier.userId(), "branchId", p.businessId(),
+				"roleId", role));
+		assertEquals(403, status(HttpMethod.POST, EXP + "/categories", inBranch(cashier.headers(), p.businessId()),
+				Map.of("name", "Fuel")));
 	}
 
 	@Test

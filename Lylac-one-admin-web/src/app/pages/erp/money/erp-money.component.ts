@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -9,6 +9,7 @@ import { FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
 import { PagedList } from '../../shared/utils/paged-list';
 import { languageOf, Memo } from '../../shared/utils/memo';
 import { map } from 'rxjs/operators';
+import { ErpCategoryFormComponent } from './category-form/erp-category-form.component';
 
 type MoneyTab = 'payments' | 'cash' | 'expenses' | 'ageing';
 
@@ -23,6 +24,8 @@ type MoneyTab = 'payments' | 'cash' | 'expenses' | 'ageing';
   standalone: false,
 })
 export class ErpMoneyComponent implements OnInit, OnDestroy {
+  @ViewChild(ErpCategoryFormComponent) categoryForm: ErpCategoryFormComponent;
+
   tab: MoneyTab = 'payments';
   loading = false;
   canManage = false;
@@ -49,8 +52,9 @@ export class ErpMoneyComponent implements OnInit, OnDestroy {
   newAccount = { name: '', kind: 'BANK', bankName: '', accountLast4: '', openingBalance: 0 };
   categories: any[] = [];
   expense = this.emptyExpense();
-  ageingType = 'CUSTOMER';
-  ageing: any[] = [];
+  addingCategory = false;
+  /** The accounts a new category may post to; empty for staff who may not see them. */
+  chart: any[] = [];
 
   paymentColumns: ErpColumn[] = [
     { key: 'date', title: 'ERP.COL.DATE', type: 'date', sort: 'date' },
@@ -90,15 +94,6 @@ export class ErpMoneyComponent implements OnInit, OnDestroy {
     { key: 'total', title: 'ERP.COL.AMOUNT', type: 'money', sort: 'total' },
     { key: 'paidState', title: 'ERP.MON.PAID', type: 'badge' },
   ];
-  ageingColumns: ErpColumn[] = [
-    { key: 'partyName', title: 'ERP.MON.PARTY' },
-    { key: 'notDue', title: 'ERP.MON.NOT_DUE', type: 'money' },
-    { key: 'days1to30', title: '1-30', type: 'money' },
-    { key: 'days31to60', title: '31-60', type: 'money' },
-    { key: 'days61to90', title: '61-90', type: 'money' },
-    { key: 'over90', title: '90+', type: 'money' },
-    { key: 'total', title: 'ERP.ACC.TOTAL', type: 'money' },
-  ];
 
   private readonly memo = new Memo();
 
@@ -137,6 +132,9 @@ export class ErpMoneyComponent implements OnInit, OnDestroy {
     this.erp.get('/sales/customers').subscribe(c => this.customers = asList(c).filter(x => !x.walkIn), () => this.customers = []);
     this.erp.get('/purchasing/suppliers').subscribe(s => this.suppliers = asList(s), () => this.suppliers = []);
     this.erp.get('/expenses/categories').subscribe(c => this.categories = asList(c), () => this.categories = []);
+    if (this.canExpense && this.erp.hasFeature('accounting') && this.erp.can('accounting.view')) {
+      this.erp.getQuietly('/accounting/accounts').subscribe(a => this.chart = asList(a), () => { });
+    }
     this.load();
   }
 
@@ -160,9 +158,8 @@ export class ErpMoneyComponent implements OnInit, OnDestroy {
       this.expenseList.load();
       done();
     } else {
-      this.erp.get('/payments/ageing', { partyType: this.ageingType }).subscribe(a => {
- this.ageing = a; done();
-}, done);
+      // who owes what reads its own two lists
+      done();
     }
   }
 
@@ -237,6 +234,15 @@ export class ErpMoneyComponent implements OnInit, OnDestroy {
   }
 
   // expenses
+
+  /** The new category is chosen in the expense being entered; the rest of it stays. */
+  categoryAdded(category: any) {
+    this.categories = [...this.categories, category].sort((a, b) => a.name.localeCompare(b.name));
+    // once the box has drawn the new choice; before that it would stay blank
+    setTimeout(() => this.expense.categoryId = category.id);
+    this.addingCategory = false;
+    this.toastr.success(this.translate.instant('ERP.MON.CATEGORY_ADDED', { name: category.name }));
+  }
 
   addExpense() {
     this.erp.post('/expenses', this.expense).subscribe(x => {
