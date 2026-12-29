@@ -8,6 +8,11 @@ describe('ERP side menu', () => {
   const inactive = { activated: false, owner: true, permissions: [], features: [], branches: [] } as any;
   const active = { ...inactive, activated: true, features: ['inventory'] };
 
+  it('puts Stock count third last, before Audit and Settings', () => {
+    expect(erpMenuItems().slice(-3).map(item => item.key))
+      .toEqual(['ERP.NAV.COUNTS', 'ERP.NAV.AUDIT', 'ERP.NAV.SETTINGS']);
+  });
+
   it('shows the other sections once a screen inside activates the business', () => {
     let current = inactive;
     const erp = new ErpService({ get: () => of(current) } as any, null);

@@ -17,7 +17,6 @@ export const erpMenuItems = (): ErpMenuItem[] => [
   { ...item('dashboard', 'ERP.NAV.DASHBOARD', 'home'), entry: true },
   item('products', 'ERP.NAV.PRODUCTS', 'pricetags', 'inventory', 'inventory.view'),
   item('inventory', 'ERP.NAV.INVENTORY', 'cube', 'inventory', 'inventory.view'),
-  item('counts', 'ERP.NAV.COUNTS', 'checkmark-square-2', 'inventory', 'inventory.count'),
   item('sales', 'ERP.NAV.SALES', 'shopping-cart', 'sales', 'sales.view'),
   item('purchasing', 'ERP.NAV.PURCHASING', 'car', 'purchasing', 'purchasing.view'),
   item('money', 'ERP.NAV.MONEY', 'credit-card', 'payments', 'payments.view'),
@@ -27,6 +26,7 @@ export const erpMenuItems = (): ErpMenuItem[] => [
   item('documents', 'ERP.NAV.DOCUMENTS', 'file-text', 'documents', 'documents.view'),
   item('imports', 'ERP.NAV.IMPORTS', 'upload', 'import', 'import.manage'),
   item('employees', 'ERP.NAV.EMPLOYEES', 'people', 'employees', 'employees.manage'),
+  item('counts', 'ERP.NAV.COUNTS', 'checkmark-square-2', 'inventory', 'inventory.count'),
   item('audit', 'ERP.NAV.AUDIT', 'shield', undefined, 'audit.view'),
   item('settings', 'ERP.NAV.SETTINGS', 'settings-2'),
 ];
