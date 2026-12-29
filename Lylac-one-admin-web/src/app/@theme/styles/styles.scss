@@ -18,6 +18,7 @@
 @import './tokens';
 @import './layout';
 @import './overrides';
+@import 'vendor';
 @import 'custom';
 
 .nb-theme-corporate nb-checkbox .text:not(:empty) {

@@ -1,6 +1,6 @@
 # Admin themes: implementation plan
 
-**Status:** approved by the owner on 2026-12-29, not started. The progress log is in section 7.
+**Status:** approved by the owner on 2026-12-29, in progress on `feature/admin-themes`. The progress log is in section 7.
 **Read when:** building or changing the admin themes. The design system it extends is in [PLAN.md](PLAN.md) section 4 and [admin-architecture.md](../architecture/admin-architecture.md) section "UI and styling".
 
 ## 1. Goal and limits
@@ -179,3 +179,16 @@ Do not merge, and report instead, if: light is broken on any screen, a contrast 
 
 Progress log: baseline numbers, then per step the date, commit, check results, visible light changes, extra tokens and anything not verified.
 
+### Baseline (step 0, 2026-12-29, commit `e2a79ad4`)
+| Check | Result |
+|---|---|
+| `npm run build` | passes |
+| Unit tests | 518 of 518 pass |
+| ESLint | 640 problems |
+| stylelint | 22 problems |
+| Light pictures | 105 pages at 1280px and at 360px, against a local backend with demo data; two runs of the same build are the same |
+
+### Steps
+| Step | Commit | Build, unit tests, ESLint, stylelint | Visible changes to light | Notes |
+|---|---|---|---|---|
+| 1 | see the next row's commit | passes, 832 of 832, 640, 22 | Old Bootstrap fields, Quill's frame and icons a little darker; toasts take the status colours | The seven themes pass every contrast pair |

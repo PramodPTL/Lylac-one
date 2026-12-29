@@ -1,0 +1,345 @@
+// The parts of Bootstrap, ngx-toastr, Quill and the rule builder that the screens use, on the design
+// tokens: these packages do not know Nebular's theme. ngx-toastr and Quill load after this sheet, so their
+// selectors start with html to win without !important.
+
+html {
+  background: var(--ly-color-bg);
+}
+
+body {
+  background: var(--ly-color-bg);
+  color: var(--ly-color-text);
+}
+
+// what the browser fills in keeps the colours of the field
+input:autofill,
+select:autofill,
+textarea:autofill {
+  box-shadow: 0 0 0 100px var(--ly-color-surface) inset;
+  caret-color: var(--ly-color-text);
+  -webkit-text-fill-color: var(--ly-color-text);
+}
+
+// Bootstrap
+
+code {
+  color: var(--ly-color-text);
+}
+
+hr {
+  border-top-color: var(--ly-color-border);
+}
+
+kbd {
+  background: var(--ly-color-neutral-bg);
+  color: var(--ly-color-neutral-text);
+}
+
+.form-control {
+  background-color: var(--ly-color-surface);
+  border-color: var(--ly-color-border-control);
+  color: var(--ly-color-text);
+
+  &::placeholder {
+    color: var(--ly-color-text-muted);
+  }
+
+  &:focus {
+    background-color: var(--ly-color-surface);
+    border-color: var(--ly-color-focus);
+    color: var(--ly-color-text);
+  }
+
+  &:disabled,
+  &[readonly] {
+    background-color: var(--ly-color-neutral-bg);
+    color: var(--ly-color-neutral-text);
+  }
+}
+
+.table {
+  color: var(--ly-color-text);
+
+  th,
+  td,
+  thead th,
+  tbody + tbody {
+    border-color: var(--ly-color-border);
+  }
+}
+
+.btn {
+  color: var(--ly-color-text);
+
+  &:hover {
+    color: var(--ly-color-text);
+  }
+}
+
+@mixin filled-button($background, $hover, $text) {
+  &,
+  &:disabled {
+    background-color: $background;
+    border-color: $background;
+    color: $text;
+  }
+
+  &:hover:not(:disabled),
+  &:focus:not(:disabled),
+  &:active:not(:disabled):not(.disabled) {
+    background-color: $hover;
+    border-color: $hover;
+    color: $text;
+  }
+}
+
+.btn-primary {
+  @include filled-button(var(--ly-color-accent), var(--ly-color-accent-hover), var(--ly-color-on-accent));
+}
+
+.btn-danger {
+  @include filled-button(var(--ly-color-danger-text), var(--ly-color-danger-text), var(--ly-color-danger-bg));
+}
+
+.btn-link,
+.btn-link:hover {
+  color: var(--ly-color-accent);
+}
+
+.close,
+.close:hover {
+  color: var(--ly-color-text);
+  text-shadow: none;
+}
+
+.card,
+.list-group-item {
+  background-color: var(--ly-color-surface);
+  border-color: var(--ly-color-border);
+}
+
+.card-header {
+  background-color: var(--ly-color-bg);
+  border-color: var(--ly-color-border);
+}
+
+.page-link,
+.page-link:hover,
+.page-item.disabled .page-link {
+  background-color: var(--ly-color-surface);
+  border-color: var(--ly-color-border);
+  color: var(--ly-color-accent);
+}
+
+.page-item.active .page-link {
+  background-color: var(--ly-color-accent);
+  border-color: var(--ly-color-accent);
+  color: var(--ly-color-on-accent);
+}
+
+.page-item.disabled .page-link {
+  color: var(--ly-color-text-muted);
+}
+
+// ngx-toastr: the status text colour with the status background as text
+
+html .toast-container .ngx-toastr {
+  // its white pictures become the same icons as letters, which take the text colour
+  background-image: none;
+  box-shadow: 0 0.25rem 0.75rem var(--ly-color-shadow);
+
+  &::before {
+    position: absolute;
+    top: 50%;
+    left: 15px;
+    font-family: 'Font Awesome 5 Free';
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1;
+    transform: translateY(-50%);
+  }
+}
+
+@mixin toast($status, $icon) {
+  background-color: var(--ly-color-#{$status}-text);
+  color: var(--ly-color-#{$status}-bg);
+
+  &::before {
+    content: $icon;
+  }
+
+  .toast-message a,
+  .toast-message label,
+  .toast-close-button {
+    color: inherit;
+    text-shadow: none;
+  }
+}
+
+html .toast-container .toast-success {
+  @include toast('success', '\f00c');
+}
+
+html .toast-container .toast-error {
+  @include toast('danger', '\f057');
+}
+
+html .toast-container .toast-warning {
+  @include toast('pending', '\f071');
+}
+
+html .toast-container .toast-info {
+  @include toast('info', '\f05a');
+}
+
+// Quill
+
+html .ql-toolbar.ql-snow,
+html .ql-container.ql-snow {
+  background: var(--ly-color-surface);
+  border-color: var(--ly-color-border-control);
+  color: var(--ly-color-text);
+}
+
+html .ql-editor.ql-blank::before {
+  color: var(--ly-color-text-muted);
+}
+
+html .ql-snow {
+  .ql-stroke,
+  .ql-stroke-miter {
+    stroke: var(--ly-color-text);
+  }
+
+  .ql-fill,
+  .ql-stroke.ql-fill {
+    fill: var(--ly-color-text);
+  }
+
+  .ql-picker,
+  .ql-picker.ql-expanded .ql-picker-label {
+    color: var(--ly-color-text);
+  }
+
+  .ql-picker.ql-expanded .ql-picker-label .ql-stroke {
+    stroke: var(--ly-color-text);
+  }
+
+  .ql-picker.ql-expanded .ql-picker-label .ql-fill {
+    fill: var(--ly-color-text);
+  }
+
+  .ql-editor code,
+  .ql-editor .ql-code-block-container {
+    background: var(--ly-color-neutral-bg);
+    color: var(--ly-color-text);
+  }
+
+  .ql-editor blockquote {
+    border-left-color: var(--ly-color-border);
+  }
+
+  a {
+    color: var(--ly-color-accent);
+  }
+
+  .ql-tooltip,
+  .ql-picker-options {
+    background: var(--ly-color-surface);
+    border-color: var(--ly-color-border);
+    box-shadow: 0 0.25rem 0.75rem var(--ly-color-shadow);
+    color: var(--ly-color-text);
+  }
+
+  .ql-tooltip input[type='text'] {
+    background: var(--ly-color-surface);
+    border-color: var(--ly-color-border-control);
+    color: var(--ly-color-text);
+  }
+
+  // hovered, focused and chosen tools
+  &.ql-toolbar,
+  .ql-toolbar {
+    button:hover,
+    button:focus,
+    button.ql-active,
+    .ql-picker-label:hover,
+    .ql-picker-label.ql-active,
+    .ql-picker-item:hover,
+    .ql-picker-item.ql-selected {
+      color: var(--ly-color-accent);
+
+      .ql-stroke,
+      .ql-stroke-miter {
+        stroke: var(--ly-color-accent);
+      }
+
+      .ql-fill,
+      .ql-stroke.ql-fill {
+        fill: var(--ly-color-accent);
+      }
+    }
+  }
+}
+
+// The rule builder of the shipping rules. Its own styles count two attributes and a class, so the class of
+// the part is written three times to win.
+query-builder {
+  .q-add-icon.q-add-icon.q-add-icon {
+    color: var(--ly-color-neutral-text);
+  }
+
+  .q-remove-button.q-remove-button.q-remove-button {
+    color: var(--ly-color-danger-text);
+  }
+
+  .q-input-control.q-input-control.q-input-control,
+  .q-operator-control.q-operator-control.q-operator-control,
+  .q-field-control.q-field-control.q-field-control,
+  .q-entity-control.q-entity-control.q-entity-control {
+    background-color: var(--ly-color-surface);
+    border-color: var(--ly-color-border-control);
+    color: var(--ly-color-text);
+  }
+
+  .q-button.q-button.q-button,
+  .q-switch-label.q-switch-label.q-switch-label {
+    background-color: var(--ly-color-surface);
+    border-color: var(--ly-color-border-control);
+    color: var(--ly-color-text);
+
+    &:hover {
+      background-color: var(--ly-color-neutral-bg);
+    }
+  }
+
+  .q-switch-radio:checked + .q-switch-label.q-switch-label.q-switch-label {
+    background: var(--ly-color-accent);
+    border-color: var(--ly-color-accent);
+    color: var(--ly-color-on-accent);
+  }
+
+  .q-empty-warning.q-empty-warning.q-empty-warning {
+    color: var(--ly-color-danger-text);
+  }
+
+  .q-ruleset.q-ruleset.q-ruleset {
+    border-color: var(--ly-color-border);
+  }
+
+  .q-rule.q-rule.q-rule {
+    background: var(--ly-color-bg);
+    border-color: var(--ly-color-border);
+  }
+
+  .q-invalid-ruleset.q-invalid-ruleset.q-invalid-ruleset {
+    // the package sets both with !important
+    background: var(--ly-color-danger-bg) !important;
+    border-color: var(--ly-color-danger-text) !important;
+  }
+
+  .q-connector.q-connector.q-connector::before,
+  .q-connector.q-connector.q-connector::after {
+    border-color: var(--ly-color-border);
+  }
+}
