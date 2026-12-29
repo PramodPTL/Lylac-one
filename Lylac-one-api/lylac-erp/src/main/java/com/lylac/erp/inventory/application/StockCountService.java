@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.data.domain.PageRequest;
@@ -19,6 +20,7 @@ import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.common.error.ErpException;
 import com.lylac.erp.inventory.domain.InventoryBalance;
 import com.lylac.erp.inventory.domain.InventoryBatch;
+import com.lylac.erp.inventory.domain.InventoryMovement;
 import com.lylac.erp.inventory.domain.MovementType;
 import com.lylac.erp.inventory.domain.StockCount;
 import com.lylac.erp.inventory.domain.StockCountLine;
@@ -141,10 +143,13 @@ public class StockCountService {
 
 	/**
 	 * A manual adjustment of one batch with a reason (plan V2.10). Changes above the variance limit
-	 * need inventory.approve.
+	 * need inventory.approve. The balance, the movement and the audit record are saved together or not
+	 * at all; a repeated key changes nothing. With {@code expectedOnHand}, stock that has moved since the
+	 * person looked refuses the change.
 	 */
 	@Transactional
-	public void adjust(Long batchId, int quantity, String reason, String idempotencyKey) {
+	public InventoryMovement adjust(Long batchId, int quantity, String reason, Integer expectedOnHand,
+			String idempotencyKey) {
 		ErpContext c = ErpContextHolder.current();
 		if (reason == null || reason.isBlank()) {
 			throw ErpException.invalid("A reason is required for an adjustment");
@@ -153,8 +158,19 @@ public class StockCountService {
 		if (Math.abs(quantity) > limit && !c.has(ErpPermissions.INVENTORY_APPROVE)) {
 			throw ErpException.forbidden("An adjustment over " + limit + " units needs a manager");
 		}
-		inventory.change(batchId, MovementType.ADJUSTMENT, quantity, 0, "ADJUSTMENT", null, idempotencyKey,
-				reason.trim());
+		Optional<InventoryMovement> made = inventory.made(idempotencyKey);
+		if (made.isPresent()) {
+			InventoryMovement m = made.get();
+			if (!m.getBatchId().equals(batchId) || m.getOnHandChange() != quantity) {
+				throw ErpException.conflict("KEY_USED", "This key was used for another stock change");
+			}
+			return m;
+		}
+		InventoryMovement m = inventory.change(batchId, MovementType.ADJUSTMENT, quantity, 0, "ADJUSTMENT", null,
+				idempotencyKey, reason.trim(), expectedOnHand);
+		audit.record("InventoryBatch", batchId, "ADJUST", Map.of("onHand", m.getOnHandAfter() - quantity),
+				Map.of("onHand", m.getOnHandAfter(), "change", quantity, "reason", reason.trim()));
+		return m;
 	}
 
 	/**

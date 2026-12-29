@@ -14,7 +14,11 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -27,11 +31,13 @@ import com.lylac.erp.catalog.application.ProductInfo;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.common.error.ErpException;
+import com.lylac.erp.common.web.ErpPaging;
 import com.lylac.erp.inventory.domain.BatchStatus;
 import com.lylac.erp.inventory.domain.ExpiryAlert;
 import com.lylac.erp.inventory.domain.InventoryBalance;
 import com.lylac.erp.inventory.domain.InventoryBatch;
 import com.lylac.erp.inventory.domain.MovementType;
+import com.lylac.erp.inventory.infrastructure.ExpiringStockQuery;
 import com.lylac.erp.inventory.infrastructure.ExpiryAlertRepository;
 import com.lylac.erp.inventory.infrastructure.InventoryBalanceRepository;
 import com.lylac.erp.inventory.infrastructure.InventoryBatchRepository;
@@ -57,6 +63,11 @@ public class ExpiryService {
 			int expiredBatches, BigDecimal expiredValue) {
 	}
 
+	/** The expiry figures of the branch for the alert window, without the rows. */
+	public record ExpirySummary(int windowDays, int nearBatches, BigDecimal nearValue, int expiredBatches,
+			BigDecimal expiredValue) {
+	}
+
 	private final InventoryBatchRepository batches;
 	private final InventoryBalanceRepository balances;
 	private final ExpiryAlertRepository alerts;
@@ -64,12 +75,13 @@ public class ExpiryService {
 	private final CatalogService catalog;
 	private final OrganisationService organisation;
 	private final AuditService audit;
+	private final ExpiringStockQuery expiring;
 	private final TransactionTemplate tx;
 	private final boolean enabled;
 
 	public ExpiryService(InventoryBatchRepository batches, InventoryBalanceRepository balances, ExpiryAlertRepository alerts,
 			InventoryService inventory, CatalogService catalog, OrganisationService organisation, AuditService audit,
-			PlatformTransactionManager transactionManager, @Value("${lylac.erp.jobs.enabled:true}") boolean enabled) {
+			ExpiringStockQuery expiring, PlatformTransactionManager transactionManager, @Value("${lylac.erp.jobs.enabled:true}") boolean enabled) {
 		this.batches = batches;
 		this.balances = balances;
 		this.alerts = alerts;
@@ -77,6 +89,7 @@ public class ExpiryService {
 		this.catalog = catalog;
 		this.organisation = organisation;
 		this.audit = audit;
+		this.expiring = expiring;
 		this.tx = new TransactionTemplate(transactionManager);
 		this.enabled = enabled;
 	}
@@ -89,6 +102,57 @@ public class ExpiryService {
 	public ExpiryReport report(Integer windowDays, LocalDate asOf) {
 		ErpContext c = ErpContextHolder.current();
 		return report(c.businessId(), c.branchId(), windowDays, asOf == null ? LocalDate.now() : asOf);
+	}
+
+	/**
+	 * One page of the branch's stock that carries an expiry date, soonest first by default (ADR 0050).
+	 *
+	 * @param status {@code EXPIRED}, or {@code 30}, {@code 60} or {@code 90} for what expires in that many days
+	 *               and has not expired yet; null for all. {@code from} and {@code to} narrow it further.
+	 */
+	@Transactional(readOnly = true)
+	public Page<ExpiryRow> page(String text, String status, LocalDate from, LocalDate to, Long supplierId,
+			ErpPaging.Request request) {
+		ErpContext c = ErpContextHolder.current();
+		LocalDate today = LocalDate.now();
+		LocalDate first = from, last = to;
+		if (status != null && !status.isBlank()) {
+			switch (status.trim().toUpperCase(java.util.Locale.ROOT)) {
+			case "EXPIRED" -> last = earlier(last, today.minusDays(1));
+			case "30", "60", "90" -> {
+				first = first == null || first.isBefore(today) ? today : first;
+				last = earlier(last, today.plusDays(Integer.parseInt(status.trim())));
+			}
+			default -> throw new ErpException(HttpStatus.BAD_REQUEST, "LIST_FILTER", "status must be one of EXPIRED, 30, 60, 90");
+			}
+		}
+		ExpiringStockQuery.Filter filter = new ExpiringStockQuery.Filter(text, first, last, supplierId);
+		Pageable page = ErpPaging.pageable(request, 25, null);
+		String sort = ErpPaging.key(request, ExpiringStockQuery.sorts(), "expiry");
+		List<ExpiryRow> rows = expiring.page(c.businessId(), c.branchId(), filter, sort, ErpPaging.descending(request, false),
+				page.getPageSize(), page.getOffset()).stream().map(r -> row(r, today)).toList();
+		return new PageImpl<>(rows, page, expiring.count(c.businessId(), c.branchId(), filter));
+	}
+
+	private static ExpiryRow row(ExpiringStockQuery.Row r, LocalDate today) {
+		long left = ChronoUnit.DAYS.between(today, r.expiryDate());
+		String state = left < 0 ? "EXPIRED" : left <= 30 ? "NEAR" : left <= 90 ? "WATCH" : "OK";
+		return new ExpiryRow(r.batchId(), r.productId(), r.productName(), r.batchNo(), r.expiryDate(), left, state, r.status(),
+				r.onHand(), r.reserved(), r.quarantined(), r.unitCost(), r.value());
+	}
+
+	private static LocalDate earlier(LocalDate a, LocalDate b) {
+		return a == null || a.isAfter(b) ? b : a;
+	}
+
+	/** What has expired and what expires within the business's alert window, at cost: the report's totals without its rows. */
+	@Transactional(readOnly = true)
+	public ExpirySummary summary() {
+		ErpContext c = ErpContextHolder.current();
+		int window = organisation.requireSettings(c.businessId()).getExpiryAlertDays();
+		LocalDate today = LocalDate.now();
+		ExpiringStockQuery.Totals t = expiring.totals(c.businessId(), c.branchId(), today, today.plusDays(window));
+		return new ExpirySummary(window, t.nearBatches(), t.nearValue(), t.expiredBatches(), t.expiredValue());
 	}
 
 	private ExpiryReport report(Integer businessId, Integer branchId, Integer windowDays, LocalDate day) {

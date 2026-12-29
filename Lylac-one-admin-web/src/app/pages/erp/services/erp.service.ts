@@ -100,6 +100,12 @@ export class ErpService {
     return this.crud.put(`${this.base}${path}`, body);
   }
 
+  /** As `postQuietly`, for a change. */
+  putQuietly(path: string, body: any): Observable<any> {
+    return this.http.put(`${this.crud.url}${this.base}${path}`, body,
+      { context: new HttpContext().set(SHOWS_OWN_ERROR, true) });
+  }
+
   /** A file from the ERP API, such as an invoice PDF. */
   blob(path: string, params?: any): Observable<Blob> {
     return this.http.get(`${this.crud.url}${this.base}${path}`, { responseType: 'blob', params });

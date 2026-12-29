@@ -36,6 +36,7 @@ import com.lylac.erp.entitlement.domain.ErpFeatures;
 import com.lylac.erp.inventory.application.InventoryActivationService;
 import com.lylac.erp.inventory.application.InventoryService;
 import com.lylac.erp.inventory.application.StockCountService;
+import com.lylac.erp.inventory.domain.AdjustmentReason;
 import com.lylac.erp.inventory.domain.BatchStatus;
 import com.lylac.erp.inventory.domain.InventoryBalance;
 import com.lylac.erp.inventory.domain.InventoryBatch;
@@ -109,7 +110,16 @@ public class InventoryApi {
 			BigDecimal purchaseCost, BigDecimal sellingPrice, BigDecimal mrp, int quantity, String unit) {
 	}
 
-	public record AdjustmentRequest(Long batchId, int quantity, String reason) {
+	/**
+	 * A change of {@code quantity} units (below 0 to remove). {@code reasonCode} with an optional {@code note},
+	 * or a free {@code reason}. {@code expectedOnHand} is the quantity the person saw.
+	 */
+	public record AdjustmentRequest(Long batchId, int quantity, String reason, AdjustmentReason reasonCode, String note,
+			Integer expectedOnHand, String idempotencyKey) {
+	}
+
+	/** Why a batch is set aside or put back on sale. */
+	public record StatusRequest(String reason) {
 	}
 
 	public record BatchChange(String batchNo, LocalDate mfgDate, LocalDate expiryDate, BigDecimal purchaseCost,
@@ -254,9 +264,12 @@ public class InventoryApi {
 		if (r.batchId() == null || r.quantity() == 0) {
 			throw ErpException.invalid("batchId and a quantity other than 0 are required");
 		}
-		counts.adjust(r.batchId(), r.quantity(), r.reason(), key);
-		return movements.list(c.businessId(), c.branchId(), null, r.batchId(), PageRequest.of(0, 1)).stream()
-				.map(MovementView::of).findFirst().orElseThrow();
+		if (r.idempotencyKey() != null && r.idempotencyKey().length() > 80) {
+			throw ErpException.invalid("idempotencyKey can have up to 80 characters");
+		}
+		String reason = r.reasonCode() != null ? r.reasonCode().with(r.note()) : r.reason();
+		String once = r.idempotencyKey() == null || r.idempotencyKey().isBlank() ? key : "adjust:" + r.idempotencyKey().trim();
+		return MovementView.of(counts.adjust(r.batchId(), r.quantity(), reason, r.expectedOnHand(), once));
 	}
 
 	/** Completes or corrects a batch's details (opening batches, plan V2.7). Quantities never change here. */
@@ -310,16 +323,34 @@ public class InventoryApi {
 		return views(c, List.of(b)).get(0);
 	}
 
+	/** Sets a batch aside (quarantine, recall), which needs a reason, or puts it back on sale. */
 	@PutMapping("/batches/{id}/status/{status}")
 	@RequiresErpPermission(ErpPermissions.INVENTORY_APPROVE)
 	@Transactional
-	public BatchView setStatus(@PathVariable Long id, @PathVariable BatchStatus status) {
+	public BatchView setStatus(@PathVariable Long id, @PathVariable BatchStatus status,
+			@RequestBody(required = false) StatusRequest request) {
 		if (status == BatchStatus.WRITTEN_OFF) {
 			throw ErpException.invalid("Write-offs go through the expiry write-off, not a status change");
 		}
 		ErpContext c = ErpContextHolder.current();
+		InventoryBatch found = inventory.requireBatch(c.businessId(), id);
+		if (!found.getBranchId().equals(c.branchId())) {
+			throw ErpException.notFound("Batch");
+		}
+		String reason = request == null || request.reason() == null ? "" : request.reason().trim();
+		if (reason.isEmpty() && status != BatchStatus.ACTIVE) {
+			throw ErpException.invalid("A reason is required to set a batch aside");
+		}
+		if (reason.length() > 300) {
+			throw ErpException.invalid("The reason can have up to 300 characters");
+		}
+		BatchStatus before = found.getStatus();
+		if (before == BatchStatus.WRITTEN_OFF) {
+			throw ErpException.conflict("WRITTEN_OFF", "Batch " + found.getBatchNo() + " was written off");
+		}
 		InventoryBatch b = inventory.setStatus(id, status);
-		audit.record("InventoryBatch", id, "STATUS", null, status.name());
+		audit.record("InventoryBatch", id, "STATUS", Map.of("status", before.name()),
+				Map.of("status", status.name(), "reason", reason));
 		return views(c, List.of(b)).get(0);
 	}
 
@@ -435,6 +466,26 @@ public class InventoryApi {
 	public com.lylac.erp.inventory.application.ExpiryService.ExpiryReport expiry(@RequestParam(required = false) Integer days,
 			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate asOf) {
 		return expiry.report(days, asOf);
+	}
+
+	/** One page of the branch's stock with an expiry date, soonest first by default (ADR 0050, 0051). */
+	@GetMapping("/expiry/batches")
+	public List<com.lylac.erp.inventory.application.ExpiryService.ExpiryRow> expiryBatches(
+			@RequestParam(required = false) String q, @RequestParam(required = false) String status,
+			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate from,
+			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate to,
+			@RequestParam(required = false) Long supplierId, @RequestParam(required = false) Integer page,
+			@RequestParam(required = false) Integer count, @RequestParam(required = false) Integer size,
+			@RequestParam(required = false) String sort, @RequestParam(required = false) String direction,
+			jakarta.servlet.http.HttpServletResponse response) {
+		return com.lylac.erp.common.web.ErpPaging.respond(expiry.page(q, status, from, to, supplierId,
+				com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction)), response);
+	}
+
+	/** Totals of expired and soon expiring stock at cost, for the business's alert window. */
+	@GetMapping("/expiry/summary")
+	public com.lylac.erp.inventory.application.ExpiryService.ExpirySummary expirySummary() {
+		return expiry.summary();
 	}
 
 	/** The daily scan's results for the branch, newest first. */

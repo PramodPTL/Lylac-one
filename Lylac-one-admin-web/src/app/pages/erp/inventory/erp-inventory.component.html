@@ -31,22 +31,8 @@
       [selects]="batchSelects" [values]="batchList.chosen"
       (searchChange)="batchList.setFilters({ q: $event })" (valuesChange)="batchList.setFilters($event)"
       (cleared)="productId = null; batchList.clearFilters()"></ngx-filter-bar>
-    <ngx-erp-table [columns]="batchColumns" [list]="batchList" [actions]="batchActions"
+    <ngx-erp-table [columns]="batchColumns" [list]="batchList" [actions]="batchActions" [stickyActions]="true"
       (action)="onBatchAction($event)"></ngx-erp-table>
-
-    <div class="erp-section" *ngIf="adjusting">
-      <h2>{{ 'ERP.INV.ADJUST' | translate }}: {{ adjusting.productName }} · {{ adjusting.batchNo }}</h2>
-      <div class="erp-form">
-        <div><label>{{ 'ERP.F.QUANTITY_CHANGE' | translate }}</label>
-          <input [attr.aria-label]="'ERP.F.QUANTITY_CHANGE' | translate" nbInput type="number" [(ngModel)]="adjustment.quantity"></div>
-        <div><label>{{ 'ERP.F.REASON' | translate }}</label><input [attr.aria-label]="'ERP.F.REASON' | translate" nbInput [(ngModel)]="adjustment.reason"></div>
-      </div>
-      <div class="erp-actions">
-        <button nbButton status="primary" size="small" [disabled]="!adjustment.quantity || !adjustment.reason"
-          (click)="saveAdjustment()">{{ 'ERP.SAVE' | translate }}</button>
-        <button nbButton size="small" (click)="adjusting = null">{{ 'ERP.CANCEL' | translate }}</button>
-      </div>
-    </div>
 
     <div class="erp-section" *ngIf="canAdjust">
       <h2>{{ 'ERP.INV.RECEIVE' | translate }}</h2>
@@ -74,18 +60,18 @@
   </div>
 
   <div class="erp-section" *ngIf="tab === 'expiry'">
-    <div class="erp-actions">
-      <label>{{ 'ERP.EXPIRY.WINDOW' | translate }}</label>
-      <input [attr.aria-label]="'ERP.EXPIRY.WINDOW' | translate" nbInput size="small" type="number" min="0" max="730" [(ngModel)]="expiryDays" (change)="load()">
-    </div>
     <div class="erp-stats" *ngIf="expiry">
       <div class="stat"><div class="label">{{ 'ERP.EXPIRY.NEAR' | translate }}</div><div class="value">{{ expiry.nearBatches }} · {{ expiry.nearValue | number:'1.2-2' }}</div></div>
       <div class="stat"><div class="label">{{ 'ERP.EXPIRY.EXPIRED' | translate }}</div><div class="value" [class.neg]="expiry.expiredBatches">{{ expiry.expiredBatches }} · {{ expiry.expiredValue | number:'1.2-2' }}</div></div>
       <div class="stat"><div class="label">{{ 'ERP.EXPIRY.WINDOW' | translate }}</div><div class="value">{{ expiry.windowDays }}</div></div>
     </div>
     <p class="erp-note">{{ 'ERP.EXPIRY.NOTE' | translate }}</p>
-    <ngx-erp-table [columns]="expiryColumns" [rows]="expiry?.rows" [loading]="loading"
-      [actions]="erp.can('inventory.adjust') ? expiryActions : []" (action)="writeOffExpired($event)"></ngx-erp-table>
+    <ngx-filter-bar [searchLabel]="'ERP.EXPIRY.SEARCH' | translate" [search]="expiryList.filters.q"
+      [selects]="expirySelects" [dates]="expiryDates" [values]="expiryList.chosen"
+      (searchChange)="expiryList.setFilters({ q: $event })" (valuesChange)="expiryList.setFilters($event)"
+      (cleared)="expiryList.clearFilters()"></ngx-filter-bar>
+    <ngx-erp-table [columns]="expiryColumns" [list]="expiryList" [stickyActions]="true"
+      [actions]="canAdjust ? expiryActions : []" (action)="writeOffExpired($event)"></ngx-erp-table>
   </div>
 
   <div class="erp-section" *ngIf="tab === 'movements'">
@@ -102,3 +88,16 @@
     <ngx-erp-table [columns]="reservationColumns" [list]="reservationList"></ngx-erp-table>
   </div>
 </ng-container>
+
+<ngx-drawer [open]="!!adjusting" [heading]="('ERP.INV.ADJUST' | translate) + ': ' + adjusting?.productName + ' · ' + adjusting?.batchNo"
+  [dirty]="adjustForm?.form.dirty" (closed)="adjusting = null">
+  <ng-template>
+    <ngx-erp-adjust-form [batch]="adjusting" (saved)="adjusted($event)" (cancelled)="adjusting = null"></ngx-erp-adjust-form>
+  </ng-template>
+</ngx-drawer>
+<ngx-drawer [open]="!!quarantining" [heading]="('ERP.INV.QUARANTINE' | translate) + ': ' + quarantining?.productName + ' · ' + quarantining?.batchNo"
+  [dirty]="quarantineForm?.form.dirty" (closed)="quarantining = null">
+  <ng-template>
+    <ngx-erp-quarantine-form [batch]="quarantining" (saved)="quarantined()" (cancelled)="quarantining = null"></ngx-erp-quarantine-form>
+  </ng-template>
+</ngx-drawer>

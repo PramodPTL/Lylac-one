@@ -1,5 +1,11 @@
 # API changelog
 
+## 2026-12-30 (ERP stock adjustments, quarantine and expiry list)
+- `POST /api/v1/private/erp/inventory/adjustments`: also takes `reasonCode` (`DAMAGE`, `COUNT_CORRECTION`, `EXPIRED`, `OTHER`) with an optional `note`, `expectedOnHand` (the quantity the person saw; 409 `STOCK_CHANGED` when the batch holds another) and `idempotencyKey` (the same change sent twice counts once; another change under the key answers 409 `KEY_USED`). A free `reason` and the `Idempotency-Key` header still work. Each adjustment now also writes an audit record (`InventoryBatch`, `ADJUST`), in the same transaction as the stock and the movement.
+- `PUT /api/v1/private/erp/inventory/batches/{id}/status/{status}`: **behaviour change**, body `{"reason": "..."}` is required to set a batch aside (`QUARANTINED`, `RECALLED`), else 400; it is optional for `ACTIVE`. The audit record keeps the earlier status and the reason. A written-off batch answers 409 `WRITTEN_OFF`.
+- `GET /api/v1/private/erp/inventory/expiry/batches` (`inventory.view`, new): the branch's stock that carries an expiry date, 25 a page, with the total in `X-Total-Count`. Filters `q` (product name, SKU or batch number), `status` (`EXPIRED`, or `30`, `60`, `90` for what expires within that many days), `from`, `to`, `supplierId`; `sort` is `expiry` (default), `product`, `quantity` or `value`.
+- `GET /api/v1/private/erp/inventory/expiry/summary` (`inventory.view`, new): the totals of `GET inventory/expiry` without its rows. `GET inventory/expiry` is unchanged.
+
 ## 2026-12-30 (ERP bill entry)
 New ERP endpoints (`/api/v1/private/erp/...`), all limited to the signed-in user's business and current branch:
 - `POST catalog/products` (`products.manage`): adds a product to the branch. Body `sku`, `name`, `price` (one base unit), and optional `hsnCode`, `gstRate`, `prescriptionRequired`, `drugSchedule`, `composition`, `baseUnit`, `packUnit` with `packSize`, `barcode` (of the pack, else of the base unit). The product is **not published**: the pharmacy publishes it in the store admin. A taken SKU answers 409 `DUPLICATE_SKU`, a taken barcode 409 `DUPLICATE_BARCODE`. Products made by the import are published, as before.

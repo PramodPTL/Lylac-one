@@ -1,6 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 
-import { PAGE_SIZES } from '../../shared/utils/list-query';
 import { PagedList } from '../../shared/utils/paged-list';
 
 import { DataColumn, RowAction } from '../../shared/ui/data-table/data-table.component';
@@ -23,11 +22,13 @@ const toned = (tone: Tone, values: string[]): Record<string, Tone> =>
       [loading]="list.loading" [failed]="list.failed" [tones]="tones"
       [emptyHeading]="(list.filtered ? 'ERP.NO_MATCH' : emptyText) | translate"
       [page]="list.query.page" [perPage]="list.query.size" [total]="list.total"
-      [sort]="list.query.sort" [direction]="list.query.direction" [pageSizes]="pageSizes"
+      [sort]="list.query.sort" [direction]="list.query.direction" [pageSizes]="list.sizes"
+      [stickyActions]="stickyActions"
       (pageChange)="list.setPage($event)" (sortChange)="list.setSort($event)" (perPageChange)="list.setSize($event)"
       (retry)="list.load()" (action)="action.emit($event)"></ngx-data-table>
     <ng-template #plain>
       <ngx-data-table [columns]="columns" [rows]="rows" [actions]="actions" [loading]="loading" [tones]="tones"
+        [stickyActions]="stickyActions"
         [emptyHeading]="emptyText | translate" (action)="action.emit($event)"></ngx-data-table>
     </ng-template>
   `,
@@ -38,12 +39,12 @@ export class ErpTableComponent {
   @Input() rows: any[] = [];
   @Input() actions: ErpRowAction[] = [];
   @Input() loading = false;
+  /** Keeps the row buttons in sight while a wide table scrolls. */
+  @Input() stickyActions = false;
   @Input() emptyText = 'ERP.EMPTY';
   /** A list paged by the API; when set, `rows` and `loading` are not used. */
   @Input() list: PagedList | null = null;
   @Output() action = new EventEmitter<{ action: string; row: any }>();
-
-  readonly pageSizes = PAGE_SIZES;
 
   readonly tones: Record<string, Tone> = {
     ...toned('danger', ['EXPIRED', 'FAILED', 'RECALLED', 'CANCELLED']),

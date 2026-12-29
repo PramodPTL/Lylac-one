@@ -19,6 +19,8 @@ export interface ListQuery {
 
 export interface ListDefaults {
   size?: number;
+  /** The page sizes the screen offers, when not the usual ones; any other `size` in the address is ignored. */
+  sizes?: number[];
   /** The sort keys the screen offers; any other `sort` in the address is ignored. */
   sorts?: string[];
 }
@@ -31,7 +33,7 @@ export const readListQuery = (params: ParamMap, defaults: ListDefaults = {}): Li
   const dir = params.get('dir');
   return {
     page: Number.isInteger(page) && page > 0 ? page : 1,
-    size: PAGE_SIZES.includes(size) ? size : (defaults.size ?? 20),
+    size: (defaults.sizes ?? PAGE_SIZES).includes(size) ? size : (defaults.size ?? 20),
     sort: sort && (!defaults.sorts || defaults.sorts.includes(sort)) ? sort : null,
     direction: dir === 'asc' || dir === 'desc' ? dir : null,
   };

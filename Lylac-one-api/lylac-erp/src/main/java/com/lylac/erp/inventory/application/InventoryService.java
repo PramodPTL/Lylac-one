@@ -114,6 +114,16 @@ public class InventoryService {
 	@Transactional
 	public InventoryMovement change(Long batchId, MovementType type, int onHandDelta, int quarantinedDelta,
 			String referenceType, Long referenceId, String idempotencyKey, String reason) {
+		return change(batchId, type, onHandDelta, quarantinedDelta, referenceType, referenceId, idempotencyKey, reason, null);
+	}
+
+	/**
+	 * As above, for a change worked out from a quantity a person saw: when {@code expectedOnHand} is given and
+	 * the locked balance holds another quantity, nothing changes and the answer is 409 STOCK_CHANGED.
+	 */
+	@Transactional
+	public InventoryMovement change(Long batchId, MovementType type, int onHandDelta, int quarantinedDelta,
+			String referenceType, Long referenceId, String idempotencyKey, String reason, Integer expectedOnHand) {
 		ErpContext c = ctx();
 		Optional<InventoryMovement> done = replay(c, idempotencyKey);
 		if (done.isPresent()) {
@@ -124,6 +134,10 @@ public class InventoryService {
 		}
 		InventoryBatch batch = branchBatch(c, batchId);
 		InventoryBalance balance = balances.lockByBatchIds(c.businessId(), List.of(batchId)).get(0);
+		if (expectedOnHand != null && expectedOnHand != balance.getOnHand()) {
+			throw ErpException.conflict("STOCK_CHANGED", "Batch " + batch.getBatchNo() + " now holds " + balance.getOnHand()
+					+ " units; check the change and save it again");
+		}
 		if (onHandDelta < 0 && type == MovementType.SALE && !batch.isSellableOn(LocalDate.now())) {
 			throw ErpException.conflict("NOT_SELLABLE", "Batch " + batch.getBatchNo() + " is expired or blocked");
 		}
@@ -341,6 +355,12 @@ public class InventoryService {
 		b.setStatus(status);
 		refreshProjection(c.businessId(), b.getBranchId(), b.getProductId());
 		return b;
+	}
+
+	/** The movement already made under this key, if any. */
+	@Transactional(readOnly = true)
+	public Optional<InventoryMovement> made(String idempotencyKey) {
+		return replay(ctx(), idempotencyKey);
 	}
 
 	private Optional<InventoryMovement> replay(ErpContext c, String key) {

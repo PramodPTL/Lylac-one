@@ -43,8 +43,8 @@
 | V2.7 v1 stock to opening batches | Built | owner switches batch inventory on once; v1 quantity stays as a projection of sellable stock |
 | V2.8 Online order reservation | Built | reserve at checkout, confirm at `PROCESSED`, sell at dispatch, release on cancel, quarantine on cancel after dispatch; unconfirmed holds past the branch timeout cancel the order (ADR 0029) |
 | V2.9 Stock import as a count | Built | a v1 stock import on an ERP pharmacy becomes adjustment movements to the imported sellable quantity |
-| V2.10 Adjustments and counts | Built | counts with approval above the business's variance limit |
-| V2.11 Admin screens | Built | ERP > Products, Stock and batches (stock, batches, movements, online order holds, receive, adjust, quarantine), Stock counts; storefront unchanged |
+| V2.10 Adjustments and counts | Built | counts with approval above the business's variance limit; an adjustment needs a reason, never takes a batch below zero or below what online orders hold, and saves stock, movement and audit record together |
+| V2.11 Admin screens | Built | ERP > Products, Stock and batches (stock, batches, movements, online order holds, receive, adjust, quarantine), Stock counts; storefront unchanged. Quarantine asks for a reason and, like "Back to sale", is shown only with `inventory.approve` |
 
 Tests: `ErpInventoryIntegrationTest` (11, PostgreSQL), `InventoryUnitTest` (4).
 
@@ -103,7 +103,7 @@ Tests: `ErpPurchasingIntegrationTest` (7, PostgreSQL), `ErpBillEntryIntegrationT
 | V6.8 Invoice layouts | Built | PDF in A4 and 80 mm (OpenPDF); reprint from the invoice; not tried on a real thermal printer |
 | V6.9 POS offline | Not implemented | v2.x, online only in v2.0 (D19) |
 
-Tests: `SaleQuantityTest` (4) and `ErpSalesIntegrationTest` (13, PostgreSQL), including twelve counter sales racing a shop order for ten units.
+Tests: `SaleQuantityTest` (4) and `ErpSalesIntegrationTest` (14, PostgreSQL), including twelve counter sales racing a shop order for ten units, and a quarantined batch refused at the counter and online.
 
 ## Phase 7: payments, cash and bank, expenses
 
@@ -124,14 +124,14 @@ Tests: `ErpPaymentsIntegrationTest` (8, PostgreSQL).
 
 | Module | Status | Notes |
 |---|---|---|
-| V8.1 Expiry alerts and reports | Built | window from the business's setting or chosen; daily scan stores each branch's figures once a day; admin Inventory > Expiry |
+| V8.1 Expiry alerts and reports | Built | window from the business's setting or chosen; daily scan stores each branch's figures once a day; admin Stock and batches > Expiry pages, filters and sorts on the server (ADR 0051) |
 | V8.2 Supplier expiry returns and write-off | Built | write-off of expired batches posts at cost; returns written off when sent, supplier credit notes recover value and reverse input tax |
 | V8.3 GST reports and export | Built | B2B, B2C large and other, credit notes, HSN, nil/exempt, inward, debit notes, expenses, summary; checked against the GST accounts; JSON and CSV export; nothing filed (D17) |
 | V8.4 Batch recall | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
 
 Also fixed: listing batches by expiry date failed on PostgreSQL (phase 2 query).
 
-Tests: `ErpExpiryGstIntegrationTest` (5, PostgreSQL).
+Tests: `ErpExpiryGstIntegrationTest` (5, PostgreSQL), `ErpStockScreensIntegrationTest` (4, PostgreSQL: adjustments and the expiry list).
 
 ## Phase 9: operational management
 

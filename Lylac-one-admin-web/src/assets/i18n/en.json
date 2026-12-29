@@ -1468,7 +1468,27 @@
       "SEARCH_BATCH": "Search batch number",
       "EXPIRING": "Expiry",
       "ANY_EXPIRY": "Any expiry",
-      "WITHIN_DAYS": "Within {{days}} days"
+      "WITHIN_DAYS": "Within {{days}} days",
+      "NOW": "In stock now",
+      "HELD_NOTE": "{{count}} of these are held for online orders",
+      "CHANGE": "Change",
+      "DECREASE": "Decrease",
+      "INCREASE": "Increase",
+      "WHOLE": "Enter a whole number, 1 or more",
+      "ONLY_FREE": "Only {{count}} units can be removed",
+      "CHOOSE_REASON": "Choose a reason",
+      "REASON_DAMAGE": "Damage",
+      "REASON_COUNT_CORRECTION": "Count correction",
+      "REASON_EXPIRED": "Expired",
+      "REASON_OTHER": "Other",
+      "NOTE": "Note (optional)",
+      "AFTER": "Stock after this change",
+      "ADJUSTED": "Saved. The batch now holds {{count}} units",
+      "QUARANTINE_TEXT": "This batch cannot be sold at the counter or online until you put it back on sale. Its {{count}} units stay in your stock.",
+      "QUARANTINE_DONE": "Batch {{batch}} is in quarantine",
+      "RELEASE_ASK": "Put batch {{batch}} back on sale?",
+      "RELEASE_TEXT": "It can then be sold at the counter and online again.",
+      "RELEASE_DONE": "Batch {{batch}} is back on sale"
     },
     "COUNT": {
       "START": "Start a count",
@@ -1737,7 +1757,11 @@
       "WINDOW": "Alert window (days)",
       "NEAR": "Expiring soon",
       "EXPIRED": "Expired",
-      "NOTE": "Expired batches are never sold. Return them to the supplier under Purchases, or write them off here."
+      "NOTE": "Expired batches are never sold. Return them to the supplier under Purchases, or write them off here.",
+      "SEARCH": "Search product, SKU or batch",
+      "ALL_SUPPLIERS": "All suppliers",
+      "FROM": "Expires from",
+      "TO": "Expires to"
     },
     "GSTR": {
       "TITLE": "GST return data",

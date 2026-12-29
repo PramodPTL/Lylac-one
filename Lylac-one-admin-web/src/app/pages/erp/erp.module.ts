@@ -13,6 +13,8 @@ import { ErpSettingsComponent } from './settings/erp-settings.component';
 import { ErpEmployeesComponent } from './employees/erp-employees.component';
 import { ErpAuditComponent } from './audit/erp-audit.component';
 import { ErpInventoryComponent } from './inventory/erp-inventory.component';
+import { ErpAdjustFormComponent } from './inventory/adjust-form/erp-adjust-form.component';
+import { ErpQuarantineFormComponent } from './inventory/quarantine-form/erp-quarantine-form.component';
 import { ErpCountsComponent } from './counts/erp-counts.component';
 import { ErpCatalogComponent } from './catalog/erp-catalog.component';
 import { ErpProductFormComponent } from './catalog/product-form/erp-product-form.component';
@@ -48,6 +50,8 @@ import { ErpMoneyComponent } from './money/erp-money.component';
     ErpCatalogComponent,
     ErpProductFormComponent,
     ErpInventoryComponent,
+    ErpAdjustFormComponent,
+    ErpQuarantineFormComponent,
     ErpCountsComponent,
     ErpAccountingComponent,
     ErpGstComponent,

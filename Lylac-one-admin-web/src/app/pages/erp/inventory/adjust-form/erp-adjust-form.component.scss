@@ -1,0 +1,57 @@
+@use '../../../../@theme/styles/ly';
+
+.now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin: 0;
+
+  b {
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  small {
+    flex-basis: 100%;
+  }
+}
+
+.after {
+  padding: 0.625rem 0.75rem;
+  background: var(--ly-color-bg);
+  border: 1px solid var(--ly-color-border);
+  border-radius: var(--ly-radius);
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    width: auto;
+    margin-bottom: 0.2rem;
+    color: var(--ly-color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  label {
+    margin: 0;
+    color: var(--ly-color-text);
+    font-size: 0.875rem;
+    font-weight: 400;
+    cursor: pointer;
+  }
+}
+
+select {
+  @include ly.control;
+
+  width: 100%;
+}

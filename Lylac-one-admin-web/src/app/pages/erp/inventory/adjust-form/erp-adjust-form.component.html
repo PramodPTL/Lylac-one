@@ -1,0 +1,38 @@
+<form class="add-form" [formGroup]="form" (ngSubmit)="submit()">
+  <p class="wide now">
+    <span>{{ 'ERP.INV.NOW' | translate }}</span><b>{{ batch.onHand | number }}</b>
+    <small *ngIf="batch.reserved">{{ 'ERP.INV.HELD_NOTE' | translate:{ count: batch.reserved } }}</small>
+  </p>
+  <fieldset class="wide">
+    <legend>{{ 'ERP.INV.CHANGE' | translate }}</legend>
+    <label><input type="radio" formControlName="direction" value="less"> {{ 'ERP.INV.DECREASE' | translate }}</label>
+    <label><input type="radio" formControlName="direction" value="more"> {{ 'ERP.INV.INCREASE' | translate }}</label>
+  </fieldset>
+  <div>
+    <label for="adj-quantity">{{ 'ERP.COL.QUANTITY' | translate }} *</label>
+    <input id="adj-quantity" nbInput fullWidth type="number" min="1" step="1" formControlName="quantity"
+      [attr.aria-invalid]="wrong('quantity') || tooMany || null">
+    <small class="bad" *ngIf="wrong('quantity')">{{ 'ERP.INV.WHOLE' | translate }}</small>
+    <small class="bad" role="alert" *ngIf="tooMany">{{ 'ERP.INV.ONLY_FREE' | translate:{ count: free } }}</small>
+  </div>
+  <div>
+    <label for="adj-reason">{{ 'ERP.F.REASON' | translate }} *</label>
+    <select id="adj-reason" formControlName="reason" [attr.aria-invalid]="wrong('reason') || null">
+      <option value="" disabled>{{ 'ERP.INV.CHOOSE_REASON' | translate }}</option>
+      <option *ngFor="let r of reasons" [value]="r">{{ 'ERP.INV.REASON_' + r | translate }}</option>
+    </select>
+    <small class="bad" *ngIf="wrong('reason')">{{ 'ERP.INV.CHOOSE_REASON' | translate }}</small>
+  </div>
+  <div class="wide">
+    <label for="adj-note">{{ 'ERP.INV.NOTE' | translate }}</label>
+    <input id="adj-note" nbInput fullWidth maxlength="250" formControlName="note">
+  </div>
+  <p class="wide now after" aria-live="polite">
+    <span>{{ 'ERP.INV.AFTER' | translate }}</span><b>{{ after === null ? '–' : (after | number) }}</b>
+  </p>
+  <p class="wide bad" role="alert" *ngIf="failure">{{ failure }}</p>
+  <div class="wide actions">
+    <button type="submit" nbButton size="small" status="primary" [disabled]="saving">{{ 'ERP.SAVE' | translate }}</button>
+    <button type="button" nbButton size="small" [disabled]="saving" (click)="cancelled.emit()">{{ 'ERP.CANCEL' | translate }}</button>
+  </div>
+</form>

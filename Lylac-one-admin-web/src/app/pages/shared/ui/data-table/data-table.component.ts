@@ -48,6 +48,8 @@ export class DataTableComponent implements OnChanges {
   @Input() columns: DataColumn[] = [];
   @Input() rows: any[] = [];
   @Input() actions: RowAction[] = [];
+  /** Keeps the buttons in sight at the right edge while a wide table scrolls under them. */
+  @Input() stickyActions = false;
   @Input() loading = false;
   @Input() failed = false;
   /** Already translated. */

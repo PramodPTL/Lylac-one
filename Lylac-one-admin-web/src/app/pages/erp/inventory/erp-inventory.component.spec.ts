@@ -1,0 +1,82 @@
+import { convertToParamMap } from '@angular/router';
+import { BehaviorSubject, of } from 'rxjs';
+
+import { ErpInventoryComponent } from './erp-inventory.component';
+
+describe('ErpInventoryComponent', () => {
+  const batch = { id: 7, batchNo: 'B1', productName: 'Dolo 650', status: 'ACTIVE', onHand: 10, reserved: 0 };
+  let address: BehaviorSubject<any>;
+  let router: any;
+  let erp: any;
+  let answer: boolean;
+  let screen: ErpInventoryComponent;
+
+  const open = (permissions: string[], params: Record<string, string> = {}) => {
+    address = new BehaviorSubject(convertToParamMap(params));
+    router = { navigate: jasmine.createSpy('navigate') };
+    answer = true;
+    erp = {
+      context$: { value: { erpInventoryActive: true } },
+      can: (p: string) => permissions.includes(p),
+      getPage: jasmine.createSpy('getPage').and.returnValue(of({ items: [], total: 0 })),
+      getQuietly: jasmine.createSpy('getQuietly').and.returnValue(of([])),
+      put: jasmine.createSpy('put').and.returnValue(of({})),
+    };
+    const translate = { instant: (k: string) => k, currentLang: 'en' } as any;
+    screen = new ErpInventoryComponent(erp, { success: () => { }, error: () => { } } as any, translate, router,
+      { queryParamMap: address } as any, { ask: () => of(answer) } as any);
+    screen.ngOnInit();
+  };
+  const offered = (row: any) => screen.batchActions.filter(a => a.when(row)).map(a => a.id);
+  const lastAsked = () => erp.getPage.calls.mostRecent().args;
+
+  afterEach(() => screen.ngOnDestroy());
+
+  it('opens the adjustment over the list, and reads the list again once it is saved', () => {
+    open(['inventory.adjust'], { tab: 'batches' });
+    screen.onBatchAction({ action: 'adjust', row: batch });
+    expect(screen.adjusting).toBe(batch);
+    const before = erp.getPage.calls.count();
+    screen.adjusted(7);
+    expect(screen.adjusting).toBeNull();
+    expect(erp.getPage.calls.count()).toBe(before + 1);
+    expect(lastAsked()[0]).toBe('/inventory/batches');
+  });
+
+  it('offers each action only to staff who may do it', () => {
+    open(['inventory.adjust']);
+    expect(offered(batch)).toEqual(['adjust']);
+    open(['inventory.adjust', 'inventory.approve']);
+    expect(offered(batch)).toEqual(['adjust', 'quarantine']);
+    expect(offered({ ...batch, status: 'QUARANTINED' })).toEqual(['adjust', 'release']);
+    open([]);
+    expect(offered(batch)).toEqual([]);
+  });
+
+  it('asks why before setting a batch aside, and asks before putting it back on sale', () => {
+    open(['inventory.approve']);
+    screen.onBatchAction({ action: 'quarantine', row: batch });
+    expect(screen.quarantining).toBe(batch);
+    expect(erp.put).not.toHaveBeenCalled();
+    answer = false;
+    screen.onBatchAction({ action: 'release', row: batch });
+    expect(erp.put).not.toHaveBeenCalled();
+    answer = true;
+    screen.onBatchAction({ action: 'release', row: batch });
+    expect(erp.put).toHaveBeenCalledOnceWith('/inventory/batches/7/status/ACTIVE', {});
+  });
+
+  it('takes the tab and the place in the expiry list from the address', () => {
+    open(['inventory.view'], { tab: 'expiry', status: '30', page: '2' });
+    expect(screen.tab).toBe('expiry');
+    expect(lastAsked()).toEqual(['/inventory/expiry/batches',
+      { status: '30', page: '1', count: '25', sort: 'expiry', direction: 'asc' }]);
+    address.next(convertToParamMap({ tab: 'expiry' }));
+    expect(lastAsked()[1].page).toBe('0');
+    screen.show('batches');
+    expect(router.navigate.calls.mostRecent().args[1].queryParams).toEqual({ tab: 'batches' });
+    address.next(convertToParamMap({}));
+    expect(screen.tab).toBe('stock');
+    expect(lastAsked()[0]).toBe('/inventory/stock');
+  });
+});

@@ -70,6 +70,16 @@
   }
 }
 
+// The last column stays at the right edge; its own background covers what passes under it
+.ly-sticky-actions th:last-child,
+.ly-sticky-actions .ly-row-actions {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--ly-color-surface);
+  box-shadow: inset 1px 0 0 var(--ly-color-border);
+}
+
 .ly-sr {
   position: absolute;
   width: 1px;
@@ -155,6 +165,8 @@
     }
 
     td.ly-row-actions {
+      position: static;
+      box-shadow: none;
       justify-content: flex-end;
       flex-wrap: wrap;
       gap: 0.25rem;

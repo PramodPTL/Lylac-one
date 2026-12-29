@@ -341,6 +341,50 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 	}
 
 	@Test
+	void aQuarantinedBatchIsNotSoldAtTheCounterOrOnlineUntilItIsReleased() throws Exception {
+		Pharmacy p = ready("QTN");
+		configureCod(p);
+		Long product = newProduct(p, unique("qt"), 0, "30049099", 12.0);
+		receive(p, product, "QT1", LocalDate.now().plusYears(1), 10, 15, 25, 30);
+		Long batch = ((Number) getList(ERP + "/inventory/batches", p.owner()).get(0).get("id")).longValue();
+		String aside = ERP + "/inventory/batches/" + batch + "/status/QUARANTINED";
+		String back = ERP + "/inventory/batches/" + batch + "/status/ACTIVE";
+		Long session = openSession(p.owner(), 0);
+		String waiting = cart(p, product, 1);
+
+		assertEquals(400, status(HttpMethod.PUT, aside, p.owner(), null), "a reason is required");
+		assertEquals(400, status(HttpMethod.PUT, aside, p.owner(), Map.of("reason", " ")));
+		assertEquals(403, status(HttpMethod.PUT, aside, employee(p, "PHARMACIST"), Map.of("reason", "Leaking")),
+				"setting stock aside needs inventory.approve");
+		assertEquals(200, status(HttpMethod.PUT, aside, p.owner(), Map.of("reason", "Leaking strips")));
+
+		Map<String, Object> sale = sale(session, null, List.of(line(product, 1, 0)), List.of(pay("CASH", 25)));
+		assertEquals(409, status(HttpMethod.POST, SALES + "/pos/sales", p.owner(), sale), "not at the counter");
+		Map<String, Object> chosen = new HashMap<>(line(product, 1, 0));
+		chosen.put("batchId", batch);
+		assertEquals(409, status(HttpMethod.POST, SALES + "/pos/sales", p.owner(),
+				sale(session, null, List.of(chosen), List.of(pay("CASH", 25)))), "not even when the batch is chosen");
+		ResponseEntity<String> online = place(p, waiting);
+		assertTrue(online.getStatusCode().isError(), "not from a cart filled before: " + online.getBody());
+		assertEquals(0, jdbc.queryForObject("select max(quantity) from salesmanager.product_availability where product_id = ?",
+				Integer.class, product), "the online store shows it as out of stock");
+		assertEquals(10, onHand(p, product), "the units are still held");
+		Map<String, Object> written = jdbc.queryForMap("select before_json, after_json from lylac_erp.erp_audit_event "
+				+ "where business_id = ? and entity_type = 'InventoryBatch' and action = 'STATUS'", p.businessId());
+		assertTrue(String.valueOf(written.get("before_json")).contains("ACTIVE"), written.toString());
+		assertTrue(String.valueOf(written.get("after_json")).contains("Leaking strips"), written.toString());
+
+		assertEquals(200, status(HttpMethod.PUT, back, p.owner(), null));
+		post(SALES + "/pos/sales", p.owner(), sale);
+		long order = checkout(p, product, 1);
+		assertEquals(9, onHand(p, product));
+		assertEquals(409, status(HttpMethod.PUT, aside, p.owner(), Map.of("reason", "Leaking")),
+				"units held for an online order are settled first");
+		assertEquals(200, setOrderStatus(p, order, "CANCELED"));
+		assertEquals(200, status(HttpMethod.PUT, aside, p.owner(), Map.of("reason", "Leaking")));
+	}
+
+	@Test
 	void theCounterAndTheShopNeverSellTheSameUnitTwice() throws Exception {
 		Pharmacy p = ready("RACE");
 		configureCod(p);
@@ -758,6 +802,13 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 	}
 
 	private long checkout(Pharmacy p, Long product, int quantity) throws Exception {
+		ResponseEntity<String> r = place(p, cart(p, product, quantity));
+		assertEquals(HttpStatus.OK, r.getStatusCode(), r.getBody());
+		return JSON.readTree(r.getBody()).get("id").asLong();
+	}
+
+	/** A shopper's cart with the product in it; returns its code. */
+	private String cart(Pharmacy p, Long product, int quantity) throws Exception {
 		String sku = jdbc.queryForObject("select sku from salesmanager.product where product_id = ?", String.class, product);
 		HttpHeaders json = new HttpHeaders();
 		json.setContentType(MediaType.APPLICATION_JSON);
@@ -770,6 +821,12 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 			jdbc.update("update salesmanager.shopping_cart_item set quantity = ? where shp_cart_id = "
 					+ "(select shp_cart_id from salesmanager.shopping_cart where shp_cart_code = ?)", quantity, code);
 		}
+		return code;
+	}
+
+	private ResponseEntity<String> place(Pharmacy p, String code) throws Exception {
+		HttpHeaders json = new HttpHeaders();
+		json.setContentType(MediaType.APPLICATION_JSON);
 		JsonNode total = JSON.readTree(rest.getForEntity("/api/v1/cart/" + code + "?store=" + p.code(), String.class).getBody());
 		String order = "{\"customer\":{\"emailAddress\":\"" + unique("buyer") + "@orders.test\",\"firstName\":\"Neha\","
 				+ "\"lastName\":\"Jain\",\"billing\":{\"firstName\":\"Neha\",\"lastName\":\"Jain\",\"address\":\"5 Sardarpura\","
@@ -777,10 +834,8 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 				+ "\"phone\":\"9000000002\"}},\"currency\":\"INR\",\"payment\":{\"paymentModule\":\"cod\","
 				+ "\"paymentType\":\"COD\",\"transactionType\":\"AUTHORIZECAPTURE\",\"amount\":\""
 				+ total.get("total").asText() + "\"}}";
-		ResponseEntity<String> r = rest.exchange("/api/v1/cart/" + code + "/checkout?store=" + p.code(), HttpMethod.POST,
+		return rest.exchange("/api/v1/cart/" + code + "/checkout?store=" + p.code(), HttpMethod.POST,
 				new HttpEntity<>(order, json), String.class);
-		assertEquals(HttpStatus.OK, r.getStatusCode(), r.getBody());
-		return JSON.readTree(r.getBody()).get("id").asLong();
 	}
 
 	private int setOrderStatus(Pharmacy p, long orderId, String status) {

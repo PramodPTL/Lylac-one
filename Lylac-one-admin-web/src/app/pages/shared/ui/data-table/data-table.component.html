@@ -8,7 +8,7 @@
   </ngx-empty-state>
 
   <div *ngIf="rows.length" class="ly-table-wrap" [class.ly-table-busy]="loading" [attr.aria-busy]="loading">
-    <table class="ly-table">
+    <table class="ly-table" [class.ly-sticky-actions]="stickyActions">
       <thead>
         <tr>
           <th *ngFor="let c of columns" scope="col" [class.ly-num]="isNumeric(c)" [attr.aria-sort]="ariaSort(c)">

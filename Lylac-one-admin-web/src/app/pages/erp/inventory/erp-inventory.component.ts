@@ -1,18 +1,29 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
+import { Subscription } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
-import { FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
+import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
+import { FilterDate, FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
+import { AddressList } from '../../shared/utils/address-list';
+import { asList } from '../../shared/utils/as-list';
 import { PagedList } from '../../shared/utils/paged-list';
 import { languageOf, Memo } from '../../shared/utils/memo';
+import { ErpAdjustFormComponent } from './adjust-form/erp-adjust-form.component';
+import { ErpQuarantineFormComponent } from './quarantine-form/erp-quarantine-form.component';
 
 type InventoryTab = 'stock' | 'batches' | 'expiry' | 'movements' | 'reservations';
 
+const TABS: InventoryTab[] = ['stock', 'batches', 'expiry', 'movements', 'reservations'];
+
 /**
  * Batch inventory of the selected branch (plan V2.4 to V2.11, ADR 0029): stock per product, batches
- * with expiry, the movement ledger, reservations held for online orders, receipts and adjustments.
+ * with expiry, the movement ledger, reservations held for online orders, receipts and adjustments. The tab
+ * is in the address, and so is the place in the expiry list (ADR 0051).
  */
 @Component({
   selector: 'ngx-erp-inventory',
@@ -21,23 +32,29 @@ type InventoryTab = 'stock' | 'batches' | 'expiry' | 'movements' | 'reservations
   standalone: false,
 })
 export class ErpInventoryComponent implements OnInit, OnDestroy {
+  @ViewChild(ErpAdjustFormComponent) adjustForm: ErpAdjustFormComponent;
+  @ViewChild(ErpQuarantineFormComponent) quarantineForm: ErpQuarantineFormComponent;
+
+  /** Totals of expired and soon expiring stock. */
   expiry: any = null;
-  expiryDays: number = null;
+  /** For the expiry list's supplier filter; empty for staff who may not see suppliers. */
+  suppliers: any[] = [];
   expiryColumns: ErpColumn[] = [
-    { key: 'productName', title: 'ERP.COL.PRODUCT' },
+    { key: 'productName', title: 'ERP.COL.PRODUCT', sort: 'product' },
     { key: 'batchNo', title: 'ERP.COL.BATCH' },
-    { key: 'expiryDate', title: 'ERP.COL.EXPIRY', type: 'date' },
+    { key: 'expiryDate', title: 'ERP.COL.EXPIRY', type: 'date', sort: 'expiry' },
     { key: 'daysLeft', title: 'ERP.EXPIRY.DAYS_LEFT', type: 'number' },
     { key: 'state', title: 'ERP.COL.STATUS', type: 'badge' },
-    { key: 'onHand', title: 'ERP.COL.ON_HAND', type: 'number' },
+    { key: 'units', title: 'ERP.COL.QUANTITY', type: 'number', sort: 'quantity' },
     { key: 'quarantined', title: 'ERP.COL.QUARANTINED', type: 'number' },
-    { key: 'value', title: 'ERP.EXPIRY.VALUE', type: 'money' },
+    { key: 'value', title: 'ERP.EXPIRY.VALUE', type: 'money', sort: 'value' },
   ];
   expiryActions: ErpRowAction[] = [{ id: 'writeoff', label: 'ERP.EXPIRY.WRITE_OFF', when: (r: any) => r.state === 'EXPIRED' }];
   tab: InventoryTab = 'stock';
   active = false;
   canAdjust = false;
-  loading = false;
+  /** May set a batch aside and put it back on sale. */
+  canApprove = false;
   productId: number = null;
 
   /** Lists paged, sorted and filtered by the API (ADR 0050). */
@@ -47,12 +64,20 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
   readonly movementList = new PagedList(p => this.erp.getPage('/inventory/movements', p), { size: 50 });
   readonly reservationList = new PagedList(p => this.erp.getPage('/inventory/reservations', p),
     { size: 50, filters: { status: 'ACTIVE' } });
+  readonly expiryList = new AddressList(p => this.erp.getPage('/inventory/expiry/batches', p).pipe(
+    // what the batch holds in all, as its value is worked out
+    map(page => ({ ...page, items: page.items.map(r => ({ ...r, units: r.onHand + r.quarantined })) }))),
+    this.router, this.route, {
+      sort: 'expiry', direction: 'asc', sorts: ['expiry', 'product', 'quantity', 'value'],
+      filters: ['q', 'status', 'supplierId', 'from', 'to'],
+    });
   /** The product chosen to receive stock, as the picker shows it. */
   receiptProduct: any = null;
 
   receipt = this.emptyReceipt();
+  /** The batch whose stock is being corrected, and the one being set aside. */
   adjusting: any = null;
-  adjustment = { quantity: 0, reason: '' };
+  quarantining: any = null;
 
   stockColumns: ErpColumn[] = [
     { key: 'sku', title: 'ERP.COL.SKU', sort: 'sku' },
@@ -82,8 +107,8 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
   ];
   batchActions: ErpRowAction[] = [
     { id: 'adjust', label: 'ERP.INV.ADJUST', when: () => this.canAdjust },
-    { id: 'quarantine', label: 'ERP.INV.QUARANTINE', when: b => this.canAdjust && b.status === 'ACTIVE' },
-    { id: 'release', label: 'ERP.INV.RELEASE', when: b => this.canAdjust && b.status === 'QUARANTINED' },
+    { id: 'quarantine', label: 'ERP.INV.QUARANTINE', when: b => this.canApprove && b.status === 'ACTIVE' },
+    { id: 'release', label: 'ERP.INV.RELEASE', when: b => this.canApprove && b.status === 'QUARANTINED' },
   ];
   movementColumns: ErpColumn[] = [
     { key: 'at', title: 'ERP.COL.WHEN', type: 'datetime' },
@@ -110,8 +135,30 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
     'RELEASE', 'SALE', 'PURCHASE_RETURN', 'CUSTOMER_RETURN', 'RESTOCK', 'EXPIRY_WRITE_OFF', 'WRITE_OFF'];
 
   private readonly memo = new Memo();
+  private address: Subscription;
 
-  constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
+  constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService,
+              private router: Router, private route: ActivatedRoute, private confirm: ConfirmService) { }
+
+  get expirySelects(): FilterSelect[] {
+    return this.memo.get('expirySelects', [...languageOf(this.translate), this.suppliers], () => [{
+      key: 'status', label: this.translate.instant('ERP.INV.EXPIRING'),
+      all: this.translate.instant('ERP.INV.ANY_EXPIRY'),
+      options: [{ value: 'EXPIRED', label: this.translate.instant('ERP.EXPIRY.EXPIRED') }, ...['30', '60', '90']
+        .map(v => ({ value: v, label: this.translate.instant('ERP.INV.WITHIN_DAYS', { days: v }) }))],
+    }, ...(this.suppliers.length ? [{
+      key: 'supplierId', label: this.translate.instant('ERP.COL.SUPPLIER'),
+      all: this.translate.instant('ERP.EXPIRY.ALL_SUPPLIERS'),
+      options: this.suppliers.map(s => ({ value: String(s.id), label: s.name })),
+    }] : [])]);
+  }
+
+  get expiryDates(): FilterDate[] {
+    return this.memo.get('expiryDates', [...languageOf(this.translate)], () => [
+      { key: 'from', label: this.translate.instant('ERP.EXPIRY.FROM') },
+      { key: 'to', label: this.translate.instant('ERP.EXPIRY.TO') },
+    ]);
+  }
 
   /** Filters of the batch list (the backend's batch statuses) and of the movement list. */
   get batchSelects(): FilterSelect[] {
@@ -144,49 +191,58 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
     const c = this.erp.context$.value;
     this.active = !!c && c.erpInventoryActive;
     this.canAdjust = this.erp.can('inventory.adjust');
-    if (this.active) {
-      this.load();
+    this.canApprove = this.erp.can('inventory.approve');
+    if (this.active && !this.address) {
+      this.address = this.route.queryParamMap.subscribe(params => {
+        const earlier = this.tab;
+        this.tab = TABS.find(t => t === params.get('tab')) ?? 'stock';
+        if (this.tab === 'expiry') {
+          this.expiryList.read(params);
+          if (earlier !== 'expiry') {
+            this.loadExpiryFigures();
+          }
+        } else {
+          this.load();
+        }
+      });
     }
   }
 
   ngOnDestroy() {
-    [this.stockList, this.batchList, this.movementList, this.reservationList].forEach(l => l.close());
+    this.address?.unsubscribe();
+    [this.stockList, this.batchList, this.movementList, this.reservationList, this.expiryList].forEach(l => l.close());
   }
 
+  /** The address holds the tab: another one opens when the address has changed, this one is read again. */
   show(tab: InventoryTab) {
-    this.tab = tab;
-    this.load();
+    if (tab === this.tab) {
+      this.load();
+    } else {
+      this.router.navigate([], { relativeTo: this.route, queryParams: { tab: tab === 'stock' ? null : tab } });
+    }
   }
 
   load() {
-    this.loading = true;
-    const done = () => this.loading = false;
     switch (this.tab) {
       case 'stock':
         this.stockList.load();
-        done();
         break;
       case 'batches':
         this.batchList.filters = { ...this.batchList.filters, productId: this.productId ? String(this.productId) : '' };
         this.batchList.load();
-        done();
         break;
       case 'expiry':
-        this.erp.get('/inventory/expiry', this.expiryDays ? { days: this.expiryDays } : {})
-          .subscribe(r => {
- this.expiry = r; done();
-}, done);
+        this.expiryList.load();
+        this.loadExpiryFigures();
         break;
       case 'movements':
         this.movementList.filters = {
           ...this.movementList.filters, productId: this.productId ? String(this.productId) : '',
         };
         this.movementList.load();
-        done();
         break;
       case 'reservations':
         this.reservationList.load();
-        done();
         break;
     }
   }
@@ -218,19 +274,23 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
   onBatchAction(e: { action: string; row: any }) {
     if (e.action === 'adjust') {
       this.adjusting = e.row;
-      this.adjustment = { quantity: 0, reason: '' };
-      return;
+    } else if (e.action === 'quarantine') {
+      this.quarantining = e.row;
+    } else {
+      this.release(e.row);
     }
-    const status = e.action === 'quarantine' ? 'QUARANTINED' : 'ACTIVE';
-    this.erp.put(`/inventory/batches/${e.row.id}/status/${status}`, {}).subscribe(() => this.load(), x => this.error(x));
   }
 
-  saveAdjustment() {
-    this.erp.post('/inventory/adjustments', { batchId: this.adjusting.id, ...this.adjustment }).subscribe(() => {
-      this.adjusting = null;
-      this.toastr.success(this.translate.instant('ERP.SAVED'));
-      this.load();
-    }, e => this.error(e));
+  adjusted(onHand: number) {
+    this.adjusting = null;
+    this.toastr.success(this.translate.instant('ERP.INV.ADJUSTED', { count: onHand }));
+    this.load();
+  }
+
+  quarantined() {
+    this.toastr.success(this.translate.instant('ERP.INV.QUARANTINE_DONE', { batch: this.quarantining.batchNo }));
+    this.quarantining = null;
+    this.load();
   }
 
   receive() {
@@ -245,6 +305,28 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
   clearProduct() {
     this.productId = null;
     this.load();
+  }
+
+  private release(batch: any) {
+    this.confirm.ask({
+      heading: 'ERP.INV.RELEASE_ASK', text: 'ERP.INV.RELEASE_TEXT', confirm: 'ERP.INV.RELEASE', cancel: 'ERP.CANCEL',
+      params: { batch: batch.batchNo },
+    }).subscribe(yes => {
+      if (yes) {
+        this.erp.put(`/inventory/batches/${batch.id}/status/ACTIVE`, {}).subscribe(() => {
+          this.toastr.success(this.translate.instant('ERP.INV.RELEASE_DONE', { batch: batch.batchNo }));
+          this.load();
+        }, x => this.error(x));
+      }
+    });
+  }
+
+  /** Read when the tab opens and after a write-off, not for every page; the list shows its own failure. */
+  private loadExpiryFigures() {
+    this.erp.getQuietly('/inventory/expiry/summary').subscribe(r => this.expiry = r, () => this.expiry = null);
+    if (!this.suppliers.length && this.erp.can('purchasing.view')) {
+      this.erp.getQuietly('/purchasing/suppliers').subscribe(all => this.suppliers = asList(all), () => { });
+    }
   }
 
   private emptyReceipt() {

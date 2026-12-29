@@ -1,7 +1,7 @@
 import { Observable, Subscription } from 'rxjs';
 
 import { asList } from './as-list';
-import { ListQuery, listParams, SortDirection } from './list-query';
+import { ListQuery, listParams, PAGE_SIZES, SortDirection } from './list-query';
 
 /** One page of a list from the API, with the number of rows on all pages when the API gives it. */
 export interface ListPage<T> {
@@ -11,6 +11,8 @@ export interface ListPage<T> {
 
 export interface PagedListOptions {
   size?: number;
+  /** The page sizes to choose from, when not the usual ones. */
+  sizes?: number[];
   sort?: string | null;
   direction?: SortDirection | null;
   /** Filters the list starts with (for example a default status). */
@@ -35,6 +37,7 @@ export class PagedList<T = any> {
   failed = false;
   query: ListQuery;
   filters: Record<string, string>;
+  readonly sizes: number[];
 
   private request: Subscription | null = null;
   private chosenFor: Record<string, string> | null = null;
@@ -42,6 +45,7 @@ export class PagedList<T = any> {
 
   constructor(private readonly fetch: (params: Record<string, string>) => Observable<ListPage<T>>,
               private readonly options: PagedListOptions = {}) {
+    this.sizes = options.sizes ?? PAGE_SIZES;
     const saved = this.restore();
     this.query = saved?.query ?? {
       page: 1, size: options.size ?? 20, sort: options.sort ?? null, direction: options.direction ?? null,
@@ -91,8 +95,7 @@ export class PagedList<T = any> {
         const total = page?.total ?? null;
         // a filter left fewer pages than the one shown: show the last one instead
         if (!rows.length && total && this.query.page > 1) {
-          this.query = { ...this.query, page: Math.max(1, Math.ceil(total / this.query.size)) };
-          this.load();
+          this.outOfRange(Math.max(1, Math.ceil(total / this.query.size)));
           return;
         }
         this.rows = rows;
@@ -140,6 +143,12 @@ export class PagedList<T = any> {
   /** Stops a request still under way, when the screen closes. */
   close(): void {
     this.request?.unsubscribe();
+  }
+
+  /** The page asked for is past the end: shows the last page. */
+  protected outOfRange(lastPage: number): void {
+    this.query = { ...this.query, page: lastPage };
+    this.load();
   }
 
   private save(): void {
