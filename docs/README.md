@@ -33,6 +33,7 @@ This is the entry point for humans and AI agents. **Do not read every document.*
 | [system-audit/ANTIGRAVITY_FINDINGS.md](system-audit/ANTIGRAVITY_FINDINGS.md) | Consolidated actionable findings with severity, evidence and required tests | Open audit findings |
 | [system-audit/REQUIREMENTS_TRACEABILITY.md](system-audit/REQUIREMENTS_TRACEABILITY.md) | Cross-project business requirement status and evidence gaps | Audit traceability |
 | [ui-ux-modernization/PLAN.md](ui-ux-modernization/PLAN.md) | Admin UI/UX modernization: audit, decisions, design system, screen specs, phases and the progress log; endpoints per screen in [API_MATRIX.md](ui-ux-modernization/API_MATRIX.md) | The admin redesign |
+| [ui-ux-modernization/THEMES_PLAN.md](ui-ux-modernization/THEMES_PLAN.md) | Seven admin themes: colour values, design, steps, checks, merge rules and progress log | Building the admin themes |
 | [v2/README.md](v2/README.md) | Lylac-One v2 pharmacy ERP: owner's architecture, gap analysis, phase plan, decisions log | v2, in build since ADR 0026 was accepted (2026-12-22) |
 
 How instruction files are found (checked against the Claude Code memory documentation; other tools differ):
@@ -61,6 +62,7 @@ For Claude Code, the root `CLAUDE.md` imports the shared `AGENTS.md`; other agen
 | Angular UI tweak (button, layout, style, text) | admin `CLAUDE.md`; [admin-architecture.md](architecture/admin-architecture.md) § "UI and styling" only if needed | Backend, security, data, product docs |
 | Angular form or new admin screen | admin `CLAUDE.md`; [admin-architecture.md](architecture/admin-architecture.md); [api-conventions.md](architecture/api-conventions.md) § "Frontend API usage" if a new call is added | Backend internals, data model |
 | Admin redesign (modernization phases) | admin `CLAUDE.md`; [ui-ux-modernization/PLAN.md](ui-ux-modernization/PLAN.md) §3, §4, the screen's spec in §5 and the phase in §8 | Backend internals unless a backend test is added |
+| Admin themes | admin `CLAUDE.md`; [ui-ux-modernization/THEMES_PLAN.md](ui-ux-modernization/THEMES_PLAN.md) | Backend, security, storefront and product docs |
 | Storefront visual or theming change | storefront `CLAUDE.md`; [storefront-architecture.md](architecture/storefront-architecture.md) § "Store branding and theming" | Backend, security, admin docs |
 | New or changed API endpoint | API `CLAUDE.md`; [api-conventions.md](architecture/api-conventions.md); [tenant-isolation.md](security/tenant-isolation.md); [authentication-authorization.md](security/authentication-authorization.md); [data-model.md](architecture/data-model.md) if entities change | Frontend docs (unless a frontend consumes it), product brief |
 | Entity, column or migration change | API `CLAUDE.md`; [data-model.md](architecture/data-model.md); [tenant-isolation.md](security/tenant-isolation.md) § "Rules" | Frontend docs |
