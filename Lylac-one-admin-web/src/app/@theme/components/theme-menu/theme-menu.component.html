@@ -1,0 +1,15 @@
+<button type="button" class="ly-theme-button" [cdkMenuTriggerFor]="menu"
+  [attr.aria-label]="('THEME.TITLE' | translate) + ': ' + ('THEME.' + (theme.theme$ | async).toUpperCase() | translate)">
+  <nb-icon icon="color-palette-outline"></nb-icon>
+</button>
+
+<ng-template #menu>
+  <div class="ly-themes" cdkMenu [attr.aria-label]="'THEME.TITLE' | translate">
+    <button *ngFor="let item of themes" type="button" cdkMenuItemRadio
+      [cdkMenuItemChecked]="item.id === (theme.theme$ | async)" (cdkMenuItemTriggered)="theme.use(item.id)">
+      <span class="ly-swatch" aria-hidden="true" [attr.data-theme]="item.id"><i></i></span>
+      <span class="ly-theme-name">{{ item.name | translate }}</span>
+      <nb-icon *ngIf="item.id === (theme.theme$ | async)" icon="checkmark-outline" aria-hidden="true"></nb-icon>
+    </button>
+  </div>
+</ng-template>

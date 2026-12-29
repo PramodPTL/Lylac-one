@@ -26,7 +26,8 @@ Stack: Node 24 (npm 11), Angular 21.2 (CLI 21.2, browser builder), TypeScript 5.
 - **State:** no store library. Use singleton services, `StorageService` and `BehaviorSubject`. Do not add NgRx.
 - **Forms:** both reactive (`FormBuilder`) and template (`ngModel`) forms exist. Use reactive forms for new or reworked forms. Reuse validators from `pages/shared/validation/`.
 - **UI:**
-  - new and reworked screens use the design tokens (`@theme/styles/_tokens.scss`), the mixins of `_ly.scss` and the shared parts in `pages/shared/ui/` (page header, data table, filter bar, badges, states, `ConfirmService`); see admin-architecture.md § "UI and styling";
+  - colours come only from the design tokens (`var(--ly-…)`, `@theme/styles/_tokens.scss`), chosen by purpose: no hex, `rgb()`, named colour or theme name in a screen. Seven themes share them, so look at a changed screen in `light` and `midnight` (palette button in the header);
+  - new and reworked screens use those tokens, the mixins of `_ly.scss` and the shared parts in `pages/shared/ui/` (page header, data table, filter bar, badges, states, `ConfirmService`); see admin-architecture.md § "UI and styling";
   - use Nebular for buttons, dialogs and layout, and `ToastrService` for feedback; older screens still use `angular2-smart-table` and `custom.scss`, so match the neighbours there;
   - prefer dense, clear layouts with no gratuitous animation;
   - handle loading, empty and error states.

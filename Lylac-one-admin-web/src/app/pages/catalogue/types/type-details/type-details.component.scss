@@ -15,19 +15,19 @@
 }
 
 .inputText {
-  border: 1px solid #edf1f7;
+  border: 1px solid var(--ly-color-border-control);
   border-radius: 5px;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.5rem;
   padding: 0.6875rem 1rem;
   width: 100%;
-  background-color: #f7f9fc;
-  color: #222b45;
+  background-color: var(--ly-color-bg);
+  color: var(--ly-color-text);
 }
 
 .err-message {
   margin-top: -8px;
-  color: #ff3d71;
+  color: var(--ly-color-danger-text);
   font-size: 12px;
 }

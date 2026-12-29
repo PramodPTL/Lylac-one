@@ -1,30 +1,313 @@
-// Design tokens of the admin (docs/ui-ux-modernization/PLAN.md section 4.1). Names say what a colour
-// is for, not what it looks like. tokens.spec.ts checks the contrast of every text pair.
+// Design tokens of the admin (docs/ui-ux-modernization/PLAN.md section 4.1, THEMES_PLAN.md section 3.1).
+// Names say what a colour is for, not what it looks like. tokens.spec.ts checks every theme: the contrast
+// of each pair, and that no block misses a token.
+//
+// To add a theme: one [data-theme] block here, one entry in THEMES (pages/shared/services/theme.service.ts)
+// and its name in the five files of assets/i18n. The selector is the attribute alone, so any element with
+// data-theme="mint" shows Mint's colours: the picker's swatches use that.
+
+@mixin status-light {
+  --ly-color-success-bg: #ecfdf5;
+  --ly-color-success-text: #047857;
+  --ly-color-pending-bg: #fffbeb;
+  --ly-color-pending-text: #92400e;
+  --ly-color-danger-bg: #fff1f2;
+  --ly-color-danger-text: #be123c;
+  --ly-color-info-bg: #f0f9ff;
+  --ly-color-info-text: #0369a1;
+}
+
+@mixin status-dark {
+  --ly-color-success-bg: #173a26;
+  --ly-color-success-text: #9be3b4;
+  --ly-color-pending-bg: #4a3a12;
+  --ly-color-pending-text: #ffd27a;
+  --ly-color-danger-bg: #4d2024;
+  --ly-color-danger-text: #ffb3b3;
+  --ly-color-info-bg: #1b3557;
+  --ly-color-info-text: #a9cdfb;
+}
+
+@mixin status-soft {
+  --ly-color-success-bg: #dff3e4;
+  --ly-color-success-text: #14532d;
+  --ly-color-pending-bg: #fdf0cf;
+  --ly-color-pending-text: #6b4600;
+  --ly-color-danger-bg: #fde4e4;
+  --ly-color-danger-text: #8c1d1d;
+  --ly-color-info-bg: #e0ecfb;
+  --ly-color-info-text: #123f7a;
+}
+
+@mixin status-contrast {
+  --ly-color-success-bg: #c9f2d3;
+  --ly-color-success-text: #003816;
+  --ly-color-pending-bg: #ffe08a;
+  --ly-color-pending-text: #3d2800;
+  --ly-color-danger-bg: #ffd0d0;
+  --ly-color-danger-text: #6e0000;
+  --ly-color-info-bg: #cfe2ff;
+  --ly-color-info-text: #00255c;
+}
+
 :root {
+  --ly-radius: 8px;
+  --ly-radius-card: 12px;
+  --ly-font: inter, system-ui, sans-serif;
+}
+
+:root,
+[data-theme='light'] {
+  @include status-light;
+
+  color-scheme: light;
   --ly-color-bg: #f8fafc;
   --ly-color-surface: #ffffff;
+  --ly-color-neutral-bg: #f1f5f9;
+  --ly-color-neutral-text: #475569;
   --ly-color-text: #0f172a;
-  // Only on --ly-color-bg or --ly-color-surface: on the grey fills below it is under 4.5:1.
+  // Only on bg or surface: on neutral-bg it is under 4.5:1. Use neutral-text there.
   --ly-color-text-muted: #64748b;
   --ly-color-border: #e2e8f0;
   // The outline of a control, which has to stand out from the page (3:1).
   --ly-color-border-control: #7c8ba1;
-
   --ly-color-accent: #0f766e;
   --ly-color-accent-hover: #115e59;
   --ly-color-accent-soft: #f0fdfa;
   --ly-color-on-accent: #ffffff;
+  --ly-color-focus: #0f766e;
+  --ly-color-sidebar: #ffffff;
+  --ly-color-sidebar-text: #0f172a;
+  --ly-color-sidebar-active: #ffffff;
+  --ly-color-sidebar-active-text: #0f766e;
+  --ly-color-sidebar-icon: #64748b;
+  --ly-color-shadow: rgba(44, 51, 73, 0.1);
+  --ly-color-backdrop: rgba(0, 0, 0, 0.35);
+  --ly-link-decoration: none;
+  // for the black picture icons of older screens
+  --ly-icon-filter: none;
+}
 
-  --ly-color-success-text: #047857;
-  --ly-color-success-bg: #ecfdf5;
-  --ly-color-pending-text: #92400e;
-  --ly-color-pending-bg: #fffbeb;
-  --ly-color-danger-text: #be123c;
-  --ly-color-danger-bg: #fff1f2;
-  --ly-color-neutral-text: #475569;
-  --ly-color-neutral-bg: #f1f5f9;
+[data-theme='midnight'] {
+  @include status-dark;
 
-  --ly-radius: 8px;
-  --ly-radius-card: 12px;
-  --ly-font: inter, system-ui, sans-serif;
+  color-scheme: dark;
+  --ly-color-bg: #14161a;
+  --ly-color-surface: #1d2026;
+  --ly-color-neutral-bg: #262a31;
+  --ly-color-neutral-text: var(--ly-color-text-muted);
+  --ly-color-text: #e8eaed;
+  --ly-color-text-muted: #a3a9b2;
+  --ly-color-border: #30343c;
+  --ly-color-border-control: #737a86;
+  --ly-color-accent: #8ab4f8;
+  --ly-color-accent-hover: #a6c6fa;
+  --ly-color-accent-soft: var(--ly-color-neutral-bg);
+  --ly-color-on-accent: #10203a;
+  --ly-color-focus: #8ab4f8;
+  --ly-color-sidebar: #0e1013;
+  --ly-color-sidebar-text: #c9ced6;
+  --ly-color-sidebar-active: #2b313b;
+  --ly-color-sidebar-active-text: var(--ly-color-sidebar-text);
+  --ly-color-sidebar-icon: var(--ly-color-sidebar-text);
+  --ly-color-shadow: rgba(0, 0, 0, 0.45);
+  --ly-color-backdrop: rgba(0, 0, 0, 0.6);
+  --ly-link-decoration: none;
+  // for the black picture icons of older screens
+  --ly-icon-filter: invert(1);
+}
+
+[data-theme='lilac'] {
+  @include status-soft;
+
+  color-scheme: light;
+  --ly-color-bg: #f7f5fb;
+  --ly-color-surface: #ffffff;
+  --ly-color-neutral-bg: #f0ebf8;
+  --ly-color-neutral-text: var(--ly-color-text-muted);
+  --ly-color-text: #261f33;
+  --ly-color-text-muted: #675f78;
+  --ly-color-border: #e2dcec;
+  --ly-color-border-control: #857b99;
+  --ly-color-accent: #6b46a8;
+  --ly-color-accent-hover: #58378e;
+  --ly-color-accent-soft: var(--ly-color-neutral-bg);
+  --ly-color-on-accent: #ffffff;
+  --ly-color-focus: #6b46a8;
+  --ly-color-sidebar: #3a2760;
+  --ly-color-sidebar-text: #e6dcf7;
+  --ly-color-sidebar-active: #553b87;
+  --ly-color-sidebar-active-text: var(--ly-color-sidebar-text);
+  --ly-color-sidebar-icon: var(--ly-color-sidebar-text);
+  --ly-color-shadow: rgba(44, 51, 73, 0.1);
+  --ly-color-backdrop: rgba(0, 0, 0, 0.35);
+  --ly-link-decoration: none;
+  // for the black picture icons of older screens
+  --ly-icon-filter: none;
+}
+
+[data-theme='mint'] {
+  @include status-soft;
+
+  color-scheme: light;
+  --ly-color-bg: #f1f8f5;
+  --ly-color-surface: #ffffff;
+  --ly-color-neutral-bg: #e5f2ed;
+  --ly-color-neutral-text: var(--ly-color-text-muted);
+  --ly-color-text: #16302a;
+  --ly-color-text-muted: #526b64;
+  --ly-color-border: #d5e5df;
+  --ly-color-border-control: #6b857d;
+  --ly-color-accent: #0f6b55;
+  --ly-color-accent-hover: #0b5544;
+  --ly-color-accent-soft: var(--ly-color-neutral-bg);
+  --ly-color-on-accent: #ffffff;
+  --ly-color-focus: #0f6b55;
+  --ly-color-sidebar: #0c4a3c;
+  --ly-color-sidebar-text: #d3efe6;
+  --ly-color-sidebar-active: #146351;
+  --ly-color-sidebar-active-text: var(--ly-color-sidebar-text);
+  --ly-color-sidebar-icon: var(--ly-color-sidebar-text);
+  --ly-color-shadow: rgba(44, 51, 73, 0.1);
+  --ly-color-backdrop: rgba(0, 0, 0, 0.35);
+  --ly-link-decoration: none;
+  // for the black picture icons of older screens
+  --ly-icon-filter: none;
+}
+
+[data-theme='navy'] {
+  @include status-dark;
+
+  color-scheme: dark;
+  --ly-color-bg: #0f1a2b;
+  --ly-color-surface: #17253a;
+  --ly-color-neutral-bg: #20314a;
+  --ly-color-neutral-text: var(--ly-color-text-muted);
+  --ly-color-text: #e6edf7;
+  --ly-color-text-muted: #a0b0c6;
+  --ly-color-border: #2a3b55;
+  --ly-color-border-control: #6f83a0;
+  --ly-color-accent: #5cc8d7;
+  --ly-color-accent-hover: #7fd6e2;
+  --ly-color-accent-soft: var(--ly-color-neutral-bg);
+  --ly-color-on-accent: #06262c;
+  --ly-color-focus: #5cc8d7;
+  --ly-color-sidebar: #0a1220;
+  --ly-color-sidebar-text: #c3d2e6;
+  --ly-color-sidebar-active: #22375a;
+  --ly-color-sidebar-active-text: var(--ly-color-sidebar-text);
+  --ly-color-sidebar-icon: var(--ly-color-sidebar-text);
+  --ly-color-shadow: rgba(0, 0, 0, 0.45);
+  --ly-color-backdrop: rgba(0, 0, 0, 0.6);
+  --ly-link-decoration: none;
+  // for the black picture icons of older screens
+  --ly-icon-filter: invert(1);
+}
+
+[data-theme='sand'] {
+  @include status-soft;
+
+  color-scheme: light;
+  --ly-color-bg: #f6f0e5;
+  --ly-color-surface: #fffdf8;
+  --ly-color-neutral-bg: #f0e7d8;
+  --ly-color-neutral-text: var(--ly-color-text-muted);
+  --ly-color-text: #2f2921;
+  --ly-color-text-muted: #6d6253;
+  --ly-color-border: #e6dccb;
+  --ly-color-border-control: #8c7d68;
+  --ly-color-accent: #8a4b1f;
+  --ly-color-accent-hover: #713b16;
+  --ly-color-accent-soft: var(--ly-color-neutral-bg);
+  --ly-color-on-accent: #ffffff;
+  --ly-color-focus: #8a4b1f;
+  --ly-color-sidebar: #4a3423;
+  --ly-color-sidebar-text: #f1e3d1;
+  --ly-color-sidebar-active: #674a33;
+  --ly-color-sidebar-active-text: var(--ly-color-sidebar-text);
+  --ly-color-sidebar-icon: var(--ly-color-sidebar-text);
+  --ly-color-shadow: rgba(44, 51, 73, 0.1);
+  --ly-color-backdrop: rgba(0, 0, 0, 0.35);
+  --ly-link-decoration: none;
+  // for the black picture icons of older screens
+  --ly-icon-filter: none;
+}
+
+[data-theme='contrast'] {
+  @include status-contrast;
+
+  color-scheme: light;
+  --ly-color-bg: #ffffff;
+  --ly-color-surface: #ffffff;
+  --ly-color-neutral-bg: #f0f0f0;
+  --ly-color-neutral-text: var(--ly-color-text-muted);
+  --ly-color-text: #000000;
+  --ly-color-text-muted: #333333;
+  --ly-color-border: #000000;
+  --ly-color-border-control: #000000;
+  --ly-color-accent: #0033a0;
+  --ly-color-accent-hover: #00226b;
+  --ly-color-accent-soft: var(--ly-color-neutral-bg);
+  --ly-color-on-accent: #ffffff;
+  --ly-color-focus: #0033a0;
+  --ly-color-sidebar: #000000;
+  --ly-color-sidebar-text: #ffffff;
+  --ly-color-sidebar-active: #0033a0;
+  --ly-color-sidebar-active-text: var(--ly-color-sidebar-text);
+  --ly-color-sidebar-icon: var(--ly-color-sidebar-text);
+  --ly-color-shadow: rgba(44, 51, 73, 0.1);
+  --ly-color-backdrop: rgba(0, 0, 0, 0.35);
+  --ly-link-decoration: underline;
+  // for the black picture icons of older screens
+  --ly-icon-filter: none;
+}
+
+// Black on white, whatever the theme.
+@mixin paper {
+  color-scheme: light;
+  --ly-color-bg: #ffffff;
+  --ly-color-surface: #ffffff;
+  --ly-color-neutral-bg: #ffffff;
+  --ly-color-text: #000000;
+  --ly-color-text-muted: #000000;
+  --ly-color-border: #000000;
+  --ly-color-border-control: #000000;
+  --ly-color-accent: #000000;
+  --ly-color-accent-hover: #000000;
+  --ly-color-on-accent: #ffffff;
+  --ly-color-focus: #000000;
+  --ly-color-sidebar: #ffffff;
+  --ly-color-sidebar-text: #000000;
+  --ly-color-sidebar-active: #ffffff;
+  --ly-color-neutral-text: #000000;
+  --ly-color-accent-soft: #ffffff;
+  --ly-color-sidebar-active-text: #000000;
+  --ly-color-sidebar-icon: #000000;
+  --ly-color-success-bg: #ffffff;
+  --ly-color-success-text: #000000;
+  --ly-color-pending-bg: #ffffff;
+  --ly-color-pending-text: #000000;
+  --ly-color-danger-bg: #ffffff;
+  --ly-color-danger-text: #000000;
+  --ly-color-info-bg: #ffffff;
+  --ly-color-info-text: #000000;
+  --ly-color-shadow: transparent;
+  --ly-color-backdrop: transparent;
+  --ly-link-decoration: none;
+  --ly-icon-filter: none;
+}
+
+// A sheet of paper on the screen, such as the order invoice.
+.ly-paper {
+  @include paper;
+
+  background: var(--ly-color-surface);
+  color: var(--ly-color-text);
+}
+
+@media print {
+  // twice, to be stronger than any [data-theme] block
+  :root:root {
+    @include paper;
+  }
 }

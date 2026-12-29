@@ -133,7 +133,7 @@
 
   &:focus-within,
   &:has(+ .ly-file:focus-visible) {
-    outline: 2px solid var(--ly-color-accent);
+    outline: 2px solid var(--ly-color-focus);
     outline-offset: 2px;
   }
 }

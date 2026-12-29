@@ -13,7 +13,7 @@ html {
 a {
     font-size: 14px;
     line-height: 1.7;
-    color: #666666;
+    color: var(--ly-color-neutral-text);
     margin: 0;
     transition: all 0.4s;
     -webkit-transition: all 0.4s;
@@ -23,7 +23,7 @@ a {
 
 a:hover {
     text-decoration: none;
-    color: #0059b3;
+    color: var(--ly-color-accent);
 }
 
 /*---------------------------------------------*/
@@ -39,7 +39,7 @@ h6 {
 p {
     font-size: 14px;
     line-height: 1.7;
-    color: #666666;
+    color: var(--ly-color-neutral-text);
     margin: 0;
 }
 
@@ -120,7 +120,7 @@ iframe {
 
 .txt3 {
     font-size: 13px;
-    color: #555555;
+    color: var(--ly-color-neutral-text);
     line-height: 1.4;
 }
 
@@ -144,19 +144,19 @@ iframe {
     justify-content: center;
     align-items: center;
     padding: 15px;
-    background-color: #ebebeb;
+    background-color: var(--ly-color-bg);
 }
 
 .wrap-login100 {
     width: 90%;
     height: 90vh;
-    background: #fff;
+    background: var(--ly-color-surface);
     border-radius: 4px;
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid #e4e9f2;
+    border: 1px solid var(--ly-color-border);
 }
 
 /*==================================================================
@@ -178,14 +178,14 @@ iframe {
     display: flex;
     margin-bottom: 0.75rem;
     justify-content: center;
-    color: #222b45;
+    color: var(--ly-color-text);
     font-size: 2.25rem;
     font-weight: 700;
     line-height: 3rem;
 }
 
 .login100-form-subtitle {
-    color: #222b45;
+    color: var(--ly-color-text);
     font-size: 0.9375rem;
     font-weight: 400;
     line-height: 1.25rem;
@@ -198,7 +198,7 @@ iframe {
 .wrap-input100 {
     width: 100%;
     position: relative;
-    background-color: #fff;
+    background-color: var(--ly-color-surface);
     border: 1px solid;
     border-radius: 2px;
 }
@@ -206,7 +206,7 @@ iframe {
 /*---------------------------------------------*/
 .input100 {
     font-family: Raleway-Medium;
-    color: #555555;
+    color: var(--ly-color-neutral-text);
     line-height: 1.2;
     font-size: 18px;
 
@@ -224,9 +224,9 @@ iframe {
     line-height: 1.5rem;
     padding: 0.6875rem 1rem;
     width: 100%;
-    background-color: #f7f9fc;
-    border-color: #e4e9f2;
-    color: #222b45;
+    background-color: var(--ly-color-bg);
+    border-color: var(--ly-color-border-control);
+    color: var(--ly-color-text);
     transition-duration: 0.15s;
     transition-property: border, background-color, color, box-shadow;
     transition-timing-function: ease-in;
@@ -259,12 +259,12 @@ iframe {
     }
 
     &:focus {
-        outline: 2px solid var(--ly-color-accent) !important;
+        outline: 2px solid var(--ly-color-focus) !important;
     }
 
     &:hover {
-        background-color: #edf1f7;
-        border-color: #e4e9f2;
+        background-color: var(--ly-color-neutral-bg);
+        border-color: var(--ly-color-border-control);
     }
 }
 
@@ -289,7 +289,7 @@ iframe {
     top: -1px;
     left: -1px;
     pointer-events: none;
-    border: 1px solid #0059b3;
+    border: 1px solid var(--ly-color-focus);
     border-radius: 3px;
 
     visibility: hidden;
@@ -355,11 +355,11 @@ iframe {
 }
 
 .btn-show-pass:hover {
-    color: #0059b3;
+    color: var(--ly-color-accent);
 }
 
 .btn-show-pass.active {
-    color: #0059b3;
+    color: var(--ly-color-accent);
 }
 
 /*==================================================================
@@ -398,8 +398,8 @@ iframe {
     width: 18px;
     height: 18px;
     border-radius: 2px;
-    background: #fff;
-    border: 1px solid #e6e6e6;
+    background: var(--ly-color-surface);
+    border: 1px solid var(--ly-color-border-control);
     left: 0;
     top: 50%;
     -webkit-transform: translateY(-50%);
@@ -410,7 +410,7 @@ iframe {
 }
 
 .input-checkbox100:checked + .label-checkbox100::before {
-    color: #0059b3;
+    color: var(--ly-color-accent);
 }
 
 /*------------------------------------------------------------------
@@ -430,8 +430,8 @@ iframe {
     // padding: 0.8125rem 1.125rem;
     background-color: var(--ly-color-accent) !important;
     border-color: var(--ly-color-accent) !important;
-    color: #fff !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24) !important;
+    color: var(--ly-color-on-accent) !important;
+    box-shadow: 0 1px 3px var(--ly-color-shadow), 0 1px 2px var(--ly-color-shadow) !important;
     text-transform: uppercase !important;
     font-weight: 600 !important;
     font-size: 0.875rem !important;
@@ -450,7 +450,7 @@ iframe {
     &:hover {
         background-color: var(--ly-color-accent-hover) !important;
         border-color: var(--ly-color-accent-hover) !important;
-        box-shadow: 0 7px 15px rgba(165, 162, 162, 0.25), 1px 3px 8px rgba(165, 162, 162, 0.25) !important;
+        box-shadow: 0 7px 15px var(--ly-color-shadow), 1px 3px 8px var(--ly-color-shadow) !important;
     }
 
     // background-color: var(--ly-color-accent);
@@ -494,8 +494,8 @@ iframe {
     content: attr(data-validate);
     position: absolute;
     max-width: 70%;
-    background-color: #fff;
-    border: 1px solid #c80000;
+    background-color: var(--ly-color-surface);
+    border: 1px solid var(--ly-color-danger-text);
     border-radius: 3px;
     padding: 4px 25px 5px 10px;
     top: 50%;
@@ -508,7 +508,7 @@ iframe {
     pointer-events: none;
 
     font-family: Raleway-Medium;
-    color: #c80000;
+    color: var(--ly-color-danger-text);
     font-size: 14px;
     line-height: 1.4;
     text-align: left;
@@ -527,7 +527,7 @@ iframe {
     font-family: FontAwesome;
     display: block;
     position: absolute;
-    color: #c80000;
+    color: var(--ly-color-danger-text);
     font-size: 18px;
     top: 50%;
     -webkit-transform: translateY(-50%);
@@ -540,8 +540,8 @@ iframe {
 
 .has-error input[type='email'],
 .has-error input[type='password'] {
-    border-color: rgb(255, 1, 1);
-    color: rgb(255, 0, 0);
+    border-color: var(--ly-color-danger-text);
+    color: var(--ly-color-danger-text);
 }
 
 .alert-validate:hover::before {
@@ -9425,15 +9425,15 @@ iframe {
 */
 /* ------------------------------------ */
 .text-white {
-    color: white;
+    color: var(--ly-color-on-accent);
 }
 
 .text-black {
-    color: black;
+    color: var(--ly-color-text);
 }
 
 .text-hov-white:hover {
-    color: white;
+    color: var(--ly-color-on-accent);
 }
 
 /* ------------------------------------ */
@@ -9714,11 +9714,11 @@ iframe {
 -----------------------------------------------------------
 */
 .bgwhite {
-    background-color: white;
+    background-color: var(--ly-color-surface);
 }
 
 .bgblack {
-    background-color: black;
+    background-color: var(--ly-color-text);
 }
 
 /*[ Wrap Picture ]

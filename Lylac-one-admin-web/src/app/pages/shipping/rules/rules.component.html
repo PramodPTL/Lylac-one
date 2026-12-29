@@ -146,7 +146,7 @@
                         <!-- <i class="q-icon q-remove-icon"></i> -->
                         <nb-checkbox *ngIf="action.valueType == 'checkbox'" [(ngModel)]="action.value" name="{{action.code}}"
                           name="dsfsdfsdf">{{action.name}}</nb-checkbox>
-                        <nb-icon style="border: 1px solid red;color: red;width: 30px;height: 30px;display: block;margin-left: 10px;"
+                        <nb-icon style="border: 1px solid var(--ly-color-danger-text);color: var(--ly-color-danger-text);width: 30px;height: 30px;display: block;margin-left: 10px;"
                           icon="close-outline" (click)="onDeleteIcon(i)"></nb-icon>
                       </div>
                     </div>

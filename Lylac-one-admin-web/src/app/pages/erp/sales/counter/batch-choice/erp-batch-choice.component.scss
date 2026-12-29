@@ -10,7 +10,7 @@
   border: 1px solid var(--ly-color-border-control);
   border-radius: var(--ly-radius);
   background: var(--ly-color-surface);
-  box-shadow: 0 8px 24px rgb(15 23 42 / 18%);
+  box-shadow: 0 8px 24px var(--ly-color-shadow);
   color: var(--ly-color-text);
   font-size: 0.85rem;
 }

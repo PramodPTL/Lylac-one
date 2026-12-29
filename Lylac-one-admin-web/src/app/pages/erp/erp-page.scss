@@ -16,7 +16,7 @@
   margin-bottom: 1.25rem;
 
   .stat {
-    border: 1px solid #edf1f7;
+    border: 1px solid var(--ly-color-border);
     border-radius: 0.4rem;
     padding: 0.75rem 1rem;
     min-width: 0;
@@ -38,6 +38,10 @@
       // names, numbers and codes rather than amounts
       &.text {
         font-size: 1rem;
+      }
+
+      &.neg {
+        color: var(--ly-color-danger-text);
       }
     }
   }
@@ -93,7 +97,7 @@
   gap: 1rem;
   overflow-x: auto;
   scrollbar-width: none;
-  border-bottom: 1px solid #edf1f7;
+  border-bottom: 1px solid var(--ly-color-border);
   margin-bottom: 1rem;
 
   &::-webkit-scrollbar {
@@ -126,7 +130,7 @@
 
   th, td {
     padding: 0.35rem 0.5rem;
-    border-bottom: 1px solid #edf1f7;
+    border-bottom: 1px solid var(--ly-color-border);
     text-align: left;
   }
 
@@ -138,7 +142,7 @@
   }
 
   .neg {
-    color: #ff3d71;
+    color: var(--ly-color-danger-text);
   }
 
   input {
@@ -159,13 +163,13 @@ table.erp-mini {
   font-size: 0.8125rem;
 
   th, td {
-    border: 1px solid var(--border-basic-color-3, #e4e9f2);
+    border: 1px solid var(--ly-color-border);
     padding: 0.25rem 0.5rem;
     text-align: left;
   }
 
   th {
-    background: var(--background-basic-color-2, #f7f9fc);
+    background: var(--ly-color-bg);
   }
 }
 
@@ -173,7 +177,7 @@ table.erp-mini {
   display: inline-block;
   padding: 0.125rem 0.5rem;
   border-radius: 0.25rem;
-  background: var(--background-basic-color-3, #edf1f7);
+  background: var(--ly-color-neutral-bg);
   font-weight: 600;
   margin-right: 0.5rem;
 }

@@ -46,6 +46,7 @@ import {
   HeaderComponent,
   MenuKeysDirective,
   SearchInputComponent,
+  ThemeMenuComponent,
 } from './components';
 import {
   CapitalizePipe,
@@ -61,6 +62,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { RouterModule } from '@angular/router';
 import { SharedUiModule } from '../pages/shared/ui/shared-ui.module';
 import { ErrorComponent } from './components/error/error.component';
+import { CdkMenuModule } from '@angular/cdk/menu';
 
 const BASE_MODULES = [CommonModule, FormsModule, ReactiveFormsModule];
 
@@ -134,9 +136,9 @@ const NB_THEME_PROVIDERS = [
 ];
 
 @NgModule({
-  imports: [...BASE_MODULES, ...NB_MODULES, RouterModule, TranslateModule, SharedUiModule],
+  imports: [...BASE_MODULES, ...NB_MODULES, CdkMenuModule, RouterModule, TranslateModule, SharedUiModule],
   exports: [...BASE_MODULES, ...NB_MODULES, ...COMPONENTS, ...PIPES],
-  declarations: [...COMPONENTS, ...PIPES, MenuKeysDirective, ErrorComponent],
+  declarations: [...COMPONENTS, ...PIPES, MenuKeysDirective, ThemeMenuComponent, ErrorComponent],
 })
 export class ThemeModule {
   static forRoot(): ModuleWithProviders<ThemeModule> {

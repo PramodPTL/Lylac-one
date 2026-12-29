@@ -28,7 +28,7 @@
     }
 
     .filter_section {
-      background: #fff;
+      background: var(--ly-color-surface);
       padding: 10px 15px;
       margin: -10px 0 10px;
     }
@@ -126,12 +126,12 @@ tbody {
 // Native file manager (replaces ng6-file-man).
 .file-manager {
   position: relative;
-  background: #ffffff;
+  background: var(--ly-color-surface);
   padding: 15px;
 }
 
 .file-manager-error {
-  color: #ff3d71;
+  color: var(--ly-color-danger-text);
   margin-bottom: 10px;
 }
 
@@ -174,7 +174,7 @@ tbody {
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px dashed #ccc;
+    border: 1px dashed var(--ly-color-border);
   }
 
   .file-manager-empty {
@@ -189,7 +189,7 @@ tbody {
   width: 300px;
   flex: none;
   padding: 15px;
-  border-left: 1px solid #e4e9f2;
+  border-left: 1px solid var(--ly-color-border);
 
   .side-view-close {
     position: absolute;
@@ -225,7 +225,7 @@ tbody {
 .upload-panel {
   margin-top: 15px;
   padding-top: 15px;
-  border-top: 1px solid #e4e9f2;
+  border-top: 1px solid var(--ly-color-border);
 
   .upload-drop-zone {
     height: 120px;
@@ -245,7 +245,7 @@ tbody {
       align-items: center;
       gap: 10px;
       padding: 5px 0;
-      border-bottom: 1px solid #edf1f7;
+      border-bottom: 1px solid var(--ly-color-border);
     }
 
     .upload-name {
@@ -258,7 +258,7 @@ tbody {
     }
 
     .upload-failed .upload-name {
-      color: #ff3d71;
+      color: var(--ly-color-danger-text);
     }
   }
 

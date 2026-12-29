@@ -1,6 +1,6 @@
 # Admin themes: implementation plan
 
-**Status:** approved by the owner on 2026-12-29, not started. The progress log is in section 7.
+**Status:** done. Approved by the owner on 2026-12-29, built on `feature/admin-themes` and merged to `main` through one pull request. The progress log is in section 7.
 **Read when:** building or changing the admin themes. The design system it extends is in [PLAN.md](PLAN.md) section 4 and [admin-architecture.md](../architecture/admin-architecture.md) section "UI and styling".
 
 ## 1. Goal and limits
@@ -179,3 +179,29 @@ Do not merge, and report instead, if: light is broken on any screen, a contrast 
 
 Progress log: baseline numbers, then per step the date, commit, check results, visible light changes, extra tokens and anything not verified.
 
+### Baseline (step 0, 2026-12-29, commit `e2a79ad4`)
+| Check | Result |
+|---|---|
+| `npm run build` | passes |
+| Unit tests | 518 of 518 pass |
+| ESLint | 640 problems |
+| stylelint | 22 problems |
+| Light pictures | 105 pages at 1280px and at 360px, against a local backend with demo data; two runs of the same build are the same |
+
+### Steps
+| Step | Commit | Build, unit tests, ESLint, stylelint | Visible changes to light | Notes |
+|---|---|---|---|---|
+| 1 | `df4a5f7a` | passes, 832 of 832, 640, 22 | Old Bootstrap fields, Quill's frame and icons a little darker; toasts take the status colours | The seven themes pass every contrast pair |
+| 2 | `e55207eb` | passes, 836 of 836, 640, 22 | A theme button in the header; on phones the store name gets 40px less | Keyboard use is covered by the spec |
+| 3 | `7a87f9e4` | passes, 836 of 836, 640, 22 | Old form fields and selects get the darker outline of the reworked screens (3:1) and a teal edge on focus; their dashed drop zones too; hovered pictures of Content > Images are readable; the red star of a required field is a little darker | Checked in all seven themes: shell, user menu, palette, toasts, focus ring |
+| 4 | `994b63e2` | Build pass; 837/837 tests; ESLint 640 and stylelint 22 (as before). Stock and expiry screens seen in all seven themes, the other ERP screens in light and midnight at 1280 and 360 px | Low stock **Yes** is an amber badge; the expired total and a GST mismatch are red; chart zero line and outlines a little darker | The demo data has no low or expired stock, so those rows were simulated in the browser |
+| 5 | `3e47a264` | Build pass; 838/838 tests; ESLint 640, stylelint 22. Dialog and drawer seen in all seven themes; tables, select, date picker, toasts, uploads, 404 and 500 in light and midnight | Old tables: sort links teal instead of blue, filter boxes with a clear outline; quiet buttons slightly darker (cancel in a dialog was 4.1:1, now passes); black search and reload icons turn white on dark | New `info` badge tone. The white-on-film caption over a picture in the image browser keeps its literals: it lies on a photo |
+| 6 | `b35fe57c` | Build pass; 838/838 tests; ESLint 640, stylelint 22. Login, forgot, reset and error page seen in light and midnight at 1280 and 360 px | Sign-in pages: page behind the card is the theme background instead of grey, fields have a clear outline; “Oups” is dark amber instead of orange (was 1.95:1) | The reset page with a bad link shows huge text and scrolls sideways at 360 px; it did so before |
+| 7 | `9213a362` | Build pass; 838/838 tests; ESLint 640, stylelint 22. Order screens, edit drawer and invoice seen in light and midnight; print preview of invoice, order, stock and GST from midnight is black on white, the same as from light | The invoice dialog is black on white in every theme: product codes and the Print button are black instead of pale blue (were 2.1:1 and 2.5:1), the grey bands behind the headings are gone | The printout still shows the menu next to the invoice, as before |
+| 8 | `a8531a57` | Build pass; 838/838 tests; ESLint 640, stylelint 22. All 34 catalogue screens seen in light and midnight at 1280 and 360 px | Old catalogue forms: clear field outlines, darker placeholders (2.7:1 before, now passes), Create buttons with a clear outline | Colours inside commented-out code are left as they are |
+| 9 | `6ec813aa` | Build pass; 838/838 tests; ESLint 640, stylelint 22. All 8 shipping screens seen in light and midnight at 1280 and 360 px | The two arrow buttons of the country list are teal instead of blue; fields have a clear outline | The rules screens show “Cannot reach the server” here, as before this work |
+| 10a | `1becf8da` | Build pass; 838/838 tests; ESLint 640, stylelint 22. The three customer screens seen in light and midnight | None on the screens in use | Only the old customer-option forms had colours; no route leads to them, so they were converted but not seen |
+| 10b | `5505265b` | Build pass; 838/838 tests; ESLint 640, stylelint 22. All 7 content screens seen in light and midnight at 1280 and 360 px | Fields, Create buttons and the drop zone have a clear outline; the plus of the file manager and the edit pencils are darker | The film over a hovered picture keeps its literal: it lies on a photo |
+| 10c | `38087bc7` | Build pass; 838/838 tests; ESLint 640, stylelint 22. The four tax screens seen in light and midnight at 1280 and 360 px | Fields and Create buttons have a clear outline | The list of tax rates shows a server error here with the demo data, as before |
+| 11 | `ef2e62ac` | Build pass; 838/838 tests; ESLint 640, stylelint 22. All 25 screens seen in light and midnight at 1280 and 360 px | None beyond the shared ones above | These screens were already on the tokens; only a drag shadow and a focus ring changed. The storefront preview keeps the pharmacy's colours in every theme (section 3.7) |
+| 12 | see the next row's commit | Build pass; 838/838 tests; ESLint 640, stylelint 22. Production build: all 105 pages at 1280 px in all seven themes went through the automatic contrast and light-box check; the screens and overlays of section 5 were also looked at in all seven. Print from midnight is black on white; a throttled hard reload in midnight shows no light flash | None | Colours left on purpose: text and film over photos, the white logo plate, Nebular's JS themes and its unused default, cosmic and dark themes, the storefront preview and its colour inputs, commented-out code. Only Chromium was used; nothing was printed on paper |

@@ -28,7 +28,7 @@
     }
 
     .filter_section {
-      background: #fff;
+      background: var(--ly-color-surface);
       padding: 10px 15px;
       margin: -10px 0 10px;
     }
@@ -102,9 +102,9 @@
 
     .createBtn {
       padding: 8px 10px 9.5px;
-      background-color: #f7f9fc !important;
-      color: #000 !important;
-      border: 1px solid #edf1f7 !important;
+      background-color: var(--ly-color-bg) !important;
+      color: var(--ly-color-text) !important;
+      border: 1px solid var(--ly-color-border-control) !important;
       border-radius: 5px;
       margin-left: 20px;
 

@@ -25,19 +25,20 @@
 
     button {
       flex: 0 0 auto;
-      outline: none;
-      border: 1px solid #edf1f7;
+      border: 1px solid var(--ly-color-border);
       padding: 5px 10px;
       background: transparent;
+      color: var(--ly-color-text);
       cursor: pointer;
 
       &.active {
         background-color: var(--ly-color-accent);
-        color: #ffffff;
+        color: var(--ly-color-on-accent);
       }
 
       &.disabled {
-        color: #dadfe6;
+        color: var(--ly-color-text-muted);
+        opacity: 0.6;
       }
     }
   }

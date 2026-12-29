@@ -63,7 +63,7 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
     { key: 'quarantined', title: 'ERP.COL.QUARANTINED', type: 'number' },
     { key: 'available', title: 'ERP.COL.AVAILABLE', type: 'number' },
     { key: 'reorderLevel', title: 'ERP.COL.REORDER', type: 'number' },
-    { key: 'lowStock', title: 'ERP.COL.LOW', type: 'bool' },
+    { key: 'lowStock', title: 'ERP.COL.LOW', type: 'bool', yesTone: 'pending' },
   ];
   stockActions: ErpRowAction[] = [{ id: 'batches', label: 'ERP.INV.SHOW_BATCHES' }];
   batchColumns: ErpColumn[] = [

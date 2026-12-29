@@ -48,11 +48,8 @@
         padding: 0;
         overflow: hidden;
         text-align: center;
-        background: #ffffff;
-        -ms-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-        -o-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-        -webkit-box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
-        box-shadow: 0 0.5rem 1rem 0 rgba(44, 51, 73, 0.1);
+        background: var(--ly-color-surface);
+        box-shadow: 0 0.5rem 1rem 0 var(--ly-color-shadow);
         height: 135px;
         border-radius: 5px;
         position: relative;
@@ -64,6 +61,7 @@
         }
 
         .image-title-main {
+          // a dark film over the picture, the same in every theme
           background-color: rgba(0, 0, 0, 0.5);
           width: 100%;
           height: 100%;
@@ -92,7 +90,7 @@
             i {
               width: 30px;
               height: 30px;
-              background-color: #ffffff;
+              background-color: var(--ly-color-surface);
               border-radius: 30px;
               display: inline-block;
               line-height: 30px;
@@ -102,17 +100,17 @@
 
             .fa-copy {
               font-size: 14px !important;
-              color: #08c !important;
+              color: var(--ly-color-accent) !important;
             }
 
             .fa-eye {
               font-size: 14px !important;
-              color: #f79726 !important;
+              color: var(--ly-color-pending-text) !important;
             }
 
             .fa-trash {
               font-size: 12px !important;
-              color: #ff0018 !important;
+              color: var(--ly-color-danger-text) !important;
             }
 
           }

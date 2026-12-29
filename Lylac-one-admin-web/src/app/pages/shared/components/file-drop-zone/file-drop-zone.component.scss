@@ -4,10 +4,10 @@
   align-items: center;
   justify-content: center;
   height: 180px;
-  background: #ffffff;
+  background: var(--ly-color-surface);
   cursor: pointer;
-  color: #717386;
-  border: 2px dashed #717386;
+  color: var(--ly-color-text-muted);
+  border: 2px dashed var(--ly-color-border-control);
   border-radius: 5px;
   font-size: 16px;
   text-align: center;

@@ -9,7 +9,7 @@
   justify-content: center;
   min-height: 100vh;
   padding: 1rem;
-  background: #ebebeb;
+  background: var(--ly-color-bg);
 }
 
 .error-card {
@@ -17,9 +17,9 @@
   width: 100%;
   max-width: 40rem;
   padding: 2.5rem 1.5rem;
-  border: 1px solid #e4e9f2;
+  border: 1px solid var(--ly-color-border);
   border-radius: 4px;
-  background: #fff;
+  background: var(--ly-color-surface);
   text-align: center;
   overflow-wrap: break-word;
 }
@@ -31,7 +31,7 @@
 
 .error-status {
   margin: 0 0 1rem;
-  color: #f8aa02;
+  color: var(--ly-color-pending-text);
   font-size: clamp(3.5rem, 18vw, 9rem);
   font-weight: bold;
   line-height: 1.1;
@@ -45,7 +45,7 @@
 
 .error-message {
   margin: 0 0 1.5rem;
-  color: #333;
+  color: var(--ly-color-neutral-text);
   font-size: 0.875rem;
   line-height: 1.5rem;
 }

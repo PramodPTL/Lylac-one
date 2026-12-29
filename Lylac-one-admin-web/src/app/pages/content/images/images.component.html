@@ -25,7 +25,7 @@
                 {{node.name}}
               </div>
               <img src="{{node.id}}" alt="{{node.name}}"
-                style="max-width: 100%;box-shadow: 2px 2px 6px 0px  rgba(0,0,0,0.3);border: 1px solid #ccc;">
+                style="max-width: 100%;box-shadow: 2px 2px 6px 0px  var(--ly-color-shadow);border: 1px solid var(--ly-color-border);">
             </div>
             <div class="file-manager-empty" *ngIf="!loadingList && nodes.length === 0">
               {{ 'filemanager.no_data' | translate }}
