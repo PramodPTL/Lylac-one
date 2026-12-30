@@ -15,11 +15,20 @@ public final class StoreSlugs {
 	public static final int MIN_LENGTH = 2;
 	public static final int MAX_LENGTH = 60;
 
-	/** Words the storefront uses for its own top-level pages (ADR 0009). */
+	/**
+	 * Words the storefront uses for its own top-level pages (ADR 0009, ADR 0053). The storefront's
+	 * RESERVED_STORE_SLUGS and docs/operations/reserved-store-slugs.sql hold the same words.
+	 */
 	public static final Set<String> RESERVED = Set.of("account", "api", "auth", "cart", "checkout", "health", "help",
 			"login", "logout", "orders", "register", "search", "store", "stores", "_next", "static", "admin",
 			// the storefront's password reset page is /customer/...
-			"customer");
+			"customer",
+			// Lylac-One's own pages (brand site plan)
+			"about", "categories", "contact", "for-pharmacies", "how-it-works", "legal", "medicines",
+			"pharmacies", "stories", "trust", "updates",
+			// kept free for later pages
+			"app", "blog", "careers", "demo", "faq", "features", "health-concerns", "offers", "partners",
+			"pharmacy", "press", "pricing", "privacy", "security", "status", "support", "terms");
 
 	private static final Pattern FORMAT = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
 
