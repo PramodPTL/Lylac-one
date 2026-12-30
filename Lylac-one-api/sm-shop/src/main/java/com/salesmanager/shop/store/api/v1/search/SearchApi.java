@@ -24,7 +24,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import com.salesmanager.shop.model.catalog.ReadableSearchProductList;
 
 /**
- * Api for searching shopizer catalog based on search term when filtering products based on product
+ * Api for searching the catalog based on search term when filtering products based on product
  * attribute is required, see /api/v1/product
  *
  * @author c.samson
