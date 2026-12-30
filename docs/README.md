@@ -34,6 +34,7 @@ This is the entry point for humans and AI agents. **Do not read every document.*
 | [system-audit/REQUIREMENTS_TRACEABILITY.md](system-audit/REQUIREMENTS_TRACEABILITY.md) | Cross-project business requirement status and evidence gaps | Audit traceability |
 | [ui-ux-modernization/PLAN.md](ui-ux-modernization/PLAN.md) | Admin UI/UX modernization: audit, decisions, design system, screen specs, phases and the progress log; endpoints per screen in [API_MATRIX.md](ui-ux-modernization/API_MATRIX.md) | The admin redesign |
 | [ui-ux-modernization/THEMES_PLAN.md](ui-ux-modernization/THEMES_PLAN.md) | Seven admin themes: colour values, design, steps, checks, merge rules and progress log | Building the admin themes |
+| [rebranding/rebranding-plan.md](rebranding/rebranding-plan.md) | Shopizer to Lylac-One rebrand: audit, what stays Shopizer and why, phase plan, changes waiting on the owner; log in [progress.md](rebranding/progress.md) | Product naming and branding |
 | [v2/README.md](v2/README.md) | Lylac-One v2 pharmacy ERP: owner's architecture, gap analysis, phase plan, decisions log | v2, in build since ADR 0026 was accepted (2026-12-22) |
 
 How instruction files are found (checked against the Claude Code memory documentation; other tools differ):
