@@ -1,6 +1,6 @@
 // Stand-in backend for the journey tests (plan module 7.7).
 //
-// CI has no Shopizer backend, so the journeys run against this small server instead. It answers
+// CI has no Lylac-One backend, so the journeys run against this small server instead. It answers
 // the calls the storefront makes for browsing, search, the cart, checkout and sign-in, with two
 // pharmacies, in the shapes of the backend's DTOs (src/types/api.ts names each Java class).
 // It keeps carts and orders in memory, needs nothing beyond Node, and listens on the port the

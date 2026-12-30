@@ -37,7 +37,7 @@ class BasicAuthRefusedIntegrationTest extends ServicesTestSupport {
   @Test
   void basicCredentialsOfTheSuperadminAreRefusedOnAPrivateEndpoint() {
     ResponseEntity<String> response = testRestTemplate.exchange("/api/v1/private/user/profile",
-        HttpMethod.GET, new HttpEntity<>(basic("admin@shopizer.com", "password")), String.class);
+        HttpMethod.GET, new HttpEntity<>(basic("admin@lylac-one.com", "password")), String.class);
 
     assertEquals(HttpStatus.UNAUTHORIZED, HttpStatus.valueOf(response.getStatusCode().value()));
     assertNull(response.getHeaders().getFirst(HttpHeaders.WWW_AUTHENTICATE),
@@ -47,7 +47,7 @@ class BasicAuthRefusedIntegrationTest extends ServicesTestSupport {
   @Test
   void basicCredentialsAreRefusedOnAPrivateV2Endpoint() {
     ResponseEntity<String> response = testRestTemplate.exchange("/api/v2/private/product/variation/unique" + STORE + "&code=basic",
-        HttpMethod.GET, new HttpEntity<>(basic("admin@shopizer.com", "password")), String.class);
+        HttpMethod.GET, new HttpEntity<>(basic("admin@lylac-one.com", "password")), String.class);
 
     assertEquals(HttpStatus.UNAUTHORIZED, HttpStatus.valueOf(response.getStatusCode().value()));
   }
@@ -65,7 +65,7 @@ class BasicAuthRefusedIntegrationTest extends ServicesTestSupport {
 
   @Test
   void theLegacyPrivateServicesRefuseBasicCredentials() {
-    HttpHeaders headers = basic("admin@shopizer.com", "password");
+    HttpHeaders headers = basic("admin@lylac-one.com", "password");
     headers.setContentType(MediaType.APPLICATION_JSON);
     ResponseEntity<String> response = testRestTemplate.exchange("/services/private/system/optin",
         HttpMethod.POST, new HttpEntity<>("{\"code\":\"basic\"}", headers), String.class);

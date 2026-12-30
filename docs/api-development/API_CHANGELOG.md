@@ -1,5 +1,8 @@
 # API changelog
 
+## 2026-12-31 (ERP counter sale needs its bill key)
+- `POST /api/v1/private/erp/sales/pos/sales` (`pos.sell`): **Behaviour change:** `idempotencyKey` is now required (at most 80 characters). A sale without it, or with a blank one, answers 400 `INVALID` and moves nothing, so no client can bill one sale twice by sending it again. The admin counter already sends one key per bill.
+
 ## 2026-12-30 (ERP import files and audit trail lists)
 Both answer as before when called without parameters, except that the total is now always in `X-Total-Count`. Dates are `yyyy-MM-dd`, both days included.
 - `GET /api/v1/private/erp/imports` (`import.manage`): the branch's earlier files, new `page`, `count`, `size`, `sort` (`date`, the default, newest first; `name`; `status`), `direction`, and the filters `q` (file name), `kind`, `status` (`VALID`, `INVALID`, `COMMITTED`), `from`, `to`.

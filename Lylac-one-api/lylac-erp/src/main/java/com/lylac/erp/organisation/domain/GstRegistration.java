@@ -10,7 +10,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
 /**
- * One GST registration of a business: a state and its GSTIN (ADR 0053, GST fix plan phase 3). Every branch
+ * One GST registration of a business: a state and its GSTIN (ADR 0054, GST fix plan phase 3). Every branch
  * belongs to the registration of its state. Documents keep the registration and the GSTIN they were issued
  * under, so a later change here changes no issued document.
  */

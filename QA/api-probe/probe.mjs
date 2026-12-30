@@ -19,7 +19,9 @@ const clogin = async (store, username, password = PW) => call("POST", `/api/v1/c
 const text = (name) => ({ language: "en", name, title: name, description: name, friendlyUrl: name.toLowerCase().replace(/[^a-z0-9]+/g, "-") });
 const S = {}; // shared state
 
-const su = await login("admin@shopizer.com", "password");
+// Super admin: admin@lylac-one.com on a new database, admin@shopizer.com on one made before the rebrand.
+const SU_EMAIL = (await login("admin@lylac-one.com", "password")) ? "admin@lylac-one.com" : "admin@shopizer.com";
+const su = await login(SU_EMAIL, "password");
 if (!su) throw new Error("superadmin login failed");
 
 // ------------------------------------------------------------------ PHASE 1
@@ -385,9 +387,9 @@ await test("P6-06", "Expired admin token (signed with the right key)", "401", as
 });
 await test("P6-07", "Admin token forged with the customer key", "401", async () => {
   const secret = process.env.LYLAC_JWT_CUSTOMER_SECRET; if (!secret) return blocked("secret not given");
-  return is(await call("GET", `/api/v1/private/orders?store=${A}`, { token: jwt(secret, { sub: "admin@shopizer.com", aud: "lylac-admin", iat: now, exp: now + 3600 }) }), 401);
+  return is(await call("GET", `/api/v1/private/orders?store=${A}`, { token: jwt(secret, { sub: SU_EMAIL, aud: "lylac-admin", iat: now, exp: now + 3600 }) }), 401);
 });
-await test("P6-08", "Token with alg none", "401", async () => is(await call("GET", `/api/v1/private/orders?store=${A}`, { token: `${b64({ alg: "none" })}.${b64({ sub: "admin@shopizer.com", aud: "lylac-admin", exp: now + 3600 })}.` }), 401));
+await test("P6-08", "Token with alg none", "401", async () => is(await call("GET", `/api/v1/private/orders?store=${A}`, { token: `${b64({ alg: "none" })}.${b64({ sub: SU_EMAIL, aud: "lylac-admin", exp: now + 3600 })}.` }), 401));
 await test("P6-09", "Customer refresh token endpoint", "200 new token", async () => is(await call("GET", `/api/v1/auth/customer/refresh?store=${A}`, { token: (await clogin(A, custEmail)).json.token }), 200));
 await test("P6-10", "Customer changes password with a wrong current password", "4xx", async () => refused(await call("POST", `/api/v1/auth/customer/password?store=${A}`, { token: (await clogin(A, custEmail)).json.token, body: { username: custEmail, current: "Wrong@123", password: "New@12345", repeatPassword: "New@12345" } })));
 await test("P6-11", "Customer changes another customer's password via username", "4xx", async () => refused(await call("POST", `/api/v1/auth/customer/password?store=${A}`, { token: (await clogin(A, custEmail)).json.token, body: { username: cust2Email, current: PW, password: "New@12345", repeatPassword: "New@12345" } })));

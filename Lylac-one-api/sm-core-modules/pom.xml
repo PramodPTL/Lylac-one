@@ -18,7 +18,7 @@
     maven.
   </description>
   <packaging>jar</packaging>
-  <url>http://www.shopizer.com</url>
+  <url>https://github.com/PramodPTL/Lylac-one</url>
 
   <distributionManagement>
     <snapshotRepository>

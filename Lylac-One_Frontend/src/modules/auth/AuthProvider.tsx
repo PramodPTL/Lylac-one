@@ -147,7 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     onSuccess: () => {
       setToken(sessionStore.current());
       qc.invalidateQueries({ queryKey: ['profile'] });
-      toast.success(t("Welcome to Lylac One!"));
+      toast.success(t("Welcome to Lylac-One!"));
     },
   });
 
