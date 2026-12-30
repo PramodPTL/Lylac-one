@@ -31,7 +31,7 @@ public class PublicWriteThrottle implements HandlerInterceptor {
 
 	public static final String[] PATHS = { "/api/v1/customer/register", "/api/v1/customer/password/reset/request",
 			"/api/v1/user/password/reset/request", "/api/v1/store/signup", "/api/v1/contact",
-			"/services/public/*/contact", "/api/v1/leads" };
+			"/services/public/*/contact", "/api/v1/leads", "/api/v1/support/tickets", "/api/v1/support/tickets/lookup" };
 
 	/** Above this many keys, finished windows are dropped. */
 	private static final int SWEEP_AT = 10_000;

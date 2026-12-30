@@ -111,7 +111,7 @@ ADR [0024](../decisions/0024-httponly-cookie-session-and-store-claim.md), plan m
   - `userInRoles`.
 - `MethodSecurityConfig` enables `@PreAuthorize`, but it is used only once (`FilesController`).
 - Writes under `/api/v*/private/**` (ERP excepted) need a role from the matrix in `PrivateWriteRoles` ([ADR 0040](../decisions/0040-admin-roles-upload-types-encryption-key-and-public-limits.md)), enforced by `PrivateWriteRoleInterceptor`; a refusal is 403. Reads of payment and shipping settings (`/private/modules`, `/private/shipping`, `/private/configurations`) need the same roles (handlers may be stricter: the shipping origin, package and expedition handlers have an older, stricter check that admits only `SUPERADMIN`, `ADMIN` and `ADMIN_RETAILER`, so `ADMIN_STORE` can neither read nor change those); **other private reads are not covered** and most still check only the store. Fine-grained `Permission` rows are loaded as authorities but rarely checked.
-- Public routes that create accounts, send mail or save a visitor's request (demo requests) are limited per address (`PublicWriteThrottle`, 429; `lylac.public-writes.max`, `lylac.public-writes.window-minutes`). Behind a proxy set `server.forward-headers-strategy`.
+- Public routes that create accounts, send mail or save a visitor's request (demo requests, support tickets), and the ticket lookup, are limited per address (`PublicWriteThrottle`, 429; `lylac.public-writes.max`, `lylac.public-writes.window-minutes`). Behind a proxy set `server.forward-headers-strategy`.
 - **For new endpoints:** follow the existing imperative pattern (`authorizedGroup` plus `authorizedStore`) unless an ADR introduces another mechanism.
 
 ## Open questions and candidate decisions

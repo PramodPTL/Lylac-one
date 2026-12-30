@@ -49,7 +49,10 @@ public class RestErrorHandler {
             return clientError(HttpStatus.BAD_REQUEST, fields.isEmpty() ? "The request is not valid" : fields, exception);
         }
         if (exception instanceof HttpMessageNotReadableException) {
-            return clientError(HttpStatus.BAD_REQUEST, "The request body could not be read", exception);
+            // the parser's message can quote what a visitor typed, such as a health detail: only its kind is logged
+            Throwable cause = exception.getCause() != null ? exception.getCause() : exception;
+            log.warn("The request body could not be read ({})", cause.getClass().getSimpleName());
+            return response(HttpStatus.BAD_REQUEST, "400", "The request body could not be read");
         }
         if (exception instanceof TypeMismatchException mismatch) {
             return clientError(HttpStatus.BAD_REQUEST, "Invalid value for " + mismatch.getPropertyName(), exception);
