@@ -210,7 +210,7 @@ class ErpGstPhase2IntegrationTest extends ErpPostgresTestSupport {
 	// ---- helpers ----
 
 	private HttpHeaders platformAdmin() {
-		return login("admin@shopizer.com", "password");
+		return login("admin@lylac-one.com", "password");
 	}
 
 	private Pharmacy registered(String prefix) {

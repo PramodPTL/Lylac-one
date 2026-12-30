@@ -203,6 +203,7 @@ class ErpGstPhase7IntegrationTest extends ErpPostgresTestSupport {
 		Long session = sessions.computeIfAbsent(branch, b -> id(post(SALES + "/pos/sessions", h,
 				Map.of("counterName", "Counter " + b, "openingFloat", 0))));
 		Map<String, Object> s = new HashMap<>();
+		s.put("idempotencyKey", unique("bill"));
 		s.put("sessionId", session);
 		s.put("customerId", customer);
 		s.put("lines", List.of(Map.of("productId", product, "quantity", qty, "discountPercent", 0)));
