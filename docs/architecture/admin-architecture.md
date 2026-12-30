@@ -80,5 +80,7 @@ The admin is being moved to one design system, screen by screen ([plan and progr
 
 `platform-leads` (brand site plan 3.2) lists the pharmacies that asked for a demo through `/v1/private/platform/leads`, and saves a status and a note for each. It is in `platformMenu()` and behind `SuperuserAdminGuard`; the API refuses every other role.
 
+`platform-support` (brand site plan 4.2) is Lylac-One's support inbox through `/v1/private/platform/support/tickets`: tickets not resolved come first, oldest first, with the 48-hour and one-month deadlines. An answer is shown to the visitor; a note is not. Same menu and guard as `platform-leads`.
+
 ## Testing
 Karma + Jasmine (`karma.conf.js`), 36 `*.spec.ts` files, mostly generated stubs (*assumed; not reviewed*). See [testing-strategy.md](../development/testing-strategy.md).

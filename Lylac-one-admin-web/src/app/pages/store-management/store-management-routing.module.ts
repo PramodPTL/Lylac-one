@@ -20,6 +20,7 @@ import { StoreReviewsComponent } from './store-reviews/store-reviews.component';
 import { PlatformReviewsComponent } from './store-reviews/platform-reviews.component';
 import { PlatformArticlesComponent } from './platform-articles/platform-articles.component';
 import { PlatformLeadsComponent } from './platform-leads/platform-leads.component';
+import { PlatformSupportComponent } from './platform-support/platform-support.component';
 import { SettingsComponent } from './settings/settings.component';
 import { StoreActivityComponent } from './store-activity/store-activity.component';
 
@@ -112,6 +113,12 @@ const routes: Routes = [
         // brand site plan 3.2: pharmacies that asked for a demo; the API lets only the platform admin in
         path: 'platform-leads',
         component: PlatformLeadsComponent,
+        canActivate: [SuperuserAdminGuard],
+      },
+      {
+        // brand site plan 4.2: Lylac-One's support inbox; the API lets only the platform admin in
+        path: 'platform-support',
+        component: PlatformSupportComponent,
         canActivate: [SuperuserAdminGuard],
       },
       {

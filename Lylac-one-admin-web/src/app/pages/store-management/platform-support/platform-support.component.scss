@@ -1,0 +1,90 @@
+@use '../../../@theme/styles/ly';
+
+.ly-list {
+  @include ly.card(0);
+
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+
+.ly-status {
+  @include ly.field;
+
+  max-width: 18rem;
+  padding: 1rem;
+
+  select {
+    @include ly.control;
+  }
+}
+
+.ly-ticket {
+  overflow-wrap: anywhere;
+
+  small {
+    @include ly.muted;
+
+    display: block;
+    font-size: 0.8125rem;
+  }
+}
+
+form {
+  @include ly.form;
+}
+
+.ly-body {
+  padding: 1rem;
+}
+
+.ly-note {
+  @include ly.muted;
+
+  margin: 0.125rem 0 1rem;
+}
+
+.ly-deadlines {
+  display: grid;
+  gap: 0.125rem;
+  font-size: 0.875rem;
+
+  .ly-late {
+    color: var(--ly-color-danger-text);
+  }
+}
+
+.ly-message,
+.ly-entries li {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ly-message {
+  margin: 1rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--ly-color-border);
+  border-radius: var(--ly-radius);
+}
+
+.ly-entries {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    margin-bottom: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--ly-color-border);
+    border-radius: var(--ly-radius);
+  }
+
+  .ly-internal {
+    border-style: dashed;
+  }
+
+  small {
+    @include ly.muted;
+
+    display: block;
+  }
+}
