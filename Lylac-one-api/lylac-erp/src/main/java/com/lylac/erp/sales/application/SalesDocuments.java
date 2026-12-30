@@ -69,7 +69,7 @@ public class SalesDocuments {
 		BusinessSettings s = organisation.requireSettings(inv.getBusinessId());
 		Branch branch = organisation.branch(inv.getBusinessId(), inv.getBranchId());
 		CustomerAccount customer = customers.get(inv.getBusinessId(), inv.getCustomerAccountId());
-		boolean registered = s.getGstin() != null && !s.getGstin().isBlank();
+		String gstin = printedGstin(inv.getOwnGstin(), s);
 		List<Field> header = new ArrayList<>();
 		header.add(Field.of("Invoice", inv.getNumber()));
 		header.add(Field.of("Date", inv.getInvoiceDate().format(DAY)));
@@ -120,7 +120,7 @@ public class SalesDocuments {
 			notes.add(COMPOSITION_WORDING);
 		}
 		notes.add("Computer-generated invoice. Medicines once sold are returned only as the pharmacy's policy allows.");
-		return new DocumentContent(seller(s, branch), sellerLines(s, branch, registered), title(s), header,
+		return new DocumentContent(seller(s, branch), sellerLines(branch, gstin), title(s, gstin), header,
 				List.of("#", "Item", "HSN", "Batch", "Expiry", "Qty", "MRP", "Disc %", "Taxable", "GST", "Amount"),
 				List.of(0.6f, 4f, 1.4f, 1.5f, 1.2f, 0.8f, 1.3f, 1.1f, 1.4f, 1.5f, 1.6f), 5, List.of(1, 5, 10), rows, totals,
 				notes);
@@ -130,7 +130,7 @@ public class SalesDocuments {
 		BusinessSettings s = organisation.requireSettings(r.getBusinessId());
 		Branch branch = organisation.branch(r.getBusinessId(), r.getBranchId());
 		CustomerAccount customer = customers.get(r.getBusinessId(), r.getCustomerAccountId());
-		boolean registered = s.getGstin() != null && !s.getGstin().isBlank();
+		String gstin = printedGstin(r.getOwnGstin() != null ? r.getOwnGstin() : inv.getOwnGstin(), s);
 		Map<Long, SalesInvoiceLine> byId = new HashMap<>();
 		inv.getLines().forEach(l -> byId.put(l.getId(), l));
 		List<List<String>> rows = new ArrayList<>();
@@ -150,7 +150,7 @@ public class SalesDocuments {
 		totals.add(Field.of("Taxable value", money(taxable)));
 		taxLines(totals, taxes);
 		totals.add(new Field("Credit (Rs.)", money(r.getTotal()), true));
-		return new DocumentContent(seller(s, branch), sellerLines(s, branch, registered), "CREDIT NOTE",
+		return new DocumentContent(seller(s, branch), sellerLines(branch, gstin), "CREDIT NOTE",
 				List.of(Field.of("Credit note", r.getNumber()), Field.of("Date", r.getReturnDate().format(DAY)),
 						Field.of("Against invoice", inv.getNumber() + " of " + inv.getInvoiceDate().format(DAY)),
 						Field.of("Customer", customer.getName()
@@ -173,16 +173,29 @@ public class SalesDocuments {
 	 * invoice; a composition dealer issues a bill of supply; a business with no GSTIN, as before, a bill of supply.
 	 */
 	static String title(BusinessSettings s) {
-		boolean registered = s.getGstin() != null && !s.getGstin().isBlank();
+		return title(s, s.getGstin());
+	}
+
+	/** The title for a document printed with this GSTIN (the one it was issued under, phase 3). */
+	static String title(BusinessSettings s, String gstin) {
+		boolean registered = gstin != null && !gstin.isBlank();
 		return registered && s.getGstScheme() == GstScheme.REGULAR ? "TAX INVOICE" : "BILL OF SUPPLY";
+	}
+
+	/**
+	 * The GSTIN printed on a document: the one it was issued under (GST fix plan phase 3, R2). A document issued
+	 * before registrations existed has none stored and keeps printing the business's GSTIN, as it did.
+	 */
+	static String printedGstin(String issuedUnder, BusinessSettings s) {
+		return issuedUnder != null ? issuedUnder : s.getGstin();
 	}
 
 	private static String seller(BusinessSettings s, Branch branch) {
 		return s.getLegalName() == null ? branch.getName() : s.getLegalName();
 	}
 
-	private static List<String> sellerLines(BusinessSettings s, Branch branch, boolean registered) {
-		return List.of(branch.getName() + (registered ? "  |  GSTIN " + s.getGstin() : ""));
+	private static List<String> sellerLines(Branch branch, String gstin) {
+		return List.of(branch.getName() + (gstin != null && !gstin.isBlank() ? "  |  GSTIN " + gstin : ""));
 	}
 
 	private static void taxLines(List<Field> totals, List<TaxSnapshot> taxes) {

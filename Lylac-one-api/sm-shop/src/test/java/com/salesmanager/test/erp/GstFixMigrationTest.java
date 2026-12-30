@@ -31,6 +31,11 @@ class GstFixMigrationTest {
 		postgres = ErpTestDatabase.start();
 		flyway("39").migrate();
 		run(
+				// the stores the rows below belong to (only the columns a store must have)
+				"insert into salesmanager.merchant_store (merchant_id, store_code, store_email, store_name, country_id,"
+						+ " currency_id, language_id) values (1, 'asha', 'a@example.com', 'Asha', 1, 1, 1),"
+						+ " (2, 'asha2', 'b@example.com', 'Asha 2', 1, 1, 1), (3, 'asha3', 'c@example.com', 'Asha 3', 1, 1, 1),"
+						+ " (4, 'asha4', 'd@example.com', 'Asha 4', 1, 1, 1), (9, 'other', 'e@example.com', 'Other', 1, 1, 1)",
 				// a business (store 1) with its head branch, two branches and one with an odd code
 				"insert into lylac_erp.erp_branch (id, business_id, created_at, store_id, code, name, state_code, head_branch,"
 						+ " active, reservation_timeout_hours) values"
@@ -117,6 +122,65 @@ class GstFixMigrationTest {
 				+ " cess_rate, tax_category, effective_from) values (now(), 1, 5, 0, 'NIL', '2025-09-22')"));
 		assertThrows(SQLException.class, () -> run("insert into lylac_erp.erp_tax_class (created_at, code, name, active)"
 				+ " values (now(), 'bad code', 'Bad', true)"));
+	}
+
+	@Test
+	void phase3TheGstinBecomesTheFirstRegistrationAndDocumentsKeepIt() throws SQLException {
+		run(
+				// a posted entry for the Rajasthan invoice, and an invoice with its entry at the Gujarat branch
+				"insert into lylac_erp.erp_journal_entry (id, business_id, created_at, book_id, branch_id, period_id, number,"
+						+ " entry_date, source_type, source_id, total, status) values"
+						+ " (10, 1, now(), 1, 1, 1, 'MAIN/JV/2026-27/000100', '2026-12-01', 'SALES_INVOICE', 1, 112, 'POSTED'),"
+						+ " (11, 1, now(), 1, 4, 1, 'CIT/JV/2026-27/000001', '2026-12-02', 'SALES_INVOICE', 2, 56, 'POSTED')",
+				"update lylac_erp.erp_sales_invoice set journal_entry_id = 10 where id = 1",
+				"insert into lylac_erp.erp_sales_invoice (id, business_id, branch_id, created_at, number, channel,"
+						+ " customer_account_id, order_id, invoice_date, place_of_supply, taxable_total, tax_total, discount_total,"
+						+ " round_off, grand_total, credit_amount, journal_entry_id) values"
+						+ " (2, 1, 4, now(), 'CITYWIDE/SI/2026-27/000001', 'ONLINE', 1, 6, '2026-12-02', '24', 50, 6, 0, 0, 56, 56, 11)",
+				"insert into lylac_erp.erp_posting_rule (id, business_id, created_at, book_id, role, account_id) values"
+						+ " (1, 1, now(), 1, 'OUTPUT_CGST', 50)");
+		flyway("latest").migrate();
+
+		// R1: the present GSTIN is the Rajasthan registration; the Rajasthan branches belong to it
+		assertEquals("08|08ABCDE1234F1Z5|Asha Medicals|", text("select state_code || '|' || gstin || '|' || trade_name || '|'"
+				+ " || coalesce(active_from::text, '') from lylac_erp.erp_gst_registration where business_id = 1"));
+		assertEquals("1,2,3", text("select string_agg(id::text, ',' order by id) from lylac_erp.erp_branch"
+				+ " where registration_id is not null"));
+		// the Gujarat branch is left for its own GSTIN; the other business had no GSTIN
+		assertEquals("0", text("select count(*) from lylac_erp.erp_gst_registration where business_id = 9"));
+
+		// R2: the Rajasthan invoice keeps the GSTIN it was printed with; amounts unchanged
+		assertEquals("08ABCDE1234F1Z5|112.00", text("select own_gstin || '|' || grand_total from lylac_erp.erp_sales_invoice"
+				+ " where id = 1 and registration_id is not null"));
+		// the Gujarat invoice is not linked to the Rajasthan GSTIN; it is listed for review
+		assertEquals("|56.00", text("select coalesce(own_gstin, '') || '|' || grand_total from lylac_erp.erp_sales_invoice"
+				+ " where id = 2 and registration_id is null"));
+		// R3 (data): the entry of a linked document carries its registration, the other none; totals unchanged
+		assertEquals("t|112.00", text("select (registration_id is not null)::text::char || '|' || total"
+				+ " from lylac_erp.erp_journal_entry where id = 10"));
+		assertEquals("f|56.00", text("select (registration_id is not null)::text::char || '|' || total"
+				+ " from lylac_erp.erp_journal_entry where id = 11"));
+
+		// the registration of a posted entry never changes
+		assertThrows(SQLException.class, () -> runChecked("update lylac_erp.erp_journal_entry set registration_id = null where id = 10"));
+		// a new GST line needs an entry with a registration once the business has one
+		run("insert into lylac_erp.erp_journal_entry (id, business_id, created_at, book_id, branch_id, period_id, number,"
+				+ " entry_date, source_type, total, status) values (12, 1, now(), 1, 4, 1, 'CIT/JV/2026-27/000002', '2026-12-03',"
+				+ " 'MANUAL', 10, 'POSTED')");
+		SQLException refused = assertThrows(SQLException.class, () -> runChecked("insert into lylac_erp.erp_journal_line"
+				+ " (entry_id, business_id, line_no, account_id, branch_id, debit, credit) values (12, 1, 1, 50, 4, 0, 10)"));
+		org.junit.jupiter.api.Assertions.assertTrue(refused.getMessage().contains("needs an entry with a GST registration"),
+				refused.getMessage());
+		// a GSTIN must start with its state code
+		assertThrows(SQLException.class, () -> run("insert into lylac_erp.erp_gst_registration (business_id, created_at,"
+				+ " state_code, gstin) values (1, now(), '24', '08ABCDE1234F1Z5')"));
+	}
+
+	/** Runs with triggers and foreign keys checked. */
+	private void runChecked(String sql) throws SQLException {
+		try (Connection c = connect(); Statement s = c.createStatement()) {
+			s.execute(sql);
+		}
 	}
 
 	private static String hex(long id) {

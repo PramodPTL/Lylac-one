@@ -97,7 +97,8 @@ public class SalesApi {
 			Long sessionId, LocalDate invoiceDate, String placeOfSupply, BigDecimal taxableTotal, BigDecimal taxTotal,
 			BigDecimal discountTotal, BigDecimal roundOff, BigDecimal grandTotal, BigDecimal creditAmount,
 			LocalDate dueDate, String prescriberName, String prescriberRegistration, String patientName,
-			String prescriptionRef, Long journalEntryId, List<LineView> lines, List<PaymentView> payments) {
+			String prescriptionRef, Long journalEntryId, List<LineView> lines, List<PaymentView> payments,
+			String ownGstin) {
 	}
 
 	public record CustomerView(Long id, String name, String phone, String email, String gstin, String stateCode,
@@ -133,13 +134,14 @@ public class SalesApi {
 
 	public record ReturnView(Long id, String number, Long invoiceId, Long customerId, LocalDate returnDate, String reason,
 			String refundMethod, boolean fromCancelledOrder, BigDecimal total, String status, Instant inspectedAt,
-			Long journalEntryId, List<ReturnLineView> lines) {
+			Long journalEntryId, List<ReturnLineView> lines, String ownGstin) {
 		static ReturnView of(SalesReturn r) {
 			return new ReturnView(r.getId(), r.getNumber(), r.getInvoiceId(), r.getCustomerAccountId(), r.getReturnDate(),
 					r.getReason(), r.getRefundMethod(), r.isStockQuarantinedByOrder(), r.getTotal(), r.getStatus(),
 					r.getInspectedAt(), r.getJournalEntryId(),
 					r.getLines().stream().map(l -> new ReturnLineView(l.getId(), l.getInvoiceLineId(), l.getProductId(),
-							l.getBatchId(), l.getQuantity(), TaxView.of(l.getTax()), l.getDisposition())).toList());
+							l.getBatchId(), l.getQuantity(), TaxView.of(l.getTax()), l.getDisposition())).toList(),
+					r.getOwnGstin());
 		}
 	}
 
@@ -331,6 +333,7 @@ public class SalesApi {
 				i.getDiscountTotal(), i.getRoundOff(), i.getGrandTotal(), i.getCreditAmount(), i.getDueDate(),
 				i.getPrescriberName(), i.getPrescriberRegistration(), i.getPatientName(), i.getPrescriptionRef(),
 				i.getJournalEntryId(), i.getLines().stream().map(LineView::of).toList(),
-				i.getPayments().stream().map(p -> new PaymentView(p.getMethod(), p.getAmount(), p.getReference())).toList());
+				i.getPayments().stream().map(p -> new PaymentView(p.getMethod(), p.getAmount(), p.getReference())).toList(),
+				i.getOwnGstin());
 	}
 }

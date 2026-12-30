@@ -219,14 +219,9 @@ public class GstService implements BusinessSetup {
 		return rateFor(businessId, p.hsnCode(), p.gstRate(), day);
 	}
 
-	/** The branch's GST state, else the business's (V4.1). */
+	/** The branch's GST state: its registration's state, else its own, else the business's (ADR 0053). */
 	public String branchState(Integer businessId, Integer branchId, BusinessSettings s) {
-		if (branchId != null) {
-			Branch b = organisation.branch(businessId, branchId);
-			if (b.getStateCode() != null) {
-				return b.getStateCode();
-			}
-		}
-		return s.getStateCode();
+		String state = organisation.branchState(businessId, branchId);
+		return state != null ? state : s.getStateCode();
 	}
 }

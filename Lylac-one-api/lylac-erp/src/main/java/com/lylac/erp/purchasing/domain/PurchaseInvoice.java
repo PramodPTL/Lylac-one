@@ -25,6 +25,14 @@ import jakarta.persistence.Version;
 @Table(name = "erp_purchase_invoice", schema = "lylac_erp")
 public class PurchaseInvoice extends BranchScopedEntity {
 
+	/** The GST registration it was issued under (ADR 0053); null for an unregistered business. */
+	@Column(name = "registration_id")
+	private Long registrationId;
+
+	/** The business's GSTIN printed on it when issued (the seller GSTIN on a sale). */
+	@Column(name = "own_gstin", length = 15)
+	private String ownGstin;
+
 	public static final String DRAFT = "DRAFT";
 	public static final String RECEIVED = "RECEIVED";
 	public static final String CANCELLED = "CANCELLED";
@@ -116,4 +124,9 @@ public class PurchaseInvoice extends BranchScopedEntity {
 	public Instant getReceivedAt() { return receivedAt; }
 	public void setReceivedAt(Instant receivedAt) { this.receivedAt = receivedAt; }
 	public List<PurchaseInvoiceLine> getLines() { return lines; }
+
+	public Long getRegistrationId() { return registrationId; }
+	public void setRegistrationId(Long registrationId) { this.registrationId = registrationId; }
+	public String getOwnGstin() { return ownGstin; }
+	public void setOwnGstin(String ownGstin) { this.ownGstin = ownGstin; }
 }

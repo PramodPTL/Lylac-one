@@ -87,7 +87,7 @@ public class GstApi {
 		BusinessSettings s = organisation.requireSettings(c.businessId());
 		List<BranchState> branches = organisation.branches(c.businessId()).stream()
 				.map((Branch b) -> new BranchState(b.getStoreId(), b.getCode(), b.getName(),
-						b.getStateCode() == null ? s.getStateCode() : b.getStateCode()))
+						organisation.branchState(c.businessId(), b.getStoreId())))
 				.toList();
 		return new Registration(s.getGstScheme().name(), s.getGstin(), s.getStateCode(), branches);
 	}

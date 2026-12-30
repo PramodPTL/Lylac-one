@@ -25,6 +25,14 @@ import jakarta.persistence.Table;
 @Table(name = "erp_sales_return", schema = "lylac_erp")
 public class SalesReturn extends BranchScopedEntity {
 
+	/** The GST registration it was issued under (ADR 0053); null for an unregistered business. */
+	@Column(name = "registration_id")
+	private Long registrationId;
+
+	/** The business's GSTIN printed on it when issued (the seller GSTIN on a sale). */
+	@Column(name = "own_gstin", length = 15)
+	private String ownGstin;
+
 	public static final String PENDING_INSPECTION = "PENDING_INSPECTION";
 	public static final String INSPECTED = "INSPECTED";
 
@@ -106,4 +114,9 @@ public class SalesReturn extends BranchScopedEntity {
 	public Long getJournalEntryId() { return journalEntryId; }
 	public void setJournalEntryId(Long journalEntryId) { this.journalEntryId = journalEntryId; }
 	public List<SalesReturnLine> getLines() { return lines; }
+
+	public Long getRegistrationId() { return registrationId; }
+	public void setRegistrationId(Long registrationId) { this.registrationId = registrationId; }
+	public String getOwnGstin() { return ownGstin; }
+	public void setOwnGstin(String ownGstin) { this.ownGstin = ownGstin; }
 }

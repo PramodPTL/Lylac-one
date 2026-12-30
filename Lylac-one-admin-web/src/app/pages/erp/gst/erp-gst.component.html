@@ -9,6 +9,43 @@
   <p class="erp-note">{{ 'ERP.GST.FILING_NOTE' | translate }}</p>
 </div>
 
+<div class="erp-section" *ngIf="regs">
+  <h2>{{ 'ERP.GST.REGISTRATIONS' | translate }}</h2>
+  <p class="erp-note">{{ 'ERP.GST.REGISTRATIONS_NOTE' | translate }}</p>
+  <ngx-erp-table *ngIf="regs.registrations.length" [columns]="regColumns" [rows]="regs.registrations"></ngx-erp-table>
+  <table class="erp-mini">
+    <thead><tr>
+      <th>{{ 'ERP.COL.CODE' | translate }}</th><th>{{ 'ERP.COL.NAME' | translate }}</th><th>{{ 'ERP.COL.STATE' | translate }}</th>
+      <th>{{ 'ERP.F.GSTIN' | translate }}</th>
+    </tr></thead>
+    <tbody>
+      <tr *ngFor="let b of regs.branches">
+        <td>{{ b.code }}</td><td>{{ b.name }}</td><td>{{ b.stateCode }} {{ b.stateName }}</td>
+        <td>
+          <select *ngIf="canManage; else plain" [value]="b.registrationId || ''" (change)="link(b.branchId, $any($event.target).value)"
+                  [attr.aria-label]="'ERP.GST.BRANCH_REGISTRATION' | translate : { branch: b.name }">
+            <option value="">{{ 'ERP.GST.NO_REGISTRATION' | translate }}</option>
+            <option *ngFor="let g of regs.registrations" [value]="g.id">{{ g.gstin }} ({{ g.stateName }})</option>
+          </select>
+          <ng-template #plain>{{ b.gstin || '—' }}</ng-template>
+          <span class="erp-badge" *ngIf="b.needsRegistration">{{ 'ERP.GST.NEEDS_REGISTRATION' | translate }}</span>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="erp-form" *ngIf="canManage">
+    <div><label for="gst-reg-gstin">{{ 'ERP.F.GSTIN' | translate }}</label>
+      <input nbInput id="gst-reg-gstin" maxlength="15" [(ngModel)]="newReg.gstin"></div>
+    <div><label for="gst-reg-name">{{ 'ERP.GST.TRADE_NAME' | translate }}</label>
+      <input nbInput id="gst-reg-name" maxlength="120" [(ngModel)]="newReg.tradeName"></div>
+    <div><button nbButton status="primary" size="small" [disabled]="newReg.gstin.length !== 15" (click)="addRegistration()">
+      {{ 'ERP.GST.ADD_REGISTRATION' | translate }}</button></div>
+  </div>
+  <p class="erp-note" *ngIf="review && (review.documents.length || review.entries.length)">
+    {{ 'ERP.GST.REVIEW_NOTE' | translate : { documents: review.documents.length, entries: review.entries.length } }}
+  </p>
+</div>
+
 <div class="erp-section">
   <h2>{{ 'ERP.GST.TAX_CLASSES' | translate }}</h2>
   <p class="erp-note">{{ (taxClasses.length ? 'ERP.GST.CLASSES_NOTE' : 'ERP.GST.NO_CLASSES') | translate }}</p>

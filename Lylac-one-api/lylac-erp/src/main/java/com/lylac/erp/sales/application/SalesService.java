@@ -202,6 +202,7 @@ public class SalesService {
 		inv.setChannel(SalesInvoice.POS);
 		inv.setNumber(numbering.next("SI", today));
 		inv.setInvoiceDate(today);
+		issueUnderRegistration(inv);
 		inv.setCustomerAccountId(customer.getId());
 		inv.setPosSessionId(session.getId());
 		inv.setPlaceOfSupply(customer.getStateCode() != null ? customer.getStateCode()
@@ -371,6 +372,7 @@ public class SalesService {
 			inv.setOrderId(f.orderId());
 			inv.setNumber(numbering.next(f.businessId(), f.branchId(), "SI", today));
 			inv.setInvoiceDate(today);
+			issueUnderRegistration(inv);
 			inv.setCustomerAccountId(customer.getId());
 			inv.setDeliveryMethod(f.deliveryMethod());
 			String place = placeOfSupply(f, customer, gst.branchState(f.businessId(), f.branchId(), s));
@@ -395,6 +397,14 @@ public class SalesService {
 			audit.record("SalesInvoice", inv.getId(), "ONLINE_INVOICE", null,
 					Map.of("number", inv.getNumber(), "order", f.orderId(), "total", inv.getGrandTotal()));
 			return null;
+		});
+	}
+
+	/** Stores the registration and GSTIN the invoice is issued under (GST fix plan phase 3, R2). */
+	private void issueUnderRegistration(SalesInvoice inv) {
+		organisation.documentRegistration(inv.getBusinessId(), inv.getBranchId(), inv.getInvoiceDate()).ifPresent(r -> {
+			inv.setRegistrationId(r.getId());
+			inv.setOwnGstin(r.getGstin());
 		});
 	}
 

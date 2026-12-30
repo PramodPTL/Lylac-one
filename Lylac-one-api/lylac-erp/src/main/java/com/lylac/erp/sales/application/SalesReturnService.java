@@ -109,6 +109,9 @@ public class SalesReturnService {
 		r.setBranchId(inv.getBranchId());
 		r.setNumber(numbering.next("CN", LocalDate.now()));
 		r.setInvoiceId(inv.getId());
+		// a credit note goes out under the invoice's registration and GSTIN (GST fix plan phase 3)
+		r.setRegistrationId(inv.getRegistrationId());
+		r.setOwnGstin(inv.getOwnGstin());
 		r.setCustomerAccountId(customer.getId());
 		r.setReturnDate(LocalDate.now());
 		r.setReason(in.reason() == null || in.reason().isBlank() ? "Customer return" : in.reason().trim());
@@ -160,6 +163,8 @@ public class SalesReturnService {
 			r.setBranchId(inv.getBranchId());
 			r.setNumber(numbering.next(businessId, inv.getBranchId(), "CN", LocalDate.now()));
 			r.setInvoiceId(inv.getId());
+			r.setRegistrationId(inv.getRegistrationId());
+			r.setOwnGstin(inv.getOwnGstin());
 			r.setCustomerAccountId(customer.getId());
 			r.setReturnDate(LocalDate.now());
 			r.setReason("Online order cancelled after dispatch");

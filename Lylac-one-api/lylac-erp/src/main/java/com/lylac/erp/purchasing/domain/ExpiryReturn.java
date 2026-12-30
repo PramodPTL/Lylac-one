@@ -15,6 +15,14 @@ import jakarta.persistence.Version;
 @Table(name = "erp_expiry_return", schema = "lylac_erp")
 public class ExpiryReturn extends BranchScopedEntity {
 
+	/** The GST registration it was issued under (ADR 0053); null for an unregistered business. */
+	@Column(name = "registration_id")
+	private Long registrationId;
+
+	/** The business's GSTIN printed on it when issued (the seller GSTIN on a sale). */
+	@Column(name = "own_gstin", length = 15)
+	private String ownGstin;
+
 	public static final String SENT = "SENT";
 	public static final String CREDITED = "CREDITED";
 	public static final String REJECTED = "REJECTED";
@@ -95,4 +103,9 @@ public class ExpiryReturn extends BranchScopedEntity {
 		line.setExpiryReturn(this);
 		lines.add(line);
 	}
+
+	public Long getRegistrationId() { return registrationId; }
+	public void setRegistrationId(Long registrationId) { this.registrationId = registrationId; }
+	public String getOwnGstin() { return ownGstin; }
+	public void setOwnGstin(String ownGstin) { this.ownGstin = ownGstin; }
 }

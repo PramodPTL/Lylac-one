@@ -1582,6 +1582,16 @@
     "GST": {
       "REGISTRATION": "GST registration",
       "FILING_NOTE": "Returns are not filed from here. Lylac-One prepares the figures; filing stays with you or your tax adviser.",
+      "REGISTRATIONS": "GST registrations by state",
+      "REGISTRATIONS_NOTE": "A business has one GSTIN per state, and every branch belongs to the GSTIN of its state. Bills print the GSTIN of their branch, and a change here never alters a bill already issued.",
+      "TRADE_NAME": "Trade name",
+      "ADD_REGISTRATION": "Add GSTIN",
+      "REG_ADDED": "GSTIN added. Branches in its state now bill under it.",
+      "REG_LINKED": "Branch GSTIN saved",
+      "NO_REGISTRATION": "No GSTIN",
+      "BRANCH_REGISTRATION": "GSTIN of {{branch}}",
+      "NEEDS_REGISTRATION": "Needs a GSTIN for its state before it can bill",
+      "REVIEW_NOTE": "{{documents}} older documents and {{entries}} GST journal entries have no GSTIN linked, because their branch is in another state. Review them with your accountant.",
       "RATES": "GST rates by HSN code",
       "TAX_CLASSES": "Tax classes",
       "CLASSES_NOTE": "Lylac-One keeps one list of tax classes for every pharmacy. You choose the class of each product; its GST rate on a date comes from the class.",
@@ -1610,6 +1620,7 @@
       "TAXABLE": "Taxable value"
     },
     "PUR": {
+      "OWN_GSTIN": "Received under our GSTIN",
       "BILLS": "Bills",
       "NEW_BILL": "Enter a bill",
       "SUPPLIERS": "Suppliers",
@@ -1641,6 +1652,7 @@
       "SAVE_ANYWAY": "Save the draft anyway"
     },
     "SAL": {
+      "PLACE_OF_SUPPLY": "Place of supply",
       "COUNTER": "Counter",
       "INVOICES": "Invoices",
       "CUSTOMERS": "Customers",
