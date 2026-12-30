@@ -3,7 +3,7 @@
 Plan and audit: [rebranding-plan.md](rebranding-plan.md). Branch: `feature/lylac-one-complete-rebranding`.
 
 ## Current state
-- **Current phase:** 7 and 8 (the owner's answers to A4 and Q1). Phases 0 to 6 merged on 2026-12-30.
+- **Current phase:** done. Phases 0 to 8 merged to `main` on 2026-12-30 (phase 8 in this pull request).
 - **CI:** GitHub Actions started no job in the repository from 17:33 UTC on 2026-12-30. The owner merged phase 0 himself and then asked for the other phases to be merged on local tests ("Merge on local tests", 2026-12-30). None of these merges has a GitHub check behind it; the first CI run on `main` after Actions recovers is the first remote check.
 - **Known failure on `main`, not from the rebrand:** `ErpSalesIntegrationTest.creditSalesNeedTheSettingAnAllowedCustomerAndRoomUnderTheLimit` (expected 409, got 200). It fails on `main` `9a4ba2fb` with no rebrand change and passed on `5df9c643`, so it came in between those commits.
 - **Owner's answers (2026-12-30):** A4 `admin@lylac-one.com`; Q1 "Lylac-One". Approved: A1, A5, A7, A4. Kept as recommended: A2, A3, A6, A8, A9. See [rebranding-plan.md §1.3](rebranding-plan.md#13-changes-that-need-the-owners-yes-not-done-until-approved).
@@ -17,8 +17,8 @@ Plan and audit: [rebranding-plan.md](rebranding-plan.md). Branch: `feature/lylac
 | 4 Docs | Merged on local tests | [#156](https://github.com/PramodPTL/Lylac-one/pull/156) |
 | 5 Final search and verification | Merged on local tests | [#159](https://github.com/PramodPTL/Lylac-one/pull/159) |
 | 6 Approved risky renames (A1, A5, A7) | Merged on local tests | [#160](https://github.com/PramodPTL/Lylac-one/pull/160) |
-| 7 Seed data (A4) | This pull request | |
-| 8 Storefront spelling (Q1) | Next | |
+| 7 Seed data (A4) | Merged on local tests | [#162](https://github.com/PramodPTL/Lylac-one/pull/162) |
+| 8 Storefront spelling (Q1) | This pull request | |
 
 ## Phase 0: audit and baseline (2026-12-30)
 - Audit: 564 lines in 190 files contain "shopizer" (any case), plus four binary assets. Categorised in the plan, listed per file in [audit-inventory.md](audit-inventory.md).
@@ -65,3 +65,7 @@ Plan and audit: [rebranding-plan.md](rebranding-plan.md). Branch: `feature/lylac
 - An existing database keeps `admin@shopizer.com`; no migration changes stored logins. `tools/demo-seed`, `QA/api-probe`, `QA/v2-demo/seed.mjs` and `share-demo.mjs` try the new login first and fall back to the old one; `QA/v2-demo/screenshots.mjs` takes `LYLAC_ADMIN_EMAIL`.
 - 16 test files log in as, or check case variants of, the new login.
 - The committed `SALESMANAGER.h2.db` files (root and `sm-shop/`) are old binary leftovers that no test reads; left as they are.
+
+## Phase 8: storefront spelling (owner: "Lylac-One", 2026-12-30)
+- "Lylac One" becomes "Lylac-One" in the storefront: page titles and Open Graph site names, the footer ("Powered by Lylac-One"), account and search text, every translation file (the English text is the translation key, so keys and values change together), unit and journey tests. Six backend comments and the `files-migration` tool's name follow.
+- Checks: storefront lint, typecheck, Vitest 524/524, production build pass. Playwright journeys need Chrome and did not run here.
