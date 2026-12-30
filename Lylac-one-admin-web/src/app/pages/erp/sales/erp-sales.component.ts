@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, Optional } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -116,7 +117,8 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
 
   private readonly memo = new Memo();
 
-  constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
+  constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService,
+    @Optional() private route?: ActivatedRoute) { }
 
   /** The open invoice still has a delivery charge to credit (GST fix plan S4). */
   get hasDeliveryToRefund(): boolean {
@@ -152,7 +154,15 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
     this.canReturn = this.erp.can('sales.return');
     this.canManageCustomers = this.erp.can('customers.manage');
     this.tab = this.canSell ? 'counter' : 'invoices';
+    // GST fix plan phase 8: a GST figure opens the invoice behind it (?invoice=id)
+    const invoice = this.route?.snapshot?.queryParamMap?.get('invoice');
+    if (invoice) {
+      this.tab = 'invoices';
+    }
     this.load();
+    if (invoice) {
+      this.openInvoice({ action: 'open', row: { id: +invoice } });
+    }
   }
 
   show(tab: SalesTab) {

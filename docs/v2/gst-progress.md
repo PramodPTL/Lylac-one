@@ -197,3 +197,33 @@ Also: delivery charges and their refunds (phase 5) and credit reversals (phase 6
 **Test results:** all ERP PostgreSQL suites: 162 tests, 0 failures, 1 skipped (`ErpGstPhase7IntegrationTest` 2/2). `GstReturnRulesTest` 5/5. Admin production build passes; ESLint on changed files shows no new errors (two earlier member-ordering errors on the GST page are fixed).
 
 **Next step:** phase 8, the GST section with tabs and GSTR-2B matching.
+
+**Pull request:** [#167](https://github.com/PramodPTL/Lylac-one/pull/167), draft, `phase/gst-7-return-data` into `phase/gst-6-itc-reversal`. Full backend suite at `451e8dcc`: 829 tests, 0 failures, 13 skipped.
+
+## Phase 8: new GST section
+
+**Status:** built and tested. Migration `V48__erp_gstr2b.sql` (`erp_gstr2b_import` one per GSTIN and month, `erp_gstr2b_line`).
+
+| Gap | Still there? | What was done | Test |
+| --- | --- | --- | --- |
+| G6 | Yes | The GST page is now a GSTIN and month (or quarter) picker above five tabs: This month (output tax, usable credit, cash payable, the books check, problems to fix, usual due dates, how each head is paid), Sales (the GSTR-1 sections, each opening its rows, and downloads), Purchases and ITC (credit lines that open their bills, GSTR-2B upload and matching, missing bills), Tax classes, and Settings (scheme, delivery treatment, state registrations and branches). Each bill row opens the bill (`/pages/erp/purchasing?bill=`) or invoice (`/pages/erp/sales?invoice=`) | `erp-gst.component.spec.ts` (3 tests, run in CI), `ErpGstPhase8IntegrationTest` (the report rows carry the bill behind them) |
+| B4 (matching) | Status built in phase 4 | GSTR-2B upload and matching, as ADR 0032's phase 8 amendment says. The payable estimate uses matched credit only | `ErpGstPhase8IntegrationTest` (2 tests), `Gstr2bNumbersTest` (2), `GstFixMigrationTest.phase8OneGstr2bFilePerGstinAndMonth` |
+
+Isolation: another business cannot upload for, read, or confirm lines of a GSTIN that is not its own (`filesStayInsideTheirBusinessAndBadFilesAreRefused`).
+
+**Done when:** a pharmacist can go from the payable figure to the bill behind it (tested: the usable-credit rows carry the matched bill, which opens with its number and status; the screen links each row to the bill), and a 2B file marks matched and missing bills (tested: one exact match, one near match confirmed by a person, one bill in the file not in the books, one bill of the month missing from the file).
+
+**Choices made:**
+- Matching tolerance is one rupee on taxable value and on tax, as for the printed total in phase 4.
+- A near match is a bill of the same supplier GSTIN whose number is the same apart from punctuation, case or leading zeros, or whose date and tax are the same under a number with the same digits. Nothing else is guessed.
+- Credit the file calls not available marks the bill MISMATCHED, so it is not used.
+- A month uploaded again replaces the earlier file and undoes only the matches it made (bills it marked for that month go back to pending).
+- Credit and debit notes in the 2B file are not matched yet; only B2B invoices are read. Listed as unfinished.
+- The file is read in the browser and sent as text, up to 5 MB and 20,000 invoices.
+- Upload and confirm need the purchasing manage permission; viewing needs purchasing view.
+- Due dates shown are the usual ones (GSTR-1 on the 11th, GSTR-3B on the 20th; quarterly GSTR-1 on the 13th and GSTR-3B on the 22nd or 24th by state; CMP-08 on the 18th), marked for the chartered accountant to confirm.
+- ADR 0032 has an amendment section.
+
+**Test results:** all ERP PostgreSQL suites: 165 tests, 0 failures, 1 skipped (`ErpGstPhase8IntegrationTest` 2/2, `GstFixMigrationTest` 7/7). `lylac-erp` unit tests 59/59 (`Gstr2bNumbersTest` 2/2). Admin production build passes; ESLint on changed files shows no new errors; `erp-gst.component.spec.ts` type-checks and runs in CI (no Chrome here).
+
+**Next step:** phase 9, interstate stock transfer between branches.

@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, Optional, ViewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -137,7 +138,7 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   private readonly memo = new Memo();
 
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService,
-    private confirm: ConfirmService) { }
+    private confirm: ConfirmService, @Optional() private route?: ActivatedRoute) { }
 
   get previewTax(): { cgst: number; sgst: number; igst: number } {
     const sum = { cgst: 0, sgst: 0, igst: 0 };
@@ -187,6 +188,11 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
     this.erp.get('/catalog/products').subscribe(p => this.products = p);
     this.loadSuppliers();
     this.load();
+    // GST fix plan phase 8: a GST figure opens the bill behind it (?bill=id)
+    const bill = this.route?.snapshot?.queryParamMap?.get('bill');
+    if (bill) {
+      this.openBill({ action: 'open', row: { id: +bill } });
+    }
   }
 
   ngOnDestroy() {

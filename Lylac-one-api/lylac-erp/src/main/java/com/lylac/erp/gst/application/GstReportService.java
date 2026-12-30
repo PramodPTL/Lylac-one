@@ -75,9 +75,13 @@ public class GstReportService {
 		}
 	}
 
-	/** A document line grouped by rate, as the return tables list them. */
-	public record DocumentRow(String number, LocalDate date, String partyName, String partyGstin, String placeOfSupply,
-			BigDecimal rate, String reference, Amounts amounts) {
+	/**
+	 * A document line grouped by rate, as the return tables list them. {@code kind} and {@code documentId} name the
+	 * document behind the row (GST fix plan phase 8: every figure opens its bills); {@code status} is a purchase bill's
+	 * input tax credit status.
+	 */
+	public record DocumentRow(String kind, Long documentId, String number, LocalDate date, String partyName,
+			String partyGstin, String placeOfSupply, BigDecimal rate, String reference, String status, Amounts amounts) {
 	}
 
 	public record SummaryRow(String key, String placeOfSupply, BigDecimal rate, String supplyType, Amounts amounts) {
@@ -508,8 +512,8 @@ public class GstReportService {
 	private static void doc(Map<String, DocumentRow> into, TaxLine l, int sign) {
 		String key = l.kind() + ":" + l.documentId() + ":" + l.rate();
 		DocumentRow prev = into.get(key);
-		into.put(key, new DocumentRow(l.number(), l.date(), l.partyName(), l.partyGstin(), l.placeOfSupply(), l.rate(),
-				l.reference(), (prev == null ? Amounts.zero() : prev.amounts()).plus(l, sign)));
+		into.put(key, new DocumentRow(l.kind(), l.documentId(), l.number(), l.date(), l.partyName(), l.partyGstin(),
+				l.placeOfSupply(), l.rate(), l.reference(), l.itcStatus(), (prev == null ? Amounts.zero() : prev.amounts()).plus(l, sign)));
 	}
 
 	private static void b2cs(Map<String, SummaryRow> into, TaxLine l, int sign) {

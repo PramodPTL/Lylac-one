@@ -235,6 +235,17 @@ class GstFixMigrationTest {
 		assertThrows(SQLException.class, () -> run(String.format(reversal, "LOST", "movement:3", "-6")));
 	}
 
+	@Test
+	void phase8OneGstr2bFilePerGstinAndMonth() throws SQLException {
+		flyway("latest").migrate();
+		assertEquals("0", text("select count(*) from lylac_erp.erp_gstr2b_import"));
+		String file = "insert into lylac_erp.erp_gstr2b_import (business_id, created_at, registration_id, period, line_count,"
+				+ " version) values (1, now(), 1, '%s', 0, 0)";
+		run(String.format(file, "2026-11-01"));
+		assertThrows(SQLException.class, () -> run(String.format(file, "2026-11-01")), "one file per GSTIN and month");
+		assertThrows(SQLException.class, () -> run(String.format(file, "2026-12-15")), "a month starts on its first day");
+	}
+
 	/** Runs with triggers and foreign keys checked. */
 	private void runChecked(String sql) throws SQLException {
 		try (Connection c = connect(); Statement s = c.createStatement()) {
