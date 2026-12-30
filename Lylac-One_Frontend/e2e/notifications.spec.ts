@@ -53,7 +53,7 @@ test("promotional e-mail choices start off, show the placeholder wording and are
   await page.getByRole("button", { name: /Notification Preferences/ }).click();
   await expect(page.getByText("Placeholder wording, not yet approved", { exact: true })).toBeVisible();
   await expect(page.getByText("Order e-mails are always sent.", { exact: false })).toBeVisible();
-  const platform = page.getByRole("switch", { name: /Lylac One/ });
+  const platform = page.getByRole("switch", { name: /Lylac-One/ });
   const pharmacy = page.getByRole("switch", { name: /City Care Pharmacy/ });
   await expect(platform).toHaveAttribute("aria-checked", "false");
   await expect(pharmacy).toHaveAttribute("aria-checked", "false");

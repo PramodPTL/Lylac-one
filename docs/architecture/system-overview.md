@@ -42,7 +42,7 @@ These rules come from the earlier `AGENTS.md` and are standing guidance.
 4. New feature: prefer a small isolated extension. Integrating with Shopizer behaviour: prefer an adapter. Refactor existing Shopizer code only when it blocks the product.
 5. Do not add architectural complexity only to make code look modern.
 6. Refactor incrementally. No large rewrites without a migration reason, a plan, and owner approval.
-7. Preserve Shopizer license and attribution information.
+7. Preserve Shopizer license and attribution information. Product naming: Lylac-One everywhere users see it; which Shopizer names stay is set by [ADR 0053](../decisions/0053-lylac-one-product-identity.md).
 
 Renaming a Shopizer module (`sm-*`) requires updating Maven parent and module references, `groupId`, `artifactId`, Java packages, Spring configuration, dependencies, build scripts, Docker and CI. Do not do it without an ADR.
 

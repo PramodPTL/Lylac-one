@@ -1,5 +1,5 @@
 {
-  "name": "shopizer-admin",
+  "name": "lylac-one-admin",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -7,7 +7,7 @@
     "test": "ng test",
     "test:coverage": "rimraf coverage && npm run test -- --code-coverage",
     "lint": "ng lint",
-    "lint:fix": "ng lint shopizer-admin --fix",
+    "lint:fix": "ng lint lylac-one-admin --fix",
     "lint:styles": "stylelint ./src/**/*.scss",
     "lint:ci": "npm run lint && npm run lint:styles"
   },

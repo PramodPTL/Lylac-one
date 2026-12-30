@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.lylac.erp.organisation.domain.GstRegistration;
 
-/** The GST registrations of a business, one per state (ADR 0053). */
+/** The GST registrations of a business, one per state (ADR 0054). */
 public interface GstRegistrationRepository extends JpaRepository<GstRegistration, Long> {
 
 	List<GstRegistration> findByBusinessIdOrderByStateCodeAsc(Integer businessId);

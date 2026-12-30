@@ -72,7 +72,7 @@ class ErpIsolationSuiteTest extends ErpPostgresTestSupport {
 		Pharmacy b = rich("ISB", "ISOB" + System.nanoTime() % 100000);
 		skipIds();
 		Pharmacy a = rich("ISA", marker);
-		HttpHeaders admin = login("admin@shopizer.com", "password");
+		HttpHeaders admin = login("admin@lylac-one.com", "password");
 
 		// 1. anonymous callers and the wrong side are refused everywhere
 		HttpHeaders anonymous = new HttpHeaders();
@@ -144,7 +144,7 @@ class ErpIsolationSuiteTest extends ErpPostgresTestSupport {
 		bodies.put(ERP + "/inventory/receipts", Map.of("productId", aProduct, "batchNo", "X1", "expiryDate",
 				LocalDate.now().plusYears(1).toString(), "quantity", 5, "purchaseCost", 10, "sellingPrice", 12, "mrp", 15));
 		bodies.put(ERP + "/sales/pos/quote", Map.of("customerId", aCustomer, "lines", List.of(Map.of("productId", aProduct, "quantity", 1))));
-		bodies.put(ERP + "/sales/pos/sales", Map.of("sessionId", bSession, "lines", List.of(Map.of("productId", aProduct, "quantity", 1)),
+		bodies.put(ERP + "/sales/pos/sales", Map.of("idempotencyKey", unique("bill"), "sessionId", bSession, "lines", List.of(Map.of("productId", aProduct, "quantity", 1)),
 				"payments", List.of(Map.of("method", "CASH", "amount", 25))));
 		bodies.put(ERP + "/sales/returns", Map.of("invoiceId", aInvoice, "reason", "x", "refundMethod", "CREDIT",
 				"lines", List.of(Map.of("invoiceLineId", aLine, "quantity", 1))));
@@ -219,7 +219,7 @@ class ErpIsolationSuiteTest extends ErpPostgresTestSupport {
 		Long session = id(post(ERP + "/sales/pos/sessions", p.owner(), Map.of("counterName", marker, "openingFloat", 0)));
 		Map<String, Object> sl = Map.of("productId", product, "quantity", 3, "discountPercent", 0);
 		Object total = post(ERP + "/sales/pos/quote", p.owner(), Map.of("customerId", customer, "lines", List.of(sl))).get("grandTotal");
-		Map<String, Object> inv = post(ERP + "/sales/pos/sales", p.owner(), Map.of("sessionId", session, "customerId", customer,
+		Map<String, Object> inv = post(ERP + "/sales/pos/sales", p.owner(), Map.of("idempotencyKey", unique("bill"), "sessionId", session, "customerId", customer,
 				"lines", List.of(sl), "payments", List.of(Map.of("method", "CREDIT", "amount", total))));
 		post(ERP + "/sales/returns", p.owner(), Map.of("invoiceId", inv.get("id"), "reason", marker + " return", "refundMethod",
 				"CREDIT", "lines", List.of(Map.of("invoiceLineId", ((Map<?, ?>) ((List<?>) inv.get("lines")).get(0)).get("id"),
@@ -248,7 +248,7 @@ class ErpIsolationSuiteTest extends ErpPostgresTestSupport {
 				LocalDate.now().plusYears(1).toString(), "quantity", 20, "purchaseCost", 40, "sellingPrice", 112, "mrp", 120));
 		Long s2 = id(post(ERP + "/sales/pos/sessions", inSecond, Map.of("counterName", "SECOND-BRANCH", "openingFloat", 0)));
 		Object t2 = post(ERP + "/sales/pos/quote", inSecond, Map.of("lines", List.of(sl))).get("grandTotal");
-		post(ERP + "/sales/pos/sales", inSecond, Map.of("sessionId", s2, "lines", List.of(sl),
+		post(ERP + "/sales/pos/sales", inSecond, Map.of("idempotencyKey", unique("bill"), "sessionId", s2, "lines", List.of(sl),
 				"payments", List.of(Map.of("method", "CASH", "amount", t2))));
 		return p;
 	}
