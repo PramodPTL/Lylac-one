@@ -227,3 +227,17 @@ Every file with "shopizer" (any case) on `main` at `5df9c643` (2026-12-30), with
 - `docs/decisions/0050-list-paging-filtering-and-sorting.md` (2)
 - `docs/decisions/README.md` (1)
 
+
+## Remaining references after phases 1 to 5
+
+`git grep -Ii shopizer` after phase 5 still finds matches, by design. Every one falls under one of these:
+
+| Remaining | Where | Why it stays |
+|---|---|---|
+| Attribution | READMEs ("Built on Shopizer"), ADR 0053, `Lylac-one-admin-web/README.md`, poms' `<developers>`, `<scm>`, `<distributionManagement>`, `pom.xml` description | Credit and license (kept on purpose) |
+| Upstream code described in comments | ~60 Java, TypeScript and SQL comments ("beside Shopizer's ORDER_PRODUCT", "a Shopizer cart belongs to one store") | Technically accurate; tells readers which code is upstream |
+| Applied Flyway migrations | `V7`, `V30`, `V32`, `V37` comments | Checksums |
+| Decision records, archive, upgrade and audit logs | `docs/decisions/`, `docs/archive/`, `docs/development/upgrade-progress/`, `docs/audit/`, `docs/system-audit/`, `QA/*.md` | Historical records |
+| Third-party dependency | `shopizer-payment-square-spring-boot-starter`, `logging.level.com.shopizer` (its package) | Published by Shopizer |
+| Dead sample code | `BeanStreamPayment.java` commented test request | Upstream code, not run |
+| Waiting on the owner (plan §1.3) | A1 jar name (`finalName`, Dockerfile, READMEs, `CLAUDE.md`, root README); A2 `com.shopizer:shopizer` coordinates; A3 DB name/user defaults (`application-postgres.yml`, `docker-compose.yml`, `database.properties.example`); A4 seed store name, store e-mail and `admin@shopizer.com` (with tests, `tools/demo-seed`, `QA/`, `share-demo.mjs`); A5 `shopizer.*` property keys; A6 bucket defaults; A7 OpenAPI group `shopizer`; A8 `shopizer-core-*.xml`, `shopizer-core.properties`, `shopizer-properties`, `bundles/shopizer`, `ShopizerPropertiesConfig`, test `test-shopizer-context.xml` | Each can break something outside the code |
