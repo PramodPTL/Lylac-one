@@ -196,8 +196,11 @@ function tunnel(name, port) {
 }
 const [shopLink, adminLink] = [await tunnel("shop", SHOP_PORT), await tunnel("admin", ADMIN_PORT)];
 
-const defaultLogin = await fetch(`${LOCAL_API}/api/v1/private/login`, { method: "POST", headers: { "content-type": "application/json" },
-  body: JSON.stringify({ username: "admin@shopizer.com", password: "password" }) }).then((r) => r.ok, () => false);
+// The super admin is admin@lylac-one.com on a new database, admin@shopizer.com on one made before the rebrand.
+const opensWithDefaultPassword = (username) => fetch(`${LOCAL_API}/api/v1/private/login`, { method: "POST", headers: { "content-type": "application/json" },
+  body: JSON.stringify({ username, password: "password" }) }).then((r) => r.ok, () => false);
+let defaultLogin = null;
+for (const email of ["admin@lylac-one.com", "admin@shopizer.com"]) if (!defaultLogin && (await opensWithDefaultPassword(email))) defaultLogin = email;
 
 console.log(`
 ------------------------------------------------------------
@@ -209,4 +212,4 @@ console.log(`
  Cloudflare asks for the e-mail address and sends a code to it.
  Keep this window open and the computer awake. Ctrl+C ends it.
 ------------------------------------------------------------`);
-if (defaultLogin) console.log("\nWARNING: admin@shopizer.com still has the default password. Change it, and give your guest a pharmacy login instead.");
+if (defaultLogin) console.log(`\nWARNING: ${defaultLogin} still has the default password. Change it, and give your guest a pharmacy login instead.`);

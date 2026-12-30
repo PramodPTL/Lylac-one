@@ -423,7 +423,7 @@ class ErpInventoryIntegrationTest extends ErpPostgresTestSupport {
 		assertEquals(20, ((Number) profile.get("reorderLevel")).intValue());
 
 		// the shared master is the platform's; a pharmacy only links to it
-		HttpHeaders admin = login("admin@shopizer.com", "password");
+		HttpHeaders admin = login("admin@lylac-one.com", "password");
 		Map<String, Object> global = new HashMap<>();
 		global.put("name", "Paracetamol 500 mg tablet");
 		global.put("genericName", "Paracetamol");
