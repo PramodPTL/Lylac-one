@@ -1,5 +1,6 @@
 "use client";
 import { viewingStore } from "@/lib/storeContext";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Upload,
@@ -35,6 +36,8 @@ import { useCallback, useEffect } from "react";
 import { NamedIcon } from "@/shared/components/NamedIcon";
 import { isScreenAvailable, previewScreensOn } from "@/lib/previewScreens";
 import { useOpenCategory } from "@/modules/marketplace/hooks/useOpenCategory";
+import { HomeBrandSections } from "@/modules/brand/components/HomeBrandSections";
+import { BRAND_PAGES } from "@/modules/brand/lib/brandPaths";
 import { RecentShopsSection } from "@/modules/shop-history/components/RecentShopsSection";
 import type { LucideIcon } from "lucide-react";
 import type { PickedLocation } from "@/modules/marketplace/location";
@@ -105,7 +108,7 @@ export function HomeView({
                   <div className="mt-4 flex flex-col sm:flex-row gap-2">
                     <Button
                       onClick={() => onNavigate("search")}
-                      className="bg-white text-primary hover:bg-white/95 font-semibold rounded-full h-11 px-5"
+                      className="bg-white text-primary dark:text-teal-700 hover:bg-white/95 font-semibold rounded-full h-11 px-5"
                     >
                       <Search className="w-4 h-4 mr-2" /> {" "}{t("Search Medicines")}
                     </Button>
@@ -176,7 +179,11 @@ export function HomeView({
           />
         ) : pharmacies.length === 0 ? (
           <div className="py-12 text-center text-sm text-muted-foreground">
-            {t("No pharmacy within 10 km of {label} has joined yet.", { label: t(location.label) })}
+            <p>{t("No pharmacy within 10 km of {label} has joined yet.", { label: t(location.label) })}</p>
+            <p className="mt-3 text-base text-foreground">
+              {t("Own a pharmacy here?")}{" "}
+              <Link href={BRAND_PAGES.forPharmacies.path} className="font-semibold text-primary underline underline-offset-4">{t("Join us")}</Link>
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -373,6 +380,8 @@ export function HomeView({
         </section>
         </>
       )}
+      {/* Lylac-One's own sections (brand site plan, module 5.1) */}
+      <HomeBrandSections />
     </div>
   );
 }
