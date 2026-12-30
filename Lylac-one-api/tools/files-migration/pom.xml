@@ -18,7 +18,7 @@
 	<artifactId>files-export</artifactId>
 	<version>1.0.0</version>
 	<packaging>jar</packaging>
-	<name>Lylac One files/ export (Infinispan 9.4, one-off)</name>
+	<name>Lylac-One files/ export (Infinispan 9.4, one-off)</name>
 
 	<properties>
 		<!-- B4: stays on release 17 although the application is on Java 25. Infinispan 9.4 cannot start on JDK 24+

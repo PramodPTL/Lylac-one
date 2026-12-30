@@ -53,14 +53,14 @@ class AdminUserNameUniquenessIntegrationTest extends ServicesTestSupport {
   void aStoreOwnerCannotCreateAUserNamedLikeThePlatformAdminInAnyCase() {
     setUp();
 
-    ResponseEntity<String> exact = create(STORE_B, "admin@shopizer.com", "ADMIN_RETAILER",
+    ResponseEntity<String> exact = create(STORE_B, "admin@lylac-one.com", "ADMIN_RETAILER",
         getHeader(OWNER_B, PASSWORD));
-    ResponseEntity<String> upper = create(STORE_B, "ADMIN@Shopizer.com", "ADMIN_RETAILER",
+    ResponseEntity<String> upper = create(STORE_B, "ADMIN@Lylac-One.com", "ADMIN_RETAILER",
         getHeader(OWNER_B, PASSWORD));
 
     assertEquals(HttpStatus.CONFLICT, status(exact), exact.getBody());
     assertEquals(HttpStatus.CONFLICT, status(upper), upper.getBody());
-    assertEquals(HttpStatus.OK, login("admin@shopizer.com", "password"), "the platform admin can still sign in");
+    assertEquals(HttpStatus.OK, login("admin@lylac-one.com", "password"), "the platform admin can still sign in");
   }
 
   @Test
