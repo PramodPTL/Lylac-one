@@ -13,7 +13,8 @@
 
 	<artifactId>sm-shop</artifactId>
 	<name>sm-shop</name>
-	<url>http://www.shopizer.com</url>
+	<description>Lylac-One REST API and web application (Shopizer module)</description>
+	<url>https://github.com/PramodPTL/Lylac-one</url>
 
 	<properties>
 		<!-- -DskipTests still skips both test runs; -DskipH2Tests / -DskipErpTests skip one -->
