@@ -55,7 +55,7 @@ export function SettingsView({ onBack, theme, setTheme }: ThemeProps & { onBack:
     { id: 'security', label: "Security Settings", icon: ShieldCheck, sub: '2FA, biometrics' },
     { id: 'devices', label: "Connected Devices", icon: Smartphone, sub: '3 devices' },
     { id: 'delete', label: t("Delete Account"), icon: Trash2, sub: t("Permanently remove data"), danger: true },
-    { id: 'logout', label: t("Logout"), icon: LogOut, sub: t("Sign out of Lylac One"), danger: true },
+    { id: 'logout', label: t("Logout"), icon: LogOut, sub: t("Sign out of Lylac-One"), danger: true },
   ];
 
   // Only these sections work. The rest hold sample data and switches that save nothing, so
