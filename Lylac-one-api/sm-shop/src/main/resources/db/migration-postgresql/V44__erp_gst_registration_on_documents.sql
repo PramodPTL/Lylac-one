@@ -1,4 +1,4 @@
--- GST fix plan, phase 3 (ADR 0053): every GST document keeps the registration it was issued under and the
+-- GST fix plan, phase 3 (ADR 0054): every GST document keeps the registration it was issued under and the
 -- business's GSTIN printed on it (the seller GSTIN on sales), and its journal entry keeps the registration.
 -- A later change to a registration changes no issued document or posted entry.
 ALTER TABLE lylac_erp.erp_sales_invoice ADD COLUMN registration_id bigint REFERENCES lylac_erp.erp_gst_registration (id);

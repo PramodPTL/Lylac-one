@@ -1,4 +1,4 @@
--- GST fix plan, phase 2 (ADR 0053): one platform list of tax classes, named by kind of goods, each with dated
+-- GST fix plan, phase 2 (ADR 0054): one platform list of tax classes, named by kind of goods, each with dated
 -- rates. Only a platform admin edits them. The list is loaded once a chartered accountant has confirmed it, so
 -- this migration creates the tables and loads no class or rate.
 CREATE TABLE lylac_erp.erp_tax_class (

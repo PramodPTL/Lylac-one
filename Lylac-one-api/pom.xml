@@ -7,8 +7,9 @@
 	<packaging>pom</packaging>
 	<version>3.2.5</version>
 
-	<name>shopizer</name>
-	<url>http://www.shopizer.com</url>
+	<name>Lylac-One</name>
+	<description>Lylac-One backend, built on Shopizer 3.2.5 (Apache License 2.0)</description>
+	<url>https://github.com/PramodPTL/Lylac-one</url>
 
 	<licenses>
 		<license>
