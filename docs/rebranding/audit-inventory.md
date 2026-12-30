@@ -228,7 +228,7 @@ Every file with "shopizer" (any case) on `main` at `5df9c643` (2026-12-30), with
 - `docs/decisions/README.md` (1)
 
 
-## Remaining references after phases 1 to 6
+## Remaining references after phases 1 to 8
 
 `git grep -Ii shopizer` after phase 5 still finds matches, by design. Every one falls under one of these:
 
@@ -240,4 +240,4 @@ Every file with "shopizer" (any case) on `main` at `5df9c643` (2026-12-30), with
 | Decision records, archive, upgrade and audit logs | `docs/decisions/`, `docs/archive/`, `docs/development/upgrade-progress/`, `docs/audit/`, `docs/system-audit/`, `QA/*.md` | Historical records |
 | Third-party dependency | `shopizer-payment-square-spring-boot-starter`, `logging.level.com.shopizer` (its package) | Published by Shopizer |
 | Dead sample code | `BeanStreamPayment.java` commented test request | Upstream code, not run |
-| Not approved, or waiting on the owner (plan §1.3) | A2 `com.shopizer:shopizer` coordinates; A3 DB name/user defaults (`application-postgres.yml`, `docker-compose.yml`, `database.properties.example`); A4 seed store name, store e-mail and `admin@shopizer.com` (with tests, `tools/demo-seed`, `QA/`, `share-demo.mjs`); A5 the old key `shopizer.recapatcha_url`, still read as a fallback; A6 bucket defaults; A8 `shopizer-core-*.xml`, `shopizer-core.properties`, `shopizer-properties`, `bundles/shopizer`, `ShopizerPropertiesConfig`, test `test-shopizer-context.xml` | Each can break something outside the code |
+| Not approved (plan §1.3) | A2 `com.shopizer:shopizer` coordinates; A3 DB name/user defaults (`application-postgres.yml`, `docker-compose.yml`, `database.properties.example`) ; A4 fallback: scripts still try `admin@shopizer.com` for databases made before the rebrand; A5 the old key `shopizer.recapatcha_url`, still read as a fallback; A6 bucket defaults; A8 `shopizer-core-*.xml`, `shopizer-core.properties`, `shopizer-properties`, `bundles/shopizer`, `ShopizerPropertiesConfig`, test `test-shopizer-context.xml` | Each can break something outside the code |
