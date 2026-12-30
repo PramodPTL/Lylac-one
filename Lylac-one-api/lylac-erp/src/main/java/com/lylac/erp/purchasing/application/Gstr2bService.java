@@ -66,10 +66,13 @@ public class Gstr2bService {
 	private final SupplierRepository suppliers;
 	private final GstRegistrationService registrations;
 	private final AuditService audit;
+	private final com.lylac.erp.inventory.application.StockTransferService transfers;
 	private final ObjectMapper json = new ObjectMapper();
 
 	public Gstr2bService(Gstr2bRepository imports, Gstr2bLineRepository lines, PurchaseInvoiceRepository invoices,
-			SupplierRepository suppliers, GstRegistrationService registrations, AuditService audit) {
+			SupplierRepository suppliers, GstRegistrationService registrations, AuditService audit,
+			com.lylac.erp.inventory.application.StockTransferService transfers) {
+		this.transfers = transfers;
 		this.imports = imports;
 		this.lines = lines;
 		this.invoices = invoices;
@@ -128,10 +131,16 @@ public class Gstr2bService {
 				}
 			}
 		}
+		List<com.lylac.erp.inventory.domain.StockTransfer> received = transfers.creditTransfers(c.businessId(),
+				in.registrationId(), period.withDayOfMonth(period.lengthOfMonth()));
+		Set<Long> takenTransfers = new HashSet<>();
 		for (Gstr2bLine l : read) {
 			l.setBusinessId(c.businessId());
 			l.setImportId(file.getId());
 			match(l, bills, gstinOf, taken, period);
+			if (Gstr2bLine.NOT_IN_BOOKS.equals(l.getMatchStatus())) {
+				matchTransfer(c.businessId(), l, received, takenTransfers, period);
+			}
 		}
 		lines.saveAll(read);
 		audit.record("Gstr2bImport", file.getId(), "UPLOAD", null, Map.of("period", period.toString(), "invoices",
@@ -244,6 +253,29 @@ public class Gstr2bService {
 		}
 	}
 
+	/**
+	 * GST fix plan R4: an invoice that another GSTIN of the business issued for stock it sent here matches the transfer
+	 * exactly (same GSTIN, number, date and tax), as it would a bill.
+	 */
+	private void matchTransfer(Integer businessId, Gstr2bLine l, List<com.lylac.erp.inventory.domain.StockTransfer> received,
+			Set<Long> taken, LocalDate period) {
+		for (com.lylac.erp.inventory.domain.StockTransfer t : received) {
+			if (taken.contains(t.getId()) || !l.getSupplierGstin().equals(t.getFromGstin())) {
+				continue;
+			}
+			if (number(l.getInvoiceNo()).equals(number(t.getNumber())) && l.getInvoiceDate().equals(t.getTransferDate())
+					&& close(l.tax(), t.tax()) && close(l.getTaxable(), t.getTaxableTotal())) {
+				taken.add(t.getId());
+				l.setMatchStatus(Gstr2bLine.MATCHED);
+				l.setStockTransferId(t.getId());
+				l.setNote("Stock transfer from your other GSTIN");
+				transfers.setItc(businessId, t.getId(), l.isItcAvailable() ? PurchaseInvoice.ITC_MATCHED
+						: PurchaseInvoice.ITC_MISMATCHED, period);
+				return;
+			}
+		}
+	}
+
 	private void markMatched(PurchaseInvoice bill, Gstr2bLine l, LocalDate period) {
 		l.setPurchaseInvoiceId(bill.getId());
 		if (PurchaseInvoice.ITC_BLOCKED.equals(bill.getItcStatus())) {
@@ -262,6 +294,9 @@ public class Gstr2bService {
 	/** Removes a file and undoes the matches it made, so the month can be uploaded again. */
 	private void remove(Integer businessId, Gstr2bImport old) {
 		for (Gstr2bLine l : lines.findByBusinessIdAndImportIdOrderByIdAsc(businessId, old.getId())) {
+			if (l.getStockTransferId() != null) {
+				transfers.setItc(businessId, l.getStockTransferId(), PurchaseInvoice.ITC_PENDING, null);
+			}
 			if (l.getPurchaseInvoiceId() == null) {
 				continue;
 			}

@@ -227,3 +227,30 @@ Isolation: another business cannot upload for, read, or confirm lines of a GSTIN
 **Test results:** all ERP PostgreSQL suites: 165 tests, 0 failures, 1 skipped (`ErpGstPhase8IntegrationTest` 2/2, `GstFixMigrationTest` 7/7). `lylac-erp` unit tests 59/59 (`Gstr2bNumbersTest` 2/2). Admin production build passes; ESLint on changed files shows no new errors; `erp-gst.component.spec.ts` type-checks and runs in CI (no Chrome here).
 
 **Next step:** phase 9, interstate stock transfer between branches.
+
+**Pull request:** [#168](https://github.com/PramodPTL/Lylac-one/pull/168), draft, `phase/gst-8-gst-section` into `phase/gst-7-return-data`. Full backend suite at `719aa260`: 834 tests, 0 failures, 13 skipped.
+
+## Phase 9: interstate branch transfer
+
+**Status:** built and tested. Migration `V49__erp_stock_transfer.sql` (`erp_stock_transfer`, `erp_stock_transfer_line`, and `erp_gstr2b_line.stock_transfer_id`).
+
+| Gap | Still there? | What was done | Test |
+| --- | --- | --- | --- |
+| R4 | Yes (movement types only) | A batch's units are sent from the current branch to another and wait in transit until the receiving branch accepts them. Within one GSTIN: a delivery challan with no tax. Between two GSTINs: a tax invoice with IGST at the product's rate on the batch cost, posted under the sending GSTIN; receiving posts under the receiving GSTIN and gives it the matching credit, pending its GSTR-2B. The return data shows the invoice as the sender's B2B supply and the receiver's inward supply; GSTR-2B matches it; the documents-issued table lists both series. A composition business cannot move stock between states; an interstate move needs both states' registrations. Admin: "Send to another branch" on a batch, and a Transfers tab with Receive | `ErpGstPhase9IntegrationTest` (3 tests), `GstFixMigrationTest.phase9TransfersAddNoRowsAndCheckTheirBranchesAndStatus`, `erp-inventory.component.spec.ts` (runs in CI) |
+
+Isolation: another business cannot see, receive or send a transfer of this business, or send its batch (`aCompositionBusinessCannotMoveStockBetweenStatesAndTransfersStayInsideTheirBusiness`).
+
+**Done when:** a Rajasthan to Gujarat transfer creates output IGST in one GSTIN and equal credit in the other (tested: 10 strips at a cost of 50.00, 60.00 IGST; the Rajasthan return shows 60.00 output IGST to the Gujarat GSTIN, the Gujarat return 60.00 input credit; both agree with their own entries; the transit account ends at zero; the trial balance balances).
+
+**Choices made:**
+- The taxable value of a transfer between GSTINs is the batch's cost, the value the stock carries in the books. The plan gives no value; this is listed for the chartered accountant.
+- The stock waits in a new "Stock in transit between branches" account (1310) from sending to receiving, so each GSTIN's entries carry only its own side. It is added to existing books when the first transfer is made.
+- Sending and receiving are two steps. A transfer cannot be cancelled once sent; it can only be received (listed as unfinished).
+- A transfer within one state, or by a business with no GST registration (even across states), goes on a challan, because no GST applies to it.
+- The receiving GSTIN's credit waits for its GSTR-2B, as a supplier's bill does; matching a transfer needs the exact number, date and tax.
+- Receiving into a batch number the branch already holds averages its cost, as any receipt does; a paisa of rounding goes to stock count differences.
+- Transfers have their own number series: ST (tax invoice) and DC (delivery challan).
+
+**Test results:** all ERP PostgreSQL suites: 169 tests, 0 failures, 1 skipped (`ErpGstPhase9IntegrationTest` 3/3, `GstFixMigrationTest` 8/8). `lylac-erp` unit tests 59/59 (the chart template test checks the new account). Admin production build passes; ESLint on changed files shows no new errors; the inventory spec type-checks and runs in CI.
+
+**Next step:** merge the latest main, run every suite, test the migrations on an empty database and on one with GST data, and review all 26 gaps.

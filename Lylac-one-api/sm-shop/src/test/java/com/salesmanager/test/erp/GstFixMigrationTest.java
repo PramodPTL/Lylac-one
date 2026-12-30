@@ -246,6 +246,21 @@ class GstFixMigrationTest {
 		assertThrows(SQLException.class, () -> run(String.format(file, "2026-12-15")), "a month starts on its first day");
 	}
 
+	@Test
+	void phase9TransfersAddNoRowsAndCheckTheirBranchesAndStatus() throws SQLException {
+		flyway("latest").migrate();
+		assertEquals("0", text("select count(*) from lylac_erp.erp_stock_transfer"));
+		String transfer = "insert into lylac_erp.erp_stock_transfer (business_id, created_at, number, kind, status,"
+				+ " from_branch_id, to_branch_id, transfer_date, received_date, taxable_total, cgst, sgst, igst, cess,"
+				+ " grand_total, version) values (1, now(), '%s', 'CHALLAN', '%s', 1, %s, current_date, %s, 0, 0, 0, 0, 0,"
+				+ " 0, 0)";
+		run(String.format(transfer, "DC-1", "SENT", "2", "null"));
+		assertThrows(SQLException.class, () -> run(String.format(transfer, "DC-1", "SENT", "2", "null")), "number once");
+		assertThrows(SQLException.class, () -> run(String.format(transfer, "DC-2", "SENT", "1", "null")), "two branches");
+		assertThrows(SQLException.class, () -> run(String.format(transfer, "DC-3", "RECEIVED", "2", "null")),
+				"received has a date");
+	}
+
 	/** Runs with triggers and foreign keys checked. */
 	private void runChecked(String sql) throws SQLException {
 		try (Connection c = connect(); Statement s = c.createStatement()) {

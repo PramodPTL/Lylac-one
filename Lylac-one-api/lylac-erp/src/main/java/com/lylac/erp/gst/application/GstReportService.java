@@ -164,7 +164,9 @@ public class GstReportService {
 		String home = reg == null ? s.getStateCode() : reg.getStateCode();
 		Scope scope = new Scope(businessId, f, t, branchId, reg == null ? null : reg.getId());
 
-		List<TaxLine> sales = query.sales(scope);
+		List<TaxLine> sales = new ArrayList<>(query.sales(scope));
+		// R4: stock invoiced to another GSTIN of the business is an outward supply of this one
+		sales.addAll(query.transfersOut(scope));
 		List<TaxLine> notes = query.salesReturns(scope);
 
 		Map<String, DocumentRow> b2b = new LinkedHashMap<>();
@@ -228,7 +230,10 @@ public class GstReportService {
 		Amounts pending = Amounts.zero();
 		Amounts blocked = Amounts.zero();
 		Map<String, DocumentRow> inward = new LinkedHashMap<>();
-		for (TaxLine l : query.purchases(scope)) {
+		List<TaxLine> purchases = new ArrayList<>(query.purchases(scope));
+		// R4: stock received from another GSTIN of the business carries input tax credit, as a supplier's bill does
+		purchases.addAll(query.transfersIn(scope));
+		for (TaxLine l : purchases) {
 			doc(inward, l, 1);
 			if (regular) {
 				booked = booked.plus(l, 1);
@@ -599,7 +604,11 @@ public class GstReportService {
 			String[] parts = en.getKey().split("\u0000", 2);
 			long[] r = en.getValue();
 			long total = Math.max(r[2], r[1] - r[0] + 1);
-			String nature = parts[0].equals("INVOICE") ? "Invoices for outward supply" : "Credit notes";
+			String nature = switch (parts[0]) {
+			case "INVOICE" -> "Invoices for outward supply";
+			case "CHALLAN" -> "Delivery challans";
+			default -> "Credit notes";
+			};
 			out.add(new DocumentsIssued(nature, parts[1], ends.get(en.getKey())[0], ends.get(en.getKey())[1], total,
 					total - r[2], r[2]));
 		}

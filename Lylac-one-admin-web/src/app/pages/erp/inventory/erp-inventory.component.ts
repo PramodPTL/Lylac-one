@@ -17,9 +17,9 @@ import { ErpAdjustFormComponent } from './adjust-form/erp-adjust-form.component'
 import { ErpQuarantineFormComponent } from './quarantine-form/erp-quarantine-form.component';
 import { askOpeningItc, ITC_NEEDED } from '../shared/opening-itc';
 
-type InventoryTab = 'stock' | 'batches' | 'expiry' | 'movements' | 'reservations';
+type InventoryTab = 'stock' | 'batches' | 'expiry' | 'movements' | 'reservations' | 'transfers';
 
-const TABS: InventoryTab[] = ['stock', 'batches', 'expiry', 'movements', 'reservations'];
+const TABS: InventoryTab[] = ['stock', 'batches', 'expiry', 'movements', 'reservations', 'transfers'];
 
 /**
  * Batch inventory of the selected branch (plan V2.4 to V2.11, ADR 0029): stock per product, batches
@@ -110,6 +110,26 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
     { id: 'adjust', label: 'ERP.INV.ADJUST', when: () => this.canAdjust },
     { id: 'quarantine', label: 'ERP.INV.QUARANTINE', when: b => this.canApprove && b.status === 'ACTIVE' },
     { id: 'release', label: 'ERP.INV.RELEASE', when: b => this.canApprove && b.status === 'QUARANTINED' },
+    { id: 'transfer', label: 'ERP.TR.SEND',
+      when: b => this.canAdjust && b.onHand > 0 && this.otherBranches.length > 0 },
+  ];
+  // GST fix plan phase 9: stock moved between branches, on a challan within one GSTIN or a tax invoice between two
+  transfers: any[] = [];
+  sending: any = null;
+  transfer = { toBranchId: null as number, quantity: 1, note: '' };
+  transferColumns: ErpColumn[] = [
+    { key: 'number', title: 'ERP.COL.NUMBER' },
+    { key: 'kind', title: 'ERP.TR.KIND', type: 'badge' },
+    { key: 'fromName', title: 'ERP.TR.FROM' },
+    { key: 'toName', title: 'ERP.TR.TO' },
+    { key: 'transferDate', title: 'ERP.COL.DATE', type: 'date' },
+    { key: 'status', title: 'ERP.COL.STATUS', type: 'badge' },
+    { key: 'taxableTotal', title: 'ERP.TR.VALUE', type: 'money' },
+    { key: 'igst', title: 'IGST', type: 'money' },
+  ];
+  transferActions: ErpRowAction[] = [
+    { id: 'receive', label: 'ERP.TR.RECEIVE', when: t => this.canAdjust && t.status === 'SENT'
+      && t.toBranchId === this.erp.context$.value?.branchId },
   ];
   movementColumns: ErpColumn[] = [
     { key: 'at', title: 'ERP.COL.WHEN', type: 'datetime' },
@@ -140,6 +160,12 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
 
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService,
               private router: Router, private route: ActivatedRoute, private confirm: ConfirmService) { }
+
+  /** The business's other branches, where stock can be sent. */
+  get otherBranches(): any[] {
+    const ctx = this.erp.context$.value;
+    return (ctx?.branches ?? []).filter(b => b.id !== ctx.branchId && b.active !== false);
+  }
 
   get expirySelects(): FilterSelect[] {
     return this.memo.get('expirySelects', [...languageOf(this.translate), this.suppliers], () => [{
@@ -245,6 +271,36 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
       case 'reservations':
         this.reservationList.load();
         break;
+      case 'transfers':
+        this.loadTransfers();
+        break;
+    }
+  }
+
+  loadTransfers() {
+    const name = (id: number) => (this.erp.context$.value?.branches ?? []).find(b => b.id === id)?.name ?? String(id);
+    this.erp.get('/inventory/transfers').subscribe((list: any[]) =>
+      this.transfers = (list ?? []).map(t => ({ ...t, fromName: name(t.fromBranchId), toName: name(t.toBranchId) })));
+  }
+
+  /** Sends units of one batch to another branch (GST fix plan R4). */
+  sendTransfer() {
+    const body = { toBranchId: +this.transfer.toBranchId, note: this.transfer.note,
+      lines: [{ batchId: this.sending.id, quantity: +this.transfer.quantity }] };
+    this.erp.post('/inventory/transfers', body).subscribe((t: any) => {
+      const done = t.kind === 'TAX_INVOICE' ? 'ERP.TR.SENT_INVOICE' : 'ERP.TR.SENT_CHALLAN';
+      this.toastr.success(this.translate.instant(done, { number: t.number }));
+      this.sending = null;
+      this.load();
+    }, e => this.toastr.error(e?.error?.message || this.translate.instant('ERP.FAILED')));
+  }
+
+  onTransferAction(e: { action: string; row: any }) {
+    if (e.action === 'receive') {
+      this.erp.post(`/inventory/transfers/${e.row.id}/receive`, {}).subscribe(() => {
+        this.toastr.success(this.translate.instant('ERP.TR.RECEIVED'));
+        this.loadTransfers();
+      }, err => this.toastr.error(err?.error?.message || this.translate.instant('ERP.FAILED')));
     }
   }
 
@@ -289,6 +345,9 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
       this.adjusting = e.row;
     } else if (e.action === 'quarantine') {
       this.quarantining = e.row;
+    } else if (e.action === 'transfer') {
+      this.sending = e.row;
+      this.transfer = { toBranchId: this.otherBranches[0]?.id ?? null, quantity: 1, note: '' };
     } else {
       this.release(e.row);
     }

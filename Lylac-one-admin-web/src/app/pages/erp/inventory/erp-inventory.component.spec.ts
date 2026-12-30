@@ -53,6 +53,25 @@ describe('ErpInventoryComponent', () => {
     expect(offered(batch)).toEqual([]);
   });
 
+  it('sends a batch\'s units to another branch, and receives only what this branch is to receive', () => {
+    open(['inventory.adjust']);
+    erp.context$.value = { erpInventoryActive: true, branchId: 1, branches: [{ id: 1, name: 'Jaipur', active: true },
+      { id: 2, name: 'Ahmedabad', active: true }] };
+    erp.post = jasmine.createSpy('post').and.returnValue(of({ kind: 'TAX_INVOICE', number: 'MN1/ST26/000001' }));
+    expect(offered(batch)).toContain('transfer');
+    screen.onBatchAction({ action: 'transfer', row: batch });
+    expect(screen.transfer.toBranchId).toBe(2);
+    screen.transfer.quantity = 4;
+    screen.sendTransfer();
+    expect(erp.post).toHaveBeenCalledWith('/inventory/transfers',
+      { toBranchId: 2, note: '', lines: [{ batchId: 7, quantity: 4 }] });
+    expect(screen.sending).toBeNull();
+    const receive = screen.transferActions[0];
+    expect(receive.when({ status: 'SENT', toBranchId: 1 })).toBeTrue();
+    expect(receive.when({ status: 'SENT', toBranchId: 2 })).toBeFalse();
+    expect(receive.when({ status: 'RECEIVED', toBranchId: 1 })).toBeFalse();
+  });
+
   it('asks why before setting a batch aside, and asks before putting it back on sale', () => {
     open(['inventory.approve']);
     screen.onBatchAction({ action: 'quarantine', row: batch });
