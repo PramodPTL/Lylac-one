@@ -24,7 +24,8 @@ export const askOpeningItc = (translate: TranslateService, what: string): Openin
     if (!Number.isFinite(value) || value < 0) {
       return null;
     }
-    out[head] = Math.round(value * 100) / 100;
+    // EPSILON so that 1.005 rounds up to 1.01, as a person would round it
+    out[head] = Math.round((value + Number.EPSILON) * 100) / 100;
   }
   return out as OpeningItc;
 };
