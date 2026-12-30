@@ -22,6 +22,10 @@ public class Branch extends BusinessScopedEntity {
 	@Column(name = "code", nullable = false, length = 10)
 	private String code;
 
+	/** At most three characters, for GST document numbers such as MN1/SI26/000042 (GST fix plan S3). */
+	@Column(name = "short_code", nullable = false, length = 3)
+	private String shortCode;
+
 	@Column(name = "name", nullable = false, length = 100)
 	private String name;
 
@@ -43,6 +47,8 @@ public class Branch extends BusinessScopedEntity {
 	public void setStoreId(Integer storeId) { this.storeId = storeId; }
 	public String getCode() { return code; }
 	public void setCode(String code) { this.code = code; }
+	public String getShortCode() { return shortCode; }
+	public void setShortCode(String shortCode) { this.shortCode = shortCode; }
 	public String getName() { return name; }
 	public void setName(String name) { this.name = name; }
 	public String getStateCode() { return stateCode; }

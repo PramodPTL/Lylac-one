@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn } from '../shared/erp-table.component';
+import { localDay, monthStart } from '../shared/local-day';
 
 /** GST registration, dated rates and a tax preview (plan V4.1 to V4.3). Nothing is filed from here (D17). */
 @Component({
@@ -17,7 +18,7 @@ export class ErpGstComponent implements OnInit {
   rates: any[] = [];
   loading = true;
   canManage = false;
-  rate = { hsnCode: '', rate: 5, cessRate: 0, category: 'TAXABLE', effectiveFrom: new Date().toISOString().substring(0, 10), note: '' };
+  rate = { hsnCode: '', rate: 5, cessRate: 0, category: 'TAXABLE', effectiveFrom: localDay(), note: '' };
   preview = { hsnCode: '', rate: null, amount: 112, inclusive: true, otherState: '', sale: true };
   result: any = null;
   categories = ['TAXABLE', 'NIL', 'EXEMPT'];
@@ -38,8 +39,8 @@ export class ErpGstComponent implements OnInit {
   ];
 
   returns: any = null;
-  retFrom = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().substring(0, 10);
-  retTo = new Date().toISOString().substring(0, 10);
+  retFrom = monthStart();
+  retTo = localDay();
   sections = ['b2b', 'b2cl', 'b2cs', 'cdnr', 'cdnur', 'hsn', 'inward', 'debit-notes', 'expenses', 'supplier-credits'];
 
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }

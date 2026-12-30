@@ -2004,7 +2004,12 @@
     "NEWS": {
       "GSTIN_WRONG": "A GSTIN has 15 letters and digits",
       "STATE_HINT": "Two digits; taken from the GSTIN when there is one",
-      "SIMILAR": "You may have this supplier already:"
+      "SIMILAR": "You may have this supplier already:",
+      "GST_TYPE": "GST type",
+      "GST_REGULAR": "Regular (charges GST)",
+      "GST_COMPOSITION": "Composition (bill of supply, no GST)",
+      "GST_TYPE_HINT": "A composition supplier's bill gives no input tax credit",
+      "GST_UNREGISTERED": "No GSTIN: unregistered, no input tax credit"
     },
     "AUD": {
       "SEARCH": "Search record, value or IP address",

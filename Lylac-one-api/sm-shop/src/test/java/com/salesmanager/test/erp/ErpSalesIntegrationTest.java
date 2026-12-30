@@ -53,7 +53,7 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 
 		Map<String, Object> inv = post(SALES + "/pos/sales", p.owner(), sale(session, null, List.of(line(product, 3, 0)),
 				List.of(pay("CASH", 336))));
-		assertTrue(String.valueOf(inv.get("number")).contains("/SI/"));
+		assertTrue(String.valueOf(inv.get("number")).matches("MN1/SI\\d{2}/\\d{6}"), String.valueOf(inv.get("number")));
 		assertEquals("POS", inv.get("channel"));
 		// 3 × 112.00 with 12% GST included: 300.00 taxable, 18.00 CGST, 18.00 SGST
 		assertMoney("300.00", inv.get("taxableTotal"));
@@ -273,7 +273,7 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 		Map<String, Object> ret = post(SALES + "/returns", p.owner(), Map.of("invoiceId", invoiceId, "reason", "Wrong strength",
 				"refundMethod", "CASH", "sessionId", session, "lines",
 				List.of(Map.of("invoiceLineId", lineId, "quantity", 1), Map.of("invoiceLineId", lineId, "quantity", 1))));
-		assertTrue(String.valueOf(ret.get("number")).contains("/CN/"));
+		assertTrue(String.valueOf(ret.get("number")).matches("MN1/CN\\d{2}/\\d{6}"), String.valueOf(ret.get("number")));
 		assertEquals("PENDING_INSPECTION", ret.get("status"));
 		assertMoney("224.00", ret.get("total"));
 		// nothing returned is on sale yet

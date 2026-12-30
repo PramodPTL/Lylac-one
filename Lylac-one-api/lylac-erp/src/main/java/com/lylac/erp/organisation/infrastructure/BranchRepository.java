@@ -19,4 +19,6 @@ public interface BranchRepository extends JpaRepository<Branch, Long> {
 	Optional<Branch> findByStoreId(Integer storeId);
 
 	boolean existsByBusinessIdAndCode(Integer businessId, String code);
+
+	boolean existsByBusinessIdAndShortCode(Integer businessId, String shortCode);
 }

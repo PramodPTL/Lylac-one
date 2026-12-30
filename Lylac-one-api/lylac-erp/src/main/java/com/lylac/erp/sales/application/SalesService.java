@@ -45,6 +45,8 @@ import com.lylac.erp.inventory.domain.MovementType;
 import com.lylac.erp.numbering.application.NumberingService;
 import com.lylac.erp.organisation.application.OrganisationService;
 import com.lylac.erp.organisation.domain.BusinessSettings;
+import com.lylac.erp.organisation.domain.GstScheme;
+import com.lylac.erp.gst.domain.GstStates;
 import com.lylac.erp.sales.domain.CustomerAccount;
 import com.lylac.erp.sales.domain.PosSession;
 import com.lylac.erp.sales.domain.SalesInvoice;
@@ -171,6 +173,7 @@ public class SalesService {
 		if (!customer.isActive()) {
 			throw ErpException.invalid("Customer " + customer.getName() + " is inactive");
 		}
+		checkCompositionState(s, c.businessId(), c.branchId(), customer.getStateCode());
 		LocalDate today = LocalDate.now();
 		PrescriptionInput rx = in.prescription();
 		boolean needsRx = false;
@@ -369,8 +372,9 @@ public class SalesService {
 			inv.setNumber(numbering.next(f.businessId(), f.branchId(), "SI", today));
 			inv.setInvoiceDate(today);
 			inv.setCustomerAccountId(customer.getId());
-			inv.setPlaceOfSupply(customer.getStateCode() != null ? customer.getStateCode()
-					: gst.branchState(f.businessId(), f.branchId(), s));
+			inv.setDeliveryMethod(f.deliveryMethod());
+			String place = placeOfSupply(f, customer, gst.branchState(f.businessId(), f.branchId(), s));
+			inv.setPlaceOfSupply(place);
 			int lineNo = 0;
 			for (OrderFulfilmentListener.Line l : f.lines()) {
 				ProductInfo p = catalog.product(f.businessId(), l.productId());
@@ -378,10 +382,11 @@ public class SalesService {
 				// the offer's discount, in rupees, as the order recorded it (storefront plan §9.2, P7)
 				SalesInvoiceLine line = line(f.businessId(), f.branchId(), ++lineNo, p, batch, l.quantity(),
 						l.unitPrice() == null || l.unitPrice().signum() == 0 ? unitPrice(batch, p) : l.unitPrice(),
-						BigDecimal.ZERO, l.discount(), customer.getStateCode(), today);
+						BigDecimal.ZERO, l.discount(), place, today);
 				inv.addLine(line);
 			}
-			totals(inv);
+			// not rounded to the rupee: the invoice is what the customer paid, to the paisa (GST fix plan S5)
+			totals(inv, false);
 			inv.setCreditAmount(inv.getGrandTotal());
 			inv.setDueDate(today);
 			inv = invoices.saveAndFlush(inv);
@@ -391,6 +396,24 @@ public class SalesService {
 					Map.of("number", inv.getNumber(), "order", f.orderId(), "total", inv.getGrandTotal()));
 			return null;
 		});
+	}
+
+	/**
+	 * Where an online order is supplied (GST fix plan S1): the delivery address's state for a delivery and
+	 * the branch's state for a pickup, never the state saved on the customer's account. An order fulfilled
+	 * before the delivery details were passed falls back to the account's state, then the branch's, as before.
+	 */
+	static String placeOfSupply(OrderFulfilmentListener.Fulfilment f, CustomerAccount customer, String branchState) {
+		if ("PICKUP".equals(f.deliveryMethod())) {
+			return branchState;
+		}
+		if (f.deliveryState() != null) {
+			return f.deliveryState();
+		}
+		if (f.deliveryMethod() == null && customer.getStateCode() != null) {
+			return customer.getStateCode();
+		}
+		return branchState;
 	}
 
 	// ---------------------------------------------------------------- reading
@@ -512,6 +535,11 @@ public class SalesService {
 
 	/** Sums the lines and rounds the bill to the rupee, as Indian counters do; the difference is round-off. */
 	private static void totals(SalesInvoice inv) {
+		totals(inv, true);
+	}
+
+	/** Sums the lines; a counter bill is rounded to the rupee, an online invoice is not (GST fix plan S5). */
+	private static void totals(SalesInvoice inv, boolean toRupee) {
 		BigDecimal taxable = BigDecimal.ZERO, tax = BigDecimal.ZERO, discount = BigDecimal.ZERO, total = BigDecimal.ZERO;
 		for (SalesInvoiceLine l : inv.getLines()) {
 			taxable = taxable.add(l.getTax().getTaxableValue());
@@ -520,7 +548,7 @@ public class SalesService {
 			discount = discount.add(discountOf(l.getUnitPrice().multiply(BigDecimal.valueOf(l.getQuantity())),
 					l.getDiscountPercent())).add(nz(l.getDiscountAmount()));
 		}
-		BigDecimal grand = total.setScale(0, RoundingMode.HALF_UP).setScale(2);
+		BigDecimal grand = toRupee ? total.setScale(0, RoundingMode.HALF_UP).setScale(2) : total.setScale(2, RoundingMode.HALF_UP);
 		inv.setTaxableTotal(taxable);
 		inv.setTaxTotal(tax);
 		inv.setDiscountTotal(discount);
@@ -555,6 +583,18 @@ public class SalesService {
 		}
 		return posting.post(new Posting(inv.getBranchId(), inv.getInvoiceDate(), SOURCE, inv.getId(),
 				"sales-invoice:" + inv.getId(), text, legs));
+	}
+
+	/** A composition pharmacy sells only within its own state (GST fix plan S6). */
+	private void checkCompositionState(BusinessSettings s, Integer businessId, Integer branchId, String buyerState) {
+		if (s.getGstScheme() != GstScheme.COMPOSITION || buyerState == null) {
+			return;
+		}
+		String own = gst.branchState(businessId, branchId, s);
+		if (own != null && !own.equals(buyerState)) {
+			throw ErpException.conflict("COMPOSITION_INTERSTATE", "A composition pharmacy cannot sell to a buyer in "
+					+ GstStates.nameOf(buyerState) + ": the scheme allows sales within " + GstStates.nameOf(own) + " only");
+		}
 	}
 
 	private void checkDiscount(ErpContext c, BusinessSettings s, BigDecimal pct) {

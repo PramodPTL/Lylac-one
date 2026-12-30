@@ -134,9 +134,17 @@ public class GstService implements BusinessSetup {
 		return g;
 	}
 
-	/** The rate for an HSN code on a day: the rate table first, then the product's own rate. */
+	/**
+	 * The rate for a product on a day: the product's own rate first, and the HSN rate table only when the
+	 * product has none (GST fix plan phase 1, P1). Before this, the table overrode the product, so two
+	 * products sharing an HSN code, one nil-rated and one at 5%, got the same rate.
+	 */
 	@Transactional(readOnly = true)
 	public RateChoice rateFor(Integer businessId, String hsnCode, BigDecimal productRate, LocalDate day) {
+		if (productRate != null) {
+			return new RateChoice(hsnCode, productRate, BigDecimal.ZERO, productRate.signum() == 0 ? "NIL" : "TAXABLE",
+					"PRODUCT");
+		}
 		if (hsnCode != null && !hsnCode.isBlank()) {
 			Optional<GstRate> r = rates.findByBusinessIdAndHsnCodeOrderByEffectiveFromDesc(businessId, hsnCode.trim())
 					.stream().filter(x -> x.appliesOn(day)).findFirst();
@@ -144,10 +152,6 @@ public class GstService implements BusinessSetup {
 				return new RateChoice(hsnCode.trim(), r.get().getRate(), r.get().getCessRate(), r.get().getCategory(),
 						"RATE_TABLE");
 			}
-		}
-		if (productRate != null) {
-			return new RateChoice(hsnCode, productRate, BigDecimal.ZERO, productRate.signum() == 0 ? "NIL" : "TAXABLE",
-					"PRODUCT");
 		}
 		throw ErpException.conflict("NO_GST_RATE", "No GST rate for HSN " + hsnCode + "; add it under GST rates");
 	}

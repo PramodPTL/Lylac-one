@@ -6,6 +6,7 @@ import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
 import { PagedList } from '../../shared/utils/paged-list';
 import { asList } from '../../shared/utils/as-list';
+import { localDay, monthStart } from '../shared/local-day';
 
 type AccountingTab = 'trial' | 'pl' | 'bs' | 'journals' | 'ledger' | 'accounts' | 'periods';
 
@@ -20,8 +21,8 @@ export class ErpAccountingComponent implements OnInit {
   tab: AccountingTab = 'trial';
   pl: any = null;
   bs: any = null;
-  plFrom = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().substring(0, 10);
-  plTo = new Date().toISOString().substring(0, 10);
+  plFrom = monthStart();
+  plTo = localDay();
   loading = false;
   accounts: any[] = [];
   postable: any[] = [];
@@ -33,7 +34,7 @@ export class ErpAccountingComponent implements OnInit {
   journal: any = null;
   ledgerAccount: number = null;
   periods: any[] = [];
-  asOf = new Date().toISOString().substring(0, 10);
+  asOf = localDay();
   manual = this.emptyManual();
   newAccount = { code: '', name: '', parentId: null };
   reverseReason = '';
@@ -193,7 +194,7 @@ export class ErpAccountingComponent implements OnInit {
   }
 
   private emptyManual() {
-    return { date: new Date().toISOString().substring(0, 10), narration: '', lines: [
+    return { date: localDay(), narration: '', lines: [
       { accountId: null, debit: 0, credit: 0, description: '' },
       { accountId: null, debit: 0, credit: 0, description: '' },
     ] };

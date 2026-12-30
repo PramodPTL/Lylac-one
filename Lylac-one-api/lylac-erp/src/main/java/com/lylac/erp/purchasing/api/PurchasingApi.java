@@ -57,22 +57,24 @@ public class PurchasingApi {
 		this.catalog = catalog;
 	}
 
-	public record SupplierView(Long id, String name, String gstin, String stateCode, String phone, String email,
-			String address, String drugLicence, int paymentTermsDays, BigDecimal openingBalance, boolean active,
-			BigDecimal balance) {
+	public record SupplierView(Long id, String name, String gstin, String gstType, String stateCode, String phone,
+			String email, String address, String drugLicence, int paymentTermsDays, BigDecimal openingBalance,
+			boolean active, BigDecimal balance) {
 		static SupplierView of(Supplier s, BigDecimal balance) {
-			return new SupplierView(s.getId(), s.getName(), s.getGstin(), s.getStateCode(), s.getPhone(), s.getEmail(),
-					s.getAddress(), s.getDrugLicence(), s.getPaymentTermsDays(), s.getOpeningBalance(), s.isActive(),
-					balance == null ? BigDecimal.ZERO : balance);
+			return new SupplierView(s.getId(), s.getName(), s.getGstin(), s.getGstType(), s.getStateCode(), s.getPhone(),
+					s.getEmail(), s.getAddress(), s.getDrugLicence(), s.getPaymentTermsDays(), s.getOpeningBalance(),
+					s.isActive(), balance == null ? BigDecimal.ZERO : balance);
 		}
 	}
 
-	public record SupplierInput(String name, String gstin, String stateCode, String phone, String email, String address,
-			String drugLicence, Integer paymentTermsDays, BigDecimal openingBalance, Boolean active) {
+	/** {@code gstType} is REGULAR, COMPOSITION or UNREGISTERED; left out, a GSTIN means regular and none unregistered. */
+	public record SupplierInput(String name, String gstin, String gstType, String stateCode, String phone, String email,
+			String address, String drugLicence, Integer paymentTermsDays, BigDecimal openingBalance, Boolean active) {
 		Supplier toSupplier() {
 			Supplier s = new Supplier();
 			s.setName(name);
 			s.setGstin(gstin);
+			s.setGstType(gstType);
 			s.setStateCode(stateCode);
 			s.setPhone(phone);
 			s.setEmail(email);

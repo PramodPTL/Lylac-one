@@ -68,7 +68,7 @@ Tests: `ErpAccountingIntegrationTest` (9, PostgreSQL, including 120 random posti
 | Module | Status | Notes |
 |---|---|---|
 | V4.1 Registration and place of supply | Built | scheme, GSTIN and state from settings; state per branch; a scheme change adds the GST accounts to the book |
-| V4.2 Rates | Built | `erp_gst_rate` per business with dates; filled from products' own rates; product rate only as a fallback |
+| V4.2 Rates | Built | `erp_gst_rate` per business with dates; filled from products' own rates. Since GST fix plan phase 1 the product's own rate comes first and the table is the fallback |
 | V4.3 Calculator | Built | intra and inter state, nil, exempt, composition, unregistered, MRP-inclusive, rounding; golden-file test |
 | V4.4 Tax snapshot | Built | `TaxSnapshot` embeddable for document lines (used from phase 5) |
 | V4.5 GST accounts in posting | Built | input and output legs from snapshots; accounts from the chart (phase 3) |
@@ -179,6 +179,14 @@ Tests: `ErpPlatformIntegrationTest` (3, PostgreSQL).
 | V12.4 Load and indexes | Partial | opt-in `ErpLoadSmokeTest` at the D26 volumes for 30 days on a laptop container, with query plans ([load-smoke.md](load-smoke.md)); no full year, no staging database, no slow-query monitoring (needs hosting) |
 | V12.5 Backup and restore | Partial | runbook and a passing local point-in-time restore drill ([backup-restore.md](backup-restore.md)); no drill on a real provider (nothing is deployed) |
 | V12.6 Security and dependencies | Partial | review written ([security-review.md](security-review.md)); PostgreSQL driver raised to 42.7.8, unused commons-fileupload removed; no penetration test (needs staging and an outside tester) |
+
+## GST fix plan
+
+Built phase by phase on stacked branches, none merged ([gst-progress.md](gst-progress.md) has the detail and test results).
+
+| Phase | Status | Notes |
+|---|---|---|
+| 1 Stop wrong tax | Built | V40: supplier GST type, branch short codes for 16-character GST numbers, online invoice delivery method; place of supply from the delivery address; product rate before the HSN table; no rounding of online invoices; composition title and interstate refusal; local dates in four admin screens |
 
 ## Before releasing ADR 0051
 Products whose shop price must be for one whole pack. Check each price before the release:
