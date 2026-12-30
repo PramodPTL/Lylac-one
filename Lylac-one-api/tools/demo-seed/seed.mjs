@@ -193,7 +193,13 @@ const CUSTOMERS = [
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const text = (name, description) => ({ language: "en", name, title: name, description, friendlyUrl: slugify(name) });
 
-const { token } = await call("POST", "/api/v1/private/login", { body: { username: "admin@shopizer.com", password: "password" } });
+// A database made before the rebrand has the super admin admin@shopizer.com; a new one has admin@lylac-one.com.
+const adminLogin = async (username) => {
+  try { return await call("POST", "/api/v1/private/login", { body: { username, password: "password" } }); }
+  catch { return null; }
+};
+const { token } = (await adminLogin(process.env.LYLAC_ADMIN_EMAIL || "admin@lylac-one.com"))
+  ?? (await adminLogin("admin@shopizer.com"));
 const admin = { token };
 const q = `?store=${STORE}`;
 

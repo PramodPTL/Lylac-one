@@ -61,10 +61,10 @@ class AccountTakeoverIntegrationTest extends ServicesTestSupport {
     Long platformAdmin = profile(getHeader()).getId();
 
     ResponseEntity<String> response = put(platformAdmin, STORE_B,
-        user("admin@shopizer.com", STORE_B, "ADMIN", NEW_PASSWORD), storeBAdminHeader());
+        user("admin@lylac-one.com", STORE_B, "ADMIN", NEW_PASSWORD), storeBAdminHeader());
 
     assertClientError(response);
-    assertLogin("admin@shopizer.com", "password", HttpStatus.OK);
+    assertLogin("admin@lylac-one.com", "password", HttpStatus.OK);
     assertEquals(STORE_A, profile(getHeader()).getMerchant());
   }
 
