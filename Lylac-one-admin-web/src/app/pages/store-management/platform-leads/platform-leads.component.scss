@@ -1,0 +1,44 @@
+@use '../../../@theme/styles/ly';
+
+.ly-list {
+  @include ly.card(0);
+
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+
+.ly-status {
+  @include ly.field;
+
+  max-width: 18rem;
+  padding: 1rem;
+
+  select {
+    @include ly.control;
+  }
+}
+
+.ly-lead {
+  overflow-wrap: anywhere;
+
+  small {
+    @include ly.muted;
+
+    display: block;
+    font-size: 0.8125rem;
+  }
+}
+
+form {
+  @include ly.form;
+}
+
+.ly-body {
+  padding: 1rem;
+}
+
+.ly-note {
+  @include ly.muted;
+
+  margin: 0.125rem 0 1rem;
+}

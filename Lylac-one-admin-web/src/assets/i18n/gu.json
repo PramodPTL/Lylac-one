@@ -48,6 +48,7 @@
     "STORE_REVIEWS": "રિવ્યૂ",
     "PLATFORM_REVIEWS": "રિવ્યૂની તપાસ",
     "PLATFORM_ARTICLES": "આરોગ્ય લેખો",
+    "PLATFORM_LEADS": "ડેમો વિનંતીઓ",
     "STORE_ACTIVITY": "સ્ટોરફ્રન્ટ પ્રવૃત્તિ",
     "ADD_STORE": "સ્ટોર ઉમેરો",
     "RETAILER": "રિટેલર",
@@ -2668,5 +2669,29 @@
     "OPEN_ORDER": "ઓર્ડર #{{number}} ખોલો",
     "FIND_ORDERS": "\"{{text}}\" માટે ઓર્ડર્સ શોધો",
     "FIND_PRODUCTS": "\"{{text}}\" માટે પ્રોડક્ટ્સ શોધો"
+  },
+  "LEADS": {
+    "TITLE": "ડેમો વિનંતીઓ",
+    "INTRO": "જે ફાર્મસીઓએ Lylac-One ની વેબસાઇટ પર ડેમો માગ્યો છે. તેમને ફોન કરો, શું વાત થઈ તે નોંધો અને વિનંતીની સ્થિતિ બદલો.",
+    "STATUS": "સ્થિતિ",
+    "STATUS_ALL": "બધી",
+    "STATUS_NEW": "નવી",
+    "STATUS_CONTACTED": "સંપર્ક કર્યો",
+    "STATUS_DEMO_DONE": "ડેમો થઈ ગયો",
+    "STATUS_JOINED": "જોડાયા",
+    "STATUS_CLOSED": "બંધ",
+    "PHARMACY": "ફાર્મસી",
+    "PHONE": "ફોન",
+    "SENT": "મોકલ્યું",
+    "NONE": "અહીં કોઈ ડેમો વિનંતી નથી.",
+    "TIME_ANY": "કોઈપણ સમયે",
+    "TIME_MORNING": "સવારે",
+    "TIME_AFTERNOON": "બપોરે",
+    "TIME_EVENING": "સાંજે",
+    "NOTE": "નોંધ (ફક્ત Lylac-One ને દેખાય છે)",
+    "SAVE": "સેવ કરો",
+    "CANCEL": "રદ કરો",
+    "SAVED": "ડેમો વિનંતી સેવ થઈ.",
+    "NOT_SAVED": "ડેમો વિનંતી સેવ થઈ શકી નહીં. ફરી પ્રયાસ કરો."
   }
 }

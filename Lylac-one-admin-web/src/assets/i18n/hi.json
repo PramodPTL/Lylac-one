@@ -48,6 +48,7 @@
     "STORE_REVIEWS": "समीक्षाएँ",
     "PLATFORM_REVIEWS": "समीक्षाओं की जाँच",
     "PLATFORM_ARTICLES": "स्वास्थ्य लेख",
+    "PLATFORM_LEADS": "डेमो अनुरोध",
     "STORE_ACTIVITY": "स्टोरफ़्रंट गतिविधि",
     "ADD_STORE": "स्टोर जोड़ें",
     "RETAILER": "रिटेलर",
@@ -2668,5 +2669,29 @@
     "OPEN_ORDER": "ऑर्डर #{{number}} खोलें",
     "FIND_ORDERS": "\"{{text}}\" के लिए ऑर्डर खोजें",
     "FIND_PRODUCTS": "\"{{text}}\" के लिए उत्पाद खोजें"
+  },
+  "LEADS": {
+    "TITLE": "डेमो अनुरोध",
+    "INTRO": "वे फ़ार्मेसी जिन्होंने Lylac-One की वेबसाइट पर डेमो माँगा है। उन्हें फ़ोन करें, बातचीत नोट करें और अनुरोध की स्थिति बदलें।",
+    "STATUS": "स्थिति",
+    "STATUS_ALL": "सभी",
+    "STATUS_NEW": "नया",
+    "STATUS_CONTACTED": "संपर्क किया",
+    "STATUS_DEMO_DONE": "डेमो हो गया",
+    "STATUS_JOINED": "जुड़ गए",
+    "STATUS_CLOSED": "बंद",
+    "PHARMACY": "फ़ार्मेसी",
+    "PHONE": "फ़ोन",
+    "SENT": "भेजा गया",
+    "NONE": "यहाँ कोई डेमो अनुरोध नहीं है।",
+    "TIME_ANY": "किसी भी समय",
+    "TIME_MORNING": "सुबह",
+    "TIME_AFTERNOON": "दोपहर",
+    "TIME_EVENING": "शाम",
+    "NOTE": "नोट (केवल Lylac-One को दिखता है)",
+    "SAVE": "सेव करें",
+    "CANCEL": "रद्द करें",
+    "SAVED": "डेमो अनुरोध सेव हो गया।",
+    "NOT_SAVED": "डेमो अनुरोध सेव नहीं हो सका। फिर से कोशिश करें।"
   }
 }

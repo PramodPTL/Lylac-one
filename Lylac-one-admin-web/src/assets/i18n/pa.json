@@ -48,6 +48,7 @@
     "STORE_REVIEWS": "ਸਮੀਖਿਆਵਾਂ",
     "PLATFORM_REVIEWS": "ਸਮੀਖਿਆਵਾਂ ਦੀ ਜਾਂਚ",
     "PLATFORM_ARTICLES": "ਸਿਹਤ ਲੇਖ",
+    "PLATFORM_LEADS": "ਡੈਮੋ ਬੇਨਤੀਆਂ",
     "STORE_ACTIVITY": "ਸਟੋਰਫਰੰਟ ਗਤੀਵਿਧੀ",
     "ADD_STORE": "ਸਟੋਰ ਜੋੜੋ",
     "RETAILER": "ਰਿਟੇਲਰ",
@@ -2668,5 +2669,29 @@
     "OPEN_ORDER": "ਆਰਡਰ #{{number}} ਖੋਲ੍ਹੋ",
     "FIND_ORDERS": "\"{{text}}\" ਲਈ ਆਰਡਰ ਖੋਜੋ",
     "FIND_PRODUCTS": "\"{{text}}\" ਲਈ ਉਤਪਾਦ ਖੋਜੋ"
+  },
+  "LEADS": {
+    "TITLE": "ਡੈਮੋ ਬੇਨਤੀਆਂ",
+    "INTRO": "ਉਹ ਫਾਰਮੇਸੀਆਂ ਜਿਨ੍ਹਾਂ ਨੇ Lylac-One ਦੀ ਵੈੱਬਸਾਈਟ 'ਤੇ ਡੈਮੋ ਮੰਗਿਆ ਹੈ। ਉਨ੍ਹਾਂ ਨੂੰ ਫ਼ੋਨ ਕਰੋ, ਗੱਲਬਾਤ ਨੋਟ ਕਰੋ ਅਤੇ ਬੇਨਤੀ ਦੀ ਸਥਿਤੀ ਬਦਲੋ।",
+    "STATUS": "ਸਥਿਤੀ",
+    "STATUS_ALL": "ਸਾਰੀਆਂ",
+    "STATUS_NEW": "ਨਵੀਂ",
+    "STATUS_CONTACTED": "ਸੰਪਰਕ ਕੀਤਾ",
+    "STATUS_DEMO_DONE": "ਡੈਮੋ ਹੋ ਗਿਆ",
+    "STATUS_JOINED": "ਜੁੜ ਗਏ",
+    "STATUS_CLOSED": "ਬੰਦ",
+    "PHARMACY": "ਫਾਰਮੇਸੀ",
+    "PHONE": "ਫ਼ੋਨ",
+    "SENT": "ਭੇਜੀ ਗਈ",
+    "NONE": "ਇੱਥੇ ਕੋਈ ਡੈਮੋ ਬੇਨਤੀ ਨਹੀਂ ਹੈ।",
+    "TIME_ANY": "ਕਿਸੇ ਵੀ ਸਮੇਂ",
+    "TIME_MORNING": "ਸਵੇਰੇ",
+    "TIME_AFTERNOON": "ਦੁਪਹਿਰੇ",
+    "TIME_EVENING": "ਸ਼ਾਮ ਨੂੰ",
+    "NOTE": "ਨੋਟ (ਸਿਰਫ਼ Lylac-One ਨੂੰ ਦਿਸਦਾ ਹੈ)",
+    "SAVE": "ਸੇਵ ਕਰੋ",
+    "CANCEL": "ਰੱਦ ਕਰੋ",
+    "SAVED": "ਡੈਮੋ ਬੇਨਤੀ ਸੇਵ ਹੋ ਗਈ।",
+    "NOT_SAVED": "ਡੈਮੋ ਬੇਨਤੀ ਸੇਵ ਨਹੀਂ ਹੋ ਸਕੀ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
   }
 }
