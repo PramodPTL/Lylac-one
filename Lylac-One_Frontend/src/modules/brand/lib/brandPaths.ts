@@ -13,7 +13,7 @@ export const BRAND_PAGES = {
   help: { path: "/help", ready: false },
   contact: { path: "/contact", ready: false },
   about: { path: "/about", ready: true },
-  trust: { path: "/trust", ready: false },
+  trust: { path: "/trust", ready: true },
   privacy: { path: "/legal/privacy", ready: false },
   terms: { path: "/legal/terms", ready: false },
   refunds: { path: "/legal/refunds", ready: false },
