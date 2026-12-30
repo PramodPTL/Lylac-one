@@ -18,6 +18,22 @@ Review this plan against the code on `main`. Do not implement it. Please check:
 
 Give findings by severity.
 
+### Review of 2026-12-31 (Codex)
+
+Each finding was checked against the code.
+
+| Finding | Result | Change |
+| --- | --- | --- |
+| Old lines could get a renamed unit | Accepted | The migration reads the unit from the audit log and leaves unclear lines empty |
+| Price rounding needs reconciling | Partly accepted | The code already rounds each line once and reuses that amount. Rule 4 is corrected, and stored-amount cases are added |
+| Purchase drafts across phases | Partly accepted | Drafts hold base-unit values, so phase 1 does not break them. A task and a test are added |
+| Refund of 5/24 is unclear | Accepted | Refund rule and cases added under Worked examples |
+| GST unit codes have no owner | Accepted | Phase 6 owns the `uqc` column, and GST phase 7 waits for it |
+| Missing quantity views | Partly accepted | Expiry alerts and stock reports added. `GoodsReceipt.units` is stored but never shown |
+| U7 is overstated | Accepted | Reworded |
+
+The check also found U14 and U15.
+
 ## Problems found
 
 | ID | Problem | Where | Phase |
@@ -28,13 +44,15 @@ Give findings by severity.
 | U4 | Adding a pack changes what the shop price is for, without changing the price | `CatalogService.addUnit`, `StoreProductQuery` | 1 |
 | U5 | A pack may have the base unit's code with a factor above 1, and the base unit may be renamed to an existing pack | `CatalogService.addUnit`, `updateProfile` | 1 |
 | U6 | Add Product takes one pack and has no loose sale choice | `erp-product-form.component` | 2 |
-| U7 | A box must be entered in tablets, not strips | `erp-catalog.component` | 2 |
+| U7 | A box can be entered only as 120 tablets, not as 10 strips | `erp-catalog.component` | 2 |
 | U8 | There is no field for content such as 10 ml or 300 g | `ProductProfile` | 2 |
 | U9 | Stock, batches, adjustments, counts and returns show quantities with no unit | `InventoryApi` views, ERP screens | 3, 4 |
 | U10 | Invoices do not store or print the unit sold | `SalesInvoiceLine`, `SalesDocuments` | 4 |
 | U11 | Product and opening stock imports have no unit columns | `ProductImporter`, `OpeningStockImporter` | 5 |
 | U12 | The shop does not say what one online unit is | Product API, storefront | 5 |
 | U13 | The HSN summary adds different units together | `GstReportService.hsn` | 6 |
+| U14 | With no stock left, a base unit is renamed without confirmation, so later returns and open drafts are counted in the wrong unit | `CatalogService.updateProfile` | 1 |
+| U15 | The current stock report totals quantities of different units | `ReportService.stock` | 4 |
 
 ## Summary
 
@@ -77,9 +95,9 @@ Whether some scheduled medicines may be sold loose is still an open legal questi
 | Add-product form, `NewProductService`, `ProductImporter` | Phase 2 | Phases 1, 2 and 5 | Merge one pull request before starting the other |
 | Purchase entry, `PurchaseService.line` | Phases 1 and 4 | Phases 1 and 3 | Same |
 | Invoice, `SalesService`, `SalesDocuments` | Phases 1, 3 and 5 | Phase 4 | Same |
-| Unit codes in the HSN summary | Phase 7, gap G3 | Phase 6 | Build once. The second plan to get there uses what exists |
+| Unit codes in the HSN summary | Phase 7, gap G3 | Phase 6 | This plan’s phase 6 owns the uqc column in the screen, CSV and JSON. GST phase 7 starts after it and adds the B2B and B2C split on top |
 
-Suggested order: phase 1 of both plans, one after the other, then units phase 2 before GST phase 2.
+Suggested order: phase 1 of both plans, one after the other, then units phase 2 before GST phase 2. Units phases 2, 4 and 6 must all be merged before GST phase 7, because its tests need the unit on each line and the uqc column.
 
 ## Unit rules
 
@@ -88,7 +106,7 @@ These rules apply to every screen, API and import.
 1. **Stock is counted in whole base units.** The base unit is the smallest thing sold: TABLET, BOTTLE, TUBE.
 2. **A pack is a unit code and a factor.** STRIP = 12 means one strip holds 12 tablets.
 3. **Quantity and price travel together.** If a quantity is entered in STRIP, the cost, MRP and selling price are for one STRIP. The backend converts all of them.
-4. **MRP and selling price per base unit are rounded down to 4 decimals.** Cost keeps normal rounding. A line can then never come to more than the MRP.
+4. **MRP and selling price per base unit are rounded down to 4 decimals.** Cost keeps normal rounding. A whole pack from one batch then never bills above its MRP. Each line is rounded to the paisa once, and GST, refunds and ledger entries all use that saved amount. A pack split over two batches can bill 1 paisa above its MRP.
 5. **A pack code never equals the base unit**, except for the factor-1 row that holds a product’s own barcode.
 6. **The shop price is for one online unit:** the STRIP if it is sellable, else the smallest sellable pack, else the base unit (ADR 0051).
 7. **Content is a description.** “10 ml” is shown beside the name and never used in stock arithmetic.
@@ -119,6 +137,14 @@ These are also the acceptance cases.
 | Drops | 24 BOTTLE of 10 ml | Stock 24 BOTTLE; “10 ml” shown with the name |
 | Pack added later | Tablet priced ₹5, then STRIP = 12 added | Refused until the price of one strip is given |
 
+**Refund rule:** a refund is the returned share of the amount charged for that invoice line, after discount and including GST. The bill’s rupee round-off is not refunded, as today.
+
+| Case | Charged | Refund |
+| --- | --- | --- |
+| Strip of 15 at ₹100, 5% GST | ₹100.00, saved as ₹95.24 + ₹4.76 GST | 5 tablets ₹33.34, then the other 10 ₹66.66 |
+| 2 STRIP of 12 at ₹120, 10% off | ₹216.00 | 5 tablets ₹45.00 |
+| The same 24 tablets from two batches, 5 + 19 | ₹45.00 + ₹171.00 | The 5-tablet line ₹45.00 |
+
 ## Database changes
 
 One migration, `V<next>__erp_units.sql`, adds columns to three tables and changes no existing quantity or price. V39 is the latest on `main`, and the GST fix plan also counts from V40. Whichever change merges first takes V40, and the other takes the next free number.
@@ -147,14 +173,38 @@ ALTER TABLE lylac_erp.erp_purchase_invoice_line
     ADD COLUMN bought_rate numeric(14,4),
     ADD COLUMN bought_mrp numeric(14,4);
 
--- earlier lines were in the product's base unit
-UPDATE lylac_erp.erp_sales_invoice_line l SET base_unit = p.base_unit
-    FROM lylac_erp.erp_product_profile p WHERE p.product_id = l.product_id;
-UPDATE lylac_erp.erp_purchase_invoice_line l SET base_unit = p.base_unit
-    FROM lylac_erp.erp_product_profile p WHERE p.product_id = l.product_id;
+-- the base unit of a product at a moment, from the audit log; UNIT until it was first set
+CREATE FUNCTION lylac_erp.tmp_unit_at(product bigint, moment timestamptz) RETURNS text
+LANGUAGE sql STABLE AS $$
+    SELECT coalesce((SELECT a.after_json::jsonb ->> 'baseUnit' FROM lylac_erp.erp_audit_event a
+        WHERE a.entity_type = 'ProductProfile' AND a.action = 'UPDATE'
+          AND a.entity_id = product::text AND a.occurred_at <= moment
+        ORDER BY a.id DESC LIMIT 1), 'UNIT')
+$$;
+
+-- only where the log agrees with the product today; the rest stay NULL, "unit not recorded"
+UPDATE lylac_erp.erp_sales_invoice_line l
+    SET base_unit = lylac_erp.tmp_unit_at(l.product_id, i.created_at)
+    FROM lylac_erp.erp_sales_invoice i
+    WHERE i.id = l.invoice_id
+      AND lylac_erp.tmp_unit_at(l.product_id, now()) = coalesce((SELECT p.base_unit
+          FROM lylac_erp.erp_product_profile p WHERE p.product_id = l.product_id), 'UNIT');
+
+-- purchase lines also need the unit unchanged between typing the bill and receiving it (or today, for a draft)
+UPDATE lylac_erp.erp_purchase_invoice_line l
+    SET base_unit = lylac_erp.tmp_unit_at(l.product_id, i.created_at)
+    FROM lylac_erp.erp_purchase_invoice i
+    WHERE i.id = l.invoice_id
+      AND lylac_erp.tmp_unit_at(l.product_id, i.created_at)
+        = lylac_erp.tmp_unit_at(l.product_id, coalesce(i.received_at, now()))
+      AND lylac_erp.tmp_unit_at(l.product_id, now()) = coalesce((SELECT p.base_unit
+          FROM lylac_erp.erp_product_profile p WHERE p.product_id = l.product_id), 'UNIT');
+
+DROP FUNCTION lylac_erp.tmp_unit_at(bigint, timestamptz);
 ```
 
-- Old lines have no sold or bought unit, so they show their quantity in the base unit.
+- A line whose old unit cannot be established stays empty and shows “unit not recorded”. It is never guessed.
+- Old lines keep the base unit they had on the day, read from the audit log, which records every change of base unit. They have no sold or bought unit, so they show their quantity in that base unit.
 - `erp_product_unit` needs no change. BOX = 10 STRIP is saved as factor 120, and “10 STRIP” is worked out again for display.
 - The fixed unit list lives in Java, not in a table, because each code also needs a GST code and translations.
 - Write a new ADR, with the next free number, alongside this migration. It replaces the line in ADR 0049 that keeps invoices in the smallest unit only.
@@ -164,10 +214,12 @@ UPDATE lylac_erp.erp_purchase_invoice_line l SET base_unit = p.base_unit
 This phase stops wrong data being saved. Backend paths are under `lylac-erp/.../erp`, and admin paths are under `pages/erp`.
 
 - [ ] **One converter for quantity and prices.** Add `catalog/application/PackAmounts.java`: unit, quantity, cost, MRP and selling price in; base-unit values out. Move the division now in `PurchaseService.line` into it, with rule 4’s rounding.
+- [ ] **Purchase drafts stay as they are.** A draft already holds base-unit quantities and prices, and receiving uses those saved values. Do not convert them again. Until phase 3, an opened bill still shows base units.
 - [ ] **Receive stock, API.** `InventoryApi.receive` converts the quantity but not the prices. Use `PackAmounts`.
 - [ ] **Receive stock, screen.** `inventory/erp-inventory.component` has no unit field. Add the unit list used in purchase entry, start it on the usual pack, and label prices “for one STRIP”.
 - [ ] **Add-product price.** `NewProductService` multiplies a 2-decimal tablet price by the pack size, so a ₹100 strip of 15 becomes ₹100.05. Replace `price` with `shopPrice`, the price of one online unit, saved as typed. The form label follows the chosen pack.
 - [ ] **Unit clashes.** `CatalogService.addUnit` refuses the base unit’s code with a factor above 1. `updateProfile` refuses a base unit that is already a pack. Both answer 409 `UNIT_CLASH`.
+- [ ] **Renaming a unit with history.** `updateProfile` asks for confirmation only when stock is held now. Ask also when the product has any stock movement or an open purchase draft. Otherwise 2 STRIP sold, then renamed to TABLET, come back as 2 tablets. Check movements through the existing `ProductStock` port and drafts through a similar one. If one old unit is not one new unit, the product must be added again instead.
 - [ ] **A pack that changes the online unit.** `addUnit` and `deleteUnit` answer 409 `ONLINE_UNIT_CHANGES` with the old and new unit until the request carries `shopPrice`. Saving that price needs a new method beside `ProductCreator`, implemented in `ErpProductCreator`.
 - [ ] **Purchase line unit change.** In `erp-purchasing.component`, an MRP filled from a batch is worked out again when the unit changes. Typed values stay.
 - [ ] **Barcode length.** The form allows 64 characters and the column holds 40. Limit both the form and the API to 40.
@@ -202,12 +254,14 @@ One form sets up units, wherever a product is added or edited.
 
 All quantities show their unit, and people can type packs and loose units together.
 
-- [ ] Backend views gain `baseUnit` and `packs`: stock, batches, movements, holds, counts, expiry and purchase lines. Load packs in one query with `CatalogService.packs`, not once per row.
+- [ ] Backend views gain `baseUnit` and `packs`: stock, batches, movements, holds, counts, expiry, expiry alerts and purchase lines. Load packs in one query with `CatalogService.packs`, not once per row.
 - [ ] Shared formatter in `shared/pack-units.ts`: 103 with STRIP = 12 gives `8 STRIP + 7 TABLET (103)`.
 - [ ] Shared quantity field with a pack box and a loose box. It sends base units, so these APIs do not change.
 - [ ] Use that field in stock adjustment, stock count, purchase return, expiry return and reorder level.
 - [ ] Batch list: a switch between prices per base unit and per usual pack.
 - [ ] Purchase lines save `bought_unit`, `bought_factor`, `bought_rate` and `bought_mrp`, and the opened bill shows them as typed.
+- [ ] Expiry alerts add up units of different products. Show batches and value there, not a unit total.
+- [ ] Receiving refuses a draft line whose `base_unit` is empty or differs from the product’s base unit today. The bill is cancelled and typed again.
 
 **Done when:** no number of units appears in Stock, Counts or Purchases without its unit.
 
@@ -220,9 +274,9 @@ A bill shows what the customer bought, while stock and accounts stay in base uni
 - [ ] When a strip is taken from two batches, each invoice line shows its own part: `5 TABLET` and `7 TABLET`.
 - [ ] `SalesDocuments`: the A4 and 80 mm invoice and the credit note print quantity with unit, and the MRP of that unit.
 - [ ] Invoice screen, sales return and Schedule H1 register show units. Returns use the shared quantity field.
-- [ ] Reports that total quantity by product show the unit.
+- [ ] Sales by product, current stock and low stock show the unit on each row. Remove the quantity totals across products, such as in Current stock, because they add tablets to bottles. Keep the value total.
 
-**Done when:** two strips of 12 print as “2 STRIP”, 5 tablets can be returned from them, and the refund is 5/24 of the line.
+**Done when:** two strips of 12 print as “2 STRIP”, 5 tablets can be returned from them, and the refund cases in Worked examples pass, including the strip split over two batches.
 
 ## Phase 5: imports and online shop
 
@@ -255,6 +309,7 @@ The HSN summary in `GstReportService` groups by HSN and rate only, so tablets an
 - [ ] Group by HSN, rate and unit code, and add a `uqc` column to the screen, CSV and JSON.
 - [ ] Starting codes: TABLET = TBS, BOTTLE = BTL, TUBE = TUB, BOX = BOX, everything else NOS or OTH.
 - [ ] A CA checks those codes against the GST portal’s list before the report is used.
+- [ ] Lines with no recorded unit get their own row, marked for review before filing.
 
 **Done when:** 100 tablets and 5 bottles under one HSN give two rows, and tax totals still match the books.
 
@@ -293,13 +348,13 @@ Each phase merges only when its tests pass with the existing ERP, admin and stor
 
 | Area | Test file | Cases to add |
 | --- | --- | --- |
-| Conversion | New `PackAmountsTest` | Strip of 12 and 15, box of 120, rounding never above MRP, overflow |
-| Unit setup | `ErpInventoryIntegrationTest` | Clashes, online unit change, content rules, box given in strips |
+| Conversion | New `PackAmountsTest` | Strip of 12 and 15, box of 120, whole pack never above MRP, overflow |
+| Unit setup | `ErpInventoryIntegrationTest` | Clashes, online unit change, content rules, box given in strips, rename refused at zero stock when history or a draft exists |
 | Receiving | `ErpInventoryIntegrationTest` | 10 STRIP saves 120 tablets at tablet prices |
-| Purchase | `ErpBillEntryIntegrationTest`, `ErpPurchasingIntegrationTest` | Shop price kept as typed; the bill reopens in strips |
-| Sale and return | `SaleQuantityTest`, `ErpSalesIntegrationTest` | Unit saved, strip split over two batches, part return, online order |
+| Purchase | `ErpBillEntryIntegrationTest`, `ErpPurchasingIntegrationTest` | Shop price kept as typed; a draft saved before phase 1 is received unchanged after it; the bill reopens in strips |
+| Sale and return | `SaleQuantityTest`, `ErpSalesIntegrationTest` | Unit saved, strip split over two batches, refunds with discount, saved line, GST and ledger amounts agree, online order |
 | Imports | `ErpOperationsIntegrationTest` | Blank unit refused when packs exist; import equals form |
-| GST | GST report tests | Two units under one HSN |
+| GST | GST report tests | Two units under one HSN, a line with no recorded unit |
 | Admin | Existing `.spec.ts` files | Unit form, pack and loose field, formatter |
 | Storefront | `productInfo.test.ts` | Strip, bottle with content, product with no setup |
 
@@ -312,7 +367,7 @@ After phase 4, run one full check in a browser: add a product, buy 10 strips, se
 3. Merge phases 3 to 6 in order. Phase 5’s imports can move ahead of phase 4 if a demo pharmacy needs them.
 4. Update `API_CHANGELOG.md`, `build-status.md` and the units ADR in the same pull request as each change.
 
-**Rollback:** the units migration only adds nullable columns, so the previous version runs on the new database. Units saved on newer invoices are simply not shown.
+**Rollback:** the units migration only adds nullable columns and fills them, so the previous version runs on the new database. Units saved on newer invoices are simply not shown.
 
 ### Not included
 

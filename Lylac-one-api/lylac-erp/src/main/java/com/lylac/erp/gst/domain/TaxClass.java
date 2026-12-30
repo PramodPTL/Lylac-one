@@ -13,7 +13,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 /**
- * A kind of goods with its dated GST rates (GST fix plan phase 2, ADR 0053), for example "Medicine, standard".
+ * A kind of goods with its dated GST rates (GST fix plan phase 2, ADR 0054), for example "Medicine, standard".
  * One platform list for every pharmacy; only a platform admin edits it. Named by kind, not by percentage, so a
  * rate change changes the class and its products stay where they are.
  */

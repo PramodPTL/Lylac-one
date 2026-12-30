@@ -17,7 +17,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 public class CacheConfiguration {
 
 	/** Cache used by {@link com.salesmanager.core.business.utils.CacheUtils}. */
-	public static final String OBJECT_CACHE = "com.shopizer.OBJECT_CACHE";
+	public static final String OBJECT_CACHE = "lylac.OBJECT_CACHE";
 
 	@Bean(name = "serviceCacheManager")
 	public CaffeineCacheManager serviceCacheManager() {

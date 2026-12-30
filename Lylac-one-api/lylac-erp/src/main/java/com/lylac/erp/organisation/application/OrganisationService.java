@@ -197,7 +197,7 @@ public class OrganisationService {
 				s.setStateCode(gstin.substring(0, 2));
 			}
 			if (!java.util.Objects.equals(previous, s.getGstin())) {
-				// the home state's registration follows the settings GSTIN (ADR 0053)
+				// the home state's registration follows the settings GSTIN (ADR 0054)
 				registrations.homeGstinChanged(businessId, s.getGstin(), previous, s.getLegalName());
 			}
 		}
@@ -273,7 +273,7 @@ public class OrganisationService {
 	}
 
 	/**
-	 * The GST registration a document of the branch is issued under on the day (ADR 0053): empty for an
+	 * The GST registration a document of the branch is issued under on the day (ADR 0054): empty for an
 	 * unregistered business; refused (BRANCH_NOT_REGISTERED) for a registered business's branch that has none.
 	 */
 	@Transactional(readOnly = true)
@@ -295,7 +295,7 @@ public class OrganisationService {
 		return registrations.find(businessId, id);
 	}
 
-	/** The branch's GST state: its registration's state, else its own, else the business's (ADR 0053). */
+	/** The branch's GST state: its registration's state, else its own, else the business's (ADR 0054). */
 	@Transactional(readOnly = true)
 	public String branchState(Integer businessId, Integer branchId) {
 		BusinessSettings s = settings.findByBusinessId(businessId).orElse(null);

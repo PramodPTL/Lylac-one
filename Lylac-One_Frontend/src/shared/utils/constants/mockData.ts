@@ -1,4 +1,4 @@
-// Mock data for Lylac One pharmacy marketplace
+// Mock data for Lylac-One pharmacy marketplace
 
 export const HEALTH_CONCERNS = [
   { id: 'fever', name: 'Fever', emoji: '🤒' },

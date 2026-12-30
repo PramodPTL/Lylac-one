@@ -1,4 +1,4 @@
--- GST fix plan, phase 3 (ADR 0053): one GST registration per state for a business, and every branch belongs to
+-- GST fix plan, phase 3 (ADR 0054): one GST registration per state for a business, and every branch belongs to
 -- one. The present GSTIN becomes the first registration. A branch in another state stays without one and is
 -- listed for its own GSTIN; until it has one it cannot issue GST documents.
 CREATE TABLE lylac_erp.erp_gst_registration (
