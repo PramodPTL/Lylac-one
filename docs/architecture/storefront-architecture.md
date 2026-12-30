@@ -52,7 +52,10 @@ Pages about Lylac-One itself, for customers and pharmacy owners ([ADR 0055](../d
 - **Addresses:** `lib/brandPaths.ts` lists every planned page with `ready`. Menus and the footer (`lib/siteMenu.ts`) leave out a page that is not ready, and `brandPaths.test.ts` fails when `ready` and the files in `src/app` differ. The first word of each address is a reserved store address (`src/lib/storeSlug.ts`, `StoreSlugs.java`).
 - **Shopping screens:** `/` shows the same strip, with the grouped menus from tablet width up, and the same footer, which leaves room for the phone bottom bar. A pharmacy's own pages show neither.
 - **Content files:** `content/company.ts` holds the company facts, each marked `sample` until the real value is in; `content/features.ts` holds the features, and public pages show only the `live` ones.
-- **Public builds:** when `NEXT_PUBLIC_SITE_URL` names an address other than this computer, `next build` stops while a sample value is left (`src/config/publicContent.ts`).
+- **Legal texts:** `content/legal/documents.ts` holds the seven documents of `/legal/[document]`, each with `reviewed`. A page whose text is not reviewed says "Draft, to be reviewed by a lawyer". Set `reviewed: true` only after a lawyer has read that text.
+- **Public builds:** when `NEXT_PUBLIC_SITE_URL` names an address other than this computer, `next build` stops and lists every sample value and every legal text that is not reviewed (`src/config/publicContent.ts`).
+- **Old links:** `src/proxy.ts` sends `/?view=profile-sub&id=about`, `contact`, `terms`, `privacy-policy` and `help` to the real page with a 308 once that page exists (`lib/oldScreens.ts`). With `NEXT_PUBLIC_SHOW_PREVIEW_SCREENS=true` the old screens still open. The profile menu opens the real pages.
+- **Search engines:** `/brand-sitemap.xml` lists the ready pages and is in the sitemap index. `lib/brandMetadata.ts` gives each page its title, description and canonical address. `/about` carries schema.org `Organization` data, without the values that are still samples.
 
 ## Languages
 The storefront reads in English, Hindi, Gujarati, Kannada and Punjabi. The code is in `src/i18n/`; there is no i18n package and no language in the address.

@@ -5,7 +5,7 @@
 - **Authority:** Pramod's message of 2026-12-31 asked for every phase to be built, put in its own pull request and merged to `main` without waiting for his approval. It replaces "owner reviews and merges" in [ADR 0016](../decisions/0016-pull-request-per-phase.md) for this plan only. The limits are in [implementation-prompt.md](implementation-prompt.md) under "NOT AUTHORISED".
 
 ## Current state
-- **Next:** phase 2.
+- **Next:** phase 3.
 - **Merging is on hold: GitHub Actions is not starting any job.** The three CI jobs of #150 to #153 have been queued since 2026-12-30 18:45 UTC, with no GitHub outage reported; #148 (29 December) was the last run that finished. Pramod should check Settings > Billing > Actions. No phase is merged without a passing CI run, so until then each phase's branch starts from the one before it and its pull request stays open.
 - **Where the work is:** the git worktree `C:/Users/itspr/lylac-worktrees/brand`, because a storefront dev server was running from the main folder and `npm ci` would have broken it.
 
@@ -21,7 +21,7 @@
 |---|---|---|---|
 | 0 Prepare | `phase/brand-0-prepare` | | Built; waiting for CI |
 | 1 Shell | `phase/brand-1-shell` | | Built; waiting for CI |
-| 2 Company pages | | | Not started |
+| 2 Company pages | `phase/brand-2-company` | | Built; waiting for CI |
 | 3 Pharmacy page | | | Not started |
 | 4 Support | | | Not started |
 | 5 Home page | | | Not started |
@@ -53,3 +53,9 @@ These do not block the build.
 - Fixed on the way: in dark mode, "One" in the logo was dark green on near-black and could not be read.
 - Results: types and lint pass (0 errors, the same 8 warnings); unit tests pass; 113 journeys pass, with the accessibility scan of `/how-it-works` at 360px and 1280px in light and dark mode. A build with `NEXT_PUBLIC_SITE_URL=https://public.example` stops and names all seven sample values.
 - The new Hindi, Gujarati, Kannada and Punjabi menu texts were written by Claude. **A speaker of each language should read them.**
+
+### Phase 2
+- All seven legal documents are drafts written from what the code does today. None has been read by a lawyer, so each page says so and a public build stops.
+- `/trust` says that Lylac-One does not check drug licences today, because no code does.
+- **One existing journey changed on purpose:** `e2e/orders.spec.ts` looked for the text "Delivery" anywhere on the page. The new footer link "Delivery" is a second match, so the test now looks in the main area. It checks the same thing.
+- The profile menu's "Help Center" item appears once the help centre exists (phase 4). Its other items open the new pages.
