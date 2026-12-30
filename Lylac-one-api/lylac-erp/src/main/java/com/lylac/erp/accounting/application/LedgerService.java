@@ -17,7 +17,10 @@ import com.lylac.erp.accounting.infrastructure.AccountRepository;
 import com.lylac.erp.accounting.infrastructure.LedgerQuery;
 import com.lylac.erp.common.error.ErpException;
 
-/** Trial balance and account ledger (plan V3.6), optionally for one branch (D24). */
+/**
+ * Trial balance and account ledger (plan V3.6), optionally for one branch
+ * (D24).
+ */
 @Service
 public class LedgerService {
 
@@ -54,7 +57,8 @@ public class LedgerService {
 	public TrialBalance trialBalance(Integer businessId, LocalDate asOf, Integer branchId) {
 		AccountingBook book = books.book(businessId);
 		LocalDate day = asOf == null ? LocalDate.now() : asOf;
-		Map<Long, LedgerQuery.AccountTotal> totals = query.totals(businessId, book.getId(), null, day, branchId).stream()
+		Map<Long, LedgerQuery.AccountTotal> totals = query.totals(businessId, book.getId(), null, day, branchId)
+				.stream()
 				.collect(Collectors.toMap(LedgerQuery.AccountTotal::accountId, Function.identity()));
 		List<TrialBalanceRow> rows = new ArrayList<>();
 		BigDecimal td = BigDecimal.ZERO;
@@ -76,12 +80,14 @@ public class LedgerService {
 	}
 
 	/**
-	 * A party's statement on the account a posting role points at (a supplier on PAYABLE, a customer on
-	 * RECEIVABLE). The balance is shown in the account's natural direction: what is owed.
+	 * A party's statement on the account a posting role points at (a supplier on
+	 * PAYABLE, a customer on
+	 * RECEIVABLE). The balance is shown in the account's natural direction: what is
+	 * owed.
 	 */
 	@Transactional
 	public Ledger partyLedger(Integer businessId, String role, String partyType, Long partyId) {
-		AccountingBook book = books.book(businessId);
+		// AccountingBook book = books.book(businessId);
 		Long accountId = books.accountFor(businessId, role);
 		Account a = accounts.findByBusinessIdAndId(businessId, accountId).orElseThrow();
 		boolean debitNature = a.getType().debitNature();
@@ -97,7 +103,9 @@ public class LedgerService {
 		return new Ledger(a.getId(), a.getCode(), a.getName(), first, LocalDate.now(), BigDecimal.ZERO, rows, running);
 	}
 
-	/** Balance per party on a role's account, in the account's natural direction. */
+	/**
+	 * Balance per party on a role's account, in the account's natural direction.
+	 */
 	@Transactional
 	public Map<Long, BigDecimal> partyBalances(Integer businessId, String role, String partyType) {
 		Long accountId = books.accountFor(businessId, role);
@@ -112,7 +120,8 @@ public class LedgerService {
 	@Transactional
 	public Ledger ledger(Integer businessId, Long accountId, LocalDate from, LocalDate to, Integer branchId) {
 		AccountingBook book = books.book(businessId);
-		Account a = accounts.findByBusinessIdAndId(businessId, accountId).filter(x -> x.getBookId().equals(book.getId()))
+		Account a = accounts.findByBusinessIdAndId(businessId, accountId)
+				.filter(x -> x.getBookId().equals(book.getId()))
 				.orElseThrow(() -> ErpException.notFound("Account"));
 		LocalDate end = to == null ? LocalDate.now() : to;
 		LocalDate start = from == null ? end.withDayOfMonth(1) : from;
@@ -132,8 +141,10 @@ public class LedgerService {
 	}
 
 	/**
-	 * Debits and credits posted to the account a role points at between two dates (both included), for the
-	 * business or one branch; zeros when the business's chart has no such role (for example output GST on
+	 * Debits and credits posted to the account a role points at between two dates
+	 * (both included), for the
+	 * business or one branch; zeros when the business's chart has no such role (for
+	 * example output GST on
 	 * the composition scheme).
 	 */
 	@Transactional
@@ -144,7 +155,8 @@ public class LedgerService {
 		if (accountId == null) {
 			return new BigDecimal[] { BigDecimal.ZERO, BigDecimal.ZERO };
 		}
-		return query.totals(businessId, book.getId(), from, to, branchId).stream().filter(t -> t.accountId().equals(accountId))
+		return query.totals(businessId, book.getId(), from, to, branchId).stream()
+				.filter(t -> t.accountId().equals(accountId))
 				.findFirst().map(t -> new BigDecimal[] { t.debit(), t.credit() })
 				.orElse(new BigDecimal[] { BigDecimal.ZERO, BigDecimal.ZERO });
 	}

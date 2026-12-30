@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.springframework.data.domain.PageRequest;
+// import org.springframework.data.domain.PageRequest;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,7 +41,10 @@ import com.lylac.erp.common.security.RequiresFeature;
 import com.lylac.erp.common.web.ErpWebConfiguration;
 import com.lylac.erp.entitlement.domain.ErpFeatures;
 
-/** The business's book (plan V3.1 to V3.8): chart, posting rules, journals, periods, ledger, trial balance. */
+/**
+ * The business's book (plan V3.1 to V3.8): chart, posting rules, journals,
+ * periods, ledger, trial balance.
+ */
 @RestController
 @RequestMapping(ErpWebConfiguration.BASE + "/accounting")
 @RequiresFeature(ErpFeatures.ACCOUNTING)
@@ -55,7 +58,8 @@ public class AccountingApi {
 
 	private final StatementService statements;
 
-	public AccountingApi(BookService books, PostingService posting, LedgerService ledger, JournalEntryRepository entries,
+	public AccountingApi(BookService books, PostingService posting, LedgerService ledger,
+			JournalEntryRepository entries,
 			StatementService statements) {
 		this.statements = statements;
 		this.books = books;
@@ -67,7 +71,8 @@ public class AccountingApi {
 	public record AccountView(Long id, String code, String name, String type, Long parentId, boolean group,
 			String controlRole, boolean system, boolean active) {
 		static AccountView of(Account a) {
-			return new AccountView(a.getId(), a.getCode(), a.getName(), a.getType().name(), a.getParentId(), a.isGroup(),
+			return new AccountView(a.getId(), a.getCode(), a.getName(), a.getType().name(), a.getParentId(),
+					a.isGroup(),
 					a.getControlRole(), a.isSystem(), a.isActive());
 		}
 	}
@@ -94,7 +99,8 @@ public class AccountingApi {
 	}
 
 	public record EntryView(Long id, String number, LocalDate date, Integer branchId, String sourceType, Long sourceId,
-			String narration, BigDecimal total, String status, Long reversalOfId, Long reversedById, List<LineView> lines) {
+			String narration, BigDecimal total, String status, Long reversalOfId, Long reversedById,
+			List<LineView> lines) {
 	}
 
 	public record ManualLine(Long accountId, BigDecimal debit, BigDecimal credit, String description) {
@@ -127,7 +133,8 @@ public class AccountingApi {
 	@Transactional
 	public List<RuleView> rules() {
 		Integer business = ErpContextHolder.current().businessId();
-		Map<Long, Account> byId = books.accounts(business).stream().collect(Collectors.toMap(Account::getId, Function.identity()));
+		Map<Long, Account> byId = books.accounts(business).stream()
+				.collect(Collectors.toMap(Account::getId, Function.identity()));
 		return books.rules(business).stream().map(r -> view(r, byId)).toList();
 	}
 
@@ -137,7 +144,8 @@ public class AccountingApi {
 	public RuleView setRule(@PathVariable String role, @RequestBody Map<String, Long> body) {
 		PostingRule r = books.setRule(role, body.get("accountId"));
 		Integer business = ErpContextHolder.current().businessId();
-		Map<Long, Account> byId = books.accounts(business).stream().collect(Collectors.toMap(Account::getId, Function.identity()));
+		Map<Long, Account> byId = books.accounts(business).stream()
+				.collect(Collectors.toMap(Account::getId, Function.identity()));
 		return view(r, byId);
 	}
 
@@ -158,14 +166,19 @@ public class AccountingApi {
 		return PeriodView.of(books.reopen(id));
 	}
 
-	/** Journal entries of the request's branch, or of every branch with {@code allBranches=true} for the owner. */
+	/**
+	 * Journal entries of the request's branch, or of every branch with
+	 * {@code allBranches=true} for the owner.
+	 */
 	@GetMapping("/journals")
 	@Transactional
-	public List<EntryView> journals(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+	public List<EntryView> journals(
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
 			@RequestParam(required = false) String sourceType,
 			@RequestParam(defaultValue = "false") boolean allBranches,
-			@RequestParam(required = false) String q, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
+			@RequestParam(required = false) String q, @RequestParam(required = false) Integer page,
+			@RequestParam(required = false) Integer count,
 			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
 			@RequestParam(required = false) String direction, jakarta.servlet.http.HttpServletResponse response) {
 		ErpContext c = ErpContextHolder.current();
@@ -174,23 +187,35 @@ public class AccountingApi {
 		Integer branch = allBranches && c.owner() ? null : c.branchId();
 		Map<Long, Account> byId = accountsById(c.businessId());
 		String like = q == null || q.isBlank() ? null : "%" + q.trim().toLowerCase(java.util.Locale.ROOT) + "%";
-		// Lylac-One (ADR 0050): sorted by a whitelisted key, paged (100 by default), total in the header
-		return com.lylac.erp.common.web.ErpPaging.respond(entries.page(c.businessId(), branch, sourceType == null || sourceType.isBlank() ? null : sourceType,
-				like, start, end, com.lylac.erp.common.web.ErpPaging.pageable(com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction), 100, JOURNAL_SORTS)),
-				response).stream().map(e -> view(e, byId)).toList();
+		// Lylac-One (ADR 0050): sorted by a whitelisted key, paged (100 by default),
+		// total in the header
+		return com.lylac.erp.common.web.ErpPaging
+				.respond(
+						entries.page(c.businessId(), branch,
+								sourceType == null || sourceType.isBlank() ? null : sourceType,
+								like, start, end,
+								com.lylac.erp.common.web.ErpPaging.pageable(com.lylac.erp.common.web.ErpPaging.Request
+										.of(page, count, size, sort, direction), 100, JOURNAL_SORTS)),
+						response)
+				.stream().map(e -> view(e, byId)).toList();
 	}
 
-	/** Sort keys of the journal list (ADR 0050); the default is the newest entry first. */
-	static final com.lylac.erp.common.web.ErpPaging.Sorts JOURNAL_SORTS = com.lylac.erp.common.web.ErpPaging.Sorts.by("date", org.springframework.data.domain.Sort.Direction.DESC, "entryDate")
+	/**
+	 * Sort keys of the journal list (ADR 0050); the default is the newest entry
+	 * first.
+	 */
+	static final com.lylac.erp.common.web.ErpPaging.Sorts JOURNAL_SORTS = com.lylac.erp.common.web.ErpPaging.Sorts
+			.by("date", org.springframework.data.domain.Sort.Direction.DESC, "entryDate")
 			.and("number", "number").and("total", "total");
-
 
 	@GetMapping("/journals/{id}")
 	@Transactional
 	public EntryView journal(@PathVariable Long id) {
 		ErpContext c = ErpContextHolder.current();
-		JournalEntry e = entries.findByBusinessIdAndId(c.businessId(), id).orElseThrow(() -> ErpException.notFound("Journal entry"));
-		// an entry belongs to one branch; someone who cannot act there does not see it (found by the phase 12 sweep)
+		JournalEntry e = entries.findByBusinessIdAndId(c.businessId(), id)
+				.orElseThrow(() -> ErpException.notFound("Journal entry"));
+		// an entry belongs to one branch; someone who cannot act there does not see it
+		// (found by the phase 12 sweep)
 		if (!c.owner() && !c.canActIn(e.getBranchId())) {
 			throw ErpException.notFound("Journal entry");
 		}
@@ -258,7 +283,10 @@ public class AccountingApi {
 		return statements.balanceSheet(c.businessId(), asOf, branchFilter(c, branchOnly));
 	}
 
-	/** The owner sees the whole business unless asking for one branch; other staff see their branch only. */
+	/**
+	 * The owner sees the whole business unless asking for one branch; other staff
+	 * see their branch only.
+	 */
 	private static Integer branchFilter(ErpContext c, boolean branchOnly) {
 		return c.owner() && !branchOnly ? null : c.branchId();
 	}
@@ -269,7 +297,8 @@ public class AccountingApi {
 
 	private static RuleView view(PostingRule r, Map<Long, Account> byId) {
 		Account a = byId.get(r.getAccountId());
-		return new RuleView(r.getRole(), r.getAccountId(), a == null ? null : a.getCode(), a == null ? null : a.getName());
+		return new RuleView(r.getRole(), r.getAccountId(), a == null ? null : a.getCode(),
+				a == null ? null : a.getName());
 	}
 
 	private static EntryView view(JournalEntry e, Map<Long, Account> byId) {
@@ -279,7 +308,8 @@ public class AccountingApi {
 					a == null ? null : a.getName(), l.getBranchId(), l.getDebit(), l.getCredit(), l.getDescription());
 		}).toList();
 		return new EntryView(e.getId(), e.getNumber(), e.getEntryDate(), e.getBranchId(), e.getSourceType(),
-				e.getSourceId(), e.getNarration(), e.getTotal(), e.getStatus(), e.getReversalOfId(), e.getReversedById(),
+				e.getSourceId(), e.getNarration(), e.getTotal(), e.getStatus(), e.getReversalOfId(),
+				e.getReversedById(),
 				lines);
 	}
 
