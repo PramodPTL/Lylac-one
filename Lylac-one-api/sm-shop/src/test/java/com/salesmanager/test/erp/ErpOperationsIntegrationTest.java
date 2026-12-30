@@ -117,6 +117,7 @@ class ErpOperationsIntegrationTest extends ErpPostgresTestSupport {
 		Object total = post(SALES + "/pos/quote", p.owner(), Map.of("customerId", customer, "lines", List.of(line)))
 				.get("grandTotal");
 		Map<String, Object> sale = new HashMap<>();
+		sale.put("idempotencyKey", unique("bill"));
 		sale.put("sessionId", session);
 		sale.put("customerId", customer);
 		sale.put("lines", List.of(line));

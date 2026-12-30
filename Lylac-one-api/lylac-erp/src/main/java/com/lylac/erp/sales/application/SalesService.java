@@ -74,7 +74,9 @@ public class SalesService {
 			String prescriptionRef) {
 	}
 
-	/** {@code idempotencyKey} is one per bill: a repeated request with the same key makes no second sale. */
+	/**
+	 * {@code idempotencyKey} is required and one per bill: a repeated request with the same key makes no second sale.
+	 */
 	public record CounterSaleInput(Long sessionId, Long customerId, List<LineInput> lines, List<PaymentInput> payments,
 			PrescriptionInput prescription, String idempotencyKey) {
 	}
@@ -150,10 +152,13 @@ public class SalesService {
 			throw ErpException.invalid("A sale needs at least one line");
 		}
 		String key = trim(in.idempotencyKey());
-		if (key != null && key.length() > 80) {
+		if (key == null) {
+			throw ErpException.invalid("A sale needs its bill key (idempotencyKey), so a repeated request cannot bill twice");
+		}
+		if (key.length() > 80) {
 			throw ErpException.invalid("The idempotency key is at most 80 characters");
 		}
-		String hash = key == null ? null : requestHash(in);
+		String hash = requestHash(in);
 		// before the session check: a retry is answered even when the counter has closed since
 		SalesInvoice done = alreadySold(c, key, hash);
 		if (done != null) {
