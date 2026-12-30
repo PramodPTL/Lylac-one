@@ -21,7 +21,7 @@ export const AUDIT_MODULES: Record<string, string> = Object.fromEntries([
 
 /**
  * Append-only audit trail and background jobs of the business (plan V1.7, V1.9). The place in the trail is
- * in the address (ADR 0051).
+ * in the address (ADR 0052).
  */
 @Component({
   selector: 'ngx-erp-audit',

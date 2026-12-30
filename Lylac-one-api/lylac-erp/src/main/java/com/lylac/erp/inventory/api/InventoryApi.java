@@ -468,7 +468,7 @@ public class InventoryApi {
 		return expiry.report(days, asOf);
 	}
 
-	/** One page of the branch's stock with an expiry date, soonest first by default (ADR 0050, 0051). */
+	/** One page of the branch's stock with an expiry date, soonest first by default (ADR 0050, 0052). */
 	@GetMapping("/expiry/batches")
 	public List<com.lylac.erp.inventory.application.ExpiryService.ExpiryRow> expiryBatches(
 			@RequestParam(required = false) String q, @RequestParam(required = false) String status,

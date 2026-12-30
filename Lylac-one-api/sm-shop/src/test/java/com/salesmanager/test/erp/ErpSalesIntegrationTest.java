@@ -644,7 +644,7 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 
 	private void profile(Pharmacy p, Long product, boolean loose) {
 		assertEquals(200, status(HttpMethod.PUT, ERP + "/catalog/products/" + product + "/profile", p.owner(),
-				Map.of("baseUnit", "TABLET", "looseSaleAllowed", loose)));
+				Map.of("baseUnit", "TABLET", "stockCountUnchanged", true, "looseSaleAllowed", loose)));
 	}
 
 	private void link(Pharmacy p, Long product, Map<String, Object> master) {

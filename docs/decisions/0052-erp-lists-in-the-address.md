@@ -1,4 +1,4 @@
-# 0051. ERP work lists keep their place in the address, 25 rows a page
+# 0052. ERP work lists keep their place in the address, 25 rows a page
 
 - **Status:** Accepted
 - **Date:** 2026-12-30

@@ -21,7 +21,7 @@ public class StoreProductQuery {
 
 	public record StoreProductRow(Long productId, Integer storeId, String sku, String name, BigDecimal price,
 			Integer v1Quantity, String hsnCode, BigDecimal gstRate, String drugSchedule, Boolean prescriptionRequired,
-			String composition) {
+			String composition, int onlineFactor) {
 	}
 
 	/** A counter search result: the product, its ERP details, and whether the SKU or a pack's barcode is the text. */
@@ -42,7 +42,11 @@ public class StoreProductQuery {
 			+ "coalesce(g.hsn_code, pp.hsn_code) as hsn_code, pp.gst_rate, "
 			+ "case when g.id is not null then g.drug_schedule else pp.drug_schedule end as drug_schedule, "
 			+ "case when g.id is not null then g.prescription_required else pp.prescription_required end as prescription_required, "
-			+ "coalesce(g.composition, pp.composition) as composition ";
+			+ "coalesce(g.composition, pp.composition) as composition, "
+			// base units in one online unit (ADR 0051): the strip, else the smallest pack that is sold
+			+ "coalesce((select ou.factor from lylac_erp.erp_product_unit ou where ou.product_id = p.product_id "
+			+ "  and ou.sellable and ou.factor > 1 "
+			+ "  order by case when ou.unit_code = 'STRIP' then 0 else 1 end, ou.factor limit 1), 1) as online_factor ";
 
 	private static final String FROM = "from salesmanager.product p "
 			+ "left join lylac_storefront.pharmacy_product pp on pp.product_id = p.product_id "
@@ -209,6 +213,7 @@ public class StoreProductQuery {
 		return new StoreProductRow(rs.getLong("product_id"), rs.getInt("merchant_id"), rs.getString("sku"),
 				rs.getString("name"), rs.getBigDecimal("price"), (Integer) rs.getObject("v1_quantity"),
 				rs.getString("hsn_code"), rs.getBigDecimal("gst_rate"), rs.getString("drug_schedule"),
-				(Boolean) rs.getObject("prescription_required"), rs.getString("composition"));
+				(Boolean) rs.getObject("prescription_required"), rs.getString("composition"),
+				rs.getInt("online_factor"));
 	}
 }

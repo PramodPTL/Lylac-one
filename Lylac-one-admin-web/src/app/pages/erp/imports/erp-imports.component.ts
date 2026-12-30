@@ -13,7 +13,7 @@ import { languageOf, Memo } from '../../shared/utils/memo';
 
 /**
  * Data import: check a CSV file, read its errors, then bring it in (plan V9.5). The place in the list of
- * earlier files is in the address (ADR 0051).
+ * earlier files is in the address (ADR 0052).
  */
 @Component({
   selector: 'ngx-erp-imports',

@@ -193,7 +193,7 @@ public class StockCountService {
 		if (delta > 0) {
 			if (sellable.isEmpty()) {
 				var info = catalog.product(c.businessId(), productId);
-				BigDecimal price = info.price() == null ? BigDecimal.ZERO : info.price();
+				BigDecimal price = info.price() == null ? BigDecimal.ZERO : info.basePrice();
 				inventory.receive(new InventoryService.BatchSpec(productId, "IMPORT", null, null, BigDecimal.ZERO, price,
 						price), (int) delta, MovementType.ADJUSTMENT, "STOCK_IMPORT", null, null);
 				return;

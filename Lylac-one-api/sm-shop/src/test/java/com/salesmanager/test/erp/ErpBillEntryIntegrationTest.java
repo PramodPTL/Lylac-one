@@ -43,6 +43,13 @@ class ErpBillEntryIntegrationTest extends ErpPostgresTestSupport {
 		assertEquals("H", made.get("drugSchedule"));
 		assertEquals(p.businessId(), made.get("storeId"));
 
+		// 2.27 is for one tablet; the shop sells and prices the strip of 15 (ADR 0051)
+		assertEquals(15, made.get("onlineFactor"));
+		assertEquals(0, new BigDecimal("34.05").compareTo(new BigDecimal(String.valueOf(made.get("price")))));
+		Map<String, Object> loose = post(PRODUCTS, p.owner(), product(unique("syrup"), "Benadryl Syrup"));
+		assertEquals(1, loose.get("onlineFactor"));
+		assertEquals(0, new BigDecimal("2.27").compareTo(new BigDecimal(String.valueOf(loose.get("price")))));
+
 		List<Map<String, Object>> units = getList(PRODUCTS + "/" + id + "/units", p.owner());
 		assertEquals(1, units.size());
 		assertEquals("STRIP", units.get(0).get("unitCode"));

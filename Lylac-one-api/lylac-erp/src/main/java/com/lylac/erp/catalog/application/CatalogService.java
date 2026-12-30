@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,15 +35,18 @@ public class CatalogService {
 	private final GlobalProductRepository globals;
 	private final OrganisationService organisation;
 	private final AuditService audit;
+	private final ObjectProvider<ProductStock> stock;
 
 	public CatalogService(StoreProductQuery products, ProductProfileRepository profiles, ProductUnitRepository units,
-			GlobalProductRepository globals, OrganisationService organisation, AuditService audit) {
+			GlobalProductRepository globals, OrganisationService organisation, AuditService audit,
+			ObjectProvider<ProductStock> stock) {
 		this.products = products;
 		this.profiles = profiles;
 		this.units = units;
 		this.globals = globals;
 		this.organisation = organisation;
 		this.audit = audit;
+		this.stock = stock;
 	}
 
 	/** The store ids (branches) of a business: product reads never leave them. */
@@ -145,7 +149,7 @@ public class CatalogService {
 					r.globalProductId(), p.hsnCode(), p.gstRate(), p.drugSchedule(),
 					Boolean.TRUE.equals(p.prescriptionRequired()), p.composition(),
 					r.baseUnit() == null ? "UNIT" : r.baseUnit(), Boolean.TRUE.equals(r.looseSaleAllowed()),
-					r.reorderLevel() == null ? 0 : r.reorderLevel()), r.genericName(), r.brand(), r.skuMatch(), r.barcodeUnit());
+					r.reorderLevel() == null ? 0 : r.reorderLevel(), p.onlineFactor()), r.genericName(), r.brand(), r.skuMatch(), r.barcodeUnit());
 		}).toList();
 	}
 
@@ -168,9 +172,11 @@ public class CatalogService {
 		return products.withV1Stock(storeId);
 	}
 
+	/** Shows the shop how many whole online units {@code availableBase} base units make (ADR 0051). */
 	@Transactional
-	public void writeV1Quantity(Integer storeId, Long productId, int available) {
-		products.writeV1Quantity(storeId, productId, available);
+	public void writeV1Quantity(Integer businessId, Integer storeId, Long productId, long availableBase) {
+		int factor = product(businessId, productId).onlineFactor();
+		products.writeV1Quantity(storeId, productId, (int) Math.min(Integer.MAX_VALUE, availableBase / factor));
 	}
 
 	@Transactional
@@ -188,10 +194,18 @@ public class CatalogService {
 
 	@Transactional
 	public ProductInfo updateProfile(Integer businessId, Long productId, String baseUnit, Boolean looseSaleAllowed,
-			Integer reorderLevel) {
+			Integer reorderLevel, boolean stockCountUnchanged) {
 		ProductProfile p = profile(businessId, productId);
 		if (baseUnit != null && !baseUnit.isBlank()) {
-			p.setBaseUnit(baseUnit.trim().toUpperCase());
+			String unit = baseUnit.trim().toUpperCase();
+			long held = unit.equals(p.getBaseUnit()) || stockCountUnchanged ? 0
+					: stock.stream().mapToLong(s -> s.held(businessId, p.getStoreId(), productId)).sum();
+			if (held != 0) {
+				// a new name converts nothing: 20 strips would become 20 tablets (ADR 0051)
+				throw ErpException.conflict("BASE_UNIT_HAS_STOCK", held + " " + p.getBaseUnit()
+						+ " are in stock and would become " + held + " " + unit);
+			}
+			p.setBaseUnit(unit);
 		}
 		if (looseSaleAllowed != null) {
 			p.setLooseSaleAllowed(looseSaleAllowed);
@@ -247,7 +261,7 @@ public class CatalogService {
 	@Transactional
 	public ProductUnit addUnit(Integer businessId, Long productId, String code, int factor, String barcode,
 			boolean sellable) {
-		product(businessId, productId);
+		ProductInfo info = product(businessId, productId);
 		if (code == null || !code.trim().toUpperCase().matches("[A-Z0-9_]{1,20}")) {
 			throw ErpException.invalid("Unit code must be 1 to 20 letters, digits or _");
 		}
@@ -270,15 +284,20 @@ public class CatalogService {
 		u.setBarcode(barcode == null || barcode.isBlank() ? null : barcode.trim());
 		u.setSellable(sellable);
 		u = units.save(u);
+		units.flush();
 		audit.record("ProductUnit", u.getId(), "CREATE", null, Map.of("unit", unitCode, "factor", factor));
+		stock.forEach(s -> s.unitsChanged(businessId, info.storeId(), productId));
 		return u;
 	}
 
 	@Transactional
 	public void deleteUnit(Integer businessId, Long unitId) {
 		ProductUnit u = units.findByBusinessIdAndId(businessId, unitId).orElseThrow(() -> ErpException.notFound("Unit"));
+		ProductInfo info = product(businessId, u.getProductId());
 		units.delete(u);
+		units.flush();
 		audit.record("ProductUnit", unitId, "DELETE", u.getUnitCode(), null);
+		stock.forEach(s -> s.unitsChanged(businessId, info.storeId(), u.getProductId()));
 	}
 
 	/** Base units in {@code quantity} of the given pack unit, for stock coming in; see SaleQuantity for a sale. */
@@ -370,7 +389,7 @@ public class CatalogService {
 		return new ProductInfo(r.productId(), r.storeId(), r.sku(), r.name(), r.price(), r.v1Quantity(),
 				g == null ? null : g.getId(), hsn, r.gstRate(), schedule, rx, composition,
 				profile == null ? "UNIT" : profile.getBaseUnit(), profile != null && profile.isLooseSaleAllowed(),
-				profile == null ? 0 : profile.getReorderLevel());
+				profile == null ? 0 : profile.getReorderLevel(), r.onlineFactor());
 	}
 
 	private static String blankToNull(String s) {

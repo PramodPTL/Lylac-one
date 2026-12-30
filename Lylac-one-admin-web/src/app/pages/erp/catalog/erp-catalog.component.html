@@ -31,6 +31,7 @@
   <div class="erp-section">
     <h2>{{ 'ERP.CAT.UNITS' | translate }}</h2>
     <p class="erp-note">{{ 'ERP.CAT.UNITS_NOTE' | translate }}</p>
+    <p class="erp-note" *ngIf="selected.onlineFactor > 1">{{ 'ERP.CAT.ONLINE_NOTE' | translate: { factor: selected.onlineFactor, unit: selected.baseUnit, price: selected.price } }}</p>
     <ngx-erp-table [columns]="unitColumns" [rows]="units" [actions]="unitActions" (action)="onUnitAction($event)"></ngx-erp-table>
     <div class="erp-form" *ngIf="canManage">
       <div><label>{{ 'ERP.COL.UNIT' | translate }}</label><input [attr.aria-label]="'ERP.COL.UNIT' | translate" nbInput [(ngModel)]="unit.unitCode" placeholder="STRIP"></div>

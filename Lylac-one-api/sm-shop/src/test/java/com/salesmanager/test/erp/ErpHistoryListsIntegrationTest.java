@@ -21,7 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * The earlier import files and the audit trail as lists on PostgreSQL (ADR 0051): paged, filtered and sorted
+ * The earlier import files and the audit trail as lists on PostgreSQL (ADR 0052): paged, filtered and sorted
  * by the API with a total, no row twice or missing between pages, and never another pharmacy's rows.
  */
 class ErpHistoryListsIntegrationTest extends ErpPostgresTestSupport {

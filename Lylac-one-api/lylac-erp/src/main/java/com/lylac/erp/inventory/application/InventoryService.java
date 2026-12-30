@@ -324,11 +324,11 @@ public class InventoryService {
 		return balances.sellableAvailable(businessId, branchId, productId, LocalDate.now());
 	}
 
-	/** Rewrites the product's v1 stock quantity to what can be sold now (ADR 0029). */
+	/** Rewrites the product's v1 stock quantity to the whole online units that can be sold now (ADR 0029, 0051). */
 	@Transactional
 	public void refreshProjection(Integer businessId, Integer branchId, Long productId) {
 		long available = balances.sellableAvailable(businessId, branchId, productId, LocalDate.now());
-		catalog.writeV1Quantity(branchId, productId, (int) Math.min(Integer.MAX_VALUE, available));
+		catalog.writeV1Quantity(businessId, branchId, productId, available);
 	}
 
 	/** A batch of a product in the context's branch, by its number. */

@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { listChange, readListQuery, SortDirection } from './list-query';
 import { ListPage, PagedList } from './paged-list';
 
-/** Page sizes of the lists that keep their place in the address (ADR 0051). */
+/** Page sizes of the lists that keep their place in the address (ADR 0052). */
 export const ADDRESS_PAGE_SIZES = [25, 50, 100];
 
 export interface AddressListOptions {
@@ -18,7 +18,7 @@ export interface AddressListOptions {
 }
 
 /**
- * A paged list whose page, size, sort and filters are kept in the address (ADR 0051), so a refresh, Back
+ * A paged list whose page, size, sort and filters are kept in the address (ADR 0052), so a refresh, Back
  * and a shared link show the same rows. The screen calls `read` with the address, at the start and whenever
  * it changes; every choice only changes the address.
  */

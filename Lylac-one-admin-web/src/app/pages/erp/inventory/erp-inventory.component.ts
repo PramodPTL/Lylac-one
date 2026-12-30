@@ -23,7 +23,7 @@ const TABS: InventoryTab[] = ['stock', 'batches', 'expiry', 'movements', 'reserv
 /**
  * Batch inventory of the selected branch (plan V2.4 to V2.11, ADR 0029): stock per product, batches
  * with expiry, the movement ledger, reservations held for online orders, receipts and adjustments. The tab
- * is in the address, and so is the place in the expiry list (ADR 0051).
+ * is in the address, and so is the place in the expiry list (ADR 0052).
  */
 @Component({
   selector: 'ngx-erp-inventory',
