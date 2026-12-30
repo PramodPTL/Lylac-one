@@ -72,7 +72,7 @@ class ErpIsolationSuiteTest extends ErpPostgresTestSupport {
 		Pharmacy b = rich("ISB", "ISOB" + System.nanoTime() % 100000);
 		skipIds();
 		Pharmacy a = rich("ISA", marker);
-		HttpHeaders admin = login("admin@shopizer.com", "password");
+		HttpHeaders admin = login("admin@lylac-one.com", "password");
 
 		// 1. anonymous callers and the wrong side are refused everywhere
 		HttpHeaders anonymous = new HttpHeaders();

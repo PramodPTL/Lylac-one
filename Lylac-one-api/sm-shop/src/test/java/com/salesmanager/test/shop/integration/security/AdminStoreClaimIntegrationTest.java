@@ -25,7 +25,7 @@ import com.salesmanager.test.shop.common.ServicesTestSupport;
 public class AdminStoreClaimIntegrationTest extends ServicesTestSupport {
 
   private static final String ADMIN_PROFILE = "/api/v1/private/user/profile";
-  private static final String ADMIN = "admin@shopizer.com";
+  private static final String ADMIN = "admin@lylac-one.com";
 
   @Inject
   private AdminTokenUtil adminTokens;
