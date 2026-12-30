@@ -18,6 +18,12 @@ describe("brand pages for search engines", () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
+  it("list a page for each feature group, and no unpublished page", () => {
+    const paths = brandSitemapEntries().map((entry) => entry.path);
+    expect(paths).toEqual(expect.arrayContaining(["/for-pharmacies/features", "/for-pharmacies/features/sell-online"]));
+    expect(paths).not.toContain("/for-pharmacies/pricing");
+  });
+
   it("give organisation details without a sample value", () => {
     const real = (value: string) => ({ value, sample: false });
     const sample = (value: string) => ({ value, sample: true });
