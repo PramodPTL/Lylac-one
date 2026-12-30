@@ -19,7 +19,7 @@ Small pharmacies buy from distributors who deliver with the bill. The plan's v2.
 **Amended 2026-12-30 by the GST fix plan, phase 4 (gaps B1, B3, B4), as the owner approved in the plan:**
 - Each line carries the GST % printed on the supplier's bill. It starts from the product's rate on the bill date and can be changed to match the bill; the product itself is never changed. When the two differ the screen warns.
 - The bill asks for its printed total. Up to one rupee of difference from the lines becomes the round off; more than that keeps the draft but stops receiving (`TOTAL_MISMATCH`).
-- A received bill that takes input tax credit has an ITC status: pending until the supplier's return is matched (phase 8), or blocked with a reason. The books are not changed by the status; reversing blocked credit is its own step (phase 6).
+- A received bill that takes input tax credit has an ITC status: pending until the supplier's return is matched (phase 8), or blocked with a reason. The books are not changed by the status; the return report (phase 7) leaves blocked credit out.
 
 ## Consequences
 - Stock rises only when goods are received, never on saving a bill.

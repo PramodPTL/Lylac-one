@@ -33,6 +33,15 @@
     <p class="erp-note" *ngIf="invoice.prescriberName">{{ 'ERP.SAL.PRESCRIBER' | translate }}: {{ invoice.prescriberName }} ({{ invoice.prescriberRegistration }}) · {{ 'ERP.SAL.PATIENT' | translate }}: {{ invoice.patientName }}</p>
     <p class="erp-note" *ngIf="invoice.payments.length">{{ 'ERP.SAL.PAYMENT' | translate }}: <span *ngFor="let p of invoice.payments; let last = last">{{ p.method }} {{ p.amount | number:'1.2-2' }}{{ last ? '' : ', ' }}</span></p>
     <ngx-erp-table [columns]="lineColumns" [rows]="invoice.lines"></ngx-erp-table>
+    <table class="erp-mini" *ngIf="invoice.charges?.length">
+      <thead><tr><th>{{ 'ERP.SAL.DELIVERY_CHARGE' | translate }}</th><th class="num">{{ 'ERP.COL.AMOUNT' | translate }}</th>
+        <th class="num">{{ 'ERP.GST.TAXABLE' | translate }}</th><th class="num">GST</th><th></th></tr></thead>
+      <tbody><tr *ngFor="let c of invoice.charges">
+        <td>{{ ('ERP.SAL.TREATMENT_' + c.treatment) | translate }}</td><td class="num">{{ c.amount | number:'1.2-2' }}</td>
+        <td class="num">{{ c.tax.taxableValue | number:'1.2-2' }}</td><td class="num">{{ c.tax.total - c.tax.taxableValue | number:'1.2-2' }} @{{ c.tax.rate }}%</td>
+        <td>{{ c.refunded ? ('ERP.SAL.REFUNDED' | translate) : '' }}</td>
+      </tr></tbody>
+    </table>
     <div class="erp-actions">
       <button nbButton size="small" (click)="pdf(invoice.id, 'a4')">{{ 'ERP.SAL.PRINT_A4' | translate }}</button>
       <button nbButton size="small" (click)="pdf(invoice.id, 'thermal')">{{ 'ERP.SAL.PRINT_80' | translate }}</button>
@@ -57,6 +66,7 @@
           <nb-option value="CARD">{{ 'ERP.SAL.CARD' | translate }}</nb-option>
           <nb-option value="CREDIT">{{ 'ERP.SAL.TO_ACCOUNT' | translate }}</nb-option>
         </nb-select>
+        <nb-checkbox *ngIf="hasDeliveryToRefund" [(checked)]="refundDelivery">{{ 'ERP.SAL.REFUND_DELIVERY' | translate }}</nb-checkbox>
         <button nbButton size="small" [disabled]="!returnReason" (click)="takeBack()">{{ 'ERP.SAL.TAKE_BACK' | translate }}</button>
       </div>
     </div>

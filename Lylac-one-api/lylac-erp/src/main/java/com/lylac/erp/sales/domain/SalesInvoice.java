@@ -116,6 +116,18 @@ public class SalesInvoice extends BranchScopedEntity {
 	@OrderBy("id")
 	private List<SalesPayment> payments = new ArrayList<>();
 
+	@OneToMany(mappedBy = "invoice", cascade = CascadeType.PERSIST, fetch = FetchType.LAZY)
+	@OrderBy("lineNo")
+	private List<SalesInvoiceCharge> charges = new ArrayList<>();
+
+	public void addCharge(SalesInvoiceCharge charge) {
+		charge.setInvoice(this);
+		charge.setLineNo(charges.size() + 1);
+		charges.add(charge);
+	}
+
+	public List<SalesInvoiceCharge> getCharges() { return charges; }
+
 	public void addLine(SalesInvoiceLine line) {
 		line.setInvoice(this);
 		line.setLineNo(lines.size() + 1);

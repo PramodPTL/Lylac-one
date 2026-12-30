@@ -24,7 +24,9 @@ import com.lylac.erp.organisation.domain.GstScheme;
 import com.lylac.erp.gst.domain.GstStates;
 import com.lylac.erp.sales.domain.CustomerAccount;
 import com.lylac.erp.sales.domain.SalesInvoice;
+import com.lylac.erp.sales.domain.SalesInvoiceCharge;
 import com.lylac.erp.sales.domain.SalesInvoiceLine;
+import com.lylac.erp.sales.domain.SalesReturnCharge;
 import com.lylac.erp.sales.domain.SalesPayment;
 import com.lylac.erp.sales.domain.SalesReturn;
 import com.lylac.erp.sales.domain.SalesReturnLine;
@@ -99,6 +101,13 @@ public class SalesDocuments {
 					money(l.getTax().getTaxableValue()), money(l.getTax().tax()) + " @" + pct(l.getTax().getRate()),
 					money(l.getTax().total())));
 		}
+		for (SalesInvoiceCharge ch : inv.getCharges()) {
+			taxes.add(ch.getTax());
+			rows.add(List.of(String.valueOf(inv.getLines().size() + ch.getLineNo()), "Delivery charge",
+					ch.getTax().getHsnCode() == null ? "-" : ch.getTax().getHsnCode(), "-", "-", "1", money(ch.getAmount()), "-",
+					money(ch.getTax().getTaxableValue()), money(ch.getTax().tax()) + " @" + pct(ch.getTax().getRate()),
+					money(ch.getTax().total())));
+		}
 		List<Field> totals = new ArrayList<>();
 		totals.add(Field.of("Taxable value", money(inv.getTaxableTotal())));
 		taxLines(totals, taxes);
@@ -120,7 +129,7 @@ public class SalesDocuments {
 			notes.add(COMPOSITION_WORDING);
 		}
 		notes.add("Computer-generated invoice. Medicines once sold are returned only as the pharmacy's policy allows.");
-		return new DocumentContent(seller(s, branch), sellerLines(branch, gstin), title(s, gstin), header,
+		return new DocumentContent(seller(s, branch), sellerLines(branch, gstin), title(s, gstin, onlyNilOrExempt(inv)), header,
 				List.of("#", "Item", "HSN", "Batch", "Expiry", "Qty", "MRP", "Disc %", "Taxable", "GST", "Amount"),
 				List.of(0.6f, 4f, 1.4f, 1.5f, 1.2f, 0.8f, 1.3f, 1.1f, 1.4f, 1.5f, 1.6f), 5, List.of(1, 5, 10), rows, totals,
 				notes);
@@ -145,6 +154,13 @@ public class SalesDocuments {
 					l.getTax().getHsnCode() == null ? "-" : l.getTax().getHsnCode(), il == null ? "-" : il.getBatchNo(),
 					String.valueOf(l.getQuantity()), money(l.getTax().getTaxableValue()),
 					money(l.getTax().tax()) + " @" + pct(l.getTax().getRate()), money(l.getTax().total())));
+		}
+		for (SalesReturnCharge ch : r.getCharges()) {
+			taxes.add(ch.getTax());
+			taxable = taxable.add(ch.getTax().getTaxableValue());
+			rows.add(List.of(String.valueOf(++n), "Delivery charge", ch.getTax().getHsnCode() == null ? "-"
+					: ch.getTax().getHsnCode(), "-", "1", money(ch.getTax().getTaxableValue()),
+					money(ch.getTax().tax()) + " @" + pct(ch.getTax().getRate()), money(ch.getTax().total())));
 		}
 		List<Field> totals = new ArrayList<>();
 		totals.add(Field.of("Taxable value", money(taxable)));
@@ -178,8 +194,21 @@ public class SalesDocuments {
 
 	/** The title for a document printed with this GSTIN (the one it was issued under, phase 3). */
 	static String title(BusinessSettings s, String gstin) {
+		return title(s, gstin, false);
+	}
+
+	/** A sale of only nil-rated or exempt goods is a bill of supply, not a tax invoice (GST fix plan, phase 5). */
+	static String title(BusinessSettings s, String gstin, boolean onlyNilOrExempt) {
 		boolean registered = gstin != null && !gstin.isBlank();
-		return registered && s.getGstScheme() == GstScheme.REGULAR ? "TAX INVOICE" : "BILL OF SUPPLY";
+		return registered && s.getGstScheme() == GstScheme.REGULAR && !onlyNilOrExempt ? "TAX INVOICE" : "BILL OF SUPPLY";
+	}
+
+	/** True when every line and charge of the invoice is nil-rated or exempt. */
+	static boolean onlyNilOrExempt(SalesInvoice inv) {
+		java.util.function.Predicate<TaxSnapshot> free = t -> "NIL".equals(t.getCategory())
+				|| "EXEMPT".equals(t.getCategory());
+		return !inv.getLines().isEmpty() && inv.getLines().stream().map(SalesInvoiceLine::getTax).allMatch(free)
+				&& inv.getCharges().stream().map(SalesInvoiceCharge::getTax).allMatch(free);
 	}
 
 	/**

@@ -82,6 +82,17 @@ public class SalesReturn extends BranchScopedEntity {
 	@OrderBy("id")
 	private List<SalesReturnLine> lines = new ArrayList<>();
 
+	@OneToMany(mappedBy = "salesReturn", cascade = CascadeType.PERSIST, fetch = FetchType.LAZY)
+	@OrderBy("id")
+	private List<SalesReturnCharge> charges = new ArrayList<>();
+
+	public void addCharge(SalesReturnCharge charge) {
+		charge.setSalesReturn(this);
+		charges.add(charge);
+	}
+
+	public List<SalesReturnCharge> getCharges() { return charges; }
+
 	public void addLine(SalesReturnLine line) {
 		line.setSalesReturn(this);
 		lines.add(line);
