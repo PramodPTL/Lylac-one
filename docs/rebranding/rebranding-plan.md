@@ -53,13 +53,13 @@ Each one can break something that exists outside the code: a command, a database
 
 | # | Change | Impact if done |
 |---|---|---|
-| A1 | Jar name `shopizer.jar` to `lylac-one.jar` (`sm-shop/pom.xml` `finalName`, Dockerfile, READMEs, CLAUDE.md, docs) | Every command and script that runs `target\shopizer.jar` must change |
+| A1 (**approved** 2026-12-30, phase 6) | Jar name `shopizer.jar` to `lylac-one.jar` (`sm-shop/pom.xml` `finalName`, Dockerfile, READMEs, CLAUDE.md, docs) | Every command and script that runs `target\shopizer.jar` must change |
 | A2 | Maven coordinates `com.shopizer:shopizer` and the `sm-*` artifacts' group | Build-only, but touches every pom; local `~/.m2` copies under the old name stay behind |
 | A3 | Default database name, user and password `shopizer` (`application-postgres.yml`, `docker-compose.yml`, `database.properties.example`, READMEs) | A machine that relies on the defaults connects to a database that does not exist; existing Docker volume keeps the old name |
 | A4 | Seed data for a new database: store name "Shopizer", `contact@shopizer.com`, super admin `admin@shopizer.com` (and ~30 tests, `tools/demo-seed`, `QA/` and `share-demo.mjs` that log in with it) | Only new databases change. Existing databases keep `admin@shopizer.com` unless a migration renames that login, which is a stored-data change |
-| A5 | Property keys `shopizer.googlemaps_key`, `shopizer.recapatcha_url`, `shopizer.facebook-appid` | Any override set under the old key stops working, unless the old key is kept as a fallback |
+| A5 (**approved** 2026-12-30, phase 6: new `lylac.*` keys, the old reCaptcha key still read) | Property keys `shopizer.googlemaps_key`, `shopizer.recapatcha_url`, `shopizer.facebook-appid` | Any override set under the old key stops working, unless the old key is kept as a fallback |
 | A6 | Storage bucket defaults `shopizer` / `shopizer-content` (S3, GCP) | A deployment that relies on the default reads and writes another bucket; files seem to disappear |
-| A7 | OpenAPI group `shopizer`, so the spec URL `/v3/api-docs/shopizer` | Tools that fetch that URL get 404; `/v3/api-docs` and Swagger UI keep working |
+| A7 (**approved** 2026-12-30, phase 6: now `/v3/api-docs/lylac-one`) | OpenAPI group `shopizer`, so the spec URL `/v3/api-docs/shopizer` | Tools that fetch that URL get 404; `/v3/api-docs` and Swagger UI keep working |
 | A8 | Shopizer's internal Spring and properties file names (`shopizer-core-*.xml`, `shopizer-core.properties`, `shopizer-properties.properties`, `bundles/shopizer.properties`, `ShopizerPropertiesConfig`) | No user sees them. Any external override placed under the old file name stops applying, and taking Shopizer fixes later gets harder. Recommendation: keep |
 | A9 | Java packages `com.salesmanager.*`, `sm-*` modules, `salesmanager` schema | Needs an ADR first. Recommendation: keep |
 | Q1 | Customer-facing spelling: the storefront says "Lylac One" (57 places, all languages), the admin and backend say "Lylac-One" | Not a Shopizer reference. Changing it changes translation keys in every language file |
@@ -79,7 +79,7 @@ per phase. This brief replaces the `phase/<n>-<name>` naming of ADR 0016 for thi
 | 3 Admin tooling names | Angular project name `shopizer-admin` to `lylac-one-admin` (`angular.json`, `package.json`, lock file, lint script), dev proxy target from Shopizer's public demo server to `http://localhost:8080` | Low (dev tooling) |
 | 4 Docs | Rewrite the upstream Shopizer text in `Lylac-one-api/README.md` and `Lylac-one-admin-web/README.md` as Lylac-One docs with an attribution section; architecture docs where they describe current names; decision record for the rebrand | None (docs) |
 | 5 Final search and verification | Search again, classify every remaining reference in [audit-inventory.md](audit-inventory.md), full backend suite, both frontends' lint, tests and build, CI | None |
-| 6 Approved risky renames | Only the items in §1.3 that the owner approves, each with its migration or fallback | Per item |
+| 6 Approved risky renames | A1, A5 and A7 (approved 2026-12-30). The rest of §1.3 is not approved: A2, A3, A6, A8, A9 stay as recommended; A4 and Q1 wait for the owner's answer | Per item |
 
 Phase 1 and 2 of the brief's suggested list are kept; its Phase 3 (internal naming) is split into Phase 2 (safe,
 done now) and Phase 6 (needs a yes). Its Phase 4 is Phases 3 and 4 here.

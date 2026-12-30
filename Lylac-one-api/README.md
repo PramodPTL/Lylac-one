@@ -8,10 +8,10 @@ at runtime, H2 and JUnit Jupiter 6 in tests. Maven wrapper 3.9 (`mvnw`).
 Quick start (PowerShell, from `Lylac-one-api/`, `JAVA_HOME` pointing at a JDK 25):
 
 	.\mvnw.cmd clean install                  # build and run all tests
-	.\mvnw.cmd clean install -DskipTests      # build sm-shop\target\shopizer.jar only
+	.\mvnw.cmd clean install -DskipTests      # build sm-shop\target\lylac-one.jar only
 	$env:DB_URL="jdbc:postgresql://localhost:5432/shopizer?currentSchema=salesmanager,lylac_storefront"
 	$env:DB_USER="shopizer"; $env:DB_PASSWORD="<your local password>"
-	cd sm-shop; java -jar target\shopizer.jar --spring.profiles.active=postgres,dev
+	cd sm-shop; java -jar target\lylac-one.jar --spring.profiles.active=postgres,dev
 
 The app listens on port 8080 (`SERVER_PORT` changes it). Check it with
 http://localhost:8080/actuator/health and http://localhost:8080/swagger-ui/index.html (OpenAPI JSON:
@@ -35,7 +35,7 @@ From the command line, with `JAVA_HOME` on a JDK 25:
 	$ cd Lylac-one-api
 	$ ./mvnw clean install
 	$ cd sm-shop
-	$ ../mvnw spring-boot:run   (or java -jar target/shopizer.jar, see Quick start above)
+	$ ../mvnw spring-boot:run   (or java -jar target/lylac-one.jar, see Quick start above)
 
 The admin and the storefront have their own READMEs. How the three apps fit together:
 [docs/architecture/system-overview.md](../docs/architecture/system-overview.md).
@@ -90,5 +90,5 @@ This backend is built on [Shopizer](https://github.com/shopizer-ecommerce/shopiz
 source Java e-commerce platform under the Apache License 2.0
 ([ADR 0001](../docs/decisions/0001-shopizer-as-backend-foundation.md)). The `sm-*` modules,
 the `com.salesmanager` packages and some build and file names (`com.shopizer` Maven coordinates,
-`shopizer.jar`, `shopizer-core-*.xml`) come from Shopizer and keep its license headers. What still
+`shopizer-core-*.xml`) come from Shopizer and keep its license headers. What still
 carries the Shopizer name and why: [docs/rebranding/rebranding-plan.md](../docs/rebranding/rebranding-plan.md).

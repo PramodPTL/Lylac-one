@@ -23,8 +23,8 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
  * API documentation with springdoc-openapi (replaces springfox, stack modernization Q9).
  *
  * UI: http://localhost:8080/swagger-ui.html (redirects to /swagger-ui/index.html).
- * Spec: http://localhost:8080/v3/api-docs/shopizer (springfox served /v2/api-docs). The group
- * name stays "shopizer" so that URL keeps working (rebranding plan, item A7).
+ * Spec: http://localhost:8080/v3/api-docs/lylac-one (was /v3/api-docs/shopizer until the rebrand,
+ * item A7; springfox served /v2/api-docs).
  *
  * Same content as the springfox Docket: controllers of the v1 and v2 api packages,
  * a "JWT" api key in the Authorization header applied to every operation, and the
@@ -46,9 +46,9 @@ public class DocumentationConfiguration {
 	}
 
 	@Bean
-	public GroupedOpenApi shopizerApi() {
+	public GroupedOpenApi lylacOneApi() {
 		return GroupedOpenApi.builder()
-				.group("shopizer")
+				.group("lylac-one")
 				.packagesToScan("com.salesmanager.shop.store.api.v1", "com.salesmanager.shop.store.api.v2")
 				.addOpenApiCustomizer(globalGetResponses())
 				.build();

@@ -16,8 +16,8 @@ import org.springframework.http.ResponseEntity;
 import com.salesmanager.shop.application.ShopApplication;
 
 /**
- * Rebranding phase 1: the OpenAPI spec is titled Lylac-One, and stays at /v3/api-docs/shopizer
- * (the group name is an approval item, A7 in docs/rebranding/rebranding-plan.md).
+ * Rebranding: the OpenAPI spec is titled Lylac-One and served at /v3/api-docs/lylac-one
+ * (item A7 in docs/rebranding/rebranding-plan.md, approved 2026-12-30).
  */
 @SpringBootTest(classes = ShopApplication.class, webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
@@ -28,7 +28,7 @@ class ApiDocumentationIntegrationTest {
 
   @Test
   void theSpecIsTitledLylacOneAtItsExistingAddress() {
-    ResponseEntity<String> response = testRestTemplate.getForEntity("/v3/api-docs/shopizer", String.class);
+    ResponseEntity<String> response = testRestTemplate.getForEntity("/v3/api-docs/lylac-one", String.class);
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
     assertTrue(response.getBody().contains("\"title\":\"Lylac-One API\""),
