@@ -142,6 +142,21 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 	}
 
 	@Test
+	void aSaleWithoutItsBillKeyIsRefusedAndMovesNothing() {
+		Pharmacy p = ready("NOKEY");
+		Long product = newProduct(p, unique("nk"), 0, "30049099", 12.0);
+		receive(p, product, "NK1", LocalDate.now().plusYears(1), 10, 80, 112, 120);
+		Long session = openSession(p.owner(), 0);
+		Map<String, Object> bill = sale(session, null, List.of(line(product, 2, 0)), List.of(pay("CASH", 224)));
+		bill.remove("idempotencyKey");
+		assertEquals(400, status(HttpMethod.POST, SALES + "/pos/sales", p.owner(), bill), "no key");
+		bill.put("idempotencyKey", "   ");
+		assertEquals(400, status(HttpMethod.POST, SALES + "/pos/sales", p.owner(), bill), "a blank key");
+		assertEquals(0, getList(SALES + "/invoices", p.owner()).size());
+		assertEquals(10, onHand(p, product));
+	}
+
+	@Test
 	void aRepeatedSaleReturnsTheFirstInvoiceAndMovesStockOnce() throws Exception {
 		Pharmacy p = ready("IDEM");
 		Long product = newProduct(p, unique("id"), 0, "30049099", 12.0);
@@ -730,6 +745,7 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 	private static Map<String, Object> sale(Long session, Long customer, List<Map<String, Object>> lines,
 			List<Map<String, Object>> payments) {
 		Map<String, Object> s = new HashMap<>();
+		s.put("idempotencyKey", unique("bill"));
 		s.put("sessionId", session);
 		s.put("customerId", customer);
 		s.put("lines", lines);
