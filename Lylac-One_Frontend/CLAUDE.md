@@ -21,7 +21,7 @@ Stack: Next.js 16.5 App Router (Turbopack), React 19.2, TypeScript 5.9 (`strict:
 ## Structure (existing)
 - `src/app/page.tsx`: `/`, a client-side app that switches screens through a `view` state (`?view=&id=`).
 - `src/app/[storeSlug]/`: a store's pages at `/<store slug>` (ADR 0009, plan phase 4). `layout.tsx` is a server component that resolves the slug (`GET /api/v1/store/slug/{slug}`), sets metadata, calls `notFound()` for an unknown slug and wraps every page in the client `StoreShell` (theme, header, search, cart button). Pages: home (`page.tsx`), `product/[productSlug]`, `category/[categoryId]`, `search`, `cart`, `checkout`. `src/app/store/[slug]/page.tsx` only moves old `/store/<code>` links to the new address.
-- `src/app/(brand)/`: Lylac-One's own pages (ADR 0053), with their code and text in `src/modules/brand/`. Company facts come only from `content/company.ts`; mark a new page `ready` in `lib/brandPaths.ts` when you add it.
+- `src/app/(brand)/`: Lylac-One's own pages (ADR 0055), with their code and text in `src/modules/brand/`. Company facts come only from `content/company.ts`; mark a new page `ready` in `lib/brandPaths.ts` when you add it.
 - `src/modules/<feature>/{components,services,hooks}`: auth, cart, customer, marketplace, medicine, order, search, store.
 - `src/services/index.ts`: barrel (`authApi`, `storeApi`, `medicineApi`, `cartApi`, `orderApi`).
 - `src/shared/components/ui/`: shadcn primitives. `src/shared/hooks/`: `useCatalog` (React Query), `usePersistedState`.

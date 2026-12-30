@@ -25,7 +25,7 @@ src/app/                 routes (App Router)
   [storeSlug]/layout.tsx  "/<store slug>" — server layout: resolves the slug, metadata, StoreShell
   [storeSlug]/page.tsx, product/[productSlug], category/[categoryId], search — store pages
   store/[slug]/page.tsx  "/store/<code>" — old address, moves to /<store slug>
-  (brand)/               Lylac-One's own pages, such as /how-it-works (ADR 0053)
+  (brand)/               Lylac-One's own pages, such as /how-it-works (ADR 0055)
 src/modules/<feature>/{components,services,hooks}   auth, cart, customer, marketplace, medicine, order, search, store
 src/services/index.ts    barrel: authApi, storeApi, medicineApi, cartApi, orderApi
 src/lib/api.ts           the axios instance, tokenStore, fixImageUrl
@@ -47,7 +47,7 @@ Path aliases come from `tsconfig.json`: `@/*`, `@/components/*` → `shared/comp
 - Almost every component under `modules/` is a client component. Server-side code is limited to the `[storeSlug]` layout and route files and `store/[slug]/page.tsx`.
 
 ## Lylac-One's own pages (brand site)
-Pages about Lylac-One itself, for customers and pharmacy owners ([ADR 0053](../decisions/0053-brand-pages-inside-the-storefront.md), [plan](../brand-site/brand-site-plan.md), [build log](../brand-site/progress.md)). The code is in `src/modules/brand/`.
+Pages about Lylac-One itself, for customers and pharmacy owners ([ADR 0055](../decisions/0055-brand-pages-inside-the-storefront.md), [plan](../brand-site/brand-site-plan.md), [build log](../brand-site/progress.md)). The code is in `src/modules/brand/`.
 - **Routes:** `src/app/(brand)/`, server-rendered, with a nested layout (`SiteStrip`, `BrandHeader`, `SiteFooter`). The app keeps one root layout, so moving between these pages, the shopping screens and a store keeps the cart and does not reload the page.
 - **Addresses:** `lib/brandPaths.ts` lists every planned page with `ready`. Menus and the footer (`lib/siteMenu.ts`) leave out a page that is not ready, and `brandPaths.test.ts` fails when `ready` and the files in `src/app` differ. The first word of each address is a reserved store address (`src/lib/storeSlug.ts`, `StoreSlugs.java`).
 - **Shopping screens:** `/` shows the same strip, with the grouped menus from tablet width up, and the same footer, which leaves room for the phone bottom bar. A pharmacy's own pages show neither.
