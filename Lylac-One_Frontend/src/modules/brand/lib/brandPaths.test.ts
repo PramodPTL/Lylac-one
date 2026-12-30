@@ -18,7 +18,9 @@ describe("brand pages", () => {
   it("are linked only when the page exists", () => {
     expect(existsSync("src/app")).toBe(true);
     for (const [name, page] of Object.entries(BRAND_PAGES)) {
-      expect(hasPage(page.path), `${name} (${page.path})`).toBe(page.ready);
+      const built = page.ready || "unpublished" in page;
+      expect(hasPage(page.path), `${name} (${page.path})`).toBe(built);
+      if ("unpublished" in page) expect(page.ready, name).toBe(false);
     }
   });
 

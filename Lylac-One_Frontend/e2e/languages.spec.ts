@@ -55,7 +55,7 @@ for (const code of ["hi", "gu", "kn", "pa"]) {
   test(`Lylac-One's own pages fit a small phone in ${code}`, async ({ context, page, baseURL }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await context.addCookies([{ name: "lylac-lang", value: code, url: baseURL }]);
-    for (const path of ["/", "/for-pharmacies", "/for-pharmacies/demo", "/how-it-works", "/about", "/trust", "/contact", "/help", "/help/joining", "/medicines"]) {
+    for (const path of ["/", "/for-pharmacies", "/for-pharmacies/demo", "/for-pharmacies/features", "/for-pharmacies/features/buy-and-stock", "/how-it-works", "/about", "/trust", "/contact", "/help", "/help/joining", "/medicines"]) {
       await page.goto(path);
       await expect(page.locator("html"), path).toHaveAttribute("lang", code);
       await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();

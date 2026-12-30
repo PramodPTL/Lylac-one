@@ -24,6 +24,11 @@ describe("public builds", () => {
     expect(findUnfinishedContent({}, [{ ...draft, reviewed: true }])).toEqual([]);
   });
 
+  it("stop while example plans are published", () => {
+    expect(findUnfinishedContent({}, [], true)).toEqual([expect.stringContaining("/for-pharmacies/pricing")]);
+    expect(findUnfinishedContent({}, [])).toEqual([]);
+  });
+
   it("pass once everything is real, and never stop a local build", () => {
     expect(() => checkPublicContent({ NEXT_PUBLIC_SITE_URL: "https://lylac-one.example" }, [])).not.toThrow();
     expect(() => checkPublicContent({}, ["something"])).not.toThrow();
