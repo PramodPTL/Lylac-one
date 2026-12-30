@@ -6,6 +6,8 @@
  * next.config.ts loads this file, so it and the content files it reads use relative imports only.
  */
 import { company, sampleFacts, type CompanyFact } from "../modules/brand/content/company";
+import { LEGAL_DOCUMENTS, unreviewedDocuments } from "../modules/brand/content/legal/documents";
+import type { LegalDocument } from "../modules/brand/content/legal/types";
 
 type Env = Record<string, string | undefined>;
 
@@ -22,10 +24,16 @@ export function isPublicSite(env: Env): boolean {
 }
 
 /** What still has to be finished before a public build, one line each. */
-export function findUnfinishedContent(facts: Record<string, CompanyFact> = company): string[] {
-  return sampleFacts(facts).map(
-    (name) => `company.${name} is a sample value (src/modules/brand/content/company.ts).`,
-  );
+export function findUnfinishedContent(
+  facts: Record<string, CompanyFact> = company,
+  documents: LegalDocument[] = LEGAL_DOCUMENTS,
+): string[] {
+  return [
+    ...sampleFacts(facts).map((name) => `company.${name} is a sample value (src/modules/brand/content/company.ts).`),
+    ...unreviewedDocuments(documents).map(
+      (document) => `/legal/${document.slug} is a draft no lawyer has reviewed (src/modules/brand/content/legal/documents.ts).`,
+    ),
+  ];
 }
 
 export function checkPublicContent(env: Env = process.env, unfinished: string[] = findUnfinishedContent()): void {
