@@ -1,5 +1,12 @@
 # API changelog
 
+## 2026-12-31 (pharmacy directory and favourite pharmacies)
+- `GET /api/v1/directory/products?q=&sort=&page=&count=` (new, public): published products that need no prescription, from active pharmacies that agreed to be listed. `sort` is `name` (the default) or `newest`. Filtered and paged on the server.
+- `GET /api/v1/directory/stores?city=&q=&page=&count=` and `GET /api/v1/directory/cities` (new, public): the listed pharmacies by name, and the cities they are in with a count.
+- `GET` and `PUT /api/v1/private/store/{code}/directory` (new): `{"listed": true|false}`, for the store's own admin or Lylac-One. Store staff are refused. Every store starts unlisted.
+- `GET /api/v1/auth/customer/favourite-stores`, `PUT` and `DELETE .../{pharmacy}` (new, customer): the signed-in customer's saved pharmacies, at most 100. `PUT` answers 201 when added and 204 when it was there already; `DELETE` always answers 204.
+- The near-me list (`/nearbyStore`) and every store page are unchanged: being unlisted does not hide a store there.
+
 ## 2026-12-31 (support tickets)
 - `POST /api/v1/support/tickets` (new, public): `PersistableSupportTicket` (`audience`: `CUSTOMER` or `PHARMACY`; `topic`; `name`, `phone`, `message`; optional `email`, `pharmacyName`, `orderNumber`). Answers 201 `{"number": "LY-7KQ4M2XB"}`. Refusals are 400 with an `errorCode` that starts with `TICKET_`. The hidden field `website` works as on `/leads`: when it is filled the caller gets a number and nothing is saved.
 - `POST /api/v1/support/tickets/lookup` (new, public): `number` and `phone` in the body. Answers the status and Lylac-One's answers, never the phone, email, message or notes. A wrong number, a wrong phone and an unreadable one all give the same 404 `TICKET_NOT_FOUND`.

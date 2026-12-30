@@ -82,5 +82,7 @@ The admin is being moved to one design system, screen by screen ([plan and progr
 
 `platform-support` (brand site plan 4.2) is Lylac-One's support inbox through `/v1/private/platform/support/tickets`: tickets not resolved come first, oldest first, with the 48-hour and one-month deadlines. An answer is shown to the visitor; a note is not. Same menu and guard as `platform-leads`.
 
+`store-directory` (`store-directory/:code`, brand site plan 6.1) is the switch that lists a store on Lylac-One's own pages, through `/v1/private/store/{code}/directory`. It is off for every store until its admin turns it on, and says what is shown. It opens from Settings and from the store's details; store staff do not see it, and the API refuses them.
+
 ## Testing
 Karma + Jasmine (`karma.conf.js`), 36 `*.spec.ts` files, mostly generated stubs (*assumed; not reviewed*). See [testing-strategy.md](../development/testing-strategy.md).
