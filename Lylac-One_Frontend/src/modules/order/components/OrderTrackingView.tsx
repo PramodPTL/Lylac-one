@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { SmartImage } from "@/shared/components/SmartImage";
 import { storePaths } from "@/lib/storeSlug";
+import { reportProblemHref } from "@/modules/support/lib/ticketTopics";
 import { isActiveOrder } from "@/modules/order/lib/orderDetail";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -250,6 +251,9 @@ export function OrderTrackingView({
                     {t("Visit the pharmacy's page")}
                   </Link>
                 )}
+                <Link href={reportProblemHref({ id: order.id, pharmacyName: order.storeName })} className="text-primary font-semibold">
+                  {t("Report a problem")}
+                </Link>
                 <Button type="button" variant="outline" size="sm" className="rounded-full w-fit" onClick={() => window.print()}>
                   <Printer className="w-4 h-4 mr-1" aria-hidden /> {" "}{t("Print order summary")}
                 </Button>
