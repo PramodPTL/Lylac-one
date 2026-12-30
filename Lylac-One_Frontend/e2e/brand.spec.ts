@@ -1,0 +1,98 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+// Lylac-One's own pages (brand site plan). Each page added by a phase goes into BRAND_PAGES here.
+const BRAND_PAGES: { path: string; heading: RegExp }[] = [
+  { path: "/how-it-works", heading: /How Lylac-One works/ },
+];
+
+const noSidewaysScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+for (const { path, heading } of BRAND_PAGES) {
+  for (const theme of ["light", "dark"] as const) {
+    test(`${path} fits a phone and a desktop and passes the accessibility scan in ${theme} mode`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.addInitScript((value) => window.localStorage.setItem("lylac-theme", JSON.stringify(value)), theme);
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(200);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+      await expect(page.locator("html")).toHaveClass(theme === "dark" ? /dark/ : /^(?!.*dark)/);
+      for (const width of [360, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await noSidewaysScroll(page), `${width}px`).toBe(true);
+        const login = await page.getByRole("banner").getByRole("link", { name: "Login" }).boundingBox();
+        expect((login?.x ?? 0) + (login?.width ?? width), `${width}px header margin`).toBeLessThanOrEqual(width - 12);
+        const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+        expect(results.violations.map((v) => `${width}px ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+      }
+    });
+  }
+
+  test(`${path} has its own title, description and canonical address`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page).toHaveTitle(/ \| Lylac-One$/);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /.{40,}/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${path}$`));
+  });
+}
+
+test("the cart count survives moving between the home page and a brand page", async ({ page }) => {
+  await page.goto("/city-care/product/paracetamol-500");
+  await page.getByRole("button", { name: /add to cart/i }).first().click();
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem("lylac-carts") ?? "")).toContain("CITYCARE");
+
+  await page.goto("/");
+  const inTopBar = page.getByRole("button", { name: "Cart, 1 item" });
+  await expect(inTopBar.first()).toBeVisible();
+  // A full page load would drop this mark: the pages must share one root layout.
+  await page.evaluate(() => Object.assign(window, { sameDocument: true }));
+
+  await page.getByRole("contentinfo").getByRole("link", { name: "How it works" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/How Lylac-One works/);
+  await expect(page.getByRole("link", { name: "Cart, 1 item" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Lylac-One home" }).click();
+  await expect(inTopBar.first()).toBeVisible();
+  expect(await page.evaluate(() => "sameDocument" in window)).toBe(true);
+});
+
+test("every link in the strip, menus and footer opens a page", async ({ page, request }) => {
+  for (const path of ["/", "/how-it-works"]) {
+    await page.goto(path);
+    await expect(page.getByRole("contentinfo")).toBeVisible();
+    // the menus' links are in the page while closed
+    const hrefs = await page.locator('nav a[href^="/"], footer a[href^="/"]').evaluateAll((links) => [
+      ...new Set(links.map((link) => link.getAttribute("href") ?? "")),
+    ]);
+    expect(hrefs.length).toBeGreaterThan(4);
+    for (const href of hrefs) expect((await request.get(href)).status(), href).toBe(200);
+  }
+});
+
+test("a menu opens from the strip and leads to its screen", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Pharmacies", exact: true }).click();
+  await page.getByRole("link", { name: "Recently visited shops" }).click();
+  await expect(page).toHaveURL(/view=recent-shops/);
+});
+
+test("on a phone, the brand pages have a drawer menu and the home page shows the footer", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/how-it-works");
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Categories" }).click();
+  await expect(page).toHaveURL(/view=categories/);
+
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  await footer.scrollIntoViewIfNeeded();
+  await expect(footer.getByRole("link", { name: "Find a pharmacy" })).toBeVisible();
+  expect(await noSidewaysScroll(page)).toBe(true);
+});
+
+test("the shared parts are translated", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: "lylac-lang", value: "hi", url: baseURL }]);
+  await page.goto("/how-it-works");
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "यह कैसे काम करता है" })).toBeVisible();
+});

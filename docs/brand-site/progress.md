@@ -5,7 +5,7 @@
 - **Authority:** Pramod's message of 2026-12-31 asked for every phase to be built, put in its own pull request and merged to `main` without waiting for his approval. It replaces "owner reviews and merges" in [ADR 0016](../decisions/0016-pull-request-per-phase.md) for this plan only. The limits are in [implementation-prompt.md](implementation-prompt.md) under "NOT AUTHORISED".
 
 ## Current state
-- **Next:** phase 1.
+- **Next:** phase 2.
 - **Merging is on hold: GitHub Actions is not starting any job.** The three CI jobs of #150 to #153 have been queued since 2026-12-30 18:45 UTC, with no GitHub outage reported; #148 (29 December) was the last run that finished. Pramod should check Settings > Billing > Actions. No phase is merged without a passing CI run, so until then each phase's branch starts from the one before it and its pull request stays open.
 - **Where the work is:** the git worktree `C:/Users/itspr/lylac-worktrees/brand`, because a storefront dev server was running from the main folder and `npm ci` would have broken it.
 
@@ -20,7 +20,7 @@
 | Phase | Branch | PR | State |
 |---|---|---|---|
 | 0 Prepare | `phase/brand-0-prepare` | | Built; waiting for CI |
-| 1 Shell | | | Not started |
+| 1 Shell | `phase/brand-1-shell` | | Built; waiting for CI |
 | 2 Company pages | | | Not started |
 | 3 Pharmacy page | | | Not started |
 | 4 Support | | | Not started |
@@ -44,3 +44,12 @@ These do not block the build.
 - No open pull requests at the start. `main` moved during the start (#153, rebranding phase 1); the work is based on it.
 - The brand site decision is **ADR 0055**: 0053 was taken on `main` first, and the open GST pull requests (#157, #158) also need a number, so 0054 is left for them.
 - Those GST pull requests use migrations V40 to V42. Check the numbers again before merging phase 3, 4 or 6.
+
+### Phase 1
+- **`/how-it-works` moved from phase 2 to phase 1.** Phase 1's check needs a brand page to move to, and the footer needed one real link.
+- **The grouped menus sit in the top strip on the shopping screens**, from tablet width up. The top bar there is full: with every control kept, three more menus would squeeze the search box. On brand pages the menus are in the top bar, as planned.
+- "Help for owners" is left out of the footer until phase 4 has the help topic.
+- The plan names `lib/seo.ts`; that file does not exist. Brand pages use `modules/brand/lib/brandMetadata.ts` with the `requestOrigin` helper the store pages use.
+- Fixed on the way: in dark mode, "One" in the logo was dark green on near-black and could not be read.
+- Results: types and lint pass (0 errors, the same 8 warnings); unit tests pass; 113 journeys pass, with the accessibility scan of `/how-it-works` at 360px and 1280px in light and dark mode. A build with `NEXT_PUBLIC_SITE_URL=https://public.example` stops and names all seven sample values.
+- The new Hindi, Gujarati, Kannada and Punjabi menu texts were written by Claude. **A speaker of each language should read them.**
