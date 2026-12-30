@@ -26,8 +26,8 @@ npm run build
 
 ## Sign in
 
-A new database gets one super admin, `admin@shopizer.com` (the Shopizer default, kept for now:
-item A4 in [docs/rebranding/rebranding-plan.md](../docs/rebranding/rebranding-plan.md)). In the `dev`
+A new database gets one super admin, `admin@lylac-one.com`. A database made before the rebrand
+(2026-12-30) keeps its super admin `admin@shopizer.com`. In the `dev`
 profile its first password is `password`; outside `dev` it comes from `LYLAC_ADMIN_INITIAL_PASSWORD`.
 Change it after the first sign-in.
 
