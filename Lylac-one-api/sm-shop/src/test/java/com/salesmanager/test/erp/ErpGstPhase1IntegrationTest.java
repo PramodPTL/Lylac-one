@@ -122,6 +122,7 @@ class ErpGstPhase1IntegrationTest extends ErpPostgresTestSupport {
 		Long session = ((Number) post(SALES + "/pos/sessions", p.owner(), Map.of("counterName", "Counter 1",
 				"openingFloat", 0)).get("id")).longValue();
 		Map<String, Object> sale = new HashMap<>();
+		sale.put("idempotencyKey", unique("bill"));
 		sale.put("sessionId", session);
 		sale.put("customerId", customer);
 		sale.put("lines", List.of(Map.of("productId", product, "quantity", 1, "discountPercent", 0)));
