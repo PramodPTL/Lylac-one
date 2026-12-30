@@ -64,14 +64,14 @@ export function CommunicationPreferences() {
         {data.preferences.map((choice) => {
           const key = choiceKey(choice);
           const on = switches[key] ?? choice.optedIn;
-          const sender = choice.store ? choice.store.name || choice.store.code || t("A pharmacy") : "Lylac One";
+          const sender = choice.store ? choice.store.name || choice.store.code || t("A pharmacy") : "Lylac-One";
           const id = `pref-${key.replace(/[^A-Za-z0-9]/g, "-")}`;
           return (
             <li key={key} className="flex items-center gap-3 py-3">
               <label htmlFor={id} className="flex-1">
                 <span className="block font-medium text-sm">{sender}</span>
                 <span className="block text-xs text-muted-foreground">
-                  {t(choice.store ? "Offers and news from this pharmacy" : "Offers and news from Lylac One")}
+                  {t(choice.store ? "Offers and news from this pharmacy" : "Offers and news from Lylac-One")}
                 </span>
               </label>
               <Switch

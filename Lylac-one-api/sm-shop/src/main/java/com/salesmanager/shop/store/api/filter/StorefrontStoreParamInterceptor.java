@@ -11,7 +11,7 @@ import com.salesmanager.shop.application.config.MerchantStoreArgumentResolver;
 import com.salesmanager.shop.store.api.exception.RestApiException;
 
 /**
- * Lylac One: rejects public storefront API calls that do not name a store.
+ * Lylac-One: rejects public storefront API calls that do not name a store.
  *
  * <p>Shopizer's {@link MerchantStoreArgumentResolver} silently falls back to the
  * {@code DEFAULT} store when {@code ?store=} is missing, which would serve the
