@@ -64,7 +64,7 @@ public class ServicesTestSupport {
 	protected TestRestTemplate testRestTemplate;
 
 	protected HttpHeaders getHeader() {
-		return getHeader("admin@shopizer.com", "password");
+		return getHeader("admin@lylac-one.com", "password");
 	}
 
 	protected HttpHeaders getHeader(final String userName, final String password) {

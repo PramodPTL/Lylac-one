@@ -591,7 +591,7 @@ function NotFoundBlock({
         {t("Can't find your medicine at {name}?", { name: store.name })}
       </h2>
       <p className="text-sm text-muted-foreground mt-2 max-w-lg mx-auto">
-        {t("Ask the pharmacy whether they can get it for you, or search other pharmacies on Lylac One.")}
+        {t("Ask the pharmacy whether they can get it for you, or search other pharmacies on Lylac-One.")}
       </p>
       <div className="mt-5 flex flex-col sm:flex-row gap-2 justify-center">
         {/* Nothing records the request yet, so it is offered only with preview screens on. */}
@@ -612,7 +612,7 @@ function NotFoundBlock({
           className="rounded-full font-semibold border-2"
           style={{ borderColor: theme.primary, color: theme.primary }}
         >
-          {t("Search across all Lylac One pharmacies")}
+          {t("Search across all Lylac-One pharmacies")}
         </Button>
       </div>
     </div>
@@ -709,7 +709,7 @@ function StoreFooter({
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs opacity-80">
         <button onClick={onMarketplace}>
-          {t.rich("Powered by {name}", { name: <span className="font-bold text-white">Lylac One</span> })}
+          {t.rich("Powered by {name}", { name: <span className="font-bold text-white">Lylac-One</span> })}
         </button>
       </div>
     </footer>

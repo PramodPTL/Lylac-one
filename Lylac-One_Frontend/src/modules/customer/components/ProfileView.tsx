@@ -182,7 +182,7 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
         { icon: BookOpen, label: "Terms & Conditions", route: "terms" },
         {
           icon: Sparkles,
-          label: "About Lylac One",
+          label: "About Lylac-One",
           sub: "v1.0.0",
           route: "about",
         },
