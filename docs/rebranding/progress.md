@@ -3,10 +3,10 @@
 Plan and audit: [rebranding-plan.md](rebranding-plan.md). Branch: `feature/lylac-one-complete-rebranding`.
 
 ## Current state
-- **Current phase:** done. Phases 0 to 6 merged to `main` on 2026-12-30 (phase 6 in this pull request).
+- **Current phase:** 7 and 8 (the owner's answers to A4 and Q1). Phases 0 to 6 merged on 2026-12-30.
 - **CI:** GitHub Actions started no job in the repository from 17:33 UTC on 2026-12-30. The owner merged phase 0 himself and then asked for the other phases to be merged on local tests ("Merge on local tests", 2026-12-30). None of these merges has a GitHub check behind it; the first CI run on `main` after Actions recovers is the first remote check.
 - **Known failure on `main`, not from the rebrand:** `ErpSalesIntegrationTest.creditSalesNeedTheSettingAnAllowedCustomerAndRoomUnderTheLimit` (expected 409, got 200). It fails on `main` `9a4ba2fb` with no rebrand change and passed on `5df9c643`, so it came in between those commits.
-- **Waiting on the owner:** A4 (admin e-mail for new databases) and Q1 (spelling "Lylac One" or "Lylac-One"). Approved 2026-12-30: A1, A5, A7. Kept as recommended: A2, A3, A6, A8, A9. See [rebranding-plan.md §1.3](rebranding-plan.md#13-changes-that-need-the-owners-yes-not-done-until-approved).
+- **Owner's answers (2026-12-30):** A4 `admin@lylac-one.com`; Q1 "Lylac-One". Approved: A1, A5, A7, A4. Kept as recommended: A2, A3, A6, A8, A9. See [rebranding-plan.md §1.3](rebranding-plan.md#13-changes-that-need-the-owners-yes-not-done-until-approved).
 
 | Phase | State | PR |
 |---|---|---|
@@ -16,7 +16,9 @@ Plan and audit: [rebranding-plan.md](rebranding-plan.md). Branch: `feature/lylac
 | 3 Admin tooling names | Merged on local tests | [#155](https://github.com/PramodPTL/Lylac-one/pull/155) |
 | 4 Docs | Merged on local tests | [#156](https://github.com/PramodPTL/Lylac-one/pull/156) |
 | 5 Final search and verification | Merged on local tests | [#159](https://github.com/PramodPTL/Lylac-one/pull/159) |
-| 6 Approved risky renames (A1, A5, A7) | This pull request | |
+| 6 Approved risky renames (A1, A5, A7) | Merged on local tests | [#160](https://github.com/PramodPTL/Lylac-one/pull/160) |
+| 7 Seed data (A4) | This pull request | |
+| 8 Storefront spelling (Q1) | Next | |
 
 ## Phase 0: audit and baseline (2026-12-30)
 - Audit: 564 lines in 190 files contain "shopizer" (any case), plus four binary assets. Categorised in the plan, listed per file in [audit-inventory.md](audit-inventory.md).
@@ -57,3 +59,9 @@ Plan and audit: [rebranding-plan.md](rebranding-plan.md). Branch: `feature/lylac
 | `lylac-one.jar` on a fresh PostgreSQL 16 (`postgres,dev`) | started in 32 s, health UP; "Lylac-One database is empty" seeded it; `/v3/api-docs/lylac-one` 200 titled "Lylac-One API"; `/v3/api-docs/shopizer` 404; `/v3/api-docs` and `/swagger-ui/index.html` 200; `/favicon.ico` is the Lylac-One icon |
 | Backend `mvn test` (phases 1 to 6 on `5df9c643`) | BUILD SUCCESS: 130 (6 skipped), 40, H2 477 (6 skipped), ERP 132 (1 skipped); 0 failures |
 | Backend `mvn test` (phases 1 to 6 on `9a4ba2fb`) | 130, 40, H2 479 pass; ERP 133 with the one known failure above, which `main` has without the rebrand |
+
+## Phase 7: seed data (owner: "admin@lylac-one.com", 2026-12-30)
+- A new, empty database gets the super admin `admin@lylac-one.com` (`UserServicesImpl.DEFAULT_ADMIN`) and a default store named "Lylac-One" with e-mail `admin@lylac-one.com`. Password rules are unchanged (`password` in `dev`, `LYLAC_ADMIN_INITIAL_PASSWORD` elsewhere).
+- An existing database keeps `admin@shopizer.com`; no migration changes stored logins. `tools/demo-seed`, `QA/api-probe`, `QA/v2-demo/seed.mjs` and `share-demo.mjs` try the new login first and fall back to the old one; `QA/v2-demo/screenshots.mjs` takes `LYLAC_ADMIN_EMAIL`.
+- 16 test files log in as, or check case variants of, the new login.
+- The committed `SALESMANAGER.h2.db` files (root and `sm-shop/`) are old binary leftovers that no test reads; left as they are.
