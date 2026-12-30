@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import com.salesmanager.shop.admin.security.InitialAdminPassword;
 
 /**
- * QA-BUG-019: a new database got the superadmin admin@shopizer.com with the password "password"
+ * QA-BUG-019: a new database got the superadmin admin@lylac-one.com with the password "password"
  * in every profile (reproduced on PostgreSQL with profile "postgres" only). Outside the dev
  * profile the first password now has to come from LYLAC_ADMIN_INITIAL_PASSWORD.
  */

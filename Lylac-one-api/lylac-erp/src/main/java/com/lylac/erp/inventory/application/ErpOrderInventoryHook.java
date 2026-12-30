@@ -250,7 +250,7 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 			return;
 		}
 		if (b.getRegistrationId() == null && registrations.registeredOn(b.getBusinessId(), LocalDate.now())) {
-			// ADR 0053: a branch cannot issue a GST invoice until it has a registration for its state
+			// ADR 0054: a branch cannot issue a GST invoice until it has a registration for its state
 			throw new DeliveryUnavailableException("This branch of the pharmacy cannot bill online orders yet. "
 					+ "Choose another branch or try again later.");
 		}

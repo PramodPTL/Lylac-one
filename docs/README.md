@@ -34,6 +34,8 @@ This is the entry point for humans and AI agents. **Do not read every document.*
 | [system-audit/REQUIREMENTS_TRACEABILITY.md](system-audit/REQUIREMENTS_TRACEABILITY.md) | Cross-project business requirement status and evidence gaps | Audit traceability |
 | [ui-ux-modernization/PLAN.md](ui-ux-modernization/PLAN.md) | Admin UI/UX modernization: audit, decisions, design system, screen specs, phases and the progress log; endpoints per screen in [API_MATRIX.md](ui-ux-modernization/API_MATRIX.md) | The admin redesign |
 | [ui-ux-modernization/THEMES_PLAN.md](ui-ux-modernization/THEMES_PLAN.md) | Seven admin themes: colour values, design, steps, checks, merge rules and progress log | Building the admin themes |
+| [brand-site/brand-site-plan.md](brand-site/brand-site-plan.md) | Brand pages of Lylac-One itself: sitemap, page layouts, support tickets, legal pages, phases 0 to 8; log in [progress.md](brand-site/progress.md), build prompt in [implementation-prompt.md](brand-site/implementation-prompt.md) | The brand site (approved, not built yet) |
+| [rebranding/rebranding-plan.md](rebranding/rebranding-plan.md) | Shopizer to Lylac-One rebrand: audit, what stays Shopizer and why, phase plan, changes waiting on the owner; log in [progress.md](rebranding/progress.md) | Product naming and branding |
 | [v2/README.md](v2/README.md) | Lylac-One v2 pharmacy ERP: owner's architecture, gap analysis, phase plan, decisions log | v2, in build since ADR 0026 was accepted (2026-12-22) |
 
 How instruction files are found (checked against the Claude Code memory documentation; other tools differ):
@@ -76,6 +78,7 @@ For Claude Code, the root `CLAUDE.md` imports the shared `AGENTS.md`; other agen
 | Writing tests | [testing-strategy.md](development/testing-strategy.md) § for that app | Other apps' sections |
 | Branches, commits, PRs | [git-workflow.md](development/git-workflow.md) | Everything else |
 | Home page sections, offers, reviews, articles, store navigation or mini-cart (planned work) | [storefront-experience-progress.md](customer-frontend/storefront-experience-progress.md) first; [storefront-experience-architecture.md](architecture/storefront-experience-architecture.md): the release's table in §17 and the sections it names; [storefront-architecture.md](architecture/storefront-architecture.md) for the code as it is | The archived version 1 |
+| Brand site pages (`/for-pharmacies`, `/help`, `/about`, `/legal`, home page sections, support tickets) | [brand-site/progress.md](brand-site/progress.md) first; [brand-site/brand-site-plan.md](brand-site/brand-site-plan.md); storefront `CLAUDE.md`; [storefront-architecture.md](architecture/storefront-architecture.md); API and admin `CLAUDE.md` for tickets and demo requests | v2 ERP docs |
 | Counter billing (ERP > Sales > Counter) | admin and API `CLAUDE.md`; [v2/counter-billing-plan.md](v2/counter-billing-plan.md); [ADR 0033](decisions/0033-sales-invoices-counter-sessions-and-returns.md), [ADR 0049](decisions/0049-counter-sells-in-pack-units.md) | v1 storefront docs |
 | v2 ERP planning or review | [v2/README.md](v2/README.md) and the v2 file it points to; [decisions/README.md](decisions/README.md) | v1 storefront and admin UI docs |
 

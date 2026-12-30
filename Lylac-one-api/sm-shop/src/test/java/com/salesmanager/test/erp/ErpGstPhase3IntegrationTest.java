@@ -21,7 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * GST fix plan, phase 3 (state-wise registration, ADR 0053), on PostgreSQL. The plan's "Done when": Rajasthan and
+ * GST fix plan, phase 3 (state-wise registration, ADR 0054), on PostgreSQL. The plan's "Done when": Rajasthan and
  * Gujarat branches of one business print different GSTINs, and changing a registration alters no issued bill or
  * posted entry. Also: a branch without a registration for its state cannot bill, one PAN per business, one
  * registration per state, and registrations stay inside their business.

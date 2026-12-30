@@ -197,7 +197,7 @@ public class GstService implements BusinessSetup {
 	}
 
 	/**
-	 * The rate of a product on a day (ADR 0053): its tax class's rate when it has a class on that day, and a
+	 * The rate of a product on a day (ADR 0054): its tax class's rate when it has a class on that day, and a
 	 * refusal when the class has no confirmed rate for the day. A product with no class keeps the phase 1 rule
 	 * (its own rate, then the HSN table), unless the business has switched on {@code gst_strict}.
 	 */
@@ -219,7 +219,7 @@ public class GstService implements BusinessSetup {
 		return rateFor(businessId, p.hsnCode(), p.gstRate(), day);
 	}
 
-	/** The branch's GST state: its registration's state, else its own, else the business's (ADR 0053). */
+	/** The branch's GST state: its registration's state, else its own, else the business's (ADR 0054). */
 	public String branchState(Integer businessId, Integer branchId, BusinessSettings s) {
 		String state = organisation.branchState(businessId, branchId);
 		return state != null ? state : s.getStateCode();

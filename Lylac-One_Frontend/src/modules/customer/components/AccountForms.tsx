@@ -175,7 +175,7 @@ export function DeleteAccountCard() {
 
   return (
     <Card className="p-5 border-destructive/30 bg-destructive/5">
-      <h3 className="font-bold text-destructive">{t("Delete your Lylac One account")}</h3>
+      <h3 className="font-bold text-destructive">{t("Delete your Lylac-One account")}</h3>
       <p className="text-sm text-muted-foreground mt-2">{t("Your account and saved details are removed straight away. This cannot be undone.")}</p>
       <AlertDialog>
         <AlertDialogTrigger asChild><Button variant="destructive" className="mt-4 rounded-full" disabled={deleting}>{t("Delete My Account")}</Button></AlertDialogTrigger>

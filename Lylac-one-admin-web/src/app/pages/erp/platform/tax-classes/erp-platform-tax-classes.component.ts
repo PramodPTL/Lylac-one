@@ -7,7 +7,7 @@ import { asList } from '../../../shared/utils/as-list';
 import { localDay } from '../../shared/local-day';
 
 /**
- * The one list of GST tax classes and their dated rates for every pharmacy (GST fix plan phase 2, ADR 0053).
+ * The one list of GST tax classes and their dated rates for every pharmacy (GST fix plan phase 2, ADR 0054).
  * Platform users read it; those with platform.taxclasses.manage add classes and rates. A rate not yet in force
  * is corrected by adding it again on the same date; a rate in force can only be ended, today or later.
  */

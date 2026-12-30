@@ -18,7 +18,7 @@ import com.lylac.erp.organisation.infrastructure.BusinessSettingsRepository;
 import com.lylac.erp.organisation.infrastructure.GstRegistrationRepository;
 
 /**
- * GST registrations of a business, one per state, and the branch each belongs to (ADR 0053, GST fix plan
+ * GST registrations of a business, one per state, and the branch each belongs to (ADR 0054, GST fix plan
  * phase 3). The business's GSTIN in its settings stays the registration of its home state, so the settings
  * screen keeps working; more states are added here.
  */

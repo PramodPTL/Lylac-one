@@ -290,6 +290,7 @@ class ErpExpiryGstIntegrationTest extends ErpPostgresTestSupport {
 
 	private static Map<String, Object> sale(Long session, Long customer, Long product, int qty, double amount) {
 		Map<String, Object> s = new HashMap<>();
+		s.put("idempotencyKey", unique("bill"));
 		s.put("sessionId", session);
 		s.put("customerId", customer);
 		s.put("lines", List.of(Map.of("productId", product, "quantity", qty, "discountPercent", 0)));

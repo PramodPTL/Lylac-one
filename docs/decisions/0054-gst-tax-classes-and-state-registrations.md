@@ -1,7 +1,8 @@
-# 0053. GST: platform tax classes on products, and one registration per state
+# 0054. GST: platform tax classes on products, and one registration per state
 
 - **Status:** Accepted
 - **Date:** 2026-12-30
+- **Number:** written as 0053 on the GST branch; renumbered 0054 when main took 0053 for the product identity decision (rebrand). Nothing else changed.
 - **Decided by:** Pramod (owner). He approved product tax classes and state-wise GST in the GST fix plan, and on 2026-12-30 asked for this ADR before phase 2, chose one tax class list for all pharmacies maintained by Lylac-One, and chose that a document is refused when its class has no confirmed rate for the date.
 - **Supersedes:** the "Registration (V4.1)" and "Rates (V4.2)" parts of [0031](0031-gst-rates-calculation-and-tax-snapshot.md). Its calculator, tax snapshot, posting and no-filing rules stay.
 - **Related:** [v2/gst-fix-plan.md](../v2/gst-fix-plan.md) (gaps P1 to P4, R1 to R3), [v2/gst-progress.md](../v2/gst-progress.md), [0016](0016-pull-request-per-phase.md)

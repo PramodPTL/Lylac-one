@@ -18,7 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * GST fix plan, phase 2 (tax classes on products, ADR 0053), on PostgreSQL. The plan's "Done when": two products
+ * GST fix plan, phase 2 (tax classes on products, ADR 0054), on PostgreSQL. The plan's "Done when": two products
  * with the same HSN code can be 5% and nil, and a bill dated before a rate change keeps the old rate. Also: a date
  * with no confirmed class rate refuses the document; a rate not yet in force can be corrected and one in force only
  * ended (P3); seeding dates rates from today (P4); a registered business must give HSN codes (P2); the "Needs GST

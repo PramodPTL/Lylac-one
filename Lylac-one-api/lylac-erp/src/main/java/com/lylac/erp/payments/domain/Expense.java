@@ -15,7 +15,7 @@ import jakarta.persistence.Version;
 @Table(name = "erp_expense", schema = "lylac_erp")
 public class Expense extends BranchScopedEntity {
 
-	/** The GST registration it was issued under (ADR 0053); null for an unregistered business. */
+	/** The GST registration it was issued under (ADR 0054); null for an unregistered business. */
 	@Column(name = "registration_id")
 	private Long registrationId;
 
