@@ -165,7 +165,8 @@ export class ErpProductFormComponent implements OnInit {
       return;
     }
     this.erp.getQuietly('/gst/tax-classes/suggest', { hsn }).subscribe(found => {
-      this.suggested = found && found.taxClassId && (this.form.controls.hsnCode.value ?? '').trim() === hsn ? found : null;
+      const current = (this.form.controls.hsnCode.value ?? '').trim();
+      this.suggested = found && found.taxClassId && current === hsn ? found : null;
     }, () => this.suggested = null);
   }
 
