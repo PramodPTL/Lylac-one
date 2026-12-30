@@ -899,6 +899,12 @@ function route(method, url, body, authed, session) {
     return cart && !cart.owner ? { status: 200, body: deliveryOptions(cart) } : { status: 404, body: { message: "Cart not found" } };
   }
   // Store offers and the features switch (storefront plan R3, ADR 0044).
+  // A pharmacy asks for a demo (brand site plan 3.4), refused like PharmacyLeadService when the phone is wrong.
+  if (method === "POST" && path === "/api/v1/leads") {
+    return /^(\+?91|0)?[1-9]\d{9}$/.test(String(body?.phone ?? "").replace(/[\s-]/g, ""))
+      ? { status: 201, body: { received: true } }
+      : { status: 400, body: { errorCode: "LEAD_PHONE", message: "Enter a 10-digit phone number." } };
+  }
   if (method === "GET" && path === "/api/v1/storefront/features") {
     return { status: 200, body: { offers: false, reviews: false, articles: false, analytics: false } };
   }

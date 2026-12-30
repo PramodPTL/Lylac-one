@@ -5,8 +5,8 @@
 type BrandPageEntry = { path: string; ready: boolean };
 
 export const BRAND_PAGES = {
-  forPharmacies: { path: "/for-pharmacies", ready: false },
-  demo: { path: "/for-pharmacies/demo", ready: false },
+  forPharmacies: { path: "/for-pharmacies", ready: true },
+  demo: { path: "/for-pharmacies/demo", ready: true },
   features: { path: "/for-pharmacies/features", ready: false },
   pricing: { path: "/for-pharmacies/pricing", ready: false },
   howItWorks: { path: "/how-it-works", ready: true },
