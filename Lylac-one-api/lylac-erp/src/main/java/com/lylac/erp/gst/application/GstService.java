@@ -197,7 +197,7 @@ public class GstService implements BusinessSetup {
 	}
 
 	/**
-	 * The rate of a product on a day (ADR 0053): its tax class's rate when it has a class on that day, and a
+	 * The rate of a product on a day (ADR 0054): its tax class's rate when it has a class on that day, and a
 	 * refusal when the class has no confirmed rate for the day. A product with no class keeps the phase 1 rule
 	 * (its own rate, then the HSN table), unless the business has switched on {@code gst_strict}.
 	 */

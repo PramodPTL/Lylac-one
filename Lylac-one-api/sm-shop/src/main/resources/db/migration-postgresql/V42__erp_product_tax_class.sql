@@ -1,4 +1,4 @@
--- GST fix plan, phase 2 (ADR 0053): the tax class a product of a business belongs to, with its HSN code, from a
+-- GST fix plan, phase 2 (ADR 0054): the tax class a product of a business belongs to, with its HSN code, from a
 -- date. A new class for a product ends the previous one the day before. Products keep their own rate and the
 -- business's HSN table until they get a class (gst_strict, off by default, refuses unclassified products).
 CREATE TABLE lylac_erp.erp_product_tax_class (

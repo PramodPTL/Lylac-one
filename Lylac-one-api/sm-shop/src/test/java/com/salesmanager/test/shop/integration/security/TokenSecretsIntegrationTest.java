@@ -49,7 +49,7 @@ public class TokenSecretsIntegrationTest extends ServicesTestSupport {
   @Test
   void aCustomerTokenIsRefusedOnAnAdminRoute() {
     String customerToken = customerTokens.generateToken(
-        User.withUsername("admin@shopizer.com").password("x").build());
+        User.withUsername("admin@lylac-one.com").password("x").build());
     assertEquals(HttpStatus.UNAUTHORIZED, get(ADMIN_PROFILE, bearer(customerToken)).getStatusCode());
   }
 

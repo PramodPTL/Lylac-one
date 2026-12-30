@@ -39,7 +39,7 @@ public class SignupEmailAvailabilityIntegrationTest extends ServicesTestSupport 
 
 	@Test
 	public void existingAdminEmailIsTaken() {
-		ResponseEntity<EntityExists> response = check("admin@shopizer.com");
+		ResponseEntity<EntityExists> response = check("admin@lylac-one.com");
 		assertEquals(HttpStatus.OK, response.getStatusCode());
 		assertNotNull(response.getBody());
 		assertTrue(response.getBody().isExists());
@@ -47,7 +47,7 @@ public class SignupEmailAvailabilityIntegrationTest extends ServicesTestSupport 
 
 	@Test
 	public void emailIsTrimmedAndLowerCased() {
-		ResponseEntity<EntityExists> response = check("  Admin@Shopizer.COM ");
+		ResponseEntity<EntityExists> response = check("  Admin@Lylac-One.COM ");
 		assertEquals(HttpStatus.OK, response.getStatusCode());
 		assertTrue(response.getBody().isExists());
 	}

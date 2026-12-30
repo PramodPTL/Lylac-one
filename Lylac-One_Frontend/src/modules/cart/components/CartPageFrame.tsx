@@ -12,7 +12,7 @@ export function CartPageFrame({ children }: { children: ReactNode }) {
       <header className="border-b border-border bg-background">
         <div className="container flex items-center justify-between py-3">
           <Link href="/" className="text-xl font-bold text-primary tracking-tight">
-            Lylac One
+            Lylac-One
           </Link>
           <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
             {t("Continue shopping")}
