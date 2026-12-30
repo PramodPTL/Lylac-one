@@ -11,7 +11,7 @@ public final class PlatformPermissions {
 	public static final String REPORTS_VIEW = "platform.reports.view";
 	public static final String SUPPORT_READ = "platform.support.read";
 	public static final String PERMISSIONS_MANAGE = "platform.permissions.manage";
-	/** Edit the one list of GST tax classes and their rates (GST fix plan phase 2, ADR 0053). */
+	/** Edit the one list of GST tax classes and their rates (GST fix plan phase 2, ADR 0054). */
 	public static final String TAX_CLASSES_MANAGE = "platform.taxclasses.manage";
 
 	public static final Map<String, String> CATALOGUE = new LinkedHashMap<>();

@@ -42,7 +42,7 @@ export async function generateMetadata({ params, searchParams }: CategoryRoutePr
         description,
         images: picture ? [{ url: picture, alt: name }] : undefined,
         type: "website",
-        siteName: "Lylac One",
+        siteName: "Lylac-One",
       },
     };
   } catch {

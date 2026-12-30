@@ -72,7 +72,7 @@ class ErpLoadSmokeTest extends ErpPostgresTestSupport {
 					.get("id")).longValue();
 			Object total = post(ERP + "/sales/pos/quote", who, Map.of("lines", List.of(Map.of("productId", template, "quantity", 1))))
 					.get("grandTotal");
-			post(ERP + "/sales/pos/sales", who, Map.of("sessionId", session, "lines", List.of(Map.of("productId", template,
+			post(ERP + "/sales/pos/sales", who, Map.of("idempotencyKey", unique("bill"), "sessionId", session, "lines", List.of(Map.of("productId", template,
 					"quantity", 1, "discountPercent", 0)), "payments", List.of(Map.of("method", "CASH", "amount", total))));
 			sessions.put(b, session);
 		}

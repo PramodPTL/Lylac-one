@@ -22,7 +22,7 @@ import com.lylac.erp.platform.application.PlatformAccess;
 import com.lylac.erp.platform.application.PlatformPermissions;
 
 /**
- * The platform's one list of GST tax classes and their dated rates (GST fix plan phase 2, ADR 0053). Only platform
+ * The platform's one list of GST tax classes and their dated rates (GST fix plan phase 2, ADR 0054). Only platform
  * admins edit it; pharmacy users get 404 here and read the list under {@code /gst/tax-classes}.
  */
 @RestController

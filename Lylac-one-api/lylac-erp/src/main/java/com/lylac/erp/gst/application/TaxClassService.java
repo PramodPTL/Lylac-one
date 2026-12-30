@@ -34,7 +34,7 @@ import com.lylac.erp.organisation.domain.BusinessSettings;
 import com.lylac.erp.organisation.domain.GstScheme;
 
 /**
- * Tax classes on products (GST fix plan phase 2, ADR 0053). The platform keeps one list of classes, each with
+ * Tax classes on products (GST fix plan phase 2, ADR 0054). The platform keeps one list of classes, each with
  * dated rates; a business puts each product in a class, with its HSN code, from a date. A line's rate is then its
  * class's rate on the document date, and a date the class has no rate for refuses the document.
  */

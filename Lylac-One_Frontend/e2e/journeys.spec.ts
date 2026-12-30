@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Journeys (plan module 7.7): browse, search, cart, checkout and sign-in on two pharmacies.
 // They run against e2e/stub-api/server.mjs, a stand-in backend with two stores, because CI has
-// no Shopizer backend. The stand-in's data: City Care Pharmacy (/city-care, pays by cash on
+// no Lylac-One backend. The stand-in's data: City Care Pharmacy (/city-care, pays by cash on
 // delivery) and Green Leaf Chemists (/green-leaf, pays at the pharmacy).
 
 const CUSTOMER = { email: "asha@example.test", password: "Journey1pass" };

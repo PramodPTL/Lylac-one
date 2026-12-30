@@ -71,7 +71,7 @@ public class JournalEntry extends BusinessScopedEntity {
 	@Column(name = "posted_by", updatable = false)
 	private Long postedBy;
 
-	/** The GST registration the entry was posted under (ADR 0053); never changes once posted. */
+	/** The GST registration the entry was posted under (ADR 0054); never changes once posted. */
 	@Column(name = "registration_id", updatable = false)
 	private Long registrationId;
 

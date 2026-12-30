@@ -29,7 +29,7 @@ import com.lylac.erp.organisation.domain.Branch;
 import com.lylac.erp.organisation.domain.GstRegistration;
 
 /**
- * A business's GST registrations, one per state, and which branch belongs to which (ADR 0053, GST fix plan
+ * A business's GST registrations, one per state, and which branch belongs to which (ADR 0054, GST fix plan
  * phase 3). Changing a registration changes no issued document: each keeps the GSTIN printed on it.
  */
 @RestController

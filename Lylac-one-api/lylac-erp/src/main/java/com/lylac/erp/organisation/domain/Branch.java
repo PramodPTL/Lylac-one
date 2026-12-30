@@ -33,7 +33,7 @@ public class Branch extends BusinessScopedEntity {
 	@Column(name = "state_code", length = 2)
 	private String stateCode;
 
-	/** The GST registration of the branch's state (ADR 0053); null while the business has none there. */
+	/** The GST registration of the branch's state (ADR 0054); null while the business has none there. */
 	@Column(name = "registration_id")
 	private Long registrationId;
 
