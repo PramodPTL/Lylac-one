@@ -9,6 +9,7 @@ const BRAND_PAGES: { path: string; heading: RegExp }[] = [
   { path: "/for-pharmacies/demo", heading: /Request a demo/ },
   { path: "/trust", heading: /Trust and safety/ },
   { path: "/contact", heading: /Contact/ },
+  { path: "/medicines", heading: /Medicines/ },
   { path: "/help", heading: /How can we help/ },
   { path: "/help/ordering", heading: /Ordering/ },
   { path: "/help/ordering/cancel-an-order", heading: /How do I cancel an order/ },
@@ -141,7 +142,7 @@ test("on a phone, the brand pages have a drawer menu and the home page shows the
   await page.goto("/how-it-works");
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("dialog").getByRole("link", { name: "Categories" }).click();
-  await expect(page).toHaveURL(/view=categories/);
+  await expect(page).toHaveURL(/\/categories$/);
 
   await page.goto("/");
   const footer = page.getByRole("contentinfo");
@@ -245,6 +246,73 @@ test("a customer reports a problem with an order and checks the ticket", async (
   await expect(page.getByText("Please send us the batch number.")).toBeVisible();
   // the phone number never goes into an address
   expect(page.url()).not.toContain("90000");
+});
+
+test("a shopper finds a product across pharmacies and opens it at its pharmacy", async ({ page }) => {
+  await page.goto("/medicines");
+  await expect(page.getByRole("status")).toHaveText("1 product");
+  await expect(page.getByText("Vitamin C 1000 mg tablets")).toHaveCount(0); // on a drug schedule
+  await page.getByLabel("Search medicines").fill("zzz");
+  await page.getByRole("search").getByRole("button", { name: "Search" }).click();
+  await expect(page.getByText('No product matches "zzz".')).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await page.getByRole("link", { name: "Show all" }).click();
+  const card = page.getByRole("listitem").filter({ hasText: "Paracetamol 500 mg tablets" });
+  await expect(card).toContainText("₹30");
+  await expect(card).toContainText("In stock");
+  await expect(card).toContainText("City Care Pharmacy");
+  await card.getByRole("link").click();
+  await expect(page).toHaveURL(/\/city-care\/product\/paracetamol-500$/);
+});
+
+test("old account and category links open the new addresses, with their filters", async ({ page, request }) => {
+  for (const [old, now] of [
+    ["/?view=categories", "/categories"],
+    ["/?view=profile", "/account"],
+    ["/?view=orders&status=active", "/account/orders?status=active"],
+    ["/?view=tracking&id=4001&store=CITYCARE", "/account/orders/4001?store=CITYCARE"],
+    ["/?view=profile-sub&id=addresses", "/account/addresses"],
+  ]) {
+    const answer = await request.get(old, { maxRedirects: 0 });
+    expect(answer.status(), old).toBe(308);
+    expect(answer.headers().location, old).toMatch(new RegExp(`${now.replace("?", "\\?")}$`));
+  }
+  expect((await request.get("/?view=search&q=vitamin", { maxRedirects: 0 })).status()).toBe(200);
+  for (const path of ["/account/wallet", "/account/orders/abc", "/categories/abc"]) expect((await request.get(path)).status(), path).toBe(404);
+  expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /account");
+
+  await page.goto("/account");
+  await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await page.getByRole("button", { name: /Wishlist Saved medicines/ }).click();
+  await expect(page).toHaveURL(/\/account\/wishlist$/);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Profile" })).toBeVisible();
+});
+
+test("a saved pharmacy moves to the account at sign-in and can be removed there", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/city-care/about");
+  await page.getByRole("main").getByRole("button", { name: /Save pharmacy/ }).click();
+  await page.goto("/account/pharmacies");
+  await expect(page.getByText(/saved on this device only/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "City Care Pharmacy" })).toHaveAttribute("href", "/city-care");
+
+  await page.goto(`/?view=auth&next=${encodeURIComponent("/account/pharmacies")}`);
+  await page.getByPlaceholder("you@email.com").fill("asha@example.test");
+  await page.getByPlaceholder("Enter password").fill("Journey1pass");
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await expect(page).toHaveURL(/\/account\/pharmacies$/);
+  await expect(page.getByText(/saved on this device only/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "City Care Pharmacy" })).toBeVisible();
+  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 10_000 });
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+
+  await page.getByRole("button", { name: "Remove City Care Pharmacy" }).click();
+  await expect(page.getByText("No saved pharmacies yet")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("No saved pharmacies yet")).toBeVisible();
 });
 
 test("an unknown legal page is not found", async ({ request }) => {

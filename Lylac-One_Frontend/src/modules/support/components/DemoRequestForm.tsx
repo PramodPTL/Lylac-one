@@ -3,6 +3,8 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { isApiError } from "@/lib/api";
+import { useBrandT } from "@/modules/brand/i18n/BrandTextsProvider";
+import { brandMsg } from "@/modules/brand/i18n/brandTexts";
 import { requestDemo, type BestTime, type DemoRequest } from "../services/lead.service";
 import { isPhone, sendProblem } from "../lib/publicForm";
 import { FormField, fieldProps } from "./FormField";
@@ -10,25 +12,26 @@ import { HiddenField } from "./HiddenField";
 
 const EMPTY: DemoRequest = { name: "", pharmacyName: "", city: "", phone: "", bestTime: "ANY", website: "" };
 const TIMES: { value: BestTime; label: string }[] = [
-  { value: "ANY", label: "Any time" },
-  { value: "MORNING", label: "Morning" },
-  { value: "AFTERNOON", label: "Afternoon" },
-  { value: "EVENING", label: "Evening" },
+  { value: "ANY", label: brandMsg("Any time") },
+  { value: "MORNING", label: brandMsg("Morning") },
+  { value: "AFTERNOON", label: brandMsg("Afternoon") },
+  { value: "EVENING", label: brandMsg("Evening") },
 ];
 
 type Errors = Partial<Record<keyof DemoRequest, string>>;
 
 export function demoRequestErrors(form: DemoRequest): Errors {
   const errors: Errors = {};
-  if (!form.name.trim()) errors.name = "Enter your name.";
-  if (!form.pharmacyName.trim()) errors.pharmacyName = "Enter the name of your pharmacy.";
-  if (!form.city.trim()) errors.city = "Enter your city or town.";
-  if (!isPhone(form.phone)) errors.phone = "Enter a 10-digit phone number.";
+  if (!form.name.trim()) errors.name = brandMsg("Enter your name.");
+  if (!form.pharmacyName.trim()) errors.pharmacyName = brandMsg("Enter the name of your pharmacy.");
+  if (!form.city.trim()) errors.city = brandMsg("Enter your city or town.");
+  if (!isPhone(form.phone)) errors.phone = brandMsg("Enter a 10-digit phone number.");
   return errors;
 }
 
 /** Name, pharmacy, city, phone and the best time to call. Nothing else (brand site plan 3.4). */
 export function DemoRequestForm() {
+  const b = useBrandT();
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [problem, setProblem] = useState("");
@@ -65,37 +68,37 @@ export function DemoRequestForm() {
   if (sent) {
     return (
       <div role="status" className="rounded-2xl border bg-card p-6">
-        <h3 className="text-xl font-bold">Thank you. We have your request.</h3>
-        <p className="mt-2 text-muted-foreground">We will call you on {form.phone.trim()} to fix a time for the demo.</p>
+        <h3 className="text-xl font-bold">{b("Thank you. We have your request.")}</h3>
+        <p className="mt-2 text-muted-foreground">{b("We will call you on {phone} to fix a time for the demo.", { phone: form.phone.trim() })}</p>
       </div>
     );
   }
 
   return (
-    <form ref={formRef} noValidate onSubmit={submit} aria-label="Request a demo" className="relative space-y-5 rounded-2xl border bg-card p-6">
-      <FormField id="demo-name" label="Your name" error={errors.name}>
+    <form ref={formRef} noValidate onSubmit={submit} aria-label={b("Request a demo")} className="relative space-y-5 rounded-2xl border bg-card p-6">
+      <FormField id="demo-name" label={b("Your name")} error={errors.name && b(errors.name)}>
         <input {...fieldProps("demo-name", errors.name)} autoComplete="name" maxLength={120} value={form.name} onChange={set("name")} />
       </FormField>
-      <FormField id="demo-pharmacy" label="Pharmacy name" error={errors.pharmacyName}>
+      <FormField id="demo-pharmacy" label={b("Pharmacy name")} error={errors.pharmacyName && b(errors.pharmacyName)}>
         <input {...fieldProps("demo-pharmacy", errors.pharmacyName)} autoComplete="organization" maxLength={160} value={form.pharmacyName} onChange={set("pharmacyName")} />
       </FormField>
-      <FormField id="demo-city" label="City or town" error={errors.city}>
+      <FormField id="demo-city" label={b("City or town")} error={errors.city && b(errors.city)}>
         <input {...fieldProps("demo-city", errors.city)} autoComplete="address-level2" maxLength={80} value={form.city} onChange={set("city")} />
       </FormField>
-      <FormField id="demo-phone" label="Phone number" error={errors.phone}>
+      <FormField id="demo-phone" label={b("Phone number")} error={errors.phone && b(errors.phone)}>
         <input {...fieldProps("demo-phone", errors.phone)} type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={form.phone} onChange={set("phone")} />
       </FormField>
-      <FormField id="demo-time" label="Best time to call">
+      <FormField id="demo-time" label={b("Best time to call")}>
         <select {...fieldProps("demo-time")} value={form.bestTime} onChange={set("bestTime")}>
-          {TIMES.map((time) => <option key={time.value} value={time.value}>{time.label}</option>)}
+          {TIMES.map((time) => <option key={time.value} value={time.value}>{b(time.label)}</option>)}
         </select>
       </FormField>
       <HiddenField value={form.website} onChange={(website) => setForm((now) => ({ ...now, website }))} />
-      {problem && <p role="alert" className="text-sm font-medium text-destructive">{problem}</p>}
+      {problem && <p role="alert" className="text-sm font-medium text-destructive">{b(problem)}</p>}
       <Button type="submit" disabled={sending} className="h-12 w-full rounded-full text-base">
-        {sending ? "Sending…" : "Request a demo"}
+        {b(sending ? "Sending…" : "Request a demo")}
       </Button>
-      <p className="text-sm text-muted-foreground">We use these details only to call you about Lylac-One.</p>
+      <p className="text-sm text-muted-foreground">{b("We use these details only to call you about Lylac-One.")}</p>
     </form>
   );
 }

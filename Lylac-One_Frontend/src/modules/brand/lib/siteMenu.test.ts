@@ -13,7 +13,7 @@ describe("site menus", () => {
     expect(menuGroups({ pages }).map((group) => group.id)).toEqual(["shop", "pharmacies"]);
     expect(footerGroups({ pages }).map((group) => group.id)).toEqual(["customers"]);
     // what is left opens a screen that exists today
-    for (const href of [...hrefs(menuGroups({ pages })), ...hrefs(footerGroups({ pages }))]) expect(href).toMatch(/^\/\?view=/);
+    for (const href of [...hrefs(menuGroups({ pages })), ...hrefs(footerGroups({ pages }))]) expect(href).toMatch(/^\/(\?view=|account\/)/);
   });
 
   it("show every group once the pages are built", () => {
