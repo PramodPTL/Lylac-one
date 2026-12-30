@@ -1,4 +1,4 @@
--- Stores whose web address is a word Lylac-One keeps for its own pages (ADR 0009, ADR 0053).
+-- Stores whose web address is a word Lylac-One keeps for its own pages (ADR 0009, ADR 0055).
 --
 -- Read-only. Run it on the production database before the release that adds the brand pages goes
 -- live. No rows means nothing to do. Each row is a store that stops opening at /<store_slug> as

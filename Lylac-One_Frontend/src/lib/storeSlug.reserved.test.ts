@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { isStoreSlug, RESERVED_STORE_SLUGS } from "./storeSlug";
 
 // The backend refuses these words for a store, the storefront never looks them up, and the SQL
-// finds stores that already hold one. A word missing from one list hides a store or a page (ADR 0053).
+// finds stores that already hold one. A word missing from one list hides a store or a page (ADR 0055).
 const BACKEND = "../Lylac-one-api/sm-core/src/main/java/com/salesmanager/core/business/utils/StoreSlugs.java";
 const SQL = "../docs/operations/reserved-store-slugs.sql";
 

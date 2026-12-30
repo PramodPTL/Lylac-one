@@ -49,7 +49,7 @@ class StoreSlugsTest {
 		assertEquals("raja-ram-01", StoreSlugs.fromCode("RAJA_RAM__01"));
 		assertEquals("cart-store", StoreSlugs.fromCode("CART"));
 		assertEquals("customer-store", StoreSlugs.fromCode("CUSTOMER")); // the reset page lives under /customer
-		assertEquals("about-store", StoreSlugs.fromCode("ABOUT")); // Lylac-One's own page (ADR 0053)
+		assertEquals("about-store", StoreSlugs.fromCode("ABOUT")); // Lylac-One's own page (ADR 0055)
 		assertEquals("for-pharmacies-store", StoreSlugs.fromCode("FOR_PHARMACIES"));
 		assertEquals("store-x", StoreSlugs.fromCode("X"));
 		assertEquals("store-store", StoreSlugs.fromCode("__")); // "store" is reserved

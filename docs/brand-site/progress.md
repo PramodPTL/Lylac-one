@@ -40,5 +40,7 @@ These do not block the build.
 ## Choices made and problems found
 ### Phase 0
 - The reserved list also has a test against the SQL check, so the three lists cannot drift apart.
-- `docs/operations/reserved-store-slugs.sql` has **not been run on any database**. Pramod runs it on production before the release (ADR 0053).
+- `docs/operations/reserved-store-slugs.sql` has **not been run on any database**. Pramod runs it on production before the release (ADR 0055).
 - No open pull requests at the start. `main` moved during the start (#153, rebranding phase 1); the work is based on it.
+- The brand site decision is **ADR 0055**: 0053 was taken on `main` first, and the open GST pull requests (#157, #158) also need a number, so 0054 is left for them.
+- Those GST pull requests use migrations V40 to V42. Check the numbers again before merging phase 3, 4 or 6.
