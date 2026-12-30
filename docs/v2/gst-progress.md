@@ -164,3 +164,36 @@ Isolation: one business cannot see another's reversals or adjust its batch (`aBu
 **Test results:** all ERP PostgreSQL suites: 160 tests, 0 failures, 1 skipped (`ErpGstPhase6IntegrationTest` 4/4, `GstFixMigrationTest` 6/6). `lylac-erp` unit tests 52/52. Admin production build passes; ESLint on changed files shows only errors already on main.
 
 **Next step:** phase 7, return data by GSTIN.
+
+**Pull request:** [#166](https://github.com/PramodPTL/Lylac-one/pull/166), draft, `phase/gst-6-itc-reversal` into `phase/gst-5-delivery-charge`. Full backend suite at `9bba477c`: 822 tests, 0 failures, 13 skipped.
+
+## Phase 7: correct return data
+
+**Status:** built and tested. No migration.
+
+| Gap | Still there? | What was done | Test |
+| --- | --- | --- | --- |
+| R3 | Partly (phase 3 stamped entries) | Each report is for one GSTIN (the home one unless another is chosen) and one month or quarter, and is checked only against the journal entries posted under that registration. Documents with no registration are counted as a problem. A branch view and a business with no registration report as before | `ErpGstPhase7IntegrationTest.withTwoGstinsEachReportMatchesOnlyItsOwnEntriesAndAWronglyStampedEntryFails` |
+| G1 | Yes | HSN summary split into B2B and B2C | `ErpGstPhase7IntegrationTest.hsnIsSplitAndSmallConsumerCreditNotesReduceTheB2cTotal`, `ErpExpiryGstIntegrationTest` |
+| G2 | Yes | A credit note to an unregistered buyer reduces the B2C summary; only notes against large inter-state invoices are listed | same |
+| G3 | Yes | Unit quantity codes in the HSN summary, nil-rated and exempt sales in it, the nil, exempt and non-GST table in its four rows, and the documents-issued table with numbers never issued | same, `GstReturnRulesTest` |
+| G4 | Yes | Tax payable uses credit in the legal order (section 49(5), rule 88A), and shows how each head is paid; credit pending, blocked and reversed are separate lines | `GstReturnRulesTest` (3 tests), the two-GSTIN test |
+
+Also: delivery charges and their refunds (phase 5) and credit reversals (phase 6) are now in the return data, so the books check holds for them (`ErpGstPhase5IntegrationTest` checks it). For a composition business, an estimate of its tax. One Excel workbook for the chartered accountant (`format=xlsx`), made with Apache POI, which the project already uses.
+
+**Done when:** with two GSTINs in one business, each report matches only its own journal entries (tested), and a wrongly stamped entry fails the check (tested: a Gujarat sale's entry moved to the Rajasthan registration makes both reports fail). A chartered accountant accepting a sample month cannot be tested here; it is listed as unfinished.
+
+**Choices made:**
+- With no GSTIN chosen, the report is for the registration in the business's own state, else the only one.
+- A return covers a calendar month or a quarter starting in January, April, July or October; the current one may end today. A business with no registration keeps any period of up to a year.
+- Credit pending the supplier's return (and credit marked mismatched) is not used in the payable estimate, because the plan's gap B4 is credit counted before the supplier has reported the bill. Until the GSTR-2B upload (phase 8) marks bills matched, the estimate uses no purchase credit. Blocked credit is not used. Expense credit is used, as before.
+- When IGST credit is left after IGST, it goes first to the head whose own credit cannot cover it, then to CGST before SGST.
+- Unit quantity codes come from the product's base unit through a fixed table (UNIT to UNT, TABLET to TBS, BOTTLE to BTL and so on); anything else, such as STRIP, is OTH. Listed for the chartered accountant. A product with no profile counts in units, as the catalogue does.
+- Composition tax is estimated at 1% (half CGST, half SGST) of taxable turnover, the trader's rate. Listed for the chartered accountant.
+- "Cancelled" in the documents-issued table counts numbers in a series' range that were never issued, because invoices cannot be cancelled here (a credit note cancels them).
+- Two existing test assertions changed because the plan changes the behaviour: `ErpExpiryGstIntegrationTest` now expects the HSN summary split into a B2B row (1 unit) and a B2C row (4 units) instead of one row of 5.
+- ADR 0035 has an amendment section.
+
+**Test results:** all ERP PostgreSQL suites: 162 tests, 0 failures, 1 skipped (`ErpGstPhase7IntegrationTest` 2/2). `GstReturnRulesTest` 5/5. Admin production build passes; ESLint on changed files shows no new errors (two earlier member-ordering errors on the GST page are fixed).
+
+**Next step:** phase 8, the GST section with tabs and GSTR-2B matching.

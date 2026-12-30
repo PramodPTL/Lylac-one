@@ -164,9 +164,13 @@ class ErpExpiryGstIntegrationTest extends ErpPostgresTestSupport {
 		Map<String, Object> input = map(r, "inputTax");
 		assertMoney("330.00", input.get("cgst"));
 		assertMoney("96.00", input.get("igst"));
+		// GST fix plan G1: the HSN summary is split into B2B (2 sold, 1 returned) and B2C (4 sold)
 		List<Map<String, Object>> hsn = list(r, "hsn");
-		assertEquals(1, hsn.size());
-		assertEquals(5, ((Number) hsn.get(0).get("quantity")).intValue());
+		assertEquals(2, hsn.size());
+		assertEquals(1, hsn.stream().filter(h -> "B2B".equals(h.get("supplyType")))
+				.mapToInt(h -> ((Number) h.get("quantity")).intValue()).sum());
+		assertEquals(4, hsn.stream().filter(h -> "B2C".equals(h.get("supplyType")))
+				.mapToInt(h -> ((Number) h.get("quantity")).intValue()).sum());
 		assertEquals(2, ((List<?>) r.get("inward")).size());
 
 		ResponseEntity<String> csv = exchange(HttpMethod.GET, ERP + "/gst/returns/export?format=csv&section=b2b", p.owner(), null,
