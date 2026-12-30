@@ -68,7 +68,9 @@ class ErpExpiryGstIntegrationTest extends ErpPostgresTestSupport {
 
 		// only an expired batch is written off here; it ends at zero with its cost in expired and damaged stock
 		assertEquals(409, status(HttpMethod.POST, INV + "/expiry/write-off", p.owner(), Map.of("batchId", near, "reason", "x")));
-		post(INV + "/expiry/write-off", p.owner(), Map.of("batchId", old, "reason", "Expired on the shelf"));
+		// received with no purchase bill: the credit taken on it is given (none), as GST fix plan E1 asks
+		post(INV + "/expiry/write-off", p.owner(), Map.of("batchId", old, "reason", "Expired on the shelf",
+				"openingItc", Map.of("cgst", 0, "sgst", 0, "igst", 0)));
 		assertEquals(0, held(old));
 		assertEquals("WRITTEN_OFF", jdbc.queryForObject("select status from lylac_erp.erp_inventory_batch where id = ?",
 				String.class, old));

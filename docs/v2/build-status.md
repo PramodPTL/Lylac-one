@@ -191,6 +191,7 @@ Built phase by phase on stacked branches, none merged ([gst-progress.md](gst-pro
 | 3 State-wise registration | Built | V43, V44: one GSTIN per state, every branch under the GSTIN of its state; documents and journal entries keep the registration and GSTIN they were issued under; a branch without one cannot bill; review list for older records |
 | 4 Purchase entry and ITC | Built | V45: GST % per bill line as printed, printed total checked (one rupee becomes round off, more stops receiving), live totals, warning when the rate differs from the product's, ITC status per bill (pending or blocked) |
 | 5 Complete sales invoice | Built | V46: delivery charge as its own invoice line with its own tax, both treatments with no default (unset keeps today's behaviour and the GST page warns), invoice must equal the order once set, credit notes refund delivery when asked, bill of supply for nil-rated sales |
+| 6 Expiry and ITC reversal | Built | V47: written-off, damaged, lost and stolen stock and refused expiry returns reverse the credit of those units once; opening stock asks for its credit |
 
 ## Before releasing ADR 0051
 Products whose shop price must be for one whole pack. Check each price before the release:

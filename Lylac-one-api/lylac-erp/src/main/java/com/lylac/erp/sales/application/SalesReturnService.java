@@ -46,6 +46,8 @@ import com.lylac.erp.sales.infrastructure.SalesReturnRepository;
 @Service
 public class SalesReturnService {
 
+	private final com.lylac.erp.purchasing.application.ItcReversalService itc;
+
 	public static final String SOURCE = "SALES_RETURN";
 
 	public record LineInput(Long invoiceLineId, int quantity) {
@@ -60,7 +62,13 @@ public class SalesReturnService {
 		}
 	}
 
-	public record Inspection(Long returnLineId, String disposition) {
+	/** {@code openingItc}: the credit taken on written-off units of opening stock, which has no purchase bill. */
+	public record Inspection(Long returnLineId, String disposition,
+			com.lylac.erp.purchasing.application.ItcReversalService.OpeningItc openingItc) {
+
+		public Inspection(Long returnLineId, String disposition) {
+			this(returnLineId, disposition, null);
+		}
 	}
 
 	private final SalesReturnRepository returns;
@@ -76,7 +84,8 @@ public class SalesReturnService {
 
 	public SalesReturnService(SalesReturnRepository returns, SalesInvoiceRepository invoices, PosSessionService sessions,
 			CustomerService customers, InventoryService inventory, PostingService posting, NumberingService numbering,
-			AuditService audit, SalesDocuments documents) {
+			AuditService audit, SalesDocuments documents, com.lylac.erp.purchasing.application.ItcReversalService itc) {
+		this.itc = itc;
 		this.documents = documents;
 		this.returns = returns;
 		this.invoices = invoices;
@@ -217,12 +226,16 @@ public class SalesReturnService {
 			throw ErpException.conflict("ALREADY_INSPECTED", "Return " + r.getNumber() + " is already inspected");
 		}
 		Map<Long, String> chosen = new HashMap<>();
+		Map<Long, com.lylac.erp.purchasing.application.ItcReversalService.OpeningItc> opening = new HashMap<>();
 		for (Inspection d : decisions == null ? List.<Inspection>of() : decisions) {
 			String disp = d.disposition() == null ? "" : d.disposition().trim().toUpperCase();
 			if (!List.of(SalesReturnLine.RESTOCK, SalesReturnLine.QUARANTINE, SalesReturnLine.WRITE_OFF).contains(disp)) {
 				throw ErpException.invalid("Choose RESTOCK, QUARANTINE or WRITE_OFF for each line");
 			}
 			chosen.put(d.returnLineId(), disp);
+			if (d.openingItc() != null) {
+				opening.put(d.returnLineId(), d.openingItc());
+			}
 		}
 		LocalDate today = LocalDate.now();
 		for (SalesReturnLine l : r.getLines()) {
@@ -241,8 +254,14 @@ public class SalesReturnService {
 				inventory.change(l.getBatchId(), MovementType.RESTOCK, l.getQuantity(), -l.getQuantity(), SOURCE, r.getId(),
 						key, "Inspected and restocked");
 			}
-			case SalesReturnLine.WRITE_OFF -> inventory.change(l.getBatchId(), MovementType.WRITE_OFF, 0, -l.getQuantity(),
-					SOURCE, r.getId(), key, "Returned goods written off");
+			case SalesReturnLine.WRITE_OFF -> {
+				inventory.change(l.getBatchId(), MovementType.WRITE_OFF, 0, -l.getQuantity(), SOURCE, r.getId(), key,
+						"Returned goods written off");
+				// GST fix plan E1: goods that will never be sold give back their input tax credit
+				itc.reverse(c.businessId(), r.getBranchId(), l.getBatchId(), l.getQuantity(),
+						com.lylac.erp.purchasing.application.ItcReversalService.WRITTEN_OFF, SOURCE, r.getId(), key,
+						opening.get(l.getId()), today);
+			}
 			default -> {
 				// stays in quarantine
 			}

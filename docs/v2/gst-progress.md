@@ -136,3 +136,31 @@ Isolation: each business sets its own treatment (`untilTheTreatmentIsChosenDeliv
 **Test results:** `ErpGstPhase5IntegrationTest` 4/4, `GstFixMigrationTest` 5/5, `ErpSalesIntegrationTest` 14/14, `ErpStoreOfferIntegrationTest` 4/4, `ErpCustomerInvoiceIntegrationTest` 3/3, `ErpGstPhase1IntegrationTest` 8/8. All ERP suites and the full backend suite: see the phase 5 pull request.
 
 **Next step:** phase 6, ITC reversal for written-off stock and refused expiry returns.
+
+**Pull request:** [#165](https://github.com/PramodPTL/Lylac-one/pull/165), draft, `phase/gst-5-delivery-charge` into `phase/gst-4-purchase-itc`. Full backend suite at `4f7e7f97`: 817 tests, 0 failures, 13 skipped.
+
+## Phase 6: expiry and ITC reversal
+
+**Status:** built and tested. Migration `V47__erp_itc_reversal.sql` (`erp_itc_reversal`, once per source).
+
+| Gap | Still there? | What was done | Test |
+| --- | --- | --- | --- |
+| E1 | Yes | Writing off expired stock, a damage, lost or stolen shortage, or returned goods written off reverses the credit of those units: their share of the credit the batch's purchase lines took, by units received. Debit expired and damaged stock, credit input CGST, SGST and IGST. Once per source, and never more than the batch's credit. Lost and stolen are new adjustment reasons. Opening stock asks for its credit (`ITC_NEEDED`) instead of guessing it | `ErpGstPhase6IntegrationTest` (4 tests), `GstFixMigrationTest.phase6ReversesNothingForExistingStockAndOnceForEachSource` |
+| E2 | Yes | An expiry return the supplier refuses reverses the credit of its units. A credit note still reverses only the tax on that note, as before | `ErpGstPhase6IntegrationTest.anExpiryReturnTheSupplierRefusesGivesBackItsCredit` |
+
+Isolation: one business cannot see another's reversals or adjust its batch (`aBusinessThatTakesNoCreditReversesNothingAndBusinessesStayApart`).
+
+**Done when:** writing off 10 of 100 units reverses 10% of that line's credit, once only (tested: 100 strips with 60.00 + 60.00 credit; 10 damaged reverse 6.00 + 6.00; the same request again is refused and reverses nothing; lost, stolen and the expired rest bring the total to exactly 120.00 and input GST to zero; the trial balance balances).
+
+**Choices made:**
+- Stock from the receipts screen has no purchase bill, so it is treated as opening stock and its credit is asked for. Existing tests that write such stock off now give 0 (no credit taken), with their assertions unchanged: `ErpStockScreensIntegrationTest`, `ErpSalesIntegrationTest`, `ErpExpiryGstIntegrationTest`, `ErpReconciliationTest`. `ErpStockScreensIntegrationTest` checked that "LOST" was an unknown reason; lost is now a reason the plan asks for, so it checks "MISPLACED" instead.
+- A count correction that finds less stock is not reversed, because the plan names expired, damaged, lost and stolen. Listed for the chartered accountant.
+- Only bills that took credit (an ITC status) count; the share is pooled across a batch's bills by units received.
+- Cess is reversed with IGST, as it was claimed.
+- Fixed while testing: the expiry write-off counted the units after emptying the batch, so it reversed nothing.
+- Past write-offs are not reworked.
+- ADR 0035 has an amendment section.
+
+**Test results:** all ERP PostgreSQL suites: 160 tests, 0 failures, 1 skipped (`ErpGstPhase6IntegrationTest` 4/4, `GstFixMigrationTest` 6/6). `lylac-erp` unit tests 52/52. Admin production build passes; ESLint on changed files shows only errors already on main.
+
+**Next step:** phase 7, return data by GSTIN.

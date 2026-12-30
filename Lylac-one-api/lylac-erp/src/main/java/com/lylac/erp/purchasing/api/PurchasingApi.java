@@ -48,9 +48,12 @@ public class PurchasingApi {
 	private final CatalogService catalog;
 
 	private final com.lylac.erp.purchasing.application.ExpiryReturnService expiryReturns;
+	private final com.lylac.erp.purchasing.application.ItcReversalService itc;
 
 	public PurchasingApi(SupplierService suppliers, PurchaseService purchases, CatalogService catalog,
-			com.lylac.erp.purchasing.application.ExpiryReturnService expiryReturns) {
+			com.lylac.erp.purchasing.application.ExpiryReturnService expiryReturns,
+			com.lylac.erp.purchasing.application.ItcReversalService itc) {
+		this.itc = itc;
 		this.expiryReturns = expiryReturns;
 		this.suppliers = suppliers;
 		this.purchases = purchases;
@@ -300,7 +303,23 @@ public class PurchasingApi {
 	@PostMapping("/expiry-returns/{id}/reject")
 	@RequiresErpPermission(ErpPermissions.PURCHASING_MANAGE)
 	@Transactional
-	public ExpiryReturnView rejectExpired(@PathVariable Long id) {
-		return ExpiryReturnView.of(expiryReturns.reject(id));
+	public ExpiryReturnView rejectExpired(@PathVariable Long id,
+			@RequestBody(required = false) Map<Long, com.lylac.erp.purchasing.application.ItcReversalService.OpeningItc> openingItc) {
+		return ExpiryReturnView.of(expiryReturns.reject(id, openingItc == null ? Map.of() : openingItc));
+	}
+
+	public record ItcReversalView(Long id, String reason, String sourceType, Long sourceId, Long batchId, int units,
+			String basis, LocalDate date, BigDecimal cgst, BigDecimal sgst, BigDecimal igst, BigDecimal cess, BigDecimal total,
+			Long journalEntryId) {
+	}
+
+	/** Input tax credit reversed in the branch, newest first (GST fix plan E1, E2). */
+	@GetMapping("/itc-reversals")
+	@Transactional(readOnly = true)
+	public List<ItcReversalView> itcReversals() {
+		ErpContext c = ErpContextHolder.current();
+		return itc.list(c.businessId(), c.branchId()).stream().map(r -> new ItcReversalView(r.getId(), r.getReason(),
+				r.getSourceType(), r.getSourceId(), r.getBatchId(), r.getUnits(), r.getBasis(), r.getReversalDate(), r.getCgst(),
+				r.getSgst(), r.getIgst(), r.getCess(), r.total(), r.getJournalEntryId())).toList();
 	}
 }
