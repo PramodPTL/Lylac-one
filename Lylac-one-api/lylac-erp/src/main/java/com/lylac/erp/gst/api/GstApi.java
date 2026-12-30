@@ -39,9 +39,12 @@ public class GstApi {
 	private final OrganisationService organisation;
 
 	private final com.lylac.erp.gst.application.GstReportService reports;
+	private final com.lylac.erp.gst.application.TaxClassService taxClasses;
 	private final tools.jackson.databind.ObjectMapper json = new tools.jackson.databind.ObjectMapper();
 
-	public GstApi(GstService gst, OrganisationService organisation, com.lylac.erp.gst.application.GstReportService reports) {
+	public GstApi(GstService gst, OrganisationService organisation, com.lylac.erp.gst.application.GstReportService reports,
+			com.lylac.erp.gst.application.TaxClassService taxClasses) {
+		this.taxClasses = taxClasses;
 		this.reports = reports;
 		this.gst = gst;
 		this.organisation = organisation;
@@ -104,6 +107,43 @@ public class GstApi {
 	@RequiresErpPermission(ErpPermissions.GST_MANAGE)
 	public Map<String, Integer> seed() {
 		return Map.of("added", gst.seed(ErpContextHolder.current().businessId()));
+	}
+
+	// ---------------------------------------------------------------- tax classes (GST fix plan phase 2)
+
+	/** The platform's tax classes with their rates, to choose from; only a platform admin edits them. */
+	@GetMapping("/tax-classes")
+	public List<TaxClassViews.ClassView> taxClasses() {
+		return taxClasses.list().stream().filter(v -> v.taxClass().isActive()).map(TaxClassViews.ClassView::of).toList();
+	}
+
+	/** The class an HSN code is suggested for, if any. A suggestion is never applied by itself. */
+	@GetMapping("/tax-classes/suggest")
+	public Map<String, Object> suggest(@RequestParam String hsn) {
+		return taxClasses.suggest(hsn == null ? null : hsn.trim())
+				.<Map<String, Object>>map(c -> Map.of("taxClassId", c.getId(), "code", c.getCode(), "name", c.getName()))
+				.orElse(Map.of());
+	}
+
+	/** Products of the business with no tax class in force today, or no HSN code while registered. */
+	@GetMapping("/needs-details")
+	public List<com.lylac.erp.gst.application.TaxClassService.NeedsDetails> needsDetails() {
+		return taxClasses.needsDetails(ErpContextHolder.current().businessId());
+	}
+
+	/** Puts products of the business in a tax class from a date (default today). */
+	@PostMapping("/product-classes")
+	@RequiresErpPermission(ErpPermissions.GST_MANAGE)
+	public Map<String, Integer> assign(@RequestBody TaxClassViews.Assignment a) {
+		return Map.of("assigned", taxClasses.assign(ErpContextHolder.current().businessId(), a.productIds(),
+				a.taxClassId(), a.hsnCode(), a.effectiveFrom()).size());
+	}
+
+	/** Gives the suggested class to every product whose own rate, HSN table rate and class rate agree. */
+	@PostMapping("/product-classes/agreed")
+	@RequiresErpPermission(ErpPermissions.GST_MANAGE)
+	public Map<String, Integer> assignAgreed() {
+		return Map.of("assigned", taxClasses.assignWhereAgreed(ErpContextHolder.current().businessId()));
 	}
 
 	@PostMapping("/calculate")

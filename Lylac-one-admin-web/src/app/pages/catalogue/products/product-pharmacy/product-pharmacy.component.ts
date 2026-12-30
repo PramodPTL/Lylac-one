@@ -4,6 +4,8 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { ProductService } from '../services/product.service';
+import { ErpService } from '../../../erp/services/erp.service';
+import { classRate, gstSplit, TaxClassOption } from '../../../erp/shared/gst-split';
 import {
   COMPOSITION_MAX, PharmacyDetails, toPharmacyBody, toPharmacyForm, validGstRate, validHsnCode,
 } from './pharmacy-details';
@@ -32,12 +34,17 @@ export class ProductPharmacyComponent implements OnInit {
   loadFailed = false;
   saving = false;
   compositionMax = COMPOSITION_MAX;
+  /** For a pharmacy on the ERP: the platform's tax classes; the product gets one instead of a rate of its own. */
+  classes: TaxClassOption[] = [];
+  /** A GST-registered pharmacy on the ERP must give the HSN code. */
+  registered = false;
 
   constructor(
     private productService: ProductService,
     private formBuilder: UntypedFormBuilder,
     private toastr: ToastrService,
     private translate: TranslateService,
+    private erp: ErpService,
   ) {
     this.form = this.formBuilder.group({
       prescriptionRequired: [false],
@@ -45,7 +52,14 @@ export class ProductPharmacyComponent implements OnInit {
       composition: ['', [Validators.maxLength(COMPOSITION_MAX)]],
       hsnCode: ['', [hsnRule]],
       gstRate: ['', [gstRule]],
+      taxClassId: [null],
     });
+  }
+
+  /** "MRP ₹105 = ₹100 + ₹5 GST" for 105, at the chosen class's rate (GST fix plan phase 2). */
+  get example(): { taxable: number; gst: number } {
+    const chosen = this.classes.find(c => c.id === this.form.value.taxClassId);
+    return chosen ? gstSplit(105, classRate(chosen)) : null;
   }
 
   ngOnInit() {
@@ -58,6 +72,21 @@ export class ProductPharmacyComponent implements OnInit {
     }
     this.loading = true;
     this.loadFailed = false;
+    // only a pharmacy on the ERP answers these; any other keeps the rate box and the HSN code optional
+    this.erp.getQuietly('/gst/tax-classes').subscribe(list => {
+      this.classes = (Array.isArray(list) ? list : []).filter(c => c && c.code);
+      if (this.classes.length) {
+        this.form.get('taxClassId').setValidators(Validators.required);
+        this.form.get('taxClassId').updateValueAndValidity();
+      }
+    }, () => this.classes = []);
+    this.erp.getQuietly('/gst/registration').subscribe(r => {
+      this.registered = !!r?.gstScheme && r.gstScheme !== 'UNREGISTERED';
+      if (this.registered) {
+        this.form.get('hsnCode').setValidators([hsnRule, Validators.required]);
+        this.form.get('hsnCode').updateValueAndValidity();
+      }
+    }, () => this.registered = false);
     forkJoin([this.productService.getPharmacyDetails(this.productId), this.productService.getDrugSchedules()])
       .subscribe(([details, schedules]) => {
         this.schedules = Array.isArray(schedules) ? schedules : [];
@@ -88,7 +117,11 @@ export class ProductPharmacyComponent implements OnInit {
       return;
     }
     this.saving = true;
-    this.productService.savePharmacyDetails(this.productId, toPharmacyBody(this.form.value))
+    const body = toPharmacyBody(this.form.value);
+    if (!this.classes.length) {
+      body.taxClassId = null;
+    }
+    this.productService.savePharmacyDetails(this.productId, body)
       .subscribe(details => {
         this.fill(details);
         this.saving = false;

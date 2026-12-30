@@ -17,6 +17,8 @@ import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.common.error.ErpException;
 import com.lylac.erp.gst.domain.GstRate;
+import com.lylac.erp.gst.domain.TaxClass;
+import com.lylac.erp.gst.domain.TaxClassRate;
 import com.lylac.erp.gst.domain.TaxSnapshot;
 import com.lylac.erp.gst.infrastructure.GstRateRepository;
 import com.lylac.erp.organisation.application.BusinessSetup;
@@ -40,9 +42,11 @@ public class GstService implements BusinessSetup {
 	private final CatalogService catalog;
 	private final OrganisationService organisation;
 	private final AuditService audit;
+	private final TaxClassService taxClasses;
 
 	public GstService(GstRateRepository rates, CatalogService catalog, OrganisationService organisation,
-			AuditService audit) {
+			AuditService audit, TaxClassService taxClasses) {
+		this.taxClasses = taxClasses;
 		this.rates = rates;
 		this.catalog = catalog;
 		this.organisation = organisation;
@@ -57,7 +61,7 @@ public class GstService implements BusinessSetup {
 
 	/**
 	 * Seeds the rate table from the rates the pharmacy entered on its products (plan V4.2): one rate per
-	 * HSN code, the most common one when products disagree. Existing codes are left alone.
+	 * HSN code, the most common one when products disagree, from today. Existing codes are left alone.
 	 */
 	@Transactional
 	public int seed(Integer businessId) {
@@ -79,7 +83,8 @@ public class GstService implements BusinessSetup {
 			r.setHsnCode(e.getKey());
 			r.setRate(rate);
 			r.setCategory(rate.signum() == 0 ? "NIL" : "TAXABLE");
-			r.setEffectiveFrom(LocalDate.of(2017, 7, 1));
+			// from today: the rates on products are today's, so they say nothing about older bills (GST fix plan P4)
+			r.setEffectiveFrom(LocalDate.now());
 			r.setNote("From the rates entered on products");
 			rates.save(r);
 			added++;
@@ -113,7 +118,18 @@ public class GstService implements BusinessSetup {
 			throw ErpException.invalid("Nil-rated and exempt goods carry no rate");
 		}
 		LocalDate start = from == null ? LocalDate.now() : from;
-		List<GstRate> history = rates.findByBusinessIdAndHsnCodeOrderByEffectiveFromDesc(c.businessId(), hsn);
+		List<GstRate> history = new java.util.ArrayList<>(
+				rates.findByBusinessIdAndHsnCodeOrderByEffectiveFromDesc(c.businessId(), hsn));
+		// a rate not yet in force on the same date was never used: it is replaced, not refused (GST fix plan P3)
+		GstRate mistyped = history.stream().filter(h -> h.getEffectiveFrom().equals(start) && start.isAfter(LocalDate.now()))
+				.findFirst().orElse(null);
+		if (mistyped != null) {
+			history.remove(mistyped);
+			rates.delete(mistyped);
+			rates.flush();
+			audit.record("GstRate", mistyped.getId(), "CORRECT", Map.of("rate", mistyped.getRate()), Map.of("rate", r));
+			history.stream().filter(h -> start.minusDays(1).equals(h.getEffectiveTo())).forEach(h -> h.setEffectiveTo(null));
+		}
 		for (GstRate h : history) {
 			if (!h.getEffectiveFrom().isBefore(start)) {
 				throw ErpException.conflict("LATER_RATE", "HSN " + hsn + " already has a rate from "
@@ -175,9 +191,32 @@ public class GstService implements BusinessSetup {
 			return GstCalculator.calculate(new GstCalculator.Input(p.hsnCode(), amount, BigDecimal.ZERO,
 					BigDecimal.ZERO, "NON_GST", supplier, place, false, mode));
 		}
-		RateChoice rate = rateFor(businessId, p.hsnCode(), p.gstRate(), day);
+		RateChoice rate = rateFor(businessId, p, day, s);
 		return GstCalculator.calculate(new GstCalculator.Input(rate.hsnCode(), amount, rate.rate(), rate.cessRate(),
 				rate.category(), supplier, place, composition, mode));
+	}
+
+	/**
+	 * The rate of a product on a day (ADR 0053): its tax class's rate when it has a class on that day, and a
+	 * refusal when the class has no confirmed rate for the day. A product with no class keeps the phase 1 rule
+	 * (its own rate, then the HSN table), unless the business has switched on {@code gst_strict}.
+	 */
+	@Transactional(readOnly = true)
+	public RateChoice rateFor(Integer businessId, ProductInfo p, LocalDate day, BusinessSettings s) {
+		Optional<TaxClassService.Assigned> assigned = taxClasses.classOf(businessId, p.productId(), day);
+		if (assigned.isPresent()) {
+			TaxClass c = assigned.get().taxClass();
+			TaxClassRate r = taxClasses.rateOn(c.getId(), day).orElseThrow(() -> ErpException.conflict("NO_CONFIRMED_RATE",
+					TaxClassService.noRate(c, day, p.name())));
+			String hsn = assigned.get().assignment().getHsnCode() != null ? assigned.get().assignment().getHsnCode()
+					: p.hsnCode();
+			return new RateChoice(hsn, r.getRate(), r.getCessRate(), r.getCategory(), "TAX_CLASS");
+		}
+		if (s != null && s.isGstStrict()) {
+			throw ErpException.conflict("NEEDS_GST_DETAILS", p.name()
+					+ " has no tax class; give it one under GST, Needs GST details");
+		}
+		return rateFor(businessId, p.hsnCode(), p.gstRate(), day);
 	}
 
 	/** The branch's GST state, else the business's (V4.1). */
