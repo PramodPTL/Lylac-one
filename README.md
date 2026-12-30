@@ -58,7 +58,7 @@ This is for a portable PostgreSQL 16 in `%USERPROFILE%\tools` on port 5433. Skip
 
 ```powershell
 cd Lylac-one-api\sm-shop
-java -jar target\shopizer.jar "--spring.profiles.active=postgres,dev"
+java -jar target\lylac-one.jar "--spring.profiles.active=postgres,dev"
 ```
 
 Run it from `sm-shop`, because the file store path is relative to it. It is ready when http://localhost:8080/actuator/health reports `UP`. API docs: http://localhost:8080/swagger-ui/index.html
