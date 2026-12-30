@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.media.Content;
@@ -22,7 +23,8 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
  * API documentation with springdoc-openapi (replaces springfox, stack modernization Q9).
  *
  * UI: http://localhost:8080/swagger-ui.html (redirects to /swagger-ui/index.html).
- * Spec: http://localhost:8080/v3/api-docs/shopizer (springfox served /v2/api-docs).
+ * Spec: http://localhost:8080/v3/api-docs/shopizer (springfox served /v2/api-docs). The group
+ * name stays "shopizer" so that URL keeps working (rebranding plan, item A7).
  *
  * Same content as the springfox Docket: controllers of the v1 and v2 api packages,
  * a "JWT" api key in the Authorization header applied to every operation, and the
@@ -36,6 +38,8 @@ public class DocumentationConfiguration {
 	@Bean
 	public OpenAPI api() {
 		return new OpenAPI()
+				.info(new Info().title("Lylac-One API")
+						.description("Lylac-One pharmacy platform REST API (built on Shopizer)."))
 				.components(new Components().addSecuritySchemes(JWT,
 						new SecurityScheme().type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.HEADER).name(AUTHORIZATION)))
 				.addSecurityItem(new SecurityRequirement().addList(JWT));
