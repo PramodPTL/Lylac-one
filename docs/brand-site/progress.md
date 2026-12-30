@@ -5,9 +5,9 @@
 - **Authority:** Pramod's message of 2026-12-31 asked for every phase to be built, put in its own pull request and merged to `main` without waiting for his approval. It replaces "owner reviews and merges" in [ADR 0016](../decisions/0016-pull-request-per-phase.md) for this plan only. The limits are in [implementation-prompt.md](implementation-prompt.md) under "NOT AUTHORISED".
 
 ## Current state
-- **Next:** phase 4.
+- **Next:** phase 5.
 - **Merging is on hold: GitHub Actions is not starting any job.** The CI jobs of every pull request have been queued since 2026-12-30 18:45 UTC, with no GitHub outage reported; #148 (29 December) was the last run that finished. Pramod should check Settings > Billing > Actions. This plan merges no phase without a passing CI run, so each phase's branch starts from the one before it and is pushed.
-- **The pull requests are not open yet.** The GitHub connection used for this work may push but not open a pull request (`403 Resource not accessible by integration`). Pramod opens them, or gives the connection the "Pull requests: write" permission. Open them in this order, each against the branch before it, or against `main` once that branch is merged: `phase/brand-0-prepare`, `phase/brand-1-shell`, `phase/brand-2-company`, `phase/brand-3-pharmacy`.
+- **The pull requests are not open yet.** The GitHub connection used for this work may push but not open a pull request (`403 Resource not accessible by integration`). Pramod opens them, or gives the connection the "Pull requests: write" permission. Open them in this order, each against the branch before it, or against `main` once that branch is merged: `phase/brand-0-prepare`, `phase/brand-1-shell`, `phase/brand-2-company`, `phase/brand-3-pharmacy`, `phase/brand-4-support`.
 - **Where the work is:** the git worktree `C:/Users/itspr/lylac-worktrees/brand`, because a storefront dev server was running from the main folder and `npm ci` would have broken it.
 
 ### Baseline on `main` `257eee09` (2026-12-31, local: Windows, Node 26, JDK 25)
@@ -24,7 +24,7 @@
 | 1 Shell | `phase/brand-1-shell` | not open | Built and pushed; waiting for CI |
 | 2 Company pages | `phase/brand-2-company` | not open | Built and pushed; waiting for CI |
 | 3 Pharmacy page | `phase/brand-3-pharmacy` | not open | Built and pushed; waiting for CI |
-| 4 Support | | | Not started |
+| 4 Support | `phase/brand-4-support` | not open | Built and pushed; waiting for CI |
 | 5 Home page | | | Not started |
 | 6 Customer pages | | | Not started |
 | 7 Owner pages | | | Not started |
@@ -71,3 +71,14 @@ These do not block the build.
 - `V40__pharmacy_lead.sql` has run on H2's schema only through the entities, **never on PostgreSQL**. CI runs it.
 - The admin's own lint (not part of CI) fails on `main` as well, with old errors. The new screen follows the same naming as its neighbours.
 - The Hindi, Gujarati, Kannada and Punjabi texts of the admin screen were written by Claude and need a speaker's review.
+
+### Phase 4
+- **A ticket is found only with its number and the phone it was sent with.** A wrong number and a wrong phone give the same "not found". The answer never holds the phone, the email or the team's internal notes.
+- **Changed for every page of the API:** when a request body cannot be read, the log now says only what kind of fault it was. Before, the log line repeated part of the text, and a ticket can hold health details.
+- No email goes out: not to the visitor and not to the team. The contact page asks the visitor to write the ticket number down.
+- "Did this help?" says thank you and offers the contact page. The answer is not stored, because the plan names no table for it.
+- The support inbox works out both deadlines, 48 hours to answer and one month to resolve, from the time a ticket was sent.
+- **Existing tests changed on purpose:** `pages-menu.spec.ts` (one more entry), the approved list in `EndpointAuthorizationInventoryIntegrationTest` (two new public writes, limited in number), `PrivateWriteRolesIntegrationTest`, and two brand tests that list menu links and sitemap pages.
+- Results: types and lint pass (0 errors, the same 8 warnings); 576 unit tests and 166 journeys pass; the admin build and its 911 unit tests pass; the backend suite passes except `SesEmailSenderTest` (see the baseline). The admin lint has its old errors, as before.
+- `V41__support_ticket.sql` has **never run on PostgreSQL** here. CI runs it.
+- The Hindi, Gujarati, Kannada and Punjabi texts need a speaker's review.
