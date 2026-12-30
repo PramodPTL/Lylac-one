@@ -27,6 +27,6 @@ Full backend run on `main` at `ecb0abf2` (Java 25, PostgreSQL 16 in Docker): sm-
 
 **Choices made:** a delivery with no delivery address uses the billing address, as the order pages do; a counter sale keeps the customer account's state (CA question on registered buyers collecting at the counter); the composition wording is the one the composition rules give (CA question); a composition invoice for an order placed before this phase is still raised, with no tax, because the stock has left.
 
-**Test results:** `ErpGstPhase1IntegrationTest` 8/8, `GstFixMigrationTest` 1/1, lylac-erp unit tests pass, affected ERP suites (foundation, sales, GST, purchasing, customer invoice) pass. Admin: changed files pass ESLint; production build checked.
+**Test results:** full backend run (sm-core, lylac-erp, sm-shop H2 and ERP PostgreSQL): 795 tests, 1 failure on the first run (`ErpOperationsIntegrationTest.partiesAndBalancesComeInWholeOrNotAtAll`: an imported supplier with a GSTIN was refused because its GST type started as unregistered). Fixed (the type is derived from the GSTIN; the supplier import takes an optional `gst_type` column) and rerun: that class, `ErpGstPhase1IntegrationTest` (8) and `ErpPurchasingIntegrationTest` pass; `GstFixMigrationTest` passes. Admin: changed files pass ESLint, production build passes; unit tests run in CI.
 
 **Next step:** write the ADR for tax classes and state registrations, then phase 2.
