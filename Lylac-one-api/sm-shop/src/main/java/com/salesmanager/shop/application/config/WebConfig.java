@@ -82,7 +82,7 @@ public class WebConfig implements WebMvcConfigurer {
 
 	/**
 	 * Register the storefront store-param guard interceptor.
-	 * Lylac One: enforces multi-pharmacy isolation on public endpoints.
+	 * Lylac-One: enforces multi-pharmacy isolation on public endpoints.
 	 */
 	@Override
 	public void addInterceptors(InterceptorRegistry registry) {

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   const t = await getT();
-  return { title: `${t("Set a new password")} | Lylac One`, robots: { index: false } };
+  return { title: `${t("Set a new password")} | Lylac-One`, robots: { index: false } };
 }
 
 type Params = { params: Promise<{ store: string; token: string }> };

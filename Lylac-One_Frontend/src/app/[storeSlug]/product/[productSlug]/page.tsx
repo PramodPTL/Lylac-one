@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: ProductRouteParams): Promise<
         description,
         images: product.image ? [{ url: product.image, alt: product.name }] : undefined,
         type: "website",
-        siteName: "Lylac One",
+        siteName: "Lylac-One",
       },
     };
   } catch {

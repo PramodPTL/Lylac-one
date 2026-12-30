@@ -426,7 +426,7 @@ export function Footer() {
       {/* Copyright */}
 
       <div className="border-t border-border py-4 text-center text-xs text-muted-foreground">
-        {t("© 2026 Lylac One. All rights reserved.")}
+        {t("© 2026 Lylac-One. All rights reserved.")}
       </div>
     </footer>
   );

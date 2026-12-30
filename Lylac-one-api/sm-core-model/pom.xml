@@ -10,9 +10,9 @@
 
 
 	<artifactId>sm-core-model</artifactId>
-	<description>sm-core-modules is used for create new external modules implementation deployed in maven.</description>
+	<description>Persistence entities (Shopizer module, used by Lylac-One)</description>
 	<name>sm-core-model</name>
-	<url>http://www.shopizer.com</url>
+	<url>https://github.com/PramodPTL/Lylac-one</url>
 
 	<properties>
 	</properties>

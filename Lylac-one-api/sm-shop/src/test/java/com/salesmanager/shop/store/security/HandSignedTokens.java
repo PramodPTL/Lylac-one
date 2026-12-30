@@ -36,7 +36,7 @@ public final class HandSignedTokens {
   /** The old default-secret admin token the realm tests forge: valid for ten minutes from now. */
   public static String oldDefaultAdminToken() {
     long now = System.currentTimeMillis() / 1000;
-    return hs512("admin@shopizer.com", "api", "aSecret", now, now + 600);
+    return hs512("admin@lylac-one.com", "api", "aSecret", now, now + 600);
   }
 
   private static String encode(String json) {

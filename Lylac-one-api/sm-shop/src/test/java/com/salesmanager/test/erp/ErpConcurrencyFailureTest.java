@@ -215,6 +215,7 @@ class ErpConcurrencyFailureTest extends ErpPostgresTestSupport {
 
 	private static Map<String, Object> sale(Long session, Map<String, Object> line, Object total) {
 		Map<String, Object> s = new HashMap<>();
+		s.put("idempotencyKey", unique("bill"));
 		s.put("sessionId", session);
 		s.put("lines", List.of(line));
 		s.put("payments", List.of(Map.of("method", "CASH", "amount", total)));

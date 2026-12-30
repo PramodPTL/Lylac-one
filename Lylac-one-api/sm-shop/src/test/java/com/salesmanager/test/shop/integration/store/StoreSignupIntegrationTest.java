@@ -259,7 +259,7 @@ public class StoreSignupIntegrationTest extends ServicesTestSupport {
 
 		// an admin user of another store, created at startup
 		Map<String, Object> adminEmail = request("signup_dup_admin");
-		adminEmail.put("email", "Admin@Shopizer.com");
+		adminEmail.put("email", "Admin@Lylac-One.com");
 		assertRejected(adminEmail, "email: is already registered");
 		assertFalse(storeExistsInDb("signup_dup_admin"));
 

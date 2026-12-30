@@ -187,6 +187,7 @@ class ErpReconciliationTest extends ErpPostgresTestSupport {
 		Object total = post(SALES + "/pos/quote", who, quote).get("grandTotal");
 		Map<String, Object> sale = new HashMap<>(quote);
 		sale.put("sessionId", session);
+		sale.put("idempotencyKey", unique("bill"));
 		sale.put("payments", List.of(Map.of("method", method, "amount", total)));
 		return post(SALES + "/pos/sales", who, sale);
 	}
