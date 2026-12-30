@@ -91,7 +91,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * REST Controller for managing orders in the Lylac One commerce platform.
+ * REST Controller for managing orders in the Lylac-One commerce platform.
  *
  * Provides API endpoints for creating, retrieving, and updating orders.
  * Interacts with OrderFacade, CustomerFacade, and ShoppingCartService to 
