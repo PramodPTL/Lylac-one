@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/(.*)", headers: [...STATIC_SECURITY_HEADERS] }];
   },
+  // People guess /support; the help centre is at /help (brand site plan, module 4.6).
+  async redirects() {
+    return [{ source: "/support", destination: "/help", permanent: true }];
+  },
 };
 
 // Lylac-One: a production build must not fall back to localhost (see src/config/requiredEnv.ts).
