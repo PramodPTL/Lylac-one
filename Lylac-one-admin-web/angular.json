@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "shopizer-admin": {
+    "lylac-one-admin": {
       "root": "",
       "sourceRoot": "src",
       "projectType": "application",
@@ -77,18 +77,18 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
-            "buildTarget": "shopizer-admin:build"
+            "buildTarget": "lylac-one-admin:build"
           },
           "configurations": {
             "production": {
-              "buildTarget": "shopizer-admin:build:production"
+              "buildTarget": "lylac-one-admin:build:production"
             }
           }
         },
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n",
           "options": {
-            "buildTarget": "shopizer-admin:build"
+            "buildTarget": "lylac-one-admin:build"
           }
         },
         "test": {
