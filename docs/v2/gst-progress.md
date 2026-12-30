@@ -29,7 +29,7 @@ Full backend run on `main` at `ecb0abf2` (Java 25, PostgreSQL 16 in Docker): sm-
 
 **Test results:** full backend run (sm-core, lylac-erp, sm-shop H2 and ERP PostgreSQL): 795 tests, 1 failure on the first run (`ErpOperationsIntegrationTest.partiesAndBalancesComeInWholeOrNotAtAll`: an imported supplier with a GSTIN was refused because its GST type started as unregistered). Fixed (the type is derived from the GSTIN; the supplier import takes an optional `gst_type` column) and rerun: that class, `ErpGstPhase1IntegrationTest` (8) and `ErpPurchasingIntegrationTest` pass; `GstFixMigrationTest` passes. Admin: changed files pass ESLint, production build passes; unit tests run in CI.
 
-**Next step:** phase 2 (ADR 0053 is written).
+**Next step:** phase 2 (ADR 0054 is written).
 
 **Pull request:** [#157](https://github.com/PramodPTL/Lylac-one/pull/157), draft, `phase/gst-1-stop-wrong-tax` into `main`.
 

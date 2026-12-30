@@ -70,7 +70,7 @@ public class BusinessSettings extends BusinessScopedEntity {
 	private int countVarianceLimit = 50;
 
 	/**
-	 * Refuse products with no tax class (GST fix plan phase 2, ADR 0053). Off: unclassified products sell with a
+	 * Refuse products with no tax class (GST fix plan phase 2, ADR 0054). Off: unclassified products sell with a
 	 * warning, by their own rate. The owner chose on 2026-12-30 to keep it off; nothing switches it on yet.
 	 */
 	@Column(name = "gst_strict", nullable = false)

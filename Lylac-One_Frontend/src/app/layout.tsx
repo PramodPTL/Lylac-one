@@ -10,7 +10,7 @@ import { getT, loadLanguage } from "@/i18n/server";
 export async function generateMetadata() {
   const t = await getT();
   return {
-    title: t("Lylac One — Your Neighbourhood Pharmacy, Delivered"),
+    title: t("Lylac-One — Your Neighbourhood Pharmacy, Delivered"),
     description: t("Order medicines online from your local pharmacy."),
   };
 }
