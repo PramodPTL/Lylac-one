@@ -13,6 +13,7 @@
 | [open-decisions.md](open-decisions.md) | Decisions the owner needs to take (D1 to D28), with options, a recommendation and which adviser to ask |
 | [decisions-log.md](decisions-log.md) | What the build chose for each of D1 to D28, why, and which still need an adviser's review |
 | [counter-billing-plan.md](counter-billing-plan.md) | Faster counter billing: findings, screen design, API changes, phases and progress log |
+| [gst-fix-plan.md](gst-fix-plan.md) | **Proposed** GST redesign: 26 gaps, tax classes, state-wise registration, nine phases, tests and questions for the CA |
 
 Rules while v2 is in build:
 - Build phases in plan order; each phase is one pull request into `v2/erp`, merged only when its CI and tests pass.
