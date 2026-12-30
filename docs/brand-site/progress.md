@@ -5,9 +5,10 @@
 - **Authority:** Pramod's message of 2026-12-31 asked for every phase to be built, put in its own pull request and merged to `main` without waiting for his approval. It replaces "owner reviews and merges" in [ADR 0016](../decisions/0016-pull-request-per-phase.md) for this plan only. The limits are in [implementation-prompt.md](implementation-prompt.md) under "NOT AUTHORISED".
 
 ## Current state
-- **Next:** phase 8.
+- **Next:** merge the pull requests, then go live (see "Waiting on Pramod").
 - **Merging is on hold: GitHub Actions is not starting any job.** The CI jobs of every pull request have been queued since 2026-12-30 18:45 UTC, with no GitHub outage reported; #148 (29 December) was the last run that finished. Pramod should check Settings > Billing > Actions. This plan merges no phase without a passing CI run, so each phase's branch starts from the one before it and is pushed.
-- **The pull requests are not open yet.** The GitHub connection used for this work may push but not open a pull request (`403 Resource not accessible by integration`). Pramod opens them, or gives the connection the "Pull requests: write" permission. Open them in this order, each against the branch before it, or against `main` once that branch is merged: `phase/brand-0-prepare`, `phase/brand-1-shell`, `phase/brand-2-company`, `phase/brand-3-pharmacy`, `phase/brand-4-support`, `phase/brand-5-home`, `phase/brand-6-customers`, `phase/brand-7-owners`.
+- **The pull requests are not open yet.** The GitHub connection used for this work may push but not open a pull request (`403 Resource not accessible by integration`). Pramod opens them, or gives the connection the "Pull requests: write" permission. Open them in this order, each against the branch before it, or against `main` once that branch is merged: `phase/brand-0-prepare`, `phase/brand-1-shell`, `phase/brand-2-company`, `phase/brand-3-pharmacy`, `phase/brand-4-support`, `phase/brand-5-home`, `phase/brand-6-customers`, `phase/brand-7-owners`, `phase/brand-8-growth`. Every branch holds `main` at `90971022`.
+- **Migration numbers clash with the open GST pull requests, and Git does not show it.** GST (#157 to #167) adds V40 to V47; this plan adds V40 to V43. Two files with one number stop the backend from starting. Whichever is merged second takes the next free numbers: if GST goes first, rename this plan's four files to V48 to V51 on `phase/brand-3-pharmacy` (V40), `phase/brand-4-support` (V41) and `phase/brand-6-customers` (V42, V43), and correct the numbers in the docs. GST also changes `data-model.md`, `docs/decisions/README.md` and `docs/v2/README.md`, which Git does report.
 - **Where the work is:** the git worktree `C:/Users/itspr/lylac-worktrees/brand`, because a storefront dev server was running from the main folder and `npm ci` would have broken it.
 
 ### Baseline on `main` `257eee09` (2026-12-31, local: Windows, Node 26, JDK 25)
@@ -28,7 +29,7 @@
 | 5 Home page | `phase/brand-5-home` | not open | Built and pushed; waiting for CI |
 | 6 Customer pages | `phase/brand-6-customers` | not open | Built and pushed; waiting for CI |
 | 7 Owner pages | `phase/brand-7-owners` | not open | Built and pushed; waiting for CI |
-| 8 Growth pages | | | Not started |
+| 8 Growth pages | `phase/brand-8-growth` | not open | Built and pushed; waiting for CI |
 
 ## Waiting on Pramod before going live
 These do not block the build.
@@ -98,8 +99,8 @@ These do not block the build.
 - The plan says "favourite pharmacies". The store page already had "Save pharmacy", so the new list is called "Saved pharmacies", at `/account/pharmacies`. A guest's saved pharmacies stay on the device and join the account at sign-in.
 - **The long texts are in five languages** (module 6.7), about 330 texts a language, written by Claude. **A speaker of each language should read them before launch.** The legal documents stay in English, with a note that says why: a lawyer has to check each language.
 - **Existing tests changed on purpose**, because an address, a menu or a component changed: `appNav.test`, `orderFilters.test`, `storefrontR2.test`, `StoreAccountLinks.test`, `siteMenu.test`, `brandPaths.test`, `homeSections.test`, `documents.test`, the admin's `settings.component.spec`, and the journeys for the account, orders, notifications and brand pages.
-- `V42__store_directory.sql` and `V43__customer_favourite_store.sql` have **never run on PostgreSQL** here. CI runs them. The open GST pull requests also use V40 to V42: whichever is merged second has to take new numbers.
-- `main` moved on during this phase (rebranding phases 7 and 8). The branches still start from `38150134`; merge `main` into them before merging.
+- `V42__store_directory.sql` and `V43__customer_favourite_store.sql` have **never run on PostgreSQL** here. CI runs them. The open GST pull requests use the same numbers (see "Current state").
+- `main` moved on during this phase (rebranding phases 7 and 8). It was merged into every branch after phase 8.
 - **Fixed on the way:** a guest's saved pharmacies could stay hidden after sign-in, when the account's list had been asked for before the move ended. A journey found it; it now has its own unit test, and the save journeys passed 8 times in a row.
 - **Found, not changed (outside this plan):** `src/modules/saved/hooks/useAccountLists.ts` refreshes the saved products after sign-in in the same way, so a guest's wishlist could have the same fault.
 - Results, storefront: types and lint pass (0 errors, the same 8 warnings); all 604 unit tests pass; the build passes. All 181 journeys passed; after two later changes (space between hero headings, the fix above) the brand, language and save journeys were run again and pass, the others were not.
@@ -112,3 +113,21 @@ These do not block the build.
 - **Existing tests changed on purpose:** `brandPaths.test` (a page may now be built and unpublished) and the owner page journey (it reads every feature page as well).
 - The new texts are in all five languages and need a speaker's review.
 - Results: types and lint pass (0 errors, the same 8 warnings); all 611 unit tests, the build and all 204 journeys pass. The new pages were looked at in 360px and 1280px, light and dark. The backend and the admin are unchanged in this phase, so their tests were not run again.
+
+### Phase 8
+- **`/pharmacies` lists only pharmacies that turned the listing on.** It says that other pharmacies also sell through Lylac-One, and links to the near-me list, which is the same as before.
+- The menu entry is called "Pharmacies by city". "Find a pharmacy" in the footer still opens the near-me list, because that one holds every pharmacy.
+- **Stories are built, empty and not published:** `/stories` answers 404 and has no links.
+- **`/updates` starts with eight entries**, each checked against the change on `main` and its date. The first one, about the listing, is part of this plan: change its date to the day phase 6 is merged.
+- The new texts are in all five languages and need a speaker's review.
+- Results, storefront: types and lint pass (0 errors, the same 8 warnings); all 619 unit tests, the build and all 215 journeys pass, on phase 8 with `main` merged in. In the first run one new journey failed, because it expected a link's name without a space; the page was right and the journey was corrected.
+
+### Final check (phase 8 with `main` at `90971022` merged in; not on `main` itself, because nothing is merged)
+- **Merging `main`** gave one conflict, in the footer: `main` corrected the brand's spelling in the footer that phase 1 replaced. The new footer was kept.
+- **Every route of the sitemap was opened** against the stand-in API, and every link on every page was followed: 145 addresses, none broken. Three are 404 on purpose: `/for-pharmacies/pricing`, `/stories` and `/health` (switched off).
+- **With `NEXT_PUBLIC_SHOW_PREVIEW_SCREENS=true`**, pricing, the empty stories page and the old About screen open. A build for a public address still stops and lists the sample values and the legal drafts.
+- **"What exists and stays", row by row:** each part is covered by a journey that passes (home page, search, orders and cancelling, address book, wishlist, compare, cart and checkout, pharmacy pages, language menu, top and bottom bars, footer; health articles, offers and reviews stay off). The old hidden screens were opened with the preview flag.
+- **Limits kept:** no new dependency, no deleted file, no test skipped or removed, no change to the switches of ADR 0044 or to `lylac.signup.enabled`.
+- **Not checked:** the pages against the real backend on PostgreSQL, the four migrations on PostgreSQL, the ERP tests that need Docker, and CI.
+- **Backend, with `main` merged in:** 671 tests (134, 40 and 497); 1 fails, `SesEmailSenderTest` (see the baseline), and 12 are skipped, as the suite does by itself.
+- **Admin, with `main` merged in:** the build and all 915 unit tests pass. Its lint fails with about 650 errors, nearly all old; the new screens add about 14 (upper-case status names and lines a few characters too long). The style check fails in two old files only. Neither is part of CI.
