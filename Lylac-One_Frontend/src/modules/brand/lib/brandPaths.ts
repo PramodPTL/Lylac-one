@@ -11,7 +11,7 @@ export const BRAND_PAGES = {
   pricing: { path: "/for-pharmacies/pricing", ready: false },
   howItWorks: { path: "/how-it-works", ready: true },
   help: { path: "/help", ready: false },
-  contact: { path: "/contact", ready: false },
+  contact: { path: "/contact", ready: true },
   about: { path: "/about", ready: true },
   trust: { path: "/trust", ready: true },
   privacy: { path: "/legal/privacy", ready: true },
