@@ -168,6 +168,7 @@ class ErpGstPhase3IntegrationTest extends ErpPostgresTestSupport {
 		HttpHeaders h = inBranch(p.owner(), branch);
 		Long session = session(p, branch);
 		Map<String, Object> sale = new HashMap<>();
+		sale.put("idempotencyKey", unique("bill"));
 		sale.put("sessionId", session);
 		sale.put("lines", List.of(Map.of("productId", product, "quantity", 1, "discountPercent", 0)));
 		sale.put("payments", List.of(Map.of("method", "CASH", "amount", 25)));
