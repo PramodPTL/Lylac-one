@@ -253,4 +253,21 @@ Isolation: another business cannot see, receive or send a transfer of this busin
 
 **Test results:** all ERP PostgreSQL suites: 169 tests, 0 failures, 1 skipped (`ErpGstPhase9IntegrationTest` 3/3, `GstFixMigrationTest` 8/8). `lylac-erp` unit tests 59/59 (the chart template test checks the new account). Admin production build passes; ESLint on changed files shows no new errors; the inventory spec type-checks and runs in CI.
 
-**Next step:** merge the latest main, run every suite, test the migrations on an empty database and on one with GST data, and review all 26 gaps.
+**Next step:** the final checks below.
+
+## Final checks (2026-12-30)
+
+**Main merged:** the latest main (the Lylac-One rebrand, PRs 150 and 153 to 163; the counter sale bill-key fix, PR 151; the held-features deploy settings, PR 152) is merged into phase 1 and carried up through every phase branch. Main's ADR 0053 is the product identity decision, so the GST ADR is renumbered 0054 and its references updated; nothing else in it changed. The README tables keep both sides' rows; the data model page keeps the GST text.
+
+**Fixed after the merge (tests only, no behaviour change):**
+- Main now refuses a counter sale without its bill key, so the phase 1, 3, 5 and 7 tests send one.
+- Main renamed the seeded platform admin to admin@lylac-one.com, so the phase 2 test signs in with that name (with the old name its sign-ins failed and the sign-in throttle locked it out).
+- Main's credit limit test posted the same bill twice to check the limit; with the bill key the second post replays the first invoice. The over-limit attempt is now a new bill with its own key, as the test means (`ErpSalesIntegrationTest.creditSalesNeedTheSettingAnAllowedCustomerAndRoomUnderTheLimit`).
+
+**Review against the 26 gaps:** every gap has its fix and a test (table in the full-plan pull request). Every migration is new (V40 to V49); no existing one changed. Every new query in the GST report, ledger, GSTR-2B and transfer code filters by business, and each phase has a test that another business cannot see or change its rows. Found and fixed: two over-long lines in the purchasing spec. For the owner's review: V44 fills the new registration column on existing posted journal entries, as the plan's step 4 says (no amount, account, date or line changes; a trigger refuses later changes).
+
+**Test results (merged code, `dff1e088`):** full backend run 846 tests, 0 failures, 13 skipped (sm-core 130, lylac-erp 59, sm-shop H2 479, ERP PostgreSQL 178). The migrations pass on an empty PostgreSQL database (every ERP PostgreSQL test migrates a fresh database to V49 with Hibernate in validate mode) and on one holding GST data from before the plan (`GstFixMigrationTest`, 8 tests). Admin production build passes; ESLint shows no new errors on the 35 changed admin files; the specs type-check (Karma needs Chrome, so they run in CI).
+
+**Unfinished:** the CA's acceptance of a sample month; credit and debit notes in the GSTR-2B file are not matched; a sent transfer cannot be cancelled; admin Karma specs not run locally; the delivery charge stays off invoices until a treatment is chosen.
+
+**Next step:** the owner's review of the stacked draft PRs and the full-plan draft PR; the chartered accountant's answers.
