@@ -9,6 +9,9 @@ const BRAND_PAGES: { path: string; heading: RegExp }[] = [
   { path: "/for-pharmacies/demo", heading: /Request a demo/ },
   { path: "/trust", heading: /Trust and safety/ },
   { path: "/contact", heading: /Contact/ },
+  { path: "/help", heading: /How can we help/ },
+  { path: "/help/ordering", heading: /Ordering/ },
+  { path: "/help/ordering/cancel-an-order", heading: /How do I cancel an order/ },
   { path: "/legal/privacy", heading: /Privacy policy/ },
   { path: "/legal/terms", heading: /Terms of use/ },
   { path: "/legal/refunds", heading: /Cancellations and refunds/ },
@@ -104,7 +107,7 @@ test("on a phone, the brand pages have a drawer menu and the home page shows the
 });
 
 test("old help and legal links open the new pages, and the profile menu leads to them", async ({ page, request }) => {
-  for (const [id, path] of [["about", "/about"], ["contact", "/contact"], ["terms", "/legal/terms"], ["privacy-policy", "/legal/privacy"]]) {
+  for (const [id, path] of [["help", "/help"], ["about", "/about"], ["contact", "/contact"], ["terms", "/legal/terms"], ["privacy-policy", "/legal/privacy"]]) {
     const answer = await request.get(`/?view=profile-sub&id=${id}`, { maxRedirects: 0 });
     expect(answer.status(), id).toBe(308);
     expect(new URL(answer.headers().location, "http://localhost").pathname + new URL(answer.headers().location, "http://localhost").search).toBe(path);
@@ -126,7 +129,7 @@ test("search engines get the brand pages and no sample detail", async ({ request
   expect(await (await request.get("/sitemap.xml")).text()).toContain("/brand-sitemap.xml</loc>");
   const map = await (await request.get("/brand-sitemap.xml")).text();
   for (const { path } of BRAND_PAGES) expect(map).toContain(`${path}</loc>`);
-  expect(map).not.toMatch(/\/(account|stories|for-pharmacies\/pricing)</);
+  expect(map).not.toMatch(/\/\/[^/]+\/(account|stories|for-pharmacies\/pricing)</);
   const about = await (await request.get("/about")).text();
   const data = /<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/.exec(about)?.[1] ?? "";
   expect(data).toContain("Organization");
@@ -159,6 +162,45 @@ test("the owner page shows no feature that is not built", async ({ page }) => {
   await page.goto("/for-pharmacies");
   await expect(page.getByRole("main").getByText("Purchase bills")).toBeVisible();
   await expect(page.getByRole("main").getByText(/quotation|offline billing|batch recall|purchase orders|GST compliant|24\s?[x×]\s?7/i)).toHaveCount(0);
+});
+
+test("a visitor finds a help article, and /support opens the help centre", async ({ page, request }) => {
+  const old = await request.get("/support", { maxRedirects: 0 });
+  expect(old.status()).toBe(308);
+  expect(old.headers().location).toMatch(/\/help$/);
+  await page.goto("/help");
+  await page.getByRole("searchbox", { name: /Search/ }).fill("refund");
+  await page.getByRole("main").getByRole("link", { name: "How do I get my money back?" }).first().click();
+  await expect(page).toHaveURL(/\/help\/returns\/get-money-back$/);
+  await page.getByRole("button", { name: "No", exact: true }).click();
+  await expect(page.getByRole("main").getByRole("link", { name: /contact|question/i }).first()).toHaveAttribute("href", /^\/contact/);
+  for (const path of ["/help/nothing", "/help/ordering/nothing"]) expect((await request.get(path)).status(), path).toBe(404);
+});
+
+test("a customer reports a problem with an order and checks the ticket", async ({ page }) => {
+  await page.goto("/contact?topic=RETURN&order=4001&pharmacy=City+Care#ticket");
+  const form = page.getByRole("form", { name: "Send us your question" });
+  await expect(form.getByLabel("Order number (optional)")).toHaveValue("4001");
+  await form.getByLabel("Your name").fill("Asha Demo");
+  await form.getByLabel("Phone number").fill("90000 00001");
+  await form.getByLabel("What happened?").fill("One strip was missing from the packet.");
+  const [sent] = await Promise.all([
+    page.waitForRequest((request) => request.method() === "POST" && new URL(request.url()).pathname.endsWith("/api/v1/support/tickets")),
+    form.getByRole("button", { name: "Send" }).click(),
+  ]);
+  expect(sent.postDataJSON()).toMatchObject({ audience: "CUSTOMER", topic: "RETURN", orderNumber: "4001", pharmacyName: "City Care", website: "" });
+  await expect(page.getByRole("status").filter({ hasText: "LY-7KQ4M2XB" })).toBeVisible();
+
+  const status = page.getByRole("form", { name: "Check a ticket" });
+  await status.getByLabel("Ticket number").fill("LY-7KQ4M2XB");
+  await status.getByLabel("Your phone number").fill("90000 00002");
+  await status.getByRole("button").click();
+  await expect(page.getByText(/No ticket has this number and phone number/)).toBeVisible();
+  await status.getByLabel("Your phone number").fill("90000 00001");
+  await status.getByRole("button").click();
+  await expect(page.getByText("Please send us the batch number.")).toBeVisible();
+  // the phone number never goes into an address
+  expect(page.url()).not.toContain("90000");
 });
 
 test("an unknown legal page is not found", async ({ request }) => {
