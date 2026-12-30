@@ -76,7 +76,7 @@ The code has 26 gaps, and each one is assigned to a phase.
 | --- | --- | --- | --- |
 | R1 | A business has one GSTIN, although its branches can be in different states | `BusinessSettings`, `Branch` | 3 |
 | R2 | Bills do not record which GSTIN issued them | `erp_sales_invoice` and other documents | 3 |
-| R3 | Reports are by business or branch, never by GSTIN | `GstReportService` | 3, 7 |
+| R3 | Reports and the book check are by business or branch, and journal entries record no GSTIN | `GstReportService`, `LedgerService`, `PostingService` | 3, 7 |
 | R4 | Stock transfers between branches are not built, so interstate transfers have no tax invoice | `MovementType` has the names only | 9 |
 
 ### Purchase
@@ -147,7 +147,7 @@ The latest migration is V39, so these start at V40. All new tables sit in `lylac
 | V41 | `erp_tax_class` and `erp_tax_class_rate`: platform list with start and end dates |
 | V42 | `erp_product_tax_class`: product, class, HSN, start and end dates |
 | V43 | `erp_gst_registration`: business, state, GSTIN, trade name, active dates. `erp_branch.registration_id` |
-| V44 | `registration_id` and seller GSTIN on sales, purchases, returns, expenses and expiry returns |
+| V44 | `registration_id` and seller GSTIN on sales, purchases, returns, expenses and expiry returns. `registration_id` on `erp_journal_entry` |
 | V45 | Purchase bill: printed total, ITC status, ITC month and block reason |
 | V46 | `erp_sales_invoice_charge`: delivery charge with its own tax line |
 | V47 | `erp_itc_reversal`: reason, source document and tax reversed |
@@ -177,6 +177,17 @@ The CA confirms this list before it is loaded. The nil-rated medicines are match
 - A branch cannot issue a tax invoice until it has a registration for its state.
 - Home delivery uses the delivery address state. Pickup uses the branch state.
 - Credit in one GSTIN is never used against tax due in another.
+
+### Matching reports to the books
+
+Each GST journal entry records one registration when it is posted. The report and the book check both filter by that registration, never by the branch's present GSTIN.
+
+- **Where it is stored:** `erp_journal_entry.registration_id`. An entry already belongs to one branch, so it belongs to one GSTIN.
+- **How it is set:** the document passes its registration to `PostingService`. A reversal copies it from the original entry.
+- **What enforces it:** the database refuses an entry that uses an input or output GST account without a registration. It also refuses a later change.
+- **How books are read:** `LedgerService.roleMovement` accepts a registration as well as a branch. Other reports keep using the branch.
+- **Extra check:** each document and its journal entry must have the same registration. Mismatches are listed by document number.
+- **ITC timing:** books record ITC when goods are received, but a return may claim it in a later month. The report shows ITC in the books, less pending and blocked ITC, plus earlier ITC claimed now.
 
 ## Phases
 
@@ -218,11 +229,11 @@ Each phase is one pull request with its own tests, and starts only after the one
 
 - Add registrations, and link every branch to one.
 - Copy the present GSTIN into the first registration. Branches in another state are flagged for their own GSTIN.
-- Store the registration and GSTIN on every document, and print that GSTIN.
+- Store the registration and GSTIN on every document and the registration on its journal entry. Print that GSTIN.
 - Calculate from the registration's state, replacing the free state field on a branch.
 - Add the state and GSTIN to invoice, credit note and purchase screens.
 
-**Done when:** Rajasthan and Gujarat branches of one business print different GSTINs, and changing a registration alters no issued bill.
+**Done when:** Rajasthan and Gujarat branches of one business print different GSTINs, and changing a registration alters no issued bill or posted entry.
 
 ### Phase 4: Purchase entry and ITC
 
@@ -265,7 +276,7 @@ Each phase is one pull request with its own tests, and starts only after the one
 
 **Fixes:** R3, G1, G2, G3, G4
 
-- Prepare every report for one GSTIN and one month or quarter.
+- Prepare every report for one GSTIN and one month or quarter, and check it only against journal entries with that registration.
 - Split the HSN summary into B2B and B2C, with unit codes and nil-rated sales.
 - Reduce small B2C sales by their credit notes. List separately only notes against large interstate invoices.
 - Add the documents-issued table, including cancelled numbers.
@@ -274,7 +285,7 @@ Each phase is one pull request with its own tests, and starts only after the one
 - For composition, show turnover and estimated tax.
 - Export one Excel workbook for the CA.
 
-**Done when:** each report matches the books for that GSTIN, and a CA accepts a sample month.
+**Done when:** with two GSTINs in one business, each report matches only its own journal entries, a wrongly stamped entry fails the check, and a CA accepts a sample month.
 
 ### Phase 8: New GST section
 
@@ -300,7 +311,7 @@ Matching compares supplier GSTIN, bill number, date and tax. A near match needs 
 
 - Within one GSTIN, move stock with a delivery challan and no tax.
 - Between two GSTINs, issue [a tax invoice with IGST](https://www.taxaj.com/learn/gst-on-stock-transfer-between-branches/) from the sending branch.
-- Create the matching purchase and ITC when the receiving branch accepts the stock.
+- Create the matching purchase and ITC when the receiving branch accepts the stock. Post a separate journal entry for each GSTIN.
 - Refuse interstate transfers for a composition business.
 
 **Done when:** a Rajasthan to Gujarat transfer creates output IGST in one GSTIN and equal ITC in the other.
@@ -324,7 +335,7 @@ No pharmacy uses real invoices until a CA has approved the test cases and one sa
 1. Back up the database and record totals of every GST account.
 2. Assign a class only when product rate, HSN rate and class agree. Send the rest to "Needs GST details".
 3. Create the first registration from the present GSTIN.
-4. Link existing documents to that registration only when their branch is in the same state. List the others for review.
+4. Link existing documents to that registration only when their branch is in the same state. List the others for review. Stamp each GST journal entry from its source document. Any GST entry without a registration stops the release.
 5. Compare GST account totals with step 1. Any difference stops the release.
 
 Tax on issued documents is never recalculated.
