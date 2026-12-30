@@ -60,7 +60,8 @@ for (const [name, route] of screens) {
 await page.goto(ADMIN + '/#/auth');
 await page.evaluate(() => localStorage.clear());
 await page.goto(ADMIN + '/#/auth');
-await page.fill('input[formcontrolname="username"]', 'admin@shopizer.com');
+// LYLAC_ADMIN_EMAIL=admin@shopizer.com for a database made before the rebrand
+await page.fill('input[formcontrolname="username"]', process.env.LYLAC_ADMIN_EMAIL || 'admin@lylac-one.com');
 await page.fill('input[formcontrolname="password"]', 'password');
 await page.click('button[type="submit"]');
 await page.waitForURL(/pages/, { timeout: 30000 });

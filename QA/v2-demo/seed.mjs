@@ -50,7 +50,8 @@ async function main() {
   const head = (await get(ERP + '/context', owner)).businessId;
 
   // branches are child stores, opened by the platform admin
-  const admin = await login('admin@shopizer.com', 'password');
+  // admin@lylac-one.com on a new database, admin@shopizer.com on one made before the rebrand
+  const admin = (await login('admin@lylac-one.com', 'password').catch(() => null)) ?? (await login('admin@shopizer.com', 'password'));
   const branches = [];
   for (const [n, name] of [[1, 'Shree Ram Medicals, Ratanada'], [2, 'Shree Ram Medicals, Paota']]) {
     const bcode = code + 'B' + n;
@@ -154,7 +155,7 @@ async function main() {
     password: PASSWORD, branchId: branches[0] }).catch(() => null);
   await post(ERP + '/reports/exports', owner, { report: 'CURRENT_STOCK', format: 'xlsx' }).catch(() => null);
 
-  console.log(JSON.stringify({ pharmacy: code, owner: ownerEmail, password: PASSWORD, platformAdmin: 'admin@shopizer.com',
+  console.log(JSON.stringify({ pharmacy: code, owner: ownerEmail, password: PASSWORD, platformAdmin: process.env.LYLAC_ADMIN_EMAIL || 'admin@lylac-one.com',
     headBranch: head, branches, products: products.length }, null, 2));
 }
 

@@ -47,7 +47,7 @@ class SignInThrottleIntegrationTest extends ServicesTestSupport {
     assertEquals(HttpStatus.TOO_MANY_REQUESTS, locked.getStatusCode(), locked.getBody());
     assertNotNull(locked.getHeaders().getFirst("Retry-After"));
     // another account still signs in
-    assertEquals(HttpStatus.OK, adminLogin("admin@shopizer.com", "password").getStatusCode());
+    assertEquals(HttpStatus.OK, adminLogin("admin@lylac-one.com", "password").getStatusCode());
   }
 
   @Test
