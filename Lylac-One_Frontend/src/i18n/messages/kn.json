@@ -1226,5 +1226,7 @@
   "Some pharmacies deliver free above an amount. The cart or checkout then says so.": "ಕೆಲವು ಔಷಧಾಲಯಗಳು ಒಂದು ಮೊತ್ತದ ಮೇಲೆ ಉಚಿತವಾಗಿ ತಲುಪಿಸುತ್ತವೆ. ಆಗ ಕಾರ್ಟ್ ಅಥವಾ ಚೆಕ್‌ಔಟ್ ಅದನ್ನು ತಿಳಿಸುತ್ತದೆ.",
   "How can I pay?": "ನಾನು ಪಾವತಿಸುವುದು ಹೇಗೆ?",
   "You pay the pharmacy: when the order reaches you, or at the counter when you collect it. Checkout shows what your pharmacy offers.": "ನೀವು ಔಷಧಾಲಯಕ್ಕೆ ಪಾವತಿಸುತ್ತೀರಿ: ಆರ್ಡರ್ ತಲುಪಿದಾಗ, ಅಥವಾ ಕೌಂಟರ್‌ನಲ್ಲಿ ಪಡೆಯುವಾಗ. ನಿಮ್ಮ ಔಷಧಾಲಯ ಏನು ನೀಡುತ್ತದೆ ಎಂದು ಚೆಕ್‌ಔಟ್ ತೋರಿಸುತ್ತದೆ.",
-  "You cannot pay online on Lylac-One. Nobody from Lylac-One will ask for your card number, UPI PIN or a one-time password.": "Lylac-One ನಲ್ಲಿ ಆನ್‌ಲೈನ್ ಪಾವತಿ ಇಲ್ಲ. Lylac-One ನಿಂದ ಯಾರೂ ನಿಮ್ಮ ಕಾರ್ಡ್ ಸಂಖ್ಯೆ, UPI ಪಿನ್ ಅಥವಾ OTP ಕೇಳುವುದಿಲ್ಲ."
+  "You cannot pay online on Lylac-One. Nobody from Lylac-One will ask for your card number, UPI PIN or a one-time password.": "Lylac-One ನಲ್ಲಿ ಆನ್‌ಲೈನ್ ಪಾವತಿ ಇಲ್ಲ. Lylac-One ನಿಂದ ಯಾರೂ ನಿಮ್ಮ ಕಾರ್ಡ್ ಸಂಖ್ಯೆ, UPI ಪಿನ್ ಅಥವಾ OTP ಕೇಳುವುದಿಲ್ಲ.",
+  "Pharmacies by city": "ನಗರವಾರು ಔಷಧಾಲಯಗಳು",
+  "What's new": "ಹೊಸತೇನಿದೆ"
 }

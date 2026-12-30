@@ -24,6 +24,12 @@ describe("brand pages for search engines", () => {
     expect(paths).not.toContain("/for-pharmacies/pricing");
   });
 
+  it("list a page for each city with a listed pharmacy", () => {
+    const paths = brandSitemapEntries(undefined, ["Jodhpur", "Sri Ganganagar"]).map((entry) => entry.path);
+    expect(paths).toEqual(expect.arrayContaining(["/pharmacies", "/pharmacies/jodhpur", "/pharmacies/sri-ganganagar", "/updates"]));
+    expect(paths).not.toContain("/stories");
+  });
+
   it("give organisation details without a sample value", () => {
     const real = (value: string) => ({ value, sample: false });
     const sample = (value: string) => ({ value, sample: true });

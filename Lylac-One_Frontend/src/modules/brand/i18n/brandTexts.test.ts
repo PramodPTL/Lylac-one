@@ -14,6 +14,7 @@ import { CONTROL, OWNER_FAQS, PROBLEMS } from "../content/forPharmacies";
 import { HELP_TOPICS } from "../content/help/articles";
 import { CUSTOMER_STEPS, PHARMACY_STEPS } from "../content/howItWorks";
 import { PLANS } from "../content/pricing";
+import { UPDATES } from "../content/updates";
 import { withBrandTexts } from "./brandTexts";
 import gu from "./gu.json";
 import hi from "./hi.json";
@@ -44,14 +45,14 @@ function textsInTheCode(): string[] {
 
 /** The texts of the content files, without the fields a visitor never reads. */
 function textsInTheContent(): string[] {
-  const hidden = new Set(["id", "slug", "audience", "words", "status", "popular", "groups"]);
+  const hidden = new Set(["id", "slug", "audience", "words", "status", "popular", "groups", "date"]);
   const read = (value: unknown): string[] => {
     if (typeof value === "string") return [value];
     if (Array.isArray(value)) return value.flatMap(read);
     if (value && typeof value === "object") return Object.entries(value).flatMap(([key, part]) => (hidden.has(key) ? [] : read(part)));
     return [];
   };
-  return read([ABOUT, TRUST_POINTS, liveFeatureGroups(), PLANS, PROBLEMS, CONTROL, OWNER_FAQS, CUSTOMER_STEPS, PHARMACY_STEPS, HELP_TOPICS]);
+  return read([ABOUT, TRUST_POINTS, liveFeatureGroups(), PLANS, PROBLEMS, CONTROL, OWNER_FAQS, CUSTOMER_STEPS, PHARMACY_STEPS, HELP_TOPICS, UPDATES]);
 }
 
 const names = (text: string) => [...new Set(text.match(/\{\w+\}|<\/?\w+>/g) ?? [])].sort().join();
