@@ -25,7 +25,7 @@ public class Supplier extends BusinessScopedEntity {
 	 * GSTIN, so neither charges GST nor gives credit.
 	 */
 	@Column(name = "gst_type", nullable = false, length = 20)
-	private String gstType = UNREGISTERED;
+	private String gstType;
 
 	public static final String REGULAR = "REGULAR";
 	public static final String COMPOSITION = "COMPOSITION";
