@@ -14,6 +14,8 @@ Four parts of the storefront plan need advice before customers may see them: off
 3. **`GET /api/v1/storefront/features`** (public) answers `{offers, reviews, articles, analytics}`. The storefront and the admin read it and hide what is off; anything unreadable counts as off.
 4. The switches are read from the Environment, not `@Value`, because the legacy `PropertyPlaceholderConfigurer` of `shopizer-core-config.xml` resolves `@Value` without Spring Boot's property sources. Tests turn a switch on with a system property for the duration of a test class, so the suite keeps one application context.
 
+5. **Turned on per deploy, never by a code default** (Pramod, 2026-12-30). The four defaults stay `false` in `application.properties`; a deploy sets the `LYLAC_STOREFRONT_FEATURES_*` variables, listed in `Lylac-one-api/storefront-features.env.example` and the backend README. A default of on would ship the features on the next deploy before their advice is in.
+
 ## Alternatives considered
 - **A switch per store:** finer, but the approvals concern the platform, and it would need a database change and an admin screen for the platform owner.
 - **Hiding in the frontends only:** a direct API call would still work; the advice is about what the platform does, not only what it shows.
