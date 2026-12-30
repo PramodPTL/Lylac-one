@@ -83,3 +83,30 @@ Also: GST page section "GST registrations by state" (list, add a GSTIN, link a b
 **Test results:** `ErpGstPhase3IntegrationTest` 4/4, `GstFixMigrationTest` 3/3, lylac-erp unit tests 52/52 (architecture rules included). All ERP PostgreSQL suites: see the phase 3 pull request.
 
 **Next step:** phase 4, purchase entry and ITC status.
+
+**Pull request:** [#161](https://github.com/PramodPTL/Lylac-one/pull/161), draft, `phase/gst-3-registrations` into `phase/gst-2-tax-classes`. All ERP PostgreSQL suites: 146 tests, 0 failures, 1 skipped.
+
+## Phase 4: purchase entry and ITC
+
+**Status:** built and tested. Migration `V45__erp_purchase_printed_total_itc_status.sql` (printed total, ITC status, ITC month and block reason on the bill; the product's GST % on each line).
+
+| Gap | Still there? | What was done | Test |
+| --- | --- | --- | --- |
+| B1 | Yes | Each line takes the GST % printed on the bill (filled from the product's rate on the bill date, editable); the product is never changed; a warning shows when they differ. With a printed rate a product with no confirmed rate for that date is still accepted, because the bill is the record | `ErpGstPhase4IntegrationTest.anOld12PercentBillForANow5PercentProductClaimsExactlyThePrintedTax`, `erp-purchasing.component.spec.ts` (CI) |
+| B3 | Yes | The bill asks for its printed total; up to one rupee becomes the round off, more keeps the draft but stops receiving; taxable value, CGST, SGST, IGST and the total are shown while typing (preview endpoint, nothing saved) | `theLinesMustComeWithinARupeeOfThePrintedTotal` |
+| B4 (status) | Yes | A received bill that takes input tax credit is PENDING; it can be BLOCKED with a reason and put back; MATCHED and MISMATCHED are set by matching in phase 8. Existing received bills with credit from a regular supplier start as PENDING | `creditCanBeBlockedWithAReasonAndOnlyBillsThatClaimItHaveAStatus`, `GstFixMigrationTest.phase4ReceivedBillsWithCreditWaitForTheSuppliersReturn` |
+
+Isolation: another business gets 404 on blocking a bill and the status is unchanged (same test).
+
+**Done when:** an old 12% bill for a product that is now 5% is saved at 12% and claims exactly the tax printed on it (tested: bill dated 1 Aug 2025, 100.00 taxable, 6.00 CGST and 6.00 SGST in the input accounts, product still 5%).
+
+**Choices made:**
+- The printed total is required on the entry screen and optional in the API, so imports and older drafts keep working; a bill without one is not checked, as before.
+- The round-off box on the entry screen is replaced by the printed total, because the round off now follows from it.
+- A bill line's category follows its printed rate: the product's category when the rates agree, TAXABLE above 0%, else NIL (or the product's NIL or EXEMPT). Cess is taken only when the rates agree.
+- Blocking credit changes only the status; the reversal in the books is phase 6.
+- ADR 0032 has an amendment section for these rules.
+
+**Test results:** `ErpGstPhase4IntegrationTest` 3/3, `GstFixMigrationTest` 4/4, `ErpPurchasingIntegrationTest` 7/7, `ErpBillEntryIntegrationTest` 5/5. All ERP suites and the full backend suite: see the phase 4 pull request.
+
+**Next step:** phase 5, the delivery charge on the invoice.

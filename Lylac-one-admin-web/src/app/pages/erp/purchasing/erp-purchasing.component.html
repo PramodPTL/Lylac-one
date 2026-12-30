@@ -24,6 +24,16 @@
       <div class="stat"><div class="label">{{ 'ERP.COL.ROUND_OFF' | translate }}</div><div class="value">{{ bill.roundOff | number:'1.2-2' }}</div></div>
       <div class="stat"><div class="label">{{ 'ERP.COL.AMOUNT' | translate }}</div><div class="value">{{ bill.grandTotal | number:'1.2-2' }}</div></div>
     </div>
+    <div class="erp-actions" *ngIf="bill.itcStatus">
+      <span class="erp-badge">{{ 'ERP.PUR.ITC' | translate }}: {{ ('ERP.PUR.ITC_' + bill.itcStatus) | translate }}</span>
+      <span *ngIf="bill.itcBlockReason">{{ bill.itcBlockReason }}</span>
+      <ng-container *ngIf="canManage && bill.itcStatus === 'PENDING'">
+        <input nbInput size="small" maxlength="200" [(ngModel)]="itcReason" [placeholder]="'ERP.PUR.ITC_REASON' | translate"
+          [attr.aria-label]="'ERP.PUR.ITC_REASON' | translate">
+        <button nbButton size="small" [disabled]="!itcReason.trim()" (click)="setItc(true)">{{ 'ERP.PUR.ITC_BLOCK' | translate }}</button>
+      </ng-container>
+      <button *ngIf="canManage && bill.itcStatus === 'BLOCKED'" nbButton size="small" (click)="setItc(false)">{{ 'ERP.PUR.ITC_UNBLOCK' | translate }}</button>
+    </div>
     <p class="erp-note" *ngIf="bill.ownGstin">{{ 'ERP.PUR.OWN_GSTIN' | translate }}: {{ bill.ownGstin }} ({{ 'ERP.COL.STATE' | translate }} {{ bill.ownGstin.substring(0, 2) }})</p>
     <p class="erp-note" *ngIf="bill.number">{{ bill.number }} · {{ 'ERP.PUR.GRN' | translate }} {{ bill.goodsReceipts?.join(', ') }}</p>
     <ngx-erp-table [columns]="lineColumns" [rows]="bill.lines"></ngx-erp-table>
@@ -66,7 +76,7 @@
     </div>
     <div><label>{{ 'ERP.COL.BILL_NO' | translate }}</label><input [attr.aria-label]="'ERP.COL.BILL_NO' | translate" nbInput [(ngModel)]="entry.supplierInvoiceNo"></div>
     <div><label>{{ 'ERP.COL.DATE' | translate }}</label><input [attr.aria-label]="'ERP.COL.DATE' | translate" nbInput type="date" [(ngModel)]="entry.invoiceDate"></div>
-    <div><label>{{ 'ERP.COL.ROUND_OFF' | translate }}</label><input [attr.aria-label]="'ERP.COL.ROUND_OFF' | translate" nbInput type="number" step="0.01" [(ngModel)]="entry.roundOff"></div>
+    <div><label for="pur-printed-total">{{ 'ERP.PUR.PRINTED_TOTAL' | translate }}</label><input id="pur-printed-total" nbInput type="number" min="0" step="0.01" [(ngModel)]="entry.printedTotal" (ngModelChange)="changed()"></div>
   </div>
   <div class="erp-head items">
     <h2>{{ 'ERP.PUR.ITEMS' | translate }}</h2>
@@ -78,7 +88,8 @@
       <th class="product">{{ 'ERP.COL.PRODUCT' | translate }}</th><th>{{ 'ERP.COL.BATCH' | translate }}</th><th>{{ 'ERP.COL.EXPIRY' | translate }}</th>
       <th class="num">{{ 'ERP.COL.QUANTITY' | translate }}</th><th>{{ 'ERP.COL.UNIT' | translate }}</th>
       <th class="num">{{ 'ERP.COL.FREE' | translate }}</th><th class="num">{{ 'ERP.COL.RATE' | translate }}</th><th class="num">{{ 'ERP.COL.DISC' | translate }}</th>
-      <th class="num">{{ 'ERP.COL.MRP' | translate }}</th><th class="num">{{ 'ERP.COL.AMOUNT' | translate }}</th><th></th>
+      <th class="num">{{ 'ERP.COL.MRP' | translate }}</th><th class="num">{{ 'ERP.PUR.GST_PCT' | translate }}</th>
+      <th class="num">{{ 'ERP.COL.AMOUNT' | translate }}</th><th></th>
     </tr></thead>
     <tbody>
       <ng-container *ngFor="let l of entry.lines; let i = index">
@@ -90,32 +101,46 @@
         <td class="batch"><ngx-erp-batch-field [productId]="l.productId" [(batchNo)]="l.batchNo" [factor]="factorOf(l)"
           (known)="l.known = $event" (picked)="pickBatch(l, $event)"></ngx-erp-batch-field></td>
         <td><input nbInput size="tiny" type="date" [(ngModel)]="l.expiryDate"></td>
-        <td class="num"><input nbInput size="tiny" type="number" min="1" [(ngModel)]="l.quantity"></td>
+        <td class="num"><input nbInput size="tiny" type="number" min="1" [(ngModel)]="l.quantity" (ngModelChange)="changed()"></td>
         <td><nb-select size="tiny" class="unit" *ngIf="l.units.length" [attr.aria-label]="'ERP.COL.UNIT' | translate" [(selected)]="l.unit">
           <nb-option *ngFor="let u of l.units" [value]="u.code">{{ u.code }}{{ u.factor > 1 ? ' × ' + u.factor : '' }}</nb-option>
         </nb-select>
           <span class="failed" role="alert" *ngIf="l.unitsFailed">{{ 'UI.LOAD_FAILED' | translate }}
             <button nbButton size="tiny" status="primary" (click)="chooseProduct(l, l.productId)">{{ 'UI.RETRY' | translate }}</button></span></td>
         <td class="num short"><input nbInput size="tiny" type="number" min="0" [(ngModel)]="l.freeQuantity"></td>
-        <td class="num"><input nbInput size="tiny" type="number" min="0" step="0.01" [(ngModel)]="l.rate"></td>
-        <td class="num short"><input nbInput size="tiny" type="number" min="0" [(ngModel)]="l.discountPercent"></td>
-        <td class="num"><input nbInput size="tiny" type="number" min="0" step="0.01" [(ngModel)]="l.mrp" (keyup.enter)="lastFieldEnter(i)"></td>
+        <td class="num"><input nbInput size="tiny" type="number" min="0" step="0.01" [(ngModel)]="l.rate" (ngModelChange)="changed()"></td>
+        <td class="num short"><input nbInput size="tiny" type="number" min="0" [(ngModel)]="l.discountPercent" (ngModelChange)="changed()"></td>
+        <td class="num"><input nbInput size="tiny" type="number" min="0" step="0.01" [(ngModel)]="l.mrp" (ngModelChange)="changed()"></td>
+        <td class="num short"><input nbInput size="tiny" type="number" min="0" max="40" step="0.01" [(ngModel)]="l.gstRate"
+          (ngModelChange)="changed()" (keyup.enter)="lastFieldEnter(i)" [attr.aria-label]="'ERP.PUR.GST_PCT' | translate"></td>
         <td class="num">{{ lineAmount(l) | number:'1.2-2' }}</td>
         <td><button nbButton size="tiny" ghost class="remove" (click)="removeLine(i)" *ngIf="entry.lines.length > 1" [attr.aria-label]="'ERP.DELETE' | translate">×</button></td>
       </tr>
-      <tr class="warning" *ngIf="mismatch(l) as m"><td colspan="11" role="alert">
+      <tr class="warning" *ngIf="previewLine(l)?.rateDiffers"><td colspan="12" role="alert">
+        {{ 'ERP.PUR.RATE_DIFFERS' | translate:{ bill: previewLine(l).tax.rate, product: previewLine(l).productGstRate } }}
+      </td></tr>
+      <tr class="warning" *ngIf="mismatch(l) as m"><td colspan="12" role="alert">
         <div *ngIf="m.expiry">{{ 'ERP.PUR.EXPIRY_DIFFERS' | translate:{ batch: l.known.batchNo, expiry: (l.known.expiryDate | date:'dd/MM/yyyy') } }}</div>
         <div *ngIf="m.mrp">{{ 'ERP.PUR.MRP_DIFFERS' | translate:{ batch: l.known.batchNo, mrp: (batchMrp(l) | number:'1.2-2') } }}</div>
       </td></tr>
       </ng-container>
-      <tr><td colspan="9"></td><td class="num"><b>{{ entryTotal | number:'1.2-2' }}</b></td><td></td></tr>
+      <tr><td colspan="10"></td><td class="num"><b>{{ entryTotal | number:'1.2-2' }}</b></td><td></td></tr>
     </tbody>
   </table>
   </div>
+  <div class="erp-stats" *ngIf="preview">
+    <div class="stat"><div class="label">{{ 'ERP.GST.TAXABLE' | translate }}</div><div class="value">{{ preview.taxableTotal | number:'1.2-2' }}</div></div>
+    <div class="stat"><div class="label">CGST</div><div class="value">{{ previewTax.cgst | number:'1.2-2' }}</div></div>
+    <div class="stat"><div class="label">SGST</div><div class="value">{{ previewTax.sgst | number:'1.2-2' }}</div></div>
+    <div class="stat"><div class="label">IGST</div><div class="value">{{ previewTax.igst | number:'1.2-2' }}</div></div>
+    <div class="stat"><div class="label">{{ 'ERP.COL.ROUND_OFF' | translate }}</div><div class="value">{{ preview.roundOff | number:'1.2-2' }}</div></div>
+    <div class="stat"><div class="label">{{ 'ERP.COL.AMOUNT' | translate }}</div><div class="value">{{ preview.grandTotal | number:'1.2-2' }}</div></div>
+  </div>
+  <p class="erp-note" role="alert" *ngIf="totalOff">{{ 'ERP.PUR.TOTAL_OFF' | translate:{ printed: (preview.printedTotal | number:'1.2-2'), lines: (preview.grandTotal | number:'1.2-2') } }}</p>
   <p class="erp-note">{{ 'ERP.PUR.TAX_NOTE' | translate }}</p>
   <div class="erp-actions">
     <button nbButton size="small" (click)="addLine()">{{ 'ERP.ACC.ADD_LINE' | translate }}</button>
-    <button nbButton size="small" status="primary" [disabled]="!entry.supplierId || !entry.supplierInvoiceNo || !unitsKnown || !batchesKnown" (click)="checkAndSave()">{{ 'ERP.PUR.SAVE_DRAFT' | translate }}</button>
+    <button nbButton size="small" status="primary" [disabled]="!entry.supplierId || !entry.supplierInvoiceNo || !unitsKnown || !batchesKnown || entry.printedTotal === null || entry.printedTotal === ''" (click)="checkAndSave()">{{ 'ERP.PUR.SAVE_DRAFT' | translate }}</button>
   </div>
 </div>
 

@@ -196,6 +196,48 @@ public class GstService implements BusinessSetup {
 				rate.category(), supplier, place, composition, mode));
 	}
 
+	/** A purchase line's tax at the rate printed on the bill, and the rate the product had that day, if known. */
+	public record PurchaseTax(TaxSnapshot tax, BigDecimal productRate) {
+	}
+
+	/**
+	 * GST of a purchase line (GST fix plan B1): the bill's own GST % when given, else the product's rate on the bill
+	 * date as before. The product's rate is returned beside it so the screen can warn when they differ; the product
+	 * is never changed. With a printed rate, a product with no confirmed rate for that date is still accepted,
+	 * because the supplier's bill is the record.
+	 */
+	@Transactional(readOnly = true)
+	public PurchaseTax forPurchase(Integer businessId, Integer branchId, Long productId, BigDecimal amount,
+			String supplierState, LocalDate day, BigDecimal printedRate) {
+		ProductInfo p = catalog.product(businessId, productId);
+		BusinessSettings s = organisation.requireSettings(businessId);
+		String branchState = branchState(businessId, branchId, s);
+		String supplier = supplierState == null ? branchState : supplierState;
+		RateChoice expected = null;
+		try {
+			expected = rateFor(businessId, p, day, s);
+		} catch (ErpException e) {
+			if (printedRate == null) {
+				throw e;
+			}
+		}
+		if (printedRate == null) {
+			return new PurchaseTax(GstCalculator.calculate(new GstCalculator.Input(expected.hsnCode(), amount,
+					expected.rate(), expected.cessRate(), expected.category(), supplier, branchState, false,
+					GstCalculator.Mode.EXCLUSIVE)), expected.rate());
+		}
+		if (printedRate.signum() < 0 || printedRate.compareTo(BigDecimal.valueOf(40)) > 0) {
+			throw ErpException.invalid("GST % on a bill line must be between 0 and 40");
+		}
+		boolean same = expected != null && expected.rate().compareTo(printedRate) == 0;
+		String hsn = expected != null ? expected.hsnCode() : p.hsnCode();
+		String category = same ? expected.category() : printedRate.signum() > 0 ? "TAXABLE"
+				: expected != null && !"TAXABLE".equals(expected.category()) ? expected.category() : "NIL";
+		BigDecimal cess = same ? expected.cessRate() : BigDecimal.ZERO;
+		return new PurchaseTax(GstCalculator.calculate(new GstCalculator.Input(hsn, amount, printedRate, cess, category,
+				supplier, branchState, false, GstCalculator.Mode.EXCLUSIVE)), expected == null ? null : expected.rate());
+	}
+
 	/**
 	 * The rate of a product on a day (ADR 0053): its tax class's rate when it has a class on that day, and a
 	 * refusal when the class has no confirmed rate for the day. A product with no class keeps the phase 1 rule

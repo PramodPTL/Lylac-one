@@ -97,13 +97,15 @@ public class PurchasingApi {
 
 	public record LineView(Long id, int lineNo, Long productId, String productName, String batchNo, LocalDate mfgDate,
 			LocalDate expiryDate, BigDecimal mrp, BigDecimal sellingPrice, int quantity, int freeQuantity, BigDecimal rate,
-			BigDecimal discountPercent, BigDecimal unitCost, TaxView tax, Long batchId, int returnedQuantity) {
+			BigDecimal discountPercent, BigDecimal unitCost, TaxView tax, Long batchId, int returnedQuantity,
+			BigDecimal productGstRate, boolean rateDiffers) {
 	}
 
 	public record InvoiceView(Long id, String number, Long supplierId, String supplierName, String supplierInvoiceNo,
 			LocalDate invoiceDate, LocalDate dueDate, String status, BigDecimal taxableTotal, BigDecimal taxTotal,
 			BigDecimal roundOff, BigDecimal grandTotal, String notes, Long journalEntryId, Instant receivedAt,
-			List<String> goodsReceipts, List<LineView> lines, String ownGstin) {
+			List<String> goodsReceipts, List<LineView> lines, String ownGstin, BigDecimal printedTotal,
+			BigDecimal printedDifference, String itcStatus, LocalDate itcMonth, String itcBlockReason) {
 	}
 
 	public record ReturnView(Long id, String number, Long invoiceId, Long supplierId, LocalDate returnDate, String reason,
@@ -184,6 +186,25 @@ public class PurchasingApi {
 		return view(purchases.updateDraft(id, in), true);
 	}
 
+	/** Works a bill out without saving it: tax per line, totals and the gap to the printed total (GST fix plan B1, B3). */
+	@PostMapping("/invoices/preview")
+	@RequiresErpPermission(ErpPermissions.PURCHASING_MANAGE)
+	@Transactional(readOnly = true)
+	public InvoiceView preview(@RequestBody PurchaseService.InvoiceInput in) {
+		return view(purchases.preview(in), true);
+	}
+
+	public record ItcChange(boolean blocked, String reason) {
+	}
+
+	/** Blocks a bill's input tax credit with a reason, or puts it back to pending (GST fix plan B4). */
+	@PostMapping("/invoices/{id}/itc")
+	@RequiresErpPermission(ErpPermissions.PURCHASING_MANAGE)
+	@Transactional
+	public InvoiceView itc(@PathVariable Long id, @RequestBody ItcChange change) {
+		return view(purchases.setItc(id, change.blocked(), change.reason()), true);
+	}
+
 	/** Accepts the goods: stock goes up and the bill is posted. */
 	@PostMapping("/invoices/{id}/receive")
 	@RequiresErpPermission(ErpPermissions.PURCHASING_MANAGE)
@@ -224,12 +245,16 @@ public class PurchasingApi {
 				l.getId(), l.getLineNo(), l.getProductId(), catalog.product(c.businessId(), l.getProductId()).name(),
 				l.getBatchNo(), l.getMfgDate(), l.getExpiryDate(), l.getMrp(), l.getSellingPrice(), l.getQuantity(),
 				l.getFreeQuantity(), l.getRate(), l.getDiscountPercent(), l.getUnitCost(), TaxView.of(l.getTax()),
-				l.getBatchId(), l.getReturnedQuantity())).toList();
-		List<String> grns = !withLines ? List.of()
+				l.getBatchId(), l.getReturnedQuantity(), l.getProductGstRate(),
+				l.getProductGstRate() != null && l.getTax().getRate() != null
+						&& l.getProductGstRate().compareTo(l.getTax().getRate()) != 0)).toList();
+		List<String> grns = !withLines || i.getId() == null ? List.of()
 				: purchases.receiptsOf(i.getId()).stream().map(GoodsReceipt::getNumber).toList();
 		return new InvoiceView(i.getId(), i.getNumber(), s.getId(), s.getName(), i.getSupplierInvoiceNo(),
 				i.getInvoiceDate(), i.getDueDate(), i.getStatus(), i.getTaxableTotal(), i.getTaxTotal(), i.getRoundOff(),
-				i.getGrandTotal(), i.getNotes(), i.getJournalEntryId(), i.getReceivedAt(), grns, lines, i.getOwnGstin());
+				i.getGrandTotal(), i.getNotes(), i.getJournalEntryId(), i.getReceivedAt(), grns, lines, i.getOwnGstin(),
+				i.getPrintedTotal(), PurchaseService.printedDifference(i), i.getItcStatus(), i.getItcMonth(),
+				i.getItcBlockReason());
 	}
 
 	public record ExpiryLineView(Long productId, Long batchId, String batchNo, int quantity, BigDecimal unitCost,

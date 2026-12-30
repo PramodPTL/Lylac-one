@@ -189,6 +189,7 @@ Built phase by phase on stacked branches, none merged ([gst-progress.md](gst-pro
 | 1 Stop wrong tax | Built | V40: supplier GST type, branch short codes for 16-character GST numbers, online invoice delivery method; place of supply from the delivery address; product rate before the HSN table; no rounding of online invoices; composition title and interstate refusal; local dates in four admin screens |
 | 2 Tax class on products | Built | V41, V42: platform tax classes with dated rates (platform admin only), a class per product with its HSN code, `gst_strict` (off); class rate on the document date or a refusal; HSN required for registered businesses; "Needs GST details" list and bulk assignment |
 | 3 State-wise registration | Built | V43, V44: one GSTIN per state, every branch under the GSTIN of its state; documents and journal entries keep the registration and GSTIN they were issued under; a branch without one cannot bill; review list for older records |
+| 4 Purchase entry and ITC | Built | V45: GST % per bill line as printed, printed total checked (one rupee becomes round off, more stops receiving), live totals, warning when the rate differs from the product's, ITC status per bill (pending or blocked) |
 
 ## Before releasing ADR 0051
 Products whose shop price must be for one whole pack. Check each price before the release:

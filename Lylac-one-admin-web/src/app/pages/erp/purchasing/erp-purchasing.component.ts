@@ -13,8 +13,8 @@ import { asList } from '../../shared/utils/as-list';
 import { FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
 import { PagedList } from '../../shared/utils/paged-list';
 import { languageOf, Memo } from '../../shared/utils/memo';
-import { of } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { of, Subject, Subscription } from 'rxjs';
+import { debounceTime, map } from 'rxjs/operators';
 import { localDay } from '../shared/local-day';
 
 type PurchasingTab = 'bills' | 'entry' | 'suppliers' | 'returns' | 'expiry';
@@ -54,6 +54,11 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   bill: any = null;
   statement: any = null;
   entry = this.emptyBill();
+  /** GST fix plan B1, B3: the bill as the server works it out (tax per line, totals, gap to the printed total). */
+  preview: any = null;
+  readonly previewAsked = new Subject<void>();
+  previewing: Subscription;
+  itcReason = '';
   /** The forms over the bill: what was typed, and the line that asked for a product. */
   addingProduct: { name: string; line: any } = null;
   addingSupplier: { name: string } = null;
@@ -133,6 +138,21 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService,
     private confirm: ConfirmService) { }
 
+  get previewTax(): { cgst: number; sgst: number; igst: number } {
+    const sum = { cgst: 0, sgst: 0, igst: 0 };
+    for (const l of this.preview?.lines ?? []) {
+      sum.cgst += +l.tax?.cgst || 0;
+      sum.sgst += +l.tax?.sgst || 0;
+      sum.igst += +l.tax?.igst || 0;
+    }
+    return sum;
+  }
+
+  /** More than a rupee between the lines and the printed total: the bill can be saved, not received. */
+  get totalOff(): boolean {
+    return !!this.preview && Math.abs(+this.preview.printedDifference || 0) > 0;
+  }
+
   /** Filters of the bill list: status and supplier (the supplier choices are the whole supplier list). */
   get billSelects(): FilterSelect[] {
     return this.memo.get('billSelects', [...languageOf(this.translate), this.suppliers], () => [
@@ -162,12 +182,14 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
     this.canManage = this.erp.can('purchasing.manage');
     this.canAddProduct = this.erp.can('products.manage');
     this.canAddSupplier = this.erp.can('suppliers.manage');
+    this.previewing = this.previewAsked.pipe(debounceTime(400)).subscribe(() => this.refreshPreview());
     this.erp.get('/catalog/products').subscribe(p => this.products = p);
     this.loadSuppliers();
     this.load();
   }
 
   ngOnDestroy() {
+    this.previewing?.unsubscribe();
     [this.billList, this.supplierList, this.returnList, this.expiryList].forEach(l => l.close());
   }
 
@@ -422,13 +444,54 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
     return this.entry.lines.reduce((s, l) => s + this.lineAmount(l), 0);
   }
 
+  /** Blocks the bill's input tax credit with a reason, or puts it back to pending (GST fix plan B4). */
+  setItc(blocked: boolean) {
+    this.erp.post(`/purchasing/invoices/${this.bill.id}/itc`, { blocked, reason: blocked ? this.itcReason : null })
+      .subscribe(b => {
+        this.bill = b;
+        this.itcReason = '';
+        this.toastr.success(this.translate.instant('ERP.SAVED'));
+      }, e => this.error(e));
+  }
+
+  /** Asks for the worked-out bill a moment after typing stops. */
+  changed() {
+    this.previewAsked.next();
+  }
+
+  refreshPreview() {
+    const body = this.billBody();
+    if (!this.entry.supplierId || !this.entry.supplierInvoiceNo || !body.lines.length
+      || body.lines.some((l: any) => !(+l.rate > 0) || !l.expiryDate || !l.batchNo || !(+l.mrp > 0) || !l.unit)) {
+      this.preview = null;
+      return;
+    }
+    this.erp.postQuietly('/purchasing/invoices/preview', body).subscribe(v => {
+      this.preview = v;
+      // an empty GST % takes the product's, which the server used
+      const sent = this.entry.lines.filter(l => l.productId);
+      (v.lines ?? []).forEach((pl: any, i: number) => {
+        if (sent[i] && (sent[i].gstRate === null || sent[i].gstRate === '') && pl.tax?.rate != null) {
+          sent[i].gstRate = pl.tax.rate;
+        }
+      });
+    }, () => this.preview = null);
+  }
+
+  /** The preview's line for an entry line, matched by position among lines with a product. */
+  previewLine(l: any): any {
+    if (!this.preview || !l.productId) {
+      return null;
+    }
+    return this.preview.lines?.[this.entry.lines.filter(x => x.productId).indexOf(l)] ?? null;
+  }
+
   saveDraft() {
-    const body = { ...this.entry, lines: this.entry.lines.filter(l => l.productId)
-      .map(l => ({ ...l, units: undefined, unitsFailed: undefined, typed: undefined, known: undefined,
-        mrpOf: undefined })) };
+    const body = this.billBody();
     this.erp.post('/purchasing/invoices', body).subscribe(b => {
       this.toastr.success(this.translate.instant('ERP.PUR.DRAFTED'));
       this.entry = this.emptyBill();
+      this.preview = null;
       this.tab = 'bills';
       this.load();
       this.bill = b;
@@ -446,6 +509,12 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
     this.erp.get(`/purchasing/suppliers/${e.row.id}/statement`).subscribe(s => this.statement = { ...s, name: e.row.name });
   }
 
+  private billBody(): any {
+    return { ...this.entry, lines: this.entry.lines.filter(l => l.productId)
+      .map(l => ({ ...l, units: undefined, unitsFailed: undefined, typed: undefined, known: undefined,
+        mrpOf: undefined, gstRate: l.gstRate === '' ? null : l.gstRate })) };
+  }
+
   private fillMrp(line: any) {
     if (line.mrpOf && line.unit !== null) {
       line.mrp = Math.round(line.mrpOf.mrp * this.factorOf(line) * 100) / 100;
@@ -455,12 +524,12 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
 
   private emptyBill() {
     return { supplierId: null, supplierInvoiceNo: '', invoiceDate: localDay(),
-      roundOff: 0, notes: '', lines: [this.emptyLine()] };
+      roundOff: 0, printedTotal: null, notes: '', lines: [this.emptyLine()] };
   }
 
   private emptyLine() {
     return { productId: null, batchNo: '', expiryDate: null, mrp: null, sellingPrice: null, quantity: 1,
-      freeQuantity: 0, unit: null, units: [], unitsFailed: false, rate: null, discountPercent: 0,
+      freeQuantity: 0, unit: null, units: [], unitsFailed: false, rate: null, discountPercent: 0, gstRate: null,
       typed: '', known: null, mrpOf: null };
   }
 

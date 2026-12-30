@@ -200,4 +200,47 @@ describe('ErpPurchasingComponent', () => {
       expect(screen.batchesKnown).toBeTrue();
     });
   });
+
+  describe('GST fix plan phase 4', () => {
+    let postQuietly: jasmine.Spy;
+    let entry: ErpPurchasingComponent;
+
+    beforeEach(() => {
+      postQuietly = jasmine.createSpy('postQuietly').and.returnValue(of({
+        taxableTotal: 100, roundOff: 0, grandTotal: 112, printedTotal: 115, printedDifference: 3,
+        lines: [{ tax: { rate: 12, cgst: 6, sgst: 6, igst: 0 }, productGstRate: 5, rateDiffers: true }],
+      }));
+      const get = (path: string) => of(path === '/catalog/products' ? [{ productId: 1, baseUnit: 'TABLET' }] : []);
+      entry = new ErpPurchasingComponent({ can: () => true, get, getQuietly: get, getPage: () => of({ items: [], total: 0 }),
+        post, postQuietly } as any, { error: () => { }, success: () => { } } as any,
+        { instant: (k: string) => k } as any, { ask } as any);
+      entry.ngOnInit();
+      Object.assign(entry.entry, { supplierId: 4, supplierInvoiceNo: 'A-1', printedTotal: 115 });
+      Object.assign(entry.entry.lines[0], { productId: 1, batchNo: 'B1', expiryDate: '2028-01-01', quantity: 10,
+        rate: 10, mrp: 30, unit: 'TABLET', gstRate: null });
+    });
+
+    it('fills an empty GST % from the worked-out bill and adds up the tax heads', () => {
+      entry.refreshPreview();
+      expect(postQuietly).toHaveBeenCalledWith('/purchasing/invoices/preview', jasmine.objectContaining({ printedTotal: 115 }));
+      expect(entry.entry.lines[0].gstRate).toBe(12);
+      expect(entry.previewTax).toEqual({ cgst: 6, sgst: 6, igst: 0 });
+      expect(entry.previewLine(entry.entry.lines[0]).rateDiffers).toBeTrue();
+      expect(entry.totalOff).toBeTrue();
+    });
+
+    it('does not ask the server until the lines are complete', () => {
+      entry.entry.lines[0].rate = null;
+      entry.refreshPreview();
+      expect(postQuietly).not.toHaveBeenCalled();
+      expect(entry.preview).toBeNull();
+    });
+
+    it('blocks a bill\'s credit with the reason given', () => {
+      entry.bill = { id: 7, itcStatus: 'PENDING' };
+      entry.itcReason = 'Own use';
+      entry.setItc(true);
+      expect(post).toHaveBeenCalledWith('/purchasing/invoices/7/itc', { blocked: true, reason: 'Own use' });
+    });
+  });
 });
