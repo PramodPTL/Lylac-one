@@ -211,8 +211,7 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
     const lines = Object.keys(this.returning).filter(k => this.returning[k] > 0)
       .map(k => ({ invoiceLineId: +k, quantity: this.returning[k] }));
     const body = { invoiceId: this.invoice.id, reason: this.returnReason, refundMethod: this.refundMethod,
-      refundDelivery: this.refundDelivery,
-      sessionId: this.session?.id, lines };
+      sessionId: this.session?.id, lines, ...(this.refundDelivery ? { refundDelivery: true } : {}) };
     this.erp.post('/sales/returns', body).subscribe(() => {
       this.toastr.success(this.translate.instant('ERP.SAL.RETURNED'));
       this.openInvoice({ action: 'open', row: this.invoice });
