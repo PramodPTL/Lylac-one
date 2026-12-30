@@ -162,7 +162,8 @@ class PrivateWriteRolesIntegrationTest extends ServicesTestSupport {
   @Test
   void theRoutesAVisitorCanAbuseAreRateLimited() throws Exception {
     for (String path : List.of("/api/v1/customer/register", "/api/v1/customer/password/reset/request",
-        "/api/v1/user/password/reset/request", "/api/v1/store/signup", "/api/v1/contact")) {
+        "/api/v1/user/password/reset/request", "/api/v1/store/signup", "/api/v1/contact",
+        "/api/v1/leads")) {
       MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
       request.setContentType("application/json");
       ServletRequestPathUtils.parseAndCache(request);

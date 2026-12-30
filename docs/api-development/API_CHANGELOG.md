@@ -1,5 +1,10 @@
 # API changelog
 
+## 2026-12-31 (demo requests from pharmacies)
+- `POST /api/v1/leads` (new, public): `PersistablePharmacyLead` (`name`, `pharmacyName`, `city`, `phone`, optional `bestTime`: `ANY`, `MORNING`, `AFTERNOON`, `EVENING`). Answers 201 `{"received": true}`. Refusals are 400 with `errorCode`: `LEAD_NAME`, `LEAD_PHARMACY`, `LEAD_CITY`, `LEAD_PHONE` or `LEAD_BEST_TIME`. The hidden field `website` must stay empty: when it is filled the answer is the same and nothing is saved. 429 after 10 calls from one address in 15 minutes.
+- `GET /api/v1/private/platform/leads?status=&page=&count=` (new, platform admin only): `leads`, `recordsTotal`, `totalPages`; newest first, 20 a page, at most 200.
+- `PATCH /api/v1/private/platform/leads/{id}` (new, platform admin only): `status` (`NEW`, `CONTACTED`, `DEMO_DONE`, `JOINED`, `CLOSED`) and `note` (up to 1000 characters); a missing field stays as it is.
+
 ## 2026-12-31 (ERP counter sale needs its bill key)
 - `POST /api/v1/private/erp/sales/pos/sales` (`pos.sell`): **Behaviour change:** `idempotencyKey` is now required (at most 80 characters). A sale without it, or with a blank one, answers 400 `INVALID` and moves nothing, so no client can bill one sale twice by sending it again. The admin counter already sends one key per bill.
 

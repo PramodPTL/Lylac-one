@@ -18,7 +18,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
- * Limits how often one address may call a public route that creates an account or sends mail
+ * Limits how often one address may call a public route that creates an account, sends mail or
+ * saves a visitor's request
  * (ADR 0040): {@code lylac.public-writes.max} calls (default 10) per route in
  * {@code lylac.public-writes.window-minutes} (default 15), then 429.
  *
@@ -30,7 +31,7 @@ public class PublicWriteThrottle implements HandlerInterceptor {
 
 	public static final String[] PATHS = { "/api/v1/customer/register", "/api/v1/customer/password/reset/request",
 			"/api/v1/user/password/reset/request", "/api/v1/store/signup", "/api/v1/contact",
-			"/services/public/*/contact" };
+			"/services/public/*/contact", "/api/v1/leads" };
 
 	/** Above this many keys, finished windows are dropped. */
 	private static final int SWEEP_AT = 10_000;
