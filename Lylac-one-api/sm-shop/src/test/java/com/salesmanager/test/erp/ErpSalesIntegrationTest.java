@@ -233,8 +233,9 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 		Map<String, Object> inv = post(SALES + "/pos/sales", p.owner(), creditSale);
 		assertMoney("336.00", inv.get("creditAmount"));
 		assertEquals(LocalDate.now().plusDays(15).toString(), inv.get("dueDate"));
-		// 336 owed + 336 more is over the 500 limit
-		assertEquals(409, status(HttpMethod.POST, SALES + "/pos/sales", p.owner(), creditSale));
+		// 336 owed + 336 more is over the 500 limit (a new bill, with its own key: the same key replays the first)
+		assertEquals(409, status(HttpMethod.POST, SALES + "/pos/sales", p.owner(),
+				sale(session, customer, List.of(line(product, 3, 0)), List.of(pay("CREDIT", 336)))));
 		// the walk-in customer never buys on credit
 		assertEquals(409, status(HttpMethod.POST, SALES + "/pos/sales", p.owner(),
 				sale(session, null, List.of(line(product, 1, 0)), List.of(pay("CREDIT", 112)))));
