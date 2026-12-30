@@ -224,7 +224,7 @@ export function StoreHeader({
           <div className="ml-auto flex items-center gap-1 shrink-0">
             {/* The heart is the shopper's wishlist (P14); saving the pharmacy is in the menu. */}
             <Link
-              href="/?view=wishlist"
+              href="/account/wishlist"
               className="relative hidden sm:flex p-2.5 rounded-full hover:bg-muted"
               aria-label={wishlistCount ? t(wishlistCount === 1 ? "Wishlist, {wishlistCount} product" : "Wishlist, {wishlistCount} products", { wishlistCount }) : t("Wishlist")}
             >

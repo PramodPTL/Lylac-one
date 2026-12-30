@@ -36,6 +36,7 @@ import { AddressBook } from "./AddressBook";
 import { toast } from "sonner";
 import { StoreState } from "../../store/components/StoreState";
 import { isScreenAvailable } from "@/lib/previewScreens";
+import { SavedStoresView } from "@/modules/saved/components/SavedStoresView";
 import { WishlistView } from "@/modules/saved/components/SavedItemsViews";
 import type { Navigate } from "@/lib/appNav";
 import type { AddToCart } from "@/modules/marketplace/screenProps";
@@ -109,6 +110,8 @@ export function ProfileSubView({
       return <PrescriptionHistoryView onBack={onBack} />;
     case "uploaded-prescriptions":
       return <UploadedPrescriptionsView onBack={onBack} />;
+    case "pharmacies":
+      return <SavedStoresView onBack={onBack} onFindPharmacy={() => onNavigate("all-pharmacies")} />;
     case "saved-pharmacies":
       return (
         <SavedPharmaciesView
