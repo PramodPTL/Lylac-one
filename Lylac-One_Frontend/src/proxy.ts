@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { contentSecurityPolicy, createNonce } from "@/config/securityHeaders";
+import { movedScreenUrl } from "@/lib/appNav";
 import { replacedScreenPath } from "@/modules/brand/lib/oldScreens";
 
 /**
@@ -8,9 +9,10 @@ import { replacedScreenPath } from "@/modules/brand/lib/oldScreens";
  * puts the nonce on its own inline scripts, which is why the root layout renders per request.
  */
 export async function proxy(request: NextRequest) {
-  // Old links to the hidden help, contact, about, terms and privacy screens open the real pages.
+  // Old links to the hidden help, contact, about, terms and privacy screens open the real pages, and
+  // old links to the categories and the account their own addresses.
   if (request.nextUrl.pathname === "/") {
-    const page = replacedScreenPath(request.nextUrl.searchParams);
+    const page = replacedScreenPath(request.nextUrl.searchParams) ?? movedScreenUrl(request.nextUrl.searchParams);
     if (page) return NextResponse.redirect(new URL(page, request.url), 308);
   }
 
