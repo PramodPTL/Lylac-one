@@ -12,7 +12,7 @@ export const BRAND_PAGES = {
   howItWorks: { path: "/how-it-works", ready: true },
   help: { path: "/help", ready: false },
   contact: { path: "/contact", ready: false },
-  about: { path: "/about", ready: false },
+  about: { path: "/about", ready: true },
   trust: { path: "/trust", ready: false },
   privacy: { path: "/legal/privacy", ready: false },
   terms: { path: "/legal/terms", ready: false },
