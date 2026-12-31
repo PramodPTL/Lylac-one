@@ -185,18 +185,25 @@ export function StoreAboutPage() {
           <h2 id="about-policies" className="text-lg font-bold mb-3">
             {t("Policies and pages")}
           </h2>
-          <ul className="flex flex-wrap gap-3 text-sm">
+          <div className="space-y-4">
             {(content.policies || []).map((policy) => (
-              <li key={`policy-${policy.id || policy.policyType || policy.title}`} className="rounded-full border px-3 py-1">
-                {policy.title || policy.policyType}
-              </li>
+              <article key={`policy-${policy.id || policy.policyType || policy.title}`} className="rounded-2xl border p-5">
+                <h3 className="font-bold">{policy.title || policy.policyType}</h3>
+                {policy.content && (
+                  <p className="text-sm text-muted-foreground mt-2 whitespace-pre-line">{policy.content}</p>
+                )}
+              </article>
             ))}
-            {(content.pages || []).map((page) => (
-              <li key={`page-${page.id || page.slug || page.title}`} className="rounded-full border px-3 py-1">
-                {page.title || page.slug}
-              </li>
-            ))}
-          </ul>
+          </div>
+          {(content.pages || []).length > 0 && (
+            <ul className="mt-4 flex flex-wrap gap-3 text-sm">
+              {(content.pages || []).map((page) => (
+                <li key={`page-${page.id || page.slug || page.title}`} className="rounded-full border px-3 py-1">
+                  {page.title || page.slug}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
       <StoreReviewsBlock storeCode={store.code} storeName={store.name} />

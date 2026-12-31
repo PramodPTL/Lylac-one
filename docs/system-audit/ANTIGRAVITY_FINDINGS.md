@@ -1,5 +1,7 @@
 # Independent audit findings register
 
+> **Follow-up, 2026-12-31.** This register is a snapshot of 2026-12-19; the rows keep their original text and status. Later results: AUD-01 write roles and AUD-04 encryption key ([ADR 0040](../decisions/0040-admin-roles-upload-types-encryption-key-and-public-limits.md)) and AUD-11 abuse limits are fixed; AUD-05 has route-wide two-store sweeps; AUD-06 has admin screens for theme, sections, hours, delivery, stock and payment (what is left is listed under LYL-BE-004); AUD-09 the PostgreSQL journey through all three applications was run. Current statuses and evidence: [codex-backend-audit.md](../audit/codex-backend-audit.md).
+
 Audit date: 2026-12-19. This register consolidates unresolved/high-value findings from source review and existing audit artifacts. It avoids duplicating fixed issues; see [ISSUES_LOG.md](ISSUES_LOG.md) for historical IDs and evidence. Severity is Critical / High / Medium / Low. P0=Critical, P1=High, P2=Medium, P3=Low.
 
 | ID | Project / module | File or API evidence | Severity / priority | Finding and root cause | Recommended solution | Testing required | Status |

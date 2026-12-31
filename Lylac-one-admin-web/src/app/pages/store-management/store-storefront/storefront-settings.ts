@@ -30,11 +30,35 @@ export interface HomepageSection {
   active?: boolean;
 }
 
+export interface StorePolicy {
+  policyType: string;
+  title: string;
+  content: string;
+  active?: boolean;
+}
+
+export interface SocialLink {
+  platform: string;
+  url: string;
+  displayOrder?: number;
+  active?: boolean;
+}
+
 export interface StorefrontSettings {
   themeConfig?: ThemeSettings | null;
   businessHours?: BusinessDay[] | null;
   homepageSections?: HomepageSection[] | null;
+  /** Left out of a save, the stored ones stay. */
+  policies?: StorePolicy[] | null;
+  /** Left out of a save, the stored ones stay. */
+  socialLinks?: SocialLink[] | null;
 }
+
+/** The policies the page offers; a store has at most one of each. */
+export const POLICY_TYPES = ['RETURN', 'DELIVERY', 'PRIVACY', 'TERMS'];
+
+/** The platforms the storefront's footer has an icon for (its `SOCIAL_ICONS`), in the order shown there. */
+export const SOCIAL_PLATFORMS = ['FACEBOOK', 'INSTAGRAM', 'TWITTER', 'YOUTUBE'];
 
 export const COLOR_FIELDS = ['primaryColor', 'secondaryColor', 'accentColor', 'backgroundColor', 'textColor'];
 
@@ -173,3 +197,28 @@ export const toTheme = (loaded: ThemeSettings | null | undefined, edited: ThemeS
   const nothingSet = Object.values(values).every(value => value === null);
   return !loaded && nothingSet ? null : { ...(loaded || {}), ...values };
 };
+
+const linkOf = (links: SocialLink[] | null | undefined, platform: string) =>
+  (links || []).find(link => (link.platform || '').toUpperCase() === platform);
+
+/** One address a platform; empty when the store has none. */
+export const toSocialFields = (links: SocialLink[] | null | undefined): Record<string, string> =>
+  SOCIAL_PLATFORMS.reduce((fields, platform) => ({ ...fields, [platform]: linkOf(links, platform)?.url || '' }), {});
+
+/** The links to send: the filled fields first, then stored links to platforms the page does not edit. */
+export const toSocialLinks = (
+  loaded: SocialLink[] | null | undefined, fields: Record<string, string>,
+): SocialLink[] => [
+  ...SOCIAL_PLATFORMS.filter(platform => (fields[platform] || '').trim()).map(platform => {
+    const url = fields[platform].trim();
+    const saved = linkOf(loaded, platform);
+    // a link hidden earlier stays hidden until its address changes
+    return { platform, url, active: saved?.url === url ? saved.active !== false : true };
+  }),
+  ...(loaded || []).filter(link => !SOCIAL_PLATFORMS.includes((link.platform || '').toUpperCase())),
+].map((link, index) => ({ ...link, displayOrder: index + 1 }));
+
+/** The policies to send, from the form's rows. */
+export const toPolicies = (rows: StorePolicy[]): StorePolicy[] => rows.map(row => ({
+  policyType: row.policyType, title: row.title.trim(), content: row.content.trim(), active: !!row.active,
+}));

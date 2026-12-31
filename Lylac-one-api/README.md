@@ -62,6 +62,7 @@ Database pool (optional). The pool is read from `db.maxPoolSize` and `db.connect
 |---|---|---|
 | `DB_MAX_POOL_SIZE` | 20 | Connections per backend instance. Each request uses one; keep instances × pool size below PostgreSQL's `max_connections` (100 by default). |
 | `DB_CONNECTION_TIMEOUT_MS` | 5000 | How long a request waits for a free connection before it fails with 500. |
+| `DB_GENERIC_PLANS` | true | PostgreSQL keeps one plan per statement and connection instead of planning a statement ten times first (`plan_cache_mode=force_generic_plan`). The product queries join 36 tables and need this. Read from `application-postgres.yml`, not `database.properties`. A connection pooler such as PgBouncer refuses the setting unless it ignores the startup parameter `options`; then set it to `false` and set `plan_cache_mode` on the database role. |
 
 Monitoring (optional). Only `/actuator/health` is public (audit SEC-05). Prometheus metrics and the `/actuator` index are off, because they show request counts, internal error types and pool figures to anyone:
 

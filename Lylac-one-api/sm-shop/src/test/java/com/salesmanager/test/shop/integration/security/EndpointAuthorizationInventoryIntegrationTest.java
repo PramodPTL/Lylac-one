@@ -3,6 +3,10 @@ package com.salesmanager.test.shop.integration.security;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -92,6 +96,37 @@ class EndpointAuthorizationInventoryIntegrationTest extends ServicesTestSupport 
     }
     assertTrue(checked > 100, "only " + checked + " secured routes were found");
     assertEquals(List.of(), open);
+  }
+
+  /**
+   * A browser asks with OPTIONS, and never with a token, before the admin or the storefront on its
+   * own address calls a signed-in route. A refused question means the page cannot make the call at
+   * all, whatever the user's roles are.
+   */
+  @Test
+  void everySignedInApiRouteAnswersTheBrowsersPreflight() throws Exception {
+    // not the rest template: its client drops the Origin and Access-Control-Request-* headers
+    HttpClient browser = HttpClient.newHttpClient();
+    List<String> refused = new ArrayList<>();
+    int checked = 0;
+    for (Route route : routes()) {
+      if (!route.path().startsWith("/api/") || !isSecured(route.path())) {
+        continue;
+      }
+      String url = VARIABLE.matcher(route.path()).replaceAll("1");
+      int status = browser.send(HttpRequest.newBuilder(URI.create(testRestTemplate.getRootUri() + url))
+          .method("OPTIONS", HttpRequest.BodyPublishers.noBody())
+          .header("Origin", "http://localhost:4200")
+          .header("Access-Control-Request-Method", route.method().name())
+          .header("Access-Control-Request-Headers", "authorization,content-type")
+          .build(), HttpResponse.BodyHandlers.discarding()).statusCode();
+      checked++;
+      if (status != 200) {
+        refused.add(route.method() + " " + route.path() + " -> " + status);
+      }
+    }
+    assertTrue(checked > 100, "only " + checked + " signed-in routes were found");
+    assertEquals(List.of(), refused);
   }
 
   @Test

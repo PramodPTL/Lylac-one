@@ -17,7 +17,9 @@ describe('StoreStorefrontComponent', () => {
 
   const legacy = { sectionType: 'HERO', title: 'Hello', configuration: null, displayOrder: 1, active: true };
   const settings = { themeConfig: { primaryColor: '#112233', footerStyle: 'dark' }, businessHours: [],
-    homepageSections: [legacy] };
+    homepageSections: [legacy],
+    policies: [{ policyType: 'RETURN', title: 'Returns', content: '7 days', active: true }],
+    socialLinks: [{ platform: 'FACEBOOK', url: 'https://facebook.com/city', displayOrder: 1, active: true }] };
   const saved = { name: 'City Care', logo: null, profile: { slug: 'city', shortDescription: 'Open late' } };
 
   beforeEach(() => {
@@ -77,6 +79,43 @@ describe('StoreStorefrontComponent', () => {
     expect(body.homepageSections).toEqual([legacy]);
     expect(body.themeConfig.primaryColor).toBe('#445566');
     expect(body.themeConfig.footerStyle).toBe('dark');
+    expect('policies' in body).toBeFalse();
+    expect('socialLinks' in body).toBeFalse();
+  });
+
+  it('adds, changes and removes policies', () => {
+    expect(page.missingPolicies).toEqual(['DELIVERY', 'PRIVACY', 'TERMS']);
+    page.addPolicy('PRIVACY');
+    page.save();
+    expect(stores.updateStorefrontSettings).not.toHaveBeenCalled(); // it has no text yet
+    page.policies.at(1).patchValue({ title: ' Privacy ', content: ' We keep your data here. ' });
+    page.policies.at(0).patchValue({ active: false });
+    page.save();
+    const body = stores.updateStorefrontSettings.calls.mostRecent().args[1];
+    expect(body.policies).toEqual([
+      { policyType: 'RETURN', title: 'Returns', content: '7 days', active: false },
+      { policyType: 'PRIVACY', title: 'Privacy', content: 'We keep your data here.', active: true },
+    ]);
+    expect('socialLinks' in body).toBeFalse();
+    expect(page.dirty).toBeFalse();
+    page.removePolicy(0);
+    page.save();
+    expect(stores.updateStorefrontSettings.calls.mostRecent().args[1].policies.length).toBe(1);
+  });
+
+  it('saves social links with a full address only', () => {
+    const field = page.social.get('INSTAGRAM');
+    field.markAsDirty();
+    for (const wrong of ['instagram.com/city', 'http://instagram.com/city', 'javascript:alert(1)']) {
+      field.setValue(wrong);
+      page.save();
+    }
+    expect(stores.updateStorefrontSettings).not.toHaveBeenCalled();
+    field.setValue('https://instagram.com/city');
+    page.save();
+    const body = stores.updateStorefrontSettings.calls.mostRecent().args[1];
+    expect(body.socialLinks.map(link => link.platform)).toEqual(['FACEBOOK', 'INSTAGRAM']);
+    expect('policies' in body).toBeFalse();
   });
 
   it('sends the arranged sections once they changed', () => {

@@ -266,7 +266,7 @@ Paths are under `Lylac-one-api/` (backend) and `Lylac-One_Frontend/` (storefront
 | V10 | Customer order detail skips the owner check when the order's customer has no id | `OrderApi.getOrder` |
 | V11 | Non-ERP checkout takes stock with a conditional update; ERP checkout reserves batches under row locks | `ProductAvailabilityRepository.takeStock`, `OrderServiceImpl.process`, `ErpOrderInventoryHook`, `InventoryService.reserve`, `InventoryBalanceRepository.lockProduct` |
 | V12 | ERP invoice routes are staff routes under `/api/v1/private/erp` with `SALES_VIEW` | `SalesApi.invoicePdf` |
-| V13 | Private **reads** check the store only, except payment and shipping settings | ADR 0040, `PrivateWriteRoleInterceptor`, `PrivateWriteRoles.GUARDED_READS` |
+| V13 | Private **reads** check the store only, except payment and shipping settings and, since 2026-12-31, customers' data | ADR 0040, ADR 0057, `PrivateWriteRoleInterceptor`, `PrivateWriteRoles.GUARDED_READS` |
 | V14 | Multipart uploads are limited to 4 MB per file today | `application.properties` (`spring.servlet.multipart.max-file-size`) |
 
 ## 11. New customer-facing data access: authorization and required tests

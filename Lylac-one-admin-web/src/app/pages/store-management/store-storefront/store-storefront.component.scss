@@ -193,6 +193,19 @@
   gap: 0.5rem;
 }
 
+.ly-policy {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--ly-color-border);
+
+  .ly-row {
+    justify-content: space-between;
+    margin: 0;
+  }
+}
+
 .ly-save-state {
   @include ly.muted;
 

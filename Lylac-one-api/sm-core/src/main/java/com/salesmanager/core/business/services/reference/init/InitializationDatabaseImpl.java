@@ -27,6 +27,7 @@ import com.salesmanager.core.business.services.tax.TaxClassService;
 import com.salesmanager.core.business.services.user.GroupService;
 import com.salesmanager.core.business.services.user.PermissionService;
 import com.salesmanager.core.business.utils.SecurityGroupsBuilder;
+import com.salesmanager.core.constants.MeasureUnit;
 import com.salesmanager.core.constants.SchemaConstant;
 import com.salesmanager.core.model.catalog.product.manufacturer.Manufacturer;
 import com.salesmanager.core.model.catalog.product.manufacturer.ManufacturerDescription;
@@ -383,27 +384,30 @@ public class InitializationDatabaseImpl implements InitializationDatabase {
 		Date date = new Date(System.currentTimeMillis());
 		
 		Language en = languageService.getByCode("en");
-		Country ca = countryService.getByCode("CA");
-		Currency currency = currencyService.getByCode("CAD");
-		Zone qc = zoneService.getByCode("QC");
+		// an Indian store: a new pharmacy made in the admin starts with this store's country, currency and units
+		Country india = countryService.getByCode("IN");
+		Currency currency = currencyService.getByCode("INR");
+		Zone karnataka = zoneService.getByCode("Karnataka");
 		
 		List<Language> supportedLanguages = new ArrayList<Language>();
 		supportedLanguages.add(en);
 		
 		//create a merchant
 		MerchantStore store = new MerchantStore();
-		store.setCountry(ca);
+		store.setCountry(india);
 		store.setCurrency(currency);
 		store.setDefaultLanguage(en);
 		store.setInBusinessSince(date);
-		store.setZone(qc);
+		store.setZone(karnataka);
+		store.setWeightunitcode(MeasureUnit.KG.name());
+		store.setSeizeunitcode(MeasureUnit.CM.name());
 		store.setStorename("Lylac-One");
-		store.setStorephone("888-888-8888");
+		store.setStorephone("+91 00000 00000");
 		store.setCode(MerchantStore.DEFAULT_STORE);
 		store.setStoreSlug(com.salesmanager.core.business.utils.StoreSlugs.fromCode(MerchantStore.DEFAULT_STORE));
-		store.setStorecity("My city");
+		store.setStorecity("Bengaluru");
 		store.setStoreaddress("1234 Street address");
-		store.setStorepostalcode("H2H-2H2");
+		store.setStorepostalcode("560001");
 		store.setStoreEmailAddress("admin@lylac-one.com");
 		store.setDomainName("localhost:8080");
 		store.setStoreTemplate("december");

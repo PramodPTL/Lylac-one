@@ -106,6 +106,49 @@
             {{ 'STOREFRONT.TIMES_RULE' | translate }}</span>
         </div>
       </section>
+
+      <section class="ly-card" formGroupName="social" aria-labelledby="storefront-social">
+        <h2 id="storefront-social">{{ 'STOREFRONT.SOCIAL' | translate }}</h2>
+        <p class="ly-hint">{{ 'STOREFRONT.SOCIAL_HINT' | translate }}</p>
+        <div class="ly-fields">
+          <div class="ly-field" *ngFor="let platform of platforms">
+            <label class="ly-label" [for]="'social-' + platform">{{ 'STOREFRONT.SOCIAL_' + platform | translate }}</label>
+            <input [id]="'social-' + platform" type="url" maxlength="500" placeholder="https://" [formControlName]="platform">
+            <span class="ly-error" *ngIf="social.get(platform).touched && social.get(platform).invalid">
+              {{ 'STOREFRONT.IMAGE_RULE' | translate }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="ly-card" formArrayName="policies" aria-labelledby="storefront-policies">
+        <h2 id="storefront-policies">{{ 'STOREFRONT.POLICIES' | translate }}</h2>
+        <p class="ly-hint">{{ 'STOREFRONT.POLICIES_HINT' | translate }}</p>
+        <div class="ly-policy" *ngFor="let policy of policies.controls; let i = index" [formGroupName]="i">
+          <div class="ly-field">
+            <label class="ly-label" [for]="'policy-title-' + i">{{ 'STOREFRONT.HEADING' | translate }}</label>
+            <input [id]="'policy-title-' + i" type="text" maxlength="255" formControlName="title">
+            <span class="ly-error" *ngIf="policy.get('title').touched && policy.get('title').invalid">
+              {{ 'STOREFRONT.POLICY_TITLE_RULE' | translate }}</span>
+          </div>
+          <div class="ly-field">
+            <label class="ly-label" [for]="'policy-text-' + i">{{ 'STOREFRONT.TEXT' | translate }}</label>
+            <textarea [id]="'policy-text-' + i" rows="6" maxlength="20000" formControlName="content"></textarea>
+            <span class="ly-error" *ngIf="policy.get('content').touched && policy.get('content').invalid">
+              {{ 'STOREFRONT.POLICY_TEXT_RULE' | translate }}</span>
+          </div>
+          <div class="ly-row">
+            <label class="ly-check"><input type="checkbox" formControlName="active">
+              <span>{{ 'STOREFRONT.SHOW' | translate }}</span></label>
+            <button type="button" nbButton ghost size="small" status="danger" (click)="removePolicy(i)"
+              [attr.aria-label]="('STOREFRONT.REMOVE' | translate) + ': ' + policy.value.title">
+              {{ 'STOREFRONT.REMOVE' | translate }}</button>
+          </div>
+        </div>
+        <div class="ly-row">
+          <button *ngFor="let type of missingPolicies" type="button" nbButton outline size="small" status="primary"
+            (click)="addPolicy(type)">+ {{ 'STOREFRONT.POLICY_' + type | translate }}</button>
+        </div>
+      </section>
     </form>
 
     <section class="ly-card" aria-labelledby="storefront-sections">

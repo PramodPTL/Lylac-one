@@ -1,6 +1,7 @@
 package com.salesmanager.test.erp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -165,6 +166,43 @@ class ErpConcurrencyFailureTest extends ErpPostgresTestSupport {
 		}
 		worker.runOnce();
 		assertEquals(5, jdbc.queryForObject("select attempts from lylac_erp.erp_background_job where id = ?", Integer.class, jobId));
+	}
+
+	/** Audit LYL-BE-002: a job finds records only in its own business, whatever id its payload holds. */
+	@Test
+	void aJobNeverTouchesAnotherBusinesssRecords() {
+		Pharmacy a = ready("JIA");
+		Pharmacy b = ready("JIB");
+		Long document = jdbc.queryForObject("insert into lylac_erp.erp_document (business_id, created_at, branch_id, doc_type, source_type, "
+				+ "source_id, number, doc_date, amount, content, content_hash, pdf_status, print_count) values (?, now(), ?, 'SALES_INVOICE', 'TEST', 1, ?, "
+				+ "current_date, 0, '{}', 'x', 'PENDING', 0) returning id", Long.class, a.businessId(), a.businessId(), unique("D"));
+		Long export = jdbc.queryForObject("insert into lylac_erp.erp_report_export (business_id, created_at, branch_id, report_key, format, "
+				+ "date_from, date_to, status, row_count) values (?, now(), ?, 'PURCHASES_BY_SUPPLIER', 'csv', current_date, current_date, "
+				+ "'PENDING', 0) returning id", Long.class, a.businessId(), a.businessId());
+		Map<String, Object> before = jobRows(document, export);
+
+		assertTrue(runJob("DOCUMENT_PDF", document, b).contains("No document"));
+		assertTrue(runJob("REPORT_EXPORT", export, b).contains("No export"));
+		assertEquals(before, jobRows(document, export), "a job of B changed a record of A");
+
+		// the same jobs in A's own business do find them, so the refusals above are about the business
+		assertFalse(runJob("DOCUMENT_PDF", document, a).contains("No document"));
+		assertEquals("null", runJob("REPORT_EXPORT", export, a));
+		assertEquals("READY", jobRows(document, export).get("export_status"));
+	}
+
+	private String runJob(String type, Long recordId, Pharmacy as) {
+		Long job = jobs.enqueue(type, String.valueOf(recordId), unique("isolation-job"), as.businessId(), null).getId();
+		worker.runOnce();
+		Map<String, Object> row = jdbc.queryForMap("select attempts, last_error from lylac_erp.erp_background_job where id = ?", job);
+		assertTrue(((Number) row.get("attempts")).intValue() > 0, "the job ran");
+		return String.valueOf(row.get("last_error"));
+	}
+
+	private Map<String, Object> jobRows(Long document, Long export) {
+		return jdbc.queryForMap("select d.pdf_status, d.pdf_error, d.pdf is null as no_pdf, e.status as export_status, e.error, "
+				+ "e.data is null as no_data, e.finished_at from lylac_erp.erp_document d, lylac_erp.erp_report_export e "
+				+ "where d.id = ? and e.id = ?", document, export);
 	}
 
 	// ---------------------------------------------------------------- helpers

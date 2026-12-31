@@ -8,7 +8,7 @@ import com.salesmanager.shop.constants.Constants;
 
 /**
  * Who may write on {@code /api/v*}{@code /private/**}, and who may read the payment and shipping settings
- * there (ADR 0040). Platform, store admin and
+ * (ADR 0040) and the customers' personal data (ADR 0057) there. Platform, store admin and
  * retailer admins may do everything listed, on their own store; the other roles only their own job.
  * A handler may be stricter. A route with no rule is open to the three admin roles only, and
  * {@code PrivateWriteRolesIntegrationTest} fails until it gets one. The ERP routes have
@@ -27,9 +27,13 @@ public final class PrivateWriteRoles {
 	private static final List<String> ANY_ADMIN = with("ADMIN_CATALOGUE", "ADMIN_CONTENT", "ADMIN_STORE",
 			"ADMIN_ORDER");
 
-	/** Reads under these paths return module settings and integration keys, so the rules cover them too. */
+	/**
+	 * Reads under these paths return module settings and integration keys (ADR 0040), or customers' personal
+	 * data (ADR 0057), so the rules cover them too.
+	 */
 	private static final List<String> GUARDED_READS = List.of("/private/offers", "/private/reviews", "/private/activity", "/private/platform", "/private/modules", "/private/shipping",
-			"/private/configurations");
+			"/private/configurations", "/private/customers", "/private/customer/{id}", "/private/orders/customers",
+			"/private/orders/payment/capturable");
 
 	private record Rule(String path, List<String> roles) {
 	}

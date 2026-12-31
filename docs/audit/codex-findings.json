@@ -1,0 +1,650 @@
+{
+  "auditDate": "2026-12-31",
+  "scope": [
+    "backend",
+    "database and API architecture",
+    "Angular admin integration",
+    "Next.js storefront integration"
+  ],
+  "findings": [
+    {
+      "id": "LYL-BE-001",
+      "title": "Private read role policy is incomplete",
+      "severity": "Medium",
+      "category": [
+        "Security gap",
+        "Architecture gap"
+      ],
+      "status": "Fixed for the approved policy; owner decision open on narrowing other reads",
+      "evidence": [
+        {
+          "path": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/store/security/PrivateWriteRoleInterceptor.java",
+          "lines": "30-44"
+        },
+        {
+          "path": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/store/security/PrivateWriteRoles.java",
+          "lines": "81"
+        },
+        {
+          "path": "docs/audit/CODEX_BACKEND_ARCHITECTURE_SECURITY_REVIEW.md",
+          "lines": "51-55,155"
+        }
+      ],
+      "expected": "Every private read and write has an intentional least-privilege role policy.",
+      "actual": "Writes and selected payment/shipping reads have route checks; other private reads remain role-unrestricted per the current source review record.",
+      "impact": "Store staff may access private data outside their operational responsibility; no specific exploitable route is asserted.",
+      "recommendation": "Inventory private GET/HEAD mappings, define the role matrix, and enforce explicit rules with deny-by-default coverage.",
+      "dependencies": [
+        "backend security",
+        "Angular admin"
+      ],
+      "tests": [
+        "Parameterized role-by-endpoint allow/deny tests",
+        "Explicit classification for every private mapping"
+      ],
+      "originalStatus": "Open; policy scope requires an owner-approved role matrix",
+      "followUp": {
+        "date": "2026-12-31",
+        "result": [
+          "ADR 0040 already decides the policy: writes and payment/shipping settings need a role, other private reads check the store only. The one gap against it is fixed: `ADMIN_STORE` was refused on the shipping origin, package and expedition handlers.",
+          "All 87 private reads outside those rules are now listed with the limited roles each one answers (65 any role, 8 none, 6 order, 6 catalogue, 2 store). The list is checked against the running application, so a new private read fails the test until someone classifies it."
+        ],
+        "evidence": [
+          {
+            "path": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/shipping/ShippingConfigurationApi.java",
+            "lines": "71,84,98,113,128,143,158"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/shipping/ShippingExpeditionApi.java",
+            "lines": "55,81"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/integration/security/PrivateWriteRolesIntegrationTest.java",
+            "lines": "61,213,255"
+          },
+          {
+            "path": "docs/decisions/0040-admin-roles-upload-types-encryption-key-and-public-limits.md",
+            "section": "decision 1"
+          }
+        ],
+        "ownerDecisions": [
+          "Should catalogue, content and store staff keep reading customer data? Any store role can call `GET /api/v1/private/customers`, `/private/customer/{id}`, `/private/orders/payment/capturable` and `/private/orders/customers/{id}`, while `GET /private/orders` admits only full admins and `ADMIN_ORDER`. Proposal: limit these four to `ADMIN_ORDER` as well, by a new ADR."
+        ]
+      }
+    },
+    {
+      "id": "LYL-BE-002",
+      "title": "Tenant isolation is manual and coverage is not exhaustive",
+      "severity": "High",
+      "category": [
+        "Security gap",
+        "Architecture gap"
+      ],
+      "status": "Not reproduced; coverage gap closed except 41 listed routes",
+      "evidence": [
+        {
+          "path": "docs/security/tenant-isolation.md",
+          "lines": "18"
+        },
+        {
+          "path": "docs/audit/CODEX_BACKEND_ARCHITECTURE_SECURITY_REVIEW.md",
+          "lines": "96-103"
+        }
+      ],
+      "expected": "All tenant-owned reads, writes, nested references, ERP routes, and background jobs enforce store ownership.",
+      "actual": "Isolation relies on per-query/facade checks; selected tests exist but do not sweep all reads, ERP routes, real foreign-store records, or jobs.",
+      "impact": "A missing scope check could disclose or mutate another pharmacy's data.",
+      "recommendation": "Keep a route/resource ownership inventory and add real-record two-store tests; review jobs and schedulers.",
+      "dependencies": [
+        "backend v1",
+        "lylac-erp",
+        "both frontend API consumers"
+      ],
+      "tests": [
+        "PostgreSQL two-store list/detail/create/update/delete tests",
+        "Nested foreign-id tests",
+        "Background job store-scope tests"
+      ],
+      "originalStatus": "Open coverage gap; no specific current exploit reproduced",
+      "followUp": {
+        "date": "2026-12-31",
+        "result": [
+          "No ownership failure was found, so no isolation code was changed. `StoreIsolationSuiteTest` (new) calls all 259 non-ERP private routes as store B with real ids and codes of store A, also nested in bodies: 9,242 calls, with 74 rows of A in 50 tables unchanged, unseen and unlinked. Deliberately breaking one store check made the test fail, so it does detect a leak.",
+          "ERP routes are covered by the existing `ErpIsolationSuiteTest`. A new test shows that background jobs leave another business alone. The schedulers were reviewed by reading only.",
+          "For 41 routes the same call does not succeed on B's own record either, so the refusal is weaker evidence. They are listed with the reason in the test. Five of them fail because of a defect, not a missing test record: `POST product/{id}/attributes`, `POST` and `PUT product/{productId}/inventory`, `GET tax/rate/{id}` and `PUT v2 product/productVariantGroup/{id}` (see \"Other defects found, not fixed\")."
+        ],
+        "evidence": [
+          {
+            "path": "Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/erp/StoreIsolationSuiteTest.java",
+            "lines": "81-126,165,241"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/erp/ErpConcurrencyFailureTest.java",
+            "lines": "173"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/erp/ErpIsolationSuiteTest.java",
+            "section": "whole class"
+          },
+          {
+            "path": "docs/security/tenant-isolation.md",
+            "section": "Route-wide sweeps with real records"
+          }
+        ],
+        "ownerDecisions": []
+      }
+    },
+    {
+      "id": "LYL-BE-003",
+      "title": "PostgreSQL and full application integration are not verified",
+      "severity": "High",
+      "category": [
+        "Integration gap",
+        "Technical debt"
+      ],
+      "status": "Verified on PostgreSQL 18.6; four defects found and fixed; PostgreSQL 16 not verified",
+      "evidence": [
+        {
+          "path": "docs/audit/CODEX_BACKEND_ARCHITECTURE_SECURITY_REVIEW.md",
+          "lines": "108-118,126-137"
+        },
+        {
+          "path": "docs/system-audit/TESTING_STRATEGY.md",
+          "lines": "1-32"
+        }
+      ],
+      "expected": "Migrations and critical journeys run against PostgreSQL with both clients using the live API.",
+      "actual": "H2/unit/stub evidence is available, but PostgreSQL migrations and cross-app workflows are not demonstrated.",
+      "impact": "Database-specific failures and cross-app contract defects may pass isolated test suites.",
+      "recommendation": "Add a repeatable PostgreSQL-backed release journey and record results for the exact revision.",
+      "dependencies": [
+        "backend",
+        "admin",
+        "storefront",
+        "PostgreSQL CI/runtime"
+      ],
+      "tests": [
+        "Fresh and upgrade migrations",
+        "Store-to-order journey",
+        "Two-store isolation",
+        "Concurrent checkout"
+      ],
+      "originalStatus": "Open verification gap",
+      "followUp": {
+        "date": "2026-12-31",
+        "result": [
+          "Migrations: 39 on an empty database, and 18 on a V21 database with orders, stock, prices, customers and carts, whose totals stayed equal. The application then started with `ddl-auto=validate`.",
+          "Journey in a browser against the live API: the platform admin created two pharmacies and their owners; each owner set delivery, payment, category and product; a customer registered, found both pharmacies nearby, put items of both in one cart and placed two orders; one was accepted, sent out and delivered, the other cancelled. Order history, stock (18 and 7), 12 emails sent once each, and the refusal of the other pharmacy's order were all as expected. 84 admin screen loads made no unexpected failing call.",
+          "Fixed: (a) the browser preflight on `/api/v1/sec/private/` was refused, so an admin on its own address could not load roles or create any user; (b) orders delivered by the pharmacy sent no confirmation email; (c) the checkout answer had no grand total, so the thank-you page left out the delivery charge (30.00 for an order of 50.00); (d) a store made by the platform admin had no brand, so its owner could not save a first product."
+        ],
+        "evidence": [
+          {
+            "path": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/application/config/MultipleEntryPointsSecurityConfig.java",
+            "lines": "251"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/main/resources/bundles/shipping.properties",
+            "lines": "10"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/store/facade/order/OrderFacadeImpl.java",
+            "lines": "83"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/store/controller/store/facade/StoreFacadeImpl.java",
+            "lines": "243,263,268"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/integration/security/EndpointAuthorizationInventoryIntegrationTest.java",
+            "lines": "103"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/integration/order/StoreDeliveryChargeIntegrationTest.java",
+            "lines": "121-124,174"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/shop/integration/store/StoreSignupIntegrationTest.java",
+            "lines": "423"
+          }
+        ],
+        "ownerDecisions": [
+          "New stores take the currency of the signed-in admin's store, and the seeded `DEFAULT` store is Canadian (Lylac-one-api/sm-core/src/main/java/com/salesmanager/core/business/services/reference/init/InitializationDatabaseImpl.java:386-387). A pharmacy created without changing that field sells in CA$. Set the `DEFAULT` store to India and INR before the first pharmacy, or decide to change the seed."
+        ]
+      }
+    },
+    {
+      "id": "LYL-BE-004",
+      "title": "Store onboarding and settings workflows are incomplete across admin and API",
+      "severity": "High",
+      "category": [
+        "Missing functionality",
+        "Integration gap"
+      ],
+      "status": "Still open for the parts without a decision; the rest is built",
+      "evidence": [
+        {
+          "path": "docs/system-audit/ANTIGRAVITY_FINDINGS.md",
+          "lines": "12"
+        },
+        {
+          "path": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/store/api/v1/marketPlace/MarketPlaceApi.java",
+          "lines": "69-74"
+        }
+      ],
+      "expected": "An agreed onboarding flow creates/associates the owner and supports configuration required by the storefront.",
+      "actual": "Store APIs/configuration models exist, but admin configuration/onboarding is recorded as incomplete/undecided and no live publication journey was verified.",
+      "impact": "Store setup may need manual API/seed work and some settings cannot be managed through the admin workflow.",
+      "recommendation": "Confirm minimum scope and map agreed settings to admin screens and existing APIs; label or remove incomplete entry points.",
+      "dependencies": [
+        "backend store APIs",
+        "Angular admin",
+        "Next.js store rendering"
+      ],
+      "tests": [
+        "Create store and owner",
+        "Persist branding/payment/delivery/hours",
+        "Resolve slug and assert public store reflects settings"
+      ],
+      "originalStatus": "Open; scope is recorded as an owner decision",
+      "followUp": {
+        "date": "2026-12-31",
+        "result": [
+          "Built and used in the journey: store creation, owner creation, delivery, payment, category and product. Screens also exist for theme, homepage sections, hours, logo, stock, offers and reviews. The recorded evidence was out of date: new users start active and the admin's register address leads to sign-in.",
+          "The one broken step inside the approved scope, the missing first brand, is fixed (LYL-BE-003 d). Stores made before the fix still need a brand created under Advanced.",
+          "Without an admin screen although the API accepts them: policies (shown on the storefront's About page), social links, navigation, pages and SEO. There is also no owner prompt when a store is created and no approval or suspension of a store."
+        ],
+        "evidence": [
+          {
+            "path": "Lylac-one-admin-web/src/app/pages/user-management/user-form/user-form.component.ts",
+            "lines": "189"
+          },
+          {
+            "path": "Lylac-one-admin-web/src/app/pages/auth/auth-routing.module.ts",
+            "lines": "14"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop-model/src/main/java/com/salesmanager/shop/model/store/PersistableMerchantStore.java",
+            "lines": "32-36,143"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/store/controller/store/facade/StorefrontSettingsFacade.java",
+            "lines": "58-103"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/main/resources/application.properties",
+            "lines": "125-128"
+          }
+        ],
+        "ownerDecisions": [
+          "Proposal, in this order: (1) add policies and social links to the storefront editor, extending the existing storefront settings call; (2) offer \"create the owner\" right after a store is created, using the existing user form; (3) leave navigation, pages and SEO out until a pharmacy asks; (4) decide separately, by an ADR, whether stores need approval or suspension, because that needs a new state, a migration and rules for open orders."
+        ]
+      }
+    },
+    {
+      "id": "LYL-BE-005",
+      "title": "ERP capabilities in the accepted v2 scope remain incomplete",
+      "severity": "High",
+      "category": [
+        "Missing functionality"
+      ],
+      "status": "Not reproduced; the listed capabilities are built. One planned item waits for an owner tax decision",
+      "evidence": [
+        {
+          "path": "docs/v2/gap-analysis.md",
+          "lines": "55-57,61"
+        }
+      ],
+      "expected": "v2 ERP supports traceable inventory and approved pharmacy sales/fulfilment workflows.",
+      "actual": "The gap analysis lists batch/movement inventory, FEFO/expiry, reservation lifecycle, and POS/sales as incomplete.",
+      "impact": "Current behavior cannot provide those ERP controls and workflows.",
+      "recommendation": "Track implementation against the v2 plan and preserve compatibility with ProductAvailability, order and import flows.",
+      "dependencies": [
+        "lylac-erp",
+        "sm-core stock/order",
+        "PostgreSQL migrations",
+        "Angular ERP",
+        "storefront availability"
+      ],
+      "tests": [
+        "Batch migration reconciliation",
+        "FEFO allocation",
+        "Reservation lifecycle/idempotency",
+        "Ledger balance",
+        "POS offline and PostgreSQL concurrency"
+      ],
+      "originalStatus": "Planned capability gap, not a v1 defect",
+      "followUp": {
+        "date": "2026-12-31",
+        "result": [
+          "The cited gap analysis predates the build. Batches and movements, FEFO and expiry, reservations, counter sales and accounting exist with migrations and PostgreSQL tests. Everything marked not implemented in the build status is deferred to v2.x by decisions D3, D19 or D20.",
+          "The item inside v2.0 that is still partial for want of a decision is V6.3: the delivery charge is not on the invoice. The other partial rows name a missing provider or hosting. Nothing was implemented here."
+        ],
+        "evidence": [
+          {
+            "path": "docs/v2/build-status.md",
+            "section": "98 (V6.3); 85,102,104,117,118,130,141,142,145,155,167 (deferred)"
+          },
+          {
+            "path": "docs/v2/gst-fix-plan.md",
+            "lines": "6,39,98,152"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/erp",
+            "section": "ERP suite"
+          }
+        ],
+        "ownerDecisions": [
+          "GST on delivery charges: which rate and rule (docs/v2/gst-fix-plan.md:39). V6.3 stays partial until then."
+        ]
+      }
+    },
+    {
+      "id": "LYL-BE-006",
+      "title": "Production performance and operational controls lack measured evidence",
+      "severity": "Medium",
+      "category": [
+        "Performance gap",
+        "Technical debt"
+      ],
+      "status": "Measured; two performance issues open",
+      "evidence": [
+        {
+          "path": "docs/audit/CODEX_BACKEND_ARCHITECTURE_SECURITY_REVIEW.md",
+          "lines": "108-110,145-150"
+        },
+        {
+          "path": "docs/system-audit/ANTIGRAVITY_AUDIT.md",
+          "section": "Testing and quality gaps"
+        }
+      ],
+      "expected": "Representative workloads and deployment controls have measured, repeatable evidence.",
+      "actual": "No current query profiling, load test, pool assessment, dependency scan, or static analysis result was established in this audit.",
+      "impact": "Capacity, latency, multi-instance behavior, and dependency risks remain uncertain under production traffic.",
+      "recommendation": "Profile representative operations, load test at expected concurrency, and capture deployment security/health reports.",
+      "dependencies": [
+        "backend",
+        "database",
+        "deployment/runtime"
+      ],
+      "tests": [
+        "p50/p95 and error thresholds",
+        "connection pool saturation",
+        "multi-instance throttle",
+        "dependency/static analysis",
+        "restore exercise"
+      ],
+      "originalStatus": "Not verified",
+      "followUp": {
+        "date": "2026-12-31",
+        "result": [
+          "Store with 5,087 products and 3,014 orders, API, database and load generator on one 8-thread laptop. Most shopping requests take 5 to 13 queries and 15 to 55 ms. No request failed in any load run and the pool of 20 never timed out.",
+          "Open: product queries are slow to plan. The product page and product list each run one query over 36 tables that needs about 300 ms of planning and 4 ms of execution. PostgreSQL plans it about ten times per connection before reusing the plan. Straight after a start, 20 simulated users got 10 requests/s with orders taking up to 21 s.",
+          "Open: order history. 20 orders take 159 queries and about 350 ms, because each order line loads its product again.",
+          "Dependencies: backend, 288 of 320 libraries checked against OSV (the rest are sibling jars of the gRPC and OpenTelemetry type): `jjwt-impl` 0.13.0 CVE-2026-142242 (high, not reachable, because only signed tokens are parsed; no fix published) and `okio` 3.0.0 CVE-2023-3635 (moderate, outbound Google calls only). `npm audit`, runtime dependencies: storefront 0, admin 1 low and 1 moderate; admin build tooling 43, 1 of them critical.",
+          "ERP with 6,000 products and 81,003 invoices in one business: every read finished within the 3-second budget; the slowest, the GST return data for a month, took 0.8 s (median).",
+          "Restore: a dump restored to an empty database matched in all 179 tables. SpotBugs ran on the ERP and shop modules. Its security warning and the main correctness warnings were read against the source: no security problem, one small confirmed defect (contact form language, see \"Other defects found, not fixed\"). Its null-value warnings in the product mappers were not tested, so they may be real."
+        ],
+        "evidence": [
+          {
+            "path": "Lylac-one-api/sm-core/src/main/java/com/salesmanager/core/business/repositories/catalog/product/ProductRepositoryImpl.java",
+            "lines": "81,469,1269"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/populator/order/ReadableOrderProductPopulator.java",
+            "lines": "103"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/store/security/JWTTokenUtil.java",
+            "lines": "94-98"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/erp/ParallelWritesPoolTest.java",
+            "section": "whole class"
+          },
+          {
+            "path": "Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/erp/ErpLoadSmokeTest.java",
+            "lines": "41"
+          }
+        ],
+        "ownerDecisions": [
+          "Product queries: adding `prepareThreshold=1&options=-c%20plan_cache_mode=force_generic_plan` to `DB_URL` raised the same load from 10 to 99 requests/s without a code change. It applies to every query, ERP reports included, so try it on PostgreSQL 16 first. Splitting the query is the lasting fix (measured: about 115 instead of 300 ms of planning) but touches every product read and write. Which one?"
+        ]
+      }
+    },
+    {
+      "id": "LYL-BE-007",
+      "title": "Existing audit documents contain snapshot-level contradictions",
+      "severity": "Medium",
+      "category": [
+        "Technical debt",
+        "Architecture gap"
+      ],
+      "status": "Fixed",
+      "evidence": [
+        {
+          "path": "docs/audit/LYLAC_ONE_COMPLETE_FEATURE_AUDIT.md",
+          "lines": "1-10"
+        },
+        {
+          "path": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/application/config/MultipleEntryPointsSecurityConfig.java",
+          "lines": "38-45,194-198,243-255,303-314"
+        },
+        {
+          "path": "Lylac-one-api/sm-shop/src/main/resources/db/migration-postgresql/V22__admin_user_name_unique.sql",
+          "lines": "1-32"
+        },
+        {
+          "path": "docs/audit/CODEX_BACKEND_ARCHITECTURE_SECURITY_REVIEW.md",
+          "lines": "12-16,51-55"
+        },
+        {
+          "path": "docs/system-audit/ANTIGRAVITY_FINDINGS.md",
+          "lines": "1-12"
+        }
+      ],
+      "expected": "Current findings identify their source revision and status, and later remediation records supersede fixed snapshot findings.",
+      "actual": "Audit documents from different dates and commits retain conflicting open-status claims.",
+      "impact": "Readers can prioritize fixed issues or miss current follow-up because status depends on which report they consult.",
+      "recommendation": "Label historical reports as snapshots and maintain one dated current findings register with source revision, status, and evidence.",
+      "dependencies": [
+        "docs/audit",
+        "docs/system-audit",
+        "all application owners"
+      ],
+      "tests": [
+        "Documentation consistency review against current source and migrations"
+      ],
+      "originalStatus": "Open documentation consistency issue",
+      "followUp": {
+        "date": "2026-12-31",
+        "result": [
+          "The older registers keep their text and carry a dated note that points here. The build status, security documents and API changelog were corrected against the code."
+        ],
+        "evidence": [
+          {
+            "path": "docs/audit/LYLAC_ONE_COMPLETE_FEATURE_AUDIT.md",
+            "lines": "3"
+          },
+          {
+            "path": "docs/audit/CODEX_BACKEND_ARCHITECTURE_SECURITY_REVIEW.md",
+            "section": "Follow-up, 2026-12-31"
+          },
+          {
+            "path": "docs/system-audit/ANTIGRAVITY_FINDINGS.md",
+            "lines": "3"
+          },
+          {
+            "path": "docs/system-audit/API_INTEGRATION_MATRIX.md",
+            "section": "Follow-up, 2026-12-31"
+          },
+          {
+            "path": "docs/system-audit/ISSUES_LOG.md",
+            "lines": "36"
+          },
+          {
+            "path": "docs/system-audit/TESTING_STRATEGY.md",
+            "section": "Release checklist"
+          },
+          {
+            "path": "docs/v2/build-status.md",
+            "lines": "4,14"
+          },
+          {
+            "path": "docs/security/authentication-authorization.md",
+            "section": "Authorization style"
+          }
+        ],
+        "ownerDecisions": []
+      }
+    }
+  ],
+  "followUp": {
+    "date": "2026-12-31",
+    "environment": "Checked on branch `fix/frontend-audit-findings` at commit `3e09eaa9` plus the uncommitted backend changes described here. Windows 11, JDK 25, throwaway PostgreSQL 18.6 (production uses 16), no Docker. Backend tests ran in a copy of `Lylac-one-api`; the PostgreSQL ones with `ERP_TEST_DB_URL`, `ERP_TEST_DB_USER` and `ERP_TEST_DB_PASSWORD` set. The storefront and admin used in the journey were copies of the working tree from earlier the same day, before that commit.",
+    "checks": [
+      {
+        "check": "Backend, full suite on H2 (after all changes)",
+        "command": "mvnw -o test -DskipErpTests -Dmaven.test.failure.ignore=true",
+        "result": "sm-shop 478 run, 0 failures, 6 skipped; lylac-erp 40 of 40; sm-core 130 run, 1 failure, 6 skipped. The failure, `SesEmailSenderTest.sendsTheSameEmailFieldsAsSdkV1`, was there before and comes from the Windows checkout (CRLF template; git stores LF). With LF it passes 4 of 4."
+      },
+      {
+        "check": "ERP and isolation suite on PostgreSQL 18.6 (after all changes)",
+        "command": "mvnw -o test -pl sm-shop -am -DskipH2Tests=true -Dtest=com.salesmanager.test.erp.**",
+        "result": "135 run, 0 failures, 1 skipped (`ErpLoadSmokeTest`, run separately below). 16:28 min."
+      },
+      {
+        "check": "ERP load test on PostgreSQL 18.6",
+        "command": "mvnw -o test -pl sm-shop -am -DskipH2Tests=true -Dlylac.loadSmoke=true -Dtest=ErpLoadSmokeTest",
+        "result": "1 run, 0 failures. 81,003 invoices; slowest median read 0.8 s, budget 3 s."
+      },
+      {
+        "check": "New tests fail without their fix",
+        "command": "targeted runs before and after",
+        "result": "Preflight, first brand, grand total and confirmation email tests failed before the fix and pass after it. The isolation suite failed when a store check was broken on purpose."
+      },
+      {
+        "check": "Migrations, empty database",
+        "command": "application start on PostgreSQL 18.6",
+        "result": "39 migrations applied, schema validated, health UP."
+      },
+      {
+        "check": "Migrations, upgrade",
+        "command": "V21 database with data, then application start",
+        "result": "V22 to V39 applied; order, stock, price, customer and cart totals equal before and after."
+      },
+      {
+        "check": "Live API probe",
+        "command": "192 scripted requests",
+        "result": "179 as expected; 3 differ because of rate limits or mail timing; 10 cases were not implemented in the script."
+      },
+      {
+        "check": "Browser journey, admin and storefront",
+        "command": "Playwright script against the live API",
+        "result": "Passed after the four fixes; see LYL-BE-003."
+      },
+      {
+        "check": "Storefront",
+        "command": "tsc, eslint, vitest, next build",
+        "result": "Types clean; eslint 0 errors, 4 warnings; 541 of 541 tests; build passed. Copy of the working tree taken before `3e09eaa9`."
+      },
+      {
+        "check": "Angular admin",
+        "command": "unit tests, stylelint, production build, ng lint",
+        "result": "937 of 937 tests; stylelint and build passed; `ng lint` **fails** with 637 errors. No admin file was changed here. Copy taken before `3e09eaa9`."
+      },
+      {
+        "check": "Load, 20 simulated users for 30 s after a fresh start",
+        "command": "Node load script against the live API",
+        "result": "10 requests/s as shipped, 99 with the `DB_URL` setting from LYL-BE-006. No failed request."
+      },
+      {
+        "check": "Backup and restore",
+        "command": "pg_dump, pg_restore",
+        "result": "179 tables, 1,773 constraints, 398 indexes and 24 triggers equal."
+      },
+      {
+        "check": "Known vulnerabilities",
+        "command": "OSV query for Maven libraries; npm audit",
+        "result": "See LYL-BE-006."
+      },
+      {
+        "check": "Static analysis",
+        "command": "mvnw -o com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:spotbugs -pl lylac-erp,sm-shop -Dspotbugs.threshold=Medium",
+        "result": "Ran at medium threshold. lylac-erp: 449 classes, 305 warnings, 284 of them about exposing mutable objects. sm-shop (`com.salesmanager.shop`): 428 classes, 233 warnings, 26 of them correctness and 1 security. sm-core was not analysed."
+      }
+    ],
+    "notDone": "PostgreSQL 16, which production uses; several API instances at once (the rate limits are counted per instance); staging and production settings, real email and online payment providers; a penetration test; a load test from a separate machine.",
+    "otherDefectsNotFixed": [
+      {
+        "severity": "Low",
+        "defect": "Creating or changing a stock entry answers 500 when the product already has a stock row without a store. Products made in the admin have one.",
+        "where": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/mapper/inventory/PersistableInventoryMapper.java:94,102"
+      },
+      {
+        "severity": "Medium",
+        "defect": "The same mapper swaps the minimum and maximum order quantity. Found by reading; not run.",
+        "where": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/mapper/inventory/PersistableInventoryMapper.java:109-110"
+      },
+      {
+        "severity": "Low",
+        "defect": "`GET /private/tax/rate/{id}` answers 500 for a rate without a state.",
+        "where": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/mapper/tax/ReadableTaxRateMapper.java:34"
+      },
+      {
+        "severity": "Low",
+        "defect": "Variant groups cannot be saved: the accessor name `getproductVariants` is not read from JSON. No screen uses it.",
+        "where": "Lylac-one-api/sm-shop-model/src/main/java/com/salesmanager/shop/model/catalog/product/product/variantGroup/PersistableProductVariantGroup.java:11"
+      },
+      {
+        "severity": "Low",
+        "defect": "`POST /private/product/{id}/attributes`, and creating a variant with stock, answer 500.",
+        "where": "Lylac-one-api/sm-core/src/main/java/com/salesmanager/core/business/services/catalog/product/variant/ProductVariantServiceImpl.java:81-84"
+      },
+      {
+        "severity": "Low",
+        "defect": "Several reads and deletes of a missing id answer 500 instead of 404, and deleting a record in use 500 instead of 409.",
+        "where": "Lylac-one-api/sm-shop/src/test/java/com/salesmanager/test/erp/StoreIsolationSuiteTest.java:110-120"
+      },
+      {
+        "severity": "Low",
+        "defect": "The admin refuses real email addresses with a `+` or an ending longer than 5 letters, such as `.pharmacy`.",
+        "where": "Lylac-one-admin-web/src/app/pages/shared/validation/validators.ts:6"
+      },
+      {
+        "severity": "Low",
+        "defect": "The old contact endpoint `/services/public/{store}/contact` ignores its `lang` parameter: it looks the language up by the wrong variable and falls back to the store language. The storefront does not call it. Found by SpotBugs.",
+        "where": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/store/api/v0/store/StoreContactRESTController.java:152"
+      },
+      {
+        "severity": "Low",
+        "defect": "Customers see the placeholder brand name \"DEFAULT\" on a product page.",
+        "where": "Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/store/controller/store/facade/StoreFacadeImpl.java:268"
+      }
+    ]
+  },
+  "originalVerification": {
+    "storefront": {
+      "command": "npm test -- --run",
+      "result": "passed",
+      "tests": 524,
+      "files": 102
+    },
+    "admin": {
+      "command": "npm test -- --watch=false --browsers=ChromeHeadless",
+      "result": "environment failure: ChromeHeadless failed to start after Angular bundle generation"
+    },
+    "backend": {
+      "command": ".\\mvnw.cmd -B -DskipErpTests test",
+      "result": "failed in sm-core; 130 tests, 1 failure (SesEmailSenderTest.sendsTheSameEmailFieldsAsSdkV1 expected LF but got CRLF), 0 errors, 6 skipped; lylac-erp, sm-shop-model, and sm-shop were skipped"
+    },
+    "notVerified": [
+      "production environment",
+      "live API",
+      "PostgreSQL migrations",
+      "complete role matrix",
+      "exhaustive tenant isolation",
+      "ERP workflows",
+      "load/security assessment"
+    ]
+  }
+}

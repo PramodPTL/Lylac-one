@@ -12,21 +12,25 @@ import { checkFile, imageSrc } from '../../shared/utils/storefront-images';
 import { StoreService } from '../services/store.service';
 import { PreviewStore } from './storefront-preview/storefront-preview.component';
 import {
-  COLOR_FIELDS, CORNERS, FONTS, HEADER_STYLES, incompleteDays, StorefrontSettings,
-  ThemeSettings, toBusinessHours, toDayRows, toTheme,
+  COLOR_FIELDS, CORNERS, FONTS, HEADER_STYLES, incompleteDays, POLICY_TYPES, SOCIAL_PLATFORMS, SocialLink,
+  StorefrontSettings, StorePolicy, ThemeSettings, toBusinessHours, toDayRows, toPolicies, toSocialFields,
+  toSocialLinks, toTheme,
 } from './storefront-settings';
 import {
   activeProductRows, editorSections, EditorSection, isArranged, PRODUCT_ROWS_MAX, toHomepageSection,
 } from './storefront-sections';
 
+/** The API takes a full https address only, because shoppers follow it. */
+const WEB_ADDRESS = /^\s*https:\/\/[^\s/]+\S*\s*$/i;
 const HEX_COLOR = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 /** The two requests behind the Save button. Each can fail on its own. */
 type Part = 'details' | 'look';
 
 /**
- * Everything customers see of a store, on one page: logo, name and texts, colours, opening hours and
- * the home page. One Save button sends only what changed; the logo is saved when it is chosen.
+ * Everything customers see of a store, on one page: logo, name and texts, colours, opening hours,
+ * social links, policies and the home page. One Save button sends only what changed; the logo is
+ * saved when it is chosen.
  */
 @Component({
   selector: 'ngx-store-storefront',
@@ -39,6 +43,7 @@ export class StoreStorefrontComponent implements OnInit {
   readonly fonts = FONTS;
   readonly corners = CORNERS;
   readonly headerStyles = HEADER_STYLES;
+  readonly platforms = SOCIAL_PLATFORMS;
 
   code: string;
   store: any;
@@ -60,6 +65,7 @@ export class StoreStorefrontComponent implements OnInit {
   logoError = '';
 
   private loadedTheme: ThemeSettings | null = null;
+  private loadedLinks: SocialLink[] = [];
 
   constructor(
     private storeService: StoreService,
@@ -80,6 +86,20 @@ export class StoreStorefrontComponent implements OnInit {
 
   get days(): UntypedFormArray {
     return this.form.get('days') as UntypedFormArray;
+  }
+
+  get social(): UntypedFormGroup {
+    return this.form.get('social') as UntypedFormGroup;
+  }
+
+  get policies(): UntypedFormArray {
+    return this.form.get('policies') as UntypedFormArray;
+  }
+
+  /** The kinds of policy the store has none of yet. */
+  get missingPolicies(): string[] {
+    const used = this.policies.value.map((policy: StorePolicy) => policy.policyType.toUpperCase());
+    return POLICY_TYPES.filter(type => !used.includes(type));
   }
 
   get logo(): string {
@@ -161,6 +181,18 @@ export class StoreStorefrontComponent implements OnInit {
   pickCover(path: string) {
     this.details.get('coverImageUrl').setValue(path);
     this.details.get('coverImageUrl').markAsDirty();
+  }
+
+  addPolicy(type: string) {
+    this.policies.push(this.policyRow({
+      policyType: type, title: this.translate.instant('STOREFRONT.POLICY_' + type), content: '', active: true,
+    }));
+    this.policies.markAsDirty();
+  }
+
+  removePolicy(index: number) {
+    this.policies.removeAt(index);
+    this.policies.markAsDirty();
   }
 
   incomplete(): number[] {
@@ -247,6 +279,9 @@ export class StoreStorefrontComponent implements OnInit {
       businessHours: toBusinessHours(this.days.value),
       // an untouched home page goes back as it came, so saving a colour does not arrange the page
       homepageSections: this.sectionsChanged ? this.sections.map(toHomepageSection) : this.savedSections,
+      // these are left out when untouched, and the store keeps what it has
+      ...(this.policies.dirty ? { policies: toPolicies(this.policies.value) } : {}),
+      ...(this.social.dirty ? { socialLinks: toSocialLinks(this.loadedLinks, this.social.value) } : {}),
     };
     return this.part('look', this.storeService.updateStorefrontSettings(this.code, body),
       settings => this.fill(settings || {}));
@@ -303,8 +338,19 @@ export class StoreStorefrontComponent implements OnInit {
     });
   }
 
+  private policyRow(policy: StorePolicy): UntypedFormGroup {
+    return this.fb.group({
+      policyType: [policy.policyType],
+      title: [policy.title || '', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(255)]],
+      content: [policy.content || '', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(20000)]],
+      active: [policy.active !== false],
+    });
+  }
+
   private fill(settings: StorefrontSettings) {
     this.loadedTheme = settings.themeConfig || null;
+    this.loadedLinks = settings.socialLinks || [];
+    const links = toSocialFields(this.loadedLinks);
     const theme = this.loadedTheme || {};
     this.form = this.fb.group({
       theme: this.fb.group({
@@ -315,6 +361,9 @@ export class StoreStorefrontComponent implements OnInit {
         headerStyle: [theme.headerStyle || ''],
       }),
       days: this.fb.array(toDayRows(settings.businessHours).map(day => this.fb.group(day))),
+      social: this.fb.group(SOCIAL_PLATFORMS.reduce((fields, name) =>
+        ({ ...fields, [name]: [links[name], [Validators.pattern(WEB_ADDRESS), Validators.maxLength(500)]] }), {})),
+      policies: this.fb.array((settings.policies || []).map(policy => this.policyRow(policy))),
     });
     this.savedSections = settings.homepageSections || [];
     this.arranged = isArranged(this.savedSections);

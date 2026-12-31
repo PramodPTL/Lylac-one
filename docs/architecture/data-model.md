@@ -37,6 +37,7 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
   - `V52__support_ticket.sql`: adds `lylac_storefront.support_ticket` and `support_ticket_entry`, the support inbox (brand site plan 4.1).
   - `V53__store_directory.sql`: adds `lylac_storefront.store_directory_listing`, the pharmacies that agreed to be listed (brand site plan 6.1).
   - `V54__customer_favourite_store.sql`: adds `lylac_storefront.customer_favourite_store`, a customer's saved pharmacies (brand site plan 6.6).
+  - `V55__india_missing_states.sql`: adds Uttar Pradesh and the eight union territories to India's states (`salesmanager.zone`, `zone_description`, one name per language) on a database that already has the list; one that is there, by code or name, stays as it is. New databases get them from `sm-core/src/main/resources/reference/zones/in.json`, so a change to the state list needs both.
 - Profile `dev` uses `ddl-auto: update`; profile `postgres` uses `validate`. Every new schema change ships as the next numbered migration in `db/migration-postgresql`, in the same pull request as the entity change.
 
 ## MerchantStore

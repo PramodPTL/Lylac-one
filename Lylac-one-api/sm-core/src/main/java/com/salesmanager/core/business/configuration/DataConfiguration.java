@@ -9,6 +9,7 @@ import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.orm.jpa.JpaTransactionManager;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
@@ -73,7 +74,7 @@ public class DataConfiguration {
     private long connectionTimeoutMs;
 
     @Bean
-    public HikariDataSource dataSource() {
+    public HikariDataSource dataSource(Environment environment) {
     	HikariDataSource dataSource = DataSourceBuilder.create().type(HikariDataSource.class)
     	.driverClassName(driverClassName)
     	.url(url)
@@ -86,12 +87,20 @@ public class DataConfiguration {
     	dataSource.setMaximumPoolSize(maxPoolSize);
     	dataSource.setConnectionTimeout(connectionTimeoutMs);
     	dataSource.setConnectionTestQuery(testQuery);
+    	// PostgreSQL only: plan each statement once per connection and reuse that plan (audit LYL-BE-006). The
+    	// product queries join 36 tables, and planning one costs far more than running it.
+    	// From the Environment, not @Value: the legacy PropertyPlaceholderConfigurer of
+    	// shopizer-core-config.xml does not see application-postgres.yml.
+    	if (driverClassName.startsWith("org.postgresql.") && environment.getProperty("db.genericPlans", Boolean.class, false)) {
+    		dataSource.addDataSourceProperty("prepareThreshold", "1");
+    		dataSource.addDataSourceProperty("options", "-c plan_cache_mode=force_generic_plan");
+    	}
     	
     	return dataSource;
     }
 
 	@Bean
-	public LocalContainerEntityManagerFactoryBean entityManagerFactory() {
+	public LocalContainerEntityManagerFactoryBean entityManagerFactory(HikariDataSource dataSource) {
 
 		HibernateJpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
 		vendorAdapter.setGenerateDdl(true);
@@ -101,7 +110,7 @@ public class DataConfiguration {
 		// "com.lylac.erp": entities of the v2 ERP module (lylac-erp, decision D12), on the classpath through sm-shop
 		factory.setPackagesToScan("com.salesmanager.core.model", "com.lylac.erp");
 		factory.setJpaProperties(additionalProperties());
-		factory.setDataSource(dataSource());
+		factory.setDataSource(dataSource);
 		return factory;
 	}
 	

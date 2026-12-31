@@ -19,6 +19,9 @@ Worktree on branch `chore/system-audit`: commit `2911646` plus uncommitted chang
 Not run: Playwright (`npm run test:e2e`), anything against PostgreSQL, the three apps together.
 
 ## Release checklist (not yet done)
+
+**Follow-up, 2026-12-31:** done once on a local PostgreSQL 18.6, except the double submit, which only automated tests cover; not repeated on PostgreSQL 16 or a staging server. Steps and results: [codex-backend-audit.md](../audit/codex-backend-audit.md), LYL-BE-003.
+
 1. Start PostgreSQL 16, run the API against it with migrations on a fresh database and on a copy of existing data.
 2. Start the admin and the storefront against that API.
 3. Exercise: store setup, owner login, category and product with price and stock, branded listing, shared customer login at two stores, multi-store checkout, double submit of one cart, order processing and history.

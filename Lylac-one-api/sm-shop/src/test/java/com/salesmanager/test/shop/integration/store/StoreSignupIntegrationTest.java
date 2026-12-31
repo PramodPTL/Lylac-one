@@ -403,7 +403,7 @@ public class StoreSignupIntegrationTest extends ServicesTestSupport {
 	}
 
 	@Test
-	public void adminStoreAndUserCreationStillWork() {
+	public void adminStoreAndUserCreationStillWork() throws Exception {
 		Map<String, Object> store = new HashMap<>();
 		store.put("code", "admin_made");
 		store.put("name", "Admin made");
@@ -419,6 +419,8 @@ public class StoreSignupIntegrationTest extends ServicesTestSupport {
 		assertEquals(HttpStatus.OK, testRestTemplate
 				.postForEntity("/api/v1/private/store", new HttpEntity<>(store, getHeader()), String.class)
 				.getStatusCode());
+		// as with signup: without a brand the product form cannot save the owner's first product
+		assertNotNull(manufacturerService.getByCode(merchantStoreService.getByCode("admin_made"), "DEFAULT"));
 
 		PersistableUser user = new PersistableUser();
 		user.setUserName("admin_made_user@example.com");

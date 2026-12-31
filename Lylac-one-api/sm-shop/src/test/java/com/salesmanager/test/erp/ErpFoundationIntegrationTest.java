@@ -144,6 +144,12 @@ class ErpFoundationIntegrationTest extends ErpPostgresTestSupport {
 		assertTrue(((List<?>) get(ERP + "/context", p.owner()).get("features")).isEmpty());
 	}
 
+	/** Audit LYL-BE-006: without it each connection plans a product query of 36 tables ten times over. */
+	@Test
+	void connectionsReuseTheirQueryPlans() {
+		assertEquals("force_generic_plan", jdbc.queryForObject("show plan_cache_mode", String.class));
+	}
+
 	@Test
 	void auditEventsCannotBeUpdatedOrDeletedByTheApplicationUser() {
 		Pharmacy p = activatedPharmacy("AUD");

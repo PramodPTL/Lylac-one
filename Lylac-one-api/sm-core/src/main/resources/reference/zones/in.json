@@ -1,6 +1,11 @@
 {
   "*":[
 	{
+		"zoneCode": "AndamanAndNicobarIslands",
+		"zoneName": "Andaman and Nicobar Islands",
+		"countryCode": "IN"
+	},
+	{
 		"zoneCode": "AndhraPradesh",
 		"zoneName": "Andhra Pradesh",
 		"countryCode": "IN"
@@ -21,8 +26,23 @@
 		"countryCode": "IN"
 	},
 	{
+		"zoneCode": "Chandigarh",
+		"zoneName": "Chandigarh",
+		"countryCode": "IN"
+	},
+	{
 		"zoneCode": "Chhattisgarh",
 		"zoneName": "Chhattisgarh",
+		"countryCode": "IN"
+	},
+	{
+		"zoneCode": "DadraAndNagarHaveliAndDamanAndDiu",
+		"zoneName": "Dadra and Nagar Haveli and Daman and Diu",
+		"countryCode": "IN"
+	},
+	{
+		"zoneCode": "Delhi",
+		"zoneName": "Delhi",
 		"countryCode": "IN"
 	},
 	{
@@ -46,6 +66,11 @@
 		"countryCode": "IN"
 	},
 	{
+		"zoneCode": "JammuAndKashmir",
+		"zoneName": "Jammu and Kashmir",
+		"countryCode": "IN"
+	},
+	{
 		"zoneCode": "Jharkhand",
 		"zoneName": "Jharkhand",
 		"countryCode": "IN"
@@ -58,6 +83,16 @@
 	{
 		"zoneCode": "Kerala",
 		"zoneName": "Kerala",
+		"countryCode": "IN"
+	},
+	{
+		"zoneCode": "Ladakh",
+		"zoneName": "Ladakh",
+		"countryCode": "IN"
+	},
+	{
+		"zoneCode": "Lakshadweep",
+		"zoneName": "Lakshadweep",
 		"countryCode": "IN"
 	},
 	{
@@ -96,6 +131,11 @@
 		"countryCode": "IN"
 	},
 	{
+		"zoneCode": "Puducherry",
+		"zoneName": "Puducherry",
+		"countryCode": "IN"
+	},
+	{
 		"zoneCode": "Punjab",
 		"zoneName": "Punjab",
 		"countryCode": "IN"
@@ -123,6 +163,11 @@
 	{
 		"zoneCode": "Tripura",
 		"zoneName": "Tripura",
+		"countryCode": "IN"
+	},
+	{
+		"zoneCode": "UttarPradesh",
+		"zoneName": "Uttar Pradesh",
 		"countryCode": "IN"
 	},
 	{

@@ -1,0 +1,487 @@
+{
+  "audit": {
+    "title": "Lylac-One Comprehensive Frontend & User Experience Audit",
+    "date": "2026-12-31",
+    "scope": [
+      "Lylac-one-admin-web (Angular 21.2)",
+      "Lylac-One_Frontend (Next.js 16.5)",
+      "Lylac-one-api (Contract cross-verification)"
+    ],
+    "summary": {
+      "total": 26,
+      "bySeverity": {
+        "Critical": 2,
+        "High": 8,
+        "Medium": 11,
+        "Low": 5
+      }
+    }
+  },
+  "findings": [
+    {
+      "id": "LYL-FE-001",
+      "title": "Unguarded /gallery route at Angular root",
+      "severity": "Critical",
+      "category": "Security issue",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/app-routing.module.ts:17"
+      ],
+      "expected": "All authenticated admin and media browser routes must be protected by AuthGuard.",
+      "actual": "{ path: 'gallery', component: ImageBrowserComponent } has no canActivate: [AuthGuard], allowing unauthenticated navigation to /#/gallery.",
+      "businessImpact": "Exposes admin media browser UI shell to unauthenticated visitors; relies solely on backend 401 responses to block image listing.",
+      "recommendedSolution": "Add canActivate: [AuthGuard] (and appropriate role guard if needed) to the gallery route in app-routing.module.ts.",
+      "dependencies": [],
+      "testingRecommendation": "Add a router guard unit test verifying unauthenticated navigation to /gallery redirects to /auth."
+    },
+    {
+      "id": "LYL-FE-002",
+      "title": "Unguarded /pages/erp/platform and ERP child routes",
+      "severity": "Critical",
+      "category": "Security issue",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/pages/erp/erp-routing.module.ts:27-50",
+        "Lylac-one-admin-web/src/app/pages/pages-routing.module.ts:57-61"
+      ],
+      "expected": "Platform-only ERP routes (/pages/erp/platform) should enforce SUPERADMIN role, and pharmacy ERP routes should enforce ERP access/role guards matching pages-menu.ts and erp-menu.ts.",
+      "actual": "Neither ErpPlatformComponent nor any /pages/erp/* child route defines canActivate guards. Any signed-in store user can open /#/pages/erp/platform or ERP modules directly by URL.",
+      "businessImpact": "Bypasses UI role boundaries; non-platform or non-ERP staff can render restricted screens and trigger unauthorized API calls.",
+      "recommendedSolution": "Attach RoleGuard (or an ErpAccessGuard) to /pages/erp/platform (SUPERADMIN only) and ERP child routes.",
+      "dependencies": [
+        "Lylac-one-api (backend authorization remains primary)"
+      ],
+      "testingRecommendation": "Add Angular route guard tests for SUPERADMIN vs store staff on /pages/erp/platform and /pages/erp/*."
+    },
+    {
+      "id": "LYL-FE-003",
+      "title": "Null-dereference crashes in SecurityService and legacy role guards when localStorage 'roles' is absent",
+      "severity": "High",
+      "category": "Functional bug",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/pages/shared/services/security.service.ts:10-65",
+        "Lylac-one-admin-web/src/app/pages/shared/guards/superuser-admin.guard.ts:19-21",
+        "Lylac-one-admin-web/src/app/pages/shared/guards/superuser-admin-retail.guard.ts:19-20",
+        "Lylac-one-admin-web/src/app/pages/shared/guards/superuser-admin-retail-store.guard.ts:18-20",
+        "Lylac-one-admin-web/src/app/pages/shared/guards/superadmin-store-retail-catalogue.guard.ts:19-26"
+      ],
+      "expected": "Reading roles from localStorage should safely default to {} when missing or invalid (as RoleGuard does).",
+      "actual": "JSON.parse(localStorage.getItem('roles')) returns null when 'roles' is absent; accessing .isSuperadmin/.isAdmin throws TypeError and breaks component/guard execution.",
+      "businessImpact": "Crashes admin initialization or route transitions if localStorage is cleared or partially populated.",
+      "recommendedSolution": "Centralize safe role parsing (e.g. JSON.parse(localStorage.getItem('roles') || '{}')) in StorageService/SecurityService and reuse RoleGuard.",
+      "dependencies": [],
+      "testingRecommendation": "Unit test SecurityService and guards with empty localStorage and malformed JSON."
+    },
+    {
+      "id": "LYL-FE-004",
+      "title": "Broken redirect target ['home'] in six legacy route guards",
+      "severity": "High",
+      "category": "Functional bug",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/pages/shared/guards/marketplace.guard.ts:37",
+        "Lylac-one-admin-web/src/app/pages/shared/guards/superuser-admin.guard.ts:25",
+        "Lylac-one-admin-web/src/app/pages/shared/guards/superuser-admin-retail.guard.ts:24",
+        "Lylac-one-admin-web/src/app/pages/shared/guards/superuser-admin-retail-store.guard.ts:23",
+        "Lylac-one-admin-web/src/app/pages/shared/guards/superadmin-store-retail-catalogue.guard.ts:29",
+        "Lylac-one-admin-web/src/app/pages/shared/guards/store.guard.ts:25"
+      ],
+      "expected": "Unauthorized route attempts should return UrlTree for '/pages/home' (consistent with RoleGuard).",
+      "actual": "All six guards call this.router.navigate(['home']), targeting non-existent root '/home' and triggering wildcard fallback redirects.",
+      "businessImpact": "Causes extra redirect hops and inconsistent navigation state on unauthorized access.",
+      "recommendedSolution": "Replace navigate(['home']) with return this.router.parseUrl('/pages/home') or consolidate onto RoleGuard.",
+      "dependencies": [],
+      "testingRecommendation": "Verify guard return values in unit tests return UrlTree('/pages/home')."
+    },
+    {
+      "id": "LYL-FE-005",
+      "title": "Catalogue route guard and menu role mismatch for isAdminStore",
+      "severity": "High",
+      "category": "Architecture gap",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/pages/pages-routing.module.ts:33-36",
+        "Lylac-one-admin-web/src/app/pages/pages-menu.ts:19",
+        "Lylac-one-admin-web/src/app/pages/shared/guards/superadmin-store-retail-catalogue.guard.ts:20-26"
+      ],
+      "expected": "Catalogue route guards should match the role policy defined in pages-menu.ts.",
+      "actual": "pages-menu.ts hides Products & Catalogue Setup from isAdminStore, but SuperadminStoreRetailCatalogueGuard explicitly allows isAdminStore into /pages/catalogue/**.",
+      "businessImpact": "Inconsistent permission model between navigation menu and direct URL access.",
+      "recommendedSolution": "Align Catalogue route guards with the owner-approved role matrix and pages-menu.ts.",
+      "dependencies": [
+        "Lylac-one-api (confirm backend role policy)"
+      ],
+      "testingRecommendation": "Add role-matrix tests verifying menu visibility matches route guard access."
+    },
+    {
+      "id": "LYL-FE-006",
+      "title": "CurrentStoreService retains stale store cache across logout/login in the same SPA session",
+      "severity": "High",
+      "category": "Functional bug",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/pages/shared/services/current-store.service.ts:10-31",
+        "Lylac-one-admin-web/src/app/pages/auth/services/auth.service.ts:32-50"
+      ],
+      "expected": "Signing out should reset CurrentStoreService so the next user login cannot observe the previous store's cached data.",
+      "actual": "AuthService.logout() clears localStorage but never resets CurrentStoreService.loaded or CurrentStoreService.code.",
+      "businessImpact": "A user logging into another pharmacy in the same browser tab without a hard reload can briefly see the prior pharmacy's header/store state.",
+      "recommendedSolution": "Expose a clear()/reset() method on CurrentStoreService and call it inside AuthService.logout().",
+      "dependencies": [],
+      "testingRecommendation": "Unit test AuthService.logout() to assert CurrentStoreService emits null and resets code."
+    },
+    {
+      "id": "LYL-FE-007",
+      "title": "UserService.getUsersList(store, params) ignores the store parameter",
+      "severity": "High",
+      "category": "API integration gap",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/pages/shared/services/user.service.ts:90-92"
+      ],
+      "expected": "Calling getUsersList(store, params) should forward ?store=<store> to /v1/private/users.",
+      "actual": "The store argument is unused; StoreInterceptor falls back to localStorage('merchant') (DEFAULT for platform admins) unless callers manually embed store inside params.",
+      "businessImpact": "Platform admins calling getUsersList for a selected pharmacy risk listing DEFAULT store users instead.",
+      "recommendedSolution": "Include store in params when provided before calling crudService.get('/v1/private/users', ...).",
+      "dependencies": [
+        "Lylac-one-api (/v1/private/users)"
+      ],
+      "testingRecommendation": "Unit test UserService.getUsersList('CITYCARE', {}) to verify store=CITYCARE is sent."
+    },
+    {
+      "id": "LYL-FE-008",
+      "title": "StoreInterceptor uses localStorage('merchant') instead of ChosenStoreService for platform admin calls",
+      "severity": "High",
+      "category": "API integration gap",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/pages/shared/interceptors/store.interceptor.ts:14-24",
+        "Lylac-one-admin-web/src/app/pages/catalogue/products/product-pharmacy/product-pharmacy.component.ts:54,84",
+        "Lylac-one-admin-web/src/app/pages/catalogue/products/product-relations/product-relations.component.ts:59,83,96,105",
+        "Lylac-one-admin-web/src/app/pages/catalogue/products/price/price-form/price-form.component.ts:74-78"
+      ],
+      "expected": "Services invoked by platform admins for a chosen pharmacy should pass the chosen store code rather than falling back to signed-in DEFAULT.",
+      "actual": "StoreInterceptor only reads localStorage('merchant'), and ProductService methods default to storageService.getMerchant() ('DEFAULT' for superadmins), causing direct sub-screens to target DEFAULT.",
+      "businessImpact": "Platform admins editing prices, relations, or pharmacy details outside the drawer can silently read/write DEFAULT store data.",
+      "recommendedSolution": "Pass the active store explicitly from ChosenStoreService into ProductService calls or resolve chosen store consistently.",
+      "dependencies": [],
+      "testingRecommendation": "Test superadmin product sub-screens with ChosenStoreService set to a non-DEFAULT store."
+    },
+    {
+      "id": "LYL-FE-009",
+      "title": "Dark mode toggle in StoreShell breaks store theme background and text contrast",
+      "severity": "High",
+      "category": "Accessibility issue",
+      "application": "Lylac-One_Frontend",
+      "locations": [
+        "Lylac-One_Frontend/src/modules/store/components/StoreShell.tsx:222-224",
+        "Lylac-One_Frontend/src/modules/store/lib/storeExperience.ts:181-186"
+      ],
+      "expected": "Toggling dark mode in StoreHeader should switch the store shell surface and foreground colors together cleanly.",
+      "actual": "StoreShell applies inline style={{ ...themeStyle, backgroundColor: theme.background, color: theme.dark }} (default #FFFFFF / #134E4A), overriding dark-mode CSS variables on the outer wrapper while child cards switch to dark surfaces.",
+      "businessImpact": "Creates severe contrast mismatches and unreadable UI regions when shoppers enable dark mode on a pharmacy store.",
+      "recommendedSolution": "Let .dark CSS variables control surface/foreground colors or compute dark-mode variants in StoreShell instead of inline-locking light backgroundColor and color.",
+      "dependencies": [],
+      "testingRecommendation": "Add Playwright/axe-core contrast checks with dark mode toggled on /[storeSlug]."
+    },
+    {
+      "id": "LYL-FE-010",
+      "title": "Missing label associations (htmlFor/id) and autoComplete attributes in AuthView",
+      "severity": "High",
+      "category": "Accessibility issue",
+      "application": "Lylac-One_Frontend",
+      "locations": [
+        "Lylac-One_Frontend/src/modules/auth/components/AuthView.tsx:209-231",
+        "Lylac-One_Frontend/src/modules/auth/components/AuthView.tsx:382-411"
+      ],
+      "expected": "All login and registration inputs should have matching <Label htmlFor> + <Input id> and semantic autoComplete attributes.",
+      "actual": "Both the login password field and the Field helper render <Label> without htmlFor and <Input> without id or autoComplete.",
+      "businessImpact": "Screen readers cannot announce field labels reliably and password managers/autofill fail to recognize login/signup fields.",
+      "recommendedSolution": "Generate/pass unique id/htmlFor pairs in Field and on the password field, and add autoComplete ('email', 'current-password', 'new-password', 'name', 'tel').",
+      "dependencies": [],
+      "testingRecommendation": "Run axe-core form-label checks on /?view=auth in login and signup modes."
+    },
+    {
+      "id": "LYL-FE-011",
+      "title": "Dead token-refresh logic and misplaced 401 check in AuthInterceptor; GET retry runs before 401/403/404 handling",
+      "severity": "Medium",
+      "category": "Architecture gap",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/pages/shared/interceptors/auth.interceptor.ts:29-78",
+        "Lylac-one-admin-web/src/app/pages/shared/interceptors/globalError.interceptor.ts:32-44"
+      ],
+      "expected": "Interceptors should not contain unreachable error checks on success streams or retry 4xx auth/not-found responses.",
+      "actual": "AuthInterceptor checks event.status === 401 inside map() on HttpResponse (which never fires for HttpErrorResponse), and handle401Error() is dead code. GlobalHttpInterceptorService retries every failed GET once before catchError inspects 401/403/404.",
+      "businessImpact": "Doubles backend traffic on 401/403/404 GETs and leaves confusing dead refresh code in AuthInterceptor.",
+      "recommendedSolution": "Remove dead 401/refresh code from AuthInterceptor and restrict retry() in GlobalHttpInterceptorService to transient network/5xx errors.",
+      "dependencies": [],
+      "testingRecommendation": "Unit test GlobalHttpInterceptorService to verify 401/403/404 GETs are not retried."
+    },
+    {
+      "id": "LYL-FE-012",
+      "title": "Synchronous StorageService.getUserId()/getMerchant() race can send null store/user IDs",
+      "severity": "Medium",
+      "category": "Functional bug",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/pages/shared/services/storage.service.ts:13-37",
+        "Lylac-one-admin-web/src/app/pages/home/home.component.ts:136"
+      ],
+      "expected": "StorageService getters should either return synchronously from populated storage or return Observables.",
+      "actual": "When localStorage lacks 'userId' or 'merchant', getUserId()/getMerchant() trigger background subscribes and return null synchronously, causing callers to request /v1/private/store/null/statistics.",
+      "businessImpact": "Causes spurious failed API requests on initial load if storage keys are missing.",
+      "recommendedSolution": "Make storage initialization explicit during login/app bootstrap and avoid fire-and-forget subscribes inside synchronous getters.",
+      "dependencies": [],
+      "testingRecommendation": "Unit test StorageService and HomeComponent when 'merchant' is absent."
+    },
+    {
+      "id": "LYL-FE-013",
+      "title": "HomeComponent unconditionally fetches DEFAULT store metadata for platform admins",
+      "severity": "Medium",
+      "category": "Performance issue",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/pages/home/home.component.ts:76-80",
+        "Lylac-one-admin-web/src/app/pages/home/home.component.ts:174-185"
+      ],
+      "expected": "When platform admin overview is active, HomeComponent should not fetch or cache DEFAULT store metadata.",
+      "actual": "ngOnInit() always calls rememberStore(), subscribing to store$ and writing DEFAULT store details to localStorage.",
+      "businessImpact": "Unnecessary API call and localStorage pollution on platform admin home load.",
+      "recommendedSolution": "Skip rememberStore() when this.platform is true.",
+      "dependencies": [],
+      "testingRecommendation": "Unit test HomeComponent with isSuperadmin=true to verify store$ is not subscribed."
+    },
+    {
+      "id": "LYL-FE-014",
+      "title": "Unsubscribed RxJS observables in core admin and ERP counter components",
+      "severity": "Medium",
+      "category": "Performance issue",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/pages/pages.component.ts:66",
+        "Lylac-one-admin-web/src/app/pages/store-management/store-storefront/sections-editor/sections-editor.component.ts:81-94",
+        "Lylac-one-admin-web/src/app/pages/erp/sales/counter/erp-counter.component.ts:78,390",
+        "Lylac-one-admin-web/src/app/pages/catalogue/products/product-pharmacy/product-pharmacy.component.ts:54,84",
+        "Lylac-one-admin-web/src/app/pages/catalogue/products/product-relations/product-relations.component.ts:72,83,96"
+      ],
+      "expected": "Long-lived subscriptions (onLangChange, pricing, API calls) should be cleaned up in ngOnDestroy.",
+      "actual": "Multiple components omit Subscription tracking or ngOnDestroy cleanup.",
+      "businessImpact": "Risk of memory leaks and stale callbacks firing after route navigation, especially during long pharmacy counter shifts.",
+      "recommendedSolution": "Track subscriptions with a Subscription bag or takeUntilDestroyed() and unsubscribe in ngOnDestroy.",
+      "dependencies": [],
+      "testingRecommendation": "Verify ngOnDestroy unsubscribes active subscriptions in component specs."
+    },
+    {
+      "id": "LYL-FE-015",
+      "title": "Direct HttpClient/CrudService usage in 17 Angular components violates layering convention",
+      "severity": "Medium",
+      "category": "Architecture gap",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/@theme/components/image-browser/image-browser.component.ts",
+        "Lylac-one-admin-web/src/app/pages/content/boxes/boxes.component.ts",
+        "Lylac-one-admin-web/src/app/pages/store-management/store-offers/store-offers.component.ts",
+        "Lylac-one-admin-web/src/app/pages/store-management/store-reviews/store-reviews.component.ts",
+        "Lylac-one-admin-web/src/app/pages/store-management/store-storefront/sections-editor/sections-editor.component.ts"
+      ],
+      "expected": "Components should call feature services; only feature services should call CrudService/HttpClient.",
+      "actual": "At least 17 components inject HttpClient or CrudService directly.",
+      "businessImpact": "Scatters API paths and error/store handling across UI components, making contract audits and mocking harder.",
+      "recommendedSolution": "Extract API calls into feature services incrementally when touching those modules.",
+      "dependencies": [],
+      "testingRecommendation": "Add ESLint import-restriction rule or service unit tests as components are refactored."
+    },
+    {
+      "id": "LYL-FE-016",
+      "title": "16+ legacy admin list screens still use angular2-smart-table without URL-synced pagination/filtering",
+      "severity": "Medium",
+      "category": "UI/UX gap",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/pages/catalogue/brands/brands-list/brands-list.component.ts",
+        "Lylac-one-admin-web/src/app/pages/catalogue/products/inventory/inventory-list/inventory-list.component.ts",
+        "Lylac-one-admin-web/src/app/pages/content/pages/pages.component.ts",
+        "Lylac-one-admin-web/src/app/pages/tax-management/tax-class/list.component.ts"
+      ],
+      "expected": "List screens should use ngx-data-table with URL-synced pagination, sorting, filtering, and consistent empty/error states (ADR 0050).",
+      "actual": "Older catalogue, content, shipping, retailer, and tax screens still rely on angular2-smart-table and ListingService.",
+      "businessImpact": "Inconsistent UX, poor mobile responsiveness, and loss of filter/page state on refresh or back-navigation.",
+      "recommendedSolution": "Migrate remaining smart-table screens to ngx-data-table and ListQuery per ui-ux-modernization/PLAN.md.",
+      "dependencies": [],
+      "testingRecommendation": "Verify URL query persistence and empty/error states on migrated lists."
+    },
+    {
+      "id": "LYL-FE-017",
+      "title": "Angular admin lint and stylelint fail with 642 ESLint errors and SCSS lint violations",
+      "severity": "Medium",
+      "category": "Architecture gap",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/pages/store-management/store-activity/store-activity.component.scss",
+        "Lylac-one-admin-web/src/app/pages/store-management/store-storefront/image-picker/image-picker.component.scss"
+      ],
+      "expected": "ng lint and npm run lint:styles should pass cleanly in CI.",
+      "actual": "ng lint reports 642 errors across @core/mock and legacy/newer TS files; stylelint fails on single-line declaration and max-line-length rules in two store-management SCSS files.",
+      "businessImpact": "Prevents enforcing lint gates in CI and masks new code quality regressions.",
+      "recommendedSolution": "Fix stylelint violations in the two active SCSS files, clean up or scope legacy @core/mock lint exclusions, and enable lint:ci.",
+      "dependencies": [],
+      "testingRecommendation": "Run npm run lint:ci in CI after cleanup."
+    },
+    {
+      "id": "LYL-FE-018",
+      "title": "Duplicate store name in <title> metadata on Category and Categories pages",
+      "severity": "Medium",
+      "category": "UI/UX gap",
+      "application": "Lylac-One_Frontend",
+      "locations": [
+        "Lylac-One_Frontend/src/app/[storeSlug]/layout.tsx:29",
+        "Lylac-One_Frontend/src/app/[storeSlug]/category/[categoryId]/page.tsx:33",
+        "Lylac-One_Frontend/src/app/[storeSlug]/categories/page.tsx:15"
+      ],
+      "expected": "Child routes under [storeSlug]/layout.tsx should return only the page title because layout.tsx defines template '%s | ${store.name}'.",
+      "actual": "Both pages append '| ${store.name}' manually, producing '<Page> | <Store> | <Store>'.",
+      "businessImpact": "Degrades browser tab readability and search engine snippet presentation.",
+      "recommendedSolution": "Return only the category name or t('All categories') from generateMetadata() in both files.",
+      "dependencies": [],
+      "testingRecommendation": "Add metadata unit test assertions verifying store name appears once in resolved titles."
+    },
+    {
+      "id": "LYL-FE-019",
+      "title": "mockData (PHARMACIES) still imported in root page.tsx routing and ProfileSubViews",
+      "severity": "Medium",
+      "category": "Architecture gap",
+      "application": "Lylac-One_Frontend",
+      "locations": [
+        "Lylac-One_Frontend/src/app/page.tsx:28,113-116",
+        "Lylac-One_Frontend/src/modules/customer/components/ProfileSubViews.tsx:34,298-303"
+      ],
+      "expected": "Production routing and profile views should use live store codes/slugs from the API without mockData.ts.",
+      "actual": "src/app/page.tsx uses PHARMACIES.find(...) when navigating to store views, and ProfileSubViews.tsx renders PHARMACIES.slice(0, 3) when preview screens are enabled.",
+      "businessImpact": "Couples production navigation to hardcoded sample pharmacies.",
+      "recommendedSolution": "Replace PHARMACIES lookup in page.tsx with direct store slug navigation and remove mockData imports from production paths.",
+      "dependencies": [],
+      "testingRecommendation": "Unit test store navigation in page.tsx with non-mock store slugs."
+    },
+    {
+      "id": "LYL-FE-020",
+      "title": "Mini-cart error toast omits active i18n translator t",
+      "severity": "Medium",
+      "category": "Functional bug",
+      "application": "Lylac-One_Frontend",
+      "locations": [
+        "Lylac-One_Frontend/src/modules/store/components/StoreMiniCart.tsx:108"
+      ],
+      "expected": "StoreMiniCart should pass t to failedChangeMessage(line.name, error, t) like SharedCartPage.tsx:154.",
+      "actual": "failedChangeMessage(line.name, error) is called without t, falling back to English.",
+      "businessImpact": "Hindi/Gujarati/Kannada/Punjabi shoppers see untranslated English error toasts in the mini-cart.",
+      "recommendedSolution": "Pass t as the third argument to failedChangeMessage in StoreMiniCart.tsx.",
+      "dependencies": [],
+      "testingRecommendation": "Unit test StoreMiniCart error toast with a non-English translator."
+    },
+    {
+      "id": "LYL-FE-021",
+      "title": "Full-page browser reloads via window.location.assign in store empty states",
+      "severity": "Medium",
+      "category": "Performance issue",
+      "application": "Lylac-One_Frontend",
+      "locations": [
+        "Lylac-One_Frontend/src/modules/store/components/StoreCategoryPage.tsx:109",
+        "Lylac-One_Frontend/src/modules/store/components/StoreSearchPage.tsx:90",
+        "Lylac-One_Frontend/src/modules/store/components/StoreProductPage.tsx:102"
+      ],
+      "expected": "Empty-state actions ('Clear filters', 'First page', 'Back to store') should use Next.js router.push().",
+      "actual": "They invoke window.location.assign(...), forcing full page reloads and discarding React Query cache.",
+      "businessImpact": "Slower navigation and unnecessary backend re-fetches.",
+      "recommendedSolution": "Replace window.location.assign(...) with router.push(...).",
+      "dependencies": [],
+      "testingRecommendation": "Test empty-state buttons with mocked Next router in Vitest."
+    },
+    {
+      "id": "LYL-FE-022",
+      "title": "Missing aria-label on quantity decrement button in MedicineDetailView sticky bar",
+      "severity": "Low",
+      "category": "Accessibility issue",
+      "application": "Lylac-One_Frontend",
+      "locations": [
+        "Lylac-One_Frontend/src/modules/medicine/components/MedicineDetailView.tsx:345"
+      ],
+      "expected": "Icon/symbol-only buttons should have descriptive aria-label attributes (like StoreProductPage.tsx:194).",
+      "actual": "The decrement button renders only '−' without an aria-label.",
+      "businessImpact": "Screen readers announce only 'minus' without context.",
+      "recommendedSolution": "Add aria-label={t('One less')} to the decrement button.",
+      "dependencies": [],
+      "testingRecommendation": "Verify button accessible name in MedicineDetailView.test.tsx."
+    },
+    {
+      "id": "LYL-FE-023",
+      "title": "Silent token refresh setTimeout lacks 32-bit timer overflow clamp in AuthProvider",
+      "severity": "Low",
+      "category": "Functional bug",
+      "application": "Lylac-One_Frontend",
+      "locations": [
+        "Lylac-One_Frontend/src/modules/auth/AuthProvider.tsx:118-127"
+      ],
+      "expected": "Timers exceeding 2^31 - 1 ms (~24.8 days) should be clamped or rescheduled.",
+      "actual": "window.setTimeout(..., delay) passes raw delay; tokens with >25.8 day lifetime overflow 32-bit signed int and fire immediately.",
+      "businessImpact": "Premature/repeated refresh calls if long-lived customer tokens are ever configured.",
+      "recommendedSolution": "Clamp delay to Math.min(delay, 2_147_483_647) or schedule a follow-up check.",
+      "dependencies": [],
+      "testingRecommendation": "Unit test refresh scheduling with a 30-day token expiry."
+    },
+    {
+      "id": "LYL-FE-024",
+      "title": "Store search route missing robots: { index: false } metadata and aria-disabled on active Link in SharedCartPage",
+      "severity": "Low",
+      "category": "Accessibility issue",
+      "application": "Lylac-One_Frontend",
+      "locations": [
+        "Lylac-One_Frontend/src/app/[storeSlug]/search/page.tsx:7-10",
+        "Lylac-One_Frontend/src/modules/cart/components/SharedCartPage.tsx:119,129"
+      ],
+      "expected": "Search pages should declare robots: { index: false } like cart/checkout/offers; disabled checkout links should either block navigation or omit aria-disabled.",
+      "actual": "search/page.tsx omits robots metadata; SharedCartPage sets aria-disabled={saving} on <Button asChild><Link> without preventing clicks.",
+      "businessImpact": "Minor SEO inconsistency and confusing assistive-tech state during cart saves.",
+      "recommendedSolution": "Add robots: { index: false } to search/page.tsx and render a disabled <Button> or handle click prevention while saving.",
+      "dependencies": [],
+      "testingRecommendation": "Assert robots metadata and saving button behavior in unit tests."
+    },
+    {
+      "id": "LYL-FE-025",
+      "title": "Falsy price check in ProductsListComponent.change() and unused retailer routes",
+      "severity": "Low",
+      "category": "Functional bug",
+      "application": "Lylac-one-admin-web",
+      "locations": [
+        "Lylac-one-admin-web/src/app/pages/catalogue/products/products-list/products-list.component.ts:180",
+        "Lylac-one-admin-web/src/app/pages/store-management/store-management-routing.module.ts:109-125"
+      ],
+      "expected": "Zero-price checks should use !== undefined; unreachable routes should be removed or linked.",
+      "actual": "if (change.price) skips reload for 0; retailer/retailer-list/retailer-stores routes have no menu entry in pages-menu.ts.",
+      "businessImpact": "Minor edge-case bug and dead route maintenance overhead.",
+      "recommendedSolution": "Use change.price !== undefined and audit whether retailer routes can be removed.",
+      "dependencies": [],
+      "testingRecommendation": "Unit test ProductsListComponent.change({ price: 0 })."
+    },
+    {
+      "id": "LYL-FE-026",
+      "title": "Next.js ESLint warnings (setState in effect and raw img tags) and 164 console.log calls in Angular",
+      "severity": "Low",
+      "category": "Performance issue",
+      "application": "Both",
+      "locations": [
+        "Lylac-One_Frontend/src/app/page.tsx:96",
+        "Lylac-One_Frontend/src/modules/store/components/AppShell.tsx:107",
+        "Lylac-One_Frontend/src/modules/marketplace/components/HomeView.tsx:131,350",
+        "Lylac-one-admin-web/src/app/pages/shared/guards/store.guard.ts:20"
+      ],
+      "expected": "Minimal cascading effect renders, optimized images, and clean production logging.",
+      "actual": "Next.js lint reports 8 warnings (2 react-hooks/set-state-in-effect, 6 @next/next/no-img-element including hardcoded Pexels URL in HomeView.tsx:125); Angular contains 164 console.log calls in non-spec source files.",
+      "businessImpact": "Suboptimal LCP on raw <img> elements, extra client re-renders, and noisy browser console in admin.",
+      "recommendedSolution": "Replace raw <img> with SmartImage/next/image where appropriate, avoid synchronous setState in effects, and strip debug console.log calls.",
+      "dependencies": [],
+      "testingRecommendation": "Keep ESLint warning count trending to 0 in CI."
+    }
+  ]
+}

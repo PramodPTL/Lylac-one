@@ -8,6 +8,8 @@ Date: 2026-12-18. Branch: `chore/system-audit`.
 
 The tables below record the findings as first read; they are not rewritten. Fixed: INT-1 to INT-6, INT-8 to INT-11, INT-15 to INT-19 (status and tests in [ISSUES_LOG.md](ISSUES_LOG.md)). Owner decisions: INT-7, INT-12, INT-13, INT-14. INT-8 includes the get-one endpoint, added 2026-12-19. The fixes are covered by unit and integration tests in each app; admin, storefront and API have not been run together.
 
+**Follow-up, 2026-12-31:** INT-7 is mostly built: the admin has screens for theme, homepage sections, business hours, delivery and zones, payment and stock; policies, social links, navigation, pages and SEO still have none. INT-12: a new user starts active; creating a store still does not ask for its owner. INT-13: the admin's register address leads to sign-in and `/store/signup` creates the store and its owner (off by default). Admin, storefront and API have been run together on PostgreSQL: [codex-backend-audit.md](../audit/codex-backend-audit.md).
+
 ## Path abbreviations
 
 - `API/` = `Lylac-one-api/sm-shop/src/main/java/com/salesmanager/shop/`
