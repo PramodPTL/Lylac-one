@@ -26,8 +26,7 @@ import { ProfileSubView, UnavailableScreen } from "@/modules/customer/components
 import { CompareView, RecentlyViewedView } from "@/modules/saved/components/SavedItemsViews";
 import { useWishlist } from "@/modules/saved/hooks/useAccountLists";
 import { usePersistedState } from "@/hooks/usePersistedState";
-import { readShownTheme, useColourTheme } from "@/shared/theme/useColourTheme";
-import { themeById } from "@/shared/theme/themes";
+import { useColourTheme } from "@/shared/theme/useColourTheme";
 import { CartRedirect } from "@/modules/cart/components/CartRedirect";
 import { cart as cartEngine, useCart } from "@/modules/cart/hooks/useCart";
 import { cartCount as cartItemCount, cartViewItems, errorMessage } from "@/modules/cart/lib/cartEngine";
@@ -409,8 +408,6 @@ function InnerApp() {
           cartCount={cartCount}
           onNavigate={navigate}
           currentView={view}
-          theme={theme}
-          onToggleTheme={() => setTheme(themeById(readShownTheme()).dark ? "light" : "midnight")}
           onLoginClick={() => navigate("auth")}
           isAuthed={isAuthed}
         />

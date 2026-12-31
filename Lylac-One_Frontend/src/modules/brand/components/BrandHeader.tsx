@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Moon, ShoppingCart, Sun, User } from "lucide-react";
+import { Menu, ShoppingCart, User } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { readShownTheme, useColourTheme } from "@/shared/theme/useColourTheme";
-import { themeById } from "@/shared/theme/themes";
+import { ThemeList, ThemeMenu } from "@/shared/theme/ThemeMenu";
 import { LanguageSelect } from "@/i18n/LanguageSelect";
 import { useT } from "@/i18n/LanguageProvider";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
@@ -24,8 +23,6 @@ export function BrandHeader() {
   const cartCount = countItems(useCart());
   const { isAuthed } = useAuth();
   const { articles } = useStorefrontFeatures();
-  const [theme, setTheme] = useColourTheme();
-  const dark = theme !== "system" && themeById(theme).dark;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const groups = menuGroups({ articles });
   const iconButton = "relative rounded-full p-2.5 hover:bg-muted";
@@ -55,6 +52,7 @@ export function BrandHeader() {
                 </div>
               ))}
             </nav>
+            <ThemeList className="mt-6 sm:hidden" />
           </SheetContent>
         </Sheet>
 
@@ -66,14 +64,7 @@ export function BrandHeader() {
 
         <div className="ml-auto flex items-center">
           <LanguageSelect compact />
-          <button
-            type="button"
-            onClick={() => setTheme(themeById(readShownTheme()).dark ? "light" : "midnight")}
-            aria-label={t("Toggle theme")}
-            className={`${iconButton} hidden sm:block`}
-          >
-            {dark ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
-          </button>
+          <span className="hidden sm:block"><ThemeMenu /></span>
           <Link
             href="/cart"
             aria-label={cartCount > 0 ? t(cartCount === 1 ? "Cart, {cartCount} item" : "Cart, {cartCount} items", { cartCount }) : t("Cart")}
