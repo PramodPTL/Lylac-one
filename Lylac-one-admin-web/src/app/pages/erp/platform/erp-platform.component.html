@@ -53,6 +53,8 @@
         <p class="erp-note">{{ 'ERP.PLAT.GRANTS_NOTE' | translate }}</p>
       </div>
 
+      <ngx-erp-platform-tax-classes [canManage]="has('platform.taxclasses.manage')"></ngx-erp-platform-tax-classes>
+
       <div class="erp-section" *ngIf="has('platform.permissions.manage')">
         <h2>{{ 'ERP.PLAT.USERS' | translate }}</h2>
         <ngx-erp-table [columns]="userColumns" [rows]="users"></ngx-erp-table>

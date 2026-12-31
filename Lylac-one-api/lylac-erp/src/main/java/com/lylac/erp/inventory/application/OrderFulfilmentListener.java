@@ -26,8 +26,30 @@ public interface OrderFulfilmentListener {
 		}
 	}
 
+	/**
+	 * {@code deliveryMethod} is DELIVERY or PICKUP and {@code deliveryState} the GST state code of the delivery
+	 * address (null for a pickup or when unknown): the invoice's place of supply comes from them (GST fix plan S1).
+	 */
+	/**
+	 * A fulfilled order. {@code deliveryCharge} is what the order charged for delivery (its shipping and handling
+	 * totals, GST included) and {@code orderTotal} what the customer was asked to pay (GST fix plan S4).
+	 */
 	record Fulfilment(Integer businessId, Integer branchId, Long orderId, Long platformCustomerId, String customerName,
-			String customerEmail, String customerPhone, List<Line> lines) {
+			String customerEmail, String customerPhone, List<Line> lines, String deliveryMethod, String deliveryState,
+			BigDecimal deliveryCharge, BigDecimal orderTotal) {
+
+		public Fulfilment(Integer businessId, Integer branchId, Long orderId, Long platformCustomerId, String customerName,
+				String customerEmail, String customerPhone, List<Line> lines, String deliveryMethod, String deliveryState) {
+			this(businessId, branchId, orderId, platformCustomerId, customerName, customerEmail, customerPhone, lines,
+					deliveryMethod, deliveryState, null, null);
+		}
+
+		/** A fulfilment with no delivery details: the invoice falls back to the branch's state. */
+		public Fulfilment(Integer businessId, Integer branchId, Long orderId, Long platformCustomerId, String customerName,
+				String customerEmail, String customerPhone, List<Line> lines) {
+			this(businessId, branchId, orderId, platformCustomerId, customerName, customerEmail, customerPhone, lines, null,
+					null);
+		}
 	}
 
 	void onFulfilled(Fulfilment fulfilment);

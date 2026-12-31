@@ -104,7 +104,16 @@ public class SalesApi {
 			Long sessionId, LocalDate invoiceDate, String placeOfSupply, BigDecimal taxableTotal, BigDecimal taxTotal,
 			BigDecimal discountTotal, BigDecimal roundOff, BigDecimal grandTotal, BigDecimal creditAmount,
 			LocalDate dueDate, String prescriberName, String prescriberRegistration, String patientName,
-			String prescriptionRef, Long journalEntryId, List<LineView> lines, List<PaymentView> payments) {
+			String prescriptionRef, Long journalEntryId, List<LineView> lines, List<PaymentView> payments,
+			String ownGstin, List<ChargeView> charges) {
+	}
+
+	/** A delivery charge on an invoice with its own tax (GST fix plan S4). */
+	public record ChargeView(Long id, String kind, String treatment, BigDecimal amount, TaxView tax, boolean refunded) {
+		static ChargeView of(com.lylac.erp.sales.domain.SalesInvoiceCharge c) {
+			return new ChargeView(c.getId(), c.getKind(), c.getTreatment(), c.getAmount(), TaxView.of(c.getTax()),
+					c.isRefunded());
+		}
 	}
 
 	public record CustomerView(Long id, String name, String phone, String email, String gstin, String stateCode,
@@ -141,7 +150,7 @@ public class SalesApi {
 
 	public record ReturnView(Long id, String number, Long invoiceId, Long customerId, LocalDate returnDate, String reason,
 			String refundMethod, boolean fromCancelledOrder, BigDecimal total, String status, Instant inspectedAt,
-			Long journalEntryId, List<ReturnLineView> lines) {
+			Long journalEntryId, List<ReturnLineView> lines, String ownGstin, List<ReturnChargeView> charges) {
 		static ReturnView of(SalesReturn r, Map<Long, SalesInvoiceLine> invoiceLines) {
 			return new ReturnView(r.getId(), r.getNumber(), r.getInvoiceId(), r.getCustomerAccountId(), r.getReturnDate(),
 					r.getReason(), r.getRefundMethod(), r.isStockQuarantinedByOrder(), r.getTotal(), r.getStatus(),
@@ -153,8 +162,13 @@ public class SalesApi {
 								il == null ? null : il.getProductName(), il == null ? null : il.getBatchNo(),
 								il == null ? null : il.getBaseUnit(),
 								il == null ? String.valueOf(l.getQuantity()) : il.quantityText(l.getQuantity()));
-					}).toList());
+					}).toList(),
+					r.getOwnGstin(), r.getCharges().stream().map(ch -> new ReturnChargeView(ch.getInvoiceChargeId(),
+							ch.getAmount(), TaxView.of(ch.getTax()))).toList());
 		}
+	}
+
+	public record ReturnChargeView(Long invoiceChargeId, BigDecimal amount, TaxView tax) {
 	}
 
 	public record SessionInput(String counterName, BigDecimal openingFloat) {
@@ -352,6 +366,7 @@ public class SalesApi {
 				i.getDiscountTotal(), i.getRoundOff(), i.getGrandTotal(), i.getCreditAmount(), i.getDueDate(),
 				i.getPrescriberName(), i.getPrescriberRegistration(), i.getPatientName(), i.getPrescriptionRef(),
 				i.getJournalEntryId(), i.getLines().stream().map(LineView::of).toList(),
-				i.getPayments().stream().map(p -> new PaymentView(p.getMethod(), p.getAmount(), p.getReference())).toList());
+				i.getPayments().stream().map(p -> new PaymentView(p.getMethod(), p.getAmount(), p.getReference())).toList(),
+				i.getOwnGstin(), i.getCharges().stream().map(ChargeView::of).toList());
 	}
 }

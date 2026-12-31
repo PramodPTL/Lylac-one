@@ -36,8 +36,8 @@ public class SupplierImporter implements Importer {
 
 	@Override
 	public List<String> columns() {
-		return List.of("name", "gstin", "state_code", "phone", "email", "address", "drug_licence", "payment_terms_days",
-				"opening_balance");
+		return List.of("name", "gstin", "gst_type", "state_code", "phone", "email", "address", "drug_licence",
+				"payment_terms_days", "opening_balance");
 	}
 
 	@Override
@@ -86,6 +86,17 @@ public class SupplierImporter implements Importer {
 			}
 		}
 		s.setGstin(gstin);
+		// GST fix plan B2: regular, composition or unregistered; left empty, a GSTIN means regular
+		String type = r.text("gst_type");
+		if (type != null) {
+			type = type.trim().toUpperCase(java.util.Locale.ROOT);
+			if (!List.of(Supplier.REGULAR, Supplier.COMPOSITION, Supplier.UNREGISTERED).contains(type)) {
+				r.error("gst_type", "is REGULAR, COMPOSITION or UNREGISTERED");
+			} else if (Supplier.UNREGISTERED.equals(type) == (gstin != null)) {
+				r.error("gst_type", gstin != null ? "cannot be UNREGISTERED with a GSTIN" : "needs a GSTIN");
+			}
+		}
+		s.setGstType(type);
 		String state = r.text("state_code");
 		if (state != null && !state.matches("\\d{2}")) {
 			r.error("state_code", "has two digits");

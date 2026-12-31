@@ -19,7 +19,7 @@ D8 counts stock in one smallest unit per product, with packs that convert to it 
 
 The migration fills the new columns of rows written before it from the audit log, which records every base unit change: a line gets the base unit its product had on the day, only where the log agrees with the product today. A purchase line also needs its unit unchanged between typing and receiving. Any other line stays empty and shows "unit not recorded"; it is never guessed. No quantity, price or tax changes.
 
-**GST unit codes (to be confirmed by a CA):** TABLET = TBS, BOTTLE = BTL, TUBE = TUB, BOX = BOX, UNIT = OTH, every other name NOS. A CA must check them against the GST portal's list before the HSN summary is filed (units plan, phase 6).
+**GST unit codes (to be confirmed by a CA):** TABLET = TBS, BOTTLE = BTL, TUBE = TUB, BOX = BOX, UNIT = OTH, every other name NOS. A CA must check them against the GST portal's list before the HSN summary is filed (units plan, phase 6). The GST report's HSN summary, split B2B and B2C by GST fix plan phase 7, uses this list only; the separate list that phase had (UNIT = UNT, PIECE = PCS, STRIP and other names OTH) was dropped when the two were merged.
 
 ## Alternatives considered
 - **Pack size per batch:** allows mixed strip sizes in one product, but changes picking, pricing and the ledger. Not chosen (decision 1).
@@ -29,7 +29,7 @@ The migration fills the new columns of rows written before it from the audit log
 - **A unit table:** each code needs a GST code and translations, which a Java list keeps beside the screens' text.
 
 ## Consequences and trade-offs
-- **Migration number:** V50. The GST fix plan's open branches use V40 to V49; on `main` V39 was the latest. A fresh database applies V50 after V39 either way. An existing database that has already applied V50 refuses V40 to V49 later unless Flyway runs with out-of-order on, so merge the GST stack first, or renumber before either is deployed. Nothing is deployed today.
+- **Migration number:** V50. The GST fix plan's open branches use V40 to V49; on `main` V39 was the latest. A fresh database applies V50 after V39 either way. An existing database that has already applied V50 refuses V40 to V49 later unless Flyway runs with out-of-order on, so merge the GST stack first, or renumber before either is deployed. Nothing is deployed today. (Dec 31: the GST stack was merged first, so V50 follows V49 in order.)
 - **ADR number:** 0055, because the GST branches hold 0054.
 - Old invoice lines have no sold unit and show their quantity in the base unit; lines whose unit could not be established show "unit not recorded" and need review before a GST return is filed.
 - Rollback: the migration only adds nullable columns and fills them, so the previous version runs on the new database.

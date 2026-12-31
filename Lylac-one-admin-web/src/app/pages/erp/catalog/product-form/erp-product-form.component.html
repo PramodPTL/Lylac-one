@@ -14,16 +14,31 @@
     <label for="np-price">{{ 'ERP.NEWP.SHOP_PRICE' | translate:{ unit: priceUnit } }} *</label>
     <input id="np-price" nbInput fullWidth type="number" min="0" step="0.01" formControlName="shopPrice" [attr.aria-invalid]="wrong('shopPrice') || null">
     <small [class.bad]="wrong('shopPrice')">{{ 'ERP.NEWP.SHOP_PRICE_HINT' | translate:{ unit: priceUnit } }}</small>
+    <small class="split" *ngIf="split as s">{{ 'ERP.NEWP.SPLIT' | translate:{ mrp: form.value.shopPrice, taxable: s.taxable, gst: s.gst } }}</small>
   </div>
-  <div>
-    <label for="np-gst">{{ 'ERP.COL.GST_RATE' | translate }} *</label>
-    <input id="np-gst" nbInput fullWidth type="number" min="0" max="100" step="0.01" formControlName="gstRate" [attr.aria-invalid]="wrong('gstRate') || null">
-    <small class="bad" *ngIf="wrong('gstRate')">{{ 'ERP.NEWP.GST_WRONG' | translate }}</small>
+  <div *ngIf="classes.length; else ownRate">
+    <label for="np-class">{{ 'ERP.NEWP.TAX_CLASS' | translate }} *</label>
+    <select id="np-class" formControlName="taxClassId" [attr.aria-invalid]="wrong('taxClassId') || null">
+      <option [ngValue]="null">–</option>
+      <option *ngFor="let c of classes" [ngValue]="c.id">{{ c.name }}{{ c.current ? ' (' + c.current.rate + '%)' : '' }}</option>
+    </select>
+    <small class="bad" *ngIf="wrong('taxClassId')">{{ 'ERP.NEWP.CLASS_NEEDED' | translate }}</small>
   </div>
+  <ng-template #ownRate>
+    <div>
+      <label for="np-gst">{{ 'ERP.COL.GST_RATE' | translate }} *</label>
+      <input id="np-gst" nbInput fullWidth type="number" min="0" max="40" step="0.01" formControlName="gstRate" [attr.aria-invalid]="wrong('gstRate') || null">
+      <small class="bad" *ngIf="wrong('gstRate')">{{ 'ERP.NEWP.GST_WRONG' | translate }}</small>
+    </div>
+  </ng-template>
   <div>
-    <label for="np-hsn">{{ 'ERP.COL.HSN' | translate }}</label>
+    <label for="np-hsn">{{ 'ERP.COL.HSN' | translate }}{{ registered ? ' *' : '' }}</label>
     <input id="np-hsn" nbInput fullWidth inputmode="numeric" maxlength="8" formControlName="hsnCode" [attr.aria-invalid]="wrong('hsnCode') || null">
-    <small class="bad" *ngIf="wrong('hsnCode')">{{ 'ERP.NEWP.HSN_WRONG' | translate }}</small>
+    <small class="bad" *ngIf="wrong('hsnCode')">{{ (registered && !form.value.hsnCode ? 'ERP.NEWP.HSN_NEEDED' : 'ERP.NEWP.HSN_WRONG') | translate }}</small>
+    <small *ngIf="suggested && suggested.taxClassId !== form.value.taxClassId">
+      {{ 'ERP.NEWP.SUGGESTED' | translate:{ name: suggested.name } }}
+      <button type="button" nbButton size="tiny" ghost (click)="useSuggested()">{{ 'ERP.USE_THIS' | translate }}</button>
+    </small>
   </div>
   <div>
     <label for="np-barcode">{{ 'ERP.UNITS.OWN_BARCODE' | translate: { unit: setup.baseUnit } }}</label>

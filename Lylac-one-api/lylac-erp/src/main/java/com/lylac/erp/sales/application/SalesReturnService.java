@@ -30,7 +30,9 @@ import com.lylac.erp.numbering.application.NumberingService;
 import com.lylac.erp.sales.domain.CustomerAccount;
 import com.lylac.erp.sales.domain.PosSession;
 import com.lylac.erp.sales.domain.SalesInvoice;
+import com.lylac.erp.sales.domain.SalesInvoiceCharge;
 import com.lylac.erp.sales.domain.SalesInvoiceLine;
+import com.lylac.erp.sales.domain.SalesReturnCharge;
 import com.lylac.erp.sales.domain.SalesPayment;
 import com.lylac.erp.sales.domain.SalesReturn;
 import com.lylac.erp.sales.domain.SalesReturnLine;
@@ -44,15 +46,29 @@ import com.lylac.erp.sales.infrastructure.SalesReturnRepository;
 @Service
 public class SalesReturnService {
 
+	private final com.lylac.erp.purchasing.application.ItcReversalService itc;
+
 	public static final String SOURCE = "SALES_RETURN";
 
 	public record LineInput(Long invoiceLineId, int quantity) {
 	}
 
-	public record ReturnInput(Long invoiceId, String reason, String refundMethod, Long sessionId, List<LineInput> lines) {
+	/** {@code refundDelivery}: also credit the invoice's delivery charge, with its tax (GST fix plan S4). */
+	public record ReturnInput(Long invoiceId, String reason, String refundMethod, Long sessionId, List<LineInput> lines,
+			Boolean refundDelivery) {
+
+		public ReturnInput(Long invoiceId, String reason, String refundMethod, Long sessionId, List<LineInput> lines) {
+			this(invoiceId, reason, refundMethod, sessionId, lines, null);
+		}
 	}
 
-	public record Inspection(Long returnLineId, String disposition) {
+	/** {@code openingItc}: the credit taken on written-off units of opening stock, which has no purchase bill. */
+	public record Inspection(Long returnLineId, String disposition,
+			com.lylac.erp.purchasing.application.ItcReversalService.OpeningItc openingItc) {
+
+		public Inspection(Long returnLineId, String disposition) {
+			this(returnLineId, disposition, null);
+		}
 	}
 
 	private final SalesReturnRepository returns;
@@ -68,7 +84,8 @@ public class SalesReturnService {
 
 	public SalesReturnService(SalesReturnRepository returns, SalesInvoiceRepository invoices, PosSessionService sessions,
 			CustomerService customers, InventoryService inventory, PostingService posting, NumberingService numbering,
-			AuditService audit, SalesDocuments documents) {
+			AuditService audit, SalesDocuments documents, com.lylac.erp.purchasing.application.ItcReversalService itc) {
+		this.itc = itc;
 		this.documents = documents;
 		this.returns = returns;
 		this.invoices = invoices;
@@ -109,6 +126,9 @@ public class SalesReturnService {
 		r.setBranchId(inv.getBranchId());
 		r.setNumber(numbering.next("CN", LocalDate.now()));
 		r.setInvoiceId(inv.getId());
+		// a credit note goes out under the invoice's registration and GSTIN (GST fix plan phase 3)
+		r.setRegistrationId(inv.getRegistrationId());
+		r.setOwnGstin(inv.getOwnGstin());
 		r.setCustomerAccountId(customer.getId());
 		r.setReturnDate(LocalDate.now());
 		r.setReason(in.reason() == null || in.reason().isBlank() ? "Customer return" : in.reason().trim());
@@ -136,6 +156,12 @@ public class SalesReturnService {
 					"sales-return:" + r.getId() + ":" + line.getId() + ":" + line.getReturnedQuantity(), r.getReason());
 			line.setReturnedQuantity(line.getReturnedQuantity() + li.quantity());
 		}
+		if (Boolean.TRUE.equals(in.refundDelivery())) {
+			if (refundCharges(r, inv) == 0) {
+				throw ErpException.conflict("NO_DELIVERY_TO_REFUND", "Invoice " + inv.getNumber()
+						+ " has no delivery charge left to refund");
+			}
+		}
 		finish(r, inv, customer);
 		audit.record("SalesReturn", r.getId(), "CREATE", null,
 				Map.of("number", r.getNumber(), "invoice", inv.getNumber(), "total", r.getTotal(), "refund", method));
@@ -160,6 +186,8 @@ public class SalesReturnService {
 			r.setBranchId(inv.getBranchId());
 			r.setNumber(numbering.next(businessId, inv.getBranchId(), "CN", LocalDate.now()));
 			r.setInvoiceId(inv.getId());
+			r.setRegistrationId(inv.getRegistrationId());
+			r.setOwnGstin(inv.getOwnGstin());
 			r.setCustomerAccountId(customer.getId());
 			r.setReturnDate(LocalDate.now());
 			r.setReason("Online order cancelled after dispatch");
@@ -173,7 +201,9 @@ public class SalesReturnService {
 					line.setReturnedQuantity(line.getQuantity());
 				}
 			}
-			if (r.getLines().isEmpty()) {
+			// the whole invoice is undone, so its delivery charge is credited too
+			refundCharges(r, inv);
+			if (r.getLines().isEmpty() && r.getCharges().isEmpty()) {
 				returns.delete(r);
 				return null;
 			}
@@ -196,12 +226,16 @@ public class SalesReturnService {
 			throw ErpException.conflict("ALREADY_INSPECTED", "Return " + r.getNumber() + " is already inspected");
 		}
 		Map<Long, String> chosen = new HashMap<>();
+		Map<Long, com.lylac.erp.purchasing.application.ItcReversalService.OpeningItc> opening = new HashMap<>();
 		for (Inspection d : decisions == null ? List.<Inspection>of() : decisions) {
 			String disp = d.disposition() == null ? "" : d.disposition().trim().toUpperCase();
 			if (!List.of(SalesReturnLine.RESTOCK, SalesReturnLine.QUARANTINE, SalesReturnLine.WRITE_OFF).contains(disp)) {
 				throw ErpException.invalid("Choose RESTOCK, QUARANTINE or WRITE_OFF for each line");
 			}
 			chosen.put(d.returnLineId(), disp);
+			if (d.openingItc() != null) {
+				opening.put(d.returnLineId(), d.openingItc());
+			}
 		}
 		LocalDate today = LocalDate.now();
 		for (SalesReturnLine l : r.getLines()) {
@@ -220,8 +254,14 @@ public class SalesReturnService {
 				inventory.change(l.getBatchId(), MovementType.RESTOCK, l.getQuantity(), -l.getQuantity(), SOURCE, r.getId(),
 						key, "Inspected and restocked");
 			}
-			case SalesReturnLine.WRITE_OFF -> inventory.change(l.getBatchId(), MovementType.WRITE_OFF, 0, -l.getQuantity(),
-					SOURCE, r.getId(), key, "Returned goods written off");
+			case SalesReturnLine.WRITE_OFF -> {
+				inventory.change(l.getBatchId(), MovementType.WRITE_OFF, 0, -l.getQuantity(), SOURCE, r.getId(), key,
+						"Returned goods written off");
+				// GST fix plan E1: goods that will never be sold give back their input tax credit
+				itc.reverse(c.businessId(), r.getBranchId(), l.getBatchId(), l.getQuantity(),
+						com.lylac.erp.purchasing.application.ItcReversalService.WRITTEN_OFF, SOURCE, r.getId(), key,
+						opening.get(l.getId()), today);
+			}
 			default -> {
 				// stays in quarantine
 			}
@@ -313,6 +353,25 @@ public class SalesReturnService {
 		return upTo.subtract(before);
 	}
 
+	/** Credits every charge of the invoice not refunded yet, each with the tax it carried; returns how many. */
+	private int refundCharges(SalesReturn r, SalesInvoice inv) {
+		int n = 0;
+		for (SalesInvoiceCharge ch : inv.getCharges()) {
+			if (ch.isRefunded()) {
+				continue;
+			}
+			SalesReturnCharge rc = new SalesReturnCharge();
+			rc.setBusinessId(r.getBusinessId());
+			rc.setInvoiceChargeId(ch.getId());
+			rc.setAmount(ch.getAmount());
+			rc.setTax(ch.getTax().copy());
+			r.addCharge(rc);
+			ch.setRefunded(true);
+			n++;
+		}
+		return n;
+	}
+
 	/** Totals the return and posts the credit note: sales returns and output GST reduced, refund owed or paid. */
 	private void finish(SalesReturn r, SalesInvoice inv, CustomerAccount customer) {
 		BigDecimal taxable = BigDecimal.ZERO, total = BigDecimal.ZERO;
@@ -321,6 +380,11 @@ public class SalesReturnService {
 			taxable = taxable.add(l.getTax().getTaxableValue());
 			total = total.add(l.getTax().total());
 			taxes.add(l.getTax());
+		}
+		for (SalesReturnCharge ch : r.getCharges()) {
+			taxable = taxable.add(ch.getTax().getTaxableValue());
+			total = total.add(ch.getTax().total());
+			taxes.add(ch.getTax());
 		}
 		r.setTotal(total);
 		String text = "Credit note " + r.getNumber() + " against " + inv.getNumber() + " (" + customer.getName() + ")";

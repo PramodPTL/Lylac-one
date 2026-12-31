@@ -13,6 +13,7 @@
     <a [class.active]="tab === 'expiry'" (click)="show('expiry')">{{ 'ERP.EXPIRY.TAB' | translate }}</a>
     <a [class.active]="tab === 'movements'" (click)="show('movements')">{{ 'ERP.INV.MOVEMENTS' | translate }}</a>
     <a [class.active]="tab === 'reservations'" (click)="show('reservations')">{{ 'ERP.INV.RESERVATIONS' | translate }}</a>
+    <a [class.active]="tab === 'transfers'" (click)="show('transfers')">{{ 'ERP.TR.TAB' | translate }}</a>
   </nav>
 
   <div class="erp-section" *ngIf="tab === 'stock'">
@@ -20,6 +21,12 @@
       (searchChange)="stockList.setFilters({ q: $event })" (cleared)="stockList.clearFilters()"></ngx-filter-bar>
     <ngx-erp-table [columns]="stockColumns" [list]="stockList" [actions]="stockActions"
       (action)="onStockAction($event)"></ngx-erp-table>
+  </div>
+
+  <div class="erp-section" *ngIf="tab === 'transfers'">
+    <p class="erp-note">{{ 'ERP.TR.LIST_NOTE' | translate }}</p>
+    <ngx-erp-table [columns]="transferColumns" [rows]="transfers" [actions]="transferActions"
+      (action)="onTransferAction($event)"></ngx-erp-table>
   </div>
 
   <div class="erp-section" *ngIf="tab === 'batches'">
@@ -37,6 +44,26 @@
     </div>
     <ngx-erp-table [columns]="batchColumns" [list]="batchList" [actions]="batchActions" [stickyActions]="true"
       (action)="onBatchAction($event)"></ngx-erp-table>
+
+    <div class="erp-section" *ngIf="sending">
+      <h2>{{ 'ERP.TR.SEND_TITLE' | translate: { batch: sending.batchNo, product: sending.productName } }}</h2>
+      <p class="erp-note">{{ 'ERP.TR.NOTE' | translate }}</p>
+      <div class="erp-form">
+        <div><label for="tr-to">{{ 'ERP.TR.TO' | translate }}</label>
+          <select id="tr-to" [(ngModel)]="transfer.toBranchId">
+            <option *ngFor="let b of otherBranches" [ngValue]="b.id">{{ b.name }} ({{ b.stateCode || '—' }})</option>
+          </select></div>
+        <div><label for="tr-qty">{{ 'ERP.COL.QUANTITY' | translate }}</label>
+          <input nbInput id="tr-qty" type="number" min="1" [max]="sending.onHand" [(ngModel)]="transfer.quantity"></div>
+        <div><label for="tr-note">{{ 'ERP.COL.NOTE' | translate }}</label>
+          <input nbInput id="tr-note" maxlength="300" [(ngModel)]="transfer.note"></div>
+      </div>
+      <div class="erp-actions">
+        <button nbButton status="primary" size="small" [disabled]="!transfer.toBranchId || transfer.quantity < 1"
+          (click)="sendTransfer()">{{ 'ERP.TR.SEND' | translate }}</button>
+        <button nbButton size="small" (click)="sending = null">{{ 'ERP.CANCEL' | translate }}</button>
+      </div>
+    </div>
 
     <div class="erp-section" *ngIf="canAdjust">
       <h2>{{ 'ERP.INV.RECEIVE' | translate }}</h2>

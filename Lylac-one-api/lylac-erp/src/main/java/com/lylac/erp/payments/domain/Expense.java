@@ -15,6 +15,14 @@ import jakarta.persistence.Version;
 @Table(name = "erp_expense", schema = "lylac_erp")
 public class Expense extends BranchScopedEntity {
 
+	/** The GST registration it was issued under (ADR 0054); null for an unregistered business. */
+	@Column(name = "registration_id")
+	private Long registrationId;
+
+	/** The business's GSTIN printed on it when issued (the seller GSTIN on a sale). */
+	@Column(name = "own_gstin", length = 15)
+	private String ownGstin;
+
 	public static final String POSTED = "POSTED";
 	public static final String PENDING_APPROVAL = "PENDING_APPROVAL";
 	public static final String REVERSED = "REVERSED";
@@ -144,4 +152,9 @@ public class Expense extends BranchScopedEntity {
 	public Long getRecordedBy() { return recordedBy; }
 	public void setRecordedBy(Long v) { this.recordedBy = v; }
 	public long getVersion() { return version; }
+
+	public Long getRegistrationId() { return registrationId; }
+	public void setRegistrationId(Long registrationId) { this.registrationId = registrationId; }
+	public String getOwnGstin() { return ownGstin; }
+	public void setOwnGstin(String ownGstin) { this.ownGstin = ownGstin; }
 }
