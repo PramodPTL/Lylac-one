@@ -187,7 +187,7 @@ One stacked pull request per phase (ADR 0016), none merged.
 | Phase | Status | Notes |
 |---|---|---|
 | 1. Price and stock errors | Built (branch `phase/units-1-price-stock`) | `PackAmounts` converts quantity, cost, MRP and selling price together (MRP and selling price per base unit rounded down to 4 decimals); the receipt API and screen take a unit; the add-product form saves `shopPrice` as typed; `UNIT_CLASH`, `BASE_UNIT_HAS_HISTORY` and `ONLINE_UNIT_CHANGES` guard units; barcodes at most 40 characters. Tests: `PackAmountsTest` (7), `ErpInventoryIntegrationTest` (+4), `ErpPurchasingIntegrationTest` (+1), `ErpBillEntryIntegrationTest` (changed) |
-| 2. Unit setup | Not started | |
+| 2. Unit setup | Built (branch `phase/units-2-setup`) | Migration `V50__erp_units.sql` (content, unit columns on invoice lines, filled from the audit log) and [ADR 0055](../decisions/0055-units-packs-content-and-the-unit-on-each-bill.md); fixed unit list `UnitCode` (`GET /catalog/unit-codes`); add product takes a list of packs, content, loose sale and reorder level; packs given by what they hold; `PUT /catalog/units/{id}`; shared admin unit form on Add product and the product page. Tests: `UnitsMigrationTest` (1), `ErpInventoryIntegrationTest` (+3), admin specs for the unit form |
 | 3. Purchase and stock screens | Not started | |
 | 4. Invoices and returns | Not started | |
 | 5. Imports and online shop | Not started | |

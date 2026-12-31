@@ -1,5 +1,15 @@
 # API changelog
 
+## 2026-12-31 (ERP units, phase 2: unit setup)
+All under `/api/v1/private/erp/`. See [units-plan.md](../v2/units-plan.md), phase 2, and [ADR 0055](../decisions/0055-units-packs-content-and-the-unit-on-each-bill.md).
+- `GET catalog/unit-codes` (new): the fixed list of unit names, each with `base`, `pack`, its GST unit code `gstCode` and `gstCodeConfirmed` (false: to be confirmed by a CA).
+- `POST catalog/products` (`products.manage`): **behaviour change**, `packUnit` and `packSize` are replaced by `packs`, a list of `{unitCode, factor | contains: {unit, quantity}, barcode, sellable}`; a pack may hold the base unit or another pack of the list, in any order. New `looseSaleAllowed` (default false), `contentQuantity` with `contentUnit` (`ML`, `L`, `MG`, `G`, `KG`, both or neither) and `reorderLevel`. `barcode` is now the base unit's own; each pack carries its own. A base unit or pack not on the list answers 400.
+- `GET catalog/products`, `/{id}` and the counter search: new `onlineUnit`, `contentQuantity`, `contentUnit`.
+- `PUT catalog/products/{id}/profile`: new `contentQuantity` and `contentUnit` (a blank `contentUnit` clears the content). **Behaviour change:** a new `baseUnit` must be a base unit of the list (names saved before keep working); the factor-1 row holding the product's own barcode is renamed with it.
+- `POST catalog/products/{id}/units`: a pack may be given as `contains: {unit, quantity}` instead of `factor`. **Behaviour change:** a pack (factor above 1) must be a pack of the list, and a factor-1 row must carry the base unit's name.
+- `PUT catalog/units/{id}` (new, `products.manage`): changes `barcode` (blank removes it) and `sellable`; a different `factor` answers 400 (remove the pack and add it again). A change of `sellable` that changes the online unit answers 409 `ONLINE_UNIT_CHANGES` until `shopPrice` is given.
+- Database: migration `V50__erp_units.sql` adds `content_quantity` and `content_unit` to `erp_product_profile`, `base_unit`, `sold_unit`, `sold_factor` to `erp_sales_invoice_line` and `base_unit`, `bought_unit`, `bought_factor`, `bought_rate`, `bought_mrp` to `erp_purchase_invoice_line`, and fills `base_unit` of earlier lines from the audit log where it can be established.
+
 ## 2026-12-31 (ERP units, phase 1: prices and stock in packs)
 All under `/api/v1/private/erp/`, limited to the signed-in user's business and branch. See [units-plan.md](../v2/units-plan.md), phase 1.
 - Every ERP error answer may now carry `details`, an object of facts a screen acts on. It is left out when an error has none.

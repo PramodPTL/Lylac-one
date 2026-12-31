@@ -232,21 +232,21 @@ One form sets up units, wherever a product is added or edited.
 
 **Backend**
 
-- [ ] The units migration and its ADR.
-- [ ] `catalog/domain/UnitCode.java`: the fixed list, each marked as base unit, pack or both, with its GST code. `GET /catalog/unit-codes` returns it.
-- [ ] `ProductProfile` and `ProductInfo` gain `contentQuantity` and `contentUnit`. `ProductInfo` also gains `onlineUnit`.
-- [ ] `NewProductService.Request` takes a list of packs, loose sale, content and reorder level instead of one pack.
-- [ ] A pack may be given as `contains: { unit: "STRIP", quantity: 10 }`. The backend works out the factor and refuses unknown units.
-- [ ] `PUT /catalog/units/{id}` changes the barcode and whether the pack is sellable. The factor cannot be edited: remove the pack and add it again.
-- [ ] Renaming a base unit also renames its factor-1 barcode row.
+- [x] The units migration and its ADR.
+- [x] `catalog/domain/UnitCode.java`: the fixed list, each marked as base unit, pack or both, with its GST code. `GET /catalog/unit-codes` returns it.
+- [x] `ProductProfile` and `ProductInfo` gain `contentQuantity` and `contentUnit`. `ProductInfo` also gains `onlineUnit`.
+- [x] `NewProductService.Request` takes a list of packs, loose sale, content and reorder level instead of one pack.
+- [x] A pack may be given as `contains: { unit: "STRIP", quantity: 10 }`. The backend works out the factor and refuses unknown units.
+- [x] `PUT /catalog/units/{id}` changes the barcode and whether the pack is sellable. The factor cannot be edited: remove the pack and add it again.
+- [x] Renaming a base unit also renames its factor-1 barcode row.
 
 **Admin**
 
-- [ ] New shared component `shared/unit-setup`, used in the add-product form and on the product page.
-- [ ] Product type buttons (Tablet, Syrup or drops, Cream, Powder, Injection, Other) fill in the usual setup, which stays editable.
-- [ ] Pack rows read “1 \[BOX\] holds \[10\] \[STRIP\]” and show “= 120 TABLET” beside them.
-- [ ] A preview line sums it up: “Bought by BOX, sold by STRIP or TABLET, online by STRIP at ₹120”.
-- [ ] New text in all seven admin language files.
+- [x] New shared component `shared/unit-setup`, used in the add-product form and on the product page.
+- [x] Product type buttons (Tablet, Syrup or drops, Cream, Powder, Injection, Other) fill in the usual setup, which stays editable.
+- [x] Pack rows read “1 \[BOX\] holds \[10\] \[STRIP\]” and show “= 120 TABLET” beside them.
+- [x] A preview line sums it up: “Bought by BOX, sold by STRIP or TABLET, online by STRIP at ₹120”.
+- [x] New text in all seven admin language files.
 
 **Done when:** a tablet, a syrup and a tin can each be added in one form, with no second visit to the product page.
 
