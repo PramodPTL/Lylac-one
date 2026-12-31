@@ -305,11 +305,11 @@ Products added outside the ERP form get correct units, and customers see what th
 
 The HSN summary in `GstReportService` groups by HSN and rate only, so tablets and bottles under one HSN are added together.
 
-- [ ] `GstReportQuery` also reads each line’s `base_unit`. Returns take it from the original invoice line.
-- [ ] Group by HSN, rate and unit code, and add a `uqc` column to the screen, CSV and JSON.
-- [ ] Starting codes: TABLET = TBS, BOTTLE = BTL, TUBE = TUB, BOX = BOX, everything else NOS or OTH.
-- [ ] A CA checks those codes against the GST portal’s list before the report is used.
-- [ ] Lines with no recorded unit get their own row, marked for review before filing.
+- [x] `GstReportQuery` also reads each line’s `base_unit`. Returns take it from the original invoice line.
+- [x] Group by HSN, rate and unit code, and add a `uqc` column to the screen, CSV and JSON.
+- [x] Starting codes: TABLET = TBS, BOTTLE = BTL, TUBE = TUB, BOX = BOX, everything else NOS or OTH.
+- [ ] A CA checks those codes against the GST portal’s list before the report is used. (Open: this is the CA's check, not code. Until then every row says `uqcConfirmed: false` and the screen marks the codes “to be confirmed by a CA”.)
+- [x] Lines with no recorded unit get their own row, marked for review before filing.
 
 **Done when:** 100 tablets and 5 bottles under one HSN give two rows, and tax totals still match the books.
 
