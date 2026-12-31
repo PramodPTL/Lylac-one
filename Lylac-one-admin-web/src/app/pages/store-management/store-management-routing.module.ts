@@ -14,11 +14,14 @@ import { StoreDetailInfoComponent } from './store-detail-info/store-detail-info.
 import { ExitGuard } from '../shared/guards/exit.guard';
 import { RetailerStoresComponent } from './retailer-stores/retailer-stores.component';
 import { StoreDeliveryComponent } from './store-delivery/store-delivery.component';
+import { StoreDirectoryComponent } from './store-directory/store-directory.component';
 import { StoreStockComponent } from './store-stock/store-stock.component';
 import { StoreOffersComponent } from './store-offers/store-offers.component';
 import { StoreReviewsComponent } from './store-reviews/store-reviews.component';
 import { PlatformReviewsComponent } from './store-reviews/platform-reviews.component';
 import { PlatformArticlesComponent } from './platform-articles/platform-articles.component';
+import { PlatformLeadsComponent } from './platform-leads/platform-leads.component';
+import { PlatformSupportComponent } from './platform-support/platform-support.component';
 import { SettingsComponent } from './settings/settings.component';
 import { StoreActivityComponent } from './store-activity/store-activity.component';
 
@@ -71,6 +74,12 @@ const routes: Routes = [
         canDeactivate: [ExitGuard],
       },
       {
+        path: 'store-directory/:code',
+        // the API refuses store staff (StoreDirectoryApi)
+        component: StoreDirectoryComponent,
+        canActivate: [SuperuserAdminGuard],
+      },
+      {
         path: 'store-stock/:code',
         // the API refuses store staff (PrivateWriteRoles)
         component: StoreStockComponent,
@@ -106,6 +115,18 @@ const routes: Routes = [
         component: PlatformArticlesComponent,
         canActivate: [SuperuserAdminGuard],
         canDeactivate: [ExitGuard],
+      },
+      {
+        // brand site plan 3.2: pharmacies that asked for a demo; the API lets only the platform admin in
+        path: 'platform-leads',
+        component: PlatformLeadsComponent,
+        canActivate: [SuperuserAdminGuard],
+      },
+      {
+        // brand site plan 4.2: Lylac-One's support inbox; the API lets only the platform admin in
+        path: 'platform-support',
+        component: PlatformSupportComponent,
+        canActivate: [SuperuserAdminGuard],
       },
       {
         path: 'retailer',

@@ -8,10 +8,10 @@ at runtime, H2 and JUnit Jupiter 6 in tests. Maven wrapper 3.9 (`mvnw`).
 Quick start (PowerShell, from `Lylac-one-api/`, `JAVA_HOME` pointing at a JDK 25):
 
 	.\mvnw.cmd clean install                  # build and run all tests
-	.\mvnw.cmd clean install -DskipTests      # build sm-shop\target\shopizer.jar only
+	.\mvnw.cmd clean install -DskipTests      # build sm-shop\target\lylac-one.jar only
 	$env:DB_URL="jdbc:postgresql://localhost:5432/shopizer?currentSchema=salesmanager,lylac_storefront"
 	$env:DB_USER="shopizer"; $env:DB_PASSWORD="<your local password>"
-	cd sm-shop; java -jar target\shopizer.jar --spring.profiles.active=postgres,dev
+	cd sm-shop; java -jar target\lylac-one.jar --spring.profiles.active=postgres,dev
 
 The app listens on port 8080 (`SERVER_PORT` changes it). Check it with
 http://localhost:8080/actuator/health and http://localhost:8080/swagger-ui/index.html (OpenAPI JSON:
@@ -19,96 +19,28 @@ http://localhost:8080/actuator/health and http://localhost:8080/swagger-ui/index
 relative to the working directory.
 
 
-Java open source e-commerce software
+## What it is
 
-Headless commerce and Rest api for ecommerce
+The Lylac-One backend: the REST API for the Angular admin (`../Lylac-one-admin-web`) and the
+Next.js storefront (`../Lylac-One_Frontend`). Catalog, carts, checkout, orders, customers, admin
+users, pharmacy stores (`MerchantStore`) and the v2 pharmacy ERP (`lylac-erp`).
 
-- Catalog
-- Shopping cart
-- Checkout
-- Merchant
-- Order
-- Customer
-- User
+API documentation of the running app: http://localhost:8080/swagger-ui/index.html. The endpoint
+catalog is in [docs/architecture/api-endpoint-catalog.md](../docs/architecture/api-endpoint-catalog.md).
 
-Shopizer Headless commerce consists of the following components:
+## Build and run
 
-
-Access the headless api: http://localhost:8080/swagger-ui/index.html
-
-
-See the demo: [**New demo on the way 2025]
--------------------
-Headless demo Available soon
-
-1.  Run from Docker images:
-
-From the command line:
-
-```
-docker run -p 8080:8080 shopizerecomm/shopizer:latest
-```
-       
-2. Run the administration tool
-
-⋅⋅⋅ Requires the java backend to be running
-
-```
-docker run \
- -e "APP_BASE_URL=http://localhost:8080/api" \
- -p 82:80 shopizerecomm/shopizer-admin
-```
-
-
-3. Run react shop sample site
-
-⋅⋅⋅ Requires the java backend to be running
-
-```
-docker run \
- -e "APP_MERCHANT=DEFAULT"
- -e "APP_BASE_URL=http://localhost:8080"
- -p 80:80 shopizerecomm/shopizer-shop-reactjs
-```
-
-API documentation:
--------------------
-
-
-Get the source code:
--------------------
-Clone the repository:
-     
-	 $ git clone git://github.com/shopizer-ecommerce/shopizer.git
-	 
-
-To build the application:
--------------------
-
-1. Shopizer backend
-
-
-From the command line:
+From the command line, with `JAVA_HOME` on a JDK 25:
 
 	$ cd Lylac-one-api
 	$ ./mvnw clean install
 	$ cd sm-shop
-	$ ../mvnw spring-boot:run   (or java -jar target/shopizer.jar, see Quick start above)
+	$ ../mvnw spring-boot:run   (or java -jar target/lylac-one.jar, see Quick start above)
 
-2. Shopizer admin
+The admin and the storefront have their own READMEs. How the three apps fit together:
+[docs/architecture/system-overview.md](../docs/architecture/system-overview.md).
 
-Form compiling and running Shopizer admin consult the repo README file
-
-3. Shop sample site
-
-Form compiling and running Shopizer admin consult the repo README file
-
-
-### Access the application:
--------------------
-
-Access the headless web application at: http://localhost:8080/swagger-ui/index.html
-
+## Configuration
 
 The instructions above will let you run the application with default settings and configurations.
 Lylac-One runs on PostgreSQL (profile `postgres`, settings `DB_URL`, `DB_USER`, `DB_PASSWORD`). Please read the instructions on how to configure an email server and configure other subsystems
@@ -153,43 +85,11 @@ Ids come from one PostgreSQL sequence per table (migration V23, audit PERF-01), 
 Response compression. JSON answers of 2 KB or more are gzip-compressed for clients that send `Accept-Encoding: gzip` (`server.compression.*` in `application.properties`, audit PERF-02). A product list carries about 1.8 KB of JSON per product, so a page of 100 drops from about 160 KB to a small fraction on the wire. A list page runs the same 11 or so SQL statements whatever its size (measured on H2 on 2026-12-23: store and storefront settings, category, count, page, pharmacy details), so there is no per-product query to remove. If a reverse proxy compresses instead, turn this off with `SERVER_COMPRESSION_ENABLED=false`.
 
 
-### Documentation:
--------------------
+## Built on Shopizer
 
-Documentation available [<https://shopizer-ecommerce.github.io/documentation/>](http://localhost:8080/swagger-ui/index.html)
-
-ChatOps <https://shopizer.slack.com>  - Join our Slack channel <https://communityinviter.com/apps/shopizer/shopizer>
-
-More information is available on shopizer web site here <http://www.shopizer.com>
-
-### Participation:
--------------------
-
-If you have interest in giving feedback or for participating to Shopizer project in any way
-Feel to use the contact form <http://www.shopizer.com/contact.html> and share your email address
-so we can send an invite to our Slack channel
-
-### How to Contribute:
--------------------
-Fork the repository to your GitHub account
-
-Clone from fork repository
--------------------
-
-       $ git clone https://github.com/yourusername/shopizer.git
-
-Build application according to steps provided above
-
-
-Create new branch in your repository
--------------------
-
-	   $ git checkout -b branch-name
-
-
-Push your changes to Shopizer
--------------------
-
-Please open a PR (pull request) in order to have your changes merged to the upstream
-
-
+This backend is built on [Shopizer](https://github.com/shopizer-ecommerce/shopizer) 3.2.5, an open
+source Java e-commerce platform under the Apache License 2.0
+([ADR 0001](../docs/decisions/0001-shopizer-as-backend-foundation.md)). The `sm-*` modules,
+the `com.salesmanager` packages and some build and file names (`com.shopizer` Maven coordinates,
+`shopizer-core-*.xml`) come from Shopizer and keep its license headers. What still
+carries the Shopizer name and why: [docs/rebranding/rebranding-plan.md](../docs/rebranding/rebranding-plan.md).

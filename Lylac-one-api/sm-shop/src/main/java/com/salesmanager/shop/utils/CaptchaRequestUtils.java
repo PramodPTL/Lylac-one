@@ -45,11 +45,23 @@ public class CaptchaRequestUtils {
 	  @Value("${config.recaptcha.secretKey}")
 	  private String secretKey;
 	
+	/**
+	 * The reCaptcha verify address: {@code lylac.recaptcha_url}, or Shopizer's old key
+	 * {@code shopizer.recapatcha_url} when only that one is set.
+	 */
+	static String recaptchaUrl(CoreConfiguration configuration) {
+		String url = configuration.getProperty(ApplicationConstants.RECAPTCHA_URL);
+		if (StringUtils.isBlank(url)) {
+			url = configuration.getProperty(ApplicationConstants.LEGACY_RECAPTCHA_URL);
+		}
+		return url;
+	}
+
 	public boolean checkCaptcha(String gRecaptchaResponse) throws Exception {
 
 		HttpClient client = HttpClientBuilder.create().build();
 	    
-	    String url = configuration.getProperty(ApplicationConstants.RECAPTCHA_URL);;
+	    String url = recaptchaUrl(configuration);
 
         List<NameValuePair> data = new ArrayList<NameValuePair>();
         data.add(new BasicNameValuePair("secret",  secretKey));

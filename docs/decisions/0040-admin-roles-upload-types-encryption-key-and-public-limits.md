@@ -27,4 +27,4 @@ Most v1 admin writes checked the store but not the role, uploads had no type all
 - The limits are per server instance, and behind a proxy need `server.forward-headers-strategy`.
 - Not yet true for all of shipping: the shipping origin, package and expedition handlers have an older, stricter check that admits only `SUPERADMIN`, `ADMIN` and `ADMIN_RETAILER`, so `ADMIN_STORE` can neither read nor change those. *Update 2026-12-31: true now; these handlers admit `ADMIN_STORE`, as decision 1 says (audit LYL-BE-001).*
 - A new admin write needs a rule in `PrivateWriteRoles`; a test fails without one.
-- *Update 2026-12-31: [ADR 0053](0053-order-staff-read-customers.md) narrows "other private reads check the store only": four reads of customers' data need `ADMIN_ORDER` too.*
+- *Update 2026-12-31: [ADR 0057](0057-order-staff-read-customers.md) narrows "other private reads check the store only": four reads of customers' data need `ADMIN_ORDER` too.*

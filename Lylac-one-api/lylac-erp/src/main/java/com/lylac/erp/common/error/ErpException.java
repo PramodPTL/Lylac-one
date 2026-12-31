@@ -1,5 +1,7 @@
 package com.lylac.erp.common.error;
 
+import java.util.Map;
+
 import org.springframework.http.HttpStatus;
 
 /** Base of the errors ERP code throws; ErpExceptionHandler maps each to its HTTP status. */
@@ -9,11 +11,18 @@ public class ErpException extends RuntimeException {
 
 	private final HttpStatus status;
 	private final String code;
+	private final transient Map<String, Object> details;
 
 	public ErpException(HttpStatus status, String code, String message) {
+		this(status, code, message, null);
+	}
+
+	/** {@code details} go into the response beside the message, for a screen to act on (such as a unit to show). */
+	public ErpException(HttpStatus status, String code, String message, Map<String, Object> details) {
 		super(message);
 		this.status = status;
 		this.code = code;
+		this.details = details;
 	}
 
 	public HttpStatus getStatus() {
@@ -22,6 +31,10 @@ public class ErpException extends RuntimeException {
 
 	public String getCode() {
 		return code;
+	}
+
+	public Map<String, Object> getDetails() {
+		return details;
 	}
 
 	/** 404: also used when a record belongs to another business or branch, so its existence is not revealed. */
@@ -44,5 +57,9 @@ public class ErpException extends RuntimeException {
 
 	public static ErpException conflict(String code, String message) {
 		return new ErpException(HttpStatus.CONFLICT, code, message);
+	}
+
+	public static ErpException conflict(String code, String message, Map<String, Object> details) {
+		return new ErpException(HttpStatus.CONFLICT, code, message, details);
 	}
 }

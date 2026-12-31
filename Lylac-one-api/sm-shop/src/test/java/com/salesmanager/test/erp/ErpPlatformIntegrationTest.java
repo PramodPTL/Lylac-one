@@ -58,7 +58,7 @@ class ErpPlatformIntegrationTest extends ErpPostgresTestSupport {
 
 	@Test
 	void thePlatformBookIsSeparateFromEveryPharmacyBook() {
-		HttpHeaders admin = login("admin@shopizer.com", "password");
+		HttpHeaders admin = login("admin@lylac-one.com", "password");
 		Pharmacy p = activatedPharmacy("PLB");
 		// pharmacy activity: an opening balance posts in the pharmacy's own book
 		post(ERP + "/purchasing/suppliers", p.owner(), Map.of("name", "Opening supplier", "stateCode", "08",
@@ -113,7 +113,7 @@ class ErpPlatformIntegrationTest extends ErpPostgresTestSupport {
 
 	@Test
 	void platformUsersReadAPharmacysBooksOnlyUnderItsOwnersGrant() {
-		HttpHeaders admin = login("admin@shopizer.com", "password");
+		HttpHeaders admin = login("admin@lylac-one.com", "password");
 		Pharmacy p = activatedPharmacy("PLS");
 		Pharmacy other = activatedPharmacy("PLSX");
 		post(ERP + "/purchasing/suppliers", p.owner(), Map.of("name", "Supplier with a balance", "stateCode", "08",
@@ -124,7 +124,7 @@ class ErpPlatformIntegrationTest extends ErpPostgresTestSupport {
 
 		// a new platform user holds nothing until given it; the first admin holds everything
 		assertTrue(((List<?>) get(PLAT + "/me", agent).get("permissions")).isEmpty());
-		assertEquals(5, ((List<?>) get(PLAT + "/me", admin).get("permissions")).size());
+		assertEquals(6, ((List<?>) get(PLAT + "/me", admin).get("permissions")).size()); // with platform.taxclasses.manage (GST fix plan phase 2)
 		assertEquals(403, status(HttpMethod.GET, PLAT + "/books/accounts", agent, null));
 		assertEquals(403, status(HttpMethod.GET, PLAT + "/users", agent, null));
 		exchange(HttpMethod.PUT, PLAT + "/users/" + support + "/permissions/platform.books.view", admin, null, List.class);
@@ -187,7 +187,7 @@ class ErpPlatformIntegrationTest extends ErpPostgresTestSupport {
 
 	@Test
 	void theOverviewFlagsLicencesPerBranchAndShowsTheLastSignIn() throws Exception {
-		HttpHeaders admin = login("admin@shopizer.com", "password");
+		HttpHeaders admin = login("admin@lylac-one.com", "password");
 		Pharmacy p = activatedPharmacy("PLO");
 		Integer branch = addBranch(p, "Station Road branch");
 		String licence = "update salesmanager.merchant_store set drug_license_number = ?, license_expiry_date = ? where merchant_id = ?";

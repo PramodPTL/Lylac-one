@@ -3,6 +3,7 @@
 // and qualification.
 
 type Json = Record<string, unknown>;
+type Fact = { value: string; sample: boolean };
 
 export interface PharmacyInput {
   name: string;
@@ -19,6 +20,16 @@ export function pharmacyData(input: PharmacyInput): Json {
   if (input.phone) data.telephone = input.phone;
   if (input.logo) data.image = input.logo;
   if (input.address?.trim()) data.address = { "@type": "PostalAddress", streetAddress: input.address.trim(), addressCountry: "IN" };
+  return data;
+}
+
+/** schema.org Organization for Lylac-One itself. A company detail that is still a sample is left out. */
+export function organizationData(url: string, facts: { legalName: Fact; address: Fact; email: Fact; phone: Fact }): Json {
+  const data: Json = { "@context": "https://schema.org", "@type": "Organization", name: "Lylac-One", url };
+  if (!facts.legalName.sample) data.legalName = facts.legalName.value;
+  if (!facts.email.sample) data.email = facts.email.value;
+  if (!facts.phone.sample) data.telephone = facts.phone.value;
+  if (!facts.address.sample) data.address = { "@type": "PostalAddress", streetAddress: facts.address.value, addressCountry: "IN" };
   return data;
 }
 

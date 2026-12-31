@@ -76,6 +76,25 @@ export class ProductFormComponent implements OnInit {
   }
 
   /** The tab in the address; pictures are shown until one is chosen. */
+  /**
+   * What the price and the quantity are for (units plan, phase 5): "For 1 STRIP (12 TABLET)", "For 1 BOTTLE
+   * (100 ML)". Empty for a product without unit setup, which links to it instead.
+   */
+  get soldAsText(): string {
+    const s = this.product?.soldAs;
+    if (!s?.unit) {
+      return '';
+    }
+    if (s.factor > 1) {
+      return this.translate.instant('PRODUCT_FORM.SOLD_AS', { unit: s.unit, factor: s.factor, base: s.baseUnit });
+    }
+    if (s.contentQuantity && s.contentUnit) {
+      return this.translate.instant('PRODUCT_FORM.SOLD_AS_CONTENT',
+        { unit: s.unit, content: `${+s.contentQuantity} ${s.contentUnit}` });
+    }
+    return this.translate.instant('PRODUCT_FORM.SOLD_AS_ONE', { unit: s.unit });
+  }
+
   get tab(): string {
     const last = this.router.url.split(/[?#]/)[0].split('/').pop();
     return this.tabs.some(t => t.route === last) ? last : 'images';

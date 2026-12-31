@@ -18,6 +18,11 @@ public record FinancialYear(LocalDate start, LocalDate end) {
 		return start.getYear() + "-" + String.format("%02d", end.getYear() % 100);
 	}
 
+	/** The last two digits of the year it starts in, "26" for 2026-27: GST document numbers use it (GST fix plan S3). */
+	public String shortLabel() {
+		return String.format("%02d", start.getYear() % 100);
+	}
+
 	public boolean contains(LocalDate day) {
 		return !day.isBefore(start) && !day.isAfter(end);
 	}

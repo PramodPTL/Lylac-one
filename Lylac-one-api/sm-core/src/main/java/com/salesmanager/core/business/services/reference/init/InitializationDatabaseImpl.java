@@ -401,14 +401,14 @@ public class InitializationDatabaseImpl implements InitializationDatabase {
 		store.setZone(karnataka);
 		store.setWeightunitcode(MeasureUnit.KG.name());
 		store.setSeizeunitcode(MeasureUnit.CM.name());
-		store.setStorename("Shopizer");
+		store.setStorename("Lylac-One");
 		store.setStorephone("+91 00000 00000");
 		store.setCode(MerchantStore.DEFAULT_STORE);
 		store.setStoreSlug(com.salesmanager.core.business.utils.StoreSlugs.fromCode(MerchantStore.DEFAULT_STORE));
 		store.setStorecity("Bengaluru");
 		store.setStoreaddress("1234 Street address");
 		store.setStorepostalcode("560001");
-		store.setStoreEmailAddress("contact@shopizer.com");
+		store.setStoreEmailAddress("admin@lylac-one.com");
 		store.setDomainName("localhost:8080");
 		store.setStoreTemplate("december");
 		store.setRetailer(true);

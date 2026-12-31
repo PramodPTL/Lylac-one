@@ -1,0 +1,56 @@
+<ngx-page-header [heading]="'LEADS.TITLE' | translate" [text]="'LEADS.INTRO' | translate"></ngx-page-header>
+
+<section class="ly-list">
+  <label class="ly-status">
+    <span class="ly-label">{{ 'LEADS.STATUS' | translate }}</span>
+    <select [(ngModel)]="status" (ngModelChange)="load(1)">
+      <option value="">{{ 'LEADS.STATUS_ALL' | translate }}</option>
+      <option *ngFor="let s of statuses" [value]="s">{{ 'LEADS.STATUS_' + s | translate }}</option>
+    </select>
+  </label>
+  <ngx-data-table [columns]="columns" [rows]="leads" [loading]="loading" [failed]="loadFailed"
+    [page]="page" [perPage]="perPage" [total]="total" [pageSizes]="pageSizes"
+    (pageChange)="load($event)" (perPageChange)="setPerPage($event)"
+    [emptyHeading]="'LEADS.NONE' | translate" (rowClick)="edit($event)" (retry)="load()">
+    <ng-template ngxCell="pharmacyName" let-lead>
+      <div class="ly-lead">
+        <strong>{{ lead.pharmacyName }}</strong>
+        <small>{{ lead.name }} · {{ lead.city }}</small>
+      </div>
+    </ng-template>
+    <ng-template ngxCell="phone" let-lead>
+      <div class="ly-lead">{{ lead.phone }}
+        <small>{{ 'LEADS.TIME_' + lead.bestTime | translate }}</small></div>
+    </ng-template>
+    <ng-template ngxCell="status" let-lead>
+      <ngx-status-badge [label]="'LEADS.STATUS_' + lead.status | translate" [tone]="tone(lead)"></ngx-status-badge>
+    </ng-template>
+  </ngx-data-table>
+</section>
+
+<ngx-drawer [open]="!!open" [heading]="open?.pharmacyName" [dirty]="dirty" (closed)="close()">
+  <ng-template>
+    <form (ngSubmit)="save()">
+      <div class="ly-body">
+        <p class="ly-note">
+          {{ open?.name }} · {{ open?.city }}<br>
+          <a [href]="'tel:+91' + open?.phone">+91 {{ open?.phone }}</a> · {{ 'LEADS.TIME_' + open?.bestTime | translate }}
+        </p>
+        <label class="ly-field">
+          <span class="ly-label">{{ 'LEADS.STATUS' | translate }}</span>
+          <select name="status" [(ngModel)]="form.status">
+            <option *ngFor="let s of statuses" [value]="s">{{ 'LEADS.STATUS_' + s | translate }}</option>
+          </select>
+        </label>
+        <label class="ly-field">
+          <span class="ly-label">{{ 'LEADS.NOTE' | translate }}</span>
+          <textarea name="note" rows="5" maxlength="1000" [(ngModel)]="form.note"></textarea>
+        </label>
+      </div>
+      <div class="ly-form-actions">
+        <button type="button" nbButton ghost status="basic" (click)="close()">{{ 'LEADS.CANCEL' | translate }}</button>
+        <button type="submit" nbButton status="primary" [disabled]="saving">{{ 'LEADS.SAVE' | translate }}</button>
+      </div>
+    </form>
+  </ng-template>
+</ngx-drawer>

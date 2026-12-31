@@ -194,7 +194,8 @@ class ErpFoundationIntegrationTest extends ErpPostgresTestSupport {
 		assertEquals(50, numbers.size());
 		List<String> expected = new ArrayList<>();
 		for (int i = 1; i <= 50; i++) {
-			expected.add(String.format("MAIN/SI/2026-27/%06d", i));
+			// a GST document number: branch short code, type and year, at most 16 characters (GST fix plan S3)
+			expected.add(String.format("MN1/SI26/%06d", i));
 		}
 		assertEquals(expected, new ArrayList<>(numbers));
 	}

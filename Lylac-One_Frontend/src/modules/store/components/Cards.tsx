@@ -9,6 +9,7 @@ import type { NormalizedStore } from "@/modules/store/services/store.service";
 import type { NormalizedProduct } from "@/modules/medicine/services/medicine.service";
 import { availabilityLabel, canAddOneMore, canAddToCart } from "@/modules/cart/lib/canAddToCart";
 import { useT } from "@/i18n/LanguageProvider";
+import { packLine } from "@/modules/product/lib/productInfo";
 
 // A store as the marketplace lists it. Sample stores (behind the preview flag) carry only some
 // of the fields, so every one is optional here.
@@ -152,7 +153,7 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h4 className="font-semibold text-sm truncate">{medicine.name}</h4>
-              <p className="text-xs text-muted-foreground truncate">{[medicine.brand, medicine.pack].filter(Boolean).join(" • ")}</p>
+              <p className="text-xs text-muted-foreground truncate">{[medicine.brand, packLine(medicine, t)].filter(Boolean).join(" • ")}</p>
             </div>
             {medicine.rx && <RxMark className="text-xs px-1.5 py-0 shrink-0" />}
           </div>
@@ -209,7 +210,7 @@ export function MedicineCard({ medicine, onAdd, onClick, cartQty = 0, onInc, onD
       <button type="button" onClick={onClick} className="block w-full text-left cursor-pointer p-3">
           <h4 className="font-semibold text-sm line-clamp-2">{medicine.name}</h4>
           {medicine.brand && <p className="text-xs text-muted-foreground line-clamp-1">{medicine.brand}</p>}
-          {medicine.pack && <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{medicine.pack}</p>}
+          {packLine(medicine, t) && <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{packLine(medicine, t)}</p>}
           <div className="flex items-center gap-1.5 mt-2">
             <span className="font-bold text-sm">₹{medicine.price}</span>
             {medicine.mrp > medicine.price && (

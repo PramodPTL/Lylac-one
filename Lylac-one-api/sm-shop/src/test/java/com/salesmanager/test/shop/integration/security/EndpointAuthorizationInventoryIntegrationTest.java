@@ -63,7 +63,11 @@ class EndpointAuthorizationInventoryIntegrationTest extends ServicesTestSupport 
       "DELETE /api/v1/newsletter/{email}", "POST /api/v1/store/signup", "DELETE /api/v1/content/folder",
       "POST /services/public/{store}/contact",
       // storefront counters with no personal field, allowed by ADR 0048 (storefront plan R6)
-      "POST /api/v1/store/events"));
+      "POST /api/v1/store/events",
+      // a pharmacy asks for a demo: rate limited, and read only by the platform admin (ADR 0056)
+      "POST /api/v1/leads",
+      // a visitor sends a support ticket, and follows it with its number and phone (ADR 0056): both rate limited
+      "POST /api/v1/support/tickets", "POST /api/v1/support/tickets/lookup"));
 
   @Autowired
   @Qualifier("requestMappingHandlerMapping")

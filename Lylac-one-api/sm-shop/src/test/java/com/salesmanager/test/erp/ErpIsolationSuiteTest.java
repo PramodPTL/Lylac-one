@@ -72,7 +72,7 @@ class ErpIsolationSuiteTest extends ErpPostgresTestSupport {
 		Pharmacy b = rich("ISB", "ISOB" + System.nanoTime() % 100000);
 		skipIds();
 		Pharmacy a = rich("ISA", marker);
-		HttpHeaders admin = login("admin@shopizer.com", "password");
+		HttpHeaders admin = login("admin@lylac-one.com", "password");
 
 		// 1. anonymous callers and the wrong side are refused everywhere
 		HttpHeaders anonymous = new HttpHeaders();
@@ -335,14 +335,15 @@ class ErpIsolationSuiteTest extends ErpPostgresTestSupport {
 	}
 
 	/**
-	 * A 2xx answer that cannot be A's record: a pharmacy-wide template or catalogue row with nothing of A in it,
+	 * A 2xx answer that cannot be A's record: a pharmacy-wide template, import sample or catalogue row with nothing of A in it,
 	 * or a role or permission whose answer is a constant.
 	 */
 	private static boolean harmless(Endpoint e, String body, String marker) {
 		if (body != null && body.contains(marker)) {
 			return false;
 		}
-		return e.method() == HttpMethod.GET && (e.pattern().contains("/templates/") || (e.pattern().endsWith("/reports/{key}")
+		return e.method() == HttpMethod.GET && (e.pattern().contains("/templates/") || e.pattern().contains("/samples/")
+				|| (e.pattern().endsWith("/reports/{key}")
 				|| e.pattern().endsWith("/reports/{key}/export")));
 	}
 

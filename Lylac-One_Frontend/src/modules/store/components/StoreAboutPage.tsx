@@ -8,6 +8,7 @@ import { offeredMethods, paymentLabel } from "@/modules/order/lib/checkout";
 import { listPaymentMethods } from "@/modules/order/services/order.service";
 import { useStoreShell } from "./StoreShell";
 import { OpenNowText, WeeklyHoursTable } from "./StoreHours";
+import { SaveStoreButton } from "@/modules/saved/components/SaveStoreButton";
 import { StoreReviewsBlock } from "@/modules/reviews/components/StoreReviewsBlock";
 import { useT } from "@/i18n/LanguageProvider";
 
@@ -24,7 +25,7 @@ const pastDate = (value: string | null | undefined) => {
  */
 export function StoreAboutPage() {
   const t = useT();
-  const { store, brand, details, theme } = useStoreShell();
+  const { store, brand, details, theme, saved, toggleSave } = useStoreShell();
   const payments = useQuery({ queryKey: ["store-payment-methods", store.code], queryFn: () => listPaymentMethods(store.code) });
   const methods = offeredMethods(payments.data).map((method) => t(paymentLabel(method).label));
   const content = store.content;
@@ -53,6 +54,7 @@ export function StoreAboutPage() {
           <ShieldCheck className="w-4 h-4" style={{ color: theme.primary }} aria-hidden /> {" "}{t("Verified pharmacy")}
         </p>
       )}
+      <div className="mt-4"><SaveStoreButton name={store.name} saved={saved} onToggle={toggleSave} /></div>
       {store.description && <p className="mt-4 text-muted-foreground whitespace-pre-line">{store.description}</p>}
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">

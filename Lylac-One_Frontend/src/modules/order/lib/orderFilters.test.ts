@@ -8,7 +8,7 @@ const from = (query: string) => {
 
 describe("order history filters", () => {
   it("reads a status group and a pharmacy", () => {
-    expect(from("view=orders&status=active&pharmacy=CITYCARE")).toEqual({ group: "active", pharmacy: "CITYCARE" });
+    expect(from("status=active&pharmacy=CITYCARE")).toEqual({ group: "active", pharmacy: "CITYCARE" });
   });
 
   it("drops values that are not valid", () => {
@@ -16,8 +16,8 @@ describe("order history filters", () => {
   });
 
   it("writes the address", () => {
-    expect(ordersHref({ group: "cancelled", pharmacy: "" })).toBe("/?view=orders&status=cancelled");
-    expect(ordersHref(NO_ORDER_FILTERS)).toBe("/?view=orders");
+    expect(ordersHref({ group: "cancelled", pharmacy: "" })).toBe("/account/orders?status=cancelled");
+    expect(ordersHref(NO_ORDER_FILTERS)).toBe("/account/orders");
   });
 
   it("sends the group's statuses to the API", () => {

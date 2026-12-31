@@ -13,6 +13,8 @@ public interface InventoryMovementRepository extends JpaRepository<InventoryMove
 
 	Optional<InventoryMovement> findByBusinessIdAndIdempotencyKey(Integer businessId, String idempotencyKey);
 
+	boolean existsByBusinessIdAndBranchIdAndProductId(Integer businessId, Integer branchId, Long productId);
+
 	@Query("select m from InventoryMovement m where m.businessId = :businessId and m.branchId = :branchId "
 			+ "and (:productId is null or m.productId = :productId) and (:batchId is null or m.batchId = :batchId) "
 			+ "order by m.id desc")

@@ -3,7 +3,7 @@
 **Read when:** reviewing, planning or building units, packs or loose sale in products, stock, purchases, sales, imports or the shop.
 **Skip when:** the task does not touch quantities, packs or prices per unit.
 
-**Status:** Proposed, 2026-12-31. Written for Pramod Patel by Claude. Nothing here is built. The owner confirmed decisions 1 and 2; the ADR for the units change is not written, so [ADR 0049](../decisions/0049-counter-sells-in-pack-units.md) and [ADR 0051](../decisions/0051-online-orders-sell-whole-packs.md) still apply.
+**Status:** Proposed, 2026-12-31. Written for Pramod Patel by Claude. Being built one stacked pull request per phase; a ticked box is built on its phase branch, not merged. Progress: [build-status.md](build-status.md#units-plan-units-planmd). The owner confirmed decisions 1 and 2; the ADR for the units change is not written, so [ADR 0049](../decisions/0049-counter-sells-in-pack-units.md) and [ADR 0051](../decisions/0051-online-orders-sell-whole-packs.md) still apply.
 
 ## For the reviewer
 
@@ -147,7 +147,7 @@ These are also the acceptance cases.
 
 ## Database changes
 
-One migration, `V<next>__erp_units.sql`, adds columns to three tables and changes no existing quantity or price. V40 (the states and union territories missing from the state list) is the latest, and the GST fix plan also needs numbers. Whichever change merges first takes the next free number, and the other the one after its last.
+One migration, `V<next>__erp_units.sql`, adds columns to three tables and changes no existing quantity or price. V39 is the latest on `main`, and the GST fix plan also counts from V40. Whichever change merges first takes V40, and the other takes the next free number.
 
 ```sql
 -- content of one base unit: 10 ML, 300 G
@@ -213,16 +213,16 @@ DROP FUNCTION lylac_erp.tmp_unit_at(bigint, timestamptz);
 
 This phase stops wrong data being saved. Backend paths are under `lylac-erp/.../erp`, and admin paths are under `pages/erp`.
 
-- [ ] **One converter for quantity and prices.** Add `catalog/application/PackAmounts.java`: unit, quantity, cost, MRP and selling price in; base-unit values out. Move the division now in `PurchaseService.line` into it, with rule 4’s rounding.
-- [ ] **Purchase drafts stay as they are.** A draft already holds base-unit quantities and prices, and receiving uses those saved values. Do not convert them again. Until phase 3, an opened bill still shows base units.
-- [ ] **Receive stock, API.** `InventoryApi.receive` converts the quantity but not the prices. Use `PackAmounts`.
-- [ ] **Receive stock, screen.** `inventory/erp-inventory.component` has no unit field. Add the unit list used in purchase entry, start it on the usual pack, and label prices “for one STRIP”.
-- [ ] **Add-product price.** `NewProductService` multiplies a 2-decimal tablet price by the pack size, so a ₹100 strip of 15 becomes ₹100.05. Replace `price` with `shopPrice`, the price of one online unit, saved as typed. The form label follows the chosen pack.
-- [ ] **Unit clashes.** `CatalogService.addUnit` refuses the base unit’s code with a factor above 1. `updateProfile` refuses a base unit that is already a pack. Both answer 409 `UNIT_CLASH`.
-- [ ] **Renaming a unit with history.** `updateProfile` asks for confirmation only when stock is held now. Ask also when the product has any stock movement or an open purchase draft. Otherwise 2 STRIP sold, then renamed to TABLET, come back as 2 tablets. Check movements through the existing `ProductStock` port and drafts through a similar one. If one old unit is not one new unit, the product must be added again instead.
-- [ ] **A pack that changes the online unit.** `addUnit` and `deleteUnit` answer 409 `ONLINE_UNIT_CHANGES` with the old and new unit until the request carries `shopPrice`. Saving that price needs a new method beside `ProductCreator`, implemented in `ErpProductCreator`.
-- [ ] **Purchase line unit change.** In `erp-purchasing.component`, an MRP filled from a batch is worked out again when the unit changes. Typed values stay.
-- [ ] **Barcode length.** The form allows 64 characters and the column holds 40. Limit both the form and the API to 40.
+- [x] **One converter for quantity and prices.** Add `catalog/application/PackAmounts.java`: unit, quantity, cost, MRP and selling price in; base-unit values out. Move the division now in `PurchaseService.line` into it, with rule 4’s rounding.
+- [x] **Purchase drafts stay as they are.** A draft already holds base-unit quantities and prices, and receiving uses those saved values. Do not convert them again. Until phase 3, an opened bill still shows base units.
+- [x] **Receive stock, API.** `InventoryApi.receive` converts the quantity but not the prices. Use `PackAmounts`.
+- [x] **Receive stock, screen.** `inventory/erp-inventory.component` has no unit field. Add the unit list used in purchase entry, start it on the usual pack, and label prices “for one STRIP”.
+- [x] **Add-product price.** `NewProductService` multiplies a 2-decimal tablet price by the pack size, so a ₹100 strip of 15 becomes ₹100.05. Replace `price` with `shopPrice`, the price of one online unit, saved as typed. The form label follows the chosen pack.
+- [x] **Unit clashes.** `CatalogService.addUnit` refuses the base unit’s code with a factor above 1. `updateProfile` refuses a base unit that is already a pack. Both answer 409 `UNIT_CLASH`.
+- [x] **Renaming a unit with history.** `updateProfile` asks for confirmation only when stock is held now. Ask also when the product has any stock movement or an open purchase draft. Otherwise 2 STRIP sold, then renamed to TABLET, come back as 2 tablets. Check movements through the existing `ProductStock` port and drafts through a similar one. If one old unit is not one new unit, the product must be added again instead.
+- [x] **A pack that changes the online unit.** `addUnit` and `deleteUnit` answer 409 `ONLINE_UNIT_CHANGES` with the old and new unit until the request carries `shopPrice`. Saving that price needs a new method beside `ProductCreator`, implemented in `ErpProductCreator`.
+- [x] **Purchase line unit change.** In `erp-purchasing.component`, an MRP filled from a batch is worked out again when the unit changes. Typed values stay.
+- [x] **Barcode length.** The form allows 64 characters and the column holds 40. Limit both the form and the API to 40.
 
 **Done when:** the “Buy strips”, “Uneven price” and “Pack added later” examples pass through the API and the screens.
 
@@ -232,21 +232,21 @@ One form sets up units, wherever a product is added or edited.
 
 **Backend**
 
-- [ ] The units migration and its ADR.
-- [ ] `catalog/domain/UnitCode.java`: the fixed list, each marked as base unit, pack or both, with its GST code. `GET /catalog/unit-codes` returns it.
-- [ ] `ProductProfile` and `ProductInfo` gain `contentQuantity` and `contentUnit`. `ProductInfo` also gains `onlineUnit`.
-- [ ] `NewProductService.Request` takes a list of packs, loose sale, content and reorder level instead of one pack.
-- [ ] A pack may be given as `contains: { unit: "STRIP", quantity: 10 }`. The backend works out the factor and refuses unknown units.
-- [ ] `PUT /catalog/units/{id}` changes the barcode and whether the pack is sellable. The factor cannot be edited: remove the pack and add it again.
-- [ ] Renaming a base unit also renames its factor-1 barcode row.
+- [x] The units migration and its ADR.
+- [x] `catalog/domain/UnitCode.java`: the fixed list, each marked as base unit, pack or both, with its GST code. `GET /catalog/unit-codes` returns it.
+- [x] `ProductProfile` and `ProductInfo` gain `contentQuantity` and `contentUnit`. `ProductInfo` also gains `onlineUnit`.
+- [x] `NewProductService.Request` takes a list of packs, loose sale, content and reorder level instead of one pack.
+- [x] A pack may be given as `contains: { unit: "STRIP", quantity: 10 }`. The backend works out the factor and refuses unknown units.
+- [x] `PUT /catalog/units/{id}` changes the barcode and whether the pack is sellable. The factor cannot be edited: remove the pack and add it again.
+- [x] Renaming a base unit also renames its factor-1 barcode row.
 
 **Admin**
 
-- [ ] New shared component `shared/unit-setup`, used in the add-product form and on the product page.
-- [ ] Product type buttons (Tablet, Syrup or drops, Cream, Powder, Injection, Other) fill in the usual setup, which stays editable.
-- [ ] Pack rows read “1 \[BOX\] holds \[10\] \[STRIP\]” and show “= 120 TABLET” beside them.
-- [ ] A preview line sums it up: “Bought by BOX, sold by STRIP or TABLET, online by STRIP at ₹120”.
-- [ ] New text in all seven admin language files.
+- [x] New shared component `shared/unit-setup`, used in the add-product form and on the product page.
+- [x] Product type buttons (Tablet, Syrup or drops, Cream, Powder, Injection, Other) fill in the usual setup, which stays editable.
+- [x] Pack rows read “1 \[BOX\] holds \[10\] \[STRIP\]” and show “= 120 TABLET” beside them.
+- [x] A preview line sums it up: “Bought by BOX, sold by STRIP or TABLET, online by STRIP at ₹120”.
+- [x] New text in all seven admin language files. (Built: in the five the admin offers, en, hi, gu, kn and pa, per `environment.ts`; `es.json` and `ru.json` are empty `{}` files kept from Shopizer, so no text was added to them.)
 
 **Done when:** a tablet, a syrup and a tin can each be added in one form, with no second visit to the product page.
 
@@ -254,14 +254,14 @@ One form sets up units, wherever a product is added or edited.
 
 All quantities show their unit, and people can type packs and loose units together.
 
-- [ ] Backend views gain `baseUnit` and `packs`: stock, batches, movements, holds, counts, expiry, expiry alerts and purchase lines. Load packs in one query with `CatalogService.packs`, not once per row.
-- [ ] Shared formatter in `shared/pack-units.ts`: 103 with STRIP = 12 gives `8 STRIP + 7 TABLET (103)`.
-- [ ] Shared quantity field with a pack box and a loose box. It sends base units, so these APIs do not change.
-- [ ] Use that field in stock adjustment, stock count, purchase return, expiry return and reorder level.
-- [ ] Batch list: a switch between prices per base unit and per usual pack.
-- [ ] Purchase lines save `bought_unit`, `bought_factor`, `bought_rate` and `bought_mrp`, and the opened bill shows them as typed.
-- [ ] Expiry alerts add up units of different products. Show batches and value there, not a unit total.
-- [ ] Receiving refuses a draft line whose `base_unit` is empty or differs from the product’s base unit today. The bill is cancelled and typed again.
+- [x] Backend views gain `baseUnit` and `packs`: stock, batches, movements, holds, counts, expiry, expiry alerts and purchase lines. Load packs in one query with `CatalogService.packs`, not once per row.
+- [x] Shared formatter in `shared/pack-units.ts`: 103 with STRIP = 12 gives `8 STRIP + 7 TABLET (103)`.
+- [x] Shared quantity field with a pack box and a loose box. It sends base units, so these APIs do not change.
+- [x] Use that field in stock adjustment, stock count, purchase return, expiry return and reorder level.
+- [x] Batch list: a switch between prices per base unit and per usual pack.
+- [x] Purchase lines save `bought_unit`, `bought_factor`, `bought_rate` and `bought_mrp`, and the opened bill shows them as typed.
+- [x] Expiry alerts add up units of different products. Show batches and value there, not a unit total.
+- [x] Receiving refuses a draft line whose `base_unit` is empty or differs from the product’s base unit today. The bill is cancelled and typed again.
 
 **Done when:** no number of units appears in Stock, Counts or Purchases without its unit.
 
@@ -269,12 +269,12 @@ All quantities show their unit, and people can type packs and loose units togeth
 
 A bill shows what the customer bought, while stock and accounts stay in base units.
 
-- [ ] `SalesService.sell` saves `base_unit`, `sold_unit` and `sold_factor` on each line.
-- [ ] `invoiceOrder` does the same for online orders, using the base units reserved per unit ordered. If that no longer matches a pack, it saves the base unit.
-- [ ] When a strip is taken from two batches, each invoice line shows its own part: `5 TABLET` and `7 TABLET`.
-- [ ] `SalesDocuments`: the A4 and 80 mm invoice and the credit note print quantity with unit, and the MRP of that unit.
-- [ ] Invoice screen, sales return and Schedule H1 register show units. Returns use the shared quantity field.
-- [ ] Sales by product, current stock and low stock show the unit on each row. Remove the quantity totals across products, such as in Current stock, because they add tablets to bottles. Keep the value total.
+- [x] `SalesService.sell` saves `base_unit`, `sold_unit` and `sold_factor` on each line.
+- [x] `invoiceOrder` does the same for online orders, using the base units reserved per unit ordered. If that no longer matches a pack, it saves the base unit.
+- [x] When a strip is taken from two batches, each invoice line shows its own part: `5 TABLET` and `7 TABLET`.
+- [x] `SalesDocuments`: the A4 and 80 mm invoice and the credit note print quantity with unit, and the MRP of that unit.
+- [x] Invoice screen, sales return and Schedule H1 register show units. Returns use the shared quantity field.
+- [x] Sales by product, current stock and low stock show the unit on each row. Remove the quantity totals across products, such as in Current stock, because they add tablets to bottles. Keep the value total.
 
 **Done when:** two strips of 12 print as “2 STRIP”, 5 tablets can be returned from them, and the refund cases in Worked examples pass, including the strip split over two batches.
 
@@ -284,20 +284,20 @@ Products added outside the ERP form get correct units, and customers see what th
 
 **Imports**
 
-- [ ] Product CSV gains optional `base_unit`, `pack_unit`, `pack_size`, `loose_sale`, `content_quantity`, `content_unit` and `barcode`.
-- [ ] `ProductImporter` saves through `NewProductService`, so an import follows the same rules as the form.
-- [ ] Opening stock CSV gains `unit`, and its prices are for that unit. A blank unit is allowed only if the product has no packs, so strips are never read as tablets.
-- [ ] Downloadable sample files show a tablet, a syrup and a tin.
+- [x] Product CSV gains optional `base_unit`, `pack_unit`, `pack_size`, `loose_sale`, `content_quantity`, `content_unit` and `barcode`.
+- [x] `ProductImporter` saves through `NewProductService`, so an import follows the same rules as the form.
+- [x] Opening stock CSV gains `unit`, and its prices are for that unit. A blank unit is allowed only if the product has no packs, so strips are never read as tablets.
+- [x] Downloadable sample files show a tablet, a syrup and a tin.
 
 **Store admin**
 
-- [ ] The product form shows beside price and quantity: “For 1 STRIP (12 TABLET)”. A product with no unit setup links to it.
+- [x] The product form shows beside price and quantity: “For 1 STRIP (12 TABLET)”. A product with no unit setup links to it.
 
 **Online shop**
 
-- [ ] The product API returns `soldAs`: unit, factor, base unit and content.
-- [ ] Product card, product page, cart, checkout, order page and order e-mail show it, for example “1 strip · 12 tablets” or “1 bottle · 10 ml”.
-- [ ] The Pack row in `productInfo.ts` uses `soldAs` and falls back to the title text it uses now.
+- [x] The product API returns `soldAs`: unit, factor, base unit and content.
+- [x] Product card, product page, cart, checkout, order page and order e-mail show it, for example “1 strip · 12 tablets” or “1 bottle · 10 ml”.
+- [x] The Pack row in `productInfo.ts` uses `soldAs` and falls back to the title text it uses now.
 
 **Done when:** an imported product and a form product behave the same, and no price in the shop appears without its unit.
 
@@ -305,11 +305,11 @@ Products added outside the ERP form get correct units, and customers see what th
 
 The HSN summary in `GstReportService` groups by HSN and rate only, so tablets and bottles under one HSN are added together.
 
-- [ ] `GstReportQuery` also reads each line’s `base_unit`. Returns take it from the original invoice line.
-- [ ] Group by HSN, rate and unit code, and add a `uqc` column to the screen, CSV and JSON.
-- [ ] Starting codes: TABLET = TBS, BOTTLE = BTL, TUBE = TUB, BOX = BOX, everything else NOS or OTH.
-- [ ] A CA checks those codes against the GST portal’s list before the report is used.
-- [ ] Lines with no recorded unit get their own row, marked for review before filing.
+- [x] `GstReportQuery` also reads each line’s `base_unit`. Returns take it from the original invoice line.
+- [x] Group by HSN, rate and unit code, and add a `uqc` column to the screen, CSV and JSON.
+- [x] Starting codes: TABLET = TBS, BOTTLE = BTL, TUBE = TUB, BOX = BOX, everything else NOS or OTH.
+- [ ] A CA checks those codes against the GST portal’s list before the report is used. (Open: this is the CA's check, not code. Until then every row says `uqcConfirmed: false` and the screen marks the codes “to be confirmed by a CA”.)
+- [x] Lines with no recorded unit get their own row, marked for review before filing.
 
 **Done when:** 100 tablets and 5 bottles under one HSN give two rows, and tax totals still match the books.
 

@@ -3,6 +3,8 @@
 **Read when:** reviewing, planning or building GST changes in the v2 ERP.
 **Skip when:** the task does not touch GST, HSN, invoices, purchase bills or stock write-off.
 
+**Build:** in progress on `feature/gst-fix-plan` and stacked phase branches; see [gst-progress.md](gst-progress.md).
+
 **Status:** Proposed, 2026-12-31. Written for Pramod Patel by Claude. Nothing here is built. Product tax classes and state-wise GST are approved by the owner, but their ADR is not written, so [ADR 0031](../decisions/0031-gst-rates-calculation-and-tax-snapshot.md) still applies.
 
 ## For the reviewer
@@ -139,7 +141,7 @@ flowchart TD
 
 ### Data changes
 
-V40 is now taken by the states and union territories missing from the state list, so each number below moves up by one; the first of these takes the next free number. All new tables sit in `lylac_erp`.
+The latest migration is V39, so these start at V40. All new tables sit in `lylac_erp`.
 
 | Migration | Change |
 | --- | --- |

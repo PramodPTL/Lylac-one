@@ -227,3 +227,17 @@ Every file with "shopizer" (any case) on `main` at `5df9c643` (2026-12-30), with
 - `docs/decisions/0050-list-paging-filtering-and-sorting.md` (2)
 - `docs/decisions/README.md` (1)
 
+
+## Remaining references after phases 1 to 8
+
+`git grep -Ii shopizer` after phase 5 still finds matches, by design. Every one falls under one of these:
+
+| Remaining | Where | Why it stays |
+|---|---|---|
+| Attribution | READMEs ("Built on Shopizer"), ADR 0053, `Lylac-one-admin-web/README.md`, poms' `<developers>`, `<scm>`, `<distributionManagement>`, `pom.xml` description | Credit and license (kept on purpose) |
+| Upstream code described in comments | ~60 Java, TypeScript and SQL comments ("beside Shopizer's ORDER_PRODUCT", "a Shopizer cart belongs to one store") | Technically accurate; tells readers which code is upstream |
+| Applied Flyway migrations | `V7`, `V30`, `V32`, `V37` comments | Checksums |
+| Decision records, archive, upgrade and audit logs | `docs/decisions/`, `docs/archive/`, `docs/development/upgrade-progress/`, `docs/audit/`, `docs/system-audit/`, `QA/*.md` | Historical records |
+| Third-party dependency | `shopizer-payment-square-spring-boot-starter`, `logging.level.com.shopizer` (its package) | Published by Shopizer |
+| Dead sample code | `BeanStreamPayment.java` commented test request | Upstream code, not run |
+| Not approved (plan §1.3) | A2 `com.shopizer:shopizer` coordinates; A3 DB name/user defaults (`application-postgres.yml`, `docker-compose.yml`, `database.properties.example`) ; A4 fallback: scripts still try `admin@shopizer.com` for databases made before the rebrand; A5 the old key `shopizer.recapatcha_url`, still read as a fallback; A6 bucket defaults; A8 `shopizer-core-*.xml`, `shopizer-core.properties`, `shopizer-properties`, `bundles/shopizer`, `ShopizerPropertiesConfig`, test `test-shopizer-context.xml` | Each can break something outside the code |

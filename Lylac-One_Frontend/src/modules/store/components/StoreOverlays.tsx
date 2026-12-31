@@ -141,8 +141,8 @@ export function StoreBottomBar({ store, theme, cartCount, signedIn, current }: S
     { key: 'home', label: t("Home"), href: `/${store.slug}`, icon: Home },
     { key: 'categories', label: t("Categories"), href: `/${store.slug}/categories`, icon: LayoutGrid },
     { key: 'cart', label: t("Cart"), href: `/${store.slug}/cart`, icon: ShoppingCart },
-    { key: 'orders', label: t("Orders"), href: signedIn ? '/?view=orders' : `/?view=auth&next=${encodeURIComponent('/?view=orders')}`, icon: Package },
-    { key: 'account', label: t("Account"), href: signedIn ? '/?view=profile' : `/?view=auth&next=${encodeURIComponent(next)}`, icon: User },
+    { key: 'orders', label: t("Orders"), href: signedIn ? '/account/orders' : `/?view=auth&next=${encodeURIComponent('/account/orders')}`, icon: Package },
+    { key: 'account', label: t("Account"), href: signedIn ? '/account' : `/?view=auth&next=${encodeURIComponent(next)}`, icon: User },
   ] as const;
   return (
     <>

@@ -39,6 +39,8 @@ import com.lylac.erp.organisation.application.OrganisationService;
 @Service
 public class StockCountService {
 
+	private final com.lylac.erp.purchasing.application.ItcReversalService itc;
+
 	private final StockCountRepository counts;
 	private final InventoryBatchRepository batches;
 	private final InventoryBalanceRepository balances;
@@ -50,7 +52,9 @@ public class StockCountService {
 
 	public StockCountService(StockCountRepository counts, InventoryBatchRepository batches,
 			InventoryBalanceRepository balances, InventoryService inventory, CatalogService catalog,
-			NumberingService numbering, OrganisationService organisation, AuditService audit) {
+			NumberingService numbering, OrganisationService organisation, AuditService audit,
+			com.lylac.erp.purchasing.application.ItcReversalService itc) {
+		this.itc = itc;
 		this.counts = counts;
 		this.batches = batches;
 		this.balances = balances;
@@ -150,6 +154,17 @@ public class StockCountService {
 	@Transactional
 	public InventoryMovement adjust(Long batchId, int quantity, String reason, Integer expectedOnHand,
 			String idempotencyKey) {
+		return adjust(batchId, quantity, reason, expectedOnHand, idempotencyKey, null, null);
+	}
+
+	/**
+	 * As above. Stock taken out as damaged, expired, lost or stolen also gives back its input tax credit (GST fix
+	 * plan E1), once per stock change; opening stock needs {@code openingItc}.
+	 */
+	@Transactional
+	public InventoryMovement adjust(Long batchId, int quantity, String reason, Integer expectedOnHand,
+			String idempotencyKey, com.lylac.erp.inventory.domain.AdjustmentReason code,
+			com.lylac.erp.purchasing.application.ItcReversalService.OpeningItc openingItc) {
 		ErpContext c = ErpContextHolder.current();
 		if (reason == null || reason.isBlank()) {
 			throw ErpException.invalid("A reason is required for an adjustment");
@@ -168,6 +183,17 @@ public class StockCountService {
 		}
 		InventoryMovement m = inventory.change(batchId, MovementType.ADJUSTMENT, quantity, 0, "ADJUSTMENT", null,
 				idempotencyKey, reason.trim(), expectedOnHand);
+		String lossReason = quantity >= 0 || code == null ? null : switch (code) {
+		case DAMAGE -> com.lylac.erp.purchasing.application.ItcReversalService.DAMAGED;
+		case EXPIRED -> com.lylac.erp.purchasing.application.ItcReversalService.EXPIRED;
+		case LOST -> com.lylac.erp.purchasing.application.ItcReversalService.LOST;
+		case STOLEN -> com.lylac.erp.purchasing.application.ItcReversalService.STOLEN;
+		default -> null;
+		};
+		if (lossReason != null) {
+			itc.reverse(c.businessId(), c.branchId(), batchId, -quantity, lossReason, "INVENTORY_MOVEMENT", m.getId(),
+					"movement:" + m.getId(), openingItc, java.time.LocalDate.now());
+		}
 		audit.record("InventoryBatch", batchId, "ADJUST", Map.of("onHand", m.getOnHandAfter() - quantity),
 				Map.of("onHand", m.getOnHandAfter(), "change", quantity, "reason", reason.trim()));
 		return m;

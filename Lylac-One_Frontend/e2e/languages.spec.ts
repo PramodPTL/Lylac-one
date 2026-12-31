@@ -32,3 +32,34 @@ for (const [code, cart] of [["gu", "તમારું કાર્ટ"], ["kn",
     await expect(page.getByRole("heading", { level: 1, name: cart })).toBeVisible();
   });
 }
+
+test("Lylac-One's own pages, the help search and the forms follow the language; legal texts stay English", async ({ context, page, baseURL }) => {
+  await context.addCookies([{ name: "lylac-lang", value: "hi", url: baseURL }]);
+  await page.goto("/help");
+  await expect(page.getByRole("heading", { level: 1, name: "हम कैसे मदद कर सकते हैं?" })).toBeVisible();
+  await page.getByRole("searchbox").first().fill("पासवर्ड");
+  await page.getByRole("link", { name: /मैं अपना पासवर्ड भूल गया/ }).first().click();
+  await expect(page).toHaveURL(/\/help\/account\/forgot-password$/);
+  await expect(page.getByText("ईमेल में आया लिंक खोलें और नया पासवर्ड रखें।")).toBeVisible();
+
+  await page.goto("/for-pharmacies/demo");
+  await page.getByRole("button", { name: "डेमो का अनुरोध करें" }).last().click();
+  await expect(page.getByText("अपनी फ़ार्मेसी का नाम लिखें।")).toBeVisible();
+
+  await page.goto("/legal/privacy");
+  await expect(page.locator("article")).toHaveAttribute("lang", "en");
+  await expect(page.getByText("यह पाठ केवल अंग्रेज़ी में है", { exact: false })).toBeVisible();
+});
+
+for (const code of ["hi", "gu", "kn", "pa"]) {
+  test(`Lylac-One's own pages fit a small phone in ${code}`, async ({ context, page, baseURL }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await context.addCookies([{ name: "lylac-lang", value: code, url: baseURL }]);
+    for (const path of ["/", "/for-pharmacies", "/for-pharmacies/demo", "/for-pharmacies/features", "/for-pharmacies/features/buy-and-stock", "/how-it-works", "/about", "/trust", "/contact", "/help", "/help/joining", "/medicines", "/pharmacies", "/updates"]) {
+      await page.goto(path);
+      await expect(page.locator("html"), path).toHaveAttribute("lang", code);
+      await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(360);
+    }
+  });
+}

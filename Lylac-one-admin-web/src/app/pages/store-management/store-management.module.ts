@@ -14,11 +14,14 @@ import { RetailerListComponent } from './retailer-list/retailer-list.component';
 import { RetailerStoresComponent } from './retailer-stores/retailer-stores.component';
 import { NbDialogModule } from '@nebular/theme';
 import { StoreDeliveryComponent } from './store-delivery/store-delivery.component';
+import { StoreDirectoryComponent } from './store-directory/store-directory.component';
 import { StoreStockComponent } from './store-stock/store-stock.component';
 import { StoreOffersComponent } from './store-offers/store-offers.component';
 import { StoreReviewsComponent } from './store-reviews/store-reviews.component';
 import { PlatformReviewsComponent } from './store-reviews/platform-reviews.component';
 import { PlatformArticlesComponent } from './platform-articles/platform-articles.component';
+import { PlatformLeadsComponent } from './platform-leads/platform-leads.component';
+import { PlatformSupportComponent } from './platform-support/platform-support.component';
 import { SettingsComponent } from './settings/settings.component';
 import { StoreActivityComponent } from './store-activity/store-activity.component';
 import { DragDropModule } from '@angular/cdk/drag-drop';
@@ -43,11 +46,14 @@ import { ImagePickerComponent } from './store-storefront/image-picker/image-pick
     RetailerListComponent,
     RetailerStoresComponent,
     StoreDeliveryComponent,
+    StoreDirectoryComponent,
     StoreStockComponent,
     StoreOffersComponent,
     StoreReviewsComponent,
     PlatformReviewsComponent,
     PlatformArticlesComponent,
+    PlatformLeadsComponent,
+    PlatformSupportComponent,
     StoreActivityComponent,
     SettingsComponent,
     ImagePickerComponent,

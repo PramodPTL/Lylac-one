@@ -105,7 +105,7 @@ public class ReportService {
 		case "PURCHASES_BY_SUPPLIER" -> purchases(d, biz, b, start, end);
 		case "CURRENT_STOCK" -> stock(d, biz, b);
 		case "LOW_STOCK" -> report(d, b, null, null, List.of(text("sku", "SKU"), text("name", "Product"),
-				number("reorder_level", "Reorder level"), number("available", "Available"), number("shortfall", "Short by")),
+				text("unit", "Unit"), number("reorder_level", "Reorder level"), number("available", "Available"), number("shortfall", "Short by")),
 				query.lowStock(biz, b), List.of(), List.of());
 		case "STOCK_VALUATION" -> valuation(d, biz, b);
 		case "CUSTOMER_OUTSTANDING" -> outstanding(d, biz, CustomerService.PARTY);
@@ -132,10 +132,11 @@ public class ReportService {
 		BigDecimal[] returns = ledger.roleMovement(biz, PostingRoles.SALES_RETURNS, from, to, b);
 		BigDecimal books = sales[1].subtract(sales[0]).subtract(returns[0].subtract(returns[1]));
 		BigDecimal[] cogs = ledger.roleMovement(biz, PostingRoles.COGS, from, to, b);
-		return report(d, b, from, to, List.of(text("sku", "SKU"), text("name", "Product"), number("sold", "Sold"),
-				number("returned", "Returned"), money("net_taxable", "Net sales"), money("tax", "GST"),
-				money("cost", "Cost of goods"), money("margin", "Gross margin")), rows,
-				List.of("sold", "returned", "net_taxable", "tax", "cost", "margin"),
+		// quantities are per product, in its unit: a total would add tablets to bottles (units plan, phase 4)
+		return report(d, b, from, to, List.of(text("sku", "SKU"), text("name", "Product"), text("unit", "Unit"),
+				number("sold", "Sold"), number("returned", "Returned"), money("net_taxable", "Net sales"),
+				money("tax", "GST"), money("cost", "Cost of goods"), money("margin", "Gross margin")), rows,
+				List.of("net_taxable", "tax", "cost", "margin"),
 				List.of(check("Net sales against the sales and sales returns accounts", sum(rows, "net_taxable"), books),
 						check("Cost of goods against the cost of goods sold account", sum(rows, "cost"),
 								cogs[0].subtract(cogs[1]))));
@@ -150,17 +151,18 @@ public class ReportService {
 
 	private Report stock(Definition d, Integer biz, Integer b) {
 		List<Map<String, Object>> rows = query.currentStock(biz, b);
-		return report(d, b, null, null, List.of(text("sku", "SKU"), text("name", "Product"), number("on_hand", "On hand"),
-				number("reserved", "Reserved"), number("available", "Available"), number("quarantined", "Quarantined"),
-				number("batches", "Batches"), date("nearest_expiry", "Nearest expiry"), money("value", "Value at cost")),
-				rows, List.of("on_hand", "reserved", "available", "quarantined", "value"), List.of(stockCheck(biz, b, sum(rows, "value"))));
+		return report(d, b, null, null, List.of(text("sku", "SKU"), text("name", "Product"), text("unit", "Unit"),
+				number("on_hand", "On hand"), number("reserved", "Reserved"), number("available", "Available"),
+				number("quarantined", "Quarantined"), number("batches", "Batches"), date("nearest_expiry", "Nearest expiry"),
+				money("value", "Value at cost")),
+				rows, List.of("batches", "value"), List.of(stockCheck(biz, b, sum(rows, "value"))));
 	}
 
 	private Report valuation(Definition d, Integer biz, Integer b) {
 		List<Map<String, Object>> rows = query.valuation(biz, b);
 		return report(d, b, null, null, List.of(text("sku", "SKU"), text("name", "Product"), text("batch_no", "Batch"),
-				date("expiry_date", "Expiry"), text("status", "Status"), number("held", "Held"),
-				money("unit_cost", "Unit cost"), money("value", "Value")), rows, List.of("held", "value"),
+				date("expiry_date", "Expiry"), text("status", "Status"), text("unit", "Unit"), number("held", "Held"),
+				money("unit_cost", "Unit cost"), money("value", "Value")), rows, List.of("value"),
 				List.of(stockCheck(biz, b, sum(rows, "value"))));
 	}
 

@@ -444,3 +444,6 @@ const App = () => (
 );
 
 export default App;
+import { MarketplaceApp } from "@/modules/marketplace/components/MarketplaceApp";
+
+export default MarketplaceApp;

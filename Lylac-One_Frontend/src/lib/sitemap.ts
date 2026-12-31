@@ -54,7 +54,7 @@ export function sitemapIndex(origin: string, sitemapPaths: string[]): string {
 }
 
 /** Pages that hold a visitor's own cart, order or account stay out of search results. */
-export const PRIVATE_PATHS = ["/cart", "/checkout", "/customer", "/*/cart", "/*/checkout", "/*/search", "/*?view="];
+export const PRIVATE_PATHS = ["/account", "/cart", "/checkout", "/customer", "/*/cart", "/*/checkout", "/*/search", "/*?view="];
 
 export function robotsTxt(origin: string): string {
   return [

@@ -14,10 +14,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * V40 adds Uttar Pradesh and India's eight union territories to a database that already has the state
+ * V55 adds Uttar Pradesh and India's eight union territories to a database that already has the state
  * list, once each and in every language, and leaves one that somebody already added alone.
  *
- * Each test migrates its own fresh PostgreSQL database to V39; nothing here runs against shared data.
+ * Each test migrates its own fresh PostgreSQL database to V54; nothing here runs against shared data.
  */
 class MissingStatesMigrationTest {
 
@@ -29,7 +29,7 @@ class MissingStatesMigrationTest {
 	@BeforeEach
 	void aDatabaseBeforeTheChange() {
 		postgres = ErpTestDatabase.start();
-		flyway("39").migrate();
+		flyway("54").migrate();
 	}
 
 	@AfterEach
@@ -41,7 +41,7 @@ class MissingStatesMigrationTest {
 	void everyMissingStateIsAddedOnceInEveryLanguage() throws SQLException {
 		indiaWithGujarat();
 
-		flyway("40").migrate();
+		flyway("55").migrate();
 
 		assertEquals(ADDED, namesIn(1));
 		assertEquals(ADDED, namesIn(2));
@@ -53,7 +53,7 @@ class MissingStatesMigrationTest {
 	void theApplicationNeverGetsAnIdTheMigrationUsed() throws SQLException {
 		indiaWithGujarat();
 
-		flyway("40").migrate();
+		flyway("55").migrate();
 
 		assertEquals("t", text("select nextval('salesmanager.zone_seq') > max(zone_id) from salesmanager.zone"));
 		assertEquals("t", text("select nextval('salesmanager.zone_description_seq') > max(description_id)"
@@ -67,7 +67,7 @@ class MissingStatesMigrationTest {
 				"insert into salesmanager.zone_description (description_id, name, language_id, zone_id) values"
 						+ " (-1, 'delhi', 1, -1), (-2, 'Ladakh UT', 1, -2)");
 
-		flyway("40").migrate();
+		flyway("55").migrate();
 
 		assertEquals("DL", text("select string_agg(z.zone_code, ',') from salesmanager.zone z"
 				+ " join salesmanager.zone_description d on d.zone_id = z.zone_id where lower(d.name) = 'delhi'"));
@@ -78,7 +78,7 @@ class MissingStatesMigrationTest {
 
 	@Test
 	void anEmptyDatabaseIsLeftForTheApplicationToFill() throws SQLException {
-		flyway("40").migrate();
+		flyway("55").migrate();
 
 		assertEquals("0", text("select count(*) from salesmanager.zone"));
 	}
