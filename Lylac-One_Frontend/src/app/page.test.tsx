@@ -4,12 +4,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 const nav = vi.hoisted(() => ({ push: vi.fn(), query: "" }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: nav.push, replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/",
   // a new object each time, as after a navigation
   useSearchParams: () => new URLSearchParams(nav.query),
 }));
 vi.mock("@/modules/auth/hooks/useAuth", () => ({ useAuth: () => ({ isAuthed: false }) }));
 vi.mock("@/modules/saved/hooks/useAccountLists", () => ({ useWishlist: () => ({ refs: [] }) }));
 vi.mock("@/modules/store/components/AppShell", () => ({ Navbar: () => null, BottomNav: () => null, Footer: () => null }));
+vi.mock("@/modules/brand/components/SiteStrip", () => ({ SiteStrip: () => null }));
 vi.mock("@/modules/marketplace/components/HomeView", () => ({
   HomeView: ({ onOpenStore }: { onOpenStore: (slug: string) => void }) => (
     <button onClick={() => onOpenStore("City-Care")}>open store</button>
