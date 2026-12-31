@@ -5,6 +5,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { finalize, switchMap } from 'rxjs/operators';
 
+import { ChosenStoreService } from '../../../../shared/services/chosen-store.service';
 import { ProductService } from '../../services/product.service';
 
 const isSet = (value: unknown): boolean => value !== null && value !== undefined && value !== '';
@@ -48,6 +49,8 @@ export class PriceFormComponent implements OnInit {
   saving = false;
   productId = '';
   productName = '';
+  /** The platform admin may be working on another pharmacy; its SKUs can be in their own store too. */
+  private store: string;
   private sku = '';
   private price: any;
 
@@ -57,6 +60,7 @@ export class PriceFormComponent implements OnInit {
     private toastr: ToastrService,
     private translate: TranslateService,
     private productService: ProductService,
+    private chosenStore: ChosenStoreService,
   ) {}
 
   /** False until the stored price is loaded, so a failed load cannot be saved over it. */
@@ -66,18 +70,19 @@ export class PriceFormComponent implements OnInit {
 
   ngOnInit() {
     this.productId = this.activatedRoute.snapshot.paramMap.get('productId');
+    this.store = this.chosenStore.of(this.activatedRoute.snapshot.queryParamMap);
     this.load();
   }
 
   load() {
     this.loading = true;
     this.productService
-      .getProductById(this.productId)
+      .getProductById(this.productId, this.store)
       .pipe(
         switchMap((product) => {
           this.sku = product.sku;
           this.productName = product.description?.name || product.sku;
-          return this.productService.getPrices(this.sku);
+          return this.productService.getPrices(this.sku, this.store);
         }),
         finalize(() => (this.loading = false)),
       )
@@ -105,7 +110,7 @@ export class PriceFormComponent implements OnInit {
         discountEndDate: (onSale && value.discountEndDate) || null,
         defaultPrice: true,
         descriptions,
-      })
+      }, this.store)
       .pipe(finalize(() => (this.saving = false)))
       .subscribe({
         next: () => {

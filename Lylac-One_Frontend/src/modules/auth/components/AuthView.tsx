@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -75,6 +75,8 @@ export function AuthView({
     password: "",
   });
   const [busy, setBusy] = useState(false);
+  const passwordId = useId();
+  const countryId = useId();
   const { login, register } = useAuth();
 
   const submitLogin = async (e?: FormEvent) => {
@@ -198,17 +200,20 @@ export function AuthView({
                   icon={Mail}
                   label={t("Email")}
                   type="email"
+                  autoComplete="email"
                   value={form.email}
                   onChange={(v: string) => setForm({ ...form, email: v })}
                   placeholder="you@email.com"
                 />
                 <div>
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase">
+                  <Label htmlFor={passwordId} className="text-xs font-semibold text-muted-foreground uppercase">
                     {t("Password")}
                   </Label>
                   <div className="relative mt-1.5">
                     <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <Input
+                      id={passwordId}
+                      autoComplete="current-password"
                       type={showPass ? "text" : "password"}
                       value={form.password}
                       onChange={(e) =>
@@ -254,6 +259,7 @@ export function AuthView({
                 <Field
                   icon={UserIcon}
                   label={t("Full Name")}
+                  autoComplete="name"
                   value={form.name}
                   onChange={(v: string) => setForm({ ...form, name: v })}
                   placeholder={"Arjun Sharma"}
@@ -262,19 +268,20 @@ export function AuthView({
                   icon={Phone}
                   label={t("Phone")}
                   type="tel"
+                  autoComplete="tel"
                   value={form.phone}
                   onChange={(v: string) => setForm({ ...form, phone: v })}
                   placeholder="+91 98765 43210"
                 />
                 <div>
-                  <Label className="text-xs font-semibold text-muted-foreground uppercase">
+                  <Label htmlFor={countryId} className="text-xs font-semibold text-muted-foreground uppercase">
                     {t("Country")}
                   </Label>
                   <Select
                     value={form.country}
                     onValueChange={(v) => setForm({ ...form, country: v })}
                   >
-                    <SelectTrigger className="mt-1.5 h-11">
+                    <SelectTrigger id={countryId} className="mt-1.5 h-11">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -290,6 +297,7 @@ export function AuthView({
                   icon={Mail}
                   label={t("Email")}
                   type="email"
+                  autoComplete="email"
                   value={form.email}
                   onChange={(v: string) => setForm({ ...form, email: v })}
                   placeholder="you@email.com"
@@ -298,6 +306,7 @@ export function AuthView({
                   icon={Lock}
                   label={t("Password")}
                   type="password"
+                  autoComplete="new-password"
                   value={form.password}
                   onChange={(v: string) => setForm({ ...form, password: v })}
                   placeholder={t("Create a password")}
@@ -321,6 +330,7 @@ export function AuthView({
                   icon={Mail}
                   label={t("Email")}
                   type="email"
+                  autoComplete="email"
                   value={form.email}
                   onChange={(v: string) => setForm({ ...form, email: v })}
                   placeholder="you@email.com"
@@ -384,6 +394,7 @@ function Field({
   onChange,
   placeholder,
   type = "text",
+  autoComplete,
 }: {
   icon: LucideIcon;
   label: string;
@@ -391,15 +402,19 @@ function Field({
   onChange: (value: string) => void;
   placeholder?: string;
   type?: string;
+  autoComplete: string;
 }) {
+  const id = useId();
   return (
     <div>
-      <Label className="text-xs font-semibold text-muted-foreground uppercase">
+      <Label htmlFor={id} className="text-xs font-semibold text-muted-foreground uppercase">
         {label}
       </Label>
       <div className="relative mt-1.5">
         <Icon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
+          id={id}
+          autoComplete={autoComplete}
           type={type}
           value={value}
           onChange={(e) => onChange(e.target.value)}

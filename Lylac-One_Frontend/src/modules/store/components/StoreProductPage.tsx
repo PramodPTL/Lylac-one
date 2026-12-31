@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ import { useT } from "@/i18n/LanguageProvider";
 // (plan module 4.3), so it opens again after a reload or from a shared link.
 export function StoreProductPage({ segment }: { segment: string }) {
   const t = useT();
+  const router = useRouter();
   const { store, theme, cart, wishlist, toggleWishlist } = useStoreShell();
   const compare = useStoreCompare(store.code);
   const key = productKey(segment);
@@ -101,7 +103,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
           kind="empty"
           theme={theme}
           title={t("{name} does not list this product.", { name: store.name })}
-          action={{ label: t("Back to {name}", { name: store.name }), onClick: () => window.location.assign(storePaths.home(store.slug)) }}
+          action={{ label: t("Back to {name}", { name: store.name }), onClick: () => router.push(storePaths.home(store.slug)) }}
         />
       </main>
     );

@@ -1,9 +1,10 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 
+import { signInTestAdmin, signOutTestAdmin } from '../../../../../../testing/admin-testing';
 import { AdminTestingModule } from '../../../../../testing/admin-testing.module';
 import { ProductService } from '../../services/product.service';
 import { PriceFormComponent } from './price-form.component';
@@ -12,6 +13,7 @@ describe('PriceFormComponent', () => {
   let component: PriceFormComponent;
   let fixture: ComponentFixture<PriceFormComponent>;
   let products: jasmine.SpyObj<ProductService>;
+  let query: Record<string, string>;
 
   const stored = {
     id: 7,
@@ -26,6 +28,8 @@ describe('PriceFormComponent', () => {
   };
 
   beforeEach(waitForAsync(() => {
+    signInTestAdmin();
+    query = {};
     products = jasmine.createSpyObj('ProductService', ['getProductById', 'getPrices', 'updatePrice']);
     products.getProductById.and.returnValue(of({ sku: 'PCM', description: { name: 'Paracetamol' } }));
     products.getPrices.and.returnValue(of([{ id: 8, defaultPrice: false }, stored]));
@@ -35,11 +39,16 @@ describe('PriceFormComponent', () => {
       declarations: [PriceFormComponent],
       providers: [
         { provide: ProductService, useValue: products },
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '5' } } } },
+        {
+          provide: ActivatedRoute,
+          useFactory: () => ({ snapshot: { paramMap: { get: () => '5' }, queryParamMap: convertToParamMap(query) } }),
+        },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
+
+  afterEach(() => signOutTestAdmin());
 
   const create = () => {
     fixture = TestBed.createComponent(PriceFormComponent);
@@ -49,7 +58,7 @@ describe('PriceFormComponent', () => {
 
   it('shows the stored default price and its sale', () => {
     create();
-    expect(products.getPrices).toHaveBeenCalledWith('PCM');
+    expect(products.getPrices).toHaveBeenCalledWith('PCM', 'TEST_STORE');
     expect(component.form.getRawValue()).toEqual({
       price: 100,
       discountedPrice: 80,
@@ -69,7 +78,16 @@ describe('PriceFormComponent', () => {
       discountEndDate: '2026-02-01',
       defaultPrice: true,
       descriptions: [stored.description, ...stored.descriptions],
-    });
+    }, 'TEST_STORE');
+  });
+
+  it('works on the store the platform admin chose', () => {
+    query = { store: 'OTHER' };
+    create();
+    component.save();
+    expect(products.getProductById).toHaveBeenCalledOnceWith('5', 'OTHER');
+    expect(products.getPrices).toHaveBeenCalledWith('PCM', 'OTHER');
+    expect(products.updatePrice.calls.mostRecent().args[4]).toBe('OTHER');
   });
 
   it('ends the sale, dates included, when the sale price is emptied', () => {

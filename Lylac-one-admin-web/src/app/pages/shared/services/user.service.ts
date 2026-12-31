@@ -87,7 +87,7 @@ export class UserService {
   }
 
   getUsersList(store: string, params: any): Observable<any> {
-    return this.crudService.get(`/v1/private/users`, params);
+    return this.crudService.get(`/v1/private/users`, store ? { ...params, store } : params);
   }
 
   createUser(user: any, store: any): Observable<any> {

@@ -117,6 +117,10 @@ describe('ProductsListComponent', () => {
     page.setPrice(product, 35);
     expect(products.changeInList.calls.mostRecent().args[1]).toEqual({ price: 35 });
     expect(products.getListOfProducts).toHaveBeenCalledTimes(2);
+
+    page.setPrice({ ...DOLO() } as any, 0);
+    expect(products.changeInList.calls.mostRecent().args[1]).toEqual({ price: 0 });
+    expect(products.getListOfProducts).toHaveBeenCalledTimes(3);
   });
 
   it('deletes after a question that names the product', async () => {

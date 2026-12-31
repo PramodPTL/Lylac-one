@@ -3,6 +3,7 @@ import {
   accountSyncMessage,
   clearSessionData,
   isCredentialsCall,
+  MAX_TIMER_MS,
   parseCookieSession,
   refreshDelay,
   refreshDelayAt,
@@ -79,6 +80,11 @@ describe("cookie session (ADR 0024)", () => {
     expect(refreshDelayAt(now + 1_000, now)).toBe(0);
     expect(refreshDelayAt(now - 1, now)).toBeNull();
     expect(refreshDelayAt(null, now)).toBeNull();
+  });
+  it("never waits longer than a browser timer can hold", () => {
+    const days = 24 * 60 * 60 * 1000;
+    expect(refreshDelayAt(now + 90 * days, now)).toBe(MAX_TIMER_MS);
+    expect(refreshDelayAt(now + 20 * days, now)).toBe(20 * days - REFRESH_WINDOW_MS);
   });
   it("reads a stored session and ignores anything else", () => {
     expect(parseCookieSession(JSON.stringify({ csrf: "c", expires: 5 }))).toEqual({ csrf: "c", expires: 5 });

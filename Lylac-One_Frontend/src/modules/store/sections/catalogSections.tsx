@@ -173,7 +173,7 @@ export function BannerSection({ ctx, section }: { ctx: HomeContext; section: Con
       <div
         className="overflow-hidden grid md:grid-cols-2 items-center"
         style={{
-          background: theme.accent,
+          background: theme.panel,
           borderRadius: theme.borderRadius,
         }}
       >
@@ -339,7 +339,7 @@ export function CatalogueSection({ ctx }: { ctx: HomeContext }) {
       <section id="rx-upload" className="container mt-14">
         <div
           className="rounded-3xl p-6 md:p-10 grid md:grid-cols-2 gap-6 items-center"
-          style={{ background: theme.accent }}
+          style={{ background: theme.panel }}
         >
           <div>
             <div

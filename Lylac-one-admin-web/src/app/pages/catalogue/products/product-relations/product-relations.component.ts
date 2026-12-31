@@ -31,6 +31,8 @@ interface RelationList {
 })
 export class ProductRelationsComponent implements OnInit, OnDestroy {
   @Input() productId: number;
+  /** The product's store, when it may not be the signed-in one. */
+  @Input() store: string;
 
   readonly max = RELATIONS_MAX;
   lists: RelationList[] = RELATION_TYPES.map(type => ({
@@ -38,7 +40,8 @@ export class ProductRelationsComponent implements OnInit, OnDestroy {
   }));
 
   private searches = new Map<RelationType, Subject<string>>();
-  private subscriptions: Subscription[] = [];
+  /** Reads only: an addition or removal that was sent is left to finish. */
+  private subscriptions = new Subscription();
 
   constructor(
     private productService: ProductService,
@@ -50,7 +53,7 @@ export class ProductRelationsComponent implements OnInit, OnDestroy {
     this.lists.forEach(list => {
       const terms = new Subject<string>();
       this.searches.set(list.type, terms);
-      this.subscriptions.push(terms.pipe(
+      this.subscriptions.add(terms.pipe(
         debounceTime(300),
         distinctUntilChanged(),
         switchMap(term => {
@@ -58,7 +61,7 @@ export class ProductRelationsComponent implements OnInit, OnDestroy {
             return of([]);
           }
           list.searching = true;
-          return this.productService.searchProducts(term.trim()).pipe(catchError(() => of([])));
+          return this.productService.searchProducts(term.trim(), this.store).pipe(catchError(() => of([])));
         }),
       ).subscribe(answer => {
         list.searching = false;
@@ -69,7 +72,7 @@ export class ProductRelationsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    this.subscriptions.forEach(subscription => subscription.unsubscribe());
+    this.subscriptions.unsubscribe();
   }
 
   load(list: RelationList) {
@@ -78,13 +81,13 @@ export class ProductRelationsComponent implements OnInit, OnDestroy {
     }
     list.loading = true;
     list.failed = false;
-    this.productService.getRelations(this.productId, list.type).subscribe(rows => {
+    this.subscriptions.add(this.productService.getRelations(this.productId, list.type, this.store).subscribe(rows => {
       list.items = productRows(rows).map(asLinkedProduct).filter((row): row is LinkedProduct => !!row);
       list.loading = false;
     }, () => {
       list.failed = true;
       list.loading = false;
-    });
+    }));
   }
 
   search(list: RelationList, term: string) {
@@ -96,7 +99,7 @@ export class ProductRelationsComponent implements OnInit, OnDestroy {
     if (list.items.length >= this.max) {
       return;
     }
-    this.productService.addRelation(this.productId, product.id, list.type).subscribe(() => {
+    this.productService.addRelation(this.productId, product.id, list.type, this.store).subscribe(() => {
       list.items = [...list.items, product];
       list.results = list.results.filter(row => row.id !== product.id);
       this.toastr.success(this.translate.instant('PRODUCT_RELATED.ADDED', { name: product.name }));
@@ -104,7 +107,7 @@ export class ProductRelationsComponent implements OnInit, OnDestroy {
   }
 
   remove(list: RelationList, product: LinkedProduct) {
-    this.productService.removeRelation(this.productId, product.id, list.type).subscribe(() => {
+    this.productService.removeRelation(this.productId, product.id, list.type, this.store).subscribe(() => {
       list.items = list.items.filter(row => row.id !== product.id);
       this.toastr.success(this.translate.instant('PRODUCT_RELATED.REMOVED', { name: product.name }));
     }, error => this.toastr.error(error?.error?.message || this.translate.instant('PRODUCT_RELATED.SAVE_FAILED')));

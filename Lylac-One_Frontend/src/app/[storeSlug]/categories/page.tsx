@@ -12,7 +12,8 @@ export async function generateMetadata({ params }: StoreRouteParams): Promise<Me
     const store = await loadStoreBySlug(storeSlug);
     if (!store) return {};
     return {
-      title: `${t("All categories")} | ${store.name}`,
+      // the store layout's title template adds the store's name
+      title: t("All categories"),
       description: t("Browse every category of medicines and health products at {name}.", { name: store.name }),
       alternates: { canonical: (await requestOrigin()) + storePaths.categories(store.slug) },
     };

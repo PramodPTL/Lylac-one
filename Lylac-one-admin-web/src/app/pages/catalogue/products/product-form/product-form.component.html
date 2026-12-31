@@ -140,8 +140,8 @@
 
   <!-- the parts below save on their own (pharmacy: ADR 0021; relations: storefront plan §8.8) -->
   <ng-container *ngIf="product.id">
-    <ngx-product-pharmacy class="ly-card" [productId]="product.id"></ngx-product-pharmacy>
-    <ngx-product-relations class="ly-card" [productId]="product.id"></ngx-product-relations>
+    <ngx-product-pharmacy class="ly-card" [productId]="product.id" [store]="store"></ngx-product-pharmacy>
+    <ngx-product-relations class="ly-card" [productId]="product.id" [store]="store"></ngx-product-relations>
 
     <section class="ly-card" id="tabs">
       <nav class="ly-tabs" [attr.aria-label]="'PRODUCT_FORM.MORE' | translate">

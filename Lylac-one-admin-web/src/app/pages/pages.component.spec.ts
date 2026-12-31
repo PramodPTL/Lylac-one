@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { NbDialogService } from '@nebular/theme';
+import { TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, EMPTY, of, throwError } from 'rxjs';
 
 import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../testing/admin-testing';
@@ -68,6 +69,14 @@ describe('PagesComponent, the store admin and the ERP', () => {
   it('leaves staff without the ERP without a context, so without the ERP button', () => {
     open('isAdminContent', null);
     expect(TestBed.inject(ErpService).context$.value).toBeNull();
+  });
+
+  it('stops following the language when it closes', () => {
+    const { page } = open('isAdmin', context);
+    const language = TestBed.inject(TranslateService).onLangChange as any;
+    const before = language.observers.length;
+    page.ngOnDestroy();
+    expect(language.observers.length).toBe(before - 1);
   });
 
   it('does not ask for a pharmacy context as the platform admin', () => {

@@ -62,9 +62,10 @@ export class ProductService {
     return this.crudService.put(`/v2/private/product/${id}`, product, { params: this.storeParams({}, store) });
   }
 
-  getProductById(id: string | null): Observable<any> {
+  getProductById(id: string | null, store?: string): Observable<any> {
     const params = {
       lang: '_all',
+      ...(store ? { store } : {}),
     };
     return this.crudService.get(`/v1/product/${id}`, params);
   }
@@ -80,26 +81,26 @@ export class ProductService {
   }
 
   /** The products linked to this one (storefront plan §8.8): RELATED_ITEM or BUNDLED_ITEM, hidden ones too. */
-  getRelations(id: number, type: string): Observable<any> {
-    return this.crudService.get(`/v1/private/product/${id}/related`, this.storeParams({ type }));
+  getRelations(id: number, type: string, store?: string): Observable<any> {
+    return this.crudService.get(`/v1/private/product/${id}/related`, this.storeParams({ type }, store));
   }
 
   /** Links another of the store's products; at most 10 of each kind. */
-  addRelation(id: number, relatedId: number, type: string): Observable<any> {
+  addRelation(id: number, relatedId: number, type: string, store?: string): Observable<any> {
     return this.crudService.post(`/v1/private/product/${id}/related/${relatedId}`, null, {
-      params: this.storeParams({ type }),
+      params: this.storeParams({ type }, store),
     });
   }
 
-  removeRelation(id: number, relatedId: number, type: string): Observable<any> {
+  removeRelation(id: number, relatedId: number, type: string, store?: string): Observable<any> {
     return this.crudService.delete(`/v1/private/product/${id}/related/${relatedId}`, {
-      params: this.storeParams({ type }),
+      params: this.storeParams({ type }, store),
     });
   }
 
   /** The store's products whose name contains the text, hidden ones included for staff. */
-  searchProducts(name: string): Observable<any> {
-    return this.crudService.get(`/v2/products`, this.storeParams({ name, lang: 'en', count: '10' }));
+  searchProducts(name: string, store?: string): Observable<any> {
+    return this.crudService.get(`/v2/products`, this.storeParams({ name, lang: 'en', count: '10' }, store));
   }
 
   /** The drug schedule codes a product may carry (provisional list, ADR 0021). */
@@ -127,8 +128,8 @@ export class ProductService {
     return this.crudService.delete(`/v1/private/product/${id}`, { params: this.storeParams({}, store) });
   }
 
-  getProductTypes(): Observable<any> {
-    return this.crudService.get(`/v1/private/product/types`, this.storeParams());
+  getProductTypes(store?: string): Observable<any> {
+    return this.crudService.get(`/v1/private/product/types`, this.storeParams({}, store));
   }
 
   checkProductSku(code: any, store?: string): Observable<any> {

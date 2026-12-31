@@ -584,7 +584,7 @@ function NotFoundBlock({
   return (
     <div
       className="rounded-2xl p-6 md:p-8 text-center"
-      style={{ background: theme.accent }}
+      style={{ background: theme.panel }}
     >
       <div className="text-5xl mb-3">🔍</div>
       <h2 className="text-xl md:text-2xl font-bold">

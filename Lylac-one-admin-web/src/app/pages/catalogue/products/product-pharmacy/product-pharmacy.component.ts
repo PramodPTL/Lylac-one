@@ -1,8 +1,8 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Subscription } from 'rxjs';
 import { ProductService } from '../services/product.service';
 import {
   COMPOSITION_MAX, PharmacyDetails, toPharmacyBody, toPharmacyForm, validGstRate, validHsnCode,
@@ -22,8 +22,10 @@ const hsnRule = (control: AbstractControl) => (validHsnCode(control.value) ? nul
   styleUrls: ['./product-pharmacy.component.scss'],
   standalone: false,
 })
-export class ProductPharmacyComponent implements OnInit {
+export class ProductPharmacyComponent implements OnInit, OnDestroy {
   @Input() productId: number;
+  /** The product's store, when it may not be the signed-in one. */
+  @Input() store: string;
 
   form: UntypedFormGroup;
   schedules: string[] = [];
@@ -32,6 +34,8 @@ export class ProductPharmacyComponent implements OnInit {
   loadFailed = false;
   saving = false;
   compositionMax = COMPOSITION_MAX;
+  /** Reads only: a save that was sent is left to finish. */
+  private reads = new Subscription();
 
   constructor(
     private productService: ProductService,
@@ -52,21 +56,27 @@ export class ProductPharmacyComponent implements OnInit {
     this.load();
   }
 
+  ngOnDestroy() {
+    this.reads.unsubscribe();
+  }
+
   load() {
     if (!this.productId) {
       return;
     }
     this.loading = true;
     this.loadFailed = false;
-    forkJoin([this.productService.getPharmacyDetails(this.productId), this.productService.getDrugSchedules()])
-      .subscribe(([details, schedules]) => {
-        this.schedules = Array.isArray(schedules) ? schedules : [];
-        this.fill(details);
-        this.loading = false;
-      }, () => {
-        this.loadFailed = true;
-        this.loading = false;
-      });
+    this.reads.add(forkJoin([
+      this.productService.getPharmacyDetails(this.productId, this.store),
+      this.productService.getDrugSchedules(this.store),
+    ]).subscribe(([details, schedules]) => {
+      this.schedules = Array.isArray(schedules) ? schedules : [];
+      this.fill(details);
+      this.loading = false;
+    }, () => {
+      this.loadFailed = true;
+      this.loading = false;
+    }));
   }
 
   /** "OTC" reads as over the counter; the others as "Schedule H" and so on. */
@@ -88,7 +98,7 @@ export class ProductPharmacyComponent implements OnInit {
       return;
     }
     this.saving = true;
-    this.productService.savePharmacyDetails(this.productId, toPharmacyBody(this.form.value))
+    this.productService.savePharmacyDetails(this.productId, toPharmacyBody(this.form.value), this.store)
       .subscribe(details => {
         this.fill(details);
         this.saving = false;

@@ -32,7 +32,8 @@ export async function generateMetadata({ params, searchParams }: CategoryRoutePr
     const description = category.description?.description || t("{name} at {store}.", { name, store: store.name });
     const picture = assetUrl(category.image);
     return {
-      title: page > 1 ? `${name} (${t("Page {page}", { page })}) | ${store.name}` : `${name} | ${store.name}`,
+      // the store layout's title template adds the store's name
+      title: page > 1 ? `${name} (${t("Page {page}", { page })})` : name,
       description,
       alternates: {
         canonical: (await requestOrigin()) + storePaths.category(store.slug, categoryId) + (page > 1 ? `?page=${page}` : ""),

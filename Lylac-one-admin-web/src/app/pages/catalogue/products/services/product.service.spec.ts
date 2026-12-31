@@ -40,6 +40,25 @@ describe('ProductService store context', () => {
     expect(crud.get).toHaveBeenCalledWith('/v2/private/product/5', { store: 'MY_STORE', lang: '_all' });
   });
 
+  it('reads and links products in another store when one is given', () => {
+    service.getProductById('5').subscribe();
+    expect(crud.get).toHaveBeenCalledWith('/v1/product/5', { lang: '_all' });
+    service.getProductById('5', 'OTHER').subscribe();
+    expect(crud.get).toHaveBeenCalledWith('/v1/product/5', { lang: '_all', store: 'OTHER' });
+    service.getProductTypes('OTHER').subscribe();
+    expect(crud.get).toHaveBeenCalledWith('/v1/private/product/types', { store: 'OTHER' });
+
+    const params = { store: 'OTHER', type: 'RELATED_ITEM' };
+    service.getRelations(5, 'RELATED_ITEM', 'OTHER').subscribe();
+    expect(crud.get).toHaveBeenCalledWith('/v1/private/product/5/related', params);
+    service.addRelation(5, 8, 'RELATED_ITEM', 'OTHER').subscribe();
+    expect(crud.post).toHaveBeenCalledWith('/v1/private/product/5/related/8', null, { params });
+    service.removeRelation(5, 8, 'RELATED_ITEM', 'OTHER').subscribe();
+    expect(crud.delete).toHaveBeenCalledWith('/v1/private/product/5/related/8', { params });
+    service.searchProducts('balm', 'OTHER').subscribe();
+    expect(crud.get).toHaveBeenCalledWith('/v2/products', { store: 'OTHER', name: 'balm', lang: 'en', count: '10' });
+  });
+
   it('changes one value in the list with the others as they are at this moment', () => {
     crud.get.and.returnValue(of({ visible: true, inventory: { quantity: 7, price: '32.00' } }));
     let now: any;

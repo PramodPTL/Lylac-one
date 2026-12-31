@@ -1,7 +1,7 @@
 <p class="ly-notice" *ngIf="!arranged">{{ 'STOREFRONT.DEFAULT_LAYOUT' | translate }}</p>
 <p class="ly-notice" *ngIf="unclassified">
   {{ 'STOREFRONT.UNCLASSIFIED' | translate: { count: unclassified } }}
-  <a [routerLink]="['/pages/catalogue/products/products-list']">{{ 'STOREFRONT.UNCLASSIFIED_LINK' | translate }}</a>
+  <a *ngIf="opensProducts" [routerLink]="['/pages/catalogue/products/products-list']">{{ 'STOREFRONT.UNCLASSIFIED_LINK' | translate }}</a>
 </p>
 <p class="ly-error" role="alert" *ngIf="productRowsOn > productRowsMax">
   {{ 'STOREFRONT.TOO_MANY_ROWS' | translate: { max: productRowsMax } }}</p>

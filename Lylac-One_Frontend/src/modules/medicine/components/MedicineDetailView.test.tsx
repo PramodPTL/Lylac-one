@@ -8,6 +8,7 @@ vi.mock("@/services", () => ({ medicineApi: service, storeApi: {}, contentApi: {
 const history = vi.hoisted(() => ({ trackShopInteraction: vi.fn() }));
 vi.mock("@/modules/shop-history/lib/track", async (actual) => ({ ...(await actual<object>()), ...history }));
 
+import type { CartViewItem } from "@/modules/cart/lib/cartEngine";
 import { MedicineDetailView } from "./MedicineDetailView";
 
 afterEach(cleanup);
@@ -18,14 +19,14 @@ const product = {
   rx: false, category: "otc", inStock: true,
 };
 
-function show() {
+function show(cart: CartViewItem[] = []) {
   service.getProduct.mockResolvedValue(product);
   service.listProducts.mockResolvedValue({ products: [] });
   service.listReviews.mockResolvedValue([]);
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MedicineDetailView
-        medicineId="5" storeCode="CITY" cart={[]} wishlist={[]} compare={[]}
+        medicineId="5" storeCode="CITY" cart={cart} wishlist={[]} compare={[]}
         onBack={() => {}} onAddToCart={() => {}} onNavigate={() => {}} onOpenMedicine={() => {}}
         onOpenStore={() => {}} toggleWishlist={() => {}} addToCompare={() => {}}
       />
@@ -44,6 +45,14 @@ describe("medicine details", () => {
     expect(screen.queryByText("Priya S.")).toBeNull();
     expect(screen.queryByText("0% OFF")).toBeNull();
     expect(service.listReviews).toHaveBeenCalledWith("5", "CITY");
+  });
+
+  it("names both quantity buttons", async () => {
+    show([{
+      id: "5", sku: "S5", name: "Paracetamol", image: null, price: 30, mrp: 30, qty: 2, isLive: true, storeCode: "CITY", storeName: null,
+    }]);
+    expect(await screen.findByRole("button", { name: "One less" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Increase quantity/ })).toBeTruthy();
   });
 
   it("records a view of the shop the product was loaded from", async () => {

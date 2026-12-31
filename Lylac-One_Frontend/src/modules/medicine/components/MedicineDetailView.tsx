@@ -322,6 +322,7 @@ export function MedicineDetailView({
               <div className="flex items-center gap-2 bg-primary text-primary-foreground rounded-full px-1">
                 <button
                   onClick={() => onAddToCart(medicine, -1)}
+                  aria-label={t("One less")}
                   className="p-2"
                 >
                   −

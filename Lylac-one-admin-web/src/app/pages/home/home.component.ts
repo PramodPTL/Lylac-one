@@ -73,7 +73,9 @@ export class HomeComponent implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit() {
-    this.rememberStore();
+    if (!this.platform) {
+      this.rememberStore();
+    }
     if (this.seesOrders && !this.platform) {
       this.reload();
     }

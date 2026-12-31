@@ -1,6 +1,6 @@
 import {
-  Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnInit, Output, QueryList, SimpleChanges,
-  ViewChild, ViewChildren,
+  Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, OnInit, Output, QueryList,
+  SimpleChanges, ViewChild, ViewChildren,
 } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
@@ -31,7 +31,7 @@ const noPrescription = () => ({ prescriberName: '', prescriberRegistration: '', 
   styleUrls: ['../../erp-page.scss', './erp-counter.component.scss'],
   standalone: false,
 })
-export class ErpCounterComponent implements OnInit, OnChanges {
+export class ErpCounterComponent implements OnInit, OnChanges, OnDestroy {
   /** The counter is the tab on screen: coming back to it reads the session again. */
   @Input() active = true;
   /** The open session, or null: a cash refund on another tab is paid from it. */
@@ -85,6 +85,8 @@ export class ErpCounterComponent implements OnInit, OnChanges {
   countedCash: number = null;
 
   private pricing: Subscription = null;
+  /** Reads only: a sale or a closing that was sent is left to finish, so its bill is put away. */
+  private reads = new Subscription();
   /** The bill the price was last asked for. */
   private pricedBill = '';
 
@@ -175,8 +177,13 @@ export class ErpCounterComponent implements OnInit, OnChanges {
   }
 
   ngOnInit() {
-    this.erp.getQuietly('/configuration').subscribe(c => this.creditSales = c?.creditSalesEnabled !== false, () => { });
+    this.reads.add(this.erp.getQuietly('/configuration')
+      .subscribe(c => this.creditSales = c?.creditSalesEnabled !== false, () => { }));
     this.load();
+  }
+
+  ngOnDestroy() {
+    this.reads.unsubscribe();
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -188,10 +195,10 @@ export class ErpCounterComponent implements OnInit, OnChanges {
   load() {
     const done = () => this.loading = false;
     this.loading = true;
-    this.erp.get('/sales/pos/session').subscribe(s => {
+    this.reads.add(this.erp.get('/sales/pos/session').subscribe(s => {
       this.setSession(s.open ? s.session : null);
       done();
-    }, done);
+    }, done));
   }
 
   openSession() {
@@ -202,10 +209,10 @@ export class ErpCounterComponent implements OnInit, OnChanges {
   /** Asks for the counted cash; the expected cash is read again, as a refund may have changed it. */
   startClosing() {
     this.countedCash = null;
-    this.erp.get('/sales/pos/session').subscribe(s => {
+    this.reads.add(this.erp.get('/sales/pos/session').subscribe(s => {
       this.setSession(s.open ? s.session : null);
       this.closingCounter = !!this.session;
-    }, e => this.error(e));
+    }, e => this.error(e)));
   }
 
   closeSession() {
@@ -396,6 +403,7 @@ export class ErpCounterComponent implements OnInit, OnChanges {
       this.quote = null;
       this.error(e);
     });
+    this.reads.add(this.pricing);
   }
 
   /** Completes the sale, or goes to what is still missing. It never bills a total that was not on screen. */

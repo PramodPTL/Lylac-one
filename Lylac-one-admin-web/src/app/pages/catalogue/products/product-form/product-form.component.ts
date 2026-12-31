@@ -2,7 +2,7 @@ import { Component, Input, OnInit } from '@angular/core';
 import {
   AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, Validators,
 } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NbDialogService } from '@nebular/theme';
 import { TranslateService } from '@ngx-translate/core';
 import * as moment from 'moment';
@@ -12,6 +12,7 @@ import { finalize } from 'rxjs/operators';
 
 import { ImageBrowserComponent } from '../../../../@theme/components/image-browser/image-browser.component';
 import { buildQuillModules, quillHtmlValueGetter } from '../../../shared/editor/quill-config';
+import { ChosenStoreService } from '../../../shared/services/chosen-store.service';
 import { ConfigService } from '../../../shared/services/config.service';
 import { ManufactureService } from '../../../shared/services/manufacture.service';
 import { asList } from '../../../shared/utils/as-list';
@@ -34,6 +35,9 @@ const TEXTS = ['name', 'friendlyUrl', 'title', 'highlights', 'keyWords', 'metaDe
 export class ProductFormComponent implements OnInit {
   /** The product as the API gives it, or an empty object for a new one. */
   @Input() product: any;
+
+  /** The store the product is in: the platform admin may be working on another pharmacy than their own. */
+  readonly store = this.chosenStore.of(this.route.snapshot.queryParamMap);
 
   form: UntypedFormGroup;
   loading = false;
@@ -63,6 +67,8 @@ export class ProductFormComponent implements OnInit {
     private router: Router,
     private translate: TranslateService,
     private dialogService: NbDialogService,
+    private chosenStore: ChosenStoreService,
+    private route: ActivatedRoute,
   ) { }
 
   get descriptions(): UntypedFormArray {
@@ -83,9 +89,9 @@ export class ProductFormComponent implements OnInit {
     this.loading = true;
     this.failed = false;
     forkJoin([
-      this.manufactureService.getManufacturers(),
-      this.productService.getProductTypes(),
-      this.configService.getListOfSupportedLanguages(localStorage.getItem('merchant')),
+      this.manufactureService.getManufacturers(this.store),
+      this.productService.getProductTypes(this.store),
+      this.configService.getListOfSupportedLanguages(this.store),
     ]).pipe(finalize(() => this.loading = false)).subscribe({
       next: ([manufacturers, types, languages]) => {
         this.manufacturers = this.options(manufacturers, this.product.manufacturer);
@@ -119,7 +125,7 @@ export class ProductFormComponent implements OnInit {
     if (sku.invalid || asked === this.product.sku) {
       return;
     }
-    this.productService.checkProductSku(asked).subscribe({
+    this.productService.checkProductSku(asked, this.store).subscribe({
       next: res => {
         if (res?.exists && sku.value === asked) {
           sku.setErrors({ taken: true });
@@ -147,7 +153,7 @@ export class ProductFormComponent implements OnInit {
     const body = this.body();
     const id = this.product.id;
     this.saving = true;
-    (id ? this.productService.updateProduct(id, body) : this.productService.createProduct(body))
+    (id ? this.productService.updateProduct(id, body, this.store) : this.productService.createProduct(body, this.store))
       .pipe(finalize(() => this.saving = false))
       .subscribe({
         next: () => {

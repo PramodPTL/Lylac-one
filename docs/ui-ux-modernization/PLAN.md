@@ -81,7 +81,7 @@ Angular Material, PrimeNG, ng-bootstrap and ng2-smart-table are **not** present.
 - Modules: `pages/{auth,home,orders,catalogue/*,customers,content,shipping,payment,tax-management,store-management,user-management,erp}`; shared code in `pages/shared/`; layout and theme in `@theme/`.
 - State: no store library; services, `localStorage`, `BehaviorSubject`.
 - API: feature services → `pages/shared/services/crud.service.ts`; several newer screens call `CrudService` from the component.
-- Interceptors: `auth`, `store`, `erp-branch`, `globalError` (retries GETs once, one toast per failure, signs out only if the profile call also returns 401).
+- Interceptors: `auth`, `store`, `erp-branch`, `globalError` (retries GETs once except after 401, 403 or 404, one toast per failure, signs out only if the profile call also returns 401).
 - Theming: Nebular themes in `@theme/styles/themes.scss`; a 1,133-line global `@theme/styles/custom.scss`.
 - i18n: ngx-translate; `en`, `fr`, `es`, `ru`. 577 of 1,744 English keys are missing in `fr`; `es` and `ru` share almost none.
 

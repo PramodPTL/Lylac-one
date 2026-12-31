@@ -6,7 +6,6 @@ import { PagesComponent } from './pages.component';
 import { NotFoundComponent } from './shared/components/not-found/not-found.component';
 import { FiveHundredComponent } from './shared/components/five-hundred/five-hundred.component';
 import { RoleGuard } from './shared/guards/role.guard';
-import { SuperadminStoreRetailCatalogueGuard } from './shared/guards/superadmin-store-retail-catalogue.guard';
 
 const routes: Routes = [{
   path: '',
@@ -32,7 +31,8 @@ const routes: Routes = [{
     },
     {
       path: 'catalogue',
-      canActivate: [SuperadminStoreRetailCatalogueGuard],
+      canActivate: [RoleGuard],
+      data: { roles: ['isAdminCatalogue'] },
       loadChildren: () => import('./catalogue/catalogue.module').then((m) => m.CatalogueModule),
     },
     {

@@ -118,7 +118,7 @@ export function SectionTitle({
     <div className="mb-4">
       <h2
         className={`${small ? "text-lg md:text-xl" : "text-xl md:text-2xl"} font-extrabold tracking-tight`}
-        style={{ color: theme.dark || "inherit" }}
+        style={{ color: theme.text || "inherit" }}
       >
         {title}
       </h2>

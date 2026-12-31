@@ -1,5 +1,6 @@
 import { MenuItem } from './menu-item';
 import { environment } from '../../environments/environment';
+import { heldRoles } from './shared/utils/held-roles';
 
 /**
  * Side menus: the store's own (daily work first, set-up under "Advanced") and the platform admin's.
@@ -10,7 +11,7 @@ type Role = 'isSuperadmin' | 'isAdmin' | 'isAdminRetail' | 'isAdminStore' | 'isA
   | 'isAdminOrder' | 'isAdminContent';
 
 const has = (...roles: Role[]) => () => {
-  const mine = JSON.parse(localStorage.getItem('roles')) || {};
+  const mine = heldRoles();
   return roles.some(role => mine[role]);
 };
 

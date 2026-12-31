@@ -117,9 +117,9 @@ export function SharedCartPage({
             </div>
           </dl>
           {saving && <p className="text-xs text-muted-foreground">{t("Updating totals…")}</p>}
-          <Button asChild className="w-full text-white" style={{ background: theme.primary, color: theme.onPrimary }} aria-disabled={saving}>
-            <Link href={checkoutHref}>{t("Go to checkout")}</Link>
-          </Button>
+          <CheckoutButton href={checkoutHref} saving={saving} theme={theme} className="w-full text-white">
+            {t("Go to checkout")}
+          </CheckoutButton>
         </aside>
       </div>
       {/* Phones: the total and the way on stay in view while the list scrolls (§8.7). */}
@@ -128,11 +128,40 @@ export function SharedCartPage({
         <p className="text-sm">
           {t("Total")} <span className="font-bold text-base">{formatMoney(groupTotal(state), currency)}</span>
         </p>
-        <Button asChild className="h-11 rounded-full text-white" style={{ background: theme.primary, color: theme.onPrimary }} aria-disabled={saving}>
-          <Link href={checkoutHref}>{t("Checkout")}</Link>
-        </Button>
+        <CheckoutButton href={checkoutHref} saving={saving} theme={theme} className="h-11 rounded-full text-white">
+          {t("Checkout")}
+        </CheckoutButton>
       </div>
     </main>
+  );
+}
+
+/** The way to checkout; while a change is being saved the totals are not final, so it cannot be opened. */
+function CheckoutButton({
+  href,
+  saving,
+  theme,
+  className,
+  children,
+}: {
+  href: string;
+  saving: boolean;
+  theme: CartTheme;
+  className: string;
+  children: ReactNode;
+}) {
+  const style = { background: theme.primary, color: theme.onPrimary };
+  if (saving) {
+    return (
+      <Button disabled className={className} style={style}>
+        {children}
+      </Button>
+    );
+  }
+  return (
+    <Button asChild className={className} style={style}>
+      <Link href={href}>{children}</Link>
+    </Button>
   );
 }
 

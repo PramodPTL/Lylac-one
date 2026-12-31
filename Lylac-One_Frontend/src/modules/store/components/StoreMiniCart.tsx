@@ -106,7 +106,7 @@ function MiniCartGroup({ cart, theme, freeDelivery }: { cart: StoreCart; theme: 
   const change = (line: { id: string; sku: string; name: string }, delta: number) =>
     cartEngine
       .add({ id: line.id, sku: line.sku, name: line.name }, cart.store, delta)
-      .catch((error) => toast.error(failedChangeMessage(line.name, error)));
+      .catch((error) => toast.error(failedChangeMessage(line.name, error, t)));
 
   return (
     <section aria-labelledby={`mini-${cart.store.code}`} className="space-y-3">

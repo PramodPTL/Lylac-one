@@ -6,6 +6,7 @@ import { QuillModule } from 'ngx-quill';
 import { ToastrService } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 
+import { signInTestAdmin, signOutTestAdmin } from '../../../../../testing/admin-testing';
 import { AdminTestingModule } from '../../../../testing/admin-testing.module';
 import { ConfigService } from '../../../shared/services/config.service';
 import { ManufactureService } from '../../../shared/services/manufacture.service';
@@ -54,7 +55,10 @@ describe('ProductFormComponent', () => {
       fixture.detectChanges();
     };
 
+    afterEach(() => signOutTestAdmin());
+
     beforeEach(() => {
+      signInTestAdmin();
       products = jasmine.createSpyObj('ProductService',
         ['getProductTypes', 'checkProductSku', 'updateProduct', 'createProduct']);
       products.getProductTypes.and.returnValue(of({ list: [] }));
@@ -91,6 +95,18 @@ describe('ProductFormComponent', () => {
         ['en', 'Dolo', 'Fever', 'Dolo'], ['es', 'Dolo ES', 'Fever', 'Dolo ES'],
       ]);
       expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('works in the store the platform admin chose', () => {
+      sessionStorage.setItem('chosenStore', 'OTHER');
+      products.checkProductSku.and.returnValue(of({ exists: false }));
+      create(stored);
+      expect(products.getProductTypes).toHaveBeenCalledOnceWith('OTHER');
+      component.form.patchValue({ sku: 'DOLO2' });
+      component.checkSku();
+      expect(products.checkProductSku).toHaveBeenCalledOnceWith('DOLO2', 'OTHER');
+      component.save();
+      expect(products.updateProduct).toHaveBeenCalledOnceWith(5, jasmine.any(Object), 'OTHER');
     });
 
     it('opens the language that misses a needed text instead of saving', () => {

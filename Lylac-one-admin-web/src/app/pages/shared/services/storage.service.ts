@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 
-import { UserService } from './user.service';
+import { heldRoles } from '../utils/held-roles';
 import { textLanguage } from '../utils/languages';
 
 @Injectable({
@@ -8,33 +8,13 @@ import { textLanguage } from '../utils/languages';
 })
 export class StorageService {
 
-  constructor(
-    private userService: UserService,
-  ) {
-  }
-
+  /** Kept at sign-in, as is the store. */
   getUserId() {
-    let userId = localStorage.getItem('userId');
-    if (!userId) {
-      this.userService.getUserProfile()
-        .subscribe(res => {
-          userId = res.id;
-          localStorage.setItem('userId', userId);
-        });
-    }
-    return userId;
+    return localStorage.getItem('userId');
   }
 
   getMerchant() {
-    let merchant = localStorage.getItem('merchant');
-    if (!merchant) {
-      this.userService.getUser(this.getUserId())
-        .subscribe(user => {
-          merchant = user.merchant;
-          localStorage.setItem('merchant', merchant);
-        });
-    }
-    return merchant;
+    return localStorage.getItem('merchant');
   }
 
   getMerchantName() {
@@ -51,7 +31,7 @@ export class StorageService {
   }
 
   getUserRoles() {
-    return JSON.parse(localStorage.getItem('roles'));
+    return heldRoles();
   }
 
 }
