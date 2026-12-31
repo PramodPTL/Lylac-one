@@ -11,7 +11,6 @@ import {
   Grid3x3,
   Package,
   Bell,
-  Heart,
   Sun,
   Moon,
   LucideIcon,
@@ -24,6 +23,8 @@ import { isScreenAvailable } from "@/lib/previewScreens";
 import type { ColourTheme } from "@/shared/hooks/usePersistedState";
 import { useT } from "@/i18n/LanguageProvider";
 import { LanguageSelect } from "@/i18n/LanguageSelect";
+import { BrandLogo } from "@/modules/brand/components/BrandLogo";
+import { SiteFooter } from "@/modules/brand/components/SiteFooter";
 
 // ─────────────────────────────────────────────
 // Types
@@ -119,13 +120,7 @@ export function Navbar({
             onClick={() => onNavigate("home")}
             className="flex items-center gap-2 shrink-0"
           >
-            <div className="w-9 h-9 rounded-xl bg-linear-to-br from-primary to-secondary flex items-center justify-center shadow-soft">
-              <Heart className="w-5 h-5 text-white" fill="white" />
-            </div>
-
-            <span className="text-xl font-bold text-primary tracking-tight">
-              Lylac<span className="text-secondary">One</span>
-            </span>
+            <BrandLogo />
           </button>
 
           {/* Location */}
@@ -398,38 +393,9 @@ export function BottomNav({
 // Footer
 // ─────────────────────────────────────────────
 
+/** Lylac-One's footer on the shopping screens, clear of the phone bottom bar (brand site plan 1.3). */
 export function Footer() {
-  const t = useT();
-  return (
-    <footer className="hidden md:block border-t border-border bg-muted/30 mt-16">
-      <div className="container py-12 grid grid-cols-2 md:grid-cols-5 gap-8">
-        {/* Brand */}
-
-        <div className="col-span-2">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-8 h-8 rounded-lg bg-linear-to-br from-primary to-secondary flex items-center justify-center">
-              <Heart className="w-4 h-4 text-white" fill="white" />
-            </div>
-
-            <span className="text-lg font-bold text-primary">
-              Lylac<span className="text-secondary">One</span>
-            </span>
-          </div>
-
-          <p className="text-sm text-muted-foreground max-w-sm">
-            {t("Order from your neighbourhood pharmacy online.")}
-          </p>
-        </div>
-
-      </div>
-
-      {/* Copyright */}
-
-      <div className="border-t border-border py-4 text-center text-xs text-muted-foreground">
-        {t("© 2026 Lylac-One. All rights reserved.")}
-      </div>
-    </footer>
-  );
+  return <SiteFooter aboveBottomBar />;
 }
 
 /** The header bell (customer frontend 5.2): opens the order updates, with the number new on this device. */

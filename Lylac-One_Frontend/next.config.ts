@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 import { checkRequiredEnv } from './src/config/requiredEnv';
+import { checkPublicContent } from './src/config/publicContent';
 import { STATIC_SECURITY_HEADERS } from './src/config/securityHeaders';
 import { imageRemotePatterns } from './src/config/imageHosts';
 
@@ -29,6 +30,7 @@ const nextConfig: NextConfig = {
 export default function config(phase: string): NextConfig {
   if (phase === PHASE_PRODUCTION_BUILD) {
     checkRequiredEnv();
+    checkPublicContent();
   }
   return nextConfig;
 }

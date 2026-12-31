@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { Navbar, BottomNav, Footer } from "@/modules/store/components/AppShell";
+import { SiteStrip } from "@/modules/brand/components/SiteStrip";
 import { HomeView } from "@/modules/marketplace/components/HomeView";
 import { RecentShopsView } from "@/modules/shop-history/components/RecentShopsView";
 import { SearchView } from "@/modules/search/components/SearchView";
@@ -397,6 +398,7 @@ function InnerApp() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
+      {!hideNav && <SiteStrip menus />}
       {!hideNav && (
         <Navbar
           location={location ? t(location.label) : t("Choose location")}
