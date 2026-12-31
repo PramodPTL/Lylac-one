@@ -5,9 +5,9 @@
 - **Authority:** Pramod's message of 2026-12-31 asked for every phase to be built, put in its own pull request and merged to `main` without waiting for his approval. It replaces "owner reviews and merges" in [ADR 0016](../decisions/0016-pull-request-per-phase.md) for this plan only. The limits are in [implementation-prompt.md](implementation-prompt.md) under "NOT AUTHORISED".
 
 ## Current state
-- **Next:** merge the pull requests, then go live (see "Waiting on Pramod").
-- **CI works again** (all three jobs passed on #171 on 2026-12-31). It runs on pull requests, so it has not run on this plan's branches yet. No phase is merged without a passing run.
-- **Pramod opens and merges the pull requests by hand**, because the GitHub connection used for this work may not open them (`403 Resource not accessible by integration`). All nine go to `main`, and are merged in order from phase 0 to phase 8 with "Create a merge commit", each after its CI run has passed. Every branch holds `main` at `9ab3174c` and the phases before it, so squashing one would make the next ones conflict.
+- **Next:** go live (see "Waiting on Pramod"). Every phase is on `main`.
+- **CI, 2026-12-31:** the backend job passes on phase 8 (#185), with the migrations V51 to V54 on PostgreSQL. The storefront job failed from phase 3 on, at the type check: `next-env.d.ts` is not in Git and CI checks types before it builds, so the `.webp` pictures were unknown. #186 fixed it with `src/types/images.d.ts`; the storefront and admin jobs pass on it.
+- **Pramod opened and merged the pull requests by hand** (#177 to #186), because the GitHub connection used for this work may not open them. They were merged before their CI runs ended.
 - **Numbers changed on 2026-12-31**, after the GST and units work was merged with V40 to V50 and ADR 0054 and 0055: this plan now has **V51 to V54 and ADR 0056**. Check them once more before merging.
 - **Where the work is:** the git worktree `C:/Users/itspr/lylac-worktrees/brand`, because a storefront dev server was running from the main folder and `npm ci` would have broken it.
 
@@ -21,15 +21,15 @@
 
 | Phase | Branch | PR | State |
 |---|---|---|---|
-| 0 Prepare | `phase/brand-0-prepare` | not open | Built and pushed; waiting for CI |
-| 1 Shell | `phase/brand-1-shell` | not open | Built and pushed; waiting for CI |
-| 2 Company pages | `phase/brand-2-company` | not open | Built and pushed; waiting for CI |
-| 3 Pharmacy page | `phase/brand-3-pharmacy` | not open | Built and pushed; waiting for CI |
-| 4 Support | `phase/brand-4-support` | not open | Built and pushed; waiting for CI |
-| 5 Home page | `phase/brand-5-home` | not open | Built and pushed; waiting for CI |
-| 6 Customer pages | `phase/brand-6-customers` | not open | Built and pushed; waiting for CI |
-| 7 Owner pages | `phase/brand-7-owners` | not open | Built and pushed; waiting for CI |
-| 8 Growth pages | `phase/brand-8-growth` | not open | Built and pushed; waiting for CI |
+| 0 Prepare | `phase/brand-0-prepare` | #177 | Merged 2026-12-31 |
+| 1 Shell | `phase/brand-1-shell` | #178 | Merged 2026-12-31 |
+| 2 Company pages | `phase/brand-2-company` | #179 | Merged 2026-12-31 |
+| 3 Pharmacy page | `phase/brand-3-pharmacy` | #180 | Merged 2026-12-31 |
+| 4 Support | `phase/brand-4-support` | #181 | Merged 2026-12-31 |
+| 5 Home page | `phase/brand-5-home` | #182 | Merged 2026-12-31 |
+| 6 Customer pages | `phase/brand-6-customers` | #183 | Merged 2026-12-31 |
+| 7 Owner pages | `phase/brand-7-owners` | #184 | Merged 2026-12-31 |
+| 8 Growth pages | `phase/brand-8-growth` | #185 | Merged 2026-12-31 |
 
 ## Waiting on Pramod before going live
 These do not block the build.
@@ -68,7 +68,7 @@ These do not block the build.
 - **Two existing tests changed on purpose:** `pages-menu.spec.ts` (the platform menu has one more entry) and the approved list in `EndpointAuthorizationInventoryIntegrationTest` (the demo form is a new public write, limited to 10 calls in 15 minutes per address).
 - A demo request with control characters in it is refused, so a name cannot break a line in the admin list or an email.
 - No email goes out for a new request yet. The request is in the admin under "Demo requests".
-- `V51__pharmacy_lead.sql` has run on H2's schema only through the entities, **never on PostgreSQL**. CI runs it.
+- `V51__pharmacy_lead.sql` has run on H2's schema only through the entities here; on PostgreSQL it passes in CI.
 - The admin's own lint (not part of CI) fails on `main` as well, with old errors. The new screen follows the same naming as its neighbours.
 - The Hindi, Gujarati, Kannada and Punjabi texts of the admin screen were written by Claude and need a speaker's review.
 
@@ -80,7 +80,7 @@ These do not block the build.
 - The support inbox works out both deadlines, 48 hours to answer and one month to resolve, from the time a ticket was sent.
 - **Existing tests changed on purpose:** `pages-menu.spec.ts` (one more entry), the approved list in `EndpointAuthorizationInventoryIntegrationTest` (two new public writes, limited in number), `PrivateWriteRolesIntegrationTest`, and two brand tests that list menu links and sitemap pages.
 - Results: types and lint pass (0 errors, the same 8 warnings); 576 unit tests and 166 journeys pass; the admin build and its 911 unit tests pass; the backend suite passes except `SesEmailSenderTest` (see the baseline). The admin lint has its old errors, as before.
-- `V52__support_ticket.sql` has **never run on PostgreSQL** here. CI runs it.
+- `V52__support_ticket.sql` has not run on PostgreSQL here; it passes in CI.
 - The Hindi, Gujarati, Kannada and Punjabi texts need a speaker's review.
 
 ### Phase 5
@@ -98,7 +98,7 @@ These do not block the build.
 - The plan says "favourite pharmacies". The store page already had "Save pharmacy", so the new list is called "Saved pharmacies", at `/account/pharmacies`. A guest's saved pharmacies stay on the device and join the account at sign-in.
 - **The long texts are in five languages** (module 6.7), about 330 texts a language, written by Claude. **A speaker of each language should read them before launch.** The legal documents stay in English, with a note that says why: a lawyer has to check each language.
 - **Existing tests changed on purpose**, because an address, a menu or a component changed: `appNav.test`, `orderFilters.test`, `storefrontR2.test`, `StoreAccountLinks.test`, `siteMenu.test`, `brandPaths.test`, `homeSections.test`, `documents.test`, the admin's `settings.component.spec`, and the journeys for the account, orders, notifications and brand pages.
-- `V53__store_directory.sql` and `V54__customer_favourite_store.sql` have **never run on PostgreSQL** here. CI runs them.
+- `V53__store_directory.sql` and `V54__customer_favourite_store.sql` have not run on PostgreSQL here; they pass in CI.
 - `main` moved on during this phase (rebranding phases 7 and 8). It was merged into every branch after phase 8.
 - **Fixed on the way:** a guest's saved pharmacies could stay hidden after sign-in, when the account's list had been asked for before the move ended. A journey found it; it now has its own unit test, and the save journeys passed 8 times in a row.
 - **Found, not changed (outside this plan):** `src/modules/saved/hooks/useAccountLists.ts` refreshes the saved products after sign-in in the same way, so a guest's wishlist could have the same fault.
@@ -123,11 +123,12 @@ These do not block the build.
 
 ### Final check (phase 8 with `main` at `90971022` merged in; not on `main` itself, because nothing is merged)
 - **Merging `main`** gave one conflict, in the footer: `main` corrected the brand's spelling in the footer that phase 1 replaced. The new footer was kept.
-- **`main` was merged in again at `9ab3174c`** (GST and units work). Both sides were kept in every conflict. The numbers below are from before that second merge; CI checks the merged result on each pull request.
+- **`main` was merged in again at `9ab3174c`** (GST and units work). Both sides were kept in every conflict. The numbers below are from before that second merge; the last line has the later ones.
 - **Every route of the sitemap was opened** against the stand-in API, and every link on every page was followed: 145 addresses, none broken. Three are 404 on purpose: `/for-pharmacies/pricing`, `/stories` and `/health` (switched off).
 - **With `NEXT_PUBLIC_SHOW_PREVIEW_SCREENS=true`**, pricing, the empty stories page and the old About screen open. A build for a public address still stops and lists the sample values and the legal drafts.
 - **"What exists and stays", row by row:** each part is covered by a journey that passes (home page, search, orders and cancelling, address book, wishlist, compare, cart and checkout, pharmacy pages, language menu, top and bottom bars, footer; health articles, offers and reviews stay off). The old hidden screens were opened with the preview flag.
 - **Limits kept:** no new dependency, no deleted file, no test skipped or removed, no change to the switches of ADR 0044 or to `lylac.signup.enabled`.
-- **Not checked:** the pages against the real backend on PostgreSQL, the four migrations on PostgreSQL, the ERP tests that need Docker, and CI.
+- **Not checked:** the pages against the real backend.
+- **With `main` at `9ab3174c` merged in:** 624 storefront unit tests, 215 journeys and 977 admin tests pass; the backend suite passes except `SesEmailSenderTest` on Windows (it passes in CI).
 - **Backend, with `main` merged in:** 671 tests (134, 40 and 497); 1 fails, `SesEmailSenderTest` (see the baseline), and 12 are skipped, as the suite does by itself.
 - **Admin, with `main` merged in:** the build and all 915 unit tests pass. Its lint fails with about 650 errors, nearly all old; the new screens add about 14 (upper-case status names and lines a few characters too long). The style check fails in two old files only. Neither is part of CI.
