@@ -1,5 +1,12 @@
 # API changelog
 
+## 2026-12-31 (ERP units, phase 3: purchase and stock screens)
+All under `/api/v1/private/erp/`. See [units-plan.md](../v2/units-plan.md), phase 3. Quantities stay in base units; nothing a screen sends changes.
+- `GET inventory/stock`, `inventory/batches`, `inventory/movements`, `inventory/reservations`, `inventory/counts/{id}` (and the count returned by `POST inventory/counts` and its line saves), `inventory/expiry`, `inventory/expiry/batches`, `POST inventory/adjustments` and `POST inventory/expiry/write-off`: each row gains `baseUnit` and `packs` (`[{unitCode, factor}]`, packs above one base unit, smallest first).
+- `GET purchasing/invoices/{id}` and the bill returned by its writes: each line gains `baseUnit`, `packs`, and `boughtUnit`, `boughtFactor`, `boughtRate`, `boughtMrp`, the unit, rate and MRP as typed (empty on lines saved before units were recorded).
+- `POST purchasing/invoices/{id}/receive`: **behaviour change**, a line whose saved `base_unit` is empty or differs from the product's base unit today answers 409 `LINE_UNIT_CHANGED`; cancel the bill and type it again.
+- `GET inventory/expiry/alerts`: **behaviour change**, `nearUnits` and `expiredUnits` are removed; they added up units of different products. Batches and value remain.
+
 ## 2026-12-31 (ERP units, phase 2: unit setup)
 All under `/api/v1/private/erp/`. See [units-plan.md](../v2/units-plan.md), phase 2, and [ADR 0055](../decisions/0055-units-packs-content-and-the-unit-on-each-bill.md).
 - `GET catalog/unit-codes` (new): the fixed list of unit names, each with `base`, `pack`, its GST unit code `gstCode` and `gstCodeConfirmed` (false: to be confirmed by a CA).

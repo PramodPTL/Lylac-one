@@ -254,14 +254,14 @@ One form sets up units, wherever a product is added or edited.
 
 All quantities show their unit, and people can type packs and loose units together.
 
-- [ ] Backend views gain `baseUnit` and `packs`: stock, batches, movements, holds, counts, expiry, expiry alerts and purchase lines. Load packs in one query with `CatalogService.packs`, not once per row.
-- [ ] Shared formatter in `shared/pack-units.ts`: 103 with STRIP = 12 gives `8 STRIP + 7 TABLET (103)`.
-- [ ] Shared quantity field with a pack box and a loose box. It sends base units, so these APIs do not change.
-- [ ] Use that field in stock adjustment, stock count, purchase return, expiry return and reorder level.
-- [ ] Batch list: a switch between prices per base unit and per usual pack.
-- [ ] Purchase lines save `bought_unit`, `bought_factor`, `bought_rate` and `bought_mrp`, and the opened bill shows them as typed.
-- [ ] Expiry alerts add up units of different products. Show batches and value there, not a unit total.
-- [ ] Receiving refuses a draft line whose `base_unit` is empty or differs from the product’s base unit today. The bill is cancelled and typed again.
+- [x] Backend views gain `baseUnit` and `packs`: stock, batches, movements, holds, counts, expiry, expiry alerts and purchase lines. Load packs in one query with `CatalogService.packs`, not once per row.
+- [x] Shared formatter in `shared/pack-units.ts`: 103 with STRIP = 12 gives `8 STRIP + 7 TABLET (103)`.
+- [x] Shared quantity field with a pack box and a loose box. It sends base units, so these APIs do not change.
+- [x] Use that field in stock adjustment, stock count, purchase return, expiry return and reorder level.
+- [x] Batch list: a switch between prices per base unit and per usual pack.
+- [x] Purchase lines save `bought_unit`, `bought_factor`, `bought_rate` and `bought_mrp`, and the opened bill shows them as typed.
+- [x] Expiry alerts add up units of different products. Show batches and value there, not a unit total.
+- [x] Receiving refuses a draft line whose `base_unit` is empty or differs from the product’s base unit today. The bill is cancelled and typed again.
 
 **Done when:** no number of units appears in Stock, Counts or Purchases without its unit.
 
