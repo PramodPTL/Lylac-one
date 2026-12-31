@@ -167,6 +167,19 @@ describe('ErpPurchasingComponent', () => {
       expect(screen.mismatch(line)).toBeNull();
     });
 
+    it('work the filled MRP out again when the unit changes, and keep a typed one', () => {
+      line.units = [{ code: 'TABLET', factor: 1 }, { code: 'STRIP', factor: 15 }];
+      screen.pickBatch(line, batch);
+      expect(line.mrp).toBe(51);
+      line.unit = 'TABLET';
+      screen.unitChanged(line);
+      expect(line.mrp).toBe(3.4);
+      line.mrp = 4;
+      line.unit = 'STRIP';
+      screen.unitChanged(line);
+      expect(line.mrp).toBe(4);
+    });
+
     it('do not differ by the rounding of an MRP kept per tablet', () => {
       line.known = { ...batch, mrp: 2.2667 };
       line.expiryDate = '2028-01-31';

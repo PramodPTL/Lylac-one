@@ -32,6 +32,19 @@ export class ErpCatalogComponent implements OnInit {
   unit = { unitCode: '', factor: 10, barcode: '', sellable: true };
   canManage = false;
   adding = false;
+  /**
+   * A change of packs that changes what one online unit is waits here for the shop price of the new unit
+   * (units plan, phase 1): the add or delete is sent again with it.
+   */
+  priceChange: {
+    retry: (shopPrice: number) => void;
+    oldUnit: string;
+    oldFactor: number;
+    newUnit: string;
+    newFactor: number;
+    oldPrice: number;
+    shopPrice: number;
+  } = null;
 
   columns: ErpColumn[] = [
     { key: 'sku', title: 'ERP.COL.SKU', sort: 'sku' },
@@ -89,25 +102,55 @@ export class ErpCatalogComponent implements OnInit {
       this.selected = p;
       this.load();
     }, e => {
-      // a new base unit converts nothing, so the stock must already be counted in it
-      if (e?.error?.code !== 'BASE_UNIT_HAS_STOCK') {
+      // a new base unit converts nothing, so what was counted in the old one must already be one new unit
+      const code = e?.error?.code;
+      const ask = code === 'BASE_UNIT_HAS_STOCK' ? 'ERP.CAT.BASE_UNIT_CONFIRM'
+        : code === 'BASE_UNIT_HAS_HISTORY' ? 'ERP.CAT.BASE_UNIT_HISTORY' : null;
+      const names = { from: this.selected.baseUnit, to: this.profile.baseUnit };
+      if (!ask) {
         this.error(e);
-      } else if (window.confirm(this.translate.instant('ERP.CAT.BASE_UNIT_CONFIRM',
-        { from: this.selected.baseUnit, to: this.profile.baseUnit }))) {
+      } else if (window.confirm(this.translate.instant(ask, names))) {
         this.saveProfile(true);
       }
     });
   }
 
-  addUnit() {
-    this.erp.post(`/catalog/products/${this.selected.productId}/units`, this.unit).subscribe(() => {
+  addUnit(shopPrice?: number) {
+    const unit = shopPrice == null ? this.unit : { ...this.unit, shopPrice };
+    this.erp.post(`/catalog/products/${this.selected.productId}/units`, unit).subscribe(() => {
       this.unit = { unitCode: '', factor: 10, barcode: '', sellable: true };
       this.unitsChanged();
-    }, e => this.error(e));
+    }, e => this.unitRefused(e, price => this.addUnit(price)));
   }
 
   onUnitAction(e: { action: string; row: any }) {
-    this.erp.delete(`/catalog/units/${e.row.id}`).subscribe(() => this.unitsChanged(), x => this.error(x));
+    this.deleteUnit(e.row);
+  }
+
+  deleteUnit(row: any, shopPrice?: number) {
+    const query = shopPrice == null ? '' : `?shopPrice=${encodeURIComponent(shopPrice)}`;
+    this.erp.delete(`/catalog/units/${row.id}${query}`).subscribe(() => this.unitsChanged(),
+      x => this.unitRefused(x, price => this.deleteUnit(row, price)));
+  }
+
+  /** Sends the waiting change of packs again with the shop price of one new online unit. */
+  savePriceChange() {
+    const change = this.priceChange;
+    if (change && change.shopPrice > 0) {
+      this.priceChange = null;
+      change.retry(change.shopPrice);
+    }
+  }
+
+  /** The shop would sell another quantity at the old price: the new price is asked for, else the error shown. */
+  private unitRefused(e: any, retry: (shopPrice: number) => void) {
+    const d = e?.error?.details;
+    if (e?.error?.code !== 'ONLINE_UNIT_CHANGES' || !d) {
+      this.error(e);
+      return;
+    }
+    this.priceChange = { retry, oldUnit: d.oldUnit, oldFactor: d.oldFactor, newUnit: d.newUnit,
+      newFactor: d.newFactor, oldPrice: d.shopPrice, shopPrice: null };
   }
 
   /** The packs also decide what one unit is in the online shop, so the product is read again. */

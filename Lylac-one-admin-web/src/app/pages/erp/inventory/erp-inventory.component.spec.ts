@@ -79,4 +79,16 @@ describe('ErpInventoryComponent', () => {
     expect(screen.tab).toBe('stock');
     expect(lastAsked()[0]).toBe('/inventory/stock');
   });
+
+  it('receives stock in the usual pack, with the prices of one pack, and says how many base units come in', () => {
+    open(['inventory.adjust']);
+    screen.pickReceiptProduct({ productId: 9, baseUnit: 'TABLET', packs: [{ unitCode: 'BOX', factor: 120 },
+      { unitCode: 'STRIP', factor: 12 }] });
+    expect(screen.receiptUnits.map(u => u.code)).toEqual(['TABLET', 'BOX', 'STRIP']);
+    expect(screen.receipt.unit).toBe('STRIP');
+    expect(screen.receiptFactor).toBe(12);
+    screen.pickReceiptProduct({ productId: 10, baseUnit: 'BOTTLE', packs: [] });
+    expect(screen.receipt.unit).toBe('BOTTLE');
+    expect(screen.receiptFactor).toBe(1);
+  });
 });

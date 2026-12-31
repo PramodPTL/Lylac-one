@@ -41,13 +41,13 @@ export class ErpProductFormComponent implements OnInit {
   readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
     sku: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9._\-/]{1,64}$/)]],
-    price: [null as number, [Validators.required, Validators.min(0.01), Validators.pattern(/^\d+(\.\d{1,2})?$/)]],
+    shopPrice: [null as number, [Validators.required, Validators.min(0.01), Validators.pattern(/^\d+(\.\d{1,2})?$/)]],
     gstRate: [null as number, [Validators.required, Validators.min(0), Validators.max(100)]],
     hsnCode: ['', Validators.pattern(/^(\d{4}|\d{6}|\d{8})$/)],
     baseUnit: ['TABLET', [Validators.required, Validators.pattern(/^\s*[A-Za-z0-9_]{1,20}\s*$/)]],
     packUnit: ['', Validators.pattern(/^\s*[A-Za-z0-9_]{1,20}\s*$/)],
     packSize: [null as number, [Validators.min(2), Validators.pattern(/^\d+$/)]],
-    barcode: ['', Validators.maxLength(64)],
+    barcode: ['', Validators.maxLength(40)],
     drugSchedule: [''],
     prescriptionRequired: [false],
     composition: ['', Validators.maxLength(500)],
@@ -63,6 +63,12 @@ export class ErpProductFormComponent implements OnInit {
 
   get packWrong(): boolean {
     return this.form.hasError('pack') && (this.form.controls.packUnit.touched || this.form.controls.packSize.touched);
+  }
+
+  /** The shop price is for one online unit: the pack when one is given, else the base unit (ADR 0051). */
+  get priceUnit(): string {
+    const pack = (this.form.value.packUnit ?? '').trim();
+    return (pack && this.form.value.packSize >= 2 ? pack : (this.form.value.baseUnit ?? '').trim()).toUpperCase();
   }
 
   get warning(): boolean {

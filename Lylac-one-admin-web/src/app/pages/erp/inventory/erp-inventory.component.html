@@ -41,17 +41,24 @@
         <div>
           <label>{{ 'ERP.COL.PRODUCT' | translate }}</label>
           <ngx-erp-product-picker [label]="'ERP.COL.PRODUCT' | translate" [placeholder]="'ERP.FIND_PRODUCT' | translate"
-            [product]="receiptProduct" (picked)="receiptProduct = $event; receipt.productId = $event.productId">
+            [product]="receiptProduct" (picked)="pickReceiptProduct($event)">
           </ngx-erp-product-picker>
         </div>
         <div><label>{{ 'ERP.COL.BATCH' | translate }}</label><input [attr.aria-label]="'ERP.COL.BATCH' | translate" nbInput [(ngModel)]="receipt.batchNo"></div>
         <div><label>{{ 'ERP.F.MFG_DATE' | translate }}</label><input [attr.aria-label]="'ERP.F.MFG_DATE' | translate" nbInput type="date" [(ngModel)]="receipt.mfgDate"></div>
         <div><label>{{ 'ERP.COL.EXPIRY' | translate }}</label><input [attr.aria-label]="'ERP.COL.EXPIRY' | translate" nbInput type="date" [(ngModel)]="receipt.expiryDate"></div>
         <div><label>{{ 'ERP.COL.QUANTITY' | translate }}</label><input [attr.aria-label]="'ERP.COL.QUANTITY' | translate" nbInput type="number" [(ngModel)]="receipt.quantity"></div>
-        <div><label>{{ 'ERP.COL.COST' | translate }}</label><input [attr.aria-label]="'ERP.COL.COST' | translate" nbInput type="number" [(ngModel)]="receipt.purchaseCost"></div>
-        <div><label>{{ 'ERP.COL.PRICE' | translate }}</label><input [attr.aria-label]="'ERP.COL.PRICE' | translate" nbInput type="number" [(ngModel)]="receipt.sellingPrice"></div>
-        <div><label>{{ 'ERP.COL.MRP' | translate }}</label><input [attr.aria-label]="'ERP.COL.MRP' | translate" nbInput type="number" [(ngModel)]="receipt.mrp"></div>
+        <div *ngIf="receiptUnits.length">
+          <label>{{ 'ERP.COL.UNIT' | translate }}</label>
+          <nb-select size="small" [attr.aria-label]="'ERP.COL.UNIT' | translate" [(selected)]="receipt.unit">
+            <nb-option *ngFor="let u of receiptUnits" [value]="u.code">{{ u.code }}{{ u.factor > 1 ? ' × ' + u.factor : '' }}</nb-option>
+          </nb-select>
+        </div>
+        <div><label>{{ 'ERP.INV.COST_FOR' | translate: { unit: receipt.unit || '–' } }}</label><input [attr.aria-label]="'ERP.INV.COST_FOR' | translate: { unit: receipt.unit || '–' }" nbInput type="number" [(ngModel)]="receipt.purchaseCost"></div>
+        <div><label>{{ 'ERP.INV.PRICE_FOR' | translate: { unit: receipt.unit || '–' } }}</label><input [attr.aria-label]="'ERP.INV.PRICE_FOR' | translate: { unit: receipt.unit || '–' }" nbInput type="number" [(ngModel)]="receipt.sellingPrice"></div>
+        <div><label>{{ 'ERP.INV.MRP_FOR' | translate: { unit: receipt.unit || '–' } }}</label><input [attr.aria-label]="'ERP.INV.MRP_FOR' | translate: { unit: receipt.unit || '–' }" nbInput type="number" [(ngModel)]="receipt.mrp"></div>
       </div>
+      <p class="erp-note" *ngIf="receiptFactor > 1">{{ 'ERP.INV.RECEIVE_UNITS' | translate: { quantity: receipt.quantity * receiptFactor, unit: receiptUnits[0]?.code } }}</p>
       <div class="erp-actions">
         <button nbButton status="primary" size="small" [disabled]="!receipt.productId || !receipt.batchNo || receipt.quantity < 1"
           (click)="receive()">{{ 'ERP.INV.RECEIVE' | translate }}</button>

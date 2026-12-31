@@ -7,6 +7,7 @@ import { map } from 'rxjs/operators';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+import { PackUnit, usualPack } from '../shared/pack-units';
 import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
 import { FilterDate, FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
 import { AddressList } from '../../shared/utils/address-list';
@@ -73,6 +74,8 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
     });
   /** The product chosen to receive stock, as the picker shows it. */
   receiptProduct: any = null;
+  /** Its base unit and packs; the quantity and the three prices are for one of the chosen unit. */
+  receiptUnits: PackUnit[] = [];
 
   receipt = this.emptyReceipt();
   /** The batch whose stock is being corrected, and the one being set aside. */
@@ -187,6 +190,11 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
     }]);
   }
 
+  /** How many base units one of the chosen unit holds, shown beside it. */
+  get receiptFactor(): number {
+    return this.receiptUnits.find(u => u.code === this.receipt.unit)?.factor ?? 1;
+  }
+
   ngOnInit() {
     const c = this.erp.context$.value;
     this.active = !!c && c.erpInventoryActive;
@@ -293,11 +301,23 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
     this.load();
   }
 
+  /** Stock usually comes in strips: the form starts on the usual pack, and the backend converts it to base units. */
+  pickReceiptProduct(product: any) {
+    this.receiptProduct = product;
+    this.receipt.productId = product.productId;
+    const base: PackUnit = { code: product.baseUnit || 'UNIT', factor: 1 };
+    const packs: PackUnit[] = asList<any>(product.packs).filter(u => u.factor > 1)
+      .map(u => ({ code: u.unitCode, factor: u.factor }));
+    this.receiptUnits = [base, ...packs];
+    this.receipt.unit = (usualPack(packs) || base).code;
+  }
+
   receive() {
     this.erp.post('/inventory/receipts', this.receipt).subscribe(() => {
       this.toastr.success(this.translate.instant('ERP.INV.RECEIVED'));
       this.receipt = this.emptyReceipt();
       this.receiptProduct = null;
+      this.receiptUnits = [];
       this.load();
     }, e => this.error(e));
   }

@@ -36,8 +36,17 @@
     <div class="erp-form" *ngIf="canManage">
       <div><label>{{ 'ERP.COL.UNIT' | translate }}</label><input [attr.aria-label]="'ERP.COL.UNIT' | translate" nbInput [(ngModel)]="unit.unitCode" placeholder="STRIP"></div>
       <div><label>{{ 'ERP.COL.FACTOR' | translate }}</label><input [attr.aria-label]="'ERP.COL.FACTOR' | translate" nbInput type="number" min="1" [(ngModel)]="unit.factor"></div>
-      <div><label>{{ 'ERP.COL.BARCODE' | translate }}</label><input [attr.aria-label]="'ERP.COL.BARCODE' | translate" nbInput [(ngModel)]="unit.barcode"></div>
+      <div><label>{{ 'ERP.COL.BARCODE' | translate }}</label><input [attr.aria-label]="'ERP.COL.BARCODE' | translate" nbInput maxlength="40" [(ngModel)]="unit.barcode"></div>
       <div><button nbButton size="small" [disabled]="!unit.unitCode || unit.factor < 1" (click)="addUnit()">{{ 'ERP.CAT.ADD_UNIT' | translate }}</button></div>
+    </div>
+    <div class="erp-form" role="alert" *ngIf="priceChange">
+      <p class="erp-note">{{ 'ERP.CAT.ONLINE_UNIT_CHANGES' | translate: priceChange }}</p>
+      <div><label for="cat-shop-price">{{ 'ERP.CAT.SHOP_PRICE_FOR' | translate: { unit: priceChange.newUnit } }}</label>
+        <input id="cat-shop-price" nbInput type="number" min="0.01" step="0.01" [(ngModel)]="priceChange.shopPrice"></div>
+      <div class="erp-actions">
+        <button nbButton status="primary" size="small" [disabled]="!(priceChange.shopPrice > 0)" (click)="savePriceChange()">{{ 'ERP.SAVE' | translate }}</button>
+        <button nbButton size="small" (click)="priceChange = null">{{ 'ERP.CANCEL' | translate }}</button>
+      </div>
     </div>
   </div>
 

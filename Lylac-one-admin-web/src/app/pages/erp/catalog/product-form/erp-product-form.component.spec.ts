@@ -20,7 +20,7 @@ describe('ErpProductFormComponent', () => {
     form.ngOnInit();
   });
 
-  const fill = () => form.form.patchValue({ price: 2.27, gstRate: 12 });
+  const fill = () => form.form.patchValue({ shopPrice: 2.27, gstRate: 12 });
 
   it('starts with the typed name and a code made from it, until the user writes a code', () => {
     expect(form.form.value.name).toBe('Dolo 650');
@@ -46,8 +46,9 @@ describe('ErpProductFormComponent', () => {
     form.form.patchValue({ packSize: 15 });
     form.submit();
     expect(post.calls.mostRecent().args[0]).toBe('/catalog/products');
-    expect(post.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining(
-      { name: 'Dolo 650', sku: 'DOLO-650', price: 2.27, gstRate: 12, packUnit: 'STRIP', packSize: 15, hsnCode: null }));
+    expect(post.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({
+      name: 'Dolo 650', sku: 'DOLO-650', shopPrice: 2.27, gstRate: 12, packUnit: 'STRIP', packSize: 15, hsnCode: null,
+    }));
     expect(saved.length).toBe(1);
   });
 
@@ -71,7 +72,24 @@ describe('ErpProductFormComponent', () => {
     form.submit();
     expect(form.failure).toBe('SKU taken');
     expect(form.saving).toBeFalse();
-    expect(form.form.value.price).toBe(2.27);
+    expect(form.form.value.shopPrice).toBe(2.27);
     expect(saved).toEqual([]);
+  });
+
+  it('asks for the shop price of one pack when a pack is given, else of one base unit', () => {
+    expect(form.priceUnit).toBe('TABLET');
+    form.form.patchValue({ packUnit: 'strip' });
+    expect(form.priceUnit).toBe('TABLET');
+    form.form.patchValue({ packSize: 15 });
+    expect(form.priceUnit).toBe('STRIP');
+    form.form.patchValue({ packUnit: '', packSize: null, baseUnit: 'bottle' });
+    expect(form.priceUnit).toBe('BOTTLE');
+  });
+
+  it('keeps a barcode to the 40 characters its column holds', () => {
+    form.form.patchValue({ barcode: '1'.repeat(41) });
+    expect(form.form.controls.barcode.valid).toBeFalse();
+    form.form.patchValue({ barcode: '1'.repeat(40) });
+    expect(form.form.controls.barcode.valid).toBeTrue();
   });
 });

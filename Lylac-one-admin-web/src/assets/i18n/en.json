@@ -1489,7 +1489,11 @@
       "QUARANTINE_DONE": "Batch {{batch}} is in quarantine",
       "RELEASE_ASK": "Put batch {{batch}} back on sale?",
       "RELEASE_TEXT": "It can then be sold at the counter and online again.",
-      "RELEASE_DONE": "Batch {{batch}} is back on sale"
+      "RELEASE_DONE": "Batch {{batch}} is back on sale",
+      "COST_FOR": "Cost for one {{unit}}",
+      "PRICE_FOR": "Selling price for one {{unit}}",
+      "MRP_FOR": "MRP for one {{unit}}",
+      "RECEIVE_UNITS": "This adds {{quantity}} {{unit}} to stock. The prices are worked out for one {{unit}}."
     },
     "COUNT": {
       "START": "Start a count",
@@ -1506,7 +1510,10 @@
       "BASE_UNIT_CONFIRM": "{{from}} is in stock. Changing the name does not convert it. Is each {{from}} in stock already one {{to}}?",
       "ADD_UNIT": "Add unit",
       "MASTER": "Shared medicine master",
-      "MASTER_NOTE": "The platform admin keeps this list. Linking fills in composition, schedule and HSN; your price and name stay yours."
+      "MASTER_NOTE": "The platform admin keeps this list. Linking fills in composition, schedule and HSN; your price and name stay yours.",
+      "BASE_UNIT_HISTORY": "Stock of this product was already counted in {{from}}, or a draft bill counts it so. Changing the name does not convert it. Is one {{from}} the same as one {{to}}? If not, add the product again instead.",
+      "ONLINE_UNIT_CHANGES": "The online shop sells this product by {{oldUnit}} ({{oldFactor}}) at ₹{{oldPrice}}. After this change it sells it by {{newUnit}} ({{newFactor}}), so give the price of one {{newUnit}}.",
+      "SHOP_PRICE_FOR": "Shop price for one {{unit}} (₹)"
     },
     "BACK": "Back",
     "ACC": {
@@ -1988,8 +1995,6 @@
       "NOTE": "The product is added to this branch only. It is not shown on your online store until you publish it in the store admin.",
       "NAME_HINT": "With the strength and form, up to 100 characters: Dolo 650 Tablet",
       "SKU_WRONG": "Use letters, digits and . _ - / only, up to 64",
-      "PRICE": "Selling price (₹)",
-      "PRICE_HINT": "For one {{unit}}, more than 0",
       "GST_WRONG": "Enter a rate from 0 to 100",
       "HSN_WRONG": "4, 6 or 8 digits",
       "BASE_HINT": "The smallest unit you count, such as TABLET",
@@ -1999,7 +2004,9 @@
       "PRESCRIPTION": "Needs a prescription",
       "COMPOSITION": "Composition",
       "SIMILAR": "You may have this product already:",
-      "ADDED": "{{name}} added. It is not on your online store yet."
+      "ADDED": "{{name}} added. It is not on your online store yet.",
+      "SHOP_PRICE": "Shop price for one {{unit}} (₹)",
+      "SHOP_PRICE_HINT": "What the online shop charges for one {{unit}}, kept as typed. More than 0"
     },
     "NEWS": {
       "GSTIN_WRONG": "A GSTIN has 15 letters and digits",

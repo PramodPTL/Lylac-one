@@ -362,7 +362,18 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   pickBatch(line: any, batch: any) {
     line.expiryDate = batch.expiryDate;
     line.mrpOf = batch;
+    line.mrpFilled = null;
     this.fillMrp(line);
+  }
+
+  /**
+   * A new unit means another MRP: one filled from the batch is worked out again for it, while an MRP the user
+   * typed stays as typed (units plan, phase 1).
+   */
+  unitChanged(line: any) {
+    if (line.mrpOf && line.mrpFilled !== null && line.mrpFilled !== undefined && +line.mrp === line.mrpFilled) {
+      this.fillMrp(line);
+    }
   }
 
   batchMrp(line: any): number {
@@ -423,7 +434,7 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   saveDraft() {
     const body = { ...this.entry, lines: this.entry.lines.filter(l => l.productId)
       .map(l => ({ ...l, units: undefined, unitsFailed: undefined, typed: undefined, known: undefined,
-        mrpOf: undefined })) };
+        mrpOf: undefined, mrpFilled: undefined })) };
     this.erp.post('/purchasing/invoices', body).subscribe(b => {
       this.toastr.success(this.translate.instant('ERP.PUR.DRAFTED'));
       this.entry = this.emptyBill();
@@ -444,10 +455,11 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
     this.erp.get(`/purchasing/suppliers/${e.row.id}/statement`).subscribe(s => this.statement = { ...s, name: e.row.name });
   }
 
+  /** Fills the MRP of one of the line's unit from the batch picked, once the unit is known. */
   private fillMrp(line: any) {
     if (line.mrpOf && line.unit !== null) {
       line.mrp = Math.round(line.mrpOf.mrp * this.factorOf(line) * 100) / 100;
-      line.mrpOf = null;
+      line.mrpFilled = line.mrp;
     }
   }
 
@@ -459,7 +471,7 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   private emptyLine() {
     return { productId: null, batchNo: '', expiryDate: null, mrp: null, sellingPrice: null, quantity: 1,
       freeQuantity: 0, unit: null, units: [], unitsFailed: false, rate: null, discountPercent: 0,
-      typed: '', known: null, mrpOf: null };
+      typed: '', known: null, mrpOf: null, mrpFilled: null };
   }
 
   private error(e: any) {
