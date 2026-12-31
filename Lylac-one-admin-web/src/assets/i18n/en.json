@@ -1906,7 +1906,8 @@
         "VALID": "Ready to import",
         "INVALID": "Has errors",
         "COMMITTED": "Imported"
-      }
+      },
+      "SAMPLE": "Download sample"
     },
     "REP": {
       "REPORT": "Report",
@@ -2559,7 +2560,11 @@
     "DELETE_PROPERTY_TEXT": "It is no longer shown with this product.",
     "DELETE_FAILED": "It was not deleted.",
     "EDIT_OPTION": "Edit option",
-    "EDIT_PROPERTY": "Edit property"
+    "EDIT_PROPERTY": "Edit property",
+    "SOLD_AS": "For 1 {{unit}} ({{factor}} {{base}})",
+    "SOLD_AS_CONTENT": "For 1 {{unit}} ({{content}})",
+    "SOLD_AS_ONE": "For 1 {{unit}}",
+    "SET_UP_UNITS": "Set up the units this price is for"
   },
   "CATEGORIES": {
     "TEXT": "Drag a category, or use its arrows, to change the order.",

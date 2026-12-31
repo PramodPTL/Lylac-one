@@ -1906,7 +1906,8 @@
         "VALID": "आयात के लिए तैयार",
         "INVALID": "त्रुटियाँ हैं",
         "COMMITTED": "आयात हो गई"
-      }
+      },
+      "SAMPLE": "नमूना फ़ाइल डाउनलोड करें"
     },
     "REP": {
       "REPORT": "रिपोर्ट",
@@ -2559,7 +2560,11 @@
     "DELETE_PROPERTY_TEXT": "यह अब इस उत्पाद के साथ नहीं दिखता।",
     "DELETE_FAILED": "यह हटाया नहीं गया।",
     "EDIT_OPTION": "विकल्प बदलें",
-    "EDIT_PROPERTY": "गुण बदलें"
+    "EDIT_PROPERTY": "गुण बदलें",
+    "SOLD_AS": "1 {{unit}} ({{factor}} {{base}}) के लिए",
+    "SOLD_AS_CONTENT": "1 {{unit}} ({{content}}) के लिए",
+    "SOLD_AS_ONE": "1 {{unit}} के लिए",
+    "SET_UP_UNITS": "यह कीमत किस इकाई की है, सेट करें"
   },
   "CATEGORIES": {
     "TEXT": "क्रम बदलने के लिए श्रेणी को खींचें या उसके तीर दबाएँ।",

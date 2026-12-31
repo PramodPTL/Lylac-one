@@ -1906,7 +1906,8 @@
         "VALID": "ਆਯਾਤ ਲਈ ਤਿਆਰ",
         "INVALID": "ਗਲਤੀਆਂ ਹਨ",
         "COMMITTED": "ਆਯਾਤ ਹੋ ਗਈ"
-      }
+      },
+      "SAMPLE": "ਨਮੂਨਾ ਫ਼ਾਈਲ ਡਾਊਨਲੋਡ ਕਰੋ"
     },
     "REP": {
       "REPORT": "ਰਿਪੋਰਟ",
@@ -2559,7 +2560,11 @@
     "DELETE_PROPERTY_TEXT": "ਇਹ ਹੁਣ ਇਸ ਉਤਪਾਦ ਨਾਲ ਨਹੀਂ ਦਿਸੇਗਾ।",
     "DELETE_FAILED": "ਇਹ ਮਿਟਾਇਆ ਨਹੀਂ ਗਿਆ।",
     "EDIT_OPTION": "ਵਿਕਲਪ ਸੋਧੋ",
-    "EDIT_PROPERTY": "ਗੁਣ ਸੋਧੋ"
+    "EDIT_PROPERTY": "ਗੁਣ ਸੋਧੋ",
+    "SOLD_AS": "1 {{unit}} ({{factor}} {{base}}) ਲਈ",
+    "SOLD_AS_CONTENT": "1 {{unit}} ({{content}}) ਲਈ",
+    "SOLD_AS_ONE": "1 {{unit}} ਲਈ",
+    "SET_UP_UNITS": "ਇਹ ਕੀਮਤ ਕਿਸ ਇਕਾਈ ਦੀ ਹੈ, ਸੈੱਟ ਕਰੋ"
   },
   "CATEGORIES": {
     "TEXT": "ਕ੍ਰਮ ਬਦਲਣ ਲਈ ਸ਼੍ਰੇਣੀ ਨੂੰ ਖਿੱਚੋ ਜਾਂ ਉਸ ਦੇ ਤੀਰ ਦਬਾਓ।",

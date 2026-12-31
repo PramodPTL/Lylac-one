@@ -1906,7 +1906,8 @@
         "VALID": "ಆಮದಿಗೆ ಸಿದ್ಧ",
         "INVALID": "ದೋಷಗಳಿವೆ",
         "COMMITTED": "ಆಮದಾಗಿದೆ"
-      }
+      },
+      "SAMPLE": "ಮಾದರಿ ಫೈಲ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ"
     },
     "REP": {
       "REPORT": "ವರದಿ",
@@ -2559,7 +2560,11 @@
     "DELETE_PROPERTY_TEXT": "ಇದು ಇನ್ನು ಈ ಉತ್ಪನ್ನದ ಜೊತೆ ಕಾಣುವುದಿಲ್ಲ.",
     "DELETE_FAILED": "ಅದನ್ನು ಅಳಿಸಲಾಗಿಲ್ಲ.",
     "EDIT_OPTION": "ಆಯ್ಕೆ ಬದಲಿಸಿ",
-    "EDIT_PROPERTY": "ಗುಣ ಬದಲಿಸಿ"
+    "EDIT_PROPERTY": "ಗುಣ ಬದಲಿಸಿ",
+    "SOLD_AS": "1 {{unit}} ({{factor}} {{base}}) ಗೆ",
+    "SOLD_AS_CONTENT": "1 {{unit}} ({{content}}) ಗೆ",
+    "SOLD_AS_ONE": "1 {{unit}} ಗೆ",
+    "SET_UP_UNITS": "ಈ ಬೆಲೆ ಯಾವ ಘಟಕಕ್ಕೆ ಎಂದು ಹೊಂದಿಸಿ"
   },
   "CATEGORIES": {
     "TEXT": "ಕ್ರಮ ಬದಲಿಸಲು ವರ್ಗವನ್ನು ಎಳೆಯಿರಿ ಅಥವಾ ಅದರ ಬಾಣಗಳನ್ನು ಒತ್ತಿ.",
