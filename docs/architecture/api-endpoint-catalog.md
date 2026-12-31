@@ -39,7 +39,10 @@ Lylac-specific endpoint (`store/api/storefront/StoreFrontApi`). Note: it returns
 | POST | `/api/v1/private/platform/articles/{id}/submit`, `/approve`, `/reject`, `/archive`, `/reopen` | Platform | The review workflow; approval needs a checked reviewer and never the author (R5). |
 | GET, POST, PUT | `/api/v1/private/platform/reviewers[/{id}]` | Platform | Medical reviewers; the registration number stays private (R5). |
 | POST | `/api/v1/leads` | Public | A pharmacy asks for a demo; 201 `{received: true}`, also when the hidden field `website` shows a program sent it (then nothing is saved). At most 10 calls per address in 15 minutes ([ADR 0056](../decisions/0056-brand-pages-inside-the-storefront.md)). |
+| POST | `/api/v1/support/tickets` | Public | A visitor sends a support ticket; 201 with its number. Hidden field and limit as for `/leads`. |
+| POST | `/api/v1/support/tickets/lookup` | Public | Status and answers for a ticket number and phone, both in the body. One 404 for every mismatch. At most 10 calls per address in 15 minutes. |
 | GET, PATCH | `/api/v1/private/platform/leads[/{id}]` | Platform | Demo requests, newest first, by `status`; change the status or Lylac-One's note. |
+| GET, PATCH | `/api/v1/private/platform/support/tickets[/{id}]` | Platform | Support inbox with both deadlines; change the status, answer, or add a note. |
 | POST | `/api/v1/store/events?store=` | Public | Up to 20 storefront counters with no personal field; 202. 404 while analytics are off (R6, [ADR 0048](../decisions/0048-storefront-counters.md)). |
 | GET | `/api/v1/private/activity?store=&days=` | Staff: store roles | The pharmacy's approximate storefront activity: sections, products, searches, offers (R6). |
 | GET | `/api/v1/private/offers` | Store staff (`ADMIN_STORE`) | The store's offers, newest first, `status` and paging (count up to 50). 404 while offers are off. |

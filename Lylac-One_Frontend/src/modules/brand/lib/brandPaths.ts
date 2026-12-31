@@ -10,7 +10,7 @@ export const BRAND_PAGES = {
   features: { path: "/for-pharmacies/features", ready: false },
   pricing: { path: "/for-pharmacies/pricing", ready: false },
   howItWorks: { path: "/how-it-works", ready: true },
-  help: { path: "/help", ready: false },
+  help: { path: "/help", ready: true },
   contact: { path: "/contact", ready: true },
   about: { path: "/about", ready: true },
   trust: { path: "/trust", ready: true },

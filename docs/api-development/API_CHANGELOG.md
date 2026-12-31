@@ -1,5 +1,12 @@
 # API changelog
 
+## 2026-12-31 (support tickets)
+- `POST /api/v1/support/tickets` (new, public): `PersistableSupportTicket` (`audience`: `CUSTOMER` or `PHARMACY`; `topic`; `name`, `phone`, `message`; optional `email`, `pharmacyName`, `orderNumber`). Answers 201 `{"number": "LY-7KQ4M2XB"}`. Refusals are 400 with an `errorCode` that starts with `TICKET_`. The hidden field `website` works as on `/leads`: when it is filled the caller gets a number and nothing is saved.
+- `POST /api/v1/support/tickets/lookup` (new, public): `number` and `phone` in the body. Answers the status and Lylac-One's answers, never the phone, email, message or notes. A wrong number, a wrong phone and an unreadable one all give the same 404 `TICKET_NOT_FOUND`.
+- Both allow 10 calls from one address in 15 minutes, then 429.
+- `GET /api/v1/private/platform/support/tickets?status=&page=&count=`, `GET` and `PATCH .../{id}` (new, platform admin only): the inbox with both deadlines (`acknowledgeBy`, `resolveBy`); `status=OPEN` gives the tickets not resolved, oldest first; without a status all of them, newest first. `PATCH` takes `status`, `reply` (the visitor sees it) and `note` (only Lylac-One sees it).
+- A request body that cannot be read is still answered with 400, but the log now holds only the kind of error, because the parser's message quotes what was typed.
+
 ## 2026-12-31 (demo requests from pharmacies)
 - `POST /api/v1/leads` (new, public): `PersistablePharmacyLead` (`name`, `pharmacyName`, `city`, `phone`, optional `bestTime`: `ANY`, `MORNING`, `AFTERNOON`, `EVENING`). Answers 201 `{"received": true}`. Refusals are 400 with `errorCode`: `LEAD_NAME`, `LEAD_PHARMACY`, `LEAD_CITY`, `LEAD_PHONE` or `LEAD_BEST_TIME`. The hidden field `website` must stay empty: when it is filled the answer is the same and nothing is saved. 429 after 10 calls from one address in 15 minutes.
 - `GET /api/v1/private/platform/leads?status=&page=&count=` (new, platform admin only): `leads`, `recordsTotal`, `totalPages`; newest first, 20 a page, at most 200.

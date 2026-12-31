@@ -22,6 +22,7 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
           "Lists you make while signed in, such as your wishlist and your carts.",
           "Pharmacies you visited while signed in, so that we can show them to you again.",
           "Demo requests from pharmacies: name, pharmacy, city, phone number and the best time to call.",
+          "Questions and complaints you send us: your name, phone number, email address if you give one, and what you wrote. This can include health details, so only Lylac-One staff who answer can read them.",
         ],
       },
       {
@@ -230,6 +231,7 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
         paragraphs: [
           "If the problem is not solved, write to our grievance officer. Give your order number, if you have one, and say what went wrong.",
           "We confirm that we received a complaint within 48 hours, and aim to settle it within one month.",
+          "You can also send it on the Contact page. You then get a ticket number, and can check the answer with it.",
         ],
         facts: ["grievanceOfficer", "legalName", "address", "phone", "email", "supportHours"],
       },

@@ -12,6 +12,12 @@ describe("brand pages for search engines", () => {
     expect(paths).toEqual(["/", "/about"]);
   });
 
+  it("list every help topic and article once the help centre is ready", () => {
+    const paths = brandSitemapEntries({ help: { path: "/help", ready: true } }).map((entry) => entry.path);
+    expect(paths).toEqual(expect.arrayContaining(["/help", "/help/ordering", "/help/ordering/place-an-order"]));
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+
   it("give organisation details without a sample value", () => {
     const real = (value: string) => ({ value, sample: false });
     const sample = (value: string) => ({ value, sample: true });

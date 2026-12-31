@@ -21,7 +21,8 @@ describe("site menus", () => {
     expect(stripLinks({ pages }).map((link) => link.href)).toEqual(["/for-pharmacies", "/help"]);
     expect(menuGroups({ pages }).map((group) => group.id)).toEqual(["shop", "pharmacies", "help"]);
     expect(footerGroups({ pages }).map((group) => group.id)).toEqual(["customers", "pharmacies", "company", "legal"]);
-    expect(hrefs(menuGroups({ pages }))).toContain("/medicines");
+    expect(hrefs(menuGroups({ pages }))).toEqual(expect.arrayContaining(["/medicines", "/contact#status"]));
+    expect(hrefs(footerGroups({ pages }))).toContain("/help/running-your-store");
     expect(hrefs(menuGroups({ pages }))).not.toContain("/?view=search");
   });
 

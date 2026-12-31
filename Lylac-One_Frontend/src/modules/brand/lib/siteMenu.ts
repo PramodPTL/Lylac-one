@@ -2,6 +2,7 @@
 // whose page is not built yet is left out, and so is a group with no links.
 import { msg } from "@/i18n/translate";
 import { BRAND_PAGES, brandPath, type BrandPage } from "./brandPaths";
+import { helpHref } from "./helpPaths";
 
 export type MenuLink = { label: string; href: string };
 export type MenuGroup = { id: string; label: string; links: MenuLink[] };
@@ -47,6 +48,7 @@ export function menuGroups({ articles = false, pages = BRAND_PAGES }: MenuOption
       { label: msg("Help centre"), href: path("help") },
       { label: msg("How it works"), href: path("howItWorks") },
       { label: msg("Contact"), href: path("contact") },
+      { label: msg("Check a ticket"), href: path("help") && "/contact#status" },
     ]),
   ]);
 }
@@ -65,6 +67,7 @@ export function footerGroups({ articles = false, pages = BRAND_PAGES }: MenuOpti
       { label: msg("Why Lylac-One"), href: path("forPharmacies") },
       { label: msg("Request a demo"), href: path("demo") },
       { label: msg("Pricing"), href: path("pricing") },
+      { label: msg("Help for owners"), href: path("help") && helpHref("running-your-store") },
     ]),
     group("company", msg("Company"), [
       { label: msg("About"), href: path("about") },

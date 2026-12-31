@@ -905,6 +905,18 @@ function route(method, url, body, authed, session) {
       ? { status: 201, body: { received: true } }
       : { status: 400, body: { errorCode: "LEAD_PHONE", message: "Enter a 10-digit phone number." } };
   }
+  // Support tickets (brand site plan 4.1): one answered ticket, and the refusals of SupportTicketService.
+  if (method === "POST" && path === "/api/v1/support/tickets") {
+    return String(body?.message ?? "").trim() === ""
+      ? { status: 400, body: { errorCode: "TICKET_MESSAGE", message: "Write what happened." } }
+      : { status: 201, body: { number: "LY-7KQ4M2XB" } };
+  }
+  if (method === "POST" && path === "/api/v1/support/tickets/lookup") {
+    const phone = String(body?.phone ?? "").replace(/\D/g, "").slice(-10);
+    return body?.number === "LY-7KQ4M2XB" && phone === "9000000001"
+      ? { status: 200, body: { number: "LY-7KQ4M2XB", topic: "RETURN", status: "WAITING", createdAt: "2026-12-30T10:00:00Z", updatedAt: "2026-12-31T10:00:00Z", replies: [{ message: "Please send us the batch number.", createdAt: "2026-12-31T10:00:00Z" }] } }
+      : { status: 404, body: { errorCode: "TICKET_NOT_FOUND", message: "No ticket has this number and phone number." } };
+  }
   if (method === "GET" && path === "/api/v1/storefront/features") {
     return { status: 200, body: { offers: false, reviews: false, articles: false, analytics: false } };
   }

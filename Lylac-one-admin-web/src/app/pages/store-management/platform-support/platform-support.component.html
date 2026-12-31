@@ -1,0 +1,88 @@
+<ngx-page-header [heading]="'SUPPORT.TITLE' | translate" [text]="'SUPPORT.INTRO' | translate"></ngx-page-header>
+
+<section class="ly-list">
+  <label class="ly-status">
+    <span class="ly-label">{{ 'SUPPORT.STATUS' | translate }}</span>
+    <select [(ngModel)]="status" (ngModelChange)="load(1)">
+      <option value="OPEN">{{ 'SUPPORT.STATUS_OPEN' | translate }}</option>
+      <option *ngFor="let s of statuses" [value]="s">{{ 'SUPPORT.STATUS_' + s | translate }}</option>
+      <option value="">{{ 'SUPPORT.STATUS_ALL' | translate }}</option>
+    </select>
+  </label>
+  <ngx-data-table [columns]="columns" [rows]="tickets" [loading]="loading" [failed]="loadFailed"
+    [page]="page" [perPage]="perPage" [total]="total" [pageSizes]="pageSizes"
+    (pageChange)="load($event)" (perPageChange)="setPerPage($event)"
+    [emptyHeading]="'SUPPORT.NONE' | translate" (rowClick)="read($event)" (retry)="load()">
+    <ng-template ngxCell="number" let-ticket>
+      <div class="ly-ticket">
+        <strong>{{ ticket.number }}</strong>
+        <small>{{ 'SUPPORT.TOPIC_' + ticket.topic | translate }} · {{ ticket.createdAt | date:'d MMM y, h:mm a' }}</small>
+      </div>
+    </ng-template>
+    <ng-template ngxCell="name" let-ticket>
+      <div class="ly-ticket">{{ ticket.name }}
+        <small>{{ 'SUPPORT.' + ticket.audience | translate }}</small></div>
+    </ng-template>
+    <ng-template ngxCell="status" let-ticket>
+      <ngx-status-badge [label]="'SUPPORT.STATUS_' + ticket.status | translate" [tone]="tone(ticket)"></ngx-status-badge>
+    </ng-template>
+    <ng-template ngxCell="deadline" let-ticket>
+      <ng-container *ngTemplateOutlet="deadlines; context: { $implicit: ticket }"></ng-container>
+    </ng-template>
+  </ngx-data-table>
+</section>
+
+<ng-template #deadlines let-ticket>
+  <div class="ly-deadlines">
+    <span [class.ly-late]="ticket.acknowledgeLate">
+      {{ (ticket.acknowledgedAt ? 'SUPPORT.ANSWERED' : 'SUPPORT.ANSWER_BY') | translate }}
+      {{ (ticket.acknowledgedAt || ticket.acknowledgeBy) | date:'d MMM, h:mm a' }}
+      <b *ngIf="ticket.acknowledgeLate">{{ 'SUPPORT.LATE' | translate }}</b></span>
+    <span [class.ly-late]="ticket.resolveLate">
+      {{ (ticket.resolvedAt ? 'SUPPORT.RESOLVED_ON' : 'SUPPORT.RESOLVE_BY') | translate }}
+      {{ (ticket.resolvedAt || ticket.resolveBy) | date:'d MMM y' }}
+      <b *ngIf="ticket.resolveLate">{{ 'SUPPORT.LATE' | translate }}</b></span>
+  </div>
+</ng-template>
+
+<ngx-drawer [open]="!!open" [heading]="open?.number" [dirty]="dirty" (closed)="close()">
+  <ng-template>
+    <form (ngSubmit)="save()">
+      <div class="ly-body">
+        <p class="ly-note">
+          {{ open?.name }} · {{ 'SUPPORT.' + open?.audience | translate }} · {{ 'SUPPORT.TOPIC_' + open?.topic | translate }}<br>
+          <a [href]="'tel:+91' + open?.phone">+91 {{ open?.phone }}</a>
+          <ng-container *ngIf="open?.email"> · <a [href]="'mailto:' + open?.email">{{ open?.email }}</a></ng-container>
+          <ng-container *ngIf="open?.pharmacyName || open?.orderNumber"><br>
+            {{ 'SUPPORT.AS_WRITTEN' | translate }} {{ open?.pharmacyName }} <span *ngIf="open?.orderNumber">#{{ open?.orderNumber }}</span></ng-container>
+        </p>
+        <ng-container *ngTemplateOutlet="deadlines; context: { $implicit: open }"></ng-container>
+        <p class="ly-message">{{ open?.message }}</p>
+        <ol *ngIf="open?.entries?.length" class="ly-entries">
+          <li *ngFor="let entry of open?.entries" [class.ly-internal]="entry.kind === 'NOTE'">
+            <small>{{ 'SUPPORT.' + entry.kind | translate }} · {{ entry.author }} · {{ entry.createdAt | date:'d MMM, h:mm a' }}</small>
+            {{ entry.message }}
+          </li>
+        </ol>
+        <label class="ly-field">
+          <span class="ly-label">{{ 'SUPPORT.WRITE_REPLY' | translate }}</span>
+          <textarea name="reply" rows="4" maxlength="4000" [(ngModel)]="form.reply"></textarea>
+        </label>
+        <label class="ly-field">
+          <span class="ly-label">{{ 'SUPPORT.WRITE_NOTE' | translate }}</span>
+          <textarea name="note" rows="2" maxlength="4000" [(ngModel)]="form.note"></textarea>
+        </label>
+        <label class="ly-field">
+          <span class="ly-label">{{ 'SUPPORT.STATUS' | translate }}</span>
+          <select name="status" [(ngModel)]="form.status">
+            <option *ngFor="let s of choices" [value]="s">{{ 'SUPPORT.STATUS_' + s | translate }}</option>
+          </select>
+        </label>
+      </div>
+      <div class="ly-form-actions">
+        <button type="button" nbButton ghost status="basic" (click)="close()">{{ 'UI.CLOSE' | translate }}</button>
+        <button type="submit" nbButton status="primary" [disabled]="saving || !dirty">{{ 'SUPPORT.SAVE' | translate }}</button>
+      </div>
+    </form>
+  </ng-template>
+</ngx-drawer>

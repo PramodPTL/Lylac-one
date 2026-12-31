@@ -57,6 +57,7 @@ test("the order detail shows prices, the delivery method and how to reach the ph
   await expect(page.getByRole("link", { name: /Call \+91 20 5550 1234/ })).toHaveAttribute("href", "tel:+912055501234");
   await expect(page.getByRole("link", { name: "Message on WhatsApp" })).toHaveAttribute("href", "https://wa.me/919822001234");
   await expect(page.getByRole("link", { name: "Visit the pharmacy's page" })).toHaveAttribute("href", "/city-care");
+  await expect(page.getByRole("link", { name: "Report a problem" })).toHaveAttribute("href", /^\/contact\?topic=RETURN&order=4001&pharmacy=.+#ticket$/);
   await expect(page.getByRole("button", { name: "Print order summary" })).toBeVisible();
 });
 
