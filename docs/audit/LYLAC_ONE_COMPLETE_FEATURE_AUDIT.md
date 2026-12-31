@@ -1,5 +1,7 @@
 # Lylac-One: complete feature audit
 
+> **Snapshot** of 2026-12-22 at `2f74ee4`. Many findings below have since been fixed (for example HTTP Basic on the API, cross-store admin names in migration V22 and customer token revocation in V24). Current register: [codex-backend-audit.md](codex-backend-audit.md).
+
 | | |
 |---|---|
 | **Date** | 2026-12-22 |

@@ -1,6 +1,6 @@
 # Lylac-One v2: gap analysis against the repository
 
-- **Status:** Proposed (analysis, not a decision).
+- **Status:** Proposed (analysis, not a decision). A snapshot from before the ERP was built: what exists now is in [build-status.md](build-status.md).
 - **Date:** 2026-12-22. Code read on `main` at `d391fa7`. The QA findings cited as "PR 54" come from the unmerged branch `qa/full-pass` (`QA/ARCHITECTURE_RISKS.md`).
 - **Read with:** [erp-architecture.md](erp-architecture.md) (the owner's v2 baseline), [implementation-plan.md](implementation-plan.md), [open-decisions.md](open-decisions.md).
 

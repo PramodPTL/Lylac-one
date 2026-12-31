@@ -105,11 +105,22 @@ Checked by reading the 55 test files under `Lylac-one-api/sm-core/src/test` and 
 | 1, 2: category access across stores | `CategoryManagementAPIIntegrationTest` (sm-shop): admin create, update, get and friendly-URL on the `DEFAULT` store via `/api/v1/private/category`. Its `deleteCategory` calls the legacy `/services/DEFAULT/category/100` and asserts nothing. `CategoryTest` (sm-core) saves one category in `DEFAULT`. | No second store and no expected 401, 403 or 404. A store-A admin must not delete or read store B's category. |
 | 3: product writes | `ProductManagementAPIIntegrationTest.createProductWithCategory` and `ProductV2ManagementAPIIntegrationTest.createProductWithCategory`: admin POST `/api/v1/private/product` and `/api/v2/private/product` on `DEFAULT`. Six other tests in the v1 class (including `putProduct` and `postProduct`) are `@Disabled`. | No test calls any `/auth` product route or a product PUT, PATCH or DELETE under `/api/v1`. A customer JWT must be refused on all four `/auth` writes (or the routes must be gone); a store-A admin must not change store B's product. |
 | 4: store creation | `MerchantStoreApiIntegrationTest.testCreateStore`: superadmin POST `/api/v1/private/store/` returns 200; `testRetiredStoreCreationPathsAreGone`: `/api/v1/private/storefront` answers 4xx and `/api/v1/store` is not 2xx. | Anonymous and customer calls on `POST /api/v1/private/store/` are not tested. |
-| 5: CORS | `CorsOriginPolicyTest` (6 unit tests) and `CorsAllowListIntegrationTest`: public, `/auth` and `/private` paths answer an allowed origin and send no CORS headers to another origin. | Preflight `OPTIONS` requests are not covered separately. |
+| 5: CORS | `CorsOriginPolicyTest` (6 unit tests) and `CorsAllowListIntegrationTest`: public, `/auth` and `/private` paths answer an allowed origin and send no CORS headers to another origin. `EndpointAuthorizationInventoryIntegrationTest` sends a browser's preflight to every signed-in route (2026-12-31). | — |
 | 6: customer store scope | `CustomerStoreScopeIntegrationTest`: a store-B customer reads its own profile at either store (module 3.3). `CustomerAnyStoreIntegrationTest`: sign-in at a second store links it; a wrong password links nothing; a profile update keeps the home store. | `/auth/**` routes with no `MerchantStore` argument are not covered by the check. |
 | 7: cart id comparison | Existing cart tests run the changed line with small ids. | Ids above 127 are not reproduced. |
 | 8: product by friendly URL | `ProductLookupIntegrationTest`: a DEFAULT product opens by id and by friendly URL in DEFAULT; `?store=storeb` gets 404 for the same slug; unknown id and slug get 404. | — |
 | Admin screens' calls | `AdminScreensCrossStoreIntegrationTest`: store B's admin is refused store A's orders (read, history, status, customer details), customers, statistics, storefront and delivery settings, logo, content boxes and offers, both when naming store A and when naming store B with store A's record id; the same calls work on store B. | Three refusals are not 404: order status answers 412, order customer details and content box updates answer 400. |
+
+### Route-wide sweeps with real records (2026-12-31)
+These run on PostgreSQL (`com.salesmanager.test.erp`, see [testing-strategy.md](../development/testing-strategy.md)) and find their routes from the running application, so a new route is swept without being added by hand.
+
+| Test | What it covers |
+|---|---|
+| `StoreIsolationSuiteTest` | All 259 v1 and v2 `/private` routes outside the ERP. Store B's admin calls each with store A's real ids and codes, naming either store, and with A's ids nested in B's bodies. A's rows (50 tables) must stay the same, no answer may show A's data, and no row of B may point at A's. |
+| `ErpIsolationSuiteTest` | The ERP routes, the same way. |
+| `ErpConcurrencyFailureTest.aJobNeverTouchesAnotherBusinesssRecords` | Background jobs of one business leave another's records alone. |
+
+A refusal proves isolation only where the same call works on B's own record. That is not shown for 41 routes, which are listed with the reason in `StoreIsolationSuiteTest.NOT_PROVEN`; no leak was seen on them either. The test fails when that list changes.
 
 ### Admin store check let every store admin into every store (found 2026-12-18, Fixed in plan module 1.6)
 - `UserFacadeImpl.authorizedStore(user, code)` asked `UserServiceImpl.findByStore(userId, code)`, which returned the user whenever `MerchantStoreService.isStoreInGroup(code)` was true. `MerchantRepository.listByGroup` always returns the store itself, so that was true for any existing store, and the user's own store was never compared.

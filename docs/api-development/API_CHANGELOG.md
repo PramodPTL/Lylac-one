@@ -1,5 +1,18 @@
 # API changelog
 
+## 2026-12-31 (owner decisions after the backend audit)
+- `GET /api/v1/private/customers`, `/private/customer/{id}`, `/private/orders/customers/{id}` and `/private/orders/payment/capturable`: **behaviour change**, `ADMIN_CATALOGUE`, `ADMIN_CONTENT` and `ADMIN_STORE` now get 403; the administrators and `ADMIN_ORDER` read them as before ([ADR 0053](../decisions/0053-order-staff-read-customers.md)).
+- `GET`/`PUT /api/v1/private/store/{code}/storefront`: now also carries `policies` (`policyType`, `title`, `content`, `active`) and `socialLinks` (`platform`, `url`, `displayOrder`, `active`). On `PUT` each list replaces the stored one; left out or `null`, the stored one stays. Limits: 20 policies, one of each type, title 255 and text 20,000 characters, both required; 20 links, `https` addresses only, 500 characters. Types and platforms are capital letters, digits and `_`. Anything else answers 400. The public `GET /merchant/store/{code}/details` returns the active ones, as before.
+
+- `GET /api/v1/zones?code=IN` (and the zones in `GET /api/v1/country`): Uttar Pradesh and the eight union territories are added: Andaman and Nicobar Islands, Chandigarh, Dadra and Nagar Haveli and Daman and Diu, Delhi, Jammu and Kashmir, Ladakh, Lakshadweep and Puducherry. Existing databases get them from migration V40. `/zones` is now sorted by name.
+- New databases only: the first store (`DEFAULT`) is Indian, with INR, kilograms and centimetres; it was Canadian, with CAD, pounds and inches. A pharmacy made in the admin starts with these values. A database that already has its `DEFAULT` store is not changed: set the country, state, currency and units on that store's page.
+
+## 2026-12-31 (backend audit fixes)
+- `POST /api/v1/cart/{code}/checkout` and `POST /api/v1/auth/cart/{code}/checkout`: `total.grandTotal` now holds the order's total as display text, delivery included (for example `₹50.00`). It was always null, so the storefront showed the cart total without the delivery charge. `shipping` is now also filled when the pharmacy delivers itself.
+- `POST /api/v1/private/store`: a new store starts with a brand of its own, code `DEFAULT`, as a store made by signup already did. Creating that brand by hand afterwards is refused as a duplicate.
+- `/api/v1/private/shipping/...` (origin, packages, expedition): `ADMIN_STORE` is allowed, as ADR 0040 decides.
+- `OPTIONS /api/v1/sec/private/**`: answers a browser's preflight (it was 401), so the admin on its own address can load roles.
+
 ## 2026-12-31 (ERP counter sale needs its bill key)
 - `POST /api/v1/private/erp/sales/pos/sales` (`pos.sell`): **Behaviour change:** `idempotencyKey` is now required (at most 80 characters). A sale without it, or with a blank one, answers 400 `INVALID` and moves nothing, so no client can bill one sale twice by sending it again. The admin counter already sends one key per bill.
 

@@ -139,7 +139,7 @@ flowchart TD
 
 ### Data changes
 
-The latest migration is V39, so these start at V40. All new tables sit in `lylac_erp`.
+V40 is now taken by the states and union territories missing from the state list, so each number below moves up by one; the first of these takes the next free number. All new tables sit in `lylac_erp`.
 
 | Migration | Change |
 | --- | --- |

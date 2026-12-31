@@ -147,7 +147,7 @@ These are also the acceptance cases.
 
 ## Database changes
 
-One migration, `V<next>__erp_units.sql`, adds columns to three tables and changes no existing quantity or price. V39 is the latest on `main`, and the GST fix plan also counts from V40. Whichever change merges first takes V40, and the other takes the next free number.
+One migration, `V<next>__erp_units.sql`, adds columns to three tables and changes no existing quantity or price. V40 (the states and union territories missing from the state list) is the latest, and the GST fix plan also needs numbers. Whichever change merges first takes the next free number, and the other the one after its last.
 
 ```sql
 -- content of one base unit: 10 ML, 300 G

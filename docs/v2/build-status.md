@@ -1,7 +1,7 @@
 # Lylac-One v2: build status
 
 - **Read when:** you need to know which v2 modules exist in code and how far they go.
-- **Branch:** `v2/erp` (one pull request per phase). Nothing is on `main` and nothing is deployed.
+- **Branch:** `v2/erp` (one pull request per phase). Merged to `main` since; not deployed when this was last checked (2026-12-31).
 - **Status words:** **Built** (code, migration, API and tests), **Partial** (what is missing is named), **Not implemented** (with the reason), **Blocked** (needs something outside this build).
 
 ## Phase 0: decisions and v1 baseline
@@ -11,7 +11,7 @@
 | V0.1 ADR 0026 and the phase decisions | Built | Owner's go-ahead of 2026-12-22; [decisions-log.md](decisions-log.md) |
 | V0.2 ADRs for accepted decisions | Built | [0027](../decisions/0027-pharmacy-business-and-branch-are-merchant-stores.md), [0028](../decisions/0028-erp-module-schema-api-and-test-database.md), [0029](../decisions/0029-batch-inventory-and-online-order-reservations.md), [0030](../decisions/0030-accounting-book-journals-and-stock-valuation.md), [0031](../decisions/0031-gst-rates-calculation-and-tax-snapshot.md), [0032](../decisions/0032-purchase-bills-receive-stock-and-post-together.md) |
 | V0.3 Scope docs | Built | `AGENTS.md`, product brief, docs index, archive |
-| V0.4 v1 launch blockers | Partial | Lockout, unpublished products and default admin fixed in PR 56 (on `main`); token revocation (PR 54 risk 4) still open |
+| V0.4 v1 launch blockers | Partial | Lockout, unpublished products and default admin fixed in PR 56 (on `main`); customer token revocation added in migration V24 (audit SEC-03) |
 | V0.5 Open v1 PRs | Built | PRs 50 to 53 merged into `main` and synced into `v2/erp` (PR 59) |
 
 ## Phase 1: ERP foundation

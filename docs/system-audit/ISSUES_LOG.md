@@ -33,7 +33,7 @@ Status: Open / Fixed (test named) / Owner decision. "Read" means found by readin
 | INT-10, INT-18 | Admin, order page | No delivery or pickup, totals labelled US$, every status offered, no reload | Medium | Template ignored the API's fields | Fixed | `admin-api-contract.spec.ts` |
 | INT-11 | Storefront | Hidden categories shown | Medium | `filter=visible` not sent | Fixed | `medicine.service.test.ts` |
 | INT-17 | Admin, order history | Day and month swapped | Low | Date format | Fixed | none |
-| INT-7, INT-12, INT-13 | Admin | No store settings screens; new users default to inactive; register page called a stub (signup since built, off by default) | High to Medium | Not built | Owner decision | — |
+| INT-7, INT-12, INT-13 | Admin | No store settings screens; new users default to inactive; register page called a stub (signup since built, off by default) | High to Medium | Not built. 2026-12-31: INT-12 and INT-13 fixed, INT-7 mostly built, see [LYL-BE-004](../audit/codex-backend-audit.md) | Owner decision for the rest | — |
 | INT-14 | API, admin | Same as FUNC-01 | Medium | — | Fixed with FUNC-01 | `RetailerGroupIntegrationTest` |
 
 External input: [CODEX_REVIEW.md](CODEX_REVIEW.md) (not written by this session). Its password-endpoint and self-authorization points are covered by SEC-11 and SEC-12.

@@ -15,6 +15,13 @@ The findings below were worked on after the review. Each finding keeps its origi
 | CBA-SEC-04 committed key | Removed from the current files | Old value stays in Git history; settings must be re-entered |
 | CBA-ARCH-01 tenant isolation | Partly addressed | No central filter; reads, real-record ids and jobs not covered |
 
+## Follow-up, 2026-12-31
+
+This review is a snapshot of 2026-12-23. Its open points were checked again at commit `3e09eaa9` plus uncommitted changes; the current register is [codex-backend-audit.md](codex-backend-audit.md).
+- CBA-SEC-01: the shipping handlers admit `ADMIN_STORE`; the other private reads are listed and tested. Which of them to narrow is an owner decision.
+- CBA-ARCH-01: route-wide sweeps with two stores' real records, ERP routes and background jobs exist and found no leak. There is still no central tenant filter.
+- PostgreSQL migrations, a live journey through all three applications, profiling, a load check and dependency checks were run (PostgreSQL 18.6, not 16).
+
 ## Executive summary
 
 The backend has clear Shopizer reuse and a separate `lylac-erp` module with explicit application/domain/API layers. Store isolation is enforced in request resolution and per-query/facade checks, not centrally, so it remains vulnerable to omissions. The repository's own audit register records unresolved endpoint-role policy, upload type policy, login abuse controls, and committed encryption material. Current records also say there has been no PostgreSQL end-to-end validation, penetration test, dependency scan, or load test.
