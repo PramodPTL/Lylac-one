@@ -21,7 +21,7 @@ public class StoreProductQuery {
 
 	public record StoreProductRow(Long productId, Integer storeId, String sku, String name, BigDecimal price,
 			Integer v1Quantity, String hsnCode, BigDecimal gstRate, String drugSchedule, Boolean prescriptionRequired,
-			String composition, int onlineFactor) {
+			String composition, int onlineFactor, String onlineUnit, BigDecimal contentQuantity, String contentUnit) {
 	}
 
 	/** A counter search result: the product, its ERP details, and whether the SKU or a pack's barcode is the text. */
@@ -46,7 +46,11 @@ public class StoreProductQuery {
 			// base units in one online unit (ADR 0051): the strip, else the smallest pack that is sold
 			+ "coalesce((select ou.factor from lylac_erp.erp_product_unit ou where ou.product_id = p.product_id "
 			+ "  and ou.sellable and ou.factor > 1 "
-			+ "  order by case when ou.unit_code = 'STRIP' then 0 else 1 end, ou.factor limit 1), 1) as online_factor ";
+			+ "  order by case when ou.unit_code = 'STRIP' then 0 else 1 end, ou.factor limit 1), 1) as online_factor, "
+			+ "coalesce((select ou.unit_code from lylac_erp.erp_product_unit ou where ou.product_id = p.product_id "
+			+ "  and ou.sellable and ou.factor > 1 "
+			+ "  order by case when ou.unit_code = 'STRIP' then 0 else 1 end, ou.factor limit 1), "
+			+ "  coalesce(epp.base_unit, 'UNIT')) as online_unit, epp.content_quantity, epp.content_unit ";
 
 	private static final String FROM = "from salesmanager.product p "
 			+ "left join lylac_storefront.pharmacy_product pp on pp.product_id = p.product_id "
@@ -214,6 +218,7 @@ public class StoreProductQuery {
 				rs.getString("name"), rs.getBigDecimal("price"), (Integer) rs.getObject("v1_quantity"),
 				rs.getString("hsn_code"), rs.getBigDecimal("gst_rate"), rs.getString("drug_schedule"),
 				(Boolean) rs.getObject("prescription_required"), rs.getString("composition"),
-				rs.getInt("online_factor"));
+				rs.getInt("online_factor"), rs.getString("online_unit"), rs.getBigDecimal("content_quantity"),
+				rs.getString("content_unit"));
 	}
 }

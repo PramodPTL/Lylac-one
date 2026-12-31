@@ -61,7 +61,8 @@ class SaleQuantityTest {
 	}
 
 	private static ProductInfo product(boolean loose) {
-		return new ProductInfo(1L, 1, "DOLO", "Dolo 650", null, 0, null, null, null, null, false, null, "TABLET", loose, 0, 1);
+		return new ProductInfo(1L, 1, "DOLO", "Dolo 650", null, 0, null, null, null, null, false, null, "TABLET", loose, 0, 1,
+				"TABLET", null, null);
 	}
 
 	private static ProductUnit unit(String code, int factor, boolean sellable) {
