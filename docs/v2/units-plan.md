@@ -284,20 +284,20 @@ Products added outside the ERP form get correct units, and customers see what th
 
 **Imports**
 
-- [ ] Product CSV gains optional `base_unit`, `pack_unit`, `pack_size`, `loose_sale`, `content_quantity`, `content_unit` and `barcode`.
-- [ ] `ProductImporter` saves through `NewProductService`, so an import follows the same rules as the form.
-- [ ] Opening stock CSV gains `unit`, and its prices are for that unit. A blank unit is allowed only if the product has no packs, so strips are never read as tablets.
-- [ ] Downloadable sample files show a tablet, a syrup and a tin.
+- [x] Product CSV gains optional `base_unit`, `pack_unit`, `pack_size`, `loose_sale`, `content_quantity`, `content_unit` and `barcode`.
+- [x] `ProductImporter` saves through `NewProductService`, so an import follows the same rules as the form.
+- [x] Opening stock CSV gains `unit`, and its prices are for that unit. A blank unit is allowed only if the product has no packs, so strips are never read as tablets.
+- [x] Downloadable sample files show a tablet, a syrup and a tin.
 
 **Store admin**
 
-- [ ] The product form shows beside price and quantity: “For 1 STRIP (12 TABLET)”. A product with no unit setup links to it.
+- [x] The product form shows beside price and quantity: “For 1 STRIP (12 TABLET)”. A product with no unit setup links to it.
 
 **Online shop**
 
-- [ ] The product API returns `soldAs`: unit, factor, base unit and content.
-- [ ] Product card, product page, cart, checkout, order page and order e-mail show it, for example “1 strip · 12 tablets” or “1 bottle · 10 ml”.
-- [ ] The Pack row in `productInfo.ts` uses `soldAs` and falls back to the title text it uses now.
+- [x] The product API returns `soldAs`: unit, factor, base unit and content.
+- [x] Product card, product page, cart, checkout, order page and order e-mail show it, for example “1 strip · 12 tablets” or “1 bottle · 10 ml”.
+- [x] The Pack row in `productInfo.ts` uses `soldAs` and falls back to the title text it uses now.
 
 **Done when:** an imported product and a form product behave the same, and no price in the shop appears without its unit.
 
