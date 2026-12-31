@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.lylac.erp.access.domain.ErpPermissions;
 import com.lylac.erp.audit.application.AuditService;
 import com.lylac.erp.catalog.application.CatalogService;
+import com.lylac.erp.catalog.application.PackAmounts;
 import com.lylac.erp.catalog.application.ProductInfo;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
@@ -106,6 +107,7 @@ public class InventoryApi {
 		}
 	}
 
+	/** {@code quantity}, {@code purchaseCost}, {@code sellingPrice} and {@code mrp} are for one {@code unit} (the base unit when none). */
 	public record ReceiptRequest(Long productId, String batchNo, LocalDate mfgDate, LocalDate expiryDate,
 			BigDecimal purchaseCost, BigDecimal sellingPrice, BigDecimal mrp, int quantity, String unit) {
 	}
@@ -248,9 +250,14 @@ public class InventoryApi {
 		if (r.expiryDate() != null && r.expiryDate().isBefore(LocalDate.now())) {
 			throw ErpException.invalid("This batch has already expired; it cannot be received for sale");
 		}
-		int base = catalog.toBaseUnits(c.businessId(), r.productId(), r.unit(), r.quantity());
+		if (r.quantity() <= 0) {
+			throw ErpException.invalid("Quantity must be more than 0");
+		}
+		// the quantity and the three prices are for one of the unit typed, and convert together (units plan rule 3)
+		PackAmounts typed = PackAmounts.of(catalog.factor(c.businessId(), r.productId(), r.unit()), r.quantity(),
+				r.purchaseCost(), r.mrp(), r.sellingPrice());
 		InventoryMovement m = inventory.receive(new InventoryService.BatchSpec(r.productId(), r.batchNo(), r.mfgDate(),
-				r.expiryDate(), r.purchaseCost(), r.sellingPrice(), r.mrp()), base,
+				r.expiryDate(), typed.cost(), typed.sellingPrice(), typed.mrp()), typed.quantity(),
 				com.lylac.erp.inventory.domain.MovementType.RECEIPT, "RECEIPT", null, key);
 		return views(c, List.of(inventory.requireBatch(c.businessId(), m.getBatchId()))).get(0);
 	}

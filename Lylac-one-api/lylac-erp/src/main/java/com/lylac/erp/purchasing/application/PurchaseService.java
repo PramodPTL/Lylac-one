@@ -19,6 +19,7 @@ import com.lylac.erp.accounting.domain.JournalEntry;
 import com.lylac.erp.accounting.domain.PostingRoles;
 import com.lylac.erp.audit.application.AuditService;
 import com.lylac.erp.catalog.application.CatalogService;
+import com.lylac.erp.catalog.application.PackAmounts;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.common.error.ErpException;
@@ -438,12 +439,14 @@ public class PurchaseService {
 		if (mrp.signum() <= 0 || selling.compareTo(mrp) > 0) {
 			throw ErpException.invalid("Batch " + li.batchNo() + ": give the MRP, and a selling price no higher than it");
 		}
-		int quantity = catalog.toBaseUnits(c.businessId(), li.productId(), li.unit(), li.quantity());
-		int free = li.freeQuantity() == 0 ? 0 : catalog.toBaseUnits(c.businessId(), li.productId(), li.unit(), li.freeQuantity());
-		int factor = quantity / li.quantity();
-		BigDecimal unitRate = rate.divide(BigDecimal.valueOf(factor), 4, RoundingMode.HALF_UP);
-		BigDecimal unitMrp = mrp.divide(BigDecimal.valueOf(factor), 4, RoundingMode.HALF_UP);
-		BigDecimal unitSelling = selling.divide(BigDecimal.valueOf(factor), 4, RoundingMode.HALF_UP);
+		// the quantity, rate, MRP and selling price are for one of the line's unit: all four convert together
+		int factor = catalog.factor(c.businessId(), li.productId(), li.unit());
+		PackAmounts typed = PackAmounts.of(factor, li.quantity(), rate, mrp, selling);
+		int quantity = typed.quantity();
+		int free = PackAmounts.baseQuantity(factor, li.freeQuantity());
+		BigDecimal unitRate = typed.cost();
+		BigDecimal unitMrp = typed.mrp();
+		BigDecimal unitSelling = typed.sellingPrice();
 		BigDecimal gross = rate.multiply(BigDecimal.valueOf(li.quantity()));
 		BigDecimal net = money(gross.subtract(gross.multiply(discount).divide(HUNDRED, 10, RoundingMode.HALF_UP)));
 		TaxSnapshot tax;

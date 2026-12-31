@@ -197,6 +197,35 @@ class ErpPurchasingIntegrationTest extends ErpPostgresTestSupport {
 		assertTrue(getList(PUR + "/invoices", b.owner()).isEmpty());
 	}
 
+	@Test
+	void aDraftSavedBeforeTheUnitsChangeIsReceivedAsItWasSaved() {
+		// a draft holds base-unit quantities and prices; receiving uses them and converts nothing again
+		Pharmacy p = ready("UDRF", "REGULAR");
+		Long product = newProduct(p, unique("drf"), 0, "30041010", 12.0);
+		post(ERP + "/catalog/products/" + product + "/units", p.owner(),
+				Map.of("unitCode", "STRIP", "factor", 15, "shopPrice", 100));
+		Long supplierId = supplierId(p, "Old Draft Agency", gstin("08", "AAACD1234K"), 0);
+		Map<String, Object> strip = line(product, "OLD1", 2, 0, 50.00, 0, 100.00);
+		strip.put("unit", "STRIP");
+		Map<String, Object> draft = post(PUR + "/invoices", p.owner(), bill(supplierId, "OLD/1", 0, strip));
+		long id = ((Number) draft.get("id")).longValue();
+		Map<String, Object> saved = jdbc.queryForMap("select quantity, mrp, selling_price, rate from "
+				+ "lylac_erp.erp_purchase_invoice_line where product_id = ?", product);
+		assertEquals(30, ((Number) saved.get("quantity")).intValue());
+		assertEquals(0, new BigDecimal("6.6666").compareTo((BigDecimal) saved.get("mrp")), saved.toString());
+		assertEquals(0, new BigDecimal("3.3333").compareTo((BigDecimal) saved.get("rate")), saved.toString());
+
+		// as the draft would read had it been saved with the earlier half-up rounding
+		jdbc.update("update lylac_erp.erp_purchase_invoice_line set mrp = 6.6667, selling_price = 6.6667 "
+				+ "where product_id = ?", product);
+		post(PUR + "/invoices/" + id + "/receive", p.owner(), null);
+		Map<String, Object> batch = jdbc.queryForMap("select mrp, selling_price from lylac_erp.erp_inventory_batch "
+				+ "where business_id = ? and product_id = ?", p.businessId(), product);
+		assertEquals(0, new BigDecimal("6.6667").compareTo((BigDecimal) batch.get("mrp")), batch.toString());
+		assertEquals(0, new BigDecimal("6.6667").compareTo((BigDecimal) batch.get("selling_price")), batch.toString());
+		assertEquals(30, stockOf(p, product), "strips are not multiplied a second time");
+	}
+
 	// ---- helpers ----
 
 	private Pharmacy ready(String prefix, String scheme) {
