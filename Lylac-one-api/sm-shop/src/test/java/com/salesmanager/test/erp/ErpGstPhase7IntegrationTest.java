@@ -166,7 +166,9 @@ class ErpGstPhase7IntegrationTest extends ErpPostgresTestSupport {
 		List<Map<String, Object>> hsn = list(r, "hsn");
 		Map<String, Object> hsnB2b = hsn.stream().filter(h -> "B2B".equals(h.get("supplyType"))).findFirst().orElseThrow();
 		assertEquals(1, ((Number) hsnB2b.get("quantity")).intValue());
-		assertEquals("UNT", hsnB2b.get("uqc"));
+		// a product with no unit setup is counted in UNIT, whose code is OTH on the one list (units plan, phase 6)
+		assertEquals("OTH", hsnB2b.get("uqc"));
+		assertEquals("UNIT", hsnB2b.get("unit"));
 		assertEquals(2, hsn.stream().filter(h -> "B2C".equals(h.get("supplyType"))).count());
 		assertTrue(hsn.stream().anyMatch(h -> "30049011".equals(h.get("hsnCode")) && "B2C".equals(h.get("supplyType"))));
 		Map<String, Object> intra = list(r, "nilTable").stream().filter(n -> "INTRA_UNREGISTERED".equals(n.get("supplyType")))

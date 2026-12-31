@@ -95,7 +95,7 @@ public class SalesDocuments {
 					l.getProductName() + (l.getDrugSchedule() == null ? "" : " (Sch. " + l.getDrugSchedule() + ")"),
 					l.getTax().getHsnCode() == null ? "-" : l.getTax().getHsnCode(), l.getBatchNo(),
 					l.getExpiryDate() == null ? "-" : l.getExpiryDate().format(DateTimeFormatter.ofPattern("MM/yy")),
-					String.valueOf(l.getQuantity()), money(l.getMrp()),
+					l.quantityText(), money(l.unitMrp()),
 					l.getDiscountAmount() != null && l.getDiscountAmount().signum() > 0 ? money(l.getDiscountAmount())
 							: pct(l.getDiscountPercent()),
 					money(l.getTax().getTaxableValue()), money(l.getTax().tax()) + " @" + pct(l.getTax().getRate()),
@@ -131,7 +131,7 @@ public class SalesDocuments {
 		notes.add("Computer-generated invoice. Medicines once sold are returned only as the pharmacy's policy allows.");
 		return new DocumentContent(seller(s, branch), sellerLines(branch, gstin), title(s, gstin, onlyNilOrExempt(inv)), header,
 				List.of("#", "Item", "HSN", "Batch", "Expiry", "Qty", "MRP", "Disc %", "Taxable", "GST", "Amount"),
-				List.of(0.6f, 4f, 1.4f, 1.5f, 1.2f, 0.8f, 1.3f, 1.1f, 1.4f, 1.5f, 1.6f), 5, List.of(1, 5, 10), rows, totals,
+				List.of(0.6f, 3.6f, 1.4f, 1.5f, 1.1f, 1.3f, 1.2f, 1.1f, 1.4f, 1.5f, 1.6f), 5, List.of(1, 5, 10), rows, totals,
 				notes);
 	}
 
@@ -152,7 +152,8 @@ public class SalesDocuments {
 			taxable = taxable.add(l.getTax().getTaxableValue());
 			rows.add(List.of(String.valueOf(++n), il == null ? "-" : il.getProductName(),
 					l.getTax().getHsnCode() == null ? "-" : l.getTax().getHsnCode(), il == null ? "-" : il.getBatchNo(),
-					String.valueOf(l.getQuantity()), money(l.getTax().getTaxableValue()),
+					il == null ? String.valueOf(l.getQuantity()) : il.quantityText(l.getQuantity()),
+					money(l.getTax().getTaxableValue()),
 					money(l.getTax().tax()) + " @" + pct(l.getTax().getRate()), money(l.getTax().total())));
 		}
 		for (SalesReturnCharge ch : r.getCharges()) {
@@ -174,7 +175,7 @@ public class SalesDocuments {
 						Field.of("Reason", r.getReason() == null ? "-" : r.getReason()),
 						Field.of("Refund", r.getRefundMethod())),
 				List.of("#", "Item", "HSN", "Batch", "Qty", "Taxable", "GST", "Amount"),
-				List.of(0.6f, 4f, 1.4f, 1.5f, 0.8f, 1.4f, 1.5f, 1.6f), 4, List.of(1, 4, 7), rows, totals,
+				List.of(0.6f, 3.6f, 1.4f, 1.5f, 1.2f, 1.4f, 1.5f, 1.6f), 4, List.of(1, 4, 7), rows, totals,
 				List.of("Computer-generated credit note."));
 	}
 

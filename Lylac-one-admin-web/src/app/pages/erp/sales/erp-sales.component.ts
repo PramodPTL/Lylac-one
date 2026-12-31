@@ -5,10 +5,33 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+import { ApiPack, formatUnits } from '../shared/pack-units';
 import { FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
 import { PagedList } from '../../shared/utils/paged-list';
 import { languageOf, Memo } from '../../shared/utils/memo';
 import { askOpeningItc, ITC_NEEDED } from '../shared/opening-itc';
+
+/** A price per unit with its unit, to four places as saved: "6.6666 / TABLET". */
+const perUnit = (price: number, unit: string): string =>
+  price === null || price === undefined ? '' : `${+(+price).toFixed(4)}${unit ? ' / ' + unit : ''}`;
+
+/**
+ * An invoice line as the customer bought it (units plan, phase 4): "2 STRIP", the strip's MRP, and the pack the
+ * return field counts in. Quantities stay in base units; a line saved before units were recorded shows numbers.
+ */
+export const asSold = (l: any): any => {
+  const unitPacks: ApiPack[] = l.soldUnit && l.soldFactor > 1 ? [{ unitCode: l.soldUnit, factor: l.soldFactor }] : [];
+  const left = l.quantity - l.returnedQuantity;
+  return {
+    ...l,
+    unitPacks,
+    quantityText: l.quantityText ?? `${l.quantity}`,
+    mrpText: perUnit(l.unitMrp ?? l.mrp, l.mrpUnit ?? l.baseUnit),
+    priceText: perUnit(l.unitPrice, l.baseUnit),
+    returnedText: l.returnedQuantity ? formatUnits(l.returnedQuantity, l.baseUnit, unitPacks) : '',
+    leftText: formatUnits(left, l.baseUnit, unitPacks),
+  };
+};
 
 type SalesTab = 'counter' | 'invoices' | 'customers' | 'returns' | 'register';
 
@@ -68,14 +91,14 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
     { key: 'productName', title: 'ERP.COL.PRODUCT' },
     { key: 'batchNo', title: 'ERP.COL.BATCH' },
     { key: 'expiryDate', title: 'ERP.COL.EXPIRY', type: 'date' },
-    { key: 'quantity', title: 'ERP.COL.QUANTITY', type: 'number' },
-    { key: 'mrp', title: 'ERP.COL.MRP', type: 'money' },
-    { key: 'unitPrice', title: 'ERP.COL.PRICE', type: 'money' },
+    { key: 'quantityText', title: 'ERP.COL.QUANTITY' },
+    { key: 'mrpText', title: 'ERP.COL.MRP' },
+    { key: 'priceText', title: 'ERP.COL.PRICE' },
     { key: 'discountPercent', title: 'ERP.COL.DISC', type: 'number' },
     { key: 'gst', title: 'ERP.NAV.GST', type: 'money' },
     { key: 'tax.total', title: 'ERP.COL.AMOUNT', type: 'money' },
     { key: 'drugSchedule', title: 'ERP.COL.SCHEDULE' },
-    { key: 'returnedQuantity', title: 'ERP.COL.RETURNED', type: 'number' },
+    { key: 'returnedText', title: 'ERP.COL.RETURNED' },
   ];
   customerColumns: ErpColumn[] = [
     { key: 'name', title: 'ERP.COL.NAME', sort: 'name' },
@@ -112,7 +135,7 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
     { key: 'productName', title: 'ERP.COL.PRODUCT' },
     { key: 'drugSchedule', title: 'ERP.COL.SCHEDULE' },
     { key: 'batchNo', title: 'ERP.COL.BATCH' },
-    { key: 'quantity', title: 'ERP.COL.QUANTITY', type: 'number' },
+    { key: 'quantityText', title: 'ERP.COL.QUANTITY' },
   ];
 
   private readonly memo = new Memo();
@@ -211,7 +234,7 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
   openInvoice(e: { action: string; row: any }) {
     this.erp.get(`/sales/invoices/${e.row.id}`).subscribe(i => {
       const gst = (l: any) => l.tax ? l.tax.total - l.tax.taxableValue : null;
-      this.invoice = { ...i, lines: i.lines?.map(l => ({ ...l, gst: gst(l) })) };
+      this.invoice = { ...i, lines: i.lines?.map(l => ({ ...asSold(l), gst: gst(l) })) };
       this.returning = {};
       this.returnReason = '';
       this.refundDelivery = false;

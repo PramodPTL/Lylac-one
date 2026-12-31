@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.lylac.erp.accounting.application.LedgerService;
 import com.lylac.erp.accounting.domain.PostingRoles;
+import com.lylac.erp.catalog.domain.UnitCode;
 import com.lylac.erp.common.error.ErpException;
 import com.lylac.erp.gst.infrastructure.GstReportQuery;
 import com.lylac.erp.gst.infrastructure.GstReportQuery.Scope;
@@ -87,8 +88,15 @@ public class GstReportService {
 	public record SummaryRow(String key, String placeOfSupply, BigDecimal rate, String supplyType, Amounts amounts) {
 	}
 
-	/** One HSN summary row: {@code supplyType} is B2B or B2C, {@code uqc} the unit quantity code. */
-	public record HsnRow(String supplyType, String hsnCode, String uqc, BigDecimal rate, int quantity, Amounts amounts) {
+	/**
+	 * One HSN summary row: {@code supplyType} is B2B or B2C. Rows are kept apart by HSN, rate and unit (units plan,
+	 * phase 6), so tablets and bottles under one HSN are not added together. {@code unit} is the base unit the line was
+	 * sold in, {@code uqc} its GST unit code from {@code UnitCode}, to be confirmed by a CA ({@code uqcConfirmed} false).
+	 * Lines with no recorded unit make their own row, with {@code unit} and {@code uqc} null and {@code needsReview}
+	 * true: check it before filing.
+	 */
+	public record HsnRow(String supplyType, String hsnCode, String uqc, BigDecimal rate, int quantity, Amounts amounts,
+			String unit, boolean uqcConfirmed, boolean needsReview) {
 	}
 
 	/** Nil-rated, exempt and non-GST supplies for one kind of supply, as the return's table 8 lists them. */
@@ -357,7 +365,7 @@ public class GstReportService {
 	static final String[] B2CS_HEADERS = { "place_of_supply", "rate", "supply_type", "taxable", "cgst", "sgst", "igst",
 			"cess" };
 	static final String[] HSN_HEADERS = { "supply_type", "hsn", "uqc", "rate", "quantity", "taxable", "cgst", "sgst",
-			"igst", "cess" };
+			"igst", "cess", "unit", "uqc_confirmed", "needs_review" };
 	static final String[] NIL_HEADERS = { "supply_type", "nil_rated", "exempt", "non_gst" };
 	static final String[] DOCS_HEADERS = { "nature", "series", "from", "to", "total", "cancelled", "issued" };
 
@@ -388,7 +396,8 @@ public class GstReportService {
 
 	static Object[] hsnCells(HsnRow r) {
 		return new Object[] { r.supplyType(), r.hsnCode(), r.uqc(), r.rate(), r.quantity(), r.amounts().taxable(),
-				r.amounts().cgst(), r.amounts().sgst(), r.amounts().igst(), r.amounts().cess() };
+				r.amounts().cgst(), r.amounts().sgst(), r.amounts().igst(), r.amounts().cess(), r.unit(),
+				r.uqcConfirmed() ? "yes" : "no", r.needsReview() ? "yes" : "no" };
 	}
 
 	static Object[] docsCells(DocumentsIssued r) {
@@ -531,31 +540,28 @@ public class GstReportService {
 
 	private static void hsn(Map<String, HsnRow> into, TaxLine l, int sign) {
 		String type = l.partyGstin() != null ? B2B : B2C;
-		String uqc = uqc(l.unit(), l.quantity());
-		String key = type + "|" + (l.hsnCode() == null ? "-" : l.hsnCode()) + "|" + uqc + "|"
+		String unit = l.unit() == null || l.unit().isBlank() ? null : l.unit().trim().toUpperCase(Locale.ROOT);
+		String uqc = uqc(unit, l.quantity());
+		boolean review = unit == null && l.quantity() != 0;
+		String key = type + "|" + (l.hsnCode() == null ? "-" : l.hsnCode()) + "|" + (unit == null ? uqc : unit) + "|"
 				+ l.rate().stripTrailingZeros().toPlainString();
 		HsnRow prev = into.get(key);
 		into.put(key, new HsnRow(type, l.hsnCode(), uqc, l.rate(), (prev == null ? 0 : prev.quantity()) + sign * l.quantity(),
-				(prev == null ? Amounts.zero() : prev.amounts()).plus(l, sign)));
+				(prev == null ? Amounts.zero() : prev.amounts()).plus(l, sign), unit, UnitCode.GST_CODES_CONFIRMED, review));
 	}
 
-	/** GST unit quantity codes for the base units in use; anything else is OTH (others). */
-	private static final Map<String, String> UQC = Map.ofEntries(Map.entry("UNIT", "UNT"), Map.entry("UNITS", "UNT"),
-			Map.entry("NOS", "NOS"), Map.entry("NUMBER", "NOS"), Map.entry("PIECE", "PCS"), Map.entry("PCS", "PCS"),
-			Map.entry("TABLET", "TBS"), Map.entry("TAB", "TBS"), Map.entry("TABLETS", "TBS"), Map.entry("CAPSULE", "NOS"),
-			Map.entry("BOTTLE", "BTL"), Map.entry("BTL", "BTL"), Map.entry("BOX", "BOX"), Map.entry("PACK", "PAC"),
-			Map.entry("PAC", "PAC"), Map.entry("TUBE", "TUB"), Map.entry("TUB", "TUB"), Map.entry("ML", "MLT"),
-			Map.entry("MLT", "MLT"), Map.entry("LITRE", "LTR"), Map.entry("LTR", "LTR"), Map.entry("GRAM", "GMS"),
-			Map.entry("GM", "GMS"), Map.entry("GMS", "GMS"), Map.entry("KG", "KGS"), Map.entry("KGS", "KGS"),
-			Map.entry("SET", "SET"), Map.entry("PAIR", "PRS"), Map.entry("CAN", "CAN"), Map.entry("ROLL", "ROL"));
-
+	/**
+	 * The GST unit quantity code of a base unit, from the one list in {@code UnitCode} (units plan, phase 6; ADR 0055),
+	 * to be confirmed by a CA. A charge (no quantity) is NA; a line with no recorded unit has none and is marked for
+	 * review.
+	 */
 	static String uqc(String unit, int quantity) {
-		if (unit == null) {
-			// a charge has no quantity; a product with no profile is counted in units, as the catalogue counts it
-			return quantity == 0 ? "NA" : "UNT";
+		if (unit == null || unit.isBlank()) {
+			return quantity == 0 ? "NA" : null;
 		}
-		return UQC.getOrDefault(unit.trim().toUpperCase(Locale.ROOT), "OTH");
+		return UnitCode.gstCodeOf(unit.trim().toUpperCase(Locale.ROOT));
 	}
+
 
 	private static void nilRow(Map<String, BigDecimal[]> into, TaxLine l, String home, int sign) {
 		boolean inter = l.placeOfSupply() != null && home != null && !l.placeOfSupply().equals(home);

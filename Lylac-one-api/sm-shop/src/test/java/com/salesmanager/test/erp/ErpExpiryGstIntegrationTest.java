@@ -1,6 +1,7 @@
 package com.salesmanager.test.erp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -64,7 +65,10 @@ class ErpExpiryGstIntegrationTest extends ErpPostgresTestSupport {
 		List<Map<String, Object>> alerts = getList(INV + "/expiry/alerts", p.owner());
 		assertEquals(1, alerts.size());
 		assertEquals(1, ((Number) alerts.get(0).get("expiredBatches")).intValue());
-		assertEquals(4, ((Number) alerts.get(0).get("expiredUnits")).intValue());
+		assertMoney("100.00", alerts.get(0).get("expiredValue"));
+		// a unit total would add tablets to bottles, so the alert carries batches and value only (units plan, phase 3)
+		assertFalse(alerts.get(0).containsKey("expiredUnits"));
+		assertFalse(alerts.get(0).containsKey("nearUnits"));
 
 		// only an expired batch is written off here; it ends at zero with its cost in expired and damaged stock
 		assertEquals(409, status(HttpMethod.POST, INV + "/expiry/write-off", p.owner(), Map.of("batchId", near, "reason", "x")));
@@ -182,6 +186,82 @@ class ErpExpiryGstIntegrationTest extends ErpPostgresTestSupport {
 		assertEquals(HttpStatus.OK, json.getStatusCode());
 		assertTrue(json.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION).contains(".json"));
 		assertEquals(400, status(HttpMethod.GET, ERP + "/gst/returns/export?format=csv&section=gstr9", p.owner(), null));
+	}
+
+	/**
+	 * Units plan, phase 6: the HSN summary has one row per HSN, rate and unit, so 100 tablets and 5 bottles under one
+	 * HSN are two rows; a credit note counts in the unit of the invoice line it returns; a line with no recorded unit
+	 * (an old row) gets its own row, marked for review; and the tax totals still match the books.
+	 */
+	@Test
+	void theHsnSummaryKeepsTabletsAndBottlesApartAndMarksLinesWithNoUnit() {
+		Pharmacy p = ready("GSTU", "REGULAR");
+		Long tablets = newProduct(p, unique("tab"), 0, "30049099", 12.0);
+		Long syrup = newProduct(p, unique("syr"), 0, "30049099", 12.0);
+		baseUnit(p, tablets, "TABLET");
+		baseUnit(p, syrup, "BOTTLE");
+		Long supplier = supplier(p, "Jodhpur Medical Agency", gstin("08", "AAACJ1234K"), null);
+		post(PUR + "/invoices/" + id(post(PUR + "/invoices", p.owner(), bill(supplier, "U-1", tablets, "T1", 110, 80.00)))
+				+ "/receive", p.owner(), null);
+		post(PUR + "/invoices/" + id(post(PUR + "/invoices", p.owner(), bill(supplier, "U-2", syrup, "S1", 10, 80.00)))
+				+ "/receive", p.owner(), null);
+
+		Long session = openSession(p.owner());
+		Map<String, Object> hundred = post(SALES + "/pos/sales", p.owner(), sale(session, null, tablets, 100, 11200));
+		post(SALES + "/pos/sales", p.owner(), sale(session, null, syrup, 5, 560));
+		Map<String, Object> old = post(SALES + "/pos/sales", p.owner(), sale(session, null, tablets, 2, 224));
+		long tabletLine = ((Number) lines(hundred).get(0).get("id")).longValue();
+		post(SALES + "/returns", p.owner(), Map.of("invoiceId", id(hundred), "reason", "Wrong item", "refundMethod", "UPI",
+				"lines", List.of(Map.of("invoiceLineId", tabletLine, "quantity", 10))));
+		// a line from before the units migration: no base unit was recorded on it
+		jdbc.update("update lylac_erp.erp_sales_invoice_line set base_unit = null where invoice_id = ?", id(old));
+
+		Map<String, Object> r = get(ERP + "/gst/returns", p.owner());
+		assertEquals(true, r.get("booksMatch"), String.valueOf(r.get("booksCheck")));
+		List<Map<String, Object>> hsn = list(r, "hsn");
+		assertEquals(3, hsn.size(), String.valueOf(hsn));
+		Map<String, Map<String, Object>> byUnit = new HashMap<>();
+		hsn.forEach(h -> byUnit.put(String.valueOf(h.get("unit")), h));
+		Map<String, Object> tabletRow = byUnit.get("TABLET");
+		assertEquals("30049099", tabletRow.get("hsnCode"));
+		assertEquals("TBS", tabletRow.get("uqc"));
+		assertEquals(90, ((Number) tabletRow.get("quantity")).intValue(), "100 sold less 10 returned, in tablets");
+		assertEquals(false, tabletRow.get("needsReview"));
+		assertEquals(false, tabletRow.get("uqcConfirmed"), "GST unit codes are to be confirmed by a CA");
+		Map<String, Object> bottleRow = byUnit.get("BOTTLE");
+		assertEquals("BTL", bottleRow.get("uqc"));
+		assertEquals(5, ((Number) bottleRow.get("quantity")).intValue());
+		Map<String, Object> unknown = byUnit.get("null");
+		assertNull(unknown.get("uqc"));
+		assertEquals(true, unknown.get("needsReview"));
+		assertEquals(2, ((Number) unknown.get("quantity")).intValue());
+		// splitting by unit changes no tax: the rows still add up to the outward supplies
+		BigDecimal taxable = BigDecimal.ZERO;
+		BigDecimal cgst = BigDecimal.ZERO;
+		for (Map<String, Object> h : hsn) {
+			taxable = taxable.add(new BigDecimal(String.valueOf(map(h, "amounts").get("taxable"))));
+			cgst = cgst.add(new BigDecimal(String.valueOf(map(h, "amounts").get("cgst"))));
+		}
+		Map<String, Object> outward = map(r, "outward");
+		assertMoney(new BigDecimal(String.valueOf(outward.get("taxable"))).toPlainString(), taxable);
+		assertMoney(new BigDecimal(String.valueOf(outward.get("cgst"))).toPlainString(), cgst);
+		// 92 tablets and 5 bottles net at 112.00 with 12% included: 97 x 100.00
+		assertMoney("9700.00", outward.get("taxable"));
+
+		ResponseEntity<String> csv = exchange(HttpMethod.GET, ERP + "/gst/returns/export?format=csv&section=hsn", p.owner(), null,
+				String.class);
+		assertEquals(HttpStatus.OK, csv.getStatusCode());
+		// the GST stack's columns (supply type first, split B2B and B2C), then the unit, and whether to review
+		assertEquals(String.join("\n", "supply_type,hsn,uqc,rate,quantity,taxable,cgst,sgst,igst,cess,unit,uqc_confirmed,needs_review",
+				"B2C,30049099,TBS,12.00,90,9000.00,540.00,540.00,0.00,0.00,TABLET,no,no",
+				"B2C,30049099,BTL,12.00,5,500.00,30.00,30.00,0.00,0.00,BOTTLE,no,no",
+				"B2C,30049099,,12.00,2,200.00,12.00,12.00,0.00,0.00,,no,yes", ""), csv.getBody());
+	}
+
+	private void baseUnit(Pharmacy p, Long product, String unit) {
+		ResponseEntity<String> r = exchange(HttpMethod.PUT, ERP + "/catalog/products/" + product + "/profile", p.owner(),
+				Map.of("baseUnit", unit), String.class);
+		assertEquals(HttpStatus.OK, r.getStatusCode(), r.getBody());
 	}
 
 	@Test

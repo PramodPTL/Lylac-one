@@ -86,7 +86,7 @@ export class ErpGstComponent implements OnInit {
   // GST fix plan phase 8: the tabs, the rows behind a figure, and GSTR-2B matching
   readonly tabs: GstTab[] = ['MONTH', 'SALES', 'PURCHASES', 'CLASSES', 'SETTINGS'];
   tab: GstTab = 'MONTH';
-  drill: { title: string; rows: any[] } = null;
+  drill: { title: string; rows: any[]; what?: string } = null;
   match: any = null;
   canMatch = false;
   readonly matchKeys = ['MATCHED', 'NEAR', 'CONFIRMED', 'NOT_IN_BOOKS', 'MISSING'];
@@ -295,7 +295,7 @@ export class ErpGstComponent implements OnInit {
   /** Shows the rows behind a figure or a section. */
   openDrill(what: string) {
     if (this.returns) {
-      this.drill = { title: 'ERP.GSTR.D_' + what.toUpperCase().replace(/-/g, '_'), rows: this.rowsOf(what) };
+      this.drill = { title: 'ERP.GSTR.D_' + what.toUpperCase().replace(/-/g, '_'), rows: this.rowsOf(what), what };
     }
   }
 

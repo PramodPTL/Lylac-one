@@ -33,6 +33,7 @@ import com.lylac.erp.purchasing.application.SupplierService;
 import com.lylac.erp.purchasing.domain.GoodsReceipt;
 import com.lylac.erp.purchasing.domain.PurchaseInvoice;
 import com.lylac.erp.purchasing.domain.PurchaseInvoiceLine;
+import com.lylac.erp.catalog.application.ProductUnits;
 import com.lylac.erp.purchasing.domain.PurchaseReturn;
 import com.lylac.erp.purchasing.domain.Supplier;
 
@@ -104,7 +105,8 @@ public class PurchasingApi {
 	public record LineView(Long id, int lineNo, Long productId, String productName, String batchNo, LocalDate mfgDate,
 			LocalDate expiryDate, BigDecimal mrp, BigDecimal sellingPrice, int quantity, int freeQuantity, BigDecimal rate,
 			BigDecimal discountPercent, BigDecimal unitCost, TaxView tax, Long batchId, int returnedQuantity,
-			BigDecimal productGstRate, boolean rateDiffers) {
+			BigDecimal productGstRate, boolean rateDiffers, String baseUnit, List<ProductUnits.Pack> packs,
+			String boughtUnit, Integer boughtFactor, BigDecimal boughtRate, BigDecimal boughtMrp) {
 	}
 
 	public record InvoiceView(Long id, String number, Long supplierId, String supplierName, String supplierInvoiceNo,
@@ -247,13 +249,17 @@ public class PurchasingApi {
 	private InvoiceView view(PurchaseInvoice i, boolean withLines) {
 		ErpContext c = ErpContextHolder.current();
 		Supplier s = suppliers.get(c.businessId(), i.getSupplierId());
+		Map<Long, ProductUnits> units = !withLines ? Map.of()
+				: catalog.unitsOf(c.businessId(), i.getLines().stream().map(PurchaseInvoiceLine::getProductId).toList());
 		List<LineView> lines = !withLines ? List.of() : i.getLines().stream().map((PurchaseInvoiceLine l) -> new LineView(
 				l.getId(), l.getLineNo(), l.getProductId(), catalog.product(c.businessId(), l.getProductId()).name(),
 				l.getBatchNo(), l.getMfgDate(), l.getExpiryDate(), l.getMrp(), l.getSellingPrice(), l.getQuantity(),
 				l.getFreeQuantity(), l.getRate(), l.getDiscountPercent(), l.getUnitCost(), TaxView.of(l.getTax()),
 				l.getBatchId(), l.getReturnedQuantity(), l.getProductGstRate(),
 				l.getProductGstRate() != null && l.getTax().getRate() != null
-						&& l.getProductGstRate().compareTo(l.getTax().getRate()) != 0)).toList();
+						&& l.getProductGstRate().compareTo(l.getTax().getRate()) != 0, l.getBaseUnit(),
+				units.getOrDefault(l.getProductId(), ProductUnits.NONE).packs(), l.getBoughtUnit(), l.getBoughtFactor(),
+				l.getBoughtRate(), l.getBoughtMrp())).toList();
 		List<String> grns = !withLines || i.getId() == null ? List.of()
 				: purchases.receiptsOf(i.getId()).stream().map(GoodsReceipt::getNumber).toList();
 		return new InvoiceView(i.getId(), i.getNumber(), s.getId(), s.getName(), i.getSupplierInvoiceNo(),

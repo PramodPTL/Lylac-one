@@ -1,6 +1,7 @@
 package com.lylac.erp.gst.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -62,10 +63,14 @@ class GstReturnRulesTest {
 
 	@Test
 	void unitCodes() {
-		assertEquals("UNT", GstReportService.uqc("UNIT", 1));
+		// one list, UnitCode (units plan, phase 6; ADR 0055), to be confirmed by a CA
+		assertEquals("OTH", GstReportService.uqc("UNIT", 1));
 		assertEquals("TBS", GstReportService.uqc("tablet", 1));
-		assertEquals("OTH", GstReportService.uqc("STRIP", 1));
+		assertEquals("NOS", GstReportService.uqc("STRIP", 1));
+		assertEquals("BTL", GstReportService.uqc("BOTTLE", 1));
+		assertEquals("OTH", GstReportService.uqc("LITRE", 1), "a name not on the list");
 		assertEquals("NA", GstReportService.uqc(null, 0));
+		assertNull(GstReportService.uqc(null, 2), "a line with no recorded unit has no code and is reviewed");
 	}
 
 	private static Amounts amounts(String cgst, String sgst, String igst) {

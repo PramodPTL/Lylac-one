@@ -19,6 +19,8 @@ import com.lylac.erp.accounting.domain.JournalEntry;
 import com.lylac.erp.accounting.domain.PostingRoles;
 import com.lylac.erp.audit.application.AuditService;
 import com.lylac.erp.catalog.application.CatalogService;
+import com.lylac.erp.catalog.application.PackAmounts;
+import com.lylac.erp.catalog.application.ProductInfo;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.common.error.ErpException;
@@ -274,6 +276,15 @@ public class PurchaseService {
 		if (invoices.duplicate(c.businessId(), i.getSupplierId(), i.getSupplierInvoiceNo(), i.getId())) {
 			throw ErpException.conflict("DUPLICATE_BILL", "Bill " + i.getSupplierInvoiceNo() + " of this supplier is already entered");
 		}
+		// a line typed in another base unit would be counted wrong: 2 STRIP typed, renamed to TABLET, come in as 2
+		for (PurchaseInvoiceLine l : i.getLines()) {
+			String today = catalog.product(c.businessId(), l.getProductId()).baseUnit();
+			if (l.getBaseUnit() == null || !l.getBaseUnit().equals(today)) {
+				throw ErpException.conflict("LINE_UNIT_CHANGED", "Line " + l.getLineNo() + " was typed when the product "
+						+ (l.getBaseUnit() == null ? "had no recorded unit" : "was counted in " + l.getBaseUnit())
+						+ "; it is counted in " + today + " now. Cancel this bill and type it again");
+			}
+		}
 		Supplier supplier = suppliers.get(c.businessId(), i.getSupplierId());
 		i.setNumber(numbering.next("PI", i.getInvoiceDate()));
 
@@ -525,7 +536,7 @@ public class PurchaseService {
 		if (li.productId() == null) {
 			throw ErpException.invalid("Each line needs a product");
 		}
-		catalog.product(c.businessId(), li.productId());
+		ProductInfo product = catalog.product(c.businessId(), li.productId());
 		if (li.batchNo() == null || li.batchNo().isBlank()) {
 			throw ErpException.invalid("Each line needs a batch number");
 		}
@@ -545,12 +556,14 @@ public class PurchaseService {
 		if (mrp.signum() <= 0 || selling.compareTo(mrp) > 0) {
 			throw ErpException.invalid("Batch " + li.batchNo() + ": give the MRP, and a selling price no higher than it");
 		}
-		int quantity = catalog.toBaseUnits(c.businessId(), li.productId(), li.unit(), li.quantity());
-		int free = li.freeQuantity() == 0 ? 0 : catalog.toBaseUnits(c.businessId(), li.productId(), li.unit(), li.freeQuantity());
-		int factor = quantity / li.quantity();
-		BigDecimal unitRate = rate.divide(BigDecimal.valueOf(factor), 4, RoundingMode.HALF_UP);
-		BigDecimal unitMrp = mrp.divide(BigDecimal.valueOf(factor), 4, RoundingMode.HALF_UP);
-		BigDecimal unitSelling = selling.divide(BigDecimal.valueOf(factor), 4, RoundingMode.HALF_UP);
+		// the quantity, rate, MRP and selling price are for one of the line's unit: all four convert together
+		int factor = catalog.factor(c.businessId(), li.productId(), li.unit());
+		PackAmounts typed = PackAmounts.of(factor, li.quantity(), rate, mrp, selling);
+		int quantity = typed.quantity();
+		int free = PackAmounts.baseQuantity(factor, li.freeQuantity());
+		BigDecimal unitRate = typed.cost();
+		BigDecimal unitMrp = typed.mrp();
+		BigDecimal unitSelling = typed.sellingPrice();
 		BigDecimal gross = rate.multiply(BigDecimal.valueOf(li.quantity()));
 		BigDecimal net = money(gross.subtract(gross.multiply(discount).divide(HUNDRED, 10, RoundingMode.HALF_UP)));
 		TaxSnapshot tax;
@@ -581,6 +594,12 @@ public class PurchaseService {
 		l.setRate(unitRate);
 		l.setDiscountPercent(discount);
 		l.setTax(tax);
+		// what was typed, so the opened bill reads as typed; stock and money stay in base units (units plan, phase 3)
+		l.setBaseUnit(product.baseUnit());
+		l.setBoughtUnit(li.unit() == null || li.unit().isBlank() ? product.baseUnit() : li.unit().trim().toUpperCase());
+		l.setBoughtFactor(factor);
+		l.setBoughtRate(rate);
+		l.setBoughtMrp(mrp);
 		l.setProductGstRate(productRate);
 		// free units spread the cost: every unit received carries an equal share (D8)
 		l.setUnitCost(costValue.divide(BigDecimal.valueOf(quantity + free), 4, RoundingMode.HALF_UP));

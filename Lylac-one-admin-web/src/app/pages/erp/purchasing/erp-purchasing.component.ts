@@ -5,7 +5,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
-import { PackUnit, usualPack } from '../shared/pack-units';
+import { formatUnits, PackUnit, usualPack } from '../shared/pack-units';
 import { productDetails } from '../shared/erp-product-picker.component';
 import { ErpProductFormComponent } from '../catalog/product-form/erp-product-form.component';
 import { ErpSupplierFormComponent } from './supplier-form/erp-supplier-form.component';
@@ -18,6 +18,25 @@ import { of, Subject, Subscription } from 'rxjs';
 import { debounceTime, map } from 'rxjs/operators';
 import { localDay } from '../shared/local-day';
 import { askOpeningItc, ITC_NEEDED } from '../shared/opening-itc';
+
+/**
+ * A bill line as it was typed (units plan, phase 3): 10 STRIP at the strip's rate and MRP. The quantities are kept in
+ * base units, so a line saved before units were recorded shows them with today's base unit and nothing else.
+ */
+export const asTyped = (l: any): any => {
+  const factor = l.boughtUnit && l.boughtFactor > 0 ? l.boughtFactor : 1;
+  const unit = l.boughtUnit || l.baseUnit || '';
+  const as = (q: number) => `${q / factor} ${unit}`.trim();
+  return {
+    ...l,
+    boughtText: as(l.quantity),
+    freeText: l.freeQuantity ? as(l.freeQuantity) : '',
+    rateShown: l.boughtRate ?? l.rate,
+    mrpShown: l.boughtMrp ?? l.mrp,
+    unitCostText: l.unitCost == null ? '' : `${(+l.unitCost).toFixed(4)}${l.baseUnit ? ' / ' + l.baseUnit : ''}`,
+    returnedText: l.returnedQuantity ? formatUnits(l.returnedQuantity, l.baseUnit, l.packs) : '',
+  };
+};
 
 type PurchasingTab = 'bills' | 'entry' | 'suppliers' | 'returns' | 'expiry';
 
@@ -96,18 +115,20 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
     { key: 'status', title: 'ERP.COL.STATUS', type: 'badge' },
   ];
   billActions: ErpRowAction[] = [{ id: 'open', label: 'ERP.OPEN' }];
+  /** The lines of an opened bill as they were typed: the unit bought, and the rate and MRP of one of it. */
   lineColumns: ErpColumn[] = [
     { key: 'productName', title: 'ERP.COL.PRODUCT' },
     { key: 'batchNo', title: 'ERP.COL.BATCH' },
     { key: 'expiryDate', title: 'ERP.COL.EXPIRY', type: 'date' },
-    { key: 'quantity', title: 'ERP.COL.QUANTITY', type: 'number' },
-    { key: 'freeQuantity', title: 'ERP.COL.FREE', type: 'number' },
-    { key: 'rate', title: 'ERP.COL.RATE', type: 'money' },
+    { key: 'boughtText', title: 'ERP.COL.QUANTITY' },
+    { key: 'freeText', title: 'ERP.COL.FREE' },
+    { key: 'rateShown', title: 'ERP.PUR.RATE_PER_UNIT', type: 'money' },
+    { key: 'mrpShown', title: 'ERP.PUR.MRP_PER_UNIT', type: 'money' },
     { key: 'discountPercent', title: 'ERP.COL.DISC', type: 'number' },
     { key: 'tax.taxableValue', title: 'ERP.GST.TAXABLE', type: 'money' },
     { key: 'tax.total', title: 'ERP.COL.AMOUNT', type: 'money' },
-    { key: 'unitCost', title: 'ERP.COL.UNIT_COST', type: 'money' },
-    { key: 'returnedQuantity', title: 'ERP.COL.RETURNED', type: 'number' },
+    { key: 'unitCostText', title: 'ERP.COL.UNIT_COST' },
+    { key: 'returnedText', title: 'ERP.COL.RETURNED' },
   ];
   supplierColumns: ErpColumn[] = [
     { key: 'name', title: 'ERP.COL.NAME', sort: 'name' },
@@ -238,7 +259,7 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
 
   openBill(e: { action: string; row: any }) {
     this.erp.get(`/purchasing/invoices/${e.row.id}`).subscribe(b => {
-      this.bill = b;
+      this.bill = { ...b, lines: asList<any>(b?.lines).map(l => asTyped(l)) };
       this.returning = {};
       this.returnReason = '';
     });
@@ -257,6 +278,11 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
  this.bill = b; this.load();
 },
       e => this.error(e));
+  }
+
+  /** A quantity of a line's or batch's product with its unit, such as 8 STRIP + 7 TABLET (103). */
+  units(quantity: number, row: any): string {
+    return formatUnits(quantity, row.baseUnit, row.packs);
   }
 
   sendBack() {
@@ -412,7 +438,18 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   pickBatch(line: any, batch: any) {
     line.expiryDate = batch.expiryDate;
     line.mrpOf = batch;
+    line.mrpFilled = null;
     this.fillMrp(line);
+  }
+
+  /**
+   * A new unit means another MRP: one filled from the batch is worked out again for it, while an MRP the user
+   * typed stays as typed (units plan, phase 1).
+   */
+  unitChanged(line: any) {
+    if (line.mrpOf && line.mrpFilled !== null && line.mrpFilled !== undefined && +line.mrp === line.mrpFilled) {
+      this.fillMrp(line);
+    }
   }
 
   batchMrp(line: any): number {
@@ -538,13 +575,14 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   private billBody(): any {
     return { ...this.entry, lines: this.entry.lines.filter(l => l.productId)
       .map(l => ({ ...l, units: undefined, unitsFailed: undefined, typed: undefined, known: undefined,
-        mrpOf: undefined, gstRate: l.gstRate === '' ? null : l.gstRate })) };
+        mrpOf: undefined, mrpFilled: undefined, gstRate: l.gstRate === '' ? null : l.gstRate })) };
   }
 
+  /** Fills the MRP of one of the line's unit from the batch picked, once the unit is known. */
   private fillMrp(line: any) {
     if (line.mrpOf && line.unit !== null) {
       line.mrp = Math.round(line.mrpOf.mrp * this.factorOf(line) * 100) / 100;
-      line.mrpOf = null;
+      line.mrpFilled = line.mrp;
     }
   }
 
@@ -556,7 +594,7 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   private emptyLine() {
     return { productId: null, batchNo: '', expiryDate: null, mrp: null, sellingPrice: null, quantity: 1,
       freeQuantity: 0, unit: null, units: [], unitsFailed: false, rate: null, discountPercent: 0, gstRate: null,
-      typed: '', known: null, mrpOf: null };
+      typed: '', known: null, mrpOf: null, mrpFilled: null };
   }
 
   private error(e: any) {

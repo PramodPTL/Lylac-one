@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { asList } from '../../../shared/utils/as-list';
 import { ErpService } from '../../services/erp.service';
+import { formatUnits } from '../../shared/pack-units';
 import { askOpeningItc, ITC_NEEDED, OpeningItc } from '../../shared/opening-itc';
 
 export const ADJUSTMENT_REASONS = ['DAMAGE', 'COUNT_CORRECTION', 'EXPIRED', 'LOST', 'STOLEN', 'OTHER'];
@@ -59,6 +60,19 @@ export class ErpAdjustFormComponent {
   /** What the batch will hold; null while there is nothing to show. */
   get after(): number | null {
     return this.change == null || this.tooMany ? null : this.batch.onHand + this.change;
+  }
+
+  /** A quantity of this batch's product with its unit, such as 8 STRIP + 7 TABLET (103). */
+  units(quantity: number): string {
+    return formatUnits(quantity, this.batch.baseUnit, this.batch.packs);
+  }
+
+  /** The quantity field sends base units; 0 or nothing counts as not entered. */
+  quantityTyped(quantity: number) {
+    const control = this.form.get('quantity');
+    control.setValue(quantity > 0 ? quantity : null);
+    control.markAsTouched();
+    control.markAsDirty();
   }
 
   wrong(field: string): boolean {

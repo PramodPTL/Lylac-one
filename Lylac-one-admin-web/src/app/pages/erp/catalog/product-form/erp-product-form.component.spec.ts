@@ -34,7 +34,7 @@ describe('ErpProductFormComponent', () => {
     make();
   });
 
-  const fill = () => form.form.patchValue({ price: 2.27, gstRate: 12 });
+  const fill = () => form.form.patchValue({ shopPrice: 2.27, gstRate: 12 });
 
   it('starts with the typed name and a code made from it, until the user writes a code', () => {
     expect(form.form.value.name).toBe('Dolo 650');
@@ -49,20 +49,32 @@ describe('ErpProductFormComponent', () => {
     expect(skuFrom('डोलो')).toBe('');
   });
 
-  it('is not sent until what is needed is there, and a pack is whole', () => {
+  it('is not sent until what is needed is there, and every pack has a size', () => {
     form.submit();
     expect(post).not.toHaveBeenCalled();
     fill();
-    form.form.patchValue({ packUnit: 'STRIP' });
+    form.setup.packs[0].holds = null;
     form.submit();
     expect(form.packWrong).toBeTrue();
     expect(post).not.toHaveBeenCalled();
-    form.form.patchValue({ packSize: 15 });
+    form.setup.packs[0].holds = 15;
     form.submit();
     expect(post.calls.mostRecent().args[0]).toBe('/catalog/products');
-    expect(post.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining(
-      { name: 'Dolo 650', sku: 'DOLO-650', price: 2.27, gstRate: 12, packUnit: 'STRIP', packSize: 15, hsnCode: null }));
+    expect(post.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({
+      name: 'Dolo 650', sku: 'DOLO-650', shopPrice: 2.27, gstRate: 12, hsnCode: null, baseUnit: 'TABLET',
+      looseSaleAllowed: false, contentQuantity: null,
+      packs: [{ unitCode: 'STRIP', factor: 15, barcode: null, sellable: true },
+        { unitCode: 'BOX', contains: { unit: 'STRIP', quantity: 10 }, barcode: null, sellable: true }],
+    }));
     expect(saved.length).toBe(1);
+  });
+
+  it('sends a syrup with its content and no pack', () => {
+    fill();
+    form.setup = { baseUnit: 'BOTTLE', contentQuantity: 100, contentUnit: 'ML', looseSaleAllowed: false, packs: [] };
+    form.submit();
+    expect(post.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining(
+      { baseUnit: 'BOTTLE', contentQuantity: 100, contentUnit: 'ML', packs: [] }));
   });
 
   it('warns about similar products once, and again when the name changes', () => {
@@ -85,8 +97,24 @@ describe('ErpProductFormComponent', () => {
     form.submit();
     expect(form.failure).toBe('SKU taken');
     expect(form.saving).toBeFalse();
-    expect(form.form.value.price).toBe(2.27);
+    expect(form.form.value.shopPrice).toBe(2.27);
     expect(saved).toEqual([]);
+  });
+
+  it('asks for the shop price of one online unit: the strip, else the smallest pack sold, else the base unit', () => {
+    expect(form.priceUnit).toBe('STRIP');
+    form.setup.packs[0].sellable = false;
+    expect(form.priceUnit).toBe('BOX');
+    form.setup.packs = [];
+    form.setup.baseUnit = 'BOTTLE';
+    expect(form.priceUnit).toBe('BOTTLE');
+  });
+
+  it('keeps a barcode to the 40 characters its column holds', () => {
+    form.form.patchValue({ barcode: '1'.repeat(41) });
+    expect(form.form.controls.barcode.valid).toBeFalse();
+    form.form.patchValue({ barcode: '1'.repeat(40) });
+    expect(form.form.controls.barcode.valid).toBeTrue();
   });
 
   describe('with the platform\'s tax classes (GST fix plan phase 2)', () => {
@@ -100,7 +128,7 @@ describe('ErpProductFormComponent', () => {
     });
 
     it('asks for a class and an HSN code instead of a rate', () => {
-      form.form.patchValue({ price: 105 });
+      form.form.patchValue({ shopPrice: 105 });
       form.submit();
       expect(post).not.toHaveBeenCalled();
       expect(form.form.controls.taxClassId.invalid).toBeTrue();
@@ -112,7 +140,7 @@ describe('ErpProductFormComponent', () => {
     });
 
     it('shows the price split at the chosen class\'s rate', () => {
-      form.form.patchValue({ price: 105, taxClassId: 4 });
+      form.form.patchValue({ shopPrice: 105, taxClassId: 4 });
       expect(form.split).toEqual({ taxable: 100, gst: 5 });
       form.form.patchValue({ taxClassId: 7 });
       expect(form.split).toEqual({ taxable: 105, gst: 0 });

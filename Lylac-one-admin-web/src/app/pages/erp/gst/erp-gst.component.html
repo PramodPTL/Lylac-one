@@ -142,6 +142,22 @@
 
 <div class="erp-section" *ngIf="drill && tab !== 'CLASSES' && tab !== 'SETTINGS'">
   <h2>{{ drill.title | translate }} ({{ drill.rows.length }})</h2>
+  <ng-container *ngIf="drill.what?.startsWith('hsn'); else documentRows">
+    <p class="erp-note">{{ 'ERP.GSTR.UQC_NOTE' | translate }}</p>
+    <table class="erp-mini">
+      <thead><tr><th>HSN</th><th class="num">{{ 'ERP.COL.GST_RATE' | translate }}</th><th>UQC</th><th>{{ 'ERP.COL.UNIT' | translate }}</th>
+        <th class="num">{{ 'ERP.COL.QUANTITY' | translate }}</th><th class="num">{{ 'ERP.GSTR.TAXABLE' | translate }}</th>
+        <th class="num">{{ 'ERP.GSTR.TAX' | translate }}</th><th></th></tr></thead>
+      <tbody><tr *ngFor="let h of drill.rows">
+        <td>{{ h.hsnCode || '-' }}</td><td class="num">{{ h.rate }}</td>
+        <td>{{ h.uqc || '-' }}<small *ngIf="h.uqc && h.uqc !== 'NA' && !h.uqcConfirmed"> ({{ 'ERP.GSTR.UQC_UNCONFIRMED' | translate }})</small></td>
+        <td>{{ h.unit || '-' }}</td><td class="num">{{ h.quantity }}</td><td class="num">{{ h.amounts.taxable | number:'1.2-2' }}</td>
+        <td class="num">{{ tax(h.amounts) | number:'1.2-2' }}</td>
+        <td [class.neg]="h.needsReview">{{ h.needsReview ? ('ERP.GSTR.UNIT_NOT_RECORDED' | translate) : '' }}</td>
+      </tr></tbody>
+    </table>
+  </ng-container>
+  <ng-template #documentRows>
   <table class="erp-mini">
     <thead><tr><th>{{ 'ERP.GSTR.DOCUMENT' | translate }}</th><th>{{ 'ERP.COL.DATE' | translate }}</th><th>{{ 'ERP.GSTR.PARTY' | translate }}</th>
       <th>{{ 'ERP.F.GSTIN' | translate }}</th><th>{{ 'ERP.COL.STATUS' | translate }}</th><th class="num">{{ 'ERP.GSTR.TAXABLE' | translate }}</th>
@@ -153,6 +169,7 @@
       <td class="num">{{ (r.amounts?.taxable ?? r.nil) | number:'1.2-2' }}</td><td class="num">{{ tax(r.amounts) | number:'1.2-2' }}</td>
     </tr></tbody>
   </table>
+  </ng-template>
 </div>
 
 <ng-container *ngIf="tab === 'CLASSES'">

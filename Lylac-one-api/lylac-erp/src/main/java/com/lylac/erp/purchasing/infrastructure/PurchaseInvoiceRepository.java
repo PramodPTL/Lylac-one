@@ -44,6 +44,11 @@ public interface PurchaseInvoiceRepository extends JpaRepository<PurchaseInvoice
 			+ "and i.status = 'RECEIVED' and (:supplierId is null or i.supplierId = :supplierId) order by i.invoiceDate, i.id")
 	List<PurchaseInvoice> received(Integer businessId, Long supplierId);
 
+	/** Whether a draft bill of the business has a line for the product. */
+	@Query("select count(l) > 0 from PurchaseInvoice i join i.lines l where i.businessId = :businessId "
+			+ "and i.status = 'DRAFT' and l.productId = :productId")
+	boolean productInDraft(Integer businessId, Long productId);
+
 	/** The received purchase lines that brought a batch into stock (GST fix plan E1). */
 	@Query("select l from PurchaseInvoiceLine l join l.invoice i where i.businessId = :businessId and l.businessId = :businessId"
 			+ " and l.batchId = :batchId and i.status = 'RECEIVED' order by l.id")

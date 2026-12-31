@@ -37,9 +37,11 @@ public class PharmacyProductFacade {
 	private final ProductService productService;
 	/** GST rules for pharmacies on the ERP (GST fix plan phase 2): HSN required, tax class. */
 	private final ObjectProvider<StoreProductGst> gst;
+	private final SoldAsAttacher soldAs;
 
 	public PharmacyProductFacade(PharmacyProductService pharmacyProductService, ProductService productService,
-			ObjectProvider<StoreProductGst> gst) {
+			ObjectProvider<StoreProductGst> gst, SoldAsAttacher soldAs) {
+		this.soldAs = soldAs;
 		this.pharmacyProductService = pharmacyProductService;
 		this.productService = productService;
 		this.gst = gst;
@@ -96,7 +98,10 @@ public class PharmacyProductFacade {
 		return product;
 	}
 
-	/** Sets {@code pharmacy} on each product read that has details, with one query for the list. */
+	/**
+	 * Sets {@code pharmacy} on each product read that has details, with one query for the list, and {@code soldAs}
+	 * on each with unit setup.
+	 */
 	public void attach(Collection<? extends ReadableProduct> products) {
 		if (products == null || products.isEmpty()) {
 			return;
@@ -104,6 +109,8 @@ public class PharmacyProductFacade {
 		List<Long> ids = products.stream().filter(Objects::nonNull).map(ReadableProduct::getId)
 				.filter(Objects::nonNull).distinct().collect(Collectors.toList());
 		Map<Long, PharmacyProduct> details = pharmacyProductService.forProducts(ids);
+		// what the price and quantity are for (units plan, phase 5)
+		soldAs.products(products);
 		for (ReadableProduct product : products) {
 			if (product != null && details.containsKey(product.getId())) {
 				product.setPharmacy(readable(details.get(product.getId())));

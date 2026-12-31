@@ -212,6 +212,13 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 			int factor = base / ordered.get(productId);
 			return amount == null || factor <= 1 ? amount : ProductInfo.perBaseUnit(amount, factor);
 		});
+		// the base units reserved for one unit ordered, when they divide evenly; else the lines are billed loose
+		Map<Long, Integer> perItem = new LinkedHashMap<>();
+		ordered.forEach((productId, count) -> {
+			int base = consumed.stream().filter(r -> productId.equals(r.getProductId()))
+					.mapToInt(StockReservation::getQuantity).sum();
+			perItem.put(productId, count > 0 && base % count == 0 ? base / count : 1);
+		});
 		Map<Long, java.math.BigDecimal> shareOf = new LinkedHashMap<>();
 		discount.forEach((productId, amount) -> {
 			List<StockReservation> mine = consumed.stream().filter(r -> productId.equals(r.getProductId())).toList();
@@ -224,7 +231,8 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 		List<OrderFulfilmentListener.Line> lines = consumed.stream().map(r -> new OrderFulfilmentListener.Line(
 				r.getProductId(), r.getBatchId(), r.getQuantity(),
 				price.getOrDefault(r.getProductId(), java.math.BigDecimal.ZERO),
-				shareOf.getOrDefault(r.getId(), java.math.BigDecimal.ZERO))).toList();
+				shareOf.getOrDefault(r.getId(), java.math.BigDecimal.ZERO),
+				perItem.getOrDefault(r.getProductId(), 1))).toList();
 		String name = order.getBilling() == null ? null
 				: ((order.getBilling().getFirstName() == null ? "" : order.getBilling().getFirstName()) + " "
 						+ (order.getBilling().getLastName() == null ? "" : order.getBilling().getLastName())).trim();

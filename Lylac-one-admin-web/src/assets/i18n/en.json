@@ -1480,7 +1480,7 @@
       "DECREASE": "Decrease",
       "INCREASE": "Increase",
       "WHOLE": "Enter a whole number, 1 or more",
-      "ONLY_FREE": "Only {{count}} units can be removed",
+      "ONLY_FREE": "Only {{count}} can be removed",
       "CHOOSE_REASON": "Choose a reason",
       "REASON_DAMAGE": "Damage",
       "REASON_COUNT_CORRECTION": "Count correction",
@@ -1490,12 +1490,19 @@
       "REASON_OTHER": "Other",
       "NOTE": "Note (optional)",
       "AFTER": "Stock after this change",
-      "ADJUSTED": "Saved. The batch now holds {{count}} units",
+      "ADJUSTED": "Saved. The batch now holds {{count}}",
       "QUARANTINE_TEXT": "This batch cannot be sold at the counter or online until you put it back on sale. Its {{count}} units stay in your stock.",
       "QUARANTINE_DONE": "Batch {{batch}} is in quarantine",
       "RELEASE_ASK": "Put batch {{batch}} back on sale?",
       "RELEASE_TEXT": "It can then be sold at the counter and online again.",
-      "RELEASE_DONE": "Batch {{batch}} is back on sale"
+      "RELEASE_DONE": "Batch {{batch}} is back on sale",
+      "COST_FOR": "Cost for one {{unit}}",
+      "PRICE_FOR": "Selling price for one {{unit}}",
+      "MRP_FOR": "MRP for one {{unit}}",
+      "RECEIVE_UNITS": "This adds {{quantity}} {{unit}} to stock. The prices are worked out for one {{unit}}.",
+      "PRICES_PER": "Prices per",
+      "PRICES_PER_PACK": "Show prices per pack",
+      "PRICES_PER_BASE": "Show prices per unit"
     },
     "COUNT": {
       "START": "Start a count",
@@ -1506,13 +1513,14 @@
     "CAT": {
       "LINK": "Link",
       "LINKED": "Linked to the shared master",
-      "UNITS": "Pack units",
-      "UNITS_NOTE": "How many base units each pack holds, for example a strip of 10 tablets.",
       "ONLINE_NOTE": "Online, customers buy whole packs of {{factor}} {{unit}}, at the shop price of ₹{{price}} for each pack.",
       "BASE_UNIT_CONFIRM": "{{from}} is in stock. Changing the name does not convert it. Is each {{from}} in stock already one {{to}}?",
       "ADD_UNIT": "Add unit",
       "MASTER": "Shared medicine master",
-      "MASTER_NOTE": "The platform admin keeps this list. Linking fills in composition, schedule and HSN; your price and name stay yours."
+      "MASTER_NOTE": "The platform admin keeps this list. Linking fills in composition, schedule and HSN; your price and name stay yours.",
+      "BASE_UNIT_HISTORY": "Stock of this product was already counted in {{from}}, or a draft bill counts it so. Changing the name does not convert it. Is one {{from}} the same as one {{to}}? If not, add the product again instead.",
+      "ONLINE_UNIT_CHANGES": "The online shop sells this product by {{oldUnit}} ({{oldFactor}}) at ₹{{oldPrice}}. After this change it sells it by {{newUnit}} ({{newFactor}}), so give the price of one {{newUnit}}.",
+      "SHOP_PRICE_FOR": "Shop price for one {{unit}} (₹)"
     },
     "BACK": "Back",
     "ACC": {
@@ -1669,7 +1677,9 @@
       "MRP_DIFFERS": "Batch {{batch}} is already in stock with MRP ₹{{mrp}}. It will keep that MRP; the one typed here will not change it.",
       "DIFFERS": "Batch details do not match",
       "DIFFERS_TEXT": "These batches are in stock with another expiry or MRP: {{batches}}. Check them against the paper bill.",
-      "SAVE_ANYWAY": "Save the draft anyway"
+      "SAVE_ANYWAY": "Save the draft anyway",
+      "RATE_PER_UNIT": "Rate of the unit bought",
+      "MRP_PER_UNIT": "MRP of the unit bought"
     },
     "SAL": {
       "DELIVERY_CHARGE": "Delivery charge",
@@ -1881,6 +1891,9 @@
       "REPORT": "Report",
       "IN_BOOKS": "Books",
       "JSON": "Download all as JSON",
+      "UQC_NOTE": "One row per HSN, rate and unit, so tablets and bottles are not added together. The GST unit codes (UQC) are to be confirmed by a CA against the GST portal's list before you file.",
+      "UQC_UNCONFIRMED": "to be confirmed by a CA",
+      "UNIT_NOT_RECORDED": "Unit not recorded: check before filing",
       "XLSX": "Download Excel workbook for your CA",
       "HOME_GSTIN": "Home GSTIN",
       "MONTH": "Month",
@@ -2049,7 +2062,8 @@
         "VALID": "Ready to import",
         "INVALID": "Has errors",
         "COMMITTED": "Imported"
-      }
+      },
+      "SAMPLE": "Download sample"
     },
     "REP": {
       "REPORT": "Report",
@@ -2155,8 +2169,6 @@
       "NOTE": "The product is added to this branch only. It is not shown on your online store until you publish it in the store admin.",
       "NAME_HINT": "With the strength and form, up to 100 characters: Dolo 650 Tablet",
       "SKU_WRONG": "Use letters, digits and . _ - / only, up to 64",
-      "PRICE": "Selling price (₹)",
-      "PRICE_HINT": "For one {{unit}}, more than 0",
       "GST_WRONG": "Enter a rate from 0 to 40",
       "TAX_CLASS": "Tax class",
       "CLASS_NEEDED": "Choose the kind of goods; its GST rate comes with it",
@@ -2164,14 +2176,13 @@
       "SUGGESTED": "Suggested for this HSN code: {{name}}",
       "SPLIT": "MRP ₹{{mrp}} = ₹{{taxable}} + ₹{{gst}} GST",
       "HSN_WRONG": "4, 6 or 8 digits",
-      "BASE_HINT": "The smallest unit you count, such as TABLET",
-      "PACK": "Pack, such as STRIP",
-      "PACK_WRONG": "Give both the pack and how many it holds",
-      "SIZE_WRONG": "A whole number, 2 or more",
+      "PACK_WRONG": "Check the units: each pack needs a name and a size",
       "PRESCRIPTION": "Needs a prescription",
       "COMPOSITION": "Composition",
       "SIMILAR": "You may have this product already:",
-      "ADDED": "{{name}} added. It is not on your online store yet."
+      "ADDED": "{{name}} added. It is not on your online store yet.",
+      "SHOP_PRICE": "Shop price for one {{unit}} (₹)",
+      "SHOP_PRICE_HINT": "What the online shop charges for one {{unit}}, kept as typed. More than 0"
     },
     "NEWS": {
       "GSTIN_WRONG": "A GSTIN has 15 letters and digits",
@@ -2189,6 +2200,34 @@
       "ALL_ACTIONS": "All actions",
       "ALL_MODULES": "All modules",
       "OTHER": "Other"
+    },
+    "UNITS": {
+      "TYPE": "Product type",
+      "TYPE_TABLET": "Tablet or capsule",
+      "TYPE_SYRUP": "Syrup or drops",
+      "TYPE_CREAM": "Cream or gel",
+      "TYPE_POWDER": "Powder",
+      "TYPE_INJECTION": "Injection",
+      "TYPE_OTHER": "Other",
+      "BASE_HINT": "The smallest unit sold, in which stock is counted",
+      "CONTENT": "One {{unit}} contains",
+      "CONTENT_UNIT": "Content unit",
+      "CONTENT_HINT": "Such as 10 ML or 300 G. Shown beside the name; stock is never counted in it",
+      "LOOSE": "Can be sold by the single {{unit}} at the counter",
+      "PACKS": "Packs",
+      "PACK": "Pack",
+      "HOLDS": "holds",
+      "HOW_MANY": "How many",
+      "OF": "Of which unit",
+      "ADD_PACK": "Add a pack",
+      "SUMMARY": "Bought by {{bought}}, sold by {{sold}}, online by {{online}}",
+      "SUMMARY_PRICE": "at ₹{{price}}",
+      "OWN_BARCODE": "Barcode of one {{unit}}",
+      "PROBLEM_NAME": "Choose a name for each pack",
+      "PROBLEM_BASE": "A pack cannot have the base unit's name",
+      "PROBLEM_TWICE": "Each pack is given once",
+      "PROBLEM_SIZE": "Each pack holds at least 2 base units, in whole numbers, and packs cannot hold each other",
+      "PROBLEM_CONTENT": "Give the content as a number above 0 with its unit, or leave both empty"
     }
   },
   "OFFERS": {
@@ -2701,7 +2740,11 @@
     "DELETE_PROPERTY_TEXT": "It is no longer shown with this product.",
     "DELETE_FAILED": "It was not deleted.",
     "EDIT_OPTION": "Edit option",
-    "EDIT_PROPERTY": "Edit property"
+    "EDIT_PROPERTY": "Edit property",
+    "SOLD_AS": "For 1 {{unit}} ({{factor}} {{base}})",
+    "SOLD_AS_CONTENT": "For 1 {{unit}} ({{content}})",
+    "SOLD_AS_ONE": "For 1 {{unit}}",
+    "SET_UP_UNITS": "Set up the units this price is for"
   },
   "CATEGORIES": {
     "TEXT": "Drag a category, or use its arrows, to change the order.",

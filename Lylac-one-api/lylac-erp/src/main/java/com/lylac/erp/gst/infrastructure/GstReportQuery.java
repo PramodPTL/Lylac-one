@@ -20,7 +20,8 @@ public class GstReportQuery {
 	/**
 	 * One tax line of a document, with the counterparty it was with. {@code originalTotal}: for a credit note, the
 	 * total of the invoice it is against; {@code itcStatus}: for a purchase, its input tax credit status; {@code unit}:
-	 * the product's base unit, in which the quantity is counted.
+	 * the base unit its quantity counts (units plan, phase 6): a sale's own, saved on the invoice line, and a credit
+	 * note's from the invoice line it returns; null when not recorded, and for a charge.
 	 */
 	public record TaxLine(String kind, Long documentId, String number, LocalDate date, String partyName, String partyGstin,
 			String placeOfSupply, String hsnCode, BigDecimal rate, String category, int quantity, BigDecimal taxable,
@@ -41,10 +42,9 @@ public class GstReportQuery {
 	public List<TaxLine> sales(Scope s) {
 		return jdbc.query("select i.id, i.number, i.invoice_date, c.name, c.gstin, i.place_of_supply, l.hsn_code, l.gst_rate, "
 				+ "l.tax_category, l.quantity, l.taxable_value, l.cgst, l.sgst, l.igst, l.cess, i.grand_total::text, "
-				+ "i.grand_total, null, pp.base_unit "
+				+ "i.grand_total, null, l.base_unit "
 				+ "from lylac_erp.erp_sales_invoice_line l join lylac_erp.erp_sales_invoice i on i.id = l.invoice_id "
 				+ "join lylac_erp.erp_customer_account c on c.id = i.customer_account_id "
-				+ "left join lylac_erp.erp_product_profile pp on pp.product_id = l.product_id and pp.business_id = :business "
 				+ "where l.business_id = :business and i.business_id = :business and c.business_id = :business "
 				+ "and i.invoice_date between :from and :to and i.journal_entry_id is not null " + scope("i")
 				// GST fix plan S4: the delivery charge is an outward supply with its own tax
@@ -61,11 +61,11 @@ public class GstReportQuery {
 	public List<TaxLine> salesReturns(Scope s) {
 		return jdbc.query("select r.id, r.number, r.return_date, c.name, c.gstin, i.place_of_supply, l.hsn_code, l.gst_rate, "
 				+ "l.tax_category, l.quantity, l.taxable_value, l.cgst, l.sgst, l.igst, l.cess, i.number, i.grand_total, null, "
-				+ "pp.base_unit "
+				+ "il.base_unit "
 				+ "from lylac_erp.erp_sales_return_line l join lylac_erp.erp_sales_return r on r.id = l.return_id "
 				+ "join lylac_erp.erp_sales_invoice i on i.id = r.invoice_id "
+				+ "left join lylac_erp.erp_sales_invoice_line il on il.id = l.invoice_line_id and il.business_id = :business "
 				+ "join lylac_erp.erp_customer_account c on c.id = r.customer_account_id "
-				+ "left join lylac_erp.erp_product_profile pp on pp.product_id = l.product_id and pp.business_id = :business "
 				+ "where l.business_id = :business and r.business_id = :business and i.business_id = :business "
 				+ "and c.business_id = :business and r.return_date between :from and :to and r.journal_entry_id is not null "
 				+ scope("r")

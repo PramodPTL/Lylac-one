@@ -645,6 +645,184 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 
 	// ---- helpers ----
 
+	// ---- units plan, phase 4 ----
+
+	@Test
+	void twoStripsPrintAsStripsAndFiveTabletsComeBackFromThem() {
+		Pharmacy p = ready("U4S");
+		Long product = newProduct(p, unique("u4s"), 0, "30049099", 12.0);
+		unit(p, product, "STRIP", 12, null, true);
+		profile(p, product, true);
+		pharmacyDetails(p, product, "30049099", "H1", false);
+		// 10 strips of 12 at MRP 120: 120 tablets at 10.00 each (worked example "Buy strips")
+		receive(p, product, "U4A", LocalDate.now().plusYears(1), 120, 7, 10, 10);
+		Long session = openSession(p.owner(), 0);
+
+		Map<String, Object> strips = line(product, 2, 10);
+		strips.put("unit", "STRIP");
+		Map<String, Object> inv = post(SALES + "/pos/sales", p.owner(), sale(session, null, List.of(strips),
+				List.of(pay("CASH", 216))));
+		Map<String, Object> sold = lines(inv).get(0);
+		assertEquals(24, ((Number) sold.get("quantity")).intValue(), "stock and accounts stay in tablets");
+		assertEquals("TABLET", sold.get("baseUnit"));
+		assertEquals("STRIP", sold.get("soldUnit"));
+		assertEquals(12, ((Number) sold.get("soldFactor")).intValue());
+		assertEquals("2 STRIP", sold.get("quantityText"));
+		assertMoney("120.00", sold.get("unitMrp"));
+		assertEquals("STRIP", sold.get("mrpUnit"));
+		assertMoney("216.00", tax(sold).get("total"));
+		long invoiceId = ((Number) inv.get("id")).longValue();
+		Map<String, Object> saved = jdbc.queryForMap("select base_unit, sold_unit, sold_factor from "
+				+ "lylac_erp.erp_sales_invoice_line where invoice_id = ?", invoiceId);
+		assertEquals(Map.of("base_unit", "TABLET", "sold_unit", "STRIP", "sold_factor", 12), saved);
+		String printed = jdbc.queryForObject("select content from lylac_erp.erp_document where doc_type = 'SALES_INVOICE' "
+				+ "and source_id = ?", String.class, invoiceId);
+		assertTrue(printed.contains("\"2 STRIP\"") && printed.contains("\"120.00\""), printed);
+		Map<String, Object> register = getList(SALES + "/schedule-register", p.owner()).get(0);
+		assertEquals("2 STRIP", register.get("quantityText"));
+		assertEquals(24, ((Number) register.get("quantity")).intValue());
+
+		// 5 tablets back: the returned share of the 216.00 charged (refund rule, "2 STRIP of 12 at 120, 10% off")
+		Map<String, Object> ret = post(SALES + "/returns", p.owner(), Map.of("invoiceId", invoiceId, "reason", "Too many",
+				"refundMethod", "CASH", "sessionId", session, "lines",
+				List.of(Map.of("invoiceLineId", sold.get("id"), "quantity", 5))));
+		assertMoney("45.00", ret.get("total"));
+		assertEquals("5 TABLET", lines(ret).get(0).get("quantityText"));
+		String credit = jdbc.queryForObject("select content from lylac_erp.erp_document where doc_type = 'CREDIT_NOTE' "
+				+ "and source_id = ?", String.class, ((Number) ret.get("id")).longValue());
+		assertTrue(credit.contains("\"5 TABLET\""), credit);
+		assertEquals(96, onHand(p, product), "the 5 tablets wait in quarantine");
+		assertEquals(5, quarantined(p, product));
+		assertTrialBalanceBalances(p);
+	}
+
+	@Test
+	void aStripFromTwoBatchesShowsEachPartAndRefundsItsOwnShare() {
+		Pharmacy p = ready("U4B");
+		Long product = newProduct(p, unique("u4b"), 0, "30049099", 12.0);
+		unit(p, product, "STRIP", 12, null, true);
+		profile(p, product, true);
+		receive(p, product, "OLD", LocalDate.now().plusMonths(6), 5, 7, 10, 10);
+		receive(p, product, "NEW", LocalDate.now().plusYears(2), 60, 7, 10, 10);
+		Long session = openSession(p.owner(), 0);
+
+		Map<String, Object> strips = line(product, 2, 10);
+		strips.put("unit", "STRIP");
+		Map<String, Object> inv = post(SALES + "/pos/sales", p.owner(), sale(session, null, List.of(strips),
+				List.of(pay("CASH", 216))));
+		List<Map<String, Object>> parts = lines(inv);
+		assertEquals(List.of("5 TABLET", "19 TABLET"), parts.stream().map(l -> l.get("quantityText")).toList());
+		assertEquals(List.of("OLD", "NEW"), parts.stream().map(l -> l.get("batchNo")).toList());
+		assertMoney("45.00", tax(parts.get(0)).get("total"));
+		assertMoney("171.00", tax(parts.get(1)).get("total"));
+		assertEquals(List.of("TABLET", "TABLET"), parts.stream().map(l -> l.get("soldUnit")).toList());
+
+		Map<String, Object> ret = post(SALES + "/returns", p.owner(), Map.of("invoiceId", inv.get("id"), "reason", "x",
+				"refundMethod", "CASH", "sessionId", session, "lines",
+				List.of(Map.of("invoiceLineId", parts.get(0).get("id"), "quantity", 5))));
+		assertMoney("45.00", ret.get("total"));
+		assertTrialBalanceBalances(p);
+	}
+
+	@Test
+	void aStripOfFifteenIsRefundedAsItsShareOfTheHundredCharged() {
+		Pharmacy p = ready("U4F");
+		Long product = newProduct(p, unique("u4f"), 0, "30049099", 5.0);
+		unit(p, product, "STRIP", 15, null, true);
+		profile(p, product, true);
+		Map<String, Object> body = new HashMap<>();
+		body.put("productId", product);
+		body.put("batchNo", "F15");
+		body.put("expiryDate", LocalDate.now().plusYears(1).toString());
+		body.put("quantity", 2);
+		body.put("unit", "STRIP");
+		body.put("purchaseCost", 70);
+		body.put("sellingPrice", 100);
+		body.put("mrp", 100);
+		post(ERP + "/inventory/receipts", p.owner(), body);
+		Long session = openSession(p.owner(), 0);
+		Map<String, Object> c = new HashMap<>();
+		c.put("name", "Pune Clinic");
+		c.put("phone", "9822011111");
+		c.put("stateCode", "27");
+		Long otherState = ((Number) post(SALES + "/customers", p.owner(), c).get("id")).longValue();
+
+		// two strips at 100.00: one to a buyer in another state (IGST), one at the counter (CGST and SGST)
+		for (Long customer : java.util.Arrays.asList(otherState, null)) {
+			Map<String, Object> strip = line(product, 1, 0);
+			strip.put("unit", "STRIP");
+			Map<String, Object> inv = post(SALES + "/pos/sales", p.owner(), sale(session, customer, List.of(strip),
+					List.of(pay("CASH", 100))));
+			Map<String, Object> l = lines(inv).get(0);
+			assertEquals("1 STRIP", l.get("quantityText"));
+			assertMoney("100.00", tax(l).get("total"));
+			assertMoney("95.24", tax(l).get("taxableValue"));
+			BigDecimal first = money(post(SALES + "/returns", p.owner(), Map.of("invoiceId", inv.get("id"), "reason", "x",
+					"refundMethod", "CASH", "sessionId", session, "lines",
+					List.of(Map.of("invoiceLineId", l.get("id"), "quantity", 5)))).get("total"));
+			BigDecimal rest = money(post(SALES + "/returns", p.owner(), Map.of("invoiceId", inv.get("id"), "reason", "x",
+					"refundMethod", "CASH", "sessionId", session, "lines",
+					List.of(Map.of("invoiceLineId", l.get("id"), "quantity", 10)))).get("total"));
+			assertMoney("100.00", first.add(rest).toPlainString());
+			if (customer != null) {
+				// the plan's figures: one GST amount, each share rounded to the paisa
+				assertMoney("33.34", first.toPlainString());
+				assertMoney("66.66", rest.toPlainString());
+			} else {
+				// CGST and SGST are each rounded, so the first share is a paisa less
+				assertMoney("33.33", first.toPlainString());
+				assertMoney("66.67", rest.toPlainString());
+			}
+		}
+		assertTrialBalanceBalances(p);
+	}
+
+	@Test
+	void anOnlineStripIsInvoicedAsAStrip() throws Exception {
+		Pharmacy p = ready("U4O");
+		configureCod(p);
+		Long product = newProduct(p, unique("u4o"), 0, "30049099", 12.0);
+		unit(p, product, "STRIP", 12, null, true);
+		profile(p, product, true);
+		receive(p, product, "ON1", LocalDate.now().plusYears(1), 24, 1.5, 2.0833, 2.0833);
+
+		long orderId = checkout(p, product, 1);
+		assertEquals(200, setOrderStatus(p, orderId, "PROCESSED"));
+		assertEquals(200, setOrderStatus(p, orderId, "OUT_FOR_DELIVERY"));
+		Map<String, Object> listed = getList(SALES + "/invoices?channel=ONLINE", p.owner()).get(0);
+		Map<String, Object> inv = get(SALES + "/invoices/" + listed.get("id"), p.owner());
+		Map<String, Object> l = lines(inv).get(0);
+		assertEquals(12, ((Number) l.get("quantity")).intValue());
+		assertEquals("1 STRIP", l.get("quantityText"));
+		assertEquals("STRIP", l.get("soldUnit"));
+		assertEquals(12, ((Number) l.get("soldFactor")).intValue());
+		assertTrialBalanceBalances(p);
+	}
+
+	// ---- units plan, phase 5 ----
+
+	@Test
+	void theCartSaysWhatOneItemIs() throws Exception {
+		Pharmacy p = ready("U5C");
+		Long product = newProduct(p, unique("u5c"), 0, "30049099", 12.0);
+		unit(p, product, "STRIP", 15, null, true);
+		profile(p, product, true);
+		receive(p, product, "C1", LocalDate.now().plusYears(1), 45, 1, 2, 2);
+		Long plain = newProduct(p, unique("u5p"), 0, "30049099", 12.0);
+		receive(p, plain, "C2", LocalDate.now().plusYears(1), 5, 1, 2, 2);
+
+		String code = cart(p, product, 1);
+		tools.jackson.databind.JsonNode item = JSON.readTree(rest.getForObject("/api/v1/cart/" + code
+				+ "?store=" + p.code(), String.class)).get("products").get(0);
+		assertEquals("STRIP", item.get("soldAs").get("unit").asText());
+		assertEquals(15, item.get("soldAs").get("factor").asInt());
+		assertEquals("TABLET", item.get("soldAs").get("baseUnit").asText());
+		// a product with ERP details but no packs is sold as its base unit; one with none has no soldAs
+		tools.jackson.databind.JsonNode loose = JSON.readTree(rest.getForObject("/api/v1/product/" + plain
+				+ "?store=" + p.code(), String.class)).get("soldAs");
+		assertTrue(loose == null || loose.isNull() || "UNIT".equals(loose.get("unit").asText()), String.valueOf(loose));
+	}
+
 	private Long named(Pharmacy p, String name) {
 		Long id = newProduct(p, unique("nm"), 0, "30049099", 12.0);
 		jdbc.update("update salesmanager.product_description set name = ? where product_id = ?", name, id);
@@ -657,6 +835,9 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 		u.put("factor", factor);
 		u.put("barcode", barcode);
 		u.put("sellable", sellable);
+		// the shop price stays as it is when the pack becomes the online unit (units plan, phase 1)
+		u.put("shopPrice", new java.math.BigDecimal(String.valueOf(get(ERP + "/catalog/products/" + product, p.owner())
+				.get("price"))));
 		post(ERP + "/catalog/products/" + product + "/units", p.owner(), u);
 	}
 

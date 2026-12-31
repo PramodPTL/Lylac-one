@@ -53,8 +53,10 @@
         <tbody>
           <tr *ngFor="let l of invoice.lines">
             <td>{{ l.productName }} · {{ l.batchNo }}</td>
-            <td class="num">{{ l.quantity - l.returnedQuantity }} {{ 'ERP.PUR.LEFT' | translate }}</td>
-            <td class="num"><input nbInput size="tiny" type="number" min="0" [(ngModel)]="returning[l.id]"></td>
+            <td class="num">{{ l.leftText }} {{ 'ERP.PUR.LEFT' | translate }}</td>
+            <td class="num"><ngx-erp-quantity-field [baseUnit]="l.baseUnit" [unitPacks]="l.unitPacks" [value]="returning[l.id] || 0"
+              [label]="('ERP.SAL.TAKE_BACK' | translate) + ': ' + l.productName + ' ' + l.batchNo"
+              (valueChange)="returning[l.id] = $event"></ngx-erp-quantity-field></td>
           </tr>
         </tbody>
       </table>
@@ -116,8 +118,8 @@
     <table class="erp-count-lines">
       <tbody>
         <tr *ngFor="let l of inspecting.lines">
-          <td>{{ 'ERP.COL.PRODUCT_ID' | translate }} {{ l.productId }} · {{ 'ERP.COL.BATCH_ID' | translate }} {{ l.batchId }}</td>
-          <td class="num">{{ l.quantity }}</td>
+          <td>{{ l.productName || (('ERP.COL.PRODUCT_ID' | translate) + ' ' + l.productId) }} · {{ l.batchNo || (('ERP.COL.BATCH_ID' | translate) + ' ' + l.batchId) }}</td>
+          <td class="num">{{ l.quantityText || l.quantity }}</td>
           <td>
             <nb-select size="small" [(selected)]="decisions[l.id]" [disabled]="inspecting.status === 'INSPECTED'">
               <nb-option value="QUARANTINE">{{ 'ERP.SAL.KEEP_ASIDE' | translate }}</nb-option>

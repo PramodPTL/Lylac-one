@@ -47,8 +47,10 @@
         <tbody>
           <tr *ngFor="let l of bill.lines">
             <td>{{ l.productName }} · {{ l.batchNo }}</td>
-            <td class="num">{{ l.quantity + l.freeQuantity - l.returnedQuantity }} {{ 'ERP.PUR.LEFT' | translate }}</td>
-            <td class="num"><input nbInput size="tiny" type="number" min="0" [(ngModel)]="returning[l.id]"></td>
+            <td class="num">{{ units(l.quantity + l.freeQuantity - l.returnedQuantity, l) }} {{ 'ERP.PUR.LEFT' | translate }}</td>
+            <td class="num"><ngx-erp-quantity-field [baseUnit]="l.baseUnit" [unitPacks]="l.packs" [value]="returning[l.id] || 0"
+              [label]="('ERP.PUR.SEND_BACK' | translate) + ': ' + l.productName + ' ' + l.batchNo"
+              (valueChange)="returning[l.id] = $event"></ngx-erp-quantity-field></td>
           </tr>
         </tbody>
       </table>
@@ -102,7 +104,7 @@
           (known)="l.known = $event" (picked)="pickBatch(l, $event)"></ngx-erp-batch-field></td>
         <td><input nbInput size="tiny" type="date" [(ngModel)]="l.expiryDate"></td>
         <td class="num"><input nbInput size="tiny" type="number" min="1" [(ngModel)]="l.quantity" (ngModelChange)="changed()"></td>
-        <td><nb-select size="tiny" class="unit" *ngIf="l.units.length" [attr.aria-label]="'ERP.COL.UNIT' | translate" [(selected)]="l.unit">
+        <td><nb-select size="tiny" class="unit" *ngIf="l.units.length" [attr.aria-label]="'ERP.COL.UNIT' | translate" [(selected)]="l.unit" (selectedChange)="unitChanged(l)">
           <nb-option *ngFor="let u of l.units" [value]="u.code">{{ u.code }}{{ u.factor > 1 ? ' × ' + u.factor : '' }}</nb-option>
         </nb-select>
           <span class="failed" role="alert" *ngIf="l.unitsFailed">{{ 'UI.LOAD_FAILED' | translate }}
@@ -196,8 +198,10 @@
       <tbody>
         <tr *ngFor="let b of expired">
           <td>{{ b.productName }} · {{ b.batchNo }} · {{ b.expiryDate | date:'MM/yy' }}</td>
-          <td class="num">{{ b.onHand + b.quarantined - b.reserved }} {{ 'ERP.PUR.LEFT' | translate }}</td>
-          <td class="num"><input nbInput size="tiny" type="number" min="0" [(ngModel)]="expirySend[b.batchId]"></td>
+          <td class="num">{{ units(b.onHand + b.quarantined - b.reserved, b) }} {{ 'ERP.PUR.LEFT' | translate }}</td>
+          <td class="num"><ngx-erp-quantity-field [baseUnit]="b.baseUnit" [unitPacks]="b.packs" [value]="expirySend[b.batchId] || 0"
+            [label]="('ERP.XR.SEND' | translate) + ': ' + b.productName + ' ' + b.batchNo"
+            (valueChange)="expirySend[b.batchId] = $event"></ngx-erp-quantity-field></td>
         </tr>
       </tbody>
     </table>

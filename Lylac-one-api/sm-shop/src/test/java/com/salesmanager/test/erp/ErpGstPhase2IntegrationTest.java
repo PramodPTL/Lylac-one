@@ -189,7 +189,7 @@ class ErpGstPhase2IntegrationTest extends ErpPostgresTestSupport {
 		Map<String, Object> add = new HashMap<>();
 		add.put("sku", unique("np"));
 		add.put("name", "New product");
-		add.put("price", 10);
+		add.put("shopPrice", 10);
 		assertEquals(400, status(HttpMethod.POST, ERP + "/catalog/products", p.owner(), add));
 		add.put("hsnCode", "30049099");
 		add.put("taxClassId", c);

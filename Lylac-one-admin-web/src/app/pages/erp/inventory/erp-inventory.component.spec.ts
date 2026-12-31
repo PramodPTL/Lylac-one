@@ -98,4 +98,47 @@ describe('ErpInventoryComponent', () => {
     expect(screen.tab).toBe('stock');
     expect(lastAsked()[0]).toBe('/inventory/stock');
   });
+
+  it('receives stock in the usual pack, with the prices of one pack, and says how many base units come in', () => {
+    open(['inventory.adjust']);
+    screen.pickReceiptProduct({ productId: 9, baseUnit: 'TABLET', packs: [{ unitCode: 'BOX', factor: 120 },
+      { unitCode: 'STRIP', factor: 12 }] });
+    expect(screen.receiptUnits.map(u => u.code)).toEqual(['TABLET', 'BOX', 'STRIP']);
+    expect(screen.receipt.unit).toBe('STRIP');
+    expect(screen.receiptFactor).toBe(12);
+    screen.pickReceiptProduct({ productId: 10, baseUnit: 'BOTTLE', packs: [] });
+    expect(screen.receipt.unit).toBe('BOTTLE');
+    expect(screen.receiptFactor).toBe(1);
+  });
+  it('shows every quantity with its unit, and batch prices per strip on request (units plan, phase 3)', () => {
+    open([], { tab: 'batches' });
+    const strip = { ...batch, onHand: 103, reserved: 12, available: 91, mrp: 2.5, sellingPrice: 2, purchaseCost: 1.5,
+      baseUnit: 'TABLET', packs: [{ unitCode: 'STRIP', factor: 10 }] };
+    erp.getPage.and.returnValue(of({ items: [strip], total: 1 }));
+    screen.load();
+    const row: any = screen.batchList.rows[0];
+    expect([row.onHandUnits, row.reservedUnits, row.availableUnits])
+      .toEqual(['10 STRIP + 3 TABLET (103)', '1 STRIP + 2 TABLET (12)', '9 STRIP + 1 TABLET (91)']);
+    expect([row.priceUnit, row.mrpShown]).toEqual(['TABLET', 2.5]);
+    screen.toggleBatchPrices();
+    const perStrip: any = screen.batchList.rows[0];
+    expect([perStrip.priceUnit, perStrip.mrpShown, perStrip.sellingPriceShown, perStrip.purchaseCostShown])
+      .toEqual(['STRIP', 25, 20, 15]);
+    expect(screen.batchColumns.map(c => c.key)).not.toContain('onHand');
+  });
+
+  it('shows stock, movements and holds with their unit', () => {
+    const units = { baseUnit: 'TABLET', packs: [{ unitCode: 'STRIP', factor: 10 }] };
+    open([]);
+    const stock = { ...units, onHand: 25, reserved: 0, quarantined: 0, available: 25, reorderLevel: 20 };
+    erp.getPage.and.returnValue(of({ items: [stock], total: 1 }));
+    screen.load();
+    expect((screen.stockList.rows[0] as any).reorderLevelUnits).toBe('2 STRIP (20)');
+    erp.getPage.and.returnValue(of({ items: [{ ...units, onHandChange: -5, onHandAfter: 20 }], total: 1 }));
+    screen.movementList.load();
+    expect((screen.movementList.rows[0] as any).onHandChangeUnits).toBe('-5 TABLET');
+    erp.getPage.and.returnValue(of({ items: [{ ...units, quantity: 10 }], total: 1 }));
+    screen.reservationList.load();
+    expect((screen.reservationList.rows[0] as any).quantityUnits).toBe('1 STRIP (10)');
+  });
 });

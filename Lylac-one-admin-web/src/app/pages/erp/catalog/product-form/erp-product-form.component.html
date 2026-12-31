@@ -11,10 +11,10 @@
     <small class="bad" *ngIf="wrong('sku')">{{ 'ERP.NEWP.SKU_WRONG' | translate }}</small>
   </div>
   <div>
-    <label for="np-price">{{ 'ERP.NEWP.PRICE' | translate }} *</label>
-    <input id="np-price" nbInput fullWidth type="number" min="0" step="0.01" formControlName="price" [attr.aria-invalid]="wrong('price') || null">
-    <small [class.bad]="wrong('price')">{{ 'ERP.NEWP.PRICE_HINT' | translate:{ unit: form.value.baseUnit } }}</small>
-    <small class="split" *ngIf="split as s">{{ 'ERP.NEWP.SPLIT' | translate:{ mrp: form.value.price, taxable: s.taxable, gst: s.gst } }}</small>
+    <label for="np-price">{{ 'ERP.NEWP.SHOP_PRICE' | translate:{ unit: priceUnit } }} *</label>
+    <input id="np-price" nbInput fullWidth type="number" min="0" step="0.01" formControlName="shopPrice" [attr.aria-invalid]="wrong('shopPrice') || null">
+    <small [class.bad]="wrong('shopPrice')">{{ 'ERP.NEWP.SHOP_PRICE_HINT' | translate:{ unit: priceUnit } }}</small>
+    <small class="split" *ngIf="split as s">{{ 'ERP.NEWP.SPLIT' | translate:{ mrp: form.value.shopPrice, taxable: s.taxable, gst: s.gst } }}</small>
   </div>
   <div *ngIf="classes.length; else ownRate">
     <label for="np-class">{{ 'ERP.NEWP.TAX_CLASS' | translate }} *</label>
@@ -41,25 +41,17 @@
     </small>
   </div>
   <div>
-    <label for="np-base">{{ 'ERP.COL.BASE_UNIT' | translate }} *</label>
-    <input id="np-base" nbInput fullWidth list="np-units" formControlName="baseUnit" [attr.aria-invalid]="wrong('baseUnit') || null">
-    <small [class.bad]="wrong('baseUnit')">{{ 'ERP.NEWP.BASE_HINT' | translate }}</small>
-    <datalist id="np-units"><option *ngFor="let u of ['TABLET', 'CAPSULE', 'BOTTLE', 'TUBE', 'VIAL', 'SACHET', 'UNIT']" [value]="u"></option></datalist>
+    <label for="np-barcode">{{ 'ERP.UNITS.OWN_BARCODE' | translate: { unit: setup.baseUnit } }}</label>
+    <input id="np-barcode" nbInput fullWidth maxlength="40" formControlName="barcode" (keydown.enter)="$event.preventDefault()">
   </div>
   <div>
-    <label for="np-barcode">{{ 'ERP.COL.BARCODE' | translate }}</label>
-    <input id="np-barcode" nbInput fullWidth maxlength="64" formControlName="barcode" (keydown.enter)="$event.preventDefault()">
+    <label id="np-reorder">{{ 'ERP.COL.REORDER' | translate }}</label>
+    <ngx-erp-quantity-field [baseUnit]="setup.baseUnit" [unitPacks]="setupPacks" [value]="form.value.reorderLevel"
+      [label]="'ERP.COL.REORDER' | translate" (valueChange)="reorderTyped($event)"></ngx-erp-quantity-field>
   </div>
-  <div>
-    <label for="np-pack">{{ 'ERP.NEWP.PACK' | translate }}</label>
-    <input id="np-pack" nbInput fullWidth list="np-packs" formControlName="packUnit" [attr.aria-invalid]="packWrong || wrong('packUnit') || null">
-    <datalist id="np-packs"><option value="STRIP"></option><option value="BOX"></option></datalist>
+  <div class="wide units">
+    <ngx-erp-unit-setup [setup]="setup" [types]="true" [shopPrice]="form.value.shopPrice" (changed)="form.markAsDirty()"></ngx-erp-unit-setup>
     <small class="bad" *ngIf="packWrong">{{ 'ERP.NEWP.PACK_WRONG' | translate }}</small>
-  </div>
-  <div>
-    <label for="np-size">{{ 'ERP.COL.FACTOR' | translate }}</label>
-    <input id="np-size" nbInput fullWidth type="number" min="2" step="1" formControlName="packSize" [attr.aria-invalid]="packWrong || wrong('packSize') || null">
-    <small class="bad" *ngIf="wrong('packSize')">{{ 'ERP.NEWP.SIZE_WRONG' | translate }}</small>
   </div>
   <div>
     <label for="np-schedule">{{ 'ERP.COL.SCHEDULE' | translate }}</label>

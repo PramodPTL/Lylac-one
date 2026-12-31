@@ -82,4 +82,12 @@ describe('ErpAdjustFormComponent', () => {
     form.submit();
     expect([form.failure, form.batch.onHand, form.after]).toEqual(['Now 6', 6, 3]);
   });
+  it('shows the batch in strips and loose tablets, and takes the quantity from the pack field', () => {
+    form.batch = { ...batch, onHand: 25, reserved: 0, baseUnit: 'TABLET', packs: [{ unitCode: 'STRIP', factor: 10 }] };
+    expect(form.units(form.batch.onHand)).toBe('2 STRIP + 5 TABLET (25)');
+    form.quantityTyped(12);
+    expect([form.form.value.quantity, form.after, form.units(form.after)]).toEqual([12, 13, '1 STRIP + 3 TABLET (13)']);
+    form.quantityTyped(0);
+    expect(form.after).toBeNull();
+  });
 });
