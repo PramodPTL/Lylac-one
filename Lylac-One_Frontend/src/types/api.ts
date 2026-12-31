@@ -112,6 +112,8 @@ export interface ReadableProduct {
   categories?: ReadableCategory[] | null;
   /** Pharmacy details (ADR 0021); left out when the store has saved none for the product. */
   pharmacy?: ReadablePharmacyProduct | null;
+  /** What the price and quantity are for (units plan, phase 5); left out without unit setup. */
+  soldAs?: ReadableSoldAs | null;
   /** Size and weight; zero when the store set none. Units follow the store's settings. */
   productSpecifications?: {
     height?: number | null;
@@ -128,6 +130,19 @@ export interface ReadableProduct {
     property?: { name?: string | null; code?: string | null } | null;
     propertyValue?: { name?: string | null; code?: string | null; values?: { name?: string | null }[] | null } | null;
   }[] | null;
+}
+
+/**
+ * com.salesmanager.shop.model.catalog.product.ReadableSoldAs (units plan, phase 5): the price and the quantity a
+ * shopper picks are for one `unit` (STRIP) holding `factor` `baseUnit` (12 TABLET); `contentQuantity` and
+ * `contentUnit` describe one base unit (10 ML). Left out for a product without unit setup.
+ */
+export interface ReadableSoldAs {
+  unit?: string | null;
+  factor?: number | null;
+  baseUnit?: string | null;
+  contentQuantity?: number | null;
+  contentUnit?: string | null;
 }
 
 /** com.salesmanager.shop.model.catalog.product.pharmacy.ReadablePharmacyProduct (ADR 0021) */
@@ -633,6 +648,8 @@ export interface ReadableOrderProduct {
   product?: { sku?: string | null; description?: { name?: string | null } | null } | null;
   /** The line's share of the order's offer discount (storefront plan R3). */
   discount?: number | null;
+  /** What one ordered unit is (units plan, phase 5), as the product is set up today. */
+  soldAs?: ReadableSoldAs | null;
 }
 
 /** com.salesmanager.shop.model.order.total.ReadableTotal */
