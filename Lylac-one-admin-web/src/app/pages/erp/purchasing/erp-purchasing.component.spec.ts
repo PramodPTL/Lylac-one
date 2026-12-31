@@ -1,6 +1,6 @@
 import { Subject, of } from 'rxjs';
 
-import { ErpPurchasingComponent } from './erp-purchasing.component';
+import { asTyped, ErpPurchasingComponent } from './erp-purchasing.component';
 
 describe('ErpPurchasingComponent', () => {
   let units: { [path: string]: Subject<any> };
@@ -212,5 +212,24 @@ describe('ErpPurchasingComponent', () => {
       screen.chooseProduct(line, 2);
       expect(screen.batchesKnown).toBeTrue();
     });
+  });
+});
+
+describe('a bill line as it was typed (units plan, phase 3)', () => {
+  const packs = [{ unitCode: 'STRIP', factor: 15 }];
+
+  it('shows 10 STRIP at the strip rate and MRP, though stock is kept in tablets', () => {
+    const line: any = asTyped({ quantity: 150, freeQuantity: 15, returnedQuantity: 20, rate: 6.6667, mrp: 2.2666,
+      unitCost: 6.6667, boughtUnit: 'STRIP', boughtFactor: 15, boughtRate: 100, boughtMrp: 34, baseUnit: 'TABLET',
+      packs });
+    expect([line.boughtText, line.freeText, line.rateShown, line.mrpShown, line.unitCostText, line.returnedText])
+      .toEqual(['10 STRIP', '1 STRIP', 100, 34, '6.6667 / TABLET', '1 STRIP + 5 TABLET (20)']);
+  });
+
+  it('shows a line saved before units were recorded in base units, as it was', () => {
+    const line: any = asTyped({ quantity: 30, freeQuantity: 0, returnedQuantity: 0, rate: 2, mrp: 3, unitCost: 2,
+      boughtUnit: null, boughtFactor: null, boughtRate: null, boughtMrp: null, baseUnit: 'TABLET', packs });
+    expect([line.boughtText, line.freeText, line.rateShown, line.mrpShown, line.returnedText])
+      .toEqual(['30 TABLET', '', 2, 3, '']);
   });
 });

@@ -29,6 +29,7 @@ import {
   type StoreCart,
 } from "../lib/cartEngine";
 import { useT } from "@/i18n/LanguageProvider";
+import { soldAsText } from "@/modules/product/lib/productInfo";
 
 export type CartTheme = { primary?: string; accent?: string; onPrimary?: string };
 export const DEFAULT_THEME: CartTheme = { primary: "hsl(var(--primary))" };
@@ -182,6 +183,7 @@ function StoreCartGroup({
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold line-clamp-2">{line.name}</p>
+                {soldAsText(line.soldAs, t) && <p className="text-xs text-muted-foreground">{soldAsText(line.soldAs, t)}</p>}
                 <p className="text-sm text-muted-foreground">
                   {t("{displayPrice} each", { displayPrice: line.displayPrice || formatMoney(line.price, currency) })}
                 </p>

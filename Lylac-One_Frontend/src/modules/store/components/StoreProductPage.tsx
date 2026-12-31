@@ -24,7 +24,7 @@ import { StoreState } from "./StoreState";
 import { ProductGallery } from "./ProductGallery";
 import { ManufacturerCard } from "@/modules/product/components/ManufacturerCard";
 import { useStoreCompare } from "@/modules/product/hooks/useStoreCompare";
-import { scheduleInfo } from "@/modules/product/lib/productInfo";
+import { packLine, scheduleInfo, soldAsText } from "@/modules/product/lib/productInfo";
 import { track } from "@/modules/analytics/lib/events";
 import { useT } from "@/i18n/LanguageProvider";
 
@@ -142,9 +142,9 @@ export function StoreProductPage({ segment }: { segment: string }) {
             <h1 className="text-2xl md:text-3xl font-extrabold">{medicine.name}</h1>
             {medicine.rx && <Badge variant="secondary">Rx</Badge>}
           </div>
-          {(medicine.brand || medicine.pack) && (
+          {(medicine.brand || packLine(medicine, t)) && (
             <p className="text-sm text-muted-foreground mt-1">
-              {[medicine.brand, medicine.pack].filter(Boolean).join(" • ")}
+              {[medicine.brand, packLine(medicine, t)].filter(Boolean).join(" • ")}
             </p>
           )}
           <div className="flex items-baseline gap-3 mt-4">
@@ -316,7 +316,7 @@ export function StoreProductPage({ segment }: { segment: string }) {
                     <th scope="row" className="py-2 pr-4 text-left font-semibold align-top w-1/3">
                       {t(row.label)}
                     </th>
-                    <td className="py-2 text-muted-foreground">{row.value}</td>
+                    <td className="py-2 text-muted-foreground">{row.soldAs ? soldAsText(row.soldAs, t) : row.value}</td>
                   </tr>
                 ))}
               </tbody>

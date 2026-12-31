@@ -532,7 +532,7 @@ class ErpInventoryIntegrationTest extends ErpPostgresTestSupport {
 
 		// a box with a strip, or a pack that is not sold, leaves the online unit and its price alone
 		post(units, p.owner(), Map.of("unitCode", "BOX", "factor", 120));
-		post(units, p.owner(), Map.of("unitCode", "PAIR", "factor", 2, "sellable", false));
+		post(units, p.owner(), Map.of("unitCode", "CARTON", "factor", 1200, "sellable", false));
 		assertEquals(0, new BigDecimal("60").compareTo(shopPrice(p, product)));
 
 		// removing the strip makes the box the online unit
@@ -586,12 +586,186 @@ class ErpInventoryIntegrationTest extends ErpPostgresTestSupport {
 				Map.of("baseUnit", "TABLET")).get("baseUnit"));
 	}
 
+	// ---- units plan, phase 2 ----
+
+	@Test
+	void aTabletASyrupAndATinAreEachSetUpInOneRequest() throws Exception {
+		Pharmacy p = activatedPharmacy("U2SET");
+		String products = ERP + "/catalog/products";
+		// a box given in strips is saved as 120 tablets (worked example "Box of strips"); packs in any order
+		Map<String, Object> tablet = post(products, p.owner(), newProduct(unique("tab"), "Dolo 650", Map.of(
+				"baseUnit", "TABLET", "shopPrice", 120, "looseSaleAllowed", true, "reorderLevel", 24,
+				"packs", List.of(Map.of("unitCode", "BOX", "contains", Map.of("unit", "STRIP", "quantity", 10)),
+						Map.of("unitCode", "STRIP", "factor", 12, "barcode", "77" + System.nanoTime())))));
+		Long tabletId = ((Number) tablet.get("productId")).longValue();
+		assertEquals("STRIP", tablet.get("onlineUnit"));
+		assertEquals(12, ((Number) tablet.get("onlineFactor")).intValue());
+		assertEquals(Boolean.TRUE, tablet.get("looseSaleAllowed"));
+		assertEquals(24, ((Number) tablet.get("reorderLevel")).intValue());
+		assertEquals(0, new BigDecimal("120").compareTo(shopPrice(p, tabletId)));
+		List<Map<String, Object>> packs = getList(products + "/" + tabletId + "/units", p.owner());
+		assertEquals(List.of("STRIP", "BOX"), packs.stream().map(u -> u.get("unitCode")).toList());
+		assertEquals(120, ((Number) packs.get(1).get("factor")).intValue());
+
+		// worked example "Drops": a bottle with its content and no pack
+		Map<String, Object> drops = post(products, p.owner(), newProduct(unique("drp"), "Otrivin drops", Map.of(
+				"baseUnit", "BOTTLE", "shopPrice", 95, "contentQuantity", 10, "contentUnit", "ml")));
+		assertEquals("BOTTLE", drops.get("onlineUnit"));
+		assertEquals(1, ((Number) drops.get("onlineFactor")).intValue());
+		assertEquals(0, new BigDecimal("10").compareTo(new BigDecimal(String.valueOf(drops.get("contentQuantity")))));
+		assertEquals("ML", drops.get("contentUnit"));
+		assertEquals(Boolean.FALSE, drops.get("looseSaleAllowed"), "loose sale is off unless asked for");
+
+		// a tin of powder bought in cartons that are not sold as such
+		Map<String, Object> tin = post(products, p.owner(), newProduct(unique("tin"), "Cerelac", Map.of(
+				"baseUnit", "TIN", "shopPrice", 280, "contentQuantity", 300, "contentUnit", "G",
+				"packs", List.of(Map.of("unitCode", "CARTON", "factor", 24, "sellable", false)))));
+		assertEquals("TIN", tin.get("onlineUnit"));
+		assertEquals(0, new BigDecimal("280").compareTo(shopPrice(p, ((Number) tin.get("productId")).longValue())));
+	}
+
+	@Test
+	void unitsComeFromTheListAndContentIsBothOrNeither() throws Exception {
+		Pharmacy p = activatedPharmacy("U2LST");
+		String products = ERP + "/catalog/products";
+		List<Map<String, Object>> codes = getList(ERP + "/catalog/unit-codes", p.owner());
+		Map<String, Object> tabletCode = codes.stream().filter(c -> "TABLET".equals(c.get("code"))).findFirst().orElseThrow();
+		assertEquals("TBS", tabletCode.get("gstCode"));
+		assertEquals(Boolean.FALSE, tabletCode.get("gstCodeConfirmed"), "to be confirmed by a CA");
+		assertEquals(Boolean.TRUE, codes.stream().filter(c -> "STRIP".equals(c.get("code"))).findFirst().orElseThrow().get("pack"));
+
+		for (Map<String, Object> bad : List.<Map<String, Object>>of(Map.of("baseUnit", "TABS"),
+				Map.of("baseUnit", "CARTON"), Map.of("packs", List.of(Map.of("unitCode", "TABS", "factor", 10))),
+				Map.of("packs", List.of(Map.of("unitCode", "BOX", "contains", Map.of("unit", "STRIP", "quantity", 10)))),
+				Map.of("packs", List.of(Map.of("unitCode", "STRIP", "factor", 1))),
+				Map.of("packs", List.of(Map.of("unitCode", "STRIP", "factor", 10), Map.of("unitCode", "strip", "factor", 12))),
+				Map.of("contentQuantity", 10), Map.of("contentQuantity", 10, "contentUnit", "OZ"),
+				Map.of("contentQuantity", 0, "contentUnit", "ML"), Map.of("contentQuantity", 1.2345, "contentUnit", "ML"))) {
+			Map<String, Object> in = new HashMap<>(newProduct(unique("bad"), "Bad", Map.of("baseUnit", "TABLET", "shopPrice", 5)));
+			in.putAll(bad);
+			assertEquals(400, status(HttpMethod.POST, products, p.owner(), in), bad.toString());
+		}
+		assertEquals(0, jdbc.queryForObject("select count(*) from salesmanager.product where merchant_id = ?", Integer.class,
+				p.businessId()), "refused products leave nothing behind");
+
+		Long id = createProduct(p, unique("cnt"), 0);
+		String profile = products + "/" + id + "/profile";
+		Map<String, Object> set = put(profile, p.owner(), Map.of("baseUnit", "BOTTLE", "contentQuantity", 100, "contentUnit", "ML"));
+		assertEquals("ML", set.get("contentUnit"));
+		assertEquals(400, status(HttpMethod.PUT, profile, p.owner(), Map.of("contentQuantity", 5)), "no unit");
+		assertEquals(400, status(HttpMethod.PUT, profile, p.owner(), Map.of("baseUnit", "TABS")), "not on the list");
+		Map<String, Object> cleared = put(profile, p.owner(), Map.of("contentUnit", ""));
+		assertEquals(null, cleared.get("contentUnit"));
+		assertEquals(null, cleared.get("contentQuantity"));
+		assertEquals(400, status(HttpMethod.POST, products + "/" + id + "/units", p.owner(),
+				Map.of("unitCode", "TABS", "factor", 10, "shopPrice", 9)), "a new pack comes from the list");
+		assertEquals(400, status(HttpMethod.POST, products + "/" + id + "/units", p.owner(),
+				Map.of("unitCode", "PIECE", "factor", 1)), "a unit of one is the base unit itself");
+	}
+
+	@Test
+	void aPackIsChangedButNeverResizedAndTheBaseUnitTakesItsBarcodeAlong() throws Exception {
+		Pharmacy p = activatedPharmacy("U2EDT");
+		Long id = createProduct(p, unique("edt"), 0);
+		String units = ERP + "/catalog/products/" + id + "/units";
+		put(ERP + "/catalog/products/" + id + "/profile", p.owner(), Map.of("baseUnit", "UNIT"));
+		String own = "66" + System.nanoTime();
+		post(units, p.owner(), Map.of("unitCode", "UNIT", "factor", 1, "barcode", own));
+		strip(p, id, 10);
+		// a box given as 10 strips is 100 base units
+		Map<String, Object> box = post(units, p.owner(), Map.of("unitCode", "BOX", "contains",
+				Map.of("unit", "STRIP", "quantity", 10)));
+		assertEquals(100, ((Number) box.get("factor")).intValue());
+		assertEquals(400, status(HttpMethod.POST, units, p.owner(), Map.of("unitCode", "CARTON", "contains",
+				Map.of("unit", "TIN", "quantity", 2))), "holds a unit the product does not have");
+		Long boxId = ((Number) box.get("id")).longValue();
+
+		Map<String, Object> changed = put(ERP + "/catalog/units/" + boxId, p.owner(), Map.of("barcode", "55" + System.nanoTime()));
+		assertTrue(String.valueOf(changed.get("barcode")).startsWith("55"));
+		assertEquals(400, status(HttpMethod.PUT, ERP + "/catalog/units/" + boxId, p.owner(), Map.of("factor", 120)),
+				"remove the pack and add it again");
+		Long stripId = getList(units, p.owner()).stream().filter(u -> "STRIP".equals(u.get("unitCode")))
+				.map(u -> ((Number) u.get("id")).longValue()).findFirst().orElseThrow();
+		ResponseEntity<String> unsold = exchange(HttpMethod.PUT, ERP + "/catalog/units/" + stripId, p.owner(),
+				Map.of("sellable", false), String.class);
+		assertEquals(409, unsold.getStatusCode().value());
+		assertTrue(unsold.getBody().contains("ONLINE_UNIT_CHANGES"), unsold.getBody());
+		assertEquals(Boolean.FALSE, put(ERP + "/catalog/units/" + stripId, p.owner(), Map.of("sellable", false,
+				"shopPrice", 240)).get("sellable"));
+		assertEquals(100, ((Number) get(ERP + "/catalog/products/" + id, p.owner()).get("onlineFactor")).intValue());
+
+		// the factor-1 row carries the base unit's name, so a rename takes it along
+		put(ERP + "/catalog/products/" + id + "/profile", p.owner(), Map.of("baseUnit", "TABLET"));
+		Map<String, Object> ownRow = getList(units, p.owner()).stream().filter(u -> own.equals(u.get("barcode"))).findFirst()
+				.orElseThrow();
+		assertEquals("TABLET", ownRow.get("unitCode"));
+	}
+
+	// ---- units plan, phase 3 ----
+
+	@Test
+	void everyStockViewCarriesTheBaseUnitAndThePacks() throws Exception {
+		Pharmacy p = activatedPharmacy("UVW");
+		post(ERP + "/inventory/activation", p.owner(), null);
+		configureCod(p);
+		Long product = createProduct(p, unique("uvw"), 0);
+		put(ERP + "/catalog/products/" + product + "/profile", p.owner(), Map.of("baseUnit", "TABLET", "reorderLevel", 20));
+		strip(p, product, 10);
+		receive(p, product, "UV1", LocalDate.now().plusDays(20), 103);
+		List<Map<String, Object>> packs = List.of(Map.of("unitCode", "STRIP", "factor", 10));
+
+		Map<String, Object> stock = getList(ERP + "/inventory/stock", p.owner()).stream()
+				.filter(r -> product.equals(((Number) r.get("productId")).longValue())).findFirst().orElseThrow();
+		assertEquals(103, ((Number) stock.get("onHand")).intValue(), "quantities stay in base units");
+		assertUnits(stock, packs);
+		Map<String, Object> batch = getList(ERP + "/inventory/batches", p.owner()).get(0);
+		assertUnits(batch, packs);
+		Long batchId = ((Number) batch.get("id")).longValue();
+
+		Map<String, Object> adjusted = post(ERP + "/inventory/adjustments", p.owner(), Map.of("batchId", batchId,
+				"quantity", -3, "reasonCode", "DAMAGE", "expectedOnHand", 103, "idempotencyKey", unique("k")));
+		assertUnits(adjusted, packs);
+		getList(ERP + "/inventory/movements", p.owner()).forEach(m -> assertUnits(m, packs));
+
+		long orderId = checkout(p, product, 1);
+		Map<String, Object> hold = getList(ERP + "/inventory/reservations", p.owner()).stream()
+				.filter(r -> ((Number) r.get("orderId")).longValue() == orderId).findFirst().orElseThrow();
+		assertEquals(10, ((Number) hold.get("quantity")).intValue(), "one strip online holds ten tablets");
+		assertUnits(hold, packs);
+
+		Map<String, Object> count = post(ERP + "/inventory/counts", p.owner(), Map.of("productIds", List.of(product),
+				"reason", "Units"));
+		@SuppressWarnings("unchecked")
+		List<Map<String, Object>> countLines = (List<Map<String, Object>>) count.get("lines");
+		assertUnits(countLines.get(0), packs);
+		@SuppressWarnings("unchecked")
+		List<Map<String, Object>> reopened = (List<Map<String, Object>>) get(ERP + "/inventory/counts/" + count.get("id"),
+				p.owner()).get("lines");
+		assertUnits(reopened.get(0), packs);
+
+		assertUnits(getList(ERP + "/inventory/expiry/batches", p.owner()).get(0), packs);
+		@SuppressWarnings("unchecked")
+		List<Map<String, Object>> report = (List<Map<String, Object>>) get(ERP + "/inventory/expiry", p.owner()).get("rows");
+		assertUnits(report.get(0), packs);
+	}
+
+	private static void assertUnits(Map<String, Object> row, List<Map<String, Object>> packs) {
+		assertEquals("TABLET", row.get("baseUnit"), row.toString());
+		assertEquals(packs, row.get("packs"), row.toString());
+	}
+
 	// ---- helpers ----
 
 	/** Adds a sellable strip, keeping the shop price as it is: from now on it is the price of one strip. */
 	private void strip(Pharmacy p, Long product, int factor) {
 		post(ERP + "/catalog/products/" + product + "/units", p.owner(), Map.of("unitCode", "STRIP", "factor", factor,
 				"shopPrice", shopPrice(p, product)));
+	}
+
+	private static Map<String, Object> newProduct(String sku, String name, Map<String, Object> more) {
+		Map<String, Object> in = new HashMap<>(Map.of("sku", sku, "name", name, "hsnCode", "30049099", "gstRate", 12));
+		in.putAll(more);
+		return in;
 	}
 
 	private BigDecimal shopPrice(Pharmacy p, Long product) {

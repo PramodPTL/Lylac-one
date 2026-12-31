@@ -7,7 +7,7 @@ import { map } from 'rxjs/operators';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
-import { PackUnit, usualPack } from '../shared/pack-units';
+import { formatUnits, PackUnit, pageWithUnits, usualPack, withPrices, withUnits } from '../shared/pack-units';
 import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
 import { FilterDate, FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
 import { AddressList } from '../../shared/utils/address-list';
@@ -20,6 +20,9 @@ import { ErpQuarantineFormComponent } from './quarantine-form/erp-quarantine-for
 type InventoryTab = 'stock' | 'batches' | 'expiry' | 'movements' | 'reservations';
 
 const TABS: InventoryTab[] = ['stock', 'batches', 'expiry', 'movements', 'reservations'];
+
+/** The batch prices that switch between per base unit and per usual pack. */
+const BATCH_PRICES = ['mrp', 'sellingPrice', 'purchaseCost'];
 
 /**
  * Batch inventory of the selected branch (plan V2.4 to V2.11, ADR 0029): stock per product, batches
@@ -46,8 +49,8 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
     { key: 'expiryDate', title: 'ERP.COL.EXPIRY', type: 'date', sort: 'expiry' },
     { key: 'daysLeft', title: 'ERP.EXPIRY.DAYS_LEFT', type: 'number' },
     { key: 'state', title: 'ERP.COL.STATUS', type: 'badge' },
-    { key: 'units', title: 'ERP.COL.QUANTITY', type: 'number', sort: 'quantity' },
-    { key: 'quarantined', title: 'ERP.COL.QUARANTINED', type: 'number' },
+    { key: 'unitsUnits', title: 'ERP.COL.QUANTITY', sort: 'quantity' },
+    { key: 'quarantinedUnits', title: 'ERP.COL.QUARANTINED' },
     { key: 'value', title: 'ERP.EXPIRY.VALUE', type: 'money', sort: 'value' },
   ];
   expiryActions: ErpRowAction[] = [{ id: 'writeoff', label: 'ERP.EXPIRY.WRITE_OFF', when: (r: any) => r.state === 'EXPIRED' }];
@@ -59,15 +62,24 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
   productId: number = null;
 
   /** Lists paged, sorted and filtered by the API (ADR 0050). */
-  readonly stockList = new PagedList(p => this.erp.getPage('/inventory/stock', p),
+  /** Every quantity is shown with its unit, as packs and loose units (units plan, phase 3). */
+  readonly stockList = new PagedList(p => this.erp.getPage('/inventory/stock', p).pipe(
+    map(pageWithUnits(['onHand', 'reserved', 'quarantined', 'available', 'reorderLevel']))),
     { size: 50, storageKey: 'erp.inventory.stock' });
-  readonly batchList = new PagedList(p => this.erp.getPage('/inventory/batches', p), { size: 50 });
-  readonly movementList = new PagedList(p => this.erp.getPage('/inventory/movements', p), { size: 50 });
-  readonly reservationList = new PagedList(p => this.erp.getPage('/inventory/reservations', p),
-    { size: 50, filters: { status: 'ACTIVE' } });
+  readonly batchList = new PagedList(p => this.erp.getPage('/inventory/batches', p).pipe(
+    map(pageWithUnits(['onHand', 'reserved', 'available'])),
+    map(page => ({ ...page, items: page.items.map(r => withPrices(r, BATCH_PRICES, this.batchPricesPerPack)) }))),
+    { size: 50 });
+  readonly movementList = new PagedList(p => this.erp.getPage('/inventory/movements', p).pipe(
+    map(pageWithUnits(['onHandChange', 'reservedChange', 'quarantinedChange', 'onHandAfter']))), { size: 50 });
+  readonly reservationList = new PagedList(p => this.erp.getPage('/inventory/reservations', p).pipe(
+    map(pageWithUnits(['quantity']))), { size: 50, filters: { status: 'ACTIVE' } });
   readonly expiryList = new AddressList(p => this.erp.getPage('/inventory/expiry/batches', p).pipe(
     // what the batch holds in all, as its value is worked out
-    map(page => ({ ...page, items: page.items.map(r => ({ ...r, units: r.onHand + r.quarantined })) }))),
+    map(page => ({
+      ...page,
+      items: page.items.map(r => withUnits({ ...r, units: r.onHand + r.quarantined }, ['units', 'quarantined'])),
+    }))),
     this.router, this.route, {
       sort: 'expiry', direction: 'asc', sorts: ['expiry', 'product', 'quantity', 'value'],
       filters: ['q', 'status', 'supplierId', 'from', 'to'],
@@ -86,26 +98,29 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
     { key: 'sku', title: 'ERP.COL.SKU', sort: 'sku' },
     { key: 'name', title: 'ERP.COL.PRODUCT', sort: 'name' },
     { key: 'drugSchedule', title: 'ERP.COL.SCHEDULE' },
-    { key: 'onHand', title: 'ERP.COL.ON_HAND', type: 'number' },
-    { key: 'reserved', title: 'ERP.COL.RESERVED', type: 'number' },
-    { key: 'quarantined', title: 'ERP.COL.QUARANTINED', type: 'number' },
-    { key: 'available', title: 'ERP.COL.AVAILABLE', type: 'number' },
-    { key: 'reorderLevel', title: 'ERP.COL.REORDER', type: 'number' },
+    { key: 'onHandUnits', title: 'ERP.COL.ON_HAND' },
+    { key: 'reservedUnits', title: 'ERP.COL.RESERVED' },
+    { key: 'quarantinedUnits', title: 'ERP.COL.QUARANTINED' },
+    { key: 'availableUnits', title: 'ERP.COL.AVAILABLE' },
+    { key: 'reorderLevelUnits', title: 'ERP.COL.REORDER' },
     { key: 'lowStock', title: 'ERP.COL.LOW', type: 'bool', yesTone: 'pending' },
   ];
   stockActions: ErpRowAction[] = [{ id: 'batches', label: 'ERP.INV.SHOW_BATCHES' }];
+  /** Batch prices per base unit, or per usual pack when this is on. */
+  batchPricesPerPack = false;
   batchColumns: ErpColumn[] = [
     { key: 'productName', title: 'ERP.COL.PRODUCT', sort: 'product' },
     { key: 'batchNo', title: 'ERP.COL.BATCH', sort: 'batch' },
     { key: 'expiryDate', title: 'ERP.COL.EXPIRY', type: 'date', sort: 'expiry' },
     { key: 'expiryState', title: 'ERP.COL.EXPIRY_STATE', type: 'badge' },
     { key: 'status', title: 'ERP.COL.STATUS', type: 'badge' },
-    { key: 'mrp', title: 'ERP.COL.MRP', type: 'money' },
-    { key: 'sellingPrice', title: 'ERP.COL.PRICE', type: 'money' },
-    { key: 'purchaseCost', title: 'ERP.COL.COST', type: 'money' },
-    { key: 'onHand', title: 'ERP.COL.ON_HAND', type: 'number' },
-    { key: 'reserved', title: 'ERP.COL.RESERVED', type: 'number' },
-    { key: 'available', title: 'ERP.COL.AVAILABLE', type: 'number' },
+    { key: 'priceUnit', title: 'ERP.INV.PRICES_PER' },
+    { key: 'mrpShown', title: 'ERP.COL.MRP', type: 'money' },
+    { key: 'sellingPriceShown', title: 'ERP.COL.PRICE', type: 'money' },
+    { key: 'purchaseCostShown', title: 'ERP.COL.COST', type: 'money' },
+    { key: 'onHandUnits', title: 'ERP.COL.ON_HAND' },
+    { key: 'reservedUnits', title: 'ERP.COL.RESERVED' },
+    { key: 'availableUnits', title: 'ERP.COL.AVAILABLE' },
     { key: 'detailsIncomplete', title: 'ERP.COL.INCOMPLETE', type: 'bool' },
   ];
   batchActions: ErpRowAction[] = [
@@ -117,10 +132,10 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
     { key: 'at', title: 'ERP.COL.WHEN', type: 'datetime' },
     { key: 'type', title: 'ERP.COL.TYPE', type: 'badge' },
     { key: 'batchId', title: 'ERP.COL.BATCH_ID' },
-    { key: 'onHandChange', title: 'ERP.COL.ON_HAND_CHANGE', type: 'number' },
-    { key: 'reservedChange', title: 'ERP.COL.RESERVED_CHANGE', type: 'number' },
-    { key: 'quarantinedChange', title: 'ERP.COL.QUARANTINED_CHANGE', type: 'number' },
-    { key: 'onHandAfter', title: 'ERP.COL.ON_HAND_AFTER', type: 'number' },
+    { key: 'onHandChangeUnits', title: 'ERP.COL.ON_HAND_CHANGE' },
+    { key: 'reservedChangeUnits', title: 'ERP.COL.RESERVED_CHANGE' },
+    { key: 'quarantinedChangeUnits', title: 'ERP.COL.QUARANTINED_CHANGE' },
+    { key: 'onHandAfterUnits', title: 'ERP.COL.ON_HAND_AFTER' },
     { key: 'referenceType', title: 'ERP.COL.REFERENCE' },
     { key: 'referenceId', title: 'ERP.COL.ID' },
     { key: 'reason', title: 'ERP.COL.REASON' },
@@ -129,7 +144,7 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
     { key: 'orderId', title: 'ERP.COL.ORDER' },
     { key: 'productId', title: 'ERP.COL.PRODUCT_ID' },
     { key: 'batchId', title: 'ERP.COL.BATCH_ID' },
-    { key: 'quantity', title: 'ERP.COL.QUANTITY', type: 'number' },
+    { key: 'quantityUnits', title: 'ERP.COL.QUANTITY' },
     { key: 'status', title: 'ERP.COL.STATUS', type: 'badge' },
     { key: 'expiresAt', title: 'ERP.COL.EXPIRES', type: 'datetime', sort: 'expires' },
   ];
@@ -290,8 +305,9 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
   }
 
   adjusted(onHand: number) {
+    const units = formatUnits(onHand, this.adjusting?.baseUnit, this.adjusting?.packs);
     this.adjusting = null;
-    this.toastr.success(this.translate.instant('ERP.INV.ADJUSTED', { count: onHand }));
+    this.toastr.success(this.translate.instant('ERP.INV.ADJUSTED', { count: units }));
     this.load();
   }
 
@@ -320,6 +336,12 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
       this.receiptUnits = [];
       this.load();
     }, e => this.error(e));
+  }
+
+  /** Shows batch prices per usual pack, or back per base unit; the page is read again with the new prices. */
+  toggleBatchPrices() {
+    this.batchPricesPerPack = !this.batchPricesPerPack;
+    this.batchList.load();
   }
 
   clearProduct() {

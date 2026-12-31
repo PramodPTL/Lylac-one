@@ -30,12 +30,14 @@ class ErpBillEntryIntegrationTest extends ErpPostgresTestSupport {
 	private JdbcTemplate jdbc;
 
 	@Test
+	@SuppressWarnings("unchecked")
 	void aProductAddedFromABillIsReadyToBuyButNotOnTheOnlineStore() {
 		Pharmacy p = ready("NEWP");
 		String sku = unique("dolo");
 		Map<String, Object> in = product(sku, "Dolo 650 Tablet");
-		in.putAll(Map.of("drugSchedule", "h", "prescriptionRequired", true, "baseUnit", "tablet", "packUnit", "strip",
-				"packSize", 15, "barcode", "8901" + System.nanoTime(), "shopPrice", 100));
+		// the barcode is the strip's own (units plan, phase 2: a list of packs, each with its barcode)
+		in.putAll(Map.of("drugSchedule", "h", "prescriptionRequired", true, "baseUnit", "tablet", "packs",
+				List.of(Map.of("unitCode", "strip", "factor", 15, "barcode", "8901" + System.nanoTime())), "shopPrice", 100));
 		Map<String, Object> made = post(PRODUCTS, p.owner(), in);
 		Long id = ((Number) made.get("productId")).longValue();
 		assertEquals(sku, made.get("sku"));
@@ -55,7 +57,7 @@ class ErpBillEntryIntegrationTest extends ErpPostgresTestSupport {
 		assertEquals(1, units.size());
 		assertEquals("STRIP", units.get(0).get("unitCode"));
 		assertEquals(15, units.get(0).get("factor"));
-		assertEquals(in.get("barcode"), units.get(0).get("barcode"));
+		assertEquals(((List<Map<String, Object>>) in.get("packs")).get(0).get("barcode"), units.get(0).get("barcode"));
 
 		// hidden from shoppers, unlike a product added on the store's product screen
 		String shown = unique("shown");
@@ -106,7 +108,8 @@ class ErpBillEntryIntegrationTest extends ErpPostgresTestSupport {
 		refused(p, "hsnCode", "123");
 		refused(p, "gstRate", 101);
 		refused(p, "drugSchedule", "ZZ");
-		refused(p, "packUnit", "STRIP");
+		refused(p, "packs", List.of(Map.of("unitCode", "STRIP")));
+		refused(p, "packs", List.of(Map.of("unitCode", "TABS", "factor", 10)));
 		assertEquals(1, jdbc.queryForObject("select count(*) from salesmanager.product where merchant_id = ?", Integer.class,
 				p.businessId()), "a refused product leaves nothing behind");
 	}
@@ -117,7 +120,7 @@ class ErpBillEntryIntegrationTest extends ErpPostgresTestSupport {
 		Pharmacy b = ready("SIMB");
 		String barcode = "8903" + System.nanoTime();
 		Map<String, Object> dolo = product(unique("sim"), "Dolo-650 Tablet");
-		dolo.putAll(Map.of("baseUnit", "TABLET", "packUnit", "STRIP", "packSize", 15, "barcode", barcode));
+		dolo.putAll(Map.of("baseUnit", "TABLET", "packs", List.of(Map.of("unitCode", "STRIP", "factor", 15, "barcode", barcode))));
 		post(PRODUCTS, a.owner(), dolo);
 		post(PRODUCTS, a.owner(), product(unique("sim"), "Crocin Advance"));
 

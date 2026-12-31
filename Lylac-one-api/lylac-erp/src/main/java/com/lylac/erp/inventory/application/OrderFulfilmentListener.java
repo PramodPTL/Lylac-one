@@ -12,12 +12,17 @@ public interface OrderFulfilmentListener {
 
 	/**
 	 * One consumed reservation: the batch the units came from, the price per unit before discount,
-	 * and the offer discount on these units in rupees (storefront plan R3; zero without an offer).
+	 * the offer discount on these units in rupees (storefront plan R3; zero without an offer), and the base units
+	 * reserved for one unit ordered, 12 for a strip of 12, which names the unit on the invoice (units plan, phase 4).
 	 */
-	record Line(Long productId, Long batchId, int quantity, BigDecimal unitPrice, BigDecimal discount) {
+	record Line(Long productId, Long batchId, int quantity, BigDecimal unitPrice, BigDecimal discount, int unitsPerItem) {
+
+		public Line(Long productId, Long batchId, int quantity, BigDecimal unitPrice, BigDecimal discount) {
+			this(productId, batchId, quantity, unitPrice, discount, 1);
+		}
 
 		public Line(Long productId, Long batchId, int quantity, BigDecimal unitPrice) {
-			this(productId, batchId, quantity, unitPrice, BigDecimal.ZERO);
+			this(productId, batchId, quantity, unitPrice, BigDecimal.ZERO, 1);
 		}
 	}
 

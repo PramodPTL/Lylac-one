@@ -1,16 +1,14 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
+import { FormBuilder, Validators } from '@angular/forms';
 import { TranslateService } from '@ngx-translate/core';
 
 import { asList } from '../../../shared/utils/as-list';
 import { ErpService } from '../../services/erp.service';
 import { productDetails } from '../../shared/erp-product-picker.component';
-
-/** A pack is a unit and how many base units it holds: one without the other says nothing. */
-const wholePack = (form: AbstractControl): ValidationErrors | null => {
-  const { packUnit, packSize } = form.value;
-  return !!(packUnit ?? '').trim() === !!packSize ? null : { pack: true };
-};
+import { ApiPack } from '../../shared/pack-units';
+import {
+  emptySetup, factorOf, onlineUnit, packProblems, packsForRequest, UnitSetup,
+} from '../../shared/unit-setup/unit-setup';
 
 /** A short code made from the name, until the user writes one: "Dolo 650 Tablet" gives DOLO-650-TABLET. */
 export const skuFrom = (name: string): string =>
@@ -44,31 +42,47 @@ export class ErpProductFormComponent implements OnInit {
     shopPrice: [null as number, [Validators.required, Validators.min(0.01), Validators.pattern(/^\d+(\.\d{1,2})?$/)]],
     gstRate: [null as number, [Validators.required, Validators.min(0), Validators.max(100)]],
     hsnCode: ['', Validators.pattern(/^(\d{4}|\d{6}|\d{8})$/)],
-    baseUnit: ['TABLET', [Validators.required, Validators.pattern(/^\s*[A-Za-z0-9_]{1,20}\s*$/)]],
-    packUnit: ['', Validators.pattern(/^\s*[A-Za-z0-9_]{1,20}\s*$/)],
-    packSize: [null as number, [Validators.min(2), Validators.pattern(/^\d+$/)]],
     barcode: ['', Validators.maxLength(40)],
+    reorderLevel: [null as number, [Validators.min(0), Validators.pattern(/^\d+$/)]],
     drugSchedule: [''],
     prescriptionRequired: [false],
     composition: ['', Validators.maxLength(500)],
-  }, { validators: wholePack });
+  });
+  /** Base unit, packs, content and loose sale, set up in the shared unit form (units plan, phase 2). */
+  setup: UnitSetup = emptySetup();
 
   saving = false;
   failure = '';
   similar: any[] = [];
   /** The name and barcode the shown warning belongs to: adding the same again goes ahead. */
   private warned: string = null;
+  private packsKey = '';
+  private packsShown: ApiPack[] = [];
 
   constructor(private fb: FormBuilder, private erp: ErpService, private translate: TranslateService) { }
 
-  get packWrong(): boolean {
-    return this.form.hasError('pack') && (this.form.controls.packUnit.touched || this.form.controls.packSize.touched);
+  /** The packs set up so far, with their size in base units, for the reorder level's pack box. */
+  get setupPacks(): ApiPack[] {
+    const packs = this.setup.packs.filter(p => p.unitCode)
+      .map(p => ({ unitCode: p.unitCode, factor: factorOf(this.setup, p.unitCode) }))
+      .filter(p => p.factor > 1 && Number.isFinite(p.factor));
+    // the same list keeps the same array, so the field is not set up again on every check
+    const key = JSON.stringify(packs);
+    if (key !== this.packsKey) {
+      this.packsKey = key;
+      this.packsShown = packs;
+    }
+    return this.packsShown;
   }
 
-  /** The shop price is for one online unit: the pack when one is given, else the base unit (ADR 0051). */
+  /** What is wrong with the unit setup, once the form has been sent. */
+  get packWrong(): boolean {
+    return this.form.touched && packProblems(this.setup).length > 0;
+  }
+
+  /** The shop price is for one online unit: the sold strip, else the smallest sold pack, else the base unit. */
   get priceUnit(): string {
-    const pack = (this.form.value.packUnit ?? '').trim();
-    return (pack && this.form.value.packSize >= 2 ? pack : (this.form.value.baseUnit ?? '').trim()).toUpperCase();
+    return onlineUnit(this.setup).code;
   }
 
   get warning(): boolean {
@@ -90,6 +104,13 @@ export class ErpProductFormComponent implements OnInit {
   }
 
   /** Whether a field should show that it is wrong. */
+  /** The reorder level is kept in base units; the field sends them. */
+  reorderTyped(level: number) {
+    const control = this.form.get('reorderLevel');
+    control.setValue(level);
+    control.markAsDirty();
+  }
+
   wrong(field: string): boolean {
     const control = this.form.get(field);
     return control.invalid && control.touched;
@@ -97,7 +118,7 @@ export class ErpProductFormComponent implements OnInit {
 
   submit() {
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.saving) {
+    if (this.form.invalid || packProblems(this.setup).length || this.saving) {
       return;
     }
     this.failure = '';
@@ -123,9 +144,13 @@ export class ErpProductFormComponent implements OnInit {
     this.saving = true;
     const v = this.form.value;
     const text = (s: string) => (s ?? '').trim() || null;
+    const u = this.setup;
+    const content = u.contentQuantity != null && (u.contentQuantity as any) !== '' && u.contentUnit;
     this.erp.postQuietly('/catalog/products', {
-      ...v, name: v.name.trim(), hsnCode: text(v.hsnCode), baseUnit: text(v.baseUnit), packUnit: text(v.packUnit),
-      barcode: text(v.barcode), drugSchedule: text(v.drugSchedule), composition: text(v.composition),
+      ...v, name: v.name.trim(), hsnCode: text(v.hsnCode), barcode: text(v.barcode), drugSchedule: text(v.drugSchedule),
+      composition: text(v.composition), reorderLevel: v.reorderLevel ?? null,
+      baseUnit: u.baseUnit, packs: packsForRequest(u), looseSaleAllowed: u.looseSaleAllowed,
+      contentQuantity: content ? +u.contentQuantity : null, contentUnit: content ? u.contentUnit : null,
     }).subscribe(product => {
       this.saving = false;
       this.saved.emit(product);

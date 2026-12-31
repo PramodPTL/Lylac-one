@@ -23,6 +23,7 @@ import com.lylac.erp.catalog.domain.GlobalProduct;
 import com.lylac.erp.catalog.domain.ProductUnit;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
+import com.lylac.erp.common.error.ErpException;
 import com.lylac.erp.common.security.RequiresErpPermission;
 import com.lylac.erp.common.security.RequiresFeature;
 import com.lylac.erp.common.web.ErpWebConfiguration;
@@ -45,13 +46,32 @@ public class CatalogApi {
 		this.newProducts = newProducts;
 	}
 
-	/** {@code stockCountUnchanged} confirms that the stock was already counted in the new base unit. */
+	/**
+	 * {@code stockCountUnchanged} confirms that the stock was already counted in the new base unit. A blank
+	 * {@code contentUnit} clears the content.
+	 */
 	public record ProfileChange(String baseUnit, Boolean looseSaleAllowed, Integer reorderLevel,
-			Boolean stockCountUnchanged) {
+			Boolean stockCountUnchanged, BigDecimal contentQuantity, String contentUnit) {
 	}
 
-	/** {@code shopPrice}: the price of one online unit, needed when the new pack changes it (ADR 0051). */
-	public record UnitRequest(String unitCode, int factor, String barcode, Boolean sellable, BigDecimal shopPrice) {
+	/**
+	 * A pack is given by {@code factor} (base units in it) or by {@code contains}, such as 10 STRIP for a box.
+	 * {@code shopPrice}: the price of one online unit, needed when the new pack changes it (ADR 0051).
+	 */
+	public record UnitRequest(String unitCode, Integer factor, Contains contains, String barcode, Boolean sellable,
+			BigDecimal shopPrice) {
+	}
+
+	/** What a pack holds: {@code quantity} of {@code unit}, the base unit or another pack. */
+	public record Contains(String unit, Integer quantity) {
+	}
+
+	/** A pack's size cannot change; {@code barcode} replaces the old one (blank removes it). */
+	public record UnitChange(Integer factor, String barcode, Boolean sellable, BigDecimal shopPrice) {
+	}
+
+	/** One name of the fixed unit list, what it may be, and its GST unit code (to be confirmed by a CA). */
+	public record UnitCodeView(String code, boolean base, boolean pack, String gstCode, boolean gstCodeConfirmed) {
 	}
 
 	public record UnitView(Long id, String unitCode, int factor, String barcode, boolean sellable) {
@@ -102,7 +122,8 @@ public class CatalogApi {
 	@RequiresErpPermission(ErpPermissions.PRODUCTS_MANAGE)
 	public ProductInfo profile(@PathVariable Long id, @RequestBody ProfileChange change) {
 		return catalog.updateProfile(ErpContextHolder.current().businessId(), id, change.baseUnit(),
-				change.looseSaleAllowed(), change.reorderLevel(), Boolean.TRUE.equals(change.stockCountUnchanged()));
+				change.looseSaleAllowed(), change.reorderLevel(), change.contentQuantity(), change.contentUnit(),
+				Boolean.TRUE.equals(change.stockCountUnchanged()));
 	}
 
 	@PutMapping("/products/{id}/link")
@@ -124,8 +145,31 @@ public class CatalogApi {
 	@PostMapping("/products/{id}/units")
 	@RequiresErpPermission(ErpPermissions.PRODUCTS_MANAGE)
 	public UnitView addUnit(@PathVariable Long id, @RequestBody UnitRequest r) {
-		return UnitView.of(catalog.addUnit(ErpContextHolder.current().businessId(), id, r.unitCode(), r.factor(),
-				r.barcode(), r.sellable() == null || r.sellable(), r.shopPrice()));
+		Integer business = ErpContextHolder.current().businessId();
+		if (r.contains() != null && r.factor() != null) {
+			throw ErpException.invalid("Give the pack's size or what it holds, not both");
+		}
+		int factor = r.contains() != null
+				? catalog.factorOfContents(business, id, r.contains().unit(), r.contains().quantity())
+				: r.factor() == null ? 0 : r.factor();
+		return UnitView.of(catalog.addUnit(business, id, r.unitCode(), factor, r.barcode(),
+				r.sellable() == null || r.sellable(), r.shopPrice()));
+	}
+
+	@PutMapping("/units/{unitId}")
+	@RequiresErpPermission(ErpPermissions.PRODUCTS_MANAGE)
+	public UnitView updateUnit(@PathVariable Long unitId, @RequestBody UnitChange r) {
+		return UnitView.of(catalog.updateUnit(ErpContextHolder.current().businessId(), unitId, r.factor(), r.barcode(),
+				r.sellable(), r.shopPrice()));
+	}
+
+	/** The fixed list of unit names (units plan, decision 5). */
+	@GetMapping("/unit-codes")
+	public List<UnitCodeView> unitCodes() {
+		return java.util.Arrays.stream(com.lylac.erp.catalog.domain.UnitCode.values())
+				.map(u -> new UnitCodeView(u.name(), u.isBase(), u.isPack(), u.getGstCode(),
+						com.lylac.erp.catalog.domain.UnitCode.GST_CODES_CONFIRMED))
+				.toList();
 	}
 
 	@DeleteMapping("/units/{unitId}")

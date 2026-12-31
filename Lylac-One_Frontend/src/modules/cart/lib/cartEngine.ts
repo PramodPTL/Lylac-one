@@ -17,7 +17,7 @@
 // then takes the account's open carts, so a cart started on another device shows here too.
 
 import { fixImageUrl } from "@/lib/api";
-import type { ReadableAccountCart, ReadableCartOffer, ReadableClaimedCart, ReadableOrderTotal, ReadableShoppingCart } from "@/types/api";
+import type { ReadableAccountCart, ReadableCartOffer, ReadableClaimedCart, ReadableOrderTotal, ReadableShoppingCart, ReadableSoldAs } from "@/types/api";
 import { type Translate, english, msg } from "@/i18n/translate";
 
 export interface CartStoreRef {
@@ -45,6 +45,8 @@ export interface CartLine {
   quantity: number;
   subTotal: number;
   displaySubTotal: string | null;
+  /** What one item is (units plan, phase 5); null without unit setup. */
+  soldAs: ReadableSoldAs | null;
 }
 
 /** The saved carts: a JSON list of { code, store }, one per pharmacy. */
@@ -126,6 +128,7 @@ export function cartLines(cart: ReadableShoppingCart | null | undefined): CartLi
       quantity: num(item.quantity),
       subTotal: num(item.subTotal),
       displaySubTotal: item.displaySubTotal || null,
+      soldAs: item.soldAs ?? null,
     }));
 }
 

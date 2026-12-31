@@ -1,0 +1,86 @@
+// The unit setup of a product: base unit and content on one row, a row per pack, and a summary line
+.unit-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.label,
+label {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--ly-color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+small {
+  display: block;
+  color: var(--ly-color-text-muted);
+  font-size: 0.75rem;
+}
+
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+
+.pair {
+  display: flex;
+  gap: 0.4rem;
+
+  input {
+    max-width: 7rem;
+  }
+}
+
+.check {
+  align-self: center;
+}
+
+.pack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin-bottom: 0.4rem;
+
+  .code {
+    min-width: 7rem;
+  }
+
+  .holds {
+    max-width: 5rem;
+  }
+
+  .barcode {
+    max-width: 11rem;
+  }
+
+  .total {
+    color: var(--ly-color-text-muted);
+    font-size: 0.8rem;
+  }
+}
+
+.summary {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--ly-color-neutral-bg);
+  border-radius: var(--ly-radius);
+}
+
+.bad {
+  margin: 0;
+  color: var(--ly-color-danger-text);
+  font-size: 0.8rem;
+}
