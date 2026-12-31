@@ -1,5 +1,5 @@
 "use client";
-import { useState, useCallback, useEffect, Suspense } from "react";
+import { useState, useCallback, Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -26,7 +26,6 @@ import { ProfileSubView, UnavailableScreen } from "@/modules/customer/components
 import { CompareView, RecentlyViewedView } from "@/modules/saved/components/SavedItemsViews";
 import { useWishlist } from "@/modules/saved/hooks/useAccountLists";
 import { usePersistedState, useDarkMode } from "@/hooks/usePersistedState";
-import { PHARMACIES } from "@/lib/constants/mockData";
 import { CartRedirect } from "@/modules/cart/components/CartRedirect";
 import { cart as cartEngine, useCart } from "@/modules/cart/hooks/useCart";
 import { cartCount as cartItemCount, cartViewItems, errorMessage } from "@/modules/cart/lib/cartEngine";
@@ -97,7 +96,10 @@ function InnerApp() {
 
   // The address decides the screen (plan module 7.3): /?view=<screen>&id=<item>, / is home, and the
   // categories and the account have addresses of their own (brand site plan, 6.4 and 6.5).
-  useEffect(() => {
+  const address = `${pathname}?${searchParams.toString()}`;
+  const [readAddress, setReadAddress] = useState<string | null>(null);
+  if (readAddress !== address) {
+    setReadAddress(address);
     const { view: v, id, store, from } = screenFromAddress(pathname, searchParams);
     setFromStoreCode(from ? from.toUpperCase() : undefined);
     if (id) {
@@ -109,19 +111,14 @@ function InnerApp() {
       if (v === "profile-sub") setProfileSubRoute(id);
     }
     setView(v);
-  }, [pathname, searchParams]);
+  }
 
   const navigate = useCallback<Navigate>(
     (v, param, extras) => {
       // Pharmacies -> real Next.js route
       if (v === "store") {
-        // Support: mock id, mock slug, live store slug (e.g. 'default')
-        const store = PHARMACIES.find(
-          (p) => p.id === String(param) || p.slug === String(param),
-        );
-        const slug = store?.slug || String(param || "").toLowerCase();
         // Stores open at /<web address name> (plan module 4.1).
-        router.push(storePaths.home(slug));
+        router.push(storePaths.home(String(param || "").toLowerCase()));
         return;
       }
       inAppSteps += 1;

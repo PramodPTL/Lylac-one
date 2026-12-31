@@ -114,6 +114,7 @@ class PrivateWriteRolesIntegrationTest extends ServicesTestSupport {
       NONE      /api/v1/private/store/{code}
       STORE     /api/v1/private/store/{code}/delivery
       NONE      /api/v1/private/store/{code}/details
+      NONE      /api/v1/private/store/{code}/directory
       ANY       /api/v1/private/store/{code}/marketing
       ORDER     /api/v1/private/store/{code}/statistics
       CATALOGUE /api/v1/private/store/{code}/stock/settings

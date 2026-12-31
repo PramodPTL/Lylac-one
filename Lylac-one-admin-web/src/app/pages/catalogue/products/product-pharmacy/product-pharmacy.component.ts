@@ -106,15 +106,6 @@ export class ProductPharmacyComponent implements OnInit, OnDestroy {
         this.form.get('hsnCode').updateValueAndValidity();
       }
     }, () => this.registered = false);
-    forkJoin([this.productService.getPharmacyDetails(this.productId), this.productService.getDrugSchedules()])
-      .subscribe(([details, schedules]) => {
-        this.schedules = Array.isArray(schedules) ? schedules : [];
-        this.fill(details);
-        this.loading = false;
-      }, () => {
-        this.loadFailed = true;
-        this.loading = false;
-      });
   }
 
   /** "OTC" reads as over the counter; the others as "Schedule H" and so on. */
@@ -136,12 +127,11 @@ export class ProductPharmacyComponent implements OnInit, OnDestroy {
       return;
     }
     this.saving = true;
-    this.productService.savePharmacyDetails(this.productId, toPharmacyBody(this.form.value), this.store)
     const body = toPharmacyBody(this.form.value);
     if (!this.classes.length) {
       body.taxClassId = null;
     }
-    this.productService.savePharmacyDetails(this.productId, body)
+    this.productService.savePharmacyDetails(this.productId, body, this.store)
       .subscribe(details => {
         this.fill(details);
         this.saving = false;
