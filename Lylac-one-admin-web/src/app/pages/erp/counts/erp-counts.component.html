@@ -24,12 +24,14 @@
       <tr *ngFor="let l of current.lines">
         <td>{{ l.productName }}</td>
         <td>{{ l.batchNo }}</td>
-        <td class="num">{{ l.systemQuantity }}</td>
+        <td class="num">{{ units(l.systemQuantity, l) }}</td>
         <td class="num">
-          <input *ngIf="editable" nbInput size="tiny" type="number" min="0" [(ngModel)]="counted[l.id]">
-          <span *ngIf="!editable">{{ l.countedQuantity }}</span>
+          <ngx-erp-quantity-field *ngIf="editable" [baseUnit]="l.baseUnit" [unitPacks]="l.packs" [value]="counted[l.id]"
+            [label]="('ERP.COL.COUNTED' | translate) + ': ' + l.productName + ' ' + l.batchNo"
+            (valueChange)="counted[l.id] = $event"></ngx-erp-quantity-field>
+          <span *ngIf="!editable">{{ units(l.countedQuantity, l) }}</span>
         </td>
-        <td class="num" [class.neg]="(counted[l.id] - l.systemQuantity) < 0">{{ counted[l.id] - l.systemQuantity }}</td>
+        <td class="num" [class.neg]="(counted[l.id] - l.systemQuantity) < 0">{{ units(counted[l.id] - l.systemQuantity, l) }}</td>
       </tr>
     </tbody>
   </table>

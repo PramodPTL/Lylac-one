@@ -7,9 +7,10 @@ import com.lylac.erp.common.error.ErpException;
 
 /**
  * A quantity asked for at the counter, in base units (ADR 0049), or the reason it cannot be sold. The
- * price preview shows the reason on the line; the sale throws it.
+ * price preview shows the reason on the line; the sale throws it. {@code unit} and {@code factor} are the unit the
+ * customer asked for and its base units, which the invoice line keeps (units plan, phase 4, ADR 0055).
  */
-public record SaleQuantity(int baseQuantity, String issue, String message) {
+public record SaleQuantity(int baseQuantity, String issue, String message, String unit, int factor) {
 
 	public static final String INVALID_QUANTITY = "INVALID_QUANTITY";
 	public static final String UNIT_NOT_SELLABLE = "UNIT_NOT_SELLABLE";
@@ -21,6 +22,7 @@ public record SaleQuantity(int baseQuantity, String issue, String message) {
 			return refused(INVALID_QUANTITY, "Quantity of " + p.name() + " must be more than 0");
 		}
 		int factor = 1;
+		String code = p.baseUnit();
 		if (unit != null && !unit.isBlank() && !unit.trim().equalsIgnoreCase(p.baseUnit())) {
 			ProductUnit pack = packs.stream().filter(u -> u.isSellable() && u.getUnitCode().equalsIgnoreCase(unit.trim()))
 					.findFirst().orElse(null);
@@ -28,6 +30,7 @@ public record SaleQuantity(int baseQuantity, String issue, String message) {
 				return refused(UNIT_NOT_SELLABLE, p.name() + " is not sold by " + unit.trim());
 			}
 			factor = pack.getFactor();
+			code = pack.getUnitCode();
 		}
 		long base = (long) quantity * factor;
 		if (base > Integer.MAX_VALUE) {
@@ -38,7 +41,7 @@ public record SaleQuantity(int baseQuantity, String issue, String message) {
 				&& wholePacks.stream().noneMatch(u -> base % u.getFactor() == 0)) {
 			return refused(LOOSE_NOT_ALLOWED, "Loose sale of " + p.name() + " is not allowed; sell whole packs");
 		}
-		return new SaleQuantity((int) base, null, null);
+		return new SaleQuantity((int) base, null, null, code, factor);
 	}
 
 	/** The unit a new bill line starts in: the base unit, or the smallest pack when packs may not be broken. */
@@ -57,6 +60,6 @@ public record SaleQuantity(int baseQuantity, String issue, String message) {
 	}
 
 	private static SaleQuantity refused(String issue, String message) {
-		return new SaleQuantity(0, issue, message);
+		return new SaleQuantity(0, issue, message, null, 1);
 	}
 }

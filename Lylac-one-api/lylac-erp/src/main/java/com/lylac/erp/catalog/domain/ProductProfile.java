@@ -37,6 +37,14 @@ public class ProductProfile extends BusinessScopedEntity {
 	@Column(name = "reorder_level", nullable = false)
 	private int reorderLevel;
 
+	/** What one base unit contains, such as 10 (ML) in a bottle; a description, never used for stock (rule 7). */
+	@Column(name = "content_quantity", precision = 10, scale = 3)
+	private java.math.BigDecimal contentQuantity;
+
+	/** ML, L, MG, G or KG, with {@link #contentQuantity}. */
+	@Column(name = "content_unit", length = 5)
+	private String contentUnit;
+
 	public Long getProductId() { return productId; }
 	public void setProductId(Long productId) { this.productId = productId; }
 	public Integer getStoreId() { return storeId; }
@@ -49,4 +57,8 @@ public class ProductProfile extends BusinessScopedEntity {
 	public void setLooseSaleAllowed(boolean v) { this.looseSaleAllowed = v; }
 	public int getReorderLevel() { return reorderLevel; }
 	public void setReorderLevel(int reorderLevel) { this.reorderLevel = reorderLevel; }
+	public java.math.BigDecimal getContentQuantity() { return contentQuantity; }
+	public void setContentQuantity(java.math.BigDecimal contentQuantity) { this.contentQuantity = contentQuantity; }
+	public String getContentUnit() { return contentUnit; }
+	public void setContentUnit(String contentUnit) { this.contentUnit = contentUnit; }
 }

@@ -12,7 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import com.salesmanager.core.business.services.storefront.lead.PharmacyLeadService;
 import com.salesmanager.core.model.storefront.lead.PharmacyLead;
 
-/** Brand site plan, module 3.1 on PostgreSQL (V40): the table fits the entity and refuses unknown values. */
+/** Brand site plan, module 3.1 on PostgreSQL (V51): the table fits the entity and refuses unknown values. */
 class ErpPharmacyLeadIntegrationTest extends ErpPostgresTestSupport {
 
 	@Autowired

@@ -1,0 +1,85 @@
+<div class="unit-setup" *ngIf="setup">
+  <div class="types" *ngIf="types" role="group" [attr.aria-label]="'ERP.UNITS.TYPE' | translate">
+    <span class="label">{{ 'ERP.UNITS.TYPE' | translate }}</span>
+    <button *ngFor="let t of typeNames" type="button" nbButton size="tiny" [disabled]="disabled" (click)="pickType(t)">
+      {{ 'ERP.UNITS.TYPE_' + t | translate }}</button>
+  </div>
+
+  <div class="fields">
+    <div>
+      <label for="us-base">{{ 'ERP.COL.BASE_UNIT' | translate }} *</label>
+      <nb-select id="us-base" size="small" fullWidth [selected]="setup.baseUnit" [disabled]="disabled"
+        (selectedChange)="baseChanged($event)">
+        <nb-option *ngFor="let c of baseCodes" [value]="c">{{ c }}</nb-option>
+      </nb-select>
+      <small>{{ 'ERP.UNITS.BASE_HINT' | translate }}</small>
+    </div>
+    <div class="content">
+      <label for="us-content">{{ 'ERP.UNITS.CONTENT' | translate: { unit: setup.baseUnit } }}</label>
+      <span class="pair">
+        <input id="us-content" nbInput size="small" type="number" min="0" step="0.001" [disabled]="disabled"
+          [(ngModel)]="setup.contentQuantity" (ngModelChange)="emit()">
+        <nb-select size="small" [attr.aria-label]="'ERP.UNITS.CONTENT_UNIT' | translate" [disabled]="disabled"
+          [(selected)]="setup.contentUnit" (selectedChange)="emit()">
+          <nb-option value="">–</nb-option>
+          <nb-option *ngFor="let u of contentUnits" [value]="u">{{ u }}</nb-option>
+        </nb-select>
+      </span>
+      <small>{{ 'ERP.UNITS.CONTENT_HINT' | translate }}</small>
+    </div>
+    <div class="check">
+      <nb-checkbox [(ngModel)]="setup.looseSaleAllowed" [disabled]="disabled" (ngModelChange)="emit()">
+        {{ 'ERP.UNITS.LOOSE' | translate: { unit: setup.baseUnit } }}</nb-checkbox>
+    </div>
+  </div>
+
+  <div class="packs">
+    <span class="label">{{ 'ERP.UNITS.PACKS' | translate }}</span>
+    <div class="pack" *ngFor="let p of setup.packs">
+      <span>1</span>
+      <nb-select size="small" class="code" [attr.aria-label]="'ERP.UNITS.PACK' | translate" [disabled]="disabled || !!p.id"
+        [(selected)]="p.unitCode" (selectedChange)="rowChanged(p)">
+        <nb-option *ngFor="let c of packCodes" [value]="c">{{ c }}</nb-option>
+        <nb-option *ngIf="p.unitCode && !packCodes.includes(p.unitCode)" [value]="p.unitCode">{{ p.unitCode }}</nb-option>
+      </nb-select>
+      <span>{{ 'ERP.UNITS.HOLDS' | translate }}</span>
+      <input nbInput size="small" class="holds" type="number" min="1" step="1" [attr.aria-label]="'ERP.UNITS.HOW_MANY' | translate"
+        [disabled]="disabled || !!p.id" [(ngModel)]="p.holds" (ngModelChange)="rowChanged(p)">
+      <nb-select size="small" class="code" [attr.aria-label]="'ERP.UNITS.OF' | translate" [disabled]="disabled || !!p.id"
+        [(selected)]="p.of" (selectedChange)="rowChanged(p)">
+        <nb-option *ngFor="let c of holdable(p)" [value]="c">{{ c }}</nb-option>
+      </nb-select>
+      <span class="total" *ngIf="factor(p.unitCode) as f">= {{ f }} {{ setup.baseUnit }}</span>
+      <input nbInput size="small" class="barcode" maxlength="40" [placeholder]="'ERP.COL.BARCODE' | translate"
+        [attr.aria-label]="'ERP.COL.BARCODE' | translate" [disabled]="disabled" [(ngModel)]="p.barcode"
+        [ngModelOptions]="{ updateOn: 'blur' }" (ngModelChange)="rowChanged(p)">
+      <nb-checkbox [(ngModel)]="p.sellable" [disabled]="disabled" (ngModelChange)="rowChanged(p)">{{ 'ERP.COL.SELLABLE' | translate }}</nb-checkbox>
+      <button type="button" nbButton size="tiny" ghost [disabled]="disabled" (click)="removeRow(p)">{{ 'ERP.DELETE' | translate }}</button>
+    </div>
+    <div class="pack draft" *ngIf="live && draft">
+      <span>1</span>
+      <nb-select size="small" class="code" [attr.aria-label]="'ERP.UNITS.PACK' | translate" [(selected)]="draft.unitCode">
+        <nb-option *ngFor="let c of packCodes" [value]="c">{{ c }}</nb-option>
+      </nb-select>
+      <span>{{ 'ERP.UNITS.HOLDS' | translate }}</span>
+      <input nbInput size="small" class="holds" type="number" min="1" step="1" [attr.aria-label]="'ERP.UNITS.HOW_MANY' | translate"
+        [(ngModel)]="draft.holds">
+      <nb-select size="small" class="code" [attr.aria-label]="'ERP.UNITS.OF' | translate" [(selected)]="draft.of">
+        <nb-option *ngFor="let c of holdable(draft)" [value]="c">{{ c }}</nb-option>
+      </nb-select>
+      <span class="total" *ngIf="factor(draft.unitCode) as f">= {{ f }} {{ setup.baseUnit }}</span>
+      <input nbInput size="small" class="barcode" maxlength="40" [placeholder]="'ERP.COL.BARCODE' | translate"
+        [attr.aria-label]="'ERP.COL.BARCODE' | translate" [(ngModel)]="draft.barcode">
+      <nb-checkbox [(ngModel)]="draft.sellable">{{ 'ERP.COL.SELLABLE' | translate }}</nb-checkbox>
+      <button type="button" nbButton size="tiny" status="primary" [disabled]="!draft.unitCode || problems.length" (click)="saveDraft()">{{ 'ERP.CAT.ADD_UNIT' | translate }}</button>
+      <button type="button" nbButton size="tiny" ghost (click)="clearDraft()">{{ 'ERP.CANCEL' | translate }}</button>
+    </div>
+    <button type="button" nbButton size="tiny" *ngIf="!disabled && !(live && draft)" (click)="addRow()">+ {{ 'ERP.UNITS.ADD_PACK' | translate }}</button>
+  </div>
+
+  <p class="bad" role="alert" *ngFor="let p of problems">{{ p | translate }}</p>
+  <p class="summary">
+    {{ 'ERP.UNITS.SUMMARY' | translate: { bought: line.bought, sold: line.sold.join(' / '), online: line.online } }}
+    <ng-container *ngIf="shopPrice > 0"> {{ 'ERP.UNITS.SUMMARY_PRICE' | translate: { price: shopPrice } }}</ng-container>
+  </p>
+</div>

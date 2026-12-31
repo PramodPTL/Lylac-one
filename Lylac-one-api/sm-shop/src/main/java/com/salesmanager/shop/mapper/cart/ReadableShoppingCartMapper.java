@@ -60,6 +60,9 @@ public class ReadableShoppingCartMapper implements Mapper<ShoppingCart, Readable
 	@Autowired
 	private ShoppingCartCalculationService shoppingCartCalculationService;
 
+	@Autowired(required = false)
+	private com.salesmanager.shop.store.controller.pharmacy.SoldAsAttacher soldAs;
+
 	@Autowired
 	private PricingService pricingService;
 
@@ -235,6 +238,11 @@ public class ReadableShoppingCartMapper implements Mapper<ShoppingCart, Readable
 					}
 					destination.getProducts().add(shoppingCartItem);
 				}
+			}
+
+			// what each item's price and quantity are for (units plan, phase 5)
+			if (soldAs != null) {
+				soldAs.cartItems(store.getId(), destination.getProducts());
 			}
 
 			// Calculate totals using shoppingCartService

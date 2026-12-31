@@ -23,6 +23,14 @@ import jakarta.persistence.Table;
 @Table(name = "erp_sales_invoice", schema = "lylac_erp")
 public class SalesInvoice extends BranchScopedEntity {
 
+	/** The GST registration it was issued under (ADR 0054); null for an unregistered business. */
+	@Column(name = "registration_id")
+	private Long registrationId;
+
+	/** The business's GSTIN printed on it when issued (the seller GSTIN on a sale). */
+	@Column(name = "own_gstin", length = 15)
+	private String ownGstin;
+
 	public static final String POS = "POS";
 	public static final String ONLINE = "ONLINE";
 
@@ -46,6 +54,10 @@ public class SalesInvoice extends BranchScopedEntity {
 
 	@Column(name = "place_of_supply", length = 2, updatable = false)
 	private String placeOfSupply;
+
+	/** For an online order: DELIVERY or PICKUP, which decides the place of supply (GST fix plan S1). */
+	@Column(name = "delivery_method", length = 10, updatable = false)
+	private String deliveryMethod;
 
 	@Column(name = "taxable_total", nullable = false, precision = 18, scale = 2)
 	private BigDecimal taxableTotal = BigDecimal.ZERO;
@@ -104,6 +116,18 @@ public class SalesInvoice extends BranchScopedEntity {
 	@OrderBy("id")
 	private List<SalesPayment> payments = new ArrayList<>();
 
+	@OneToMany(mappedBy = "invoice", cascade = CascadeType.PERSIST, fetch = FetchType.LAZY)
+	@OrderBy("lineNo")
+	private List<SalesInvoiceCharge> charges = new ArrayList<>();
+
+	public void addCharge(SalesInvoiceCharge charge) {
+		charge.setInvoice(this);
+		charge.setLineNo(charges.size() + 1);
+		charges.add(charge);
+	}
+
+	public List<SalesInvoiceCharge> getCharges() { return charges; }
+
 	public void addLine(SalesInvoiceLine line) {
 		line.setInvoice(this);
 		line.setLineNo(lines.size() + 1);
@@ -133,6 +157,8 @@ public class SalesInvoice extends BranchScopedEntity {
 	public void setInvoiceDate(LocalDate invoiceDate) { this.invoiceDate = invoiceDate; }
 	public String getPlaceOfSupply() { return placeOfSupply; }
 	public void setPlaceOfSupply(String placeOfSupply) { this.placeOfSupply = placeOfSupply; }
+	public String getDeliveryMethod() { return deliveryMethod; }
+	public void setDeliveryMethod(String deliveryMethod) { this.deliveryMethod = deliveryMethod; }
 	public BigDecimal getTaxableTotal() { return taxableTotal; }
 	public void setTaxableTotal(BigDecimal taxableTotal) { this.taxableTotal = taxableTotal; }
 	public BigDecimal getTaxTotal() { return taxTotal; }
@@ -165,4 +191,9 @@ public class SalesInvoice extends BranchScopedEntity {
 	public void setRequestHash(String requestHash) { this.requestHash = requestHash; }
 	public List<SalesInvoiceLine> getLines() { return lines; }
 	public List<SalesPayment> getPayments() { return payments; }
+
+	public Long getRegistrationId() { return registrationId; }
+	public void setRegistrationId(Long registrationId) { this.registrationId = registrationId; }
+	public String getOwnGstin() { return ownGstin; }
+	public void setOwnGstin(String ownGstin) { this.ownGstin = ownGstin; }
 }

@@ -21,15 +21,27 @@
       <span class="ly-hint">{{ 'PRODUCT_PHARMACY.SCHEDULE_HINT' | translate }}</span>
     </label>
     <label class="ly-field">
-      <span class="ly-label">{{ 'PRODUCT_PHARMACY.HSN' | translate }}</span>
+      <span class="ly-label">{{ 'PRODUCT_PHARMACY.HSN' | translate }}{{ registered ? ' *' : '' }}</span>
       <input type="text" inputmode="numeric" formControlName="hsnCode">
-      <span *ngIf="showError('hsnCode')" class="ly-error">{{ 'PRODUCT_PHARMACY.HSN_RULE' | translate }}</span>
+      <span *ngIf="showError('hsnCode')" class="ly-error">{{ (registered && !form.value.hsnCode ? 'PRODUCT_PHARMACY.HSN_NEEDED' : 'PRODUCT_PHARMACY.HSN_RULE') | translate }}</span>
     </label>
-    <label class="ly-field">
-      <span class="ly-label">{{ 'PRODUCT_PHARMACY.GST' | translate }}</span>
-      <input type="text" inputmode="decimal" formControlName="gstRate">
-      <span *ngIf="showError('gstRate')" class="ly-error">{{ 'PRODUCT_PHARMACY.GST_RULE' | translate }}</span>
+    <label class="ly-field" *ngIf="classes.length; else ownRate">
+      <span class="ly-label">{{ 'PRODUCT_PHARMACY.TAX_CLASS' | translate }} *</span>
+      <select formControlName="taxClassId">
+        <option [ngValue]="null">–</option>
+        <option *ngFor="let c of classes" [ngValue]="c.id">{{ c.name }}{{ c.current ? ' (' + c.current.rate + '%)' : '' }}</option>
+      </select>
+      <span *ngIf="showError('taxClassId'); else classHint" class="ly-error">{{ 'PRODUCT_PHARMACY.CLASS_NEEDED' | translate }}</span>
+      <ng-template #classHint><span class="ly-hint" *ngIf="example as e">
+        {{ 'PRODUCT_PHARMACY.CLASS_EXAMPLE' | translate: { taxable: e.taxable, gst: e.gst } }}</span></ng-template>
     </label>
+    <ng-template #ownRate>
+      <label class="ly-field">
+        <span class="ly-label">{{ 'PRODUCT_PHARMACY.GST' | translate }}</span>
+        <input type="text" inputmode="decimal" formControlName="gstRate">
+        <span *ngIf="showError('gstRate')" class="ly-error">{{ 'PRODUCT_PHARMACY.GST_RULE' | translate }}</span>
+      </label>
+    </ng-template>
     <label class="ly-field ly-wide">
       <span class="ly-label">{{ 'PRODUCT_PHARMACY.COMPOSITION' | translate }}</span>
       <textarea rows="3" formControlName="composition" [attr.maxlength]="compositionMax"></textarea>

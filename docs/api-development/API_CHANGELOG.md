@@ -19,6 +19,55 @@
 - `GET /api/v1/private/platform/leads?status=&page=&count=` (new, platform admin only): `leads`, `recordsTotal`, `totalPages`; newest first, 20 a page, at most 200.
 - `PATCH /api/v1/private/platform/leads/{id}` (new, platform admin only): `status` (`NEW`, `CONTACTED`, `DEMO_DONE`, `JOINED`, `CLOSED`) and `note` (up to 1000 characters); a missing field stays as it is.
 
+## 2026-12-31 (ERP units, phase 6: GST report)
+See [units-plan.md](../v2/units-plan.md), phase 6, and [ADR 0055](../decisions/0055-units-packs-content-and-the-unit-on-each-bill.md).
+- `GET /api/v1/private/erp/gst/returns`: each `hsn` row gains `unit` (the base unit, such as `TABLET`), `uqc` (its GST unit code), `uqcConfirmed` (false until a CA confirms the codes) and `needsReview` (true for the row of lines with no recorded unit, where `unit` and `uqc` are null). **Behaviour change:** rows are grouped by HSN, rate and unit, so 100 tablets and 5 bottles under one HSN are two rows; a credit note counts in the unit of the invoice line it returns. Tax totals are unchanged.
+- `GET /api/v1/private/erp/gst/returns/export?format=csv&section=hsn`: header is now `hsn,rate,uqc,unit,quantity,taxable,cgst,sgst,igst,cess,uqc_confirmed,needs_review`. The JSON export carries the same fields.
+
+## 2026-12-31 (ERP units, phase 5: imports and the online shop)
+See [units-plan.md](../v2/units-plan.md), phase 5.
+- `POST /api/v1/private/erp/imports` kind `PRODUCTS`: new optional columns `base_unit`, `pack_unit`, `pack_size`, `loose_sale`, `content_quantity`, `content_unit`, `barcode`. **Behaviour change:** every row is checked and saved through the add-product form's rules (`NewProductService`), so a unit not on the list, a pack without a size or content without a unit is reported; `price` is the price of one online unit (the strip when the strip is sold). Imported products are still published at once.
+- Kind `OPENING_STOCK`: new column `unit`; the quantity, cost, MRP and selling price are for one of it and are converted to base units together. **Behaviour change:** a blank unit is refused for a product that has packs, so strips are never read as tablets.
+- `GET /api/v1/private/erp/imports/samples/{kind}` (new): the template with example rows, a tablet by the strip, a syrup with 100 ML and a tin, for `PRODUCTS` and `OPENING_STOCK`.
+- Shop product reads (`GET /api/v1/product/{id}`, `/product/friendly/{slug}`, product lists, groups, search, related and frequent products), cart items (`/api/v1/cart/{code}`) and customer order lines: new `soldAs` {`unit`, `factor`, `baseUnit`, `contentQuantity`, `contentUnit`}, what one item the shopper buys is. Left out for a product without ERP unit setup. On an order line it is the product's setup today.
+- Order confirmation e-mail: the quantity names the unit, such as `2 STRIP (24 TABLET)`.
+
+## 2026-12-31 (ERP units, phase 4: invoices and returns)
+All under `/api/v1/private/erp/`. See [units-plan.md](../v2/units-plan.md), phase 4, and [ADR 0055](../decisions/0055-units-packs-content-and-the-unit-on-each-bill.md). Quantities, prices, GST and postings stay in base units; nothing a screen sends changes.
+- Counter sales and online-order invoices save each line's `base_unit`, `sold_unit` and `sold_factor`. A line that is part of a pack (5 of a strip's 12 from one batch) is saved in the base unit. An online order's unit is the pack with as many base units as were reserved per unit ordered, else the base unit.
+- `GET sales/invoices/{id}` (and the invoice returned by a sale): each line gains `baseUnit`, `soldUnit`, `soldFactor`, `quantityText` ("2 STRIP"), `unitMrp` and `mrpUnit` (the MRP of the unit sold).
+- `GET sales/returns`, `/{id}`, `POST sales/returns` and `/{id}/inspect`: each line gains `productName`, `batchNo`, `baseUnit` and `quantityText`, the quantity in the unit of the invoice line.
+- `GET sales/schedule-register`: each row gains `baseUnit`, `soldUnit`, `soldFactor` and `quantityText`.
+- Invoice PDF (A4 and 80 mm) and credit note: the quantity column names its unit and the MRP is that unit's. Documents issued before keep what they printed.
+- Reports `SALES_BY_PRODUCT`, `CURRENT_STOCK`, `LOW_STOCK` and `STOCK_VALUATION`: each row gains `unit` (the product's base unit). **Behaviour change:** the totals no longer add quantities across products (`sold`, `returned`, `on_hand`, `reserved`, `available`, `quarantined`, `held`); value totals remain, and `CURRENT_STOCK` totals its batches.
+
+## 2026-12-31 (ERP units, phase 3: purchase and stock screens)
+All under `/api/v1/private/erp/`. See [units-plan.md](../v2/units-plan.md), phase 3. Quantities stay in base units; nothing a screen sends changes.
+- `GET inventory/stock`, `inventory/batches`, `inventory/movements`, `inventory/reservations`, `inventory/counts/{id}` (and the count returned by `POST inventory/counts` and its line saves), `inventory/expiry`, `inventory/expiry/batches`, `POST inventory/adjustments` and `POST inventory/expiry/write-off`: each row gains `baseUnit` and `packs` (`[{unitCode, factor}]`, packs above one base unit, smallest first).
+- `GET purchasing/invoices/{id}` and the bill returned by its writes: each line gains `baseUnit`, `packs`, and `boughtUnit`, `boughtFactor`, `boughtRate`, `boughtMrp`, the unit, rate and MRP as typed (empty on lines saved before units were recorded).
+- `POST purchasing/invoices/{id}/receive`: **behaviour change**, a line whose saved `base_unit` is empty or differs from the product's base unit today answers 409 `LINE_UNIT_CHANGED`; cancel the bill and type it again.
+- `GET inventory/expiry/alerts`: **behaviour change**, `nearUnits` and `expiredUnits` are removed; they added up units of different products. Batches and value remain.
+
+## 2026-12-31 (ERP units, phase 2: unit setup)
+All under `/api/v1/private/erp/`. See [units-plan.md](../v2/units-plan.md), phase 2, and [ADR 0055](../decisions/0055-units-packs-content-and-the-unit-on-each-bill.md).
+- `GET catalog/unit-codes` (new): the fixed list of unit names, each with `base`, `pack`, its GST unit code `gstCode` and `gstCodeConfirmed` (false: to be confirmed by a CA).
+- `POST catalog/products` (`products.manage`): **behaviour change**, `packUnit` and `packSize` are replaced by `packs`, a list of `{unitCode, factor | contains: {unit, quantity}, barcode, sellable}`; a pack may hold the base unit or another pack of the list, in any order. New `looseSaleAllowed` (default false), `contentQuantity` with `contentUnit` (`ML`, `L`, `MG`, `G`, `KG`, both or neither) and `reorderLevel`. `barcode` is now the base unit's own; each pack carries its own. A base unit or pack not on the list answers 400.
+- `GET catalog/products`, `/{id}` and the counter search: new `onlineUnit`, `contentQuantity`, `contentUnit`.
+- `PUT catalog/products/{id}/profile`: new `contentQuantity` and `contentUnit` (a blank `contentUnit` clears the content). **Behaviour change:** a new `baseUnit` must be a base unit of the list (names saved before keep working); the factor-1 row holding the product's own barcode is renamed with it.
+- `POST catalog/products/{id}/units`: a pack may be given as `contains: {unit, quantity}` instead of `factor`. **Behaviour change:** a pack (factor above 1) must be a pack of the list, and a factor-1 row must carry the base unit's name.
+- `PUT catalog/units/{id}` (new, `products.manage`): changes `barcode` (blank removes it) and `sellable`; a different `factor` answers 400 (remove the pack and add it again). A change of `sellable` that changes the online unit answers 409 `ONLINE_UNIT_CHANGES` until `shopPrice` is given.
+- Database: migration `V50__erp_units.sql` adds `content_quantity` and `content_unit` to `erp_product_profile`, `base_unit`, `sold_unit`, `sold_factor` to `erp_sales_invoice_line` and `base_unit`, `bought_unit`, `bought_factor`, `bought_rate`, `bought_mrp` to `erp_purchase_invoice_line`, and fills `base_unit` of earlier lines from the audit log where it can be established.
+
+## 2026-12-31 (ERP units, phase 1: prices and stock in packs)
+All under `/api/v1/private/erp/`, limited to the signed-in user's business and branch. See [units-plan.md](../v2/units-plan.md), phase 1.
+- Every ERP error answer may now carry `details`, an object of facts a screen acts on. It is left out when an error has none.
+- `POST catalog/products` (`products.manage`): **behaviour change**, `price` is replaced by `shopPrice`, the price of one online unit (the pack when `packUnit` is given, else the base unit), more than 0 with at most 2 decimals, saved as typed. A strip of 15 at 100.00 stays 100.00 (it was a 2-decimal tablet price times 15, so 100.05). `barcode` is at most 40 characters, else 400.
+- `POST catalog/products/{id}/units` (`products.manage`): new optional `shopPrice`. **Behaviour change:** a pack that changes what one online unit is (ADR 0051) answers 409 `ONLINE_UNIT_CHANGES` with `details` `oldUnit`, `oldFactor`, `newUnit`, `newFactor` and the current `shopPrice`, until the request carries the price of one new online unit; it is then saved with the pack. A pack named as the base unit with a factor above 1 answers 409 `UNIT_CLASH`. `barcode` is at most 40 characters, else 400.
+- `DELETE catalog/units/{unitId}?shopPrice=` (`products.manage`): **behaviour change**, 409 `ONLINE_UNIT_CHANGES` as above when removing the pack changes the online unit, until `shopPrice` is given.
+- `PUT catalog/products/{id}/profile` (`products.manage`): **behaviour change**, a `baseUnit` that is a pack of the product answers 409 `UNIT_CLASH`. With no stock held, a new `baseUnit` still answers 409 `BASE_UNIT_HAS_HISTORY` when any stock of the product has moved or a draft purchase bill lists it, unless `stockCountUnchanged` is true.
+- `POST inventory/receipts` (`inventory.adjust`): **behaviour change**, `purchaseCost`, `sellingPrice` and `mrp` are for one `unit`, like `quantity`, and are converted to one base unit with it. MRP and selling price per base unit are rounded down to 4 decimals, cost half up. An unknown `unit` answers 400.
+- `POST purchasing/invoices` and `PUT purchasing/invoices/{id}`: MRP and selling price per base unit are now rounded down to 4 decimals (they were rounded half up), so a whole pack never bills above its MRP. Drafts saved before keep their values; receiving does not convert them again.
+
 ## 2026-12-31 (ERP counter sale needs its bill key)
 - `POST /api/v1/private/erp/sales/pos/sales` (`pos.sell`): **Behaviour change:** `idempotencyKey` is now required (at most 80 characters). A sale without it, or with a blank one, answers 400 `INVALID` and moves nothing, so no client can bill one sale twice by sending it again. The admin counter already sends one key per bill.
 

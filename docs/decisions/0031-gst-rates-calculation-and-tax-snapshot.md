@@ -1,6 +1,6 @@
 # 0031. GST: dated rates per HSN code, one calculator, and a tax snapshot frozen on every document line
 
-- **Status:** Accepted
+- **Status:** Accepted; its "Registration" and "Rates" parts are superseded by [0054](0054-gst-tax-classes-and-state-registrations.md)
 - **Date:** 2026-12-22
 - **Decided by:** owner (Pramod), 2026-12-22, by taking the plan's recommendations ([v2/decisions-log.md](../v2/decisions-log.md), D11 and D17)
 - **Related:** [0021](0021-pharmacy-product-extension-and-prescriptions.md) (HSN and rate on `pharmacy_product`), [0030](0030-accounting-book-journals-and-stock-valuation.md), [v2/implementation-plan.md](../v2/implementation-plan.md) phase 4

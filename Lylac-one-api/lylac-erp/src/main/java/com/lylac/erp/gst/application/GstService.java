@@ -17,6 +17,8 @@ import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.common.error.ErpException;
 import com.lylac.erp.gst.domain.GstRate;
+import com.lylac.erp.gst.domain.TaxClass;
+import com.lylac.erp.gst.domain.TaxClassRate;
 import com.lylac.erp.gst.domain.TaxSnapshot;
 import com.lylac.erp.gst.infrastructure.GstRateRepository;
 import com.lylac.erp.organisation.application.BusinessSetup;
@@ -40,9 +42,11 @@ public class GstService implements BusinessSetup {
 	private final CatalogService catalog;
 	private final OrganisationService organisation;
 	private final AuditService audit;
+	private final TaxClassService taxClasses;
 
 	public GstService(GstRateRepository rates, CatalogService catalog, OrganisationService organisation,
-			AuditService audit) {
+			AuditService audit, TaxClassService taxClasses) {
+		this.taxClasses = taxClasses;
 		this.rates = rates;
 		this.catalog = catalog;
 		this.organisation = organisation;
@@ -57,7 +61,7 @@ public class GstService implements BusinessSetup {
 
 	/**
 	 * Seeds the rate table from the rates the pharmacy entered on its products (plan V4.2): one rate per
-	 * HSN code, the most common one when products disagree. Existing codes are left alone.
+	 * HSN code, the most common one when products disagree, from today. Existing codes are left alone.
 	 */
 	@Transactional
 	public int seed(Integer businessId) {
@@ -79,7 +83,8 @@ public class GstService implements BusinessSetup {
 			r.setHsnCode(e.getKey());
 			r.setRate(rate);
 			r.setCategory(rate.signum() == 0 ? "NIL" : "TAXABLE");
-			r.setEffectiveFrom(LocalDate.of(2017, 7, 1));
+			// from today: the rates on products are today's, so they say nothing about older bills (GST fix plan P4)
+			r.setEffectiveFrom(LocalDate.now());
 			r.setNote("From the rates entered on products");
 			rates.save(r);
 			added++;
@@ -113,7 +118,18 @@ public class GstService implements BusinessSetup {
 			throw ErpException.invalid("Nil-rated and exempt goods carry no rate");
 		}
 		LocalDate start = from == null ? LocalDate.now() : from;
-		List<GstRate> history = rates.findByBusinessIdAndHsnCodeOrderByEffectiveFromDesc(c.businessId(), hsn);
+		List<GstRate> history = new java.util.ArrayList<>(
+				rates.findByBusinessIdAndHsnCodeOrderByEffectiveFromDesc(c.businessId(), hsn));
+		// a rate not yet in force on the same date was never used: it is replaced, not refused (GST fix plan P3)
+		GstRate mistyped = history.stream().filter(h -> h.getEffectiveFrom().equals(start) && start.isAfter(LocalDate.now()))
+				.findFirst().orElse(null);
+		if (mistyped != null) {
+			history.remove(mistyped);
+			rates.delete(mistyped);
+			rates.flush();
+			audit.record("GstRate", mistyped.getId(), "CORRECT", Map.of("rate", mistyped.getRate()), Map.of("rate", r));
+			history.stream().filter(h -> start.minusDays(1).equals(h.getEffectiveTo())).forEach(h -> h.setEffectiveTo(null));
+		}
 		for (GstRate h : history) {
 			if (!h.getEffectiveFrom().isBefore(start)) {
 				throw ErpException.conflict("LATER_RATE", "HSN " + hsn + " already has a rate from "
@@ -134,9 +150,17 @@ public class GstService implements BusinessSetup {
 		return g;
 	}
 
-	/** The rate for an HSN code on a day: the rate table first, then the product's own rate. */
+	/**
+	 * The rate for a product on a day: the product's own rate first, and the HSN rate table only when the
+	 * product has none (GST fix plan phase 1, P1). Before this, the table overrode the product, so two
+	 * products sharing an HSN code, one nil-rated and one at 5%, got the same rate.
+	 */
 	@Transactional(readOnly = true)
 	public RateChoice rateFor(Integer businessId, String hsnCode, BigDecimal productRate, LocalDate day) {
+		if (productRate != null) {
+			return new RateChoice(hsnCode, productRate, BigDecimal.ZERO, productRate.signum() == 0 ? "NIL" : "TAXABLE",
+					"PRODUCT");
+		}
 		if (hsnCode != null && !hsnCode.isBlank()) {
 			Optional<GstRate> r = rates.findByBusinessIdAndHsnCodeOrderByEffectiveFromDesc(businessId, hsnCode.trim())
 					.stream().filter(x -> x.appliesOn(day)).findFirst();
@@ -144,10 +168,6 @@ public class GstService implements BusinessSetup {
 				return new RateChoice(hsnCode.trim(), r.get().getRate(), r.get().getCessRate(), r.get().getCategory(),
 						"RATE_TABLE");
 			}
-		}
-		if (productRate != null) {
-			return new RateChoice(hsnCode, productRate, BigDecimal.ZERO, productRate.signum() == 0 ? "NIL" : "TAXABLE",
-					"PRODUCT");
 		}
 		throw ErpException.conflict("NO_GST_RATE", "No GST rate for HSN " + hsnCode + "; add it under GST rates");
 	}
@@ -171,19 +191,79 @@ public class GstService implements BusinessSetup {
 			return GstCalculator.calculate(new GstCalculator.Input(p.hsnCode(), amount, BigDecimal.ZERO,
 					BigDecimal.ZERO, "NON_GST", supplier, place, false, mode));
 		}
-		RateChoice rate = rateFor(businessId, p.hsnCode(), p.gstRate(), day);
+		RateChoice rate = rateFor(businessId, p, day, s);
 		return GstCalculator.calculate(new GstCalculator.Input(rate.hsnCode(), amount, rate.rate(), rate.cessRate(),
 				rate.category(), supplier, place, composition, mode));
 	}
 
-	/** The branch's GST state, else the business's (V4.1). */
-	public String branchState(Integer businessId, Integer branchId, BusinessSettings s) {
-		if (branchId != null) {
-			Branch b = organisation.branch(businessId, branchId);
-			if (b.getStateCode() != null) {
-				return b.getStateCode();
+	/** A purchase line's tax at the rate printed on the bill, and the rate the product had that day, if known. */
+	public record PurchaseTax(TaxSnapshot tax, BigDecimal productRate) {
+	}
+
+	/**
+	 * GST of a purchase line (GST fix plan B1): the bill's own GST % when given, else the product's rate on the bill
+	 * date as before. The product's rate is returned beside it so the screen can warn when they differ; the product
+	 * is never changed. With a printed rate, a product with no confirmed rate for that date is still accepted,
+	 * because the supplier's bill is the record.
+	 */
+	@Transactional(readOnly = true)
+	public PurchaseTax forPurchase(Integer businessId, Integer branchId, Long productId, BigDecimal amount,
+			String supplierState, LocalDate day, BigDecimal printedRate) {
+		ProductInfo p = catalog.product(businessId, productId);
+		BusinessSettings s = organisation.requireSettings(businessId);
+		String branchState = branchState(businessId, branchId, s);
+		String supplier = supplierState == null ? branchState : supplierState;
+		RateChoice expected = null;
+		try {
+			expected = rateFor(businessId, p, day, s);
+		} catch (ErpException e) {
+			if (printedRate == null) {
+				throw e;
 			}
 		}
-		return s.getStateCode();
+		if (printedRate == null) {
+			return new PurchaseTax(GstCalculator.calculate(new GstCalculator.Input(expected.hsnCode(), amount,
+					expected.rate(), expected.cessRate(), expected.category(), supplier, branchState, false,
+					GstCalculator.Mode.EXCLUSIVE)), expected.rate());
+		}
+		if (printedRate.signum() < 0 || printedRate.compareTo(BigDecimal.valueOf(40)) > 0) {
+			throw ErpException.invalid("GST % on a bill line must be between 0 and 40");
+		}
+		boolean same = expected != null && expected.rate().compareTo(printedRate) == 0;
+		String hsn = expected != null ? expected.hsnCode() : p.hsnCode();
+		String category = same ? expected.category() : printedRate.signum() > 0 ? "TAXABLE"
+				: expected != null && !"TAXABLE".equals(expected.category()) ? expected.category() : "NIL";
+		BigDecimal cess = same ? expected.cessRate() : BigDecimal.ZERO;
+		return new PurchaseTax(GstCalculator.calculate(new GstCalculator.Input(hsn, amount, printedRate, cess, category,
+				supplier, branchState, false, GstCalculator.Mode.EXCLUSIVE)), expected == null ? null : expected.rate());
+	}
+
+	/**
+	 * The rate of a product on a day (ADR 0054): its tax class's rate when it has a class on that day, and a
+	 * refusal when the class has no confirmed rate for the day. A product with no class keeps the phase 1 rule
+	 * (its own rate, then the HSN table), unless the business has switched on {@code gst_strict}.
+	 */
+	@Transactional(readOnly = true)
+	public RateChoice rateFor(Integer businessId, ProductInfo p, LocalDate day, BusinessSettings s) {
+		Optional<TaxClassService.Assigned> assigned = taxClasses.classOf(businessId, p.productId(), day);
+		if (assigned.isPresent()) {
+			TaxClass c = assigned.get().taxClass();
+			TaxClassRate r = taxClasses.rateOn(c.getId(), day).orElseThrow(() -> ErpException.conflict("NO_CONFIRMED_RATE",
+					TaxClassService.noRate(c, day, p.name())));
+			String hsn = assigned.get().assignment().getHsnCode() != null ? assigned.get().assignment().getHsnCode()
+					: p.hsnCode();
+			return new RateChoice(hsn, r.getRate(), r.getCessRate(), r.getCategory(), "TAX_CLASS");
+		}
+		if (s != null && s.isGstStrict()) {
+			throw ErpException.conflict("NEEDS_GST_DETAILS", p.name()
+					+ " has no tax class; give it one under GST, Needs GST details");
+		}
+		return rateFor(businessId, p.hsnCode(), p.gstRate(), day);
+	}
+
+	/** The branch's GST state: its registration's state, else its own, else the business's (ADR 0054). */
+	public String branchState(Integer businessId, Integer branchId, BusinessSettings s) {
+		String state = organisation.branchState(businessId, branchId);
+		return state != null ? state : s.getStateCode();
 	}
 }
