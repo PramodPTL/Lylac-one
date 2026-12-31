@@ -176,6 +176,29 @@ class GstFixMigrationTest {
 				+ " state_code, gstin) values (1, now(), '24', '08ABCDE1234F1Z5')"));
 	}
 
+	@Test
+	void phase4ReceivedBillsWithCreditWaitForTheSuppliersReturn() throws SQLException {
+		run("insert into lylac_erp.erp_purchase_invoice (id, business_id, created_at, branch_id, number, supplier_id,"
+				+ " supplier_invoice_no, invoice_date, status, taxable_total, tax_total, round_off, grand_total, journal_entry_id,"
+				+ " version) values"
+				+ " (1, 1, now(), 1, 'MAIN/PI/2026-27/000001', 1, 'R-1', '2026-11-02', 'RECEIVED', 100, 12, 0, 112, 20, 0),"
+				+ " (2, 1, now(), 1, 'MAIN/PI/2026-27/000002', 2, 'L-1', '2026-11-03', 'RECEIVED', 100, 0, 0, 100, 21, 0),"
+				+ " (3, 1, now(), 1, null, 1, 'R-2', '2026-11-04', 'DRAFT', 100, 12, 0, 112, null, 0)");
+		flyway("latest").migrate();
+
+		// B4: a received bill with input tax from a regular supplier is pending; one without credit, or a draft, has none
+		assertEquals("1:PENDING,2:-,3:-", text("select string_agg(id || ':' || coalesce(itc_status, '-'), ',' order by id)"
+				+ " from lylac_erp.erp_purchase_invoice"));
+		// totals are unchanged, and no printed total is made up for old bills
+		assertEquals("112.00|", text("select grand_total || '|' || coalesce(printed_total::text, '')"
+				+ " from lylac_erp.erp_purchase_invoice where id = 1"));
+		// blocked credit needs a reason, and only blocked credit has one
+		assertThrows(SQLException.class, () -> run("update lylac_erp.erp_purchase_invoice set itc_status = 'BLOCKED' where id = 1"));
+		assertThrows(SQLException.class, () -> run("update lylac_erp.erp_purchase_invoice set itc_block_reason = 'x' where id = 1"));
+		// the claim month is a month
+		assertThrows(SQLException.class, () -> run("update lylac_erp.erp_purchase_invoice set itc_month = '2026-11-15' where id = 1"));
+	}
+
 	/** Runs with triggers and foreign keys checked. */
 	private void runChecked(String sql) throws SQLException {
 		try (Connection c = connect(); Statement s = c.createStatement()) {

@@ -16,6 +16,11 @@ Small pharmacies buy from distributors who deliver with the bill. The plan's v2.
 - **Returns (V5.4).** Goods of a received bill go back against its lines, at most what was received less what went back before: stock leaves the batch (even an expired one), and the supplier owes the cost and the input tax of those units back. Posted when saved; the supplier's credit note number can be recorded.
 - **Supplier balances (V5.5)** come only from the payables lines that carry the supplier as party; an opening balance is posted once when the supplier is added.
 
+**Amended 2026-12-30 by the GST fix plan, phase 4 (gaps B1, B3, B4), as the owner approved in the plan:**
+- Each line carries the GST % printed on the supplier's bill. It starts from the product's rate on the bill date and can be changed to match the bill; the product itself is never changed. When the two differ the screen warns.
+- The bill asks for its printed total. Up to one rupee of difference from the lines becomes the round off; more than that keeps the draft but stops receiving (`TOTAL_MISMATCH`).
+- A received bill that takes input tax credit has an ITC status: pending until the supplier's return is matched (phase 8), or blocked with a reason. The books are not changed by the status; reversing blocked credit is its own step (phase 6).
+
 ## Consequences
 - Stock rises only when goods are received, never on saving a bill.
 - Payments to suppliers (phase 7) will reduce the same payables lines.

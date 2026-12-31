@@ -70,6 +70,20 @@ public class PurchaseInvoice extends BranchScopedEntity {
 	@Column(name = "notes", length = 300)
 	private String notes;
 
+	/** The total printed on the supplier's bill (GST fix plan B3); null for bills entered before it was asked. */
+	@Column(name = "printed_total", precision = 18, scale = 2)
+	private BigDecimal printedTotal;
+
+	/** Input tax credit status (GST fix plan B4): PENDING, MATCHED, MISMATCHED or BLOCKED; null when none is claimed. */
+	@Column(name = "itc_status", length = 12)
+	private String itcStatus;
+
+	@Column(name = "itc_month")
+	private LocalDate itcMonth;
+
+	@Column(name = "itc_block_reason", length = 200)
+	private String itcBlockReason;
+
 	@Column(name = "journal_entry_id")
 	private Long journalEntryId;
 
@@ -129,4 +143,18 @@ public class PurchaseInvoice extends BranchScopedEntity {
 	public void setRegistrationId(Long registrationId) { this.registrationId = registrationId; }
 	public String getOwnGstin() { return ownGstin; }
 	public void setOwnGstin(String ownGstin) { this.ownGstin = ownGstin; }
+
+	public static final String ITC_PENDING = "PENDING";
+	public static final String ITC_MATCHED = "MATCHED";
+	public static final String ITC_MISMATCHED = "MISMATCHED";
+	public static final String ITC_BLOCKED = "BLOCKED";
+
+	public BigDecimal getPrintedTotal() { return printedTotal; }
+	public void setPrintedTotal(BigDecimal printedTotal) { this.printedTotal = printedTotal; }
+	public String getItcStatus() { return itcStatus; }
+	public void setItcStatus(String itcStatus) { this.itcStatus = itcStatus; }
+	public LocalDate getItcMonth() { return itcMonth; }
+	public void setItcMonth(LocalDate itcMonth) { this.itcMonth = itcMonth; }
+	public String getItcBlockReason() { return itcBlockReason; }
+	public void setItcBlockReason(String itcBlockReason) { this.itcBlockReason = itcBlockReason; }
 }
