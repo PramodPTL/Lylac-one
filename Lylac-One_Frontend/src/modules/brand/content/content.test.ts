@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { company, contactHref, sampleFacts } from "./company";
-import { FEATURE_GROUPS, liveFeatureGroups } from "./features";
+import { FEATURE_GROUPS, featureGroup, liveFeatureGroups } from "./features";
+import { PLANS, PLANS_ARE_EXAMPLES, planRows } from "./pricing";
 
 describe("company facts", () => {
   it("lists the values that are still samples", () => {
@@ -36,11 +37,31 @@ describe("features", () => {
     }
   });
 
+  it("says one thing about every live feature, and has no page for a group that is not there", () => {
+    for (const feature of liveFeatureGroups().flatMap((group) => group.features)) expect(feature.text, feature.name).toMatch(/.{20,}\.$/);
+    expect(featureGroup("sell-online")?.features.every((feature) => feature.status === "live")).toBe(true);
+    expect(featureGroup("nothing")).toBeUndefined();
+  });
+
   it("drops a group with nothing live", () => {
     expect(liveFeatureGroups([{ id: "x", name: "X", summary: "", features: [{ name: "Y", status: "planned" }] }])).toEqual([]);
   });
 
   it("makes no GST claim beyond billing and reports", () => {
     expect(JSON.stringify(FEATURE_GROUPS)).not.toMatch(/compliant|files? your returns/i);
+  });
+});
+
+describe("example plans", () => {
+  it("have no price, and hold only features that exist", () => {
+    expect(PLANS_ARE_EXAMPLES).toBe(true);
+    expect(PLANS.map((plan) => plan.monthlyPrice)).toEqual([null, null, null]);
+    for (const id of PLANS.flatMap((plan) => plan.groups)) expect(featureGroup(id), id).toBeDefined();
+  });
+
+  it("compare by feature group", () => {
+    const rows = planRows();
+    expect(rows[0]).toMatchObject({ group: { id: "sell-online" }, included: [true, true, true] });
+    expect(rows.find((row) => row.group.id === "team")?.included).toEqual([false, false, true]);
   });
 });

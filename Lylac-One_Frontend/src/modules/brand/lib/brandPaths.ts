@@ -1,14 +1,15 @@
 // The addresses of Lylac-One's own pages (brand site plan, "Sitemap"). A page is listed here with
 // `ready: false` until its phase ships; menus and the footer leave it out until then, so no link
-// opens a missing page. brandPaths.test.ts checks `ready` against the files in src/app.
+// opens a missing page. brandPaths.test.ts checks `ready` against the files in src/app. A page with
+// `unpublished` is built but has no real content yet: it answers 404 and nothing links to it (lib/unpublished.ts).
 
-type BrandPageEntry = { path: string; ready: boolean };
+type BrandPageEntry = { path: string; ready: boolean; unpublished?: true };
 
 export const BRAND_PAGES = {
   forPharmacies: { path: "/for-pharmacies", ready: true },
   demo: { path: "/for-pharmacies/demo", ready: true },
-  features: { path: "/for-pharmacies/features", ready: false },
-  pricing: { path: "/for-pharmacies/pricing", ready: false },
+  features: { path: "/for-pharmacies/features", ready: true },
+  pricing: { path: "/for-pharmacies/pricing", ready: false, unpublished: true },
   howItWorks: { path: "/how-it-works", ready: true },
   help: { path: "/help", ready: true },
   contact: { path: "/contact", ready: true },

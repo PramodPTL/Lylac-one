@@ -7,6 +7,13 @@ const BRAND_PAGES: { path: string; heading: RegExp }[] = [
   { path: "/about", heading: /Your pharmacy knows you/ },
   { path: "/for-pharmacies", heading: /own online store, under your own name/ },
   { path: "/for-pharmacies/demo", heading: /Request a demo/ },
+  { path: "/for-pharmacies/features", heading: /What your pharmacy can do/ },
+  { path: "/for-pharmacies/features/sell-online", heading: /Sell online/ },
+  { path: "/for-pharmacies/features/counter-billing", heading: /Bill at the counter/ },
+  { path: "/for-pharmacies/features/buy-and-stock", heading: /Buy and stock/ },
+  { path: "/for-pharmacies/features/money", heading: /Money/ },
+  { path: "/for-pharmacies/features/gst-and-reports", heading: /GST billing and reports/ },
+  { path: "/for-pharmacies/features/team", heading: /Team/ },
   { path: "/trust", heading: /Trust and safety/ },
   { path: "/contact", heading: /Contact/ },
   { path: "/medicines", heading: /Medicines/ },
@@ -21,6 +28,9 @@ const BRAND_PAGES: { path: string; heading: RegExp }[] = [
   { path: "/legal/cookies", heading: /Cookies and storage/ },
   { path: "/legal/grievance", heading: /Complaints and grievance officer/ },
 ];
+
+const FEATURE_PAGES = BRAND_PAGES.map((entry) => entry.path).filter((path) => path.startsWith("/for-pharmacies/features/"));
+const NOT_BUILT = /quotation|offline billing|batch recall|purchase orders|GST compliant|24\s?[x×]\s?7/i;
 
 const noSidewaysScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
@@ -203,10 +213,36 @@ test("a pharmacy owner asks for a demo", async ({ page }) => {
   await expect(page.getByRole("status")).toContainText("We have your request");
 });
 
-test("the owner page shows no feature that is not built", async ({ page }) => {
+test("the owner pages show no feature that is not built", async ({ page }) => {
+  for (const path of ["/for-pharmacies", "/for-pharmacies/features", ...FEATURE_PAGES]) {
+    await page.goto(path);
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("main").getByText(NOT_BUILT), path).toHaveCount(0);
+  }
   await page.goto("/for-pharmacies");
   await expect(page.getByRole("main").getByText("Purchase bills")).toBeVisible();
-  await expect(page.getByRole("main").getByText(/quotation|offline billing|batch recall|purchase orders|GST compliant|24\s?[x×]\s?7/i)).toHaveCount(0);
+});
+
+test("an owner opens a feature group, and goes on to another one and to the demo form", async ({ page }) => {
+  await page.goto("/for-pharmacies");
+  await page.getByRole("main").getByRole("link", { name: /^More about: / }).first().click();
+  await expect(page).toHaveURL(/\/for-pharmacies\/features\/sell-online$/);
+  await expect(page.getByRole("main").getByRole("img")).toHaveCount(2);
+  const more = page.getByRole("main").getByRole("listitem").getByRole("link");
+  await expect(more).toHaveCount(FEATURE_PAGES.length - 1); // every group but this one
+  await more.first().click();
+  await expect(page).toHaveURL(/\/for-pharmacies\/features\/counter-billing$/);
+  await page.getByRole("main").getByRole("link", { name: "Request a demo" }).click();
+  await expect(page).toHaveURL(/\/for-pharmacies\/demo$/);
+});
+
+test("pricing is not found and not linked until it is published", async ({ page, request }) => {
+  for (const path of ["/for-pharmacies/pricing", "/for-pharmacies/features/nothing"]) expect((await request.get(path)).status(), path).toBe(404);
+  for (const path of ["/", "/for-pharmacies", "/for-pharmacies/features"]) {
+    await page.goto(path);
+    await expect(page.getByRole("contentinfo")).toBeVisible();
+    await expect(page.locator('a[href*="pricing"]'), path).toHaveCount(0);
+  }
 });
 
 test("a visitor finds a help article, and /support opens the help centre", async ({ page, request }) => {

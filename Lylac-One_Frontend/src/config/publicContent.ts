@@ -8,6 +8,8 @@
 import { company, sampleFacts, type CompanyFact } from "../modules/brand/content/company";
 import { LEGAL_DOCUMENTS, unreviewedDocuments } from "../modules/brand/content/legal/documents";
 import type { LegalDocument } from "../modules/brand/content/legal/types";
+import { PLANS_ARE_EXAMPLES } from "../modules/brand/content/pricing";
+import { BRAND_PAGES } from "../modules/brand/lib/brandPaths";
 
 type Env = Record<string, string | undefined>;
 
@@ -27,12 +29,14 @@ export function isPublicSite(env: Env): boolean {
 export function findUnfinishedContent(
   facts: Record<string, CompanyFact> = company,
   documents: LegalDocument[] = LEGAL_DOCUMENTS,
+  examplePlansShown: boolean = BRAND_PAGES.pricing.ready && PLANS_ARE_EXAMPLES,
 ): string[] {
   return [
     ...sampleFacts(facts).map((name) => `company.${name} is a sample value (src/modules/brand/content/company.ts).`),
     ...unreviewedDocuments(documents).map(
       (document) => `/legal/${document.slug} is a draft no lawyer has reviewed (src/modules/brand/content/legal/documents.ts).`,
     ),
+    ...(examplePlansShown ? ["/for-pharmacies/pricing is published with example plans (src/modules/brand/content/pricing.ts)."] : []),
   ];
 }
 

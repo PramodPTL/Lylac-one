@@ -5,9 +5,9 @@
 - **Authority:** Pramod's message of 2026-12-31 asked for every phase to be built, put in its own pull request and merged to `main` without waiting for his approval. It replaces "owner reviews and merges" in [ADR 0016](../decisions/0016-pull-request-per-phase.md) for this plan only. The limits are in [implementation-prompt.md](implementation-prompt.md) under "NOT AUTHORISED".
 
 ## Current state
-- **Next:** phase 7.
+- **Next:** phase 8.
 - **Merging is on hold: GitHub Actions is not starting any job.** The CI jobs of every pull request have been queued since 2026-12-30 18:45 UTC, with no GitHub outage reported; #148 (29 December) was the last run that finished. Pramod should check Settings > Billing > Actions. This plan merges no phase without a passing CI run, so each phase's branch starts from the one before it and is pushed.
-- **The pull requests are not open yet.** The GitHub connection used for this work may push but not open a pull request (`403 Resource not accessible by integration`). Pramod opens them, or gives the connection the "Pull requests: write" permission. Open them in this order, each against the branch before it, or against `main` once that branch is merged: `phase/brand-0-prepare`, `phase/brand-1-shell`, `phase/brand-2-company`, `phase/brand-3-pharmacy`, `phase/brand-4-support`, `phase/brand-5-home`, `phase/brand-6-customers`.
+- **The pull requests are not open yet.** The GitHub connection used for this work may push but not open a pull request (`403 Resource not accessible by integration`). Pramod opens them, or gives the connection the "Pull requests: write" permission. Open them in this order, each against the branch before it, or against `main` once that branch is merged: `phase/brand-0-prepare`, `phase/brand-1-shell`, `phase/brand-2-company`, `phase/brand-3-pharmacy`, `phase/brand-4-support`, `phase/brand-5-home`, `phase/brand-6-customers`, `phase/brand-7-owners`.
 - **Where the work is:** the git worktree `C:/Users/itspr/lylac-worktrees/brand`, because a storefront dev server was running from the main folder and `npm ci` would have broken it.
 
 ### Baseline on `main` `257eee09` (2026-12-31, local: Windows, Node 26, JDK 25)
@@ -27,7 +27,7 @@
 | 4 Support | `phase/brand-4-support` | not open | Built and pushed; waiting for CI |
 | 5 Home page | `phase/brand-5-home` | not open | Built and pushed; waiting for CI |
 | 6 Customer pages | `phase/brand-6-customers` | not open | Built and pushed; waiting for CI |
-| 7 Owner pages | | | Not started |
+| 7 Owner pages | `phase/brand-7-owners` | not open | Built and pushed; waiting for CI |
 | 8 Growth pages | | | Not started |
 
 ## Waiting on Pramod before going live
@@ -105,3 +105,10 @@ These do not block the build.
 - Results, storefront: types and lint pass (0 errors, the same 8 warnings); all 604 unit tests pass; the build passes. All 181 journeys passed; after two later changes (space between hero headings, the fix above) the brand, language and save journeys were run again and pass, the others were not.
 - Results, admin: the build and all 915 unit tests pass; the lint has its old errors, as before.
 - Results, backend: the suite passes except `SesEmailSenderTest` (see the baseline). The pharmacy ERP tests need PostgreSQL in Docker and were not run here.
+
+### Phase 7
+- **One page for each of the six feature groups**, with one sentence for every live feature. Each sentence was checked against `docs/v2/build-status.md` and the code. Planned features are not shown anywhere.
+- **Pricing is built and not published.** `/for-pharmacies/pricing` answers 404 and has no links. It holds three example plans **without any price**, because an example price could be taken for a real one. `NEXT_PUBLIC_SHOW_PREVIEW_SCREENS=true` shows it. A public build also stops if the page is published while the plans are still examples.
+- **Existing tests changed on purpose:** `brandPaths.test` (a page may now be built and unpublished) and the owner page journey (it reads every feature page as well).
+- The new texts are in all five languages and need a speaker's review.
+- Results: types and lint pass (0 errors, the same 8 warnings); all 611 unit tests, the build and all 204 journeys pass. The new pages were looked at in 360px and 1280px, light and dark. The backend and the admin are unchanged in this phase, so their tests were not run again.

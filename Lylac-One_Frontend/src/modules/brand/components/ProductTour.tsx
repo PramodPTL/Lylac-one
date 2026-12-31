@@ -5,20 +5,24 @@ import counterPicture from "../images/sale-counter.webp";
 import ordersPicture from "../images/order-screen.webp";
 import storePicture from "../images/store-page.webp";
 
-const STOPS: { title: string; text: string; picture: StaticImageData; alt: string }[] = [
+/** `group` is the feature group (content/features.ts) whose page shows the picture too. */
+export const TOUR_STOPS: { group: string; title: string; text: string; picture: StaticImageData; alt: string }[] = [
   {
+    group: "sell-online",
     title: brandMsg("Your store page"),
     text: brandMsg("Your name and colours, your products and your opening hours. You share one link with your customers."),
     picture: storePicture,
     alt: brandMsg("A pharmacy's store page with its name, search box and categories"),
   },
   {
+    group: "sell-online",
     title: brandMsg("Your order screen"),
     text: brandMsg("New, packed and delivered orders in one list, with the customer's name, phone number and amount."),
     picture: ordersPicture,
     alt: brandMsg("The order screen: a list of orders with customer, value, date and status"),
   },
   {
+    group: "counter-billing",
     title: brandMsg("Your sale counter"),
     text: brandMsg("Find a medicine by name or barcode, sell strips or tablets, take the payment and print the GST bill."),
     picture: counterPicture,
@@ -32,7 +36,7 @@ export async function ProductTour() {
   return (
     <div>
       <ol className="space-y-12">
-        {STOPS.map((stop, index) => (
+        {TOUR_STOPS.map((stop, index) => (
           <li key={stop.title} className="grid items-center gap-6 md:grid-cols-5">
             <div className={`md:col-span-2 ${index % 2 ? "md:order-2" : ""}`}>
               <h3 className="text-xl font-bold">{b(stop.title)}</h3>
