@@ -89,6 +89,11 @@ public class ExpiryReturnService {
 		r.setNumber(numbering.next("XR", today));
 		r.setSupplierId(supplier.getId());
 		r.setReturnDate(today);
+		var registration = organisation.branchRegistration(c.businessId(), c.branchId()).orElse(null);
+		if (registration != null) {
+			r.setRegistrationId(registration.getId());
+			r.setOwnGstin(registration.getGstin());
+		}
 		r.setNote(in.note() == null || in.note().isBlank() ? null : in.note().trim());
 		r = returns.saveAndFlush(r);
 		BigDecimal total = BigDecimal.ZERO;

@@ -250,6 +250,14 @@ public class PurchaseService {
 			legs.add(Leg.credit(PostingRoles.ROUND_OFF, residual.negate(), "Rounding"));
 		}
 		legs.add(new Leg(PostingRoles.PAYABLE, null, BigDecimal.ZERO, payable, SupplierService.PARTY, supplier.getId(), text));
+		// the bill is taken in under the branch's registration (GST fix plan phase 3); input tax needs one
+		boolean postsGst = claimsInput && taxes.stream().anyMatch(t -> t.tax().signum() > 0);
+		var registration = (postsGst ? organisation.documentRegistration(c.businessId(), c.branchId(), i.getInvoiceDate())
+				: organisation.branchRegistration(c.businessId(), c.branchId())).orElse(null);
+		if (registration != null) {
+			i.setRegistrationId(registration.getId());
+			i.setOwnGstin(registration.getGstin());
+		}
 		JournalEntry e = posting.post(new Posting(c.branchId(), i.getInvoiceDate(), "PURCHASE_INVOICE", i.getId(),
 				"purchase:" + i.getId(), text, legs));
 		i.setJournalEntryId(e.getId());
@@ -286,6 +294,9 @@ public class PurchaseService {
 		r.setBranchId(c.branchId());
 		r.setNumber(numbering.next("DN", LocalDate.now()));
 		r.setInvoiceId(i.getId());
+		// a debit note goes out under the bill's registration and GSTIN
+		r.setRegistrationId(i.getRegistrationId());
+		r.setOwnGstin(i.getOwnGstin());
 		r.setSupplierId(i.getSupplierId());
 		r.setReturnDate(LocalDate.now());
 		r.setReason(in.reason().trim());

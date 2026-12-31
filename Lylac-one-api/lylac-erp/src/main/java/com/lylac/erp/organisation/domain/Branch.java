@@ -33,6 +33,10 @@ public class Branch extends BusinessScopedEntity {
 	@Column(name = "state_code", length = 2)
 	private String stateCode;
 
+	/** The GST registration of the branch's state (ADR 0054); null while the business has none there. */
+	@Column(name = "registration_id")
+	private Long registrationId;
+
 	@Column(name = "head_branch", nullable = false)
 	private boolean head;
 
@@ -53,6 +57,8 @@ public class Branch extends BusinessScopedEntity {
 	public void setName(String name) { this.name = name; }
 	public String getStateCode() { return stateCode; }
 	public void setStateCode(String stateCode) { this.stateCode = stateCode; }
+	public Long getRegistrationId() { return registrationId; }
+	public void setRegistrationId(Long registrationId) { this.registrationId = registrationId; }
 	public boolean isHead() { return head; }
 	public void setHead(boolean head) { this.head = head; }
 	public boolean isActive() { return active; }

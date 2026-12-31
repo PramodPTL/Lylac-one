@@ -23,6 +23,14 @@ import jakarta.persistence.Table;
 @Table(name = "erp_sales_invoice", schema = "lylac_erp")
 public class SalesInvoice extends BranchScopedEntity {
 
+	/** The GST registration it was issued under (ADR 0054); null for an unregistered business. */
+	@Column(name = "registration_id")
+	private Long registrationId;
+
+	/** The business's GSTIN printed on it when issued (the seller GSTIN on a sale). */
+	@Column(name = "own_gstin", length = 15)
+	private String ownGstin;
+
 	public static final String POS = "POS";
 	public static final String ONLINE = "ONLINE";
 
@@ -171,4 +179,9 @@ public class SalesInvoice extends BranchScopedEntity {
 	public void setRequestHash(String requestHash) { this.requestHash = requestHash; }
 	public List<SalesInvoiceLine> getLines() { return lines; }
 	public List<SalesPayment> getPayments() { return payments; }
+
+	public Long getRegistrationId() { return registrationId; }
+	public void setRegistrationId(Long registrationId) { this.registrationId = registrationId; }
+	public String getOwnGstin() { return ownGstin; }
+	public void setOwnGstin(String ownGstin) { this.ownGstin = ownGstin; }
 }

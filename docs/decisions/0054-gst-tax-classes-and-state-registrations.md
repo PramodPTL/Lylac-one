@@ -38,6 +38,6 @@ Phase 1 of the plan already made the product's own rate win over the table, as a
 
 ## Consequences and trade-offs
 - Easier: a rate change is entered once for every pharmacy and old documents keep their snapshot; two products with one HSN code can carry different rates.
-- Harder: every product needs a class. Products whose own rate, HSN rate and class agree are classified by the migration; the rest go to a "Needs GST details" list.
+- Harder: every product needs a class. Products whose own rate, HSN rate and class agree are classified by the migration; the rest go to a "Needs GST details" list. (As built in phase 2, the classification is an action on the GST page, "give the suggested class where the rates agree", because no class exists yet when the migration runs.)
 - The class list and its rates before 22 September 2025 must be confirmed by a chartered accountant before real invoices. Until then the platform admin loads them.
 - Migrations add the class and registration tables, copy the present GSTIN into the first registration, and link existing documents only when their branch is in the same state; any GST journal entry left without a registration stops the release.

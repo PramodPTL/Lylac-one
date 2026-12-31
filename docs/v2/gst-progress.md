@@ -53,3 +53,33 @@ Also: platform screen for classes and rates (permission `platform.taxclasses.man
 **Test results:** `ErpGstPhase2IntegrationTest` 7/7, `GstFixMigrationTest` 2/2. Full-suite run: see the phase 2 pull request.
 
 **Next step:** phase 3, state-wise registration.
+
+**Pull request:** [#158](https://github.com/PramodPTL/Lylac-one/pull/158), draft, `phase/gst-2-tax-classes` into `phase/gst-1-stop-wrong-tax`. Full backend suite on its head: 803 tests, 0 failures, 13 skipped (as on main).
+
+## Phase 3: state-wise registration
+
+**Status:** built and tested. Migrations `V43__erp_gst_registrations.sql` (`erp_gst_registration`, `erp_branch.registration_id`) and `V44__erp_gst_registration_on_documents.sql` (`registration_id` and `own_gstin` on six document tables, `registration_id` on `erp_journal_entry`, two triggers).
+
+| Gap | Still there? | What was done | Test |
+| --- | --- | --- | --- |
+| R1 | Yes | One registration per state (GSTIN valid, its first two digits are the state, one PAN per business); every branch belongs to the registration of its state; the settings GSTIN stays the home state's registration. A registered business's branch without one cannot bill (counter, online checkout, GST purchases and expenses) | `ErpGstPhase3IntegrationTest.rajasthanAndGujaratBranchesPrintTheirOwnGstinAndAChangeAltersNoIssuedBill`, `oneRegistrationPerStateAndOnePanPerBusiness` |
+| R2 | Yes | Sales invoices, credit notes, purchase bills, debit notes, expenses and expiry returns store the registration and the GSTIN they were issued under; invoices and credit notes print it; the admin invoice, credit note and purchase screens show it | same test (printed content, invoice and entry) |
+| R3 (data) | Yes | Every journal entry stores the registration of its branch when posted (a reversal copies its original's); the database refuses a change once posted, and a new input or output GST line on an entry without one once the business is registered | same test, `GstFixMigrationTest.phase3TheGstinBecomesTheFirstRegistrationAndDocumentsKeepIt` |
+
+Also: GST page section "GST registrations by state" (list, add a GSTIN, link a branch, warning for a branch that needs one, count of older records to review); `GET /gst/registrations/review` lists older documents and GST entries with no registration; isolation test `registrationsStayInsideTheirBusiness`; an unregistered business bills as before (`aBusinessWithNoGstinBillsAsBeforeWithNoRegistration`).
+
+**Done when:** Rajasthan and Gujarat branches of one business print different GSTINs (tested on the stored invoice content), and changing a registration alters no issued bill or posted entry (tested: the Gujarat GSTIN corrected after a sale; the bill keeps the old GSTIN, the entry keeps its registration, the database refuses moving the entry, and the next bill carries the new GSTIN).
+
+**Moving existing data (plan step 3 and 4), in V43 and V44:** the present GSTIN becomes the first registration (start date unknown, left empty); branches in its state join it; documents of those branches get it and its GSTIN; the journal entries of those documents, and reversals of them, get it. Documents and entries of a branch in another state stay without one and are listed for review. Only the new columns are filled: no amount, account, line, date or narration changes. Tested on a database with existing GST data (`GstFixMigrationTest`).
+
+**Choices made:**
+- The plan's "seller GSTIN" on purchase-side documents is read as the business's own GSTIN on the document (`own_gstin`); a snapshot of the supplier's GSTIN is left to phase 8, where matching needs it.
+- The plan's step 4 stamps existing GST journal entries with their document's registration. The owner's rule says posted entries are never edited; filling a new reporting column changes nothing in the books, so the migration does it as the plan says, and a trigger then refuses any change. Flagged for review in the pull request.
+- A branch without a registration for its state is refused for any document that carries GST (sale, GST purchase, claimed expense, manual GST entry), with a message that says what to add. Purchases and expenses with no GST still go through.
+- A credit or debit note uses the registration of its invoice or bill.
+- Online orders: checkout refuses an order for a branch that cannot bill yet; an order placed before that would be refused at invoicing with the same message.
+- Clearing the GSTIN in settings ends the home registration yesterday and unlinks its branches, so the business bills as unregistered, as before.
+
+**Test results:** `ErpGstPhase3IntegrationTest` 4/4, `GstFixMigrationTest` 3/3, lylac-erp unit tests 52/52 (architecture rules included). All ERP PostgreSQL suites: see the phase 3 pull request.
+
+**Next step:** phase 4, purchase entry and ITC status.

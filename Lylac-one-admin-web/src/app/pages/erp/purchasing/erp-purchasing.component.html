@@ -24,6 +24,7 @@
       <div class="stat"><div class="label">{{ 'ERP.COL.ROUND_OFF' | translate }}</div><div class="value">{{ bill.roundOff | number:'1.2-2' }}</div></div>
       <div class="stat"><div class="label">{{ 'ERP.COL.AMOUNT' | translate }}</div><div class="value">{{ bill.grandTotal | number:'1.2-2' }}</div></div>
     </div>
+    <p class="erp-note" *ngIf="bill.ownGstin">{{ 'ERP.PUR.OWN_GSTIN' | translate }}: {{ bill.ownGstin }} ({{ 'ERP.COL.STATE' | translate }} {{ bill.ownGstin.substring(0, 2) }})</p>
     <p class="erp-note" *ngIf="bill.number">{{ bill.number }} · {{ 'ERP.PUR.GRN' | translate }} {{ bill.goodsReceipts?.join(', ') }}</p>
     <ngx-erp-table [columns]="lineColumns" [rows]="bill.lines"></ngx-erp-table>
     <div class="erp-actions" *ngIf="canManage && bill.status === 'DRAFT'">

@@ -1,6 +1,7 @@
 package com.lylac.erp.inventory.application;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Date;
@@ -23,6 +24,7 @@ import com.lylac.erp.inventory.domain.MovementType;
 import com.lylac.erp.inventory.domain.ReservationStatus;
 import com.lylac.erp.inventory.domain.StockReservation;
 import com.lylac.erp.inventory.infrastructure.StockReservationRepository;
+import com.lylac.erp.organisation.application.GstRegistrationService;
 import com.lylac.erp.organisation.application.OrganisationService;
 import com.lylac.erp.organisation.domain.Branch;
 import com.lylac.erp.organisation.domain.BusinessSettings;
@@ -58,6 +60,7 @@ import com.salesmanager.core.model.order.orderstatus.OrderStatus;
 public class ErpOrderInventoryHook implements ErpInventoryHook {
 
 	private final OrganisationService organisation;
+	private final GstRegistrationService registrations;
 	private final InventoryService inventory;
 	private final CatalogService catalog;
 	private final StockReservationRepository reservations;
@@ -70,7 +73,9 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 
 	public ErpOrderInventoryHook(OrganisationService organisation, InventoryService inventory, CatalogService catalog,
 			StockReservationRepository reservations, ApplicationEventPublisher events, StockCountService stockCounts,
-			ObjectProvider<OrderFulfilmentListener> fulfilment, ObjectProvider<StoreOfferService> offers) {
+			ObjectProvider<OrderFulfilmentListener> fulfilment, ObjectProvider<StoreOfferService> offers,
+			GstRegistrationService registrations) {
+		this.registrations = registrations;
 		this.offers = offers;
 		this.stockCounts = stockCounts;
 		this.fulfilment = fulfilment;
@@ -241,7 +246,15 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 	 */
 	void checkPlaceOfSupply(Order order, Branch b) throws ServiceException {
 		BusinessSettings s = organisation.settings(b.getBusinessId()).orElse(null);
-		if (s == null || s.getGstScheme() == GstScheme.UNREGISTERED || !DELIVERY.equals(methodOf(order))) {
+		if (s == null || s.getGstScheme() == GstScheme.UNREGISTERED) {
+			return;
+		}
+		if (b.getRegistrationId() == null && registrations.registeredOn(b.getBusinessId(), LocalDate.now())) {
+			// ADR 0054: a branch cannot issue a GST invoice until it has a registration for its state
+			throw new DeliveryUnavailableException("This branch of the pharmacy cannot bill online orders yet. "
+					+ "Choose another branch or try again later.");
+		}
+		if (!DELIVERY.equals(methodOf(order))) {
 			return;
 		}
 		String state = deliveryState(order);
@@ -249,7 +262,7 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 			throw new DeliveryUnavailableException(
 					"Choose the state of your delivery address, so the pharmacy can bill the order correctly.");
 		}
-		String own = b.getStateCode() != null ? b.getStateCode() : s.getStateCode();
+		String own = organisation.branchState(b.getBusinessId(), b.getStoreId());
 		if (s.getGstScheme() == GstScheme.COMPOSITION && own != null && !own.equals(state)) {
 			throw new DeliveryUnavailableException("This pharmacy can deliver only within " + GstStates.nameOf(own)
 					+ ". Choose an address in " + GstStates.nameOf(own) + " or collect the order from the pharmacy.");

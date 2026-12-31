@@ -103,14 +103,14 @@ public class PurchasingApi {
 	public record InvoiceView(Long id, String number, Long supplierId, String supplierName, String supplierInvoiceNo,
 			LocalDate invoiceDate, LocalDate dueDate, String status, BigDecimal taxableTotal, BigDecimal taxTotal,
 			BigDecimal roundOff, BigDecimal grandTotal, String notes, Long journalEntryId, Instant receivedAt,
-			List<String> goodsReceipts, List<LineView> lines) {
+			List<String> goodsReceipts, List<LineView> lines, String ownGstin) {
 	}
 
 	public record ReturnView(Long id, String number, Long invoiceId, Long supplierId, LocalDate returnDate, String reason,
-			String supplierCreditNote, BigDecimal total, Long journalEntryId) {
+			String supplierCreditNote, BigDecimal total, Long journalEntryId, String ownGstin) {
 		static ReturnView of(PurchaseReturn r) {
 			return new ReturnView(r.getId(), r.getNumber(), r.getInvoiceId(), r.getSupplierId(), r.getReturnDate(),
-					r.getReason(), r.getSupplierCreditNote(), r.getTotal(), r.getJournalEntryId());
+					r.getReason(), r.getSupplierCreditNote(), r.getTotal(), r.getJournalEntryId(), r.getOwnGstin());
 		}
 	}
 
@@ -229,7 +229,7 @@ public class PurchasingApi {
 				: purchases.receiptsOf(i.getId()).stream().map(GoodsReceipt::getNumber).toList();
 		return new InvoiceView(i.getId(), i.getNumber(), s.getId(), s.getName(), i.getSupplierInvoiceNo(),
 				i.getInvoiceDate(), i.getDueDate(), i.getStatus(), i.getTaxableTotal(), i.getTaxTotal(), i.getRoundOff(),
-				i.getGrandTotal(), i.getNotes(), i.getJournalEntryId(), i.getReceivedAt(), grns, lines);
+				i.getGrandTotal(), i.getNotes(), i.getJournalEntryId(), i.getReceivedAt(), grns, lines, i.getOwnGstin());
 	}
 
 	public record ExpiryLineView(Long productId, Long batchId, String batchNo, int quantity, BigDecimal unitCost,

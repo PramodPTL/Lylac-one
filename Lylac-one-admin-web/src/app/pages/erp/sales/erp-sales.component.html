@@ -29,6 +29,7 @@
       <div class="stat"><div class="label">{{ 'ERP.COL.ROUND_OFF' | translate }}</div><div class="value">{{ invoice.roundOff | number:'1.2-2' }}</div></div>
       <div class="stat"><div class="label">{{ 'ERP.COL.AMOUNT' | translate }}</div><div class="value">{{ invoice.grandTotal | number:'1.2-2' }}</div></div>
     </div>
+    <p class="erp-note">{{ 'ERP.F.GSTIN' | translate }}: {{ invoice.ownGstin || '—' }} · {{ 'ERP.SAL.PLACE_OF_SUPPLY' | translate }}: {{ invoice.placeOfSupply || '—' }}</p>
     <p class="erp-note" *ngIf="invoice.prescriberName">{{ 'ERP.SAL.PRESCRIBER' | translate }}: {{ invoice.prescriberName }} ({{ invoice.prescriberRegistration }}) · {{ 'ERP.SAL.PATIENT' | translate }}: {{ invoice.patientName }}</p>
     <p class="erp-note" *ngIf="invoice.payments.length">{{ 'ERP.SAL.PAYMENT' | translate }}: <span *ngFor="let p of invoice.payments; let last = last">{{ p.method }} {{ p.amount | number:'1.2-2' }}{{ last ? '' : ', ' }}</span></p>
     <ngx-erp-table [columns]="lineColumns" [rows]="invoice.lines"></ngx-erp-table>
@@ -101,6 +102,7 @@
   </div>
   <div class="erp-section" *ngIf="inspecting">
     <h2>{{ inspecting.number }} · {{ inspecting.reason }}</h2>
+    <p class="erp-note">{{ 'ERP.F.GSTIN' | translate }}: {{ inspecting.ownGstin || '—' }}</p>
     <table class="erp-count-lines">
       <tbody>
         <tr *ngFor="let l of inspecting.lines">

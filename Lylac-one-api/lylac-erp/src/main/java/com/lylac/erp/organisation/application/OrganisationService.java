@@ -39,10 +39,13 @@ public class OrganisationService {
 	private final AuditService audit;
 	private final ApplicationEventPublisher events;
 	private final ObjectProvider<BusinessSetup> setups;
+	private final GstRegistrationService registrations;
 
 	public OrganisationService(BusinessSettingsRepository settings, BranchRepository branches,
 			MerchantStoreService stores, AccessService access, EntitlementService entitlements, AuditService audit,
-			ApplicationEventPublisher events, ObjectProvider<BusinessSetup> setups) {
+			ApplicationEventPublisher events, ObjectProvider<BusinessSetup> setups,
+			GstRegistrationService registrations) {
+		this.registrations = registrations;
 		this.settings = settings;
 		this.branches = branches;
 		this.stores = stores;
@@ -124,6 +127,9 @@ public class OrganisationService {
 		}
 		settings.save(s);
 		syncBranches(businessId);
+		if (s.getGstin() != null) {
+			registrations.homeGstinChanged(businessId, s.getGstin(), null, s.getLegalName());
+		}
 		access.seedRoles(businessId);
 		entitlements.subscribeDefault(businessId);
 		audit.record("Business", businessId, "ERP_ACTIVATED", null, java.util.Map.of("legalName", s.getLegalName()));
@@ -163,6 +169,7 @@ public class OrganisationService {
 			b.setShortCode(shortCode(businessId, code));
 			b.setName(store.getStorename());
 			b.setStateCode(stateCode);
+			registrations.linkNewBranch(businessId, b);
 			branches.save(b);
 		}
 		return branches.findByBusinessIdOrderByHeadDescCodeAsc(businessId);
@@ -184,9 +191,14 @@ public class OrganisationService {
 			if (!gstin.isEmpty() && !GstinValidator.isValid(gstin)) {
 				throw ErpException.invalid("GSTIN is not valid");
 			}
+			String previous = s.getGstin();
 			s.setGstin(gstin.isEmpty() ? null : gstin);
 			if (!gstin.isEmpty()) {
 				s.setStateCode(gstin.substring(0, 2));
+			}
+			if (!java.util.Objects.equals(previous, s.getGstin())) {
+				// the home state's registration follows the settings GSTIN (ADR 0054)
+				registrations.homeGstinChanged(businessId, s.getGstin(), previous, s.getLegalName());
 			}
 		}
 		if (changes.getFinancialYearStartMonth() >= 1 && changes.getFinancialYearStartMonth() <= 12) {
@@ -221,6 +233,7 @@ public class OrganisationService {
 				throw ErpException.invalid("State code must be two digits");
 			}
 			b.setStateCode(stateCode);
+			registrations.branchStateChanged(businessId, b);
 		}
 		if (reservationTimeoutHours != null) {
 			if (reservationTimeoutHours < 1 || reservationTimeoutHours > 168) {
@@ -242,6 +255,39 @@ public class OrganisationService {
 	public FinancialYear financialYear(Integer businessId, LocalDate day) {
 		int start = settings.findByBusinessId(businessId).map(BusinessSettings::getFinancialYearStartMonth).orElse(4);
 		return FinancialYear.of(day, start);
+	}
+
+	/**
+	 * The GST registration a document of the branch is issued under on the day (ADR 0054): empty for an
+	 * unregistered business; refused (BRANCH_NOT_REGISTERED) for a registered business's branch that has none.
+	 */
+	@Transactional(readOnly = true)
+	public Optional<com.lylac.erp.organisation.domain.GstRegistration> documentRegistration(Integer businessId,
+			Integer branchId, LocalDate day) {
+		return registrations.forDocument(businessId, branchId, day);
+	}
+
+	/** The branch's registration if it has one, without refusing (documents that carry no GST). */
+	@Transactional(readOnly = true)
+	public Optional<com.lylac.erp.organisation.domain.GstRegistration> branchRegistration(Integer businessId,
+			Integer branchId) {
+		return registrations.ofBranch(businessId, branchId);
+	}
+
+	/** A registration of the business by id, if it exists. */
+	@Transactional(readOnly = true)
+	public Optional<com.lylac.erp.organisation.domain.GstRegistration> registration(Integer businessId, Long id) {
+		return registrations.find(businessId, id);
+	}
+
+	/** The branch's GST state: its registration's state, else its own, else the business's (ADR 0054). */
+	@Transactional(readOnly = true)
+	public String branchState(Integer businessId, Integer branchId) {
+		BusinessSettings s = settings.findByBusinessId(businessId).orElse(null);
+		if (branchId == null) {
+			return s == null ? null : s.getStateCode();
+		}
+		return registrations.branchState(businessId, branch(businessId, branchId), s);
 	}
 
 	@Transactional(readOnly = true)

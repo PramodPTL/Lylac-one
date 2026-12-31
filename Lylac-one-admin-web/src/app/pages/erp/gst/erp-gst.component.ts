@@ -53,6 +53,19 @@ export class ErpGstComponent implements OnInit {
     { key: 'current.effectiveFrom', title: 'ERP.COL.FROM', type: 'date' },
   ];
 
+  // GST fix plan phase 3: one registration per state, and the branch each belongs to
+  regs: any = null;
+  review: any = null;
+  newReg = { gstin: '', tradeName: '' };
+  regColumns: ErpColumn[] = [
+    { key: 'stateCode', title: 'ERP.COL.STATE' },
+    { key: 'stateName', title: 'ERP.COL.NAME' },
+    { key: 'gstin', title: 'ERP.F.GSTIN' },
+    { key: 'tradeName', title: 'ERP.GST.TRADE_NAME' },
+    { key: 'activeFrom', title: 'ERP.COL.FROM', type: 'date' },
+    { key: 'activeTo', title: 'ERP.COL.TO', type: 'date' },
+  ];
+
   returns: any = null;
   retFrom = monthStart();
   retTo = localDay();
@@ -63,8 +76,30 @@ export class ErpGstComponent implements OnInit {
   ngOnInit() {
     this.canManage = this.erp.can('gst.manage');
     this.erp.get('/gst/registration').subscribe(r => this.registration = r);
+    this.loadRegistrations();
     this.load();
     this.loadClasses();
+  }
+
+  loadRegistrations() {
+    this.erp.get('/gst/registrations').subscribe(r => this.regs = r);
+    this.erp.get('/gst/registrations/review').subscribe(r => this.review = r);
+  }
+
+  addRegistration() {
+    this.erp.post('/gst/registrations', this.newReg).subscribe(() => {
+      this.toastr.success(this.translate.instant('ERP.GST.REG_ADDED'));
+      this.newReg = { gstin: '', tradeName: '' };
+      this.loadRegistrations();
+    }, e => this.error(e));
+  }
+
+  link(branchId: number, registrationId: string) {
+    this.erp.put(`/gst/registrations/branches/${branchId}`, { registrationId: registrationId ? +registrationId : null })
+      .subscribe(r => {
+        this.regs = r;
+        this.toastr.success(this.translate.instant('ERP.GST.REG_LINKED'));
+      }, e => this.error(e));
   }
 
   loadClasses() {
