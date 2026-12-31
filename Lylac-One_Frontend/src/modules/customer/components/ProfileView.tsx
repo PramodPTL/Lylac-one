@@ -28,11 +28,13 @@ import {
   Award,
   Sparkles,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import type { Navigate } from "@/lib/appNav";
 import { AccountDashboard } from "./AccountDashboard";
 import { useT } from "@/i18n/LanguageProvider";
+import { brandPath, type BrandPage } from "@/modules/brand/lib/brandPaths";
 
 // =============== PROFILE ===============
 type ProfileItem = {
@@ -40,11 +42,14 @@ type ProfileItem = {
   label: string;
   sub?: string;
   route: string;
+  /** The Lylac-One page the item opens; without it, `route` names a screen. */
+  page?: BrandPage;
   danger?: boolean;
 };
 
 export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavigate: Navigate }) {
   const t = useT();
+  const router = useRouter();
   const { profile, logout, isAuthed } = useAuth();
   const profileName =
     [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") ||
@@ -168,23 +173,23 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
       items: [
         {
           icon: HelpCircle,
-          label: "Help Center",
-          sub: "FAQs & guides",
+          label: t("Help centre"),
           route: "help",
+          page: "help",
         },
         {
           icon: Info,
-          label: "Contact Support",
-          sub: "Get in touch",
+          label: t("Contact"),
           route: "contact",
+          page: "contact",
         },
-        { icon: Shield, label: "Privacy Policy", route: "privacy-policy" },
-        { icon: BookOpen, label: "Terms & Conditions", route: "terms" },
+        { icon: Shield, label: t("Privacy"), route: "privacy-policy", page: "privacy" },
+        { icon: BookOpen, label: t("Terms"), route: "terms", page: "terms" },
         {
           icon: Sparkles,
-          label: "About Lylac-One",
-          sub: "v1.0.0",
+          label: t("About"),
           route: "about",
+          page: "about",
         },
         {
           icon: Settings,
@@ -320,7 +325,7 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
         </div>
 
         {groups
-          .map((g) => ({ ...g, items: g.items.filter((it) => it.route === "logout" || isScreenAvailable(it.route)) }))
+          .map((g) => ({ ...g, items: g.items.filter((it) => (it.page ? brandPath(it.page) !== null : it.route === "logout" || isScreenAvailable(it.route))) }))
           .filter((g) => g.items.length > 0)
           .map((g, gi) => (
           <div key={gi} className="mt-6">
@@ -333,6 +338,8 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
               {g.items.map((it, i) => {
                 const I = it.icon;
                 const handle = () => {
+                  const page = it.page && brandPath(it.page);
+                  if (page) return router.push(page);
                   if (it.route === "logout") {
                     logout();
                     onNavigate("home");

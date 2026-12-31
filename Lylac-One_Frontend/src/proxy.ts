@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { contentSecurityPolicy, createNonce } from "@/config/securityHeaders";
+import { replacedScreenPath } from "@/modules/brand/lib/oldScreens";
 
 /**
  * Lylac-One: sets the Content Security Policy with a fresh nonce on every page response
@@ -7,6 +8,12 @@ import { contentSecurityPolicy, createNonce } from "@/config/securityHeaders";
  * puts the nonce on its own inline scripts, which is why the root layout renders per request.
  */
 export async function proxy(request: NextRequest) {
+  // Old links to the hidden help, contact, about, terms and privacy screens open the real pages.
+  if (request.nextUrl.pathname === "/") {
+    const page = replacedScreenPath(request.nextUrl.searchParams);
+    if (page) return NextResponse.redirect(new URL(page, request.url), 308);
+  }
+
   // Same fallback as src/lib/api.ts, kept here so the proxy does not load the API client.
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
   const policy = contentSecurityPolicy({

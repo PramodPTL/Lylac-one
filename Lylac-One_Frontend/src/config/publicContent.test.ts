@@ -13,9 +13,15 @@ describe("public builds", () => {
 
   it("stop while a sample value is left, and name it", () => {
     const facts = { phone: { value: "+91 00000 00000", sample: true }, email: { value: "a@b.in", sample: false } };
-    const unfinished = findUnfinishedContent(facts);
+    const unfinished = findUnfinishedContent(facts, []);
     expect(unfinished).toEqual([expect.stringContaining("company.phone")]);
     expect(() => checkPublicContent({ NEXT_PUBLIC_SITE_URL: "https://lylac-one.example" }, unfinished)).toThrow(/company\.phone/);
+  });
+
+  it("stop while a legal text is not reviewed", () => {
+    const draft = { slug: "terms", title: "Terms", summary: "", reviewed: false, updated: "2026-12-31", sections: [] };
+    expect(findUnfinishedContent({}, [draft])).toEqual([expect.stringContaining("/legal/terms")]);
+    expect(findUnfinishedContent({}, [{ ...draft, reviewed: true }])).toEqual([]);
   });
 
   it("pass once everything is real, and never stop a local build", () => {

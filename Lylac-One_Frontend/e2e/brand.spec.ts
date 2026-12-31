@@ -4,6 +4,16 @@ import { expect, test, type Page } from "@playwright/test";
 // Lylac-One's own pages (brand site plan). Each page added by a phase goes into BRAND_PAGES here.
 const BRAND_PAGES: { path: string; heading: RegExp }[] = [
   { path: "/how-it-works", heading: /How Lylac-One works/ },
+  { path: "/about", heading: /Your pharmacy knows you/ },
+  { path: "/trust", heading: /Trust and safety/ },
+  { path: "/contact", heading: /Contact/ },
+  { path: "/legal/privacy", heading: /Privacy policy/ },
+  { path: "/legal/terms", heading: /Terms of use/ },
+  { path: "/legal/refunds", heading: /Cancellations and refunds/ },
+  { path: "/legal/delivery", heading: /Delivery and pickup/ },
+  { path: "/legal/prescriptions", heading: /Prescription medicines/ },
+  { path: "/legal/cookies", heading: /Cookies and storage/ },
+  { path: "/legal/grievance", heading: /Complaints and grievance officer/ },
 ];
 
 const noSidewaysScroll = (page: Page) =>
@@ -89,6 +99,40 @@ test("on a phone, the brand pages have a drawer menu and the home page shows the
   await footer.scrollIntoViewIfNeeded();
   await expect(footer.getByRole("link", { name: "Find a pharmacy" })).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);
+});
+
+test("old help and legal links open the new pages, and the profile menu leads to them", async ({ page, request }) => {
+  for (const [id, path] of [["about", "/about"], ["contact", "/contact"], ["terms", "/legal/terms"], ["privacy-policy", "/legal/privacy"]]) {
+    const answer = await request.get(`/?view=profile-sub&id=${id}`, { maxRedirects: 0 });
+    expect(answer.status(), id).toBe(308);
+    expect(new URL(answer.headers().location, "http://localhost").pathname + new URL(answer.headers().location, "http://localhost").search).toBe(path);
+  }
+  await page.goto("/?view=profile");
+  await page.getByRole("main").getByRole("button", { name: "Terms" }).click();
+  await expect(page).toHaveURL(/\/legal\/terms$/);
+});
+
+test("sample company details are labelled, and legal texts say they are drafts", async ({ page }) => {
+  await page.goto("/legal/grievance");
+  const main = page.getByRole("main");
+  await expect(main.getByText("Draft, to be reviewed by a lawyer")).toBeVisible();
+  await expect(main.getByText("Sample", { exact: true })).toHaveCount(6);
+  await expect(main.locator('a[href^="tel:"], a[href^="mailto:"]')).toHaveCount(0);
+});
+
+test("search engines get the brand pages and no sample detail", async ({ request }) => {
+  expect(await (await request.get("/sitemap.xml")).text()).toContain("/brand-sitemap.xml</loc>");
+  const map = await (await request.get("/brand-sitemap.xml")).text();
+  for (const { path } of BRAND_PAGES) expect(map).toContain(`${path}</loc>`);
+  expect(map).not.toMatch(/\/(account|stories|for-pharmacies\/pricing)</);
+  const about = await (await request.get("/about")).text();
+  const data = /<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/.exec(about)?.[1] ?? "";
+  expect(data).toContain("Organization");
+  expect(data).not.toMatch(/sample|00000|example\.com/i);
+});
+
+test("an unknown legal page is not found", async ({ request }) => {
+  expect((await request.get("/legal/nothing")).status()).toBe(404);
 });
 
 test("the shared parts are translated", async ({ page, context, baseURL }) => {
