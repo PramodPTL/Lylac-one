@@ -29,7 +29,7 @@ describe('pack units', () => {
     const row = { onHand: 103, reserved: 0, baseUnit: 'TABLET', packs: strip };
     expect(withUnits(row, ['onHand']))
       .toEqual(jasmine.objectContaining({ onHand: 103, onHandUnits: '8 STRIP + 7 TABLET (103)' }));
-    expect(pageWithUnits(['reserved'])({ items: [row] }).items[0].reservedUnits).toBe('0 TABLET');
+    expect((pageWithUnits(['reserved'])({ items: [row] }).items[0] as any).reservedUnits).toBe('0 TABLET');
   });
 
   it('shows batch prices per base unit, or per usual pack on request', () => {
