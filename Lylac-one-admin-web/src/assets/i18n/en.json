@@ -473,7 +473,21 @@
     "PREVIEW_ADD": "Add",
     "SHARE": "Share your store",
     "SHARE_WHATSAPP": "Share on WhatsApp",
-    "SHARE_MESSAGE": "Order your medicines from {{name}} online: {{url}}"
+    "SHARE_MESSAGE": "Order your medicines from {{name}} online: {{url}}",
+    "SOCIAL": "Social links",
+    "SOCIAL_HINT": "Shown at the bottom of your store. Paste the full address of your page, or leave it empty.",
+    "SOCIAL_FACEBOOK": "Facebook",
+    "SOCIAL_INSTAGRAM": "Instagram",
+    "SOCIAL_TWITTER": "X (Twitter)",
+    "SOCIAL_YOUTUBE": "YouTube",
+    "POLICIES": "Policies",
+    "POLICIES_HINT": "Your own rules in plain text. Shoppers read them on your store's information page.",
+    "POLICY_RETURN": "Returns and refunds",
+    "POLICY_DELIVERY": "Delivery",
+    "POLICY_PRIVACY": "Privacy",
+    "POLICY_TERMS": "Terms of sale",
+    "POLICY_TITLE_RULE": "Enter a heading",
+    "POLICY_TEXT_RULE": "Write the policy, or remove it"
   },
   "PRODUCT_RELATED": {
     "TITLE": "Related products and bought together",
@@ -2579,7 +2593,11 @@
     "LOAD_FAILED": "The store could not be loaded.",
     "SCREENS": "Screens of this store",
     "TEXTS_HINT": "The logo, texts, colours and opening hours that customers see are on the Storefront page.",
-    "CREATE_TEXT": "The pharmacy’s basic data. Its storefront, delivery and stock are set up afterwards."
+    "CREATE_TEXT": "The pharmacy’s basic data. Its storefront, delivery and stock are set up afterwards.",
+    "OWNER": "Create the owner’s account now?",
+    "OWNER_TEXT": "The store is ready, but nobody at the pharmacy can sign in yet.",
+    "OWNER_CREATE": "Create the owner",
+    "OWNER_LATER": "Later"
   },
   "USERS": {
     "OF_STORE": "Users of store {{ store }}",

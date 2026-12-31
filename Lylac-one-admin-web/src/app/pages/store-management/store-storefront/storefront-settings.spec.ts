@@ -1,4 +1,6 @@
-import { incompleteDays, toBusinessHours, toDayRows, toSection, toSectionRow, toTheme } from './storefront-settings';
+import {
+  incompleteDays, toBusinessHours, toDayRows, toSection, toSectionRow, toSocialFields, toSocialLinks, toTheme,
+} from './storefront-settings';
 
 describe('storefront settings', () => {
   it('shows every day and keeps unsaved days unset', () => {
@@ -39,6 +41,26 @@ describe('storefront settings', () => {
       { title: 'Fast', desc: 'Today', icon: 'Truck' }, { title: 'Trusted', desc: '', icon: 'Sparkles' },
     ]);
     expect(toSection(row, 2).displayOrder).toBe(3);
+  });
+
+  it('shows one address a platform and keeps links to platforms the page does not edit', () => {
+    const loaded = [
+      { platform: 'LINKEDIN', url: 'https://linkedin.com/shop', displayOrder: 1, active: true },
+      { platform: 'instagram', url: 'https://instagram.com/shop', displayOrder: 2, active: false },
+      { platform: 'YOUTUBE', url: 'https://youtube.com/@shop', displayOrder: 3, active: true },
+    ];
+    const fields = toSocialFields(loaded);
+    expect(Object.entries(fields)).toEqual([
+      ['FACEBOOK', ''], ['INSTAGRAM', 'https://instagram.com/shop'], ['TWITTER', ''],
+      ['YOUTUBE', 'https://youtube.com/@shop'],
+    ]);
+    fields['FACEBOOK'] = ' https://facebook.com/shop ';
+    fields['YOUTUBE'] = '';
+    expect(toSocialLinks(loaded, fields)).toEqual([
+      { platform: 'FACEBOOK', url: 'https://facebook.com/shop', displayOrder: 1, active: true },
+      { platform: 'INSTAGRAM', url: 'https://instagram.com/shop', displayOrder: 2, active: false },
+      { platform: 'LINKEDIN', url: 'https://linkedin.com/shop', displayOrder: 3, active: true },
+    ]);
   });
 
   it('sends no theme when none was saved and nothing is set', () => {
