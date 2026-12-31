@@ -1,5 +1,14 @@
 # API changelog
 
+## 2026-12-31 (ERP units, phase 4: invoices and returns)
+All under `/api/v1/private/erp/`. See [units-plan.md](../v2/units-plan.md), phase 4, and [ADR 0055](../decisions/0055-units-packs-content-and-the-unit-on-each-bill.md). Quantities, prices, GST and postings stay in base units; nothing a screen sends changes.
+- Counter sales and online-order invoices save each line's `base_unit`, `sold_unit` and `sold_factor`. A line that is part of a pack (5 of a strip's 12 from one batch) is saved in the base unit. An online order's unit is the pack with as many base units as were reserved per unit ordered, else the base unit.
+- `GET sales/invoices/{id}` (and the invoice returned by a sale): each line gains `baseUnit`, `soldUnit`, `soldFactor`, `quantityText` ("2 STRIP"), `unitMrp` and `mrpUnit` (the MRP of the unit sold).
+- `GET sales/returns`, `/{id}`, `POST sales/returns` and `/{id}/inspect`: each line gains `productName`, `batchNo`, `baseUnit` and `quantityText`, the quantity in the unit of the invoice line.
+- `GET sales/schedule-register`: each row gains `baseUnit`, `soldUnit`, `soldFactor` and `quantityText`.
+- Invoice PDF (A4 and 80 mm) and credit note: the quantity column names its unit and the MRP is that unit's. Documents issued before keep what they printed.
+- Reports `SALES_BY_PRODUCT`, `CURRENT_STOCK`, `LOW_STOCK` and `STOCK_VALUATION`: each row gains `unit` (the product's base unit). **Behaviour change:** the totals no longer add quantities across products (`sold`, `returned`, `on_hand`, `reserved`, `available`, `quarantined`, `held`); value totals remain, and `CURRENT_STOCK` totals its batches.
+
 ## 2026-12-31 (ERP units, phase 3: purchase and stock screens)
 All under `/api/v1/private/erp/`. See [units-plan.md](../v2/units-plan.md), phase 3. Quantities stay in base units; nothing a screen sends changes.
 - `GET inventory/stock`, `inventory/batches`, `inventory/movements`, `inventory/reservations`, `inventory/counts/{id}` (and the count returned by `POST inventory/counts` and its line saves), `inventory/expiry`, `inventory/expiry/batches`, `POST inventory/adjustments` and `POST inventory/expiry/write-off`: each row gains `baseUnit` and `packs` (`[{unitCode, factor}]`, packs above one base unit, smallest first).

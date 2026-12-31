@@ -269,12 +269,12 @@ All quantities show their unit, and people can type packs and loose units togeth
 
 A bill shows what the customer bought, while stock and accounts stay in base units.
 
-- [ ] `SalesService.sell` saves `base_unit`, `sold_unit` and `sold_factor` on each line.
-- [ ] `invoiceOrder` does the same for online orders, using the base units reserved per unit ordered. If that no longer matches a pack, it saves the base unit.
-- [ ] When a strip is taken from two batches, each invoice line shows its own part: `5 TABLET` and `7 TABLET`.
-- [ ] `SalesDocuments`: the A4 and 80 mm invoice and the credit note print quantity with unit, and the MRP of that unit.
-- [ ] Invoice screen, sales return and Schedule H1 register show units. Returns use the shared quantity field.
-- [ ] Sales by product, current stock and low stock show the unit on each row. Remove the quantity totals across products, such as in Current stock, because they add tablets to bottles. Keep the value total.
+- [x] `SalesService.sell` saves `base_unit`, `sold_unit` and `sold_factor` on each line.
+- [x] `invoiceOrder` does the same for online orders, using the base units reserved per unit ordered. If that no longer matches a pack, it saves the base unit.
+- [x] When a strip is taken from two batches, each invoice line shows its own part: `5 TABLET` and `7 TABLET`.
+- [x] `SalesDocuments`: the A4 and 80 mm invoice and the credit note print quantity with unit, and the MRP of that unit.
+- [x] Invoice screen, sales return and Schedule H1 register show units. Returns use the shared quantity field.
+- [x] Sales by product, current stock and low stock show the unit on each row. Remove the quantity totals across products, such as in Current stock, because they add tablets to bottles. Keep the value total.
 
 **Done when:** two strips of 12 print as “2 STRIP”, 5 tablets can be returned from them, and the refund cases in Worked examples pass, including the strip split over two batches.
 
