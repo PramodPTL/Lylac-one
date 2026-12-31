@@ -462,6 +462,9 @@ class StoreIsolationSuiteTest extends ErpPostgresTestSupport {
 		if (p.endsWith("/enabled")) {
 			return Map.of("active", true);
 		}
+		if (p.equals("/store/{code}/directory")) {
+			return Map.of("listed", true);
+		}
 		if (p.startsWith("/store/{code}/stock/settings")) {
 			return Map.of("bufferQuantity", 0);
 		}
