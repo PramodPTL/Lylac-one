@@ -6,7 +6,7 @@ type SearchRouteProps = { searchParams: Promise<ListSearchParams> };
 
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("Search") };
+  return { title: t("Search"), robots: { index: false } };
 }
 
 export default async function SearchPage({ searchParams }: SearchRouteProps) {

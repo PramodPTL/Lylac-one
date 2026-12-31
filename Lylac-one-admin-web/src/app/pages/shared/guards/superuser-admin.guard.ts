@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 
-import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
-import { Observable } from 'rxjs';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
+import { heldRoles } from '../utils/held-roles';
 
 @Injectable({
   providedIn: 'root',
@@ -14,14 +14,13 @@ export class SuperuserAdminGuard  {
   }
 
   canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot):
-    Observable<boolean> | Promise<boolean> | boolean {
-    const roles = JSON.parse(localStorage.getItem('roles'));
+    boolean | UrlTree {
+    const roles = heldRoles();
 
     if (roles.isSuperadmin || roles.isAdminRetail ||  roles.isAdmin) {
       return true;
     }
 
-    this.router.navigate(['home']);
-    return false;
+    return this.router.parseUrl('/pages/home');
   }
 }

@@ -34,6 +34,7 @@ import {
 import { STORE_CODE } from "@/lib/api";
 import { useCallback, useEffect } from "react";
 import { NamedIcon } from "@/shared/components/NamedIcon";
+import { SmartImage } from "@/shared/components/SmartImage";
 import { isScreenAvailable, previewScreensOn } from "@/lib/previewScreens";
 import { useOpenCategory } from "@/modules/marketplace/hooks/useOpenCategory";
 import { HomeBrandSections } from "@/modules/brand/components/HomeBrandSections";
@@ -130,11 +131,13 @@ export function HomeView({
                 transition={{ delay: 0.1 }}
                 className="hidden md:block"
               >
-                <div className="relative">
-                  <img
+                <div className="relative h-52">
+                  <SmartImage
                     src="https://images.pexels.com/photos/7460048/pexels-photo-7460048.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=400&w=600"
                     alt={t("Medicines")}
-                    className="relative rounded-2xl shadow-2xl w-full h-52 object-cover"
+                    className="relative rounded-2xl shadow-2xl w-full h-full object-cover"
+                    sizes="50vw"
+                    priority
                   />
                 </div>
               </motion.div>
@@ -354,9 +357,9 @@ export function HomeView({
                 className="overflow-hidden hover:shadow-card transition cursor-pointer group"
               >
                 <div className="h-40 overflow-hidden">
-                  <img
+                  <SmartImage
                     src={a.image}
-                    loading="lazy"
+                    sizes="(min-width: 768px) 33vw, 100vw"
                     alt={a.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />

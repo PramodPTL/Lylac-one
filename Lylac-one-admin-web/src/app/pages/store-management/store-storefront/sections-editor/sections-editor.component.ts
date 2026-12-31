@@ -1,9 +1,11 @@
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
-import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges } from '@angular/core';
+import { Subscription } from 'rxjs';
 
 import { CrudService } from '../../../shared/services/crud.service';
 import { StorefrontFeaturesService } from '../../../shared/services/storefront-features.service';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.service';
+import { heldRoles } from '../../../shared/utils/held-roles';
 import { HomepageSection } from '../storefront-settings';
 import {
   activeProductRows, defaultSections, EditorSection, emptySlide, FAQ_MAX, GUARDED_SOURCES, LINK_TYPES,
@@ -25,7 +27,7 @@ interface Named { id: number; name: string }
   styleUrls: ['./sections-editor.component.scss'],
   standalone: false,
 })
-export class SectionsEditorComponent implements OnChanges, OnInit {
+export class SectionsEditorComponent implements OnChanges, OnInit, OnDestroy {
   @Input() code: string;
   /** The sections being edited, in order. */
   @Input() sections: EditorSection[] = [];
@@ -35,6 +37,9 @@ export class SectionsEditorComponent implements OnChanges, OnInit {
   @Input() arranged = false;
   @Output() edited = new EventEmitter<void>();
 
+  /** Who the catalogue route lets in (pages-routing.module.ts); store admins see no link to it. */
+  readonly opensProducts = ['isSuperadmin', 'isAdmin', 'isAdminRetail', 'isAdminCatalogue']
+    .some(role => heldRoles()[role]);
   readonly maxSections = MAX_SECTIONS;
   /** Section types to add; the offers row only while the offers switch is on (R3). */
   library = SECTION_LIBRARY.map(entry => entry.type).filter(type => !SWITCHED_SECTIONS.has(type));
@@ -59,6 +64,7 @@ export class SectionsEditorComponent implements OnChanges, OnInit {
   listsLoaded = false;
   /** Products with no pharmacy details yet, which promoted rows leave out (§9.1). */
   unclassified: number | null = null;
+  private subs = new Subscription();
 
   constructor(
     private crud: CrudService,
@@ -81,18 +87,22 @@ export class SectionsEditorComponent implements OnChanges, OnInit {
   ngOnInit() {
     this.loadLists();
     // a section type behind a switch shows in the library only while its feature is on (ADR 0044)
-    this.storefrontFeatures.features().subscribe(features => {
+    this.subs.add(this.storefrontFeatures.features().subscribe(features => {
       this.library = SECTION_LIBRARY.map(entry => entry.type)
         .filter(type => !SWITCHED_SECTIONS.has(type) || features[SWITCHED_SECTIONS.get(type)]);
       if (features.articles) {
-        this.crud.get('/v1/articles', { count: 12 }).subscribe({
+        this.subs.add(this.crud.get('/v1/articles', { count: 12 }).subscribe({
           next: list => this.articles = (list?.articles || [])
             .filter((article: any) => typeof article?.id === 'number')
             .map((article: any) => ({ id: article.id, name: article.title })),
           error: () => this.articles = [],
-        });
+        }));
       }
-    });
+    }));
+  }
+
+  ngOnDestroy() {
+    this.subs.unsubscribe();
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -158,7 +168,7 @@ export class SectionsEditorComponent implements OnChanges, OnInit {
 
   /** Back to today's page in today's order, built from the saved sections (§13 "reset to default"). */
   resetToDefault() {
-    this.confirm.ask({
+    this.subs.add(this.confirm.ask({
       heading: 'STOREFRONT.RESET', text: 'STOREFRONT.RESET_CONFIRM', confirm: 'STOREFRONT.RESET',
     }).subscribe(sure => {
       if (sure) {
@@ -166,7 +176,7 @@ export class SectionsEditorComponent implements OnChanges, OnInit {
         this.open = null;
         this.changed();
       }
-    });
+    }));
   }
 
   /** Adds or removes a value of a checkbox list (actions, store information parts). */
@@ -235,7 +245,7 @@ export class SectionsEditorComponent implements OnChanges, OnInit {
     const byStore = { store: this.code };
     let pending = 3;
     const done = () => this.listsLoaded = --pending === 0;
-    this.crud.get('/v1/category', { ...byStore, filter: 'visible', count: 200 }).subscribe({
+    this.subs.add(this.crud.get('/v1/category', { ...byStore, filter: 'visible', count: 200 }).subscribe({
       next: list => {
         const flat: Named[] = [];
         const walk = (items: any[], depth: number) => (items || []).forEach(item => {
@@ -249,8 +259,8 @@ export class SectionsEditorComponent implements OnChanges, OnInit {
         done();
       },
       error: done,
-    });
-    this.crud.get('/v1/manufacturers', { ...byStore, count: 200 }).subscribe({
+    }));
+    this.subs.add(this.crud.get('/v1/manufacturers', { ...byStore, count: 200 }).subscribe({
       next: list => {
         this.brands = (list?.manufacturers || [])
           .filter((brand: any) => typeof brand?.id === 'number' && brand.code !== 'DEFAULT')
@@ -258,17 +268,17 @@ export class SectionsEditorComponent implements OnChanges, OnInit {
         done();
       },
       error: done,
-    });
-    this.crud.get('/v1/private/product/groups', byStore).subscribe({
+    }));
+    this.subs.add(this.crud.get('/v1/private/product/groups', byStore).subscribe({
       next: groups => {
         this.groups = (Array.isArray(groups) ? groups : []).map((group: any) => group?.code).filter(Boolean);
         done();
       },
       error: done,
-    });
-    this.crud.get('/v1/private/storefront/classification', byStore).subscribe({
+    }));
+    this.subs.add(this.crud.get('/v1/private/storefront/classification', byStore).subscribe({
       next: answer => this.unclassified = typeof answer?.unclassified === 'number' ? answer.unclassified : null,
       error: () => this.unclassified = null,
-    });
+    }));
   }
 }

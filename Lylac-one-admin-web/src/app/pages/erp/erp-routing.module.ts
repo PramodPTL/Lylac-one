@@ -18,6 +18,8 @@ import { ErpDocumentsComponent } from './documents/erp-documents.component';
 import { ErpImportsComponent } from './imports/erp-imports.component';
 import { ErpReportsComponent } from './reports/erp-reports.component';
 import { ErpPlatformComponent } from './platform/erp-platform.component';
+import { ErpAccessGuard } from './erp-access.guard';
+import { RoleGuard } from '../shared/guards/role.guard';
 
 const routes: Routes = [{
   // the overview is the platform admin's start page; old links still work
@@ -27,9 +29,12 @@ const routes: Routes = [{
   // platform users (SUPERADMIN) work outside the pharmacy shell, which needs a pharmacy context
   path: 'platform',
   component: ErpPlatformComponent,
+  canActivate: [RoleGuard],
+  data: { only: ['isSuperadmin'] },
 }, {
   path: '',
   component: ErpComponent,
+  canActivateChild: [ErpAccessGuard],
   children: [
     { path: 'dashboard', component: ErpDashboardComponent },
     { path: 'settings', component: ErpSettingsComponent },

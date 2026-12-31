@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { storePaths } from "@/lib/storeSlug";
 import { listProducts } from "@/modules/medicine/services/medicine.service";
@@ -21,6 +22,7 @@ export const SEARCH_PAGE_SIZE = 24;
 // Every match for a search in this store, page by page (plan module 4.5).
 export function StoreSearchPage({ query, list = EMPTY_LIST_QUERY }: { query: string; list?: ListQuery }) {
   const t = useT();
+  const router = useRouter();
   const { store, theme, brand } = useStoreShell();
   const term = query.trim();
   const page = list.page;
@@ -92,7 +94,7 @@ export function StoreSearchPage({ query, list = EMPTY_LIST_QUERY }: { query: str
             hasFilters(list)
               ? {
                   label: t("Clear filters"),
-                  onClick: () => window.location.assign(listQueryHref(base, { ...EMPTY_LIST_QUERY, sort: list.sort })),
+                  onClick: () => router.push(listQueryHref(base, { ...EMPTY_LIST_QUERY, sort: list.sort })),
                 }
               : undefined
           }

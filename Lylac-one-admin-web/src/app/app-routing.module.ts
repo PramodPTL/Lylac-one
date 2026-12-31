@@ -13,7 +13,7 @@ const routes: Routes = [
     loadChildren: () => import('./pages/pages.module').then((m) => m.PagesModule),
     canActivate: [AuthGuard],
   },
-  { path: 'gallery', component: ImageBrowserComponent },
+  { path: 'gallery', component: ImageBrowserComponent, canActivate: [AuthGuard] },
   { path: '', redirectTo: 'pages', pathMatch: 'full' },
   { path: '**', redirectTo: 'pages' },
 ];

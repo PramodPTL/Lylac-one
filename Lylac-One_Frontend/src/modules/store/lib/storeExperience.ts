@@ -229,6 +229,9 @@ export function buildStoreExperience(store: StoreWithConfiguration, t: Translate
       accent,
       background,
       dark: textColor,
+      // Text on the page, and boxes that carry it: StoreShell swaps these two in dark mode.
+      text: textColor,
+      panel: accent,
       font,
       borderRadius:
         gatewayTheme.borderRadius || "12px",

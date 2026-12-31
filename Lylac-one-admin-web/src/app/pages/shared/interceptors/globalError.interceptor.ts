@@ -3,7 +3,7 @@ import {
   HttpContextToken, HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest,
 } from '@angular/common/http';
 
-import { Observable, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { catchError, retry } from 'rxjs/operators';
 import { UserService } from '../services/user.service';
 import { ToastrService } from 'ngx-toastr';
@@ -12,6 +12,9 @@ import { AuthService } from '../../auth/services/auth.service';
 
 /** The longest server message shown to the user; anything longer is not written for people. */
 const MAX_SERVER_MESSAGE = 300;
+
+/** Answers that asking again does not change. */
+const FINAL_ANSWERS = [401, 403, 404];
 
 /** Set on a call whose failure the screen shows itself: no message pops up. A 401 is still handled here. */
 export const SHOWS_OWN_ERROR = new HttpContextToken<boolean>(() => false);
@@ -29,7 +32,10 @@ export class GlobalHttpInterceptorService implements HttpInterceptor {
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
     return next.handle(req).pipe(
       // only reads are repeated: retrying a write can create it twice
-      retry(req.method === 'GET' ? 1 : 0),
+      retry({
+        count: req.method === 'GET' ? 1 : 0,
+        delay: (error: HttpErrorResponse) => FINAL_ANSWERS.includes(error.status) ? throwError(() => error) : of(null),
+      }),
       // A failed call never leaves the current screen: the user would lose what they were doing.
       // Only the start-up connection check (pages.component) may show the full error page.
       catchError((error: HttpErrorResponse) => {

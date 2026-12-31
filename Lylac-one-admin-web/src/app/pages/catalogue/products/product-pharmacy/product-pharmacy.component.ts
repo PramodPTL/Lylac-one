@@ -1,8 +1,8 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Subscription } from 'rxjs';
 import { ProductService } from '../services/product.service';
 import { ErpService } from '../../../erp/services/erp.service';
 import { classRate, gstSplit, TaxClassOption } from '../../../erp/shared/gst-split';
@@ -24,8 +24,10 @@ const hsnRule = (control: AbstractControl) => (validHsnCode(control.value) ? nul
   styleUrls: ['./product-pharmacy.component.scss'],
   standalone: false,
 })
-export class ProductPharmacyComponent implements OnInit {
+export class ProductPharmacyComponent implements OnInit, OnDestroy {
   @Input() productId: number;
+  /** The product's store, when it may not be the signed-in one. */
+  @Input() store: string;
 
   form: UntypedFormGroup;
   schedules: string[] = [];
@@ -34,6 +36,8 @@ export class ProductPharmacyComponent implements OnInit {
   loadFailed = false;
   saving = false;
   compositionMax = COMPOSITION_MAX;
+  /** Reads only: a save that was sent is left to finish. */
+  private reads = new Subscription();
   /** For a pharmacy on the ERP: the platform's tax classes; the product gets one instead of a rate of its own. */
   classes: TaxClassOption[] = [];
   /** A GST-registered pharmacy on the ERP must give the HSN code. */
@@ -66,12 +70,27 @@ export class ProductPharmacyComponent implements OnInit {
     this.load();
   }
 
+  ngOnDestroy() {
+    this.reads.unsubscribe();
+  }
+
   load() {
     if (!this.productId) {
       return;
     }
     this.loading = true;
     this.loadFailed = false;
+    this.reads.add(forkJoin([
+      this.productService.getPharmacyDetails(this.productId, this.store),
+      this.productService.getDrugSchedules(this.store),
+    ]).subscribe(([details, schedules]) => {
+      this.schedules = Array.isArray(schedules) ? schedules : [];
+      this.fill(details);
+      this.loading = false;
+    }, () => {
+      this.loadFailed = true;
+      this.loading = false;
+    }));
     // only a pharmacy on the ERP answers these; any other keeps the rate box and the HSN code optional
     this.erp.getQuietly('/gst/tax-classes').subscribe(list => {
       this.classes = (Array.isArray(list) ? list : []).filter(c => c && c.code);
@@ -117,6 +136,7 @@ export class ProductPharmacyComponent implements OnInit {
       return;
     }
     this.saving = true;
+    this.productService.savePharmacyDetails(this.productId, toPharmacyBody(this.form.value), this.store)
     const body = toPharmacyBody(this.form.value);
     if (!this.classes.length) {
       body.taxClassId = null;

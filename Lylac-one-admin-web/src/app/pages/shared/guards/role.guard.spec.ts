@@ -28,4 +28,15 @@ describe('RoleGuard', () => {
     signInTestAdmin({ isAdminCatalogue: true });
     expect(activate('isAdminOrder') instanceof UrlTree).toBeTrue();
   });
+
+  it('keeps the other admins out of a route that is for one role only', () => {
+    const only = () => TestBed.inject(RoleGuard)
+      .canActivate({ data: { only: ['isSuperadmin'] } } as unknown as ActivatedRouteSnapshot);
+    for (const role of ['isAdmin', 'isAdminRetail', 'isAdminStore']) {
+      signInTestAdmin({ [role]: true });
+      expect(only() instanceof UrlTree).withContext(role).toBeTrue();
+    }
+    signInTestAdmin({ isSuperadmin: true });
+    expect(only()).toBeTrue();
+  });
 });

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 
-import { adminTestingModule } from '../../../../../testing/admin-testing';
+import { adminTestingModule, signInTestAdmin, signOutTestAdmin } from '../../../../../testing/admin-testing';
 import { CrudService } from '../../../shared/services/crud.service';
 import { StorefrontFeaturesService } from '../../../shared/services/storefront-features.service';
 import { ConfirmService } from '../../../shared/ui/confirm-dialog/confirm.service';
@@ -13,13 +13,15 @@ describe('SectionsEditorComponent', () => {
   let editor: SectionsEditorComponent;
   let confirm: jasmine.SpyObj<ConfirmService>;
   let edits: number;
+  let answer: any;
 
   beforeEach(() => {
+    answer = of(null);
     confirm = jasmine.createSpyObj('ConfirmService', ['ask']);
     TestBed.configureTestingModule(adminTestingModule(SectionsEditorComponent, {
       providers: [
         { provide: ConfirmService, useValue: confirm },
-        { provide: CrudService, useValue: { get: () => of(null) } },
+        { provide: CrudService, useValue: { get: () => answer } },
         { provide: StorefrontFeaturesService, useValue: { features: () => of({ offers: true }) } },
       ],
     }));
@@ -30,6 +32,8 @@ describe('SectionsEditorComponent', () => {
     fixture.componentRef.setInput('sections', [newSection('HERO'), newSection('CATALOGUE')]);
     fixture.detectChanges();
   });
+
+  afterEach(() => signOutTestAdmin());
 
   const types = () => editor.sections.map(section => section.sectionType);
 
@@ -47,6 +51,30 @@ describe('SectionsEditorComponent', () => {
     expect(types()).toEqual(['FAQ', 'CATALOGUE']);
     expect(editor.sections).toBe(list);
     expect(edits).toBe(3);
+  });
+
+  it('links the notice about unclassified products only for those who may open them', () => {
+    answer = of({ unclassified: 3 });
+    const notice = (role: string) => {
+      signInTestAdmin({ [role]: true });
+      const page = TestBed.createComponent(SectionsEditorComponent);
+      page.componentRef.setInput('arranged', true);
+      page.detectChanges();
+      return (page.nativeElement as HTMLElement).querySelector('.ly-notice');
+    };
+    for (const role of ['isSuperadmin', 'isAdmin', 'isAdminRetail', 'isAdminCatalogue']) {
+      expect(notice(role).querySelector('a')).withContext(role).not.toBeNull();
+    }
+    expect(notice('isAdminStore').textContent).toContain('STOREFRONT.UNCLASSIFIED');
+    expect(notice('isAdminStore').querySelector('a')).toBeNull();
+  });
+
+  it('stops reading its lists when it closes', () => {
+    const lists = answer = new Subject<any>();
+    editor.ngOnInit();
+    expect(lists.observed).toBeTrue();
+    fixture.destroy();
+    expect(lists.observed).toBeFalse();
   });
 
   it('goes back to the default page only after a yes', () => {

@@ -33,10 +33,13 @@ export function refreshDelay(token: string | null | undefined, now: number, wind
   return refreshDelayAt(tokenExpiry(token), now, windowMs);
 }
 
+/** The longest wait a browser timer can hold (about 24.8 days); a longer one would run at once. */
+export const MAX_TIMER_MS = 2_147_483_647;
+
 /** Like refreshDelay, from the session's end time in epoch milliseconds. */
 export function refreshDelayAt(expires: number | null | undefined, now: number, windowMs = REFRESH_WINDOW_MS): number | null {
   if (expires == null || !Number.isFinite(expires) || expires <= now) return null;
-  return Math.max(0, expires - windowMs - now);
+  return Math.min(MAX_TIMER_MS, Math.max(0, expires - windowMs - now));
 }
 
 /**

@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
-import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 
-import { Observable } from 'rxjs';
 import { UserService } from '../services/user.service';
 
 @Injectable({
@@ -16,13 +15,12 @@ export class StoreGuard  {
   }
 
   canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot):
-    Observable<boolean> | Promise<boolean> | boolean {
+    boolean | UrlTree {
       console.log('5');
     if (this.userService.roles.isAdminStore) {
       return true;
     }
 
-    this.router.navigate(['home']);
-    return false;
+    return this.router.parseUrl('/pages/home');
   }
 }

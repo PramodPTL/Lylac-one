@@ -73,7 +73,7 @@ export function BannerCarouselSection({ ctx, section }: Props) {
         key: `${index}-${title ?? wide}`,
         name: title || alt || t("Slide {number}", { number: index + 1 }),
         content: (
-          <div className="relative overflow-hidden" style={{ borderRadius: ctx.theme.borderRadius, background: ctx.theme.accent }}>
+          <div className="relative overflow-hidden" style={{ borderRadius: ctx.theme.borderRadius, background: ctx.theme.panel }}>
             {wide && (
               <picture>
                 {phone && <source media="(max-width: 767px)" srcSet={phone} />}

@@ -62,7 +62,7 @@ export function StoreSearchResults({ query, results, total = results.length, loa
       ) : loading && results.length === 0 ? (
         <StoreState kind="loading" theme={theme} title={t("Searching this store")} />
       ) : results.length === 0 ? (
-        <div className="rounded-2xl p-6 text-center" style={{ background: theme.accent }}>
+        <div className="rounded-2xl p-6 text-center" style={{ background: theme.panel }}>
           <Search className="w-8 h-8 mx-auto mb-2" style={{ color: theme.primary }} />
           <p className="font-semibold">{t("No medicine found at {name}.", { name: store.name })}</p>
           <div className="mt-4 flex justify-center gap-2">

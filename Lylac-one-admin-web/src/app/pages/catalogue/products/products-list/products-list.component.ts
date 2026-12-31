@@ -191,7 +191,7 @@ export class ProductsListComponent implements OnInit, OnDestroy {
         this.saving.delete(product.id);
         Object.assign(product, now);
         this.toastr.success(this.translate.instant(done, { name: product.description?.name }));
-        if (change.price) {
+        if (change.price !== undefined) {
           // the API writes the price with its currency
           this.reload();
         }

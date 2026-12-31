@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { viewingStore } from "@/lib/storeContext";
 import { productSegment, storePaths } from "@/lib/storeSlug";
 import { useDarkMode, usePersistedState } from "@/shared/hooks/usePersistedState";
+import { useDocumentTheme } from "@/shared/hooks/useDocumentTheme";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { listProducts } from "@/modules/medicine/services/medicine.service";
 import { useStoreCart } from "../hooks/useStoreCart";
@@ -46,6 +47,14 @@ type StoreShellValue = StoreExperience & {
   toggleSave: () => void;
 };
 
+// In dark mode the page, its text and its boxes follow the `.dark` colours of globals.css, as the
+// cards do; the store's own light background and dark text would not be readable among them.
+const DARK_SURFACES = {
+  background: "hsl(var(--background))",
+  text: "hsl(var(--foreground))",
+  panel: "hsl(var(--accent))",
+};
+
 const StoreShellContext = createContext<StoreShellValue | null>(null);
 
 export function useStoreShell(): StoreShellValue {
@@ -62,7 +71,8 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
   const pathname = usePathname();
   const experience = useMemo(() => buildStoreExperience(input, t), [input, t]);
   const { store, brand } = experience;
-  const theme = brand.theme;
+  const dark = useDocumentTheme() === "dark";
+  const theme = useMemo(() => (dark ? { ...brand.theme, ...DARK_SURFACES } : brand.theme), [dark, brand.theme]);
   const home = storePaths.home(store.slug);
 
   // Calls made from here on (sign-in, search, cart) go to this store (plan module 2.4).
@@ -223,7 +233,7 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
   return (
     <StoreShellContext.Provider value={value}>
       <div
-        style={{ ...themeStyle, backgroundColor: theme.background, color: theme.dark }}
+        style={{ ...themeStyle, backgroundColor: theme.background, color: theme.text }}
         className="storefront-theme min-h-screen bg-background"
         data-header-style={theme.headerStyle || undefined}
         data-footer-style={theme.footerStyle || undefined}

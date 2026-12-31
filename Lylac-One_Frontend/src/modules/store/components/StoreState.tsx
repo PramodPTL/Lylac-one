@@ -8,7 +8,7 @@ type StoreStateProps = {
   kind: 'loading' | 'empty' | 'error';
   title: string;
   detail?: string;
-  theme?: { primary?: string; accent?: string; onPrimary?: string };
+  theme?: { primary?: string; accent?: string; panel?: string; onPrimary?: string };
   onRetry?: () => void;
   action?: { label: string; onClick: () => void };
 };
@@ -23,7 +23,7 @@ export function StoreState({ kind, title, detail, theme, onRetry, action }: Stor
       role={kind === 'error' ? 'alert' : 'status'}
       aria-live="polite"
       className="rounded-2xl p-8 text-center"
-      style={{ background: theme?.accent }}
+      style={{ background: theme?.panel ?? theme?.accent }}
     >
       <Icon
         className={`w-8 h-8 mx-auto mb-3 ${kind === 'loading' ? 'animate-spin' : ''}`}

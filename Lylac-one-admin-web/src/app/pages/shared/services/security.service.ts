@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 
+import { heldRoles } from '../utils/held-roles';
+
 @Injectable({
   providedIn: 'root',
 })
@@ -8,13 +10,13 @@ export class SecurityService {
   constructor() { }
 
   isSuperAdmin(): boolean {
-    return (JSON.parse(localStorage.getItem('roles'))).isSuperadmin;
+    return !!heldRoles().isSuperadmin;
   }
 
   isRetailAdmin(): boolean {
     //console.log(JSON.stringify(localStorage.getItem('roles')));
     if(
-      (JSON.parse(localStorage.getItem('roles'))).isSuperadmin || (JSON.parse(localStorage.getItem('roles'))).isAdminRetail
+      heldRoles().isSuperadmin || heldRoles().isAdminRetail
     ) {
       return true;
     } else  {
@@ -25,7 +27,7 @@ export class SecurityService {
   hasRetailAdminRole(): boolean {
     //console.log(JSON.stringify(localStorage.getItem('roles')));
     if(
-      (JSON.parse(localStorage.getItem('roles'))).isAdminRetail
+      heldRoles().isAdminRetail
     ) {
       return true;
     } else  {
@@ -36,7 +38,7 @@ export class SecurityService {
   hasAdminRole(): boolean {
     //console.log(JSON.stringify(localStorage.getItem('roles')));
     if(
-      (JSON.parse(localStorage.getItem('roles'))).isAdmin
+      heldRoles().isAdmin
     ) {
       return true;
     } else  {
@@ -56,9 +58,9 @@ export class SecurityService {
   isAnAdmin(): boolean {
     //console.log(JSON.parse(localStorage.getItem('roles')));
     if(
-      (JSON.parse(localStorage.getItem('roles'))).isSuperadmin ||
-      (JSON.parse(localStorage.getItem('roles'))).isAdmin ||
-      (JSON.parse(localStorage.getItem('roles'))).isAdminRetail
+      heldRoles().isSuperadmin ||
+      heldRoles().isAdmin ||
+      heldRoles().isAdminRetail
     ) {
       return true;
     } else  {

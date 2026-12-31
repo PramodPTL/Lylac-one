@@ -3,6 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
+import { ChosenStoreService } from '../../../shared/services/chosen-store.service';
 import { ProductService } from '../services/product.service';
 
 @Component({
@@ -16,7 +17,11 @@ export class ProductDetailsComponent implements OnInit {
   loading = false;
   failed = false;
 
-  constructor(private activatedRoute: ActivatedRoute, private productService: ProductService) { }
+  constructor(
+    private activatedRoute: ActivatedRoute,
+    private productService: ProductService,
+    private chosenStore: ChosenStoreService,
+  ) { }
 
   ngOnInit() {
     this.load();
@@ -26,7 +31,8 @@ export class ProductDetailsComponent implements OnInit {
     this.loading = true;
     this.failed = false;
     const id = this.activatedRoute.snapshot.paramMap.get('id');
-    forkJoin([this.productService.getProductById(id), this.productService.getProductDefinitionById(id)])
+    const store = this.chosenStore.of(this.activatedRoute.snapshot.queryParamMap);
+    forkJoin([this.productService.getProductById(id, store), this.productService.getProductDefinitionById(id, store)])
       .pipe(finalize(() => this.loading = false))
       .subscribe({
         // the product's own flag follows its stock; saving that one would overwrite the stored switch

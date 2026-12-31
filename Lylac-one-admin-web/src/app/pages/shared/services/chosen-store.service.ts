@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
 import { ParamMap } from '@angular/router';
 
+import { heldRoles } from '../utils/held-roles';
+
 const KEY = 'chosenStore';
 
 /**
@@ -13,7 +15,7 @@ export class ChosenStoreService {
   /** The store in the address (and remembers it), else the last chosen one, else one's own. */
   of(params: ParamMap): string {
     const own = localStorage.getItem('merchant');
-    if (!JSON.parse(localStorage.getItem('roles'))?.isSuperadmin) {
+    if (!heldRoles().isSuperadmin) {
       return own;
     }
     const asked = params.get('store');

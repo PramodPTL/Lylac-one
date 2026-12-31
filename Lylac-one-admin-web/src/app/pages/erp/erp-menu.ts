@@ -31,12 +31,12 @@ export const erpMenuItems = (): ErpMenuItem[] => [
   item('settings', 'ERP.NAV.SETTINGS', 'settings-2'),
 ];
 
+/** Whether the business has activated the section, the plan has it and the user may see it. */
+export const opensErpItem = (i: ErpMenuItem, erp: ErpService): boolean => erp.context$.value?.activated
+  ? (!i.feature || erp.hasFeature(i.feature)) && (!i.permission || erp.can(i.permission))
+  : !!i.entry;
+
 /** Hides what the business has not activated, the plan lacks or the user may not see. */
 export const applyErpAccess = (items: ErpMenuItem[], erp: ErpService) => {
-  const activated = !!erp.context$.value?.activated;
-  items.forEach(i => {
-    i.hidden = activated
-      ? !((!i.feature || erp.hasFeature(i.feature)) && (!i.permission || erp.can(i.permission)))
-      : !i.entry;
-  });
+  items.forEach(i => i.hidden = !opensErpItem(i, erp));
 };

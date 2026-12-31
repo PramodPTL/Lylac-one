@@ -69,6 +69,11 @@ describe('HomeComponent', () => {
       .toEqual(['en', 'City Care', '[{"code":"en"}]', 'IN']);
   });
 
+  it('keeps no pharmacy for the platform admin, who works in none', () => {
+    open({ isSuperadmin: true });
+    expect(KEPT.map(key => localStorage.getItem(key))).toEqual([null, null, null, null]);
+  });
+
   it('asks for no orders and shows no order cards to staff who may not read them', () => {
     const { el } = open({ isAdminCatalogue: true });
     expect(orders.getOrders).not.toHaveBeenCalled();

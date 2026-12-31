@@ -16,13 +16,13 @@ Paths are relative to `Lylac-one-admin-web/src/app/`. **Verified** by reading at
 ## Structure
 - `app-routing.module.ts` → `pages/pages-routing.module.ts`. Lazy feature modules use `loadChildren: () => import('./x/x.module').then((m) => m.XModule)`:
   - `home`, `orders`, `user-management`, `store-management`;
-  - `catalogue` (guarded by `SuperadminStoreRetailCatalogueGuard`);
+  - `catalogue` (`RoleGuard`: administrators and `isAdminCatalogue`, as in ADR 0040);
   - `content`, `shipping`, `payment`, `tax-management`, `customers`.
 - Each feature folder `pages/<feature>/` has `<feature>.module.ts`, `<feature>-routing.module.ts`, a shell component, sub-folders per screen (component `.ts`/`.html`/`.scss`), and usually `services/` and `models/`.
 - `@core/` holds template utilities and mock data (`@core/utils/state.service.ts`). `@theme/` holds the Nebular layout, header, footer, pipes and styles (`@theme/styles/*.scss`, `theme.*.ts`).
 - `pages/shared/` holds cross-feature code:
   - `services/`: `crud.service.ts`, `storage.service.ts`, `security.service.ts`, `user.service.ts`, `config.service.ts`, ...
-  - `guards/`: 12 guards.
+  - `guards/`: 8 guards.
   - `interceptors/`: `auth.interceptor.ts`, `store.interceptor.ts`, `globalError.interceptor.ts`.
   - `components/`: `back-button`, `paginator`, `image-uploading`, `not-found`, `five-hundred`, `password-prompt`, ...
   - `validation/`: `validators.ts`, `MustMatch.ts`, `price-validation.ts`, ...
@@ -41,11 +41,11 @@ Paths are relative to `Lylac-one-admin-web/src/app/`. **Verified** by reading at
 
 ## Authentication, store context and roles
 - Login: `pages/auth/services/auth.service.ts` posts to `/v1/private/login`. `TokenService` stores the JWT.
-- `auth.interceptor.ts` adds `Authorization: Bearer`. `globalError.interceptor.ts` handles errors: on 401 it asks for the own profile and signs out only if that is refused too (the API also answers 401 for a missing role), and it retries only GET requests. It never navigates; other failures raise a toast unless the screen raised its own. Only a failed first health check (`/actuator/health/liveness`) opens `/errorPage`.
+- `auth.interceptor.ts` adds `Authorization: Bearer`. `globalError.interceptor.ts` handles errors: on 401 it asks for the own profile and signs out only if that is refused too (the API also answers 401 for a missing role), and it retries only GET requests, once, and not after a 401, 403 or 404. It never navigates; other failures raise a toast unless the screen raised its own. Only a failed first health check (`/actuator/health/liveness`) opens `/errorPage`.
 - API responses that should be lists are read through `pages/shared/utils/as-list.ts`, so an unexpected body shows the empty state instead of a script error.
-- Store context: `StorageService` keeps `merchant` (store code), `userId`, `lang`, `defaultCountry` and `roles` in `localStorage`. The store code is sent as `?store=` on calls; `store.interceptor.ts` adds the signed-in store to `/v1` and `/v2` calls that name none. The platform admin chooses a store in the lists (`ngx-store-autocomplete`); `ChosenStoreService.of(queryParams)` takes it from `?store=`, else the last choice of this session, else the signed-in store. The full product editor and its pages work in the signed-in store only, so the product drawer links to them only there.
+- Store context: `StorageService` keeps `merchant` (store code), `userId`, `lang`, `defaultCountry` and `roles` in `localStorage`. The store code is sent as `?store=` on calls; `store.interceptor.ts` adds the signed-in store to `/v1` and `/v2` calls that name none. The platform admin chooses a store in the lists (`ngx-store-autocomplete`); `ChosenStoreService.of(queryParams)` takes it from `?store=`, else the last choice of this session, else the signed-in store. In the full product editor the product itself, its pharmacy details, its linked products and its price follow the chosen store; its other pages (images, categories, options, properties) still work in the signed-in store only, so the product drawer links to the editor only there. Signing out forgets the chosen store and the store kept by `CurrentStoreService`.
 - Users and roles (`pages/user-management/`): `roles.ts` holds which roles an editor may give (`roleChoices`) and the reference table shown under the users list (`ROLE_AREAS`), a hand-kept copy of `PrivateWriteRoles` in the API. Change both together. `GET /v1/private/users/{id}` finds a user only in the store that is asked for, so links to a user carry `?store=` for the platform admin.
-- Roles: `SecurityService` reads `roles` (`isSuperadmin`, `isAdmin`, `isAdminRetail`, ...) from `localStorage`. The guards in `pages/shared/guards/` use it. `role.guard.ts` admits administrators plus the roles a route lists in `data.roles`.
+- Roles: `SecurityService` reads `roles` (`isSuperadmin`, `isAdmin`, `isAdminRetail`, ...) from `localStorage`. It and the guards in `pages/shared/guards/` read them through `utils/held-roles.ts`: missing or unreadable roles mean no role. A refused visitor goes to `/pages/home`. `role.guard.ts` admits administrators plus the roles a route lists in `data.roles`; `data.only` names the roles of a route that the other administrators may not open either (`/pages/erp/platform`: the platform admin). `erp/erp-access.guard.ts` opens an ERP page by its address only when `erp-menu.ts` offers it to the user, else it shows the ERP dashboard, so a new ERP page needs its menu entry.
 - **These checks only control what the UI shows.** The backend must enforce authorization ([authentication-authorization.md](../security/authentication-authorization.md)).
 
 ## State management

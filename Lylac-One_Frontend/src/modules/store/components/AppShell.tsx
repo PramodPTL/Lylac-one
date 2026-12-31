@@ -18,7 +18,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { isScreenAvailable } from "@/lib/previewScreens";
 import type { ColourTheme } from "@/shared/hooks/usePersistedState";
 import { useT } from "@/i18n/LanguageProvider";
@@ -90,6 +90,9 @@ function ThemeIcon({
 // Navbar
 // ─────────────────────────────────────────────
 
+/** No subscription: the value only changes once, from the server's answer to the browser's. */
+const noChange = () => () => {};
+
 export function Navbar({
   location,
   cartCount,
@@ -102,11 +105,8 @@ export function Navbar({
 }: NavbarProps) {
   const t = useT();
   // Hooks MUST be inside the component
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  // False on the server and while hydrating: the stored theme is known only in the browser.
+  const mounted = useSyncExternalStore(noChange, () => true, () => false);
 
   return (
     <>

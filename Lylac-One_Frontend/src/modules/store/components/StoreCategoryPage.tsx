@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { storePaths } from "@/lib/storeSlug";
 import { listProducts } from "@/modules/medicine/services/medicine.service";
@@ -27,6 +28,7 @@ export function StoreCategoryPage({
   query?: ListQuery;
 }) {
   const t = useT();
+  const router = useRouter();
   // The route names the category; a category in the address is not used here.
   const list: ListQuery = { ...query, category: "" };
   const page = list.page;
@@ -110,7 +112,7 @@ export function StoreCategoryPage({
           action={{
             label: page > 1 ? t("First page") : hasFilters(list) ? t("Clear filters") : t("Back to {name}", { name: store.name }),
             onClick: () =>
-              window.location.assign(
+              router.push(
                 page > 1
                   ? listQueryHref(base, withListQuery(list, { page: 1 }))
                   : hasFilters(list)

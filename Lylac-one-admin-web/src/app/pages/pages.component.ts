@@ -65,10 +65,10 @@ export class PagesComponent implements OnDestroy {
     }
     this.subs.add(palette.asked$.subscribe(() => this.openPalette()));
     this.checkConnection();
-    this.translate.onLangChange.subscribe((lang) => {
+    this.subs.add(this.translate.onLangChange.subscribe((lang) => {
       this.translateMenu(this.menu);
       this.translateMenu(this.erpMenu);
-    });
+    }));
   }
 
   @HostListener('document:keydown', ['$event'])

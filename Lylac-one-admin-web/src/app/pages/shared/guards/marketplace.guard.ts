@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
-import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 
-import { Observable } from 'rxjs';
 import { StorageService } from '../services/storage.service';
 import { environment } from '../../../../environments/environment';
 import { SecurityService } from '../../shared/services/security.service';
@@ -21,7 +20,7 @@ export class MarketplaceGuard  {
   }
 
   canActivate(route: ActivatedRouteSnapshot, state: RouterStateSnapshot):
-    Observable<boolean> | Promise<boolean> | boolean {
+    boolean | UrlTree {
 
       // do not show environment (mode) is marketplace and user not superamdin
       if('MARKETPLACE' === this.mode) {
@@ -34,8 +33,7 @@ export class MarketplaceGuard  {
         }
      }
 
-    this.router.navigate(['home']);
-    return false;
+    return this.router.parseUrl('/pages/home');
 
   }
 }

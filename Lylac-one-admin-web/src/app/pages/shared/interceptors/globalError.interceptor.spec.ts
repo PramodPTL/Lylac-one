@@ -57,6 +57,15 @@ describe('GlobalHttpInterceptorService', () => {
     expect(auth.logout).not.toHaveBeenCalled();
   });
 
+  it('does not repeat a read whose answer would be the same', () => {
+    for (const status of [401, 403, 404]) {
+      http.get(`${api}/v1/private/orders`).subscribe(ignore);
+      fail(`${api}/v1/private/orders`, status);
+      backend.expectNone(`${api}/v1/private/orders`);
+    }
+    backend.expectOne(profile).flush({});
+  });
+
   it('keeps the session when only that call is refused', () => {
     http.put(`${api}/v1/private/store/X`, {}).subscribe(ignore);
     fail(`${api}/v1/private/store/X`, 401);
@@ -69,7 +78,6 @@ describe('GlobalHttpInterceptorService', () => {
     http.put(`${api}/v1/private/store/X`, {}).subscribe(ignore);
     fail(`${api}/v1/private/store/X`, 401);
     fail(profile, 401);
-    fail(profile, 401); // the profile is a read, so it is tried once more
 
     expect(auth.logout).toHaveBeenCalledTimes(1);
   });
@@ -126,7 +134,6 @@ describe('GlobalHttpInterceptorService', () => {
   it('keeps quiet when a read finds nothing', async () => {
     http.get(`${api}/v1/private/content/boxes/X`).subscribe(ignore);
     failWith(`${api}/v1/private/content/boxes/X`, 404);
-    failWith(`${api}/v1/private/content/boxes/X`, 404);
     await settle();
 
     expect(toastr.error).not.toHaveBeenCalled();
@@ -134,10 +141,12 @@ describe('GlobalHttpInterceptorService', () => {
 
   it('says nothing about a call whose screen shows its own message, but still checks the session', async () => {
     const context = new HttpContext().set(SHOWS_OWN_ERROR, true);
-    for (const status of [403, 500]) {
+    // a server error is tried once more
+    for (const [status, asked] of [[403, 1], [500, 2]]) {
       http.get(`${api}/v1/country`, { context }).subscribe(ignore);
-      failWith(`${api}/v1/country`, status);
-      failWith(`${api}/v1/country`, status);
+      for (let i = 0; i < asked; i++) {
+        failWith(`${api}/v1/country`, status);
+      }
       await settle();
     }
     expect(toastr.error).not.toHaveBeenCalled();

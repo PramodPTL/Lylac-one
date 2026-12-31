@@ -30,6 +30,12 @@ export class CurrentStoreService {
     return this.users.getMerchant(localStorage.getItem('merchant')).pipe(tap(store => this.loaded.next(store)));
   }
 
+  /** After signing out: the next user, in the same store or another, reads it anew. */
+  reset() {
+    this.code = undefined;
+    this.loaded.next(null);
+  }
+
   /** The address customers open, or nothing when it is not known. */
   liveUrl(store: any): string {
     const base = (environment.storefrontUrl || '').replace(/\/+$/, '');

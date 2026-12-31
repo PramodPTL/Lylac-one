@@ -494,6 +494,23 @@ describe('ErpCounterComponent', () => {
     expect(screen.issue(0)).toBe('INSUFFICIENT_STOCK');
   });
 
+  it('stops asking for prices when it closes, but puts away a bill whose sale was sent', () => {
+    billOf(50);
+    screen.sell();
+    const [sale] = sent('/pos/sales');
+    const other = opened();
+    other.add({ productId: 2, name: 'Balm', available: 5 });
+    const quote = sent('/quote').pop().reply;
+    expect(quote.observed).toBeTrue();
+    other.ngOnDestroy();
+    expect(quote.observed).toBeFalse();
+
+    screen.ngOnDestroy();
+    sale.reply.next({ id: 1, number: 'SI/1' });
+    expect(screen.cart.length).toBe(0);
+    expect(toastr.success).toHaveBeenCalled();
+  });
+
   it('does not sell a bill of 0', () => {
     billOf(0);
     screen.complete();
