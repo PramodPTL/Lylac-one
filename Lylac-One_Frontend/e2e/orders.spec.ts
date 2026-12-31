@@ -51,7 +51,7 @@ test("the order detail shows prices, the delivery method and how to reach the ph
   await signIn(page);
   await page.goto("/?view=orders&status=active");
   await page.getByText("#4001").click();
-  await expect(page).toHaveURL(/view=tracking&id=4001/);
+  await expect(page).toHaveURL(/\/account\/orders\/4001/);
   await expect(page.getByText("Qty 2 × ₹25.00")).toBeVisible();
   await expect(page.getByRole("main").getByText("Delivery", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /Call \+91 20 5550 1234/ })).toHaveAttribute("href", "tel:+912055501234");

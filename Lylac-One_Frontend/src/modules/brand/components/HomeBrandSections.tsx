@@ -98,7 +98,7 @@ export function HomeBrandSections() {
 
       <Band className="border-t">
         <h2 className={`${heading} mb-6`}>{t("Common questions")}</h2>
-        <FaqList faqs={homeQuestions()} />
+        <FaqList faqs={homeQuestions().map(({ question, answer }) => ({ question: t(question), answer: answer.map((part) => t(part)).join(" ") }))} />
       </Band>
 
       <Band className="bg-accent">

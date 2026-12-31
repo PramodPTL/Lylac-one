@@ -14,6 +14,7 @@ import { RetailerListComponent } from './retailer-list/retailer-list.component';
 import { RetailerStoresComponent } from './retailer-stores/retailer-stores.component';
 import { NbDialogModule } from '@nebular/theme';
 import { StoreDeliveryComponent } from './store-delivery/store-delivery.component';
+import { StoreDirectoryComponent } from './store-directory/store-directory.component';
 import { StoreStockComponent } from './store-stock/store-stock.component';
 import { StoreOffersComponent } from './store-offers/store-offers.component';
 import { StoreReviewsComponent } from './store-reviews/store-reviews.component';
@@ -45,6 +46,7 @@ import { ImagePickerComponent } from './store-storefront/image-picker/image-pick
     RetailerListComponent,
     RetailerStoresComponent,
     StoreDeliveryComponent,
+    StoreDirectoryComponent,
     StoreStockComponent,
     StoreOffersComponent,
     StoreReviewsComponent,

@@ -43,6 +43,9 @@ Lylac-specific endpoint (`store/api/storefront/StoreFrontApi`). Note: it returns
 | POST | `/api/v1/support/tickets/lookup` | Public | Status and answers for a ticket number and phone, both in the body. One 404 for every mismatch. At most 10 calls per address in 15 minutes. |
 | GET, PATCH | `/api/v1/private/platform/leads[/{id}]` | Platform | Demo requests, newest first, by `status`; change the status or Lylac-One's note. |
 | GET, PATCH | `/api/v1/private/platform/support/tickets[/{id}]` | Platform | Support inbox with both deadlines; change the status, answer, or add a note. |
+| GET | `/api/v1/directory/products?q=&sort=&page=&count=` | Public | Products that need no prescription, from active stores that agreed to be listed ([ADR 0056](../decisions/0056-brand-pages-inside-the-storefront.md)). |
+| GET | `/api/v1/directory/stores?city=&q=&page=&count=`, `/api/v1/directory/cities` | Public | The listed stores by name, and the cities they are in with a count. |
+| GET, PUT | `/api/v1/private/store/{code}/directory` | Store admin, platform | Whether the store agreed to be listed (`listed`). Store staff (`ADMIN_STORE`) and other stores' admins are refused. |
 | POST | `/api/v1/store/events?store=` | Public | Up to 20 storefront counters with no personal field; 202. 404 while analytics are off (R6, [ADR 0048](../decisions/0048-storefront-counters.md)). |
 | GET | `/api/v1/private/activity?store=&days=` | Staff: store roles | The pharmacy's approximate storefront activity: sections, products, searches, offers (R6). |
 | GET | `/api/v1/private/offers` | Store staff (`ADMIN_STORE`) | The store's offers, newest first, `status` and paging (count up to 50). 404 while offers are off. |
@@ -106,6 +109,8 @@ Source: `v1/customer/CustomerApi`, `CustomerNewsletterApi`, `CustomerReviewApi`,
 | GET | `/api/v1/auth/customer/preferences` | Customer | Promotional e-mail choices (5.4, D11): one for Lylac-One (`store: null`) and one for each pharmacy the caller is linked to, `optedIn` false until set; with `consentTextVersion`, `consentText` and `consentTextPlaceholder` (true while the wording is not approved). |
 | PUT | `/api/v1/auth/customer/preferences` | Customer | Replaces the choices: `{consentTextVersion, preferences: [{store: code|null, channel: EMAIL, category: PROMOTIONS, optedIn}]}`. 400 for a missing or old consent version, a pharmacy the caller is not linked to, an unknown channel or category, or a choice given twice; a choice left out is removed (no). Nothing is sent from these choices yet, and no admin route reads them. |
 | POST | `/api/v1/auth/customer/saved-products/import` | Customer | The device list at sign-in: `{list, items: [{productId, storeCode, quantity?}]}`, at most 100 (400 above). Answers `{added, alreadySaved, skipped}`; unknown, unpublished, foreign products and those over the limit are skipped. |
+| GET | `/api/v1/auth/customer/favourite-stores` | Customer | The signed-in customer's saved pharmacies, newest first; stores that are no longer active are left out. |
+| PUT, DELETE | `/api/v1/auth/customer/favourite-stores/{pharmacy}` | Customer | Adds (201, or 204 when already there; 404 unknown store; 409 at 100) or removes (204) a pharmacy by its code. |
 | PATCH | `/api/v1/auth/customer/` | Customer | Update own profile. |
 | DELETE | `/api/v1/auth/customer/` | Customer | Delete own account. |
 | POST | `/api/v1/auth/customer/shop-history/interactions` | Customer | Record `{storeCode, interactionType}` (`PRODUCT_VIEW` or `ADD_TO_CART`). 204, also when the view cooldown ignores it; 404 for an unknown or hidden store ([ADR 0025](../decisions/0025-recently-visited-shops.md)). |

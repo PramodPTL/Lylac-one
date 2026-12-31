@@ -1,5 +1,8 @@
 // The help centre (brand site plan, module 4.3). Every article describes what the product does
-// today, in short plain sentences. When a screen changes, change its article too.
+// today, in short plain sentences. When a screen changes, change its article too. Texts marked with
+// msg() also show on the home page, so their translations are in the main language files.
+
+import { msg } from "@/i18n/translate";
 
 export type HelpArticle = {
   slug: string;
@@ -48,11 +51,11 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         slug: "two-pharmacies",
-        title: "Can I order from two pharmacies at once?",
+        title: msg("Can I order from two pharmacies at once?"),
         words: "several shops one cart split",
         body: [
-          "Yes. Your cart keeps the products of each pharmacy apart. At checkout, each pharmacy gets its own order, with its own delivery and payment.",
-          "If one order cannot be placed, the other one still goes through. The products that were not ordered stay in your cart.",
+          msg("Yes. Your cart keeps the products of each pharmacy apart. At checkout, each pharmacy gets its own order, with its own delivery and payment."),
+          msg("If one order cannot be placed, the other one still goes through. The products that were not ordered stay in your cart."),
         ],
       },
       {
@@ -68,21 +71,21 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         slug: "cancel-an-order",
-        title: "How do I cancel an order?",
+        title: msg("How do I cancel an order?"),
         popular: true,
         words: "stop change mind",
         body: [
-          "Open the order and choose Cancel order. You can do this until the pharmacy starts to prepare it.",
-          "After that, call the pharmacy. Only the pharmacy can cancel the order then.",
+          msg("Open the order and choose Cancel order. You can do this until the pharmacy starts to prepare it."),
+          msg("After that, call the pharmacy. Only the pharmacy can cancel the order then."),
         ],
       },
       {
         slug: "prescription-medicines",
-        title: "Can I order prescription medicines?",
+        title: msg("Can I order prescription medicines?"),
         words: "rx doctor prescription upload",
         body: [
-          "The product page says when a medicine needs a prescription. The pharmacy may ask you for it and may refuse the medicine without one.",
-          "You cannot upload a prescription on Lylac-One yet. Show it to the pharmacy.",
+          msg("The product page says when a medicine needs a prescription. The pharmacy may ask you for it and may refuse the medicine without one."),
+          msg("You cannot upload a prescription on Lylac-One yet. Show it to the pharmacy."),
         ],
       },
       {
@@ -110,11 +113,11 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         slug: "delivery-charge",
-        title: "What does delivery cost?",
+        title: msg("What does delivery cost?"),
         words: "fee free delivery pin code price",
         body: [
-          "Each pharmacy sets its own charge. At checkout, enter your PIN code to see the charge for your address.",
-          "Some pharmacies deliver free above an amount. The cart or checkout then says so.",
+          msg("Each pharmacy sets its own charge. At checkout, enter your PIN code to see the charge for your address."),
+          msg("Some pharmacies deliver free above an amount. The cart or checkout then says so."),
         ],
       },
       {
@@ -133,12 +136,12 @@ export const HELP_TOPICS: HelpTopic[] = [
     articles: [
       {
         slug: "ways-to-pay",
-        title: "How can I pay?",
+        title: msg("How can I pay?"),
         popular: true,
         words: "cash card upi online cod",
         body: [
-          "You pay the pharmacy: when the order reaches you, or at the counter when you collect it. Checkout shows what your pharmacy offers.",
-          "You cannot pay online on Lylac-One. Nobody from Lylac-One will ask for your card number, UPI PIN or a one-time password.",
+          msg("You pay the pharmacy: when the order reaches you, or at the counter when you collect it. Checkout shows what your pharmacy offers."),
+          msg("You cannot pay online on Lylac-One. Nobody from Lylac-One will ask for your card number, UPI PIN or a one-time password."),
         ],
       },
       {

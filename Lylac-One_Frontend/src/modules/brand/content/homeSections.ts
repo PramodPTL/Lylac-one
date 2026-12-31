@@ -41,5 +41,5 @@ const HOME_QUESTIONS: [string, string][] = [
 export const homeQuestions = () =>
   HOME_QUESTIONS.flatMap(([topic, slug]) => {
     const found = helpArticle(topic, slug)?.article;
-    return found ? [{ question: found.title, answer: found.body.filter((part) => typeof part === "string").join(" ") }] : [];
+    return found ? [{ question: found.title, answer: found.body.filter((part) => typeof part === "string") }] : [];
   });

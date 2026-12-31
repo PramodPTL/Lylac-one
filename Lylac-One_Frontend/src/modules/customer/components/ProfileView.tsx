@@ -27,6 +27,7 @@ import {
   SlidersHorizontal,
   Award,
   Sparkles,
+  Store,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
@@ -71,6 +72,12 @@ export function ProfileView({ onBack, onNavigate }: { onBack: () => void; onNavi
           label: t("Wishlist"),
           sub: t("Saved medicines"),
           route: "wishlist",
+        },
+        {
+          icon: Store,
+          label: t("Saved pharmacies"),
+          sub: t("Pharmacies you saved"),
+          route: "pharmacies",
         },
         {
           icon: FileText,

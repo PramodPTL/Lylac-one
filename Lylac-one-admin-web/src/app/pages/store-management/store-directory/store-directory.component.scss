@@ -1,0 +1,26 @@
+@use '../../../@theme/styles/ly';
+
+.ly-card {
+  @include ly.card;
+
+  h2 {
+    @include ly.card-title;
+  }
+
+  small {
+    @include ly.muted;
+
+    display: block;
+    font-weight: 400;
+  }
+
+  ul {
+    max-width: 42rem;
+    margin: 0.75rem 0 1.25rem;
+    padding-left: 1.25rem;
+  }
+
+  li {
+    margin-bottom: 0.375rem;
+  }
+}

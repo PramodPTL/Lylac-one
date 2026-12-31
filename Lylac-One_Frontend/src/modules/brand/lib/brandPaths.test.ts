@@ -4,14 +4,15 @@ import { describe, expect, it } from "vitest";
 import { RESERVED_STORE_SLUGS } from "@/lib/storeSlug";
 import { BRAND_PAGES, brandPath } from "./brandPaths";
 
-// Every page.tsx as its address, without route groups such as (brand); [name] stands for any one segment.
+// Every page.tsx as its address, without route groups such as (brand); [name] stands for any one segment,
+// and [[...name]] for none or more.
 const routes = readdirSync("src/app", { recursive: true, encoding: "utf8" })
   .map((file) => file.replace(/\\/g, "/"))
   .filter((file) => file.endsWith("page.tsx") && !file.startsWith("[storeSlug]"))
   .map((file) => `/${file.split("/").slice(0, -1).filter((part) => !part.startsWith("(")).join("/")}`);
 
 const hasPage = (path: string) =>
-  routes.some((route) => new RegExp(`^${route.replace(/\[[^\]]+\]/g, "[^/]+")}$`).test(path));
+  routes.some((route) => new RegExp(`^${route.replace(/\/\[\[\.\.\.[^\]]+\]\]/g, "(?:/.*)?").replace(/\[\w+\]/g, "[^/]+")}$`).test(path));
 
 describe("brand pages", () => {
   it("are linked only when the page exists", () => {

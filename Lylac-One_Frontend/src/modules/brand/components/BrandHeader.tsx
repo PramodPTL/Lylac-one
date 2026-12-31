@@ -85,7 +85,7 @@ export function BrandHeader() {
             )}
           </Link>
           {isAuthed ? (
-            <Link href="/?view=profile" aria-label={t("Account")} className={iconButton}>
+            <Link href="/account" aria-label={t("Account")} className={iconButton}>
               <User className="h-5 w-5" aria-hidden />
             </Link>
           ) : (

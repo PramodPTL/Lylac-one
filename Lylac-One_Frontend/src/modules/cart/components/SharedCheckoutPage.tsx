@@ -33,6 +33,7 @@ import { errorMessage, filledCarts, formatMoney, groupTotal, storeCartLines, tot
 import { AppliedOffer } from "@/modules/offers/components/CartOfferBox";
 import { offerProblem } from "@/modules/offers/lib/offerText";
 import { DEFAULT_THEME, type CartTheme } from "./SharedCartPage";
+import { appViewUrl } from "@/lib/appNav";
 import { useT } from "@/i18n/LanguageProvider";
 import { soldAsText } from "@/modules/product/lib/productInfo";
 import { msg } from "@/i18n/translate";
@@ -150,7 +151,7 @@ export function SharedCheckoutPage({
                     <Link
                       className="font-semibold"
                       style={{ color: theme.primary }}
-                      href={`/?view=tracking&id=${result.orderId}&store=${encodeURIComponent(result.store.code)}`}
+                      href={appViewUrl("tracking", result.orderId, { store: result.store.code })}
                     >
                       {t("View order")}
                     </Link>

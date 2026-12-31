@@ -1,19 +1,20 @@
+import { brandMsg } from "@/modules/brand/i18n/brandTexts";
 import type { Audience, TicketTopic } from "../services/support.service";
 
 type TopicChoice = { value: TicketTopic; label: string; audience: Audience[]; /** The help topic to read first. */ help?: string };
 
 export const TICKET_TOPICS: TopicChoice[] = [
-  { value: "ORDER", label: "An order", audience: ["CUSTOMER"], help: "ordering" },
-  { value: "DELIVERY", label: "Delivery or pickup", audience: ["CUSTOMER"], help: "delivery-and-pickup" },
-  { value: "RETURN", label: "A wrong, damaged or missing product", audience: ["CUSTOMER"], help: "returns" },
-  { value: "PAYMENT", label: "Payment or a refund", audience: ["CUSTOMER"], help: "payment" },
-  { value: "ACCOUNT", label: "My account or signing in", audience: ["CUSTOMER"], help: "account" },
-  { value: "JOINING", label: "Joining Lylac-One", audience: ["PHARMACY"], help: "joining" },
-  { value: "STORE_SETUP", label: "Setting up my store", audience: ["PHARMACY"], help: "running-your-store" },
-  { value: "BILLING", label: "Billing, stock or reports", audience: ["PHARMACY"] },
-  { value: "WEBSITE", label: "A problem with the website", audience: ["CUSTOMER", "PHARMACY"] },
-  { value: "COMPLAINT", label: "A complaint that is not solved", audience: ["CUSTOMER", "PHARMACY"] },
-  { value: "OTHER", label: "Something else", audience: ["CUSTOMER", "PHARMACY"] },
+  { value: "ORDER", label: brandMsg("An order"), audience: ["CUSTOMER"], help: "ordering" },
+  { value: "DELIVERY", label: brandMsg("Delivery or pickup"), audience: ["CUSTOMER"], help: "delivery-and-pickup" },
+  { value: "RETURN", label: brandMsg("A wrong, damaged or missing product"), audience: ["CUSTOMER"], help: "returns" },
+  { value: "PAYMENT", label: brandMsg("Payment or a refund"), audience: ["CUSTOMER"], help: "payment" },
+  { value: "ACCOUNT", label: brandMsg("My account or signing in"), audience: ["CUSTOMER"], help: "account" },
+  { value: "JOINING", label: brandMsg("Joining Lylac-One"), audience: ["PHARMACY"], help: "joining" },
+  { value: "STORE_SETUP", label: brandMsg("Setting up my store"), audience: ["PHARMACY"], help: "running-your-store" },
+  { value: "BILLING", label: brandMsg("Billing, stock or reports"), audience: ["PHARMACY"] },
+  { value: "WEBSITE", label: brandMsg("A problem with the website"), audience: ["CUSTOMER", "PHARMACY"] },
+  { value: "COMPLAINT", label: brandMsg("A complaint that is not solved"), audience: ["CUSTOMER", "PHARMACY"] },
+  { value: "OTHER", label: brandMsg("Something else"), audience: ["CUSTOMER", "PHARMACY"] },
 ];
 
 export const topicsFor = (audience: Audience) => TICKET_TOPICS.filter((topic) => topic.audience.includes(audience));

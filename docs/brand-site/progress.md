@@ -5,9 +5,9 @@
 - **Authority:** Pramod's message of 2026-12-31 asked for every phase to be built, put in its own pull request and merged to `main` without waiting for his approval. It replaces "owner reviews and merges" in [ADR 0016](../decisions/0016-pull-request-per-phase.md) for this plan only. The limits are in [implementation-prompt.md](implementation-prompt.md) under "NOT AUTHORISED".
 
 ## Current state
-- **Next:** phase 6.
+- **Next:** phase 7.
 - **Merging is on hold: GitHub Actions is not starting any job.** The CI jobs of every pull request have been queued since 2026-12-30 18:45 UTC, with no GitHub outage reported; #148 (29 December) was the last run that finished. Pramod should check Settings > Billing > Actions. This plan merges no phase without a passing CI run, so each phase's branch starts from the one before it and is pushed.
-- **The pull requests are not open yet.** The GitHub connection used for this work may push but not open a pull request (`403 Resource not accessible by integration`). Pramod opens them, or gives the connection the "Pull requests: write" permission. Open them in this order, each against the branch before it, or against `main` once that branch is merged: `phase/brand-0-prepare`, `phase/brand-1-shell`, `phase/brand-2-company`, `phase/brand-3-pharmacy`, `phase/brand-4-support`, `phase/brand-5-home`.
+- **The pull requests are not open yet.** The GitHub connection used for this work may push but not open a pull request (`403 Resource not accessible by integration`). Pramod opens them, or gives the connection the "Pull requests: write" permission. Open them in this order, each against the branch before it, or against `main` once that branch is merged: `phase/brand-0-prepare`, `phase/brand-1-shell`, `phase/brand-2-company`, `phase/brand-3-pharmacy`, `phase/brand-4-support`, `phase/brand-5-home`, `phase/brand-6-customers`.
 - **Where the work is:** the git worktree `C:/Users/itspr/lylac-worktrees/brand`, because a storefront dev server was running from the main folder and `npm ci` would have broken it.
 
 ### Baseline on `main` `257eee09` (2026-12-31, local: Windows, Node 26, JDK 25)
@@ -26,7 +26,7 @@
 | 3 Pharmacy page | `phase/brand-3-pharmacy` | not open | Built and pushed; waiting for CI |
 | 4 Support | `phase/brand-4-support` | not open | Built and pushed; waiting for CI |
 | 5 Home page | `phase/brand-5-home` | not open | Built and pushed; waiting for CI |
-| 6 Customer pages | | | Not started |
+| 6 Customer pages | `phase/brand-6-customers` | not open | Built and pushed; waiting for CI |
 | 7 Owner pages | | | Not started |
 | 8 Growth pages | | | Not started |
 
@@ -90,3 +90,18 @@ These do not block the build.
 - **Fixed on the way:** in dark mode the hero's white "Search Medicines" button had text too pale to pass the accessibility scan. It is darker now; light mode is unchanged.
 - Results: types and lint pass (0 errors, the same 8 warnings); 577 unit tests pass; all 170 journeys pass, with the accessibility scan of the home page at 360px and 1280px in light and dark mode. One scan failed first, on the button above, and passed after the fix.
 - The backend and the admin are unchanged in this phase, so their tests were not run again.
+
+### Phase 6
+- **No pharmacy is listed until its own admin turns it on** (Settings > Lylac-One listing). Store staff cannot. The switch changes only `/medicines` and, from phase 8, `/pharmacies`; the near-me list on the home page is the same as before. Until a pharmacy agrees, `/medicines` is empty and offers the search in one pharmacy and the near-me list.
+- **`/medicines` shows only products that are known to need no prescription.** A product with no answer to that question is left out.
+- **The account screens and `/categories` have addresses of their own.** They are the same screens as before in the same app. Old `/?view=` links, also those in emails already sent, move there and keep their filters. The other screens (search, product, near-me list, sign-in) stay at `/?view=`.
+- The plan says "favourite pharmacies". The store page already had "Save pharmacy", so the new list is called "Saved pharmacies", at `/account/pharmacies`. A guest's saved pharmacies stay on the device and join the account at sign-in.
+- **The long texts are in five languages** (module 6.7), about 330 texts a language, written by Claude. **A speaker of each language should read them before launch.** The legal documents stay in English, with a note that says why: a lawyer has to check each language.
+- **Existing tests changed on purpose**, because an address, a menu or a component changed: `appNav.test`, `orderFilters.test`, `storefrontR2.test`, `StoreAccountLinks.test`, `siteMenu.test`, `brandPaths.test`, `homeSections.test`, `documents.test`, the admin's `settings.component.spec`, and the journeys for the account, orders, notifications and brand pages.
+- `V42__store_directory.sql` and `V43__customer_favourite_store.sql` have **never run on PostgreSQL** here. CI runs them. The open GST pull requests also use V40 to V42: whichever is merged second has to take new numbers.
+- `main` moved on during this phase (rebranding phases 7 and 8). The branches still start from `38150134`; merge `main` into them before merging.
+- **Fixed on the way:** a guest's saved pharmacies could stay hidden after sign-in, when the account's list had been asked for before the move ended. A journey found it; it now has its own unit test, and the save journeys passed 8 times in a row.
+- **Found, not changed (outside this plan):** `src/modules/saved/hooks/useAccountLists.ts` refreshes the saved products after sign-in in the same way, so a guest's wishlist could have the same fault.
+- Results, storefront: types and lint pass (0 errors, the same 8 warnings); all 604 unit tests pass; the build passes. All 181 journeys passed; after two later changes (space between hero headings, the fix above) the brand, language and save journeys were run again and pass, the others were not.
+- Results, admin: the build and all 915 unit tests pass; the lint has its old errors, as before.
+- Results, backend: the suite passes except `SesEmailSenderTest` (see the baseline). The pharmacy ERP tests need PostgreSQL in Docker and were not run here.

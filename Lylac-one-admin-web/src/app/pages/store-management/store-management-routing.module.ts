@@ -14,6 +14,7 @@ import { StoreDetailInfoComponent } from './store-detail-info/store-detail-info.
 import { ExitGuard } from '../shared/guards/exit.guard';
 import { RetailerStoresComponent } from './retailer-stores/retailer-stores.component';
 import { StoreDeliveryComponent } from './store-delivery/store-delivery.component';
+import { StoreDirectoryComponent } from './store-directory/store-directory.component';
 import { StoreStockComponent } from './store-stock/store-stock.component';
 import { StoreOffersComponent } from './store-offers/store-offers.component';
 import { StoreReviewsComponent } from './store-reviews/store-reviews.component';
@@ -71,6 +72,12 @@ const routes: Routes = [
         component: StoreDeliveryComponent,
         canActivate: [SuperuserAdminRetailStoreGuard],
         canDeactivate: [ExitGuard],
+      },
+      {
+        path: 'store-directory/:code',
+        // the API refuses store staff (StoreDirectoryApi)
+        component: StoreDirectoryComponent,
+        canActivate: [SuperuserAdminGuard],
       },
       {
         path: 'store-stock/:code',

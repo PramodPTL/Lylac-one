@@ -21,12 +21,13 @@ describe('SettingsComponent', () => {
   it('leads a store owner to every setting of their own store', () => {
     expect(linksAs({ isAdmin: true })).toEqual([
       '/pages/store-management/store', '/pages/store-management/store-delivery/TEST_STORE',
-      '/pages/store-management/store-stock/TEST_STORE', '/pages/payment/methods',
+      '/pages/store-management/store-stock/TEST_STORE', '/pages/store-management/store-directory/TEST_STORE',
+      '/pages/payment/methods',
       '/pages/user-management/users', '/pages/user-management/profile',
     ]);
   });
 
-  it('does not lead store staff to the users and stock counts, which the API refuses them', () => {
+  it('does not lead store staff to the users, stock counts and listing, which the API refuses them', () => {
     expect(linksAs({ isAdminStore: true })).toEqual([
       '/pages/store-management/store', '/pages/store-management/store-delivery/TEST_STORE', '/pages/payment/methods',
       '/pages/user-management/profile',

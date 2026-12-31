@@ -35,7 +35,7 @@ test("the account home shows the customer's orders, wishlist, address and profil
   expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`)).toEqual([]);
 
   await account.getByRole("button", { name: /#4001/ }).click();
-  await expect(page).toHaveURL(/view=tracking&id=4001&store=CITYCARE/);
+  await expect(page).toHaveURL(/\/account\/orders\/4001\?store=CITYCARE$/);
 });
 
 test("signed out, the account home asks the visitor to sign in", async ({ page }) => {

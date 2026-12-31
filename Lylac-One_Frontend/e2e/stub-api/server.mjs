@@ -269,6 +269,11 @@ function listCustomerOrders(params) {
   };
 }
 
+// ReadableDirectoryStore
+function listedStore(store) {
+  return { code: store.code, name: store.name, slug: store.slug, city: store.city, address: "1 Market Road", acceptingOrders: true };
+}
+
 function storeDto(store) {
   return {
     id: store.id,
@@ -745,6 +750,23 @@ function savedRoute(method, url, path, body, session) {
   return null;
 }
 
+// Saved pharmacies (FavouriteStoreApi), one list for each sign-in.
+const favouriteStores = new Map();
+function favouriteRoute(method, path, session) {
+  const codes = favouriteStores.get(session) ?? [];
+  if (method === "GET") return { status: 200, body: codes.map((code) => listedStore(stores[code])) };
+  const code = decodeURIComponent(path.split("/").pop()).toUpperCase();
+  if (method === "PUT") {
+    if (!stores[code]) return { status: 404, body: { message: "Pharmacy not found" } };
+    if (codes.includes(code)) return { status: 204, body: null };
+    favouriteStores.set(session, [code, ...codes]);
+    return { status: 201, body: null };
+  }
+  if (method !== "DELETE") return null;
+  favouriteStores.set(session, codes.filter((saved) => saved !== code));
+  return { status: 204, body: null };
+}
+
 async function readBody(request) {
   let raw = "";
   for await (const chunk of request) raw += chunk;
@@ -792,6 +814,29 @@ function route(method, url, body, authed, session) {
         socialLinks: [],
       },
     };
+  }
+  // Lylac-One's lists across pharmacies (StoreDirectoryApi): only City Care agreed to be listed, and
+  // only products known to need no prescription are in them.
+  if (method === "GET" && path === "/api/v1/directory/products") {
+    const q = (url.searchParams.get("q") || "").toLowerCase();
+    const listed = stores.CITYCARE.products.filter((product) => isPromotable(product) && product.name.toLowerCase().includes(q));
+    const page = Number(url.searchParams.get("page")) || 0;
+    return {
+      status: 200,
+      body: {
+        products: page > 0 ? [] : listed.map((product) => ({ store: listedStore(stores.CITYCARE), product: productDto(product) })),
+        recordsTotal: listed.length,
+        totalPages: listed.length ? 1 : 0,
+      },
+    };
+  }
+  if (method === "GET" && path === "/api/v1/directory/stores") {
+    const matches = ["", stores.CITYCARE.city.toLowerCase()].includes((url.searchParams.get("city") || "").toLowerCase())
+      && stores.CITYCARE.name.toLowerCase().includes((url.searchParams.get("q") || "").toLowerCase());
+    return { status: 200, body: { stores: matches ? [listedStore(stores.CITYCARE)] : [], recordsTotal: matches ? 1 : 0, totalPages: matches ? 1 : 0 } };
+  }
+  if (method === "GET" && path === "/api/v1/directory/cities") {
+    return { status: 200, body: [{ name: stores.CITYCARE.city, pharmacies: 1 }] };
   }
   if (method === "GET" && path === "/api/v1/nearbyStore") {
     return { status: 200, body: { data: Object.values(stores).map(storeDto), recordsTotal: 2, totalPages: 1 } };
@@ -1192,6 +1237,10 @@ function route(method, url, body, authed, session) {
     }
     if (path.startsWith("/api/v1/auth/customer/saved-products")) {
       const answer = savedRoute(method, url, path, body, session);
+      if (answer) return answer;
+    }
+    if (path.startsWith("/api/v1/auth/customer/favourite-stores")) {
+      const answer = favouriteRoute(method, path, session);
       if (answer) return answer;
     }
     if (path.startsWith("/api/v1/auth/customer/addresses")) {

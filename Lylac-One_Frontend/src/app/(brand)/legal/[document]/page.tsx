@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PolicyDocument } from "@/modules/brand/components/PolicyDocument";
 import { legalDocument } from "@/modules/brand/content/legal/documents";
+import { getBrandT } from "@/modules/brand/i18n/server";
 import { brandMetadata } from "@/modules/brand/lib/brandMetadata";
 
 type Props = { params: Promise<{ document: string }> };
@@ -15,5 +16,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function LegalPage({ params }: Props) {
   const document = legalDocument((await params).document);
   if (!document) notFound();
-  return <PolicyDocument document={document} />;
+  return <PolicyDocument document={document} b={await getBrandT()} />;
 }

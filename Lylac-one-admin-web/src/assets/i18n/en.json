@@ -2867,6 +2867,8 @@
     "DELIVERY_TEXT": "Home delivery and pickup, charges and PIN code zones.",
     "STOCK": "Stock import",
     "STOCK_TEXT": "Upload stock counts and set the low-stock level.",
+    "DIRECTORY": "Lylac-One listing",
+    "DIRECTORY_TEXT": "Show your pharmacy and products on Lylac-One's own pages.",
     "PAYMENT": "Payment",
     "PAYMENT_TEXT": "How customers can pay.",
     "USERS": "Users and roles",
@@ -2956,5 +2958,21 @@
     "SAVED": "Ticket saved.",
     "NOT_SAVED": "The ticket could not be saved. Try again.",
     "NOT_READ": "The ticket could not be opened. Try again."
+  },
+  "STORE_DIRECTORY": {
+    "TITLE": "Lylac-One listing",
+    "OF_STORE": "Whether customers can find {{store}} on Lylac-One's own pages",
+    "LISTED": "Your pharmacy is listed on Lylac-One's own pages",
+    "NOT_LISTED": "Your pharmacy is not listed on Lylac-One's own pages",
+    "SINCE": "Since {{date}}",
+    "SHOWS": "When it is listed, customers can find its name, address and store link on Lylac-One's list of pharmacies.",
+    "PRODUCTS": "Its published products that need no prescription also appear in Lylac-One's medicine search, with their price and stock.",
+    "NEAR_ME": "This does not change your own store page, or the list of pharmacies near a customer.",
+    "START": "List my pharmacy",
+    "STOP": "Stop listing",
+    "NOW_LISTED": "Your pharmacy is listed now.",
+    "NOW_UNLISTED": "Your pharmacy is no longer listed.",
+    "LOAD_FAILED": "The listing setting could not be loaded",
+    "SAVE_FAILED": "The change could not be saved. Try again."
   }
 }

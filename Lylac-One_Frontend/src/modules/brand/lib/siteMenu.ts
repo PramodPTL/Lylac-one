@@ -58,8 +58,8 @@ export function footerGroups({ articles = false, pages = BRAND_PAGES }: MenuOpti
   return withLinks([
     group("customers", msg("Customers"), [
       { label: msg("Find a pharmacy"), href: path("pharmacies") ?? "/?view=all-pharmacies" },
-      { label: msg("Orders"), href: "/?view=orders" },
-      { label: msg("Wishlist"), href: "/?view=wishlist" },
+      { label: msg("Orders"), href: "/account/orders" },
+      { label: msg("Wishlist"), href: "/account/wishlist" },
       { label: msg("How it works"), href: path("howItWorks") },
       { label: msg("Health articles"), href: articles ? "/health" : null },
     ]),

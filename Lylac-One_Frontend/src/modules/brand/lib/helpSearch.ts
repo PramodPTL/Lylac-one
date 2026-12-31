@@ -1,10 +1,25 @@
+import type { Translate } from "@/i18n/translate";
 import { HELP_TOPICS, type HelpArticle, type HelpTopic } from "../content/help/articles";
 
 export type HelpHit = { topic: HelpTopic; article: HelpArticle };
 
 const everyArticle = (topics: HelpTopic[]): HelpHit[] => topics.flatMap((topic) => topic.articles.map((article) => ({ topic, article })));
 
-const wordsOf = (text: string) => text.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const wordsOf = (text: string) => text.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+
+/** The help centre in the visitor's language. The English titles stay searchable: many people type in English. */
+export const translatedTopics = (b: Translate, topics: HelpTopic[] = HELP_TOPICS): HelpTopic[] =>
+  b.language === "en" ? topics : topics.map((topic) => ({
+    ...topic,
+    name: b(topic.name),
+    summary: b(topic.summary),
+    articles: topic.articles.map((article) => ({
+      ...article,
+      title: b(article.title),
+      words: [article.words, article.title, topic.name].join(" "),
+      body: article.body.map((part) => (typeof part === "string" ? b(part) : { steps: part.steps.map((step) => b(step)) })),
+    })),
+  }));
 
 /** Words that say nothing about the question. */
 const FILLER = new Set("a an and can do does for how i in is it me my of on or the to what when where who why will with you your".split(" "));

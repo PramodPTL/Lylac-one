@@ -26,6 +26,7 @@ import { useCategories } from "@/shared/hooks/useCatalog";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import { type ProductId, savedIds } from "@/modules/saved/lib/savedItems";
 import { useWishlist } from "@/modules/saved/hooks/useAccountLists";
+import { useSavedStores } from "@/modules/saved/hooks/useSavedStores";
 import { useAnalyticsSwitch } from "@/modules/analytics/useAnalyticsSwitch";
 import { useT } from "@/i18n/LanguageProvider";
 
@@ -40,6 +41,9 @@ type StoreShellValue = StoreExperience & {
   openMedicine: (medicine: { id: string | number; slug?: string | null }) => void;
   openCategory: (category: { id: string | number }) => void;
   goToSection: (id: string) => void;
+  /** This pharmacy is on the shopper's list of saved pharmacies. */
+  saved: boolean;
+  toggleSave: () => void;
 };
 
 const StoreShellContext = createContext<StoreShellValue | null>(null);
@@ -73,7 +77,7 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
   const wishlistApi = useWishlist();
   const wishlistRefs = wishlistApi.refs;
   const wishlist = savedIds(wishlistRefs);
-  const [savedStores, setSavedStores] = usePersistedState<string[]>("lylac-saved-stores", []);
+  const savedStores = useSavedStores();
   const [query, setQuery] = useState("");
   // This store's recent searches, kept on this device only (customer frontend Phase 1, 1.1).
   const [savedRecent, setRecent] = usePersistedState<unknown>(recentSearchesKey(store.code), []);
@@ -132,7 +136,7 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
     name: category.name,
     children: category.children.map((child) => ({ id: child.id, name: child.name })),
   }));
-  const saved = savedStores.includes(store.id);
+  const saved = savedStores.has(store.code);
 
   // Server search within this store (plan module 4.5), so it finds products beyond the
   // first page that the home page loads.
@@ -145,12 +149,7 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
   });
 
   const toggleWishlist = (id: ProductId) => wishlistApi.toggle({ id, storeCode: store.code });
-  const toggleSave = () => {
-    setSavedStores((current) =>
-      current.includes(store.id) ? current.filter((id) => id !== store.id) : [...current, store.id],
-    );
-    toast.success(saved ? t("Removed from saved pharmacies") : t("Saved to your pharmacies"));
-  };
+  const toggleSave = () => savedStores.toggle({ code: store.code, name: store.name, slug: store.slug });
   // the store's live offer codes (storefront plan R3); none while offers are switched off
   const liveOffers = useStoreOffers(store.code).offers.length;
   // Lylac-One's health library (storefront plan R5): in the menu only while articles are switched on
@@ -204,6 +203,8 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
     openMedicine,
     openCategory,
     goToSection,
+    saved,
+    toggleSave,
   };
   const themeStyle = {
     "--pf-primary": theme.primary,

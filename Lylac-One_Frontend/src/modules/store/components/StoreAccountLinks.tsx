@@ -18,7 +18,7 @@ export function StoreAccountLinks({ theme }: { theme: StoreTheme }) {
 
   if (isAuthed) {
     return (
-      <Link href="/?view=profile" className="p-2 rounded-full hover:bg-muted" aria-label={t("My account")}>
+      <Link href="/account" className="p-2 rounded-full hover:bg-muted" aria-label={t("My account")}>
         <User className="w-5 h-5" />
       </Link>
     );
