@@ -21,6 +21,11 @@ public interface Importer {
 	/** The columns the importer reads, for the template file. */
 	List<String> columns();
 
+	/** Example rows in the order of {@link #columns()}, for the sample file (units plan, phase 5); none by default. */
+	default List<List<String>> sampleRows() {
+		return List.of();
+	}
+
 	/** @param rows data rows; row number i is rows.get(i - 2) (row 1 is the header) */
 	List<RowError> check(List<Map<String, String>> rows);
 

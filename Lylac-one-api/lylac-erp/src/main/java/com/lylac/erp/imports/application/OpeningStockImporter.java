@@ -12,7 +12,10 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 import com.lylac.erp.catalog.application.CatalogService;
+import com.lylac.erp.catalog.application.PackAmounts;
+import com.lylac.erp.catalog.domain.ProductUnit;
 import com.lylac.erp.catalog.application.ProductInfo;
+import com.lylac.erp.common.error.ErpException;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.inventory.application.InventoryService;
@@ -46,7 +49,17 @@ public class OpeningStockImporter implements Importer {
 
 	@Override
 	public List<String> columns() {
-		return List.of("sku", "batch_no", "expiry_date", "mfg_date", "quantity", "purchase_cost", "mrp", "selling_price");
+		return List.of("sku", "batch_no", "expiry_date", "mfg_date", "quantity", "unit", "purchase_cost", "mrp",
+				"selling_price");
+	}
+
+	/** Strips of the sample tablet, bottles of the syrup and tins of the powder, priced for one of that unit. */
+	@Override
+	public List<List<String>> sampleRows() {
+		return List.of(
+				List.of("DOLO650-15", "B2401", "2027-12", "", "10", "STRIP", "21.50", "30.91", "30.91"),
+				List.of("BENADRYL-100", "BN0915", "2027-06", "", "24", "BOTTLE", "98.00", "132.00", "132.00"),
+				List.of("CERELAC-300", "CW1188", "2027-03", "", "6", "TIN", "210.00", "275.00", "275.00"));
 	}
 
 	private record Line(Long productId, BatchSpec spec, int quantity) {
@@ -83,19 +96,22 @@ public class OpeningStockImporter implements Importer {
 			units += l.quantity();
 			value = value.add(l.spec().purchaseCost().multiply(BigDecimal.valueOf(l.quantity())));
 		}
-		return rows.size() + " batches, " + units + " units, valued at cost " + value.setScale(2, java.math.RoundingMode.HALF_UP);
+		return rows.size() + " batches, " + units + " base units, valued at cost "
+				+ value.setScale(2, java.math.RoundingMode.HALF_UP);
 	}
 
 	private Line parse(Cells r) {
 		ErpContext c = ErpContextHolder.current();
 		String sku = r.required("sku", 64);
 		Long productId = null;
+		ProductInfo product = null;
 		if (sku != null) {
 			Optional<ProductInfo> p = catalog.bySku(c.businessId(), c.branchId(), sku);
 			if (p.isEmpty()) {
 				r.error("sku", "is not a product of this branch: " + sku);
 			} else {
-				productId = p.get().productId();
+				product = p.get();
+				productId = product.productId();
 			}
 		}
 		String batch = r.required("batch_no", 40);
@@ -117,6 +133,41 @@ public class OpeningStockImporter implements Importer {
 		if (mrp != null && cost != null && cost.compareTo(mrp) > 0) {
 			r.error("purchase_cost", "is more than the MRP");
 		}
-		return new Line(productId, new BatchSpec(productId, batch, mfg, expiry, cost, selling, mrp), qty == null ? 0 : qty);
+		// the quantity and prices are for one of the unit; a blank unit is the base unit, and is allowed only for a
+		// product with no packs, so strips are never read as tablets (units plan, phase 5)
+		int factor = 1;
+		String unit = r.text("unit");
+		if (product != null) {
+			List<ProductUnit> packs = catalog.units(c.businessId(), product.productId()).stream()
+					.filter(u -> u.getFactor() > 1).toList();
+			if (unit == null) {
+				if (!packs.isEmpty()) {
+					r.error("unit", "is needed: " + sku + " has packs (" + String.join(", ",
+							packs.stream().map(ProductUnit::getUnitCode).toList()) + "); give " + product.baseUnit()
+							+ " for loose units");
+				}
+			} else if (!unit.equalsIgnoreCase(product.baseUnit())) {
+				ProductUnit pack = packs.stream().filter(u -> u.getUnitCode().equalsIgnoreCase(unit)).findFirst()
+						.orElse(null);
+				if (pack == null) {
+					r.error("unit", "is not a unit of " + sku + ": " + unit);
+				} else {
+					factor = pack.getFactor();
+				}
+			}
+		}
+		int typed = qty == null ? 0 : qty;
+		int base = typed;
+		BigDecimal baseCost = cost, baseMrp = mrp, baseSelling = selling;
+		try {
+			PackAmounts a = PackAmounts.of(factor, typed, cost, mrp, selling);
+			base = a.quantity();
+			baseCost = a.cost();
+			baseMrp = a.mrp();
+			baseSelling = a.sellingPrice();
+		} catch (ErpException e) {
+			r.error("quantity", e.getMessage());
+		}
+		return new Line(productId, new BatchSpec(productId, batch, mfg, expiry, baseCost, baseSelling, baseMrp), base);
 	}
 }
