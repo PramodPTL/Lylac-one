@@ -249,6 +249,106 @@ class ErpOperationsIntegrationTest extends ErpPostgresTestSupport {
 		assertTrialBalanceBalances(p);
 	}
 
+	// ---- units plan, phase 5 ----
+
+	@Test
+	void anImportedProductHasTheUnitsOfTheSameProductAddedInTheForm() {
+		Pharmacy p = ready("IMU");
+		// the sample files: a tablet by the strip, a syrup with its content, a tin; they go in as they are
+		String sample = exchange(HttpMethod.GET, IMP + "/samples/PRODUCTS", p.owner(), null, String.class).getBody();
+		assertTrue(sample.startsWith("sku,name,price,hsn_code,gst_rate,prescription_required,drug_schedule,composition,"
+				+ "base_unit,pack_unit,pack_size,loose_sale,content_quantity,content_unit,barcode"), sample);
+		assertEquals(4, sample.split("\r\n").length, sample);
+		Map<String, Object> products = post(IMP, p.owner(), Map.of("kind", "PRODUCTS", "content", sample));
+		assertEquals("VALID", products.get("status"), String.valueOf(products.get("errors")));
+		post(IMP + "/" + id(products) + "/commit", p.owner(), null);
+		Long tablet = productId(p, "DOLO650-15");
+		Long syrup = productId(p, "BENADRYL-100");
+		Long tin = productId(p, "CERELAC-300");
+
+		// the same tablet through the add-product form
+		Map<String, Object> form = new HashMap<>();
+		form.put("sku", unique("FORM"));
+		form.put("name", "Dolo 650 Tablet");
+		form.put("shopPrice", 30.91);
+		form.put("hsnCode", "30049099");
+		form.put("gstRate", 12);
+		form.put("baseUnit", "TABLET");
+		form.put("looseSaleAllowed", true);
+		form.put("packs", List.of(Map.of("unitCode", "STRIP", "factor", 15)));
+		Long formed = ((Number) post(ERP + "/catalog/products", p.owner(), form).get("productId")).longValue();
+		Map<String, Object> imported = get(ERP + "/catalog/products/" + tablet, p.owner());
+		Map<String, Object> typed = get(ERP + "/catalog/products/" + formed, p.owner());
+		for (String field : List.of("baseUnit", "onlineUnit", "onlineFactor", "looseSaleAllowed", "price", "hsnCode")) {
+			assertEquals(String.valueOf(typed.get(field)), String.valueOf(imported.get(field)), field);
+		}
+		assertEquals("STRIP", imported.get("onlineUnit"));
+		assertEquals(List.of(List.of("STRIP", 15)), units(p, tablet));
+		assertEquals(units(p, formed), units(p, tablet));
+		Map<String, Object> bottle = get(ERP + "/catalog/products/" + syrup, p.owner());
+		assertEquals(List.of("BOTTLE", "BOTTLE", "ML"), List.of(bottle.get("baseUnit"), bottle.get("onlineUnit"),
+				bottle.get("contentUnit")));
+		assertMoney("100.000", bottle.get("contentQuantity"));
+		assertEquals("TIN", get(ERP + "/catalog/products/" + tin, p.owner()).get("baseUnit"));
+
+		// the shop says what the price is for
+		Map<String, Object> shop = rest.getForObject("/api/v1/product/" + tablet + "?store=" + p.code(), Map.class);
+		assertEquals(Map.of("unit", "STRIP", "factor", 15, "baseUnit", "TABLET"), Map.of("unit",
+				soldAs(shop).get("unit"), "factor", soldAs(shop).get("factor"), "baseUnit", soldAs(shop).get("baseUnit")));
+		Map<String, Object> shopSyrup = rest.getForObject("/api/v1/product/" + syrup + "?store=" + p.code(), Map.class);
+		assertEquals("ML", soldAs(shopSyrup).get("contentUnit"));
+
+		// a row that breaks a form rule is reported, and nothing is made
+		String bad = "sku,name,price,base_unit,pack_unit,pack_size,content_quantity,content_unit\n"
+				+ unique("B1") + ",Wrong pack,10,TABLET,STRIPX,10,,\n"
+				+ unique("B2") + ",Content without unit,10,BOTTLE,,,100,\n"
+				+ unique("B3") + ",Pack without size,10,TABLET,STRIP,,,\n";
+		List<Map<String, Object>> errors = list(post(IMP, p.owner(), Map.of("kind", "PRODUCTS", "content", bad)), "errors");
+		assertEquals(List.of(2, 3, 4), errors.stream().map(e -> ((Number) e.get("row")).intValue()).distinct().toList(),
+				errors.toString());
+
+		// opening stock: the sample's strips, bottles and tins, priced for one of that unit
+		String stock = exchange(HttpMethod.GET, IMP + "/samples/OPENING_STOCK", p.owner(), null, String.class).getBody();
+		Map<String, Object> st = post(IMP, p.owner(), Map.of("kind", "OPENING_STOCK", "content", stock));
+		assertEquals("VALID", st.get("status"), String.valueOf(st.get("errors")));
+		post(IMP + "/" + id(st) + "/commit", p.owner(), null);
+		Map<String, Object> strips = jdbc.queryForMap("select b.on_hand, t.purchase_cost, t.mrp from "
+				+ "lylac_erp.erp_inventory_balance b join lylac_erp.erp_inventory_batch t on t.id = b.batch_id "
+				+ "where b.business_id = ? and b.product_id = ?", p.businessId(), tablet);
+		assertEquals(150, ((Number) strips.get("on_hand")).intValue(), "10 strips of 15");
+		assertMoney("1.4333", strips.get("purchase_cost"));
+		assertMoney("2.0606", strips.get("mrp"));
+		assertEquals(24, jdbc.queryForObject("select sum(on_hand) from lylac_erp.erp_inventory_balance where business_id = ? "
+				+ "and product_id = ?", Integer.class, p.businessId(), syrup));
+
+		// a blank unit is read as tablets only for a product with no packs, so strips are never read as tablets
+		String blank = "sku,batch_no,expiry_date,quantity,unit,purchase_cost\n"
+				+ "DOLO650-15,X1," + LocalDate.now().plusYears(1) + ",10,,21.50\n"
+				+ "DOLO650-15,X2," + LocalDate.now().plusYears(1) + ",10,BOX,21.50\n"
+				+ "BENADRYL-100,X3," + LocalDate.now().plusYears(1) + ",5,,98\n";
+		List<Map<String, Object>> stockErrors = list(post(IMP, p.owner(), Map.of("kind", "OPENING_STOCK", "content", blank)),
+				"errors");
+		assertEquals(List.of("2:unit", "3:unit"), stockErrors.stream().map(e -> e.get("row") + ":" + e.get("column")).toList(),
+				stockErrors.toString());
+		assertTrialBalanceBalances(p);
+	}
+
+	private Long productId(Pharmacy p, String sku) {
+		return jdbc.queryForObject("select product_id from salesmanager.product where sku = ? and merchant_id = ?", Long.class,
+				sku, storeId(p));
+	}
+
+	private List<List<Object>> units(Pharmacy p, Long product) {
+		return getList(ERP + "/catalog/products/" + product + "/units", p.owner()).stream()
+				.filter(u -> ((Number) u.get("factor")).intValue() > 1)
+				.map(u -> List.<Object>of(u.get("unitCode"), ((Number) u.get("factor")).intValue())).toList();
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object> soldAs(Map<String, Object> product) {
+		return (Map<String, Object>) product.get("soldAs");
+	}
+
 	@Test
 	void partiesAndBalancesComeInWholeOrNotAtAll() {
 		Pharmacy p = ready("IMQ");

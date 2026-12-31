@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.lylac.erp.accounting.application.LedgerService;
 import com.lylac.erp.accounting.domain.PostingRoles;
+import com.lylac.erp.catalog.domain.UnitCode;
 import com.lylac.erp.common.error.ErpException;
 import com.lylac.erp.gst.infrastructure.GstReportQuery;
 import com.lylac.erp.gst.infrastructure.GstReportQuery.TaxLine;
@@ -64,7 +65,14 @@ public class GstReportService {
 	public record SummaryRow(String key, String placeOfSupply, BigDecimal rate, String supplyType, Amounts amounts) {
 	}
 
-	public record HsnRow(String hsnCode, BigDecimal rate, int quantity, Amounts amounts) {
+	/**
+	 * One row of the HSN summary: an HSN code, a rate and a unit (units plan, phase 6), so tablets and bottles under
+	 * one HSN are not added together. {@code uqc} is the GST unit code of {@code unit}; the codes are to be confirmed by
+	 * a CA ({@code uqcConfirmed} false). A row of lines with no recorded unit has {@code unit} and {@code uqc} null and
+	 * {@code needsReview} true: check it before filing.
+	 */
+	public record HsnRow(String hsnCode, BigDecimal rate, String unit, String uqc, boolean uqcConfirmed,
+			boolean needsReview, int quantity, Amounts amounts) {
 	}
 
 	public record Check(String head, BigDecimal report, BigDecimal books, boolean matches) {
@@ -221,10 +229,11 @@ public class GstReportService {
 			}
 		}
 		case "hsn" -> {
-			out.append("hsn,rate,quantity,taxable,cgst,sgst,igst,cess\n");
+			out.append("hsn,rate,uqc,unit,quantity,taxable,cgst,sgst,igst,cess,uqc_confirmed,needs_review\n");
 			for (HsnRow r : d.hsn()) {
-				out.append(cells(r.hsnCode(), r.rate(), r.quantity(), r.amounts().taxable(), r.amounts().cgst(),
-						r.amounts().sgst(), r.amounts().igst(), r.amounts().cess()));
+				out.append(cells(r.hsnCode(), r.rate(), r.uqc(), r.unit(), r.quantity(), r.amounts().taxable(),
+						r.amounts().cgst(), r.amounts().sgst(), r.amounts().igst(), r.amounts().cess(),
+						r.uqcConfirmed() ? "yes" : "no", r.needsReview() ? "yes" : "no"));
 			}
 		}
 		default -> throw ErpException.invalid(
@@ -252,9 +261,11 @@ public class GstReportService {
 	}
 
 	private static void hsn(Map<String, HsnRow> into, TaxLine l, int sign) {
-		String key = (l.hsnCode() == null ? "-" : l.hsnCode()) + "|" + l.rate();
+		String unit = l.unit() == null || l.unit().isBlank() ? null : l.unit().trim().toUpperCase(java.util.Locale.ROOT);
+		String key = (l.hsnCode() == null ? "-" : l.hsnCode()) + "|" + l.rate() + "|" + (unit == null ? "?" : unit);
 		HsnRow prev = into.get(key);
-		into.put(key, new HsnRow(l.hsnCode(), l.rate(), (prev == null ? 0 : prev.quantity()) + sign * l.quantity(),
+		into.put(key, new HsnRow(l.hsnCode(), l.rate(), unit, unit == null ? null : UnitCode.gstCodeOf(unit),
+				UnitCode.GST_CODES_CONFIRMED, unit == null, (prev == null ? 0 : prev.quantity()) + sign * l.quantity(),
 				(prev == null ? Amounts.zero() : prev.amounts()).plus(l, sign)));
 	}
 
@@ -265,7 +276,7 @@ public class GstReportService {
 		BigDecimal half = tax.divide(BigDecimal.valueOf(2), 2, java.math.RoundingMode.HALF_UP);
 		return new TaxLine(l.kind(), l.documentId(), l.number(), l.date(), l.partyName(), l.partyGstin(), l.placeOfSupply(),
 				l.hsnCode(), l.rate(), l.category(), l.quantity(), l.taxable(), intra ? half : BigDecimal.ZERO,
-				intra ? tax.subtract(half) : BigDecimal.ZERO, intra ? BigDecimal.ZERO : tax, BigDecimal.ZERO, l.reference());
+				intra ? tax.subtract(half) : BigDecimal.ZERO, intra ? BigDecimal.ZERO : tax, BigDecimal.ZERO, l.reference(), l.unit());
 	}
 
 	private static List<DocumentRow> list(Map<String, DocumentRow> m) {

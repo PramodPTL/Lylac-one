@@ -1834,7 +1834,11 @@
       "CHECK": "Check",
       "REPORT": "Report",
       "IN_BOOKS": "Books",
-      "JSON": "Download all as JSON"
+      "JSON": "Download all as JSON",
+      "HSN_SUMMARY": "HSN summary",
+      "UQC_NOTE": "One row per HSN, rate and unit, so tablets and bottles are not added together. The GST unit codes (UQC) are to be confirmed by a CA against the GST portal's list before you file.",
+      "UQC_UNCONFIRMED": "to be confirmed by a CA",
+      "UNIT_NOT_RECORDED": "Unit not recorded: check before filing"
     },
     "XR": {
       "TAB": "Expiry returns",
@@ -1906,7 +1910,8 @@
         "VALID": "Ready to import",
         "INVALID": "Has errors",
         "COMMITTED": "Imported"
-      }
+      },
+      "SAMPLE": "Download sample"
     },
     "REP": {
       "REPORT": "Report",
@@ -2559,7 +2564,11 @@
     "DELETE_PROPERTY_TEXT": "It is no longer shown with this product.",
     "DELETE_FAILED": "It was not deleted.",
     "EDIT_OPTION": "Edit option",
-    "EDIT_PROPERTY": "Edit property"
+    "EDIT_PROPERTY": "Edit property",
+    "SOLD_AS": "For 1 {{unit}} ({{factor}} {{base}})",
+    "SOLD_AS_CONTENT": "For 1 {{unit}} ({{content}})",
+    "SOLD_AS_ONE": "For 1 {{unit}}",
+    "SET_UP_UNITS": "Set up the units this price is for"
   },
   "CATEGORIES": {
     "TEXT": "Drag a category, or use its arrows, to change the order.",
