@@ -48,7 +48,7 @@ describe("features with no backend", () => {
       <QueryClientProvider client={new QueryClient()}>
       <StoreHeader store={{ name: "City Care", slug: "city-care", code: "CITYCARE" } as Props["store"]} brand={{} as Props["brand"]}
         theme={{} as Props["theme"]} query="" onQueryChange={() => {}} cartCount={0} saved={false} onToggleSave={() => {}}
-        onToggleTheme={() => {}} darkTheme="light" onOpenCart={() => {}} onMarketplace={() => {}} onScroll={() => {}} />
+        onOpenCart={() => {}} onMarketplace={() => {}} onScroll={() => {}} />
       </QueryClientProvider>,
     );
     expect(screen.getByRole("button", { name: "Medicines" })).toBeTruthy();

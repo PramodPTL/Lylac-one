@@ -240,6 +240,8 @@ export function buildStoreExperience(store: StoreWithConfiguration, t: Translate
       headerStyle: gatewayTheme.headerStyle,
       footerStyle: gatewayTheme.footerStyle,
       hero: `linear-gradient(135deg, ${primary} 0%, ${secondary} 100%)`,
+      // The store's own main colour, kept in every theme for the white button on the hero band.
+      brandPrimary: primary,
       // Text colours that stay readable on the store's own colours (plan module 7.4). The hero
       // starts at the primary colour behind large text, so it needs the large-text ratio there.
       onPrimary: readableTextOn(primary),

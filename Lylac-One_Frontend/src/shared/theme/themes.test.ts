@@ -46,6 +46,7 @@ const TEXT_PAIRS: [keyof ThemePalette, keyof ThemePalette][] = [
   ["onPrimary", "primaryHover"],
   ["successText", "successBg"],
   ["dangerText", "dangerBg"],
+  ["sidebarText", "sidebar"],
 ];
 
 describe.each(THEMES.filter((theme) => theme.id !== "light").map((theme) => [theme.id, theme] as const))(
