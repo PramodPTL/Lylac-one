@@ -43,6 +43,8 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
   returning: { [lineId: number]: number } = {};
   returnReason = '';
   refundMethod = 'CASH';
+  /** GST fix plan S4: also credit the invoice's delivery charge. */
+  refundDelivery = false;
   customer = this.emptyCustomer();
   statement: any = null;
   inspecting: any = null;
@@ -114,6 +116,11 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
   private readonly memo = new Memo();
 
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
+
+  /** The open invoice still has a delivery charge to credit (GST fix plan S4). */
+  get hasDeliveryToRefund(): boolean {
+    return (this.invoice?.charges ?? []).some((c: any) => !c.refunded);
+  }
 
   get invoiceSelects(): FilterSelect[] {
     return this.memo.get('invoiceSelects', [...languageOf(this.translate)], () => [{
@@ -196,6 +203,7 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
       this.invoice = { ...i, lines: i.lines?.map(l => ({ ...l, gst: gst(l) })) };
       this.returning = {};
       this.returnReason = '';
+      this.refundDelivery = false;
     });
   }
 
@@ -203,7 +211,7 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
     const lines = Object.keys(this.returning).filter(k => this.returning[k] > 0)
       .map(k => ({ invoiceLineId: +k, quantity: this.returning[k] }));
     const body = { invoiceId: this.invoice.id, reason: this.returnReason, refundMethod: this.refundMethod,
-      sessionId: this.session?.id, lines };
+      sessionId: this.session?.id, lines, ...(this.refundDelivery ? { refundDelivery: true } : {}) };
     this.erp.post('/sales/returns', body).subscribe(() => {
       this.toastr.success(this.translate.instant('ERP.SAL.RETURNED'));
       this.openInvoice({ action: 'open', row: this.invoice });

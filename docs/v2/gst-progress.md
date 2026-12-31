@@ -84,7 +84,7 @@ Also: GST page section "GST registrations by state" (list, add a GSTIN, link a b
 
 **Next step:** phase 4, purchase entry and ITC status.
 
-**Pull request:** [#161](https://github.com/PramodPTL/Lylac-one/pull/161), draft, `phase/gst-3-registrations` into `phase/gst-2-tax-classes`. All ERP PostgreSQL suites: 146 tests, 0 failures, 1 skipped.
+**Pull request:** [#161](https://github.com/PramodPTL/Lylac-one/pull/161), draft, `phase/gst-3-registrations` into `phase/gst-2-tax-classes`. All ERP PostgreSQL suites: 146 tests, 0 failures, 1 skipped. Full backend suite: 808 tests, 0 failures, 13 skipped (as on main).
 
 ## Phase 4: purchase entry and ITC
 
@@ -104,9 +104,35 @@ Isolation: another business gets 404 on blocking a bill and the status is unchan
 - The printed total is required on the entry screen and optional in the API, so imports and older drafts keep working; a bill without one is not checked, as before.
 - The round-off box on the entry screen is replaced by the printed total, because the round off now follows from it.
 - A bill line's category follows its printed rate: the product's category when the rates agree, TAXABLE above 0%, else NIL (or the product's NIL or EXEMPT). Cess is taken only when the rates agree.
-- Blocking credit changes only the status; the reversal in the books is phase 6.
+- Blocking credit changes only the status; the books keep the credit, and the return report (phase 7) leaves blocked credit out.
 - ADR 0032 has an amendment section for these rules.
 
 **Test results:** `ErpGstPhase4IntegrationTest` 3/3, `GstFixMigrationTest` 4/4, `ErpPurchasingIntegrationTest` 7/7, `ErpBillEntryIntegrationTest` 5/5. All ERP suites and the full backend suite: see the phase 4 pull request.
 
 **Next step:** phase 5, the delivery charge on the invoice.
+
+**Pull request:** [#164](https://github.com/PramodPTL/Lylac-one/pull/164), draft, `phase/gst-4-purchase-itc` into `phase/gst-3-registrations`. All ERP PostgreSQL suites: 150 tests, 0 failures, 1 skipped.
+
+## Phase 5: complete sales invoice
+
+**Status:** built and tested. Migration `V46__erp_sales_invoice_charge.sql` (`erp_business_settings.delivery_gst_treatment` with no default, `erp_sales_invoice_charge`, `erp_sales_return_charge`).
+
+| Gap | Still there? | What was done | Test |
+| --- | --- | --- | --- |
+| S4 | Yes | The order's delivery charge (its shipping and handling totals) goes on the invoice as its own line with its own tax. Both treatments are built: same rate as the goods (a cart with several rates shares the charge by value) and separate service at 18%. No default: while unset the charge stays off the invoice, as before, and the GST page warns. Once set, the invoice must equal the order total or it is refused (`INVOICE_TOTAL_MISMATCH`). Credit notes refund the charge only when asked, once; a cancelled dispatched order refunds it with the goods. A sale of only nil-rated or exempt goods prints as a bill of supply | `ErpGstPhase5IntegrationTest` (4 tests), `GstFixMigrationTest.phase5NoDeliveryTreatmentUntilOneIsChosen` |
+
+Isolation: each business sets its own treatment (`untilTheTreatmentIsChosenDeliveryStaysOffTheInvoiceAsBefore`).
+
+**Done when:** order, invoice and books agree to the paisa for a paid delivery with an offer code (tested: 3 x 25.00 less 10% plus 40.00 delivery = 107.50 on the order, the invoice and the receivable; output tax in the books equals the invoice's tax; the journal balances).
+
+**Choices made:**
+- The treatment is a business setting chosen on the GST page (GST manage permission); the chartered accountant decides which. Issued invoices keep the treatment they were raised with.
+- While unset, today's behaviour stays: the charge is not invoiced and the total check is off, so an invoice can be less than what the customer paid. The GST page says so.
+- The delivery line carries no HSN or SAC code, because the plan gives none; this is listed for the chartered accountant.
+- The delivery charge's revenue goes to the sales account with the goods.
+- A composition or unregistered business charges no GST on delivery, as on its goods.
+- ADR 0033 has an amendment section for these rules.
+
+**Test results:** `ErpGstPhase5IntegrationTest` 4/4, `GstFixMigrationTest` 5/5, `ErpSalesIntegrationTest` 14/14, `ErpStoreOfferIntegrationTest` 4/4, `ErpCustomerInvoiceIntegrationTest` 3/3, `ErpGstPhase1IntegrationTest` 8/8. All ERP suites and the full backend suite: see the phase 5 pull request.
+
+**Next step:** phase 6, ITC reversal for written-off stock and refused expiry returns.

@@ -41,6 +41,8 @@ import com.salesmanager.core.model.common.Delivery;
 import com.salesmanager.core.model.reference.country.Country;
 import com.salesmanager.core.model.reference.zone.Zone;
 import com.salesmanager.core.model.order.Order;
+import com.salesmanager.core.model.order.OrderTotal;
+import com.salesmanager.core.model.order.OrderTotalType;
 import com.salesmanager.core.model.order.attributes.OrderAttribute;
 import com.salesmanager.core.model.order.orderproduct.OrderProduct;
 import com.salesmanager.core.model.order.orderstatus.OrderStatus;
@@ -230,7 +232,21 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 		String method = methodOf(order);
 		return new OrderFulfilmentListener.Fulfilment(b.getBusinessId(), b.getStoreId(), order.getId(),
 				order.getCustomerId(), name, order.getCustomerEmailAddress(), phone, lines, method,
-				DELIVERY.equals(method) ? deliveryState(order) : null);
+				DELIVERY.equals(method) ? deliveryState(order) : null, deliveryCharge(order), order.getTotal());
+	}
+
+	/** What the order charged for delivery: its shipping and handling totals (GST fix plan S4). */
+	static java.math.BigDecimal deliveryCharge(Order order) {
+		java.math.BigDecimal sum = java.math.BigDecimal.ZERO;
+		if (order.getOrderTotal() != null) {
+			for (OrderTotal t : order.getOrderTotal()) {
+				if ((t.getOrderTotalType() == OrderTotalType.SHIPPING || t.getOrderTotalType() == OrderTotalType.HANDLING)
+						&& t.getValue() != null) {
+					sum = sum.add(t.getValue());
+				}
+			}
+		}
+		return sum.setScale(2, java.math.RoundingMode.HALF_UP);
 	}
 
 	/** The order attribute the checkout writes: DELIVERY or PICKUP (ADR 0020). */

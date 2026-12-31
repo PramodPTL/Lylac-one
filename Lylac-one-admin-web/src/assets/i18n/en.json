@@ -1583,6 +1583,9 @@
       "REGISTRATION": "GST registration",
       "FILING_NOTE": "Returns are not filed from here. Lylac-One prepares the figures; filing stays with you or your tax adviser.",
       "REGISTRATIONS": "GST registrations by state",
+      "DELIVERY_TREATMENT": "GST on delivery charges",
+      "DELIVERY_UNSET": "Not chosen yet",
+      "DELIVERY_WARNING": "Choose how GST applies to delivery charges with your chartered accountant. Until you do, delivery charges are not put on online invoices, as before, so an invoice can be less than what the customer paid.",
       "REGISTRATIONS_NOTE": "A business has one GSTIN per state, and every branch belongs to the GSTIN of its state. Bills print the GSTIN of their branch, and a change here never alters a bill already issued.",
       "TRADE_NAME": "Trade name",
       "ADD_REGISTRATION": "Add GSTIN",
@@ -1664,6 +1667,11 @@
       "SAVE_ANYWAY": "Save the draft anyway"
     },
     "SAL": {
+      "DELIVERY_CHARGE": "Delivery charge",
+      "TREATMENT_SAME_AS_GOODS": "Billed with the medicines, at their GST rate",
+      "TREATMENT_SEPARATE_SERVICE": "A separate service, at 18% GST",
+      "REFUNDED": "Refunded",
+      "REFUND_DELIVERY": "Also refund the delivery charge",
       "PLACE_OF_SUPPLY": "Place of supply",
       "COUNTER": "Counter",
       "INVOICES": "Invoices",

@@ -221,6 +221,21 @@ public class OrganisationService {
 		return s;
 	}
 
+	/** Sets how GST applies to delivery charges (GST fix plan S4); there is no default. */
+	@Transactional
+	public BusinessSettings setDeliveryGstTreatment(Integer businessId, String treatment) {
+		BusinessSettings s = requireSettings(businessId);
+		if (treatment == null || !(BusinessSettings.DELIVERY_SAME_AS_GOODS.equals(treatment)
+				|| BusinessSettings.DELIVERY_SEPARATE_SERVICE.equals(treatment))) {
+			throw ErpException.invalid("Choose SAME_AS_GOODS or SEPARATE_SERVICE");
+		}
+		String before = s.getDeliveryGstTreatment();
+		s.setDeliveryGstTreatment(treatment);
+		audit.record("BusinessSettings", businessId, "DELIVERY_GST", before == null ? java.util.Map.of()
+				: java.util.Map.of("treatment", before), java.util.Map.of("treatment", treatment));
+		return s;
+	}
+
 	@Transactional
 	public Branch updateBranch(Integer businessId, Integer branchId, String name, String stateCode,
 			Integer reservationTimeoutHours, Boolean active) {

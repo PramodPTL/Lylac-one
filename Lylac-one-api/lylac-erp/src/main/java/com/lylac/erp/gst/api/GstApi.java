@@ -53,7 +53,11 @@ public class GstApi {
 	public record BranchState(Integer branchId, String code, String name, String stateCode) {
 	}
 
-	public record Registration(String gstScheme, String gstin, String stateCode, List<BranchState> branches) {
+	public record Registration(String gstScheme, String gstin, String stateCode, List<BranchState> branches,
+			String deliveryGstTreatment) {
+	}
+
+	public record DeliveryTreatment(String treatment) {
 	}
 
 	public record RateView(Long id, String hsnCode, BigDecimal rate, BigDecimal cessRate, String category,
@@ -89,7 +93,20 @@ public class GstApi {
 				.map((Branch b) -> new BranchState(b.getStoreId(), b.getCode(), b.getName(),
 						organisation.branchState(c.businessId(), b.getStoreId())))
 				.toList();
-		return new Registration(s.getGstScheme().name(), s.getGstin(), s.getStateCode(), branches);
+		return new Registration(s.getGstScheme().name(), s.getGstin(), s.getStateCode(), branches,
+				s.getDeliveryGstTreatment());
+	}
+
+	/**
+	 * How GST applies to delivery charges (GST fix plan S4): SAME_AS_GOODS or SEPARATE_SERVICE, as the business's
+	 * chartered accountant decides. Until one is set the charge stays off invoices and the GST page warns. Issued
+	 * invoices keep the treatment they were raised with.
+	 */
+	@org.springframework.web.bind.annotation.PutMapping("/delivery-treatment")
+	@RequiresErpPermission(ErpPermissions.GST_MANAGE)
+	public Registration deliveryTreatment(@RequestBody DeliveryTreatment in) {
+		organisation.setDeliveryGstTreatment(ErpContextHolder.current().businessId(), in.treatment());
+		return registration();
 	}
 
 	@GetMapping("/rates")

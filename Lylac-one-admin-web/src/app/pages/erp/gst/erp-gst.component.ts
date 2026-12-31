@@ -81,6 +81,17 @@ export class ErpGstComponent implements OnInit {
     this.loadClasses();
   }
 
+  /** How GST applies to delivery charges; chosen with the chartered accountant (GST fix plan S4). */
+  setDelivery(treatment: string) {
+    if (!treatment) {
+      return;
+    }
+    this.erp.put('/gst/delivery-treatment', { treatment }).subscribe(r => {
+      this.registration = r;
+      this.toastr.success(this.translate.instant('ERP.SAVED'));
+    }, e => this.error(e));
+  }
+
   loadRegistrations() {
     this.erp.get('/gst/registrations').subscribe(r => this.regs = r);
     this.erp.get('/gst/registrations/review').subscribe(r => this.review = r);

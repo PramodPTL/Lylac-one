@@ -199,6 +199,28 @@ class GstFixMigrationTest {
 		assertThrows(SQLException.class, () -> run("update lylac_erp.erp_purchase_invoice set itc_month = '2026-11-15' where id = 1"));
 	}
 
+	@Test
+	void phase5NoDeliveryTreatmentUntilOneIsChosen() throws SQLException {
+		flyway("latest").migrate();
+		// existing businesses keep today's behaviour: no treatment, so no delivery line on invoices
+		assertEquals("-", text("select coalesce(delivery_gst_treatment, '-') from lylac_erp.erp_business_settings"
+				+ " where business_id = 1"));
+		assertThrows(SQLException.class, () -> run("update lylac_erp.erp_business_settings set delivery_gst_treatment = '18'"
+				+ " where business_id = 1"));
+		// the old invoice has no charge rows, and its total is unchanged
+		assertEquals("0|112.00", text("select (select count(*) from lylac_erp.erp_sales_invoice_charge where invoice_id = 1)"
+				+ " || '|' || grand_total from lylac_erp.erp_sales_invoice where id = 1"));
+		// a charge is refunded on one credit note at most
+		run("insert into lylac_erp.erp_sales_invoice_charge (id, invoice_id, business_id, line_no, kind, treatment, amount,"
+				+ " taxable_value, gst_rate, cgst, sgst, igst, cess, tax_category) values"
+				+ " (1, 1, 1, 1, 'DELIVERY', 'SAME_AS_GOODS', 40, 35.71, 12, 2.15, 2.14, 0, 0, 'TAXABLE')",
+				"insert into lylac_erp.erp_sales_return_charge (return_id, business_id, invoice_charge_id, amount, taxable_value,"
+						+ " gst_rate, cgst, sgst, igst, cess, tax_category) values (1, 1, 1, 40, 35.71, 12, 2.15, 2.14, 0, 0, 'TAXABLE')");
+		assertThrows(SQLException.class, () -> run("insert into lylac_erp.erp_sales_return_charge (return_id, business_id,"
+				+ " invoice_charge_id, amount, taxable_value, gst_rate, cgst, sgst, igst, cess, tax_category)"
+				+ " values (2, 1, 1, 40, 35.71, 12, 2.15, 2.14, 0, 0, 'TAXABLE')"));
+	}
+
 	/** Runs with triggers and foreign keys checked. */
 	private void runChecked(String sql) throws SQLException {
 		try (Connection c = connect(); Statement s = c.createStatement()) {

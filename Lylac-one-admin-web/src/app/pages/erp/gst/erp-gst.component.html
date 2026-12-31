@@ -6,6 +6,18 @@
     <div class="stat"><div class="label">{{ 'ERP.COL.STATE' | translate }}</div><div class="value">{{ registration.stateCode || '—' }}</div></div>
   </div>
   <ngx-erp-table [columns]="branchColumns" [rows]="registration.branches"></ngx-erp-table>
+  <div class="erp-form">
+    <div>
+      <label for="gst-delivery">{{ 'ERP.GST.DELIVERY_TREATMENT' | translate }}</label>
+      <select id="gst-delivery" [disabled]="!canManage" [value]="registration.deliveryGstTreatment || ''"
+              (change)="setDelivery($any($event.target).value)">
+        <option value="" disabled>{{ 'ERP.GST.DELIVERY_UNSET' | translate }}</option>
+        <option value="SAME_AS_GOODS">{{ 'ERP.SAL.TREATMENT_SAME_AS_GOODS' | translate }}</option>
+        <option value="SEPARATE_SERVICE">{{ 'ERP.SAL.TREATMENT_SEPARATE_SERVICE' | translate }}</option>
+      </select>
+    </div>
+  </div>
+  <p class="erp-note" role="alert" *ngIf="!registration.deliveryGstTreatment">{{ 'ERP.GST.DELIVERY_WARNING' | translate }}</p>
   <p class="erp-note">{{ 'ERP.GST.FILING_NOTE' | translate }}</p>
 </div>
 

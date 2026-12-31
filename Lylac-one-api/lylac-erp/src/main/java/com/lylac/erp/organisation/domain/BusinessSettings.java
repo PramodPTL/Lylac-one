@@ -76,6 +76,17 @@ public class BusinessSettings extends BusinessScopedEntity {
 	@Column(name = "gst_strict", nullable = false)
 	private boolean gstStrict;
 
+	public static final String DELIVERY_SAME_AS_GOODS = "SAME_AS_GOODS";
+	public static final String DELIVERY_SEPARATE_SERVICE = "SEPARATE_SERVICE";
+
+	/**
+	 * How GST applies to an online order's delivery charge (GST fix plan S4): SAME_AS_GOODS (the pharmacy bills
+	 * delivery with the medicines, at their rate) or SEPARATE_SERVICE (18%). No default: a chartered accountant
+	 * picks one. While it is null the charge stays off the invoice, as before, and the GST page warns.
+	 */
+	@Column(name = "delivery_gst_treatment", length = 20)
+	private String deliveryGstTreatment;
+
 	@Version
 	@Column(name = "version", nullable = false)
 	private long version;
@@ -104,5 +115,7 @@ public class BusinessSettings extends BusinessScopedEntity {
 	public int getCountVarianceLimit() { return countVarianceLimit; }
 	public void setCountVarianceLimit(int v) { this.countVarianceLimit = v; }
 	public boolean isGstStrict() { return gstStrict; }
+	public String getDeliveryGstTreatment() { return deliveryGstTreatment; }
+	public void setDeliveryGstTreatment(String deliveryGstTreatment) { this.deliveryGstTreatment = deliveryGstTreatment; }
 	public long getVersion() { return version; }
 }

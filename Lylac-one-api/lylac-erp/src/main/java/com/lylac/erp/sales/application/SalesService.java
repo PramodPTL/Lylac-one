@@ -50,6 +50,7 @@ import com.lylac.erp.gst.domain.GstStates;
 import com.lylac.erp.sales.domain.CustomerAccount;
 import com.lylac.erp.sales.domain.PosSession;
 import com.lylac.erp.sales.domain.SalesInvoice;
+import com.lylac.erp.sales.domain.SalesInvoiceCharge;
 import com.lylac.erp.sales.domain.SalesInvoiceLine;
 import com.lylac.erp.sales.domain.SalesPayment;
 import com.lylac.erp.sales.infrastructure.SalesInvoiceRepository;
@@ -392,8 +393,10 @@ public class SalesService {
 						BigDecimal.ZERO, l.discount(), place, today);
 				inv.addLine(line);
 			}
+			addDeliveryCharge(inv, f, s, place, gst.branchState(f.businessId(), f.branchId(), s));
 			// not rounded to the rupee: the invoice is what the customer paid, to the paisa (GST fix plan S5)
 			totals(inv, false);
+			checkOrderTotal(inv, f, s);
 			inv.setCreditAmount(inv.getGrandTotal());
 			inv.setDueDate(today);
 			inv = invoices.saveAndFlush(inv);
@@ -403,6 +406,87 @@ public class SalesService {
 					Map.of("number", inv.getNumber(), "order", f.orderId(), "total", inv.getGrandTotal()));
 			return null;
 		});
+	}
+
+	/** The GST rate of a delivery billed as a separate service (GST fix plan, delivery charge). */
+	static final BigDecimal SEPARATE_SERVICE_RATE = BigDecimal.valueOf(18);
+
+	/**
+	 * Puts the order's delivery charge on its invoice with its own tax (GST fix plan S4), as the business's setting
+	 * says: at the rate of the goods, shared across the cart's rates by value, or as a separate service at 18%. The
+	 * charge includes GST, so the customer's price does not change. While the setting is unset the charge stays off
+	 * the invoice, as before.
+	 */
+	static void addDeliveryCharge(SalesInvoice inv, OrderFulfilmentListener.Fulfilment f, BusinessSettings s,
+			String place, String branchState) {
+		BigDecimal charge = f.deliveryCharge();
+		String treatment = s.getDeliveryGstTreatment();
+		if (charge == null || charge.signum() <= 0 || treatment == null) {
+			return;
+		}
+		boolean composition = s.getGstScheme() == GstScheme.COMPOSITION;
+		boolean unregistered = s.getGstScheme() == GstScheme.UNREGISTERED;
+		if (unregistered || composition) {
+			// no GST is charged on it, as on the goods
+			inv.addCharge(charge(inv, treatment, charge, GstCalculator.calculate(new GstCalculator.Input(null, charge,
+					BigDecimal.ZERO, BigDecimal.ZERO, unregistered ? "NON_GST" : "TAXABLE", branchState, place,
+					composition, GstCalculator.Mode.INCLUSIVE))));
+			return;
+		}
+		if (BusinessSettings.DELIVERY_SEPARATE_SERVICE.equals(treatment)) {
+			inv.addCharge(charge(inv, treatment, charge, GstCalculator.calculate(new GstCalculator.Input(null, charge,
+					SEPARATE_SERVICE_RATE, BigDecimal.ZERO, "TAXABLE", branchState, place, false,
+					GstCalculator.Mode.INCLUSIVE))));
+			return;
+		}
+		// same rate as the goods: one share per rate (and category), by the value of the goods at that rate
+		Map<String, BigDecimal> byRate = new java.util.LinkedHashMap<>();
+		Map<String, TaxSnapshot> sample = new java.util.LinkedHashMap<>();
+		for (SalesInvoiceLine l : inv.getLines()) {
+			String key = l.getTax().getCategory() + "|" + l.getTax().getRate().stripTrailingZeros().toPlainString();
+			byRate.merge(key, l.getTax().total(), BigDecimal::add);
+			sample.putIfAbsent(key, l.getTax());
+		}
+		List<String> keys = new ArrayList<>(byRate.keySet());
+		List<BigDecimal> values = keys.stream().map(byRate::get).toList();
+		List<BigDecimal> shares = values.stream().allMatch(v -> v.signum() == 0)
+				? keys.stream().map(k -> k.equals(keys.get(0)) ? charge : BigDecimal.ZERO).toList()
+				: com.salesmanager.core.business.services.storefront.offer.OfferMath.share(values, charge);
+		for (int i = 0; i < keys.size(); i++) {
+			if (shares.get(i).signum() == 0) {
+				continue;
+			}
+			TaxSnapshot like = sample.get(keys.get(i));
+			inv.addCharge(charge(inv, treatment, shares.get(i), GstCalculator.calculate(new GstCalculator.Input(null,
+					shares.get(i), like.getRate(), BigDecimal.ZERO, like.getCategory(), branchState, place, false,
+					GstCalculator.Mode.INCLUSIVE))));
+		}
+	}
+
+	private static SalesInvoiceCharge charge(SalesInvoice inv, String treatment, BigDecimal amount, TaxSnapshot tax) {
+		SalesInvoiceCharge c = new SalesInvoiceCharge();
+		c.setBusinessId(inv.getBusinessId());
+		c.setKind(SalesInvoiceCharge.DELIVERY);
+		c.setTreatment(treatment);
+		c.setAmount(amount.setScale(2, RoundingMode.HALF_UP));
+		c.setTax(tax);
+		return c;
+	}
+
+	/**
+	 * Once the delivery setting is chosen, the online invoice must come to exactly what the order asked the customer
+	 * to pay (GST fix plan S4). A difference stops the invoice, so the books never disagree with the order.
+	 */
+	static void checkOrderTotal(SalesInvoice inv, OrderFulfilmentListener.Fulfilment f, BusinessSettings s) {
+		if (s.getDeliveryGstTreatment() == null || f.orderTotal() == null) {
+			return;
+		}
+		BigDecimal ordered = f.orderTotal().setScale(2, RoundingMode.HALF_UP);
+		if (inv.getGrandTotal().compareTo(ordered) != 0) {
+			throw ErpException.conflict("INVOICE_TOTAL_MISMATCH", "The invoice for order " + f.orderId() + " comes to Rs. "
+					+ inv.getGrandTotal() + " but the order asked for Rs. " + ordered
+					+ ". Nothing was invoiced; check the order's prices, offer and delivery charge.");
+		}
 	}
 
 	/** Stores the registration and GSTIN the invoice is issued under (GST fix plan phase 3, R2). */
@@ -563,6 +647,11 @@ public class SalesService {
 			discount = discount.add(discountOf(l.getUnitPrice().multiply(BigDecimal.valueOf(l.getQuantity())),
 					l.getDiscountPercent())).add(nz(l.getDiscountAmount()));
 		}
+		for (SalesInvoiceCharge ch : inv.getCharges()) {
+			taxable = taxable.add(ch.getTax().getTaxableValue());
+			tax = tax.add(ch.getTax().tax());
+			total = total.add(ch.getTax().total());
+		}
 		BigDecimal grand = toRupee ? total.setScale(0, RoundingMode.HALF_UP).setScale(2) : total.setScale(2, RoundingMode.HALF_UP);
 		inv.setTaxableTotal(taxable);
 		inv.setTaxTotal(tax);
@@ -590,7 +679,9 @@ public class SalesService {
 			}
 		}
 		legs.add(Leg.credit(PostingRoles.SALES, inv.getTaxableTotal(), text));
-		legs.addAll(GstPostingLegs.output(inv.getLines().stream().map(SalesInvoiceLine::getTax).toList(), text));
+		List<TaxSnapshot> taxes = new ArrayList<>(inv.getLines().stream().map(SalesInvoiceLine::getTax).toList());
+		inv.getCharges().forEach(ch -> taxes.add(ch.getTax()));
+		legs.addAll(GstPostingLegs.output(taxes, text));
 		if (inv.getRoundOff().signum() > 0) {
 			legs.add(Leg.credit(PostingRoles.ROUND_OFF, inv.getRoundOff(), text));
 		} else if (inv.getRoundOff().signum() < 0) {
