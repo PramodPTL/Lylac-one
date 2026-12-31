@@ -85,6 +85,50 @@ test("every link in the strip, menus and footer opens a page", async ({ page, re
   }
 });
 
+test("the home page keeps its shopping sections and adds Lylac-One's own below them", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Need help?" })).toBeVisible();
+  const headings = await page.getByRole("main").getByRole("heading", { level: 2 }).allTextContents();
+  const at = (name: string) => headings.findIndex((heading) => heading.includes(name));
+  expect(at("Find a pharmacy near you"), headings.join(" | ")).toBeGreaterThanOrEqual(0);
+  expect(at("Featured Medicines")).toBeGreaterThan(at("Find a pharmacy near you"));
+  const added = ["How it works", "Why your own pharmacy", "Do you own a pharmacy?", "Trust and safety", "Common questions", "Need help?"];
+  expect(headings.slice(-added.length)).toEqual(added);
+  expect(at("How it works")).toBeGreaterThan(at("Featured Medicines"));
+
+  await page.getByText("How do I cancel an order?").click();
+  await page.getByRole("main").getByRole("link", { name: "Request a demo" }).click();
+  await expect(page).toHaveURL(/\/for-pharmacies\/demo$/);
+});
+
+for (const theme of ["light", "dark"] as const) {
+  test(`the home page fits a phone and a desktop and passes the accessibility scan in ${theme} mode`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript((value) => window.localStorage.setItem("lylac-theme", JSON.stringify(value)), theme);
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.getByRole("heading", { name: "Need help?" }).scrollIntoViewIfNeeded();
+      expect(await noSidewaysScroll(page), `${width}px`).toBe(true);
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      expect(results.violations.map((v) => `${width}px ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+    }
+  });
+}
+
+test("an area without a pharmacy invites its owner to join", async ({ page }) => {
+  await page.route("**/api/v1/nearbyStore*", (route) =>
+    route.fulfill({ json: { data: [], recordsTotal: 0, totalPages: 0 }, headers: { "access-control-allow-origin": "*" } }));
+  await page.addInitScript(() =>
+    window.localStorage.setItem("lylac-location", JSON.stringify({ label: "Leh", latitude: 34.15, longitude: 77.58 })));
+  await page.goto("/");
+  await expect(page.getByText("Own a pharmacy here?")).toBeVisible();
+  await page.getByRole("link", { name: "Join us" }).click();
+  await expect(page).toHaveURL(/\/for-pharmacies$/);
+});
+
 test("a menu opens from the strip and leads to its screen", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Pharmacies", exact: true }).click();
