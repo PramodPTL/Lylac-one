@@ -796,6 +796,30 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 		assertTrialBalanceBalances(p);
 	}
 
+	// ---- units plan, phase 5 ----
+
+	@Test
+	void theCartSaysWhatOneItemIs() throws Exception {
+		Pharmacy p = ready("U5C");
+		Long product = newProduct(p, unique("u5c"), 0, "30049099", 12.0);
+		unit(p, product, "STRIP", 15, null, true);
+		profile(p, product, true);
+		receive(p, product, "C1", LocalDate.now().plusYears(1), 45, 1, 2, 2);
+		Long plain = newProduct(p, unique("u5p"), 0, "30049099", 12.0);
+		receive(p, plain, "C2", LocalDate.now().plusYears(1), 5, 1, 2, 2);
+
+		String code = cart(p, product, 1);
+		tools.jackson.databind.JsonNode item = JSON.readTree(rest.getForObject("/api/v1/cart/" + code
+				+ "?store=" + p.code(), String.class)).get("products").get(0);
+		assertEquals("STRIP", item.get("soldAs").get("unit").asText());
+		assertEquals(15, item.get("soldAs").get("factor").asInt());
+		assertEquals("TABLET", item.get("soldAs").get("baseUnit").asText());
+		// a product with ERP details but no packs is sold as its base unit; one with none has no soldAs
+		tools.jackson.databind.JsonNode loose = JSON.readTree(rest.getForObject("/api/v1/product/" + plain
+				+ "?store=" + p.code(), String.class)).get("soldAs");
+		assertTrue(loose == null || loose.isNull() || "UNIT".equals(loose.get("unit").asText()), String.valueOf(loose));
+	}
+
 	private Long named(Pharmacy p, String name) {
 		Long id = newProduct(p, unique("nm"), 0, "30049099", 12.0);
 		jdbc.update("update salesmanager.product_description set name = ? where product_id = ?", name, id);
