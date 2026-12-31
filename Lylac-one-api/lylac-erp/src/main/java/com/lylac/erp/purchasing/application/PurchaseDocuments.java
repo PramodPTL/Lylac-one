@@ -59,7 +59,8 @@ public class PurchaseDocuments {
 					money(l.getTax().getTaxableValue()), money(l.getTax().tax()), money(l.getTax().total())));
 		}
 		DocumentContent content = new DocumentContent(s.getLegalName() == null ? branch.getName() : s.getLegalName(),
-				List.of(branch.getName()), "PURCHASE BILL (RECORD OF SUPPLIER'S BILL)",
+				List.of(branch.getName() + (i.getOwnGstin() == null ? "" : "  |  GSTIN " + i.getOwnGstin())),
+				"PURCHASE BILL (RECORD OF SUPPLIER'S BILL)",
 				List.of(Field.of("Our number", i.getNumber()), Field.of("Supplier", supplier.getName()
 						+ (supplier.getGstin() == null ? "" : "  GSTIN " + supplier.getGstin())),
 						Field.of("Supplier's bill", i.getSupplierInvoiceNo()),

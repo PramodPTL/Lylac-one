@@ -4,8 +4,10 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { asList } from '../../../shared/utils/as-list';
 import { ErpService } from '../../services/erp.service';
+import { formatUnits } from '../../shared/pack-units';
+import { askOpeningItc, ITC_NEEDED, OpeningItc } from '../../shared/opening-itc';
 
-export const ADJUSTMENT_REASONS = ['DAMAGE', 'COUNT_CORRECTION', 'EXPIRED', 'OTHER'];
+export const ADJUSTMENT_REASONS = ['DAMAGE', 'COUNT_CORRECTION', 'EXPIRED', 'LOST', 'STOLEN', 'OTHER'];
 
 /**
  * Corrects the stock of one batch by hand, with a reason, and shows what will be left. The API holds the
@@ -32,6 +34,7 @@ export class ErpAdjustFormComponent {
     reason: ['', Validators.required],
     note: ['', Validators.maxLength(250)],
   });
+  openingItc: OpeningItc = null;
   saving = false;
   failure = '';
   private key = '';
@@ -59,6 +62,19 @@ export class ErpAdjustFormComponent {
     return this.change == null || this.tooMany ? null : this.batch.onHand + this.change;
   }
 
+  /** A quantity of this batch's product with its unit, such as 8 STRIP + 7 TABLET (103). */
+  units(quantity: number): string {
+    return formatUnits(quantity, this.batch.baseUnit, this.batch.packs);
+  }
+
+  /** The quantity field sends base units; 0 or nothing counts as not entered. */
+  quantityTyped(quantity: number) {
+    const control = this.form.get('quantity');
+    control.setValue(quantity > 0 ? quantity : null);
+    control.markAsTouched();
+    control.markAsDirty();
+  }
+
   wrong(field: string): boolean {
     const control = this.form.get(field);
     return control.invalid && control.touched;
@@ -80,14 +96,24 @@ export class ErpAdjustFormComponent {
     }
     this.saving = true;
     this.failure = '';
-    this.erp.postQuietly('/inventory/adjustments', { ...change, idempotencyKey: this.key }).subscribe(movement => {
+    this.erp.postQuietly('/inventory/adjustments', { ...change, idempotencyKey: this.key, openingItc: this.openingItc })
+      .subscribe(movement => {
       this.saving = false;
+      this.openingItc = null;
       this.saved.emit(movement.onHandAfter);
     }, e => {
       this.saving = false;
       this.failure = e?.error?.message || this.translate.instant('ERP.FAILED');
       if (e?.error?.code === 'STOCK_CHANGED' || e?.error?.code === 'INSUFFICIENT_STOCK') {
         this.reread();
+      }
+      // opening stock: its input tax credit is asked for, never guessed (GST fix plan E1)
+      if (e?.error?.code === ITC_NEEDED && !this.openingItc) {
+        this.openingItc = askOpeningItc(this.translate, this.batch.batchNo);
+        if (this.openingItc) {
+          this.failure = '';
+          this.submit();
+        }
       }
     });
   }

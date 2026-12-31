@@ -8,6 +8,8 @@ public final class PostingRoles {
 	public static final String CARD_UPI_CLEARING = "CARD_UPI_CLEARING";
 	public static final String RECEIVABLE = "RECEIVABLE";
 	public static final String STOCK = "STOCK";
+	/** Stock sent to another branch and not yet received there (GST fix plan R4). */
+	public static final String STOCK_IN_TRANSIT = "STOCK_IN_TRANSIT";
 	public static final String INPUT_CGST = "INPUT_CGST";
 	public static final String INPUT_SGST = "INPUT_SGST";
 	public static final String INPUT_IGST = "INPUT_IGST";

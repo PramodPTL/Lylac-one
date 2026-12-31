@@ -1,6 +1,6 @@
 import { Subject, of } from 'rxjs';
 
-import { ErpPurchasingComponent } from './erp-purchasing.component';
+import { asTyped, ErpPurchasingComponent } from './erp-purchasing.component';
 
 describe('ErpPurchasingComponent', () => {
   let units: { [path: string]: Subject<any> };
@@ -167,6 +167,19 @@ describe('ErpPurchasingComponent', () => {
       expect(screen.mismatch(line)).toBeNull();
     });
 
+    it('work the filled MRP out again when the unit changes, and keep a typed one', () => {
+      line.units = [{ code: 'TABLET', factor: 1 }, { code: 'STRIP', factor: 15 }];
+      screen.pickBatch(line, batch);
+      expect(line.mrp).toBe(51);
+      line.unit = 'TABLET';
+      screen.unitChanged(line);
+      expect(line.mrp).toBe(3.4);
+      line.mrp = 4;
+      line.unit = 'STRIP';
+      screen.unitChanged(line);
+      expect(line.mrp).toBe(4);
+    });
+
     it('do not differ by the rounding of an MRP kept per tablet', () => {
       line.known = { ...batch, mrp: 2.2667 };
       line.expiryDate = '2028-01-31';
@@ -199,5 +212,69 @@ describe('ErpPurchasingComponent', () => {
       screen.chooseProduct(line, 2);
       expect(screen.batchesKnown).toBeTrue();
     });
+  });
+
+  describe('GST fix plan phase 4', () => {
+    let postQuietly: jasmine.Spy;
+    let entry: ErpPurchasingComponent;
+
+    beforeEach(() => {
+      postQuietly = jasmine.createSpy('postQuietly').and.returnValue(of({
+        taxableTotal: 100, roundOff: 0, grandTotal: 112, printedTotal: 115, printedDifference: 3,
+        lines: [{ tax: { rate: 12, cgst: 6, sgst: 6, igst: 0 }, productGstRate: 5, rateDiffers: true }],
+      }));
+      const get = (path: string) => of(path === '/catalog/products' ? [{ productId: 1, baseUnit: 'TABLET' }] : []);
+      entry = new ErpPurchasingComponent({
+        can: () => true, get, getQuietly: get, getPage: () => of({ items: [], total: 0 }), post, postQuietly,
+      } as any, { error: () => { }, success: () => { } } as any,
+        { instant: (k: string) => k } as any, { ask } as any);
+      entry.ngOnInit();
+      Object.assign(entry.entry, { supplierId: 4, supplierInvoiceNo: 'A-1', printedTotal: 115 });
+      Object.assign(entry.entry.lines[0], { productId: 1, batchNo: 'B1', expiryDate: '2028-01-01', quantity: 10,
+        rate: 10, mrp: 30, unit: 'TABLET', gstRate: null });
+    });
+
+    it('fills an empty GST % from the worked-out bill and adds up the tax heads', () => {
+      entry.refreshPreview();
+      expect(postQuietly).toHaveBeenCalledWith('/purchasing/invoices/preview',
+        jasmine.objectContaining({ printedTotal: 115 }));
+      expect(entry.entry.lines[0].gstRate).toBe(12);
+      expect(entry.previewTax).toEqual({ cgst: 6, sgst: 6, igst: 0 });
+      expect(entry.previewLine(entry.entry.lines[0]).rateDiffers).toBeTrue();
+      expect(entry.totalOff).toBeTrue();
+    });
+
+    it('does not ask the server until the lines are complete', () => {
+      entry.entry.lines[0].rate = null;
+      entry.refreshPreview();
+      expect(postQuietly).not.toHaveBeenCalled();
+      expect(entry.preview).toBeNull();
+    });
+
+    it('blocks a bill\'s credit with the reason given', () => {
+      entry.bill = { id: 7, itcStatus: 'PENDING' };
+      entry.itcReason = 'Own use';
+      entry.setItc(true);
+      expect(post).toHaveBeenCalledWith('/purchasing/invoices/7/itc', { blocked: true, reason: 'Own use' });
+    });
+  });
+});
+
+describe('a bill line as it was typed (units plan, phase 3)', () => {
+  const packs = [{ unitCode: 'STRIP', factor: 15 }];
+
+  it('shows 10 STRIP at the strip rate and MRP, though stock is kept in tablets', () => {
+    const line: any = asTyped({ quantity: 150, freeQuantity: 15, returnedQuantity: 20, rate: 6.6667, mrp: 2.2666,
+      unitCost: 6.6667, boughtUnit: 'STRIP', boughtFactor: 15, boughtRate: 100, boughtMrp: 34, baseUnit: 'TABLET',
+      packs });
+    expect([line.boughtText, line.freeText, line.rateShown, line.mrpShown, line.unitCostText, line.returnedText])
+      .toEqual(['10 STRIP', '1 STRIP', 100, 34, '6.6667 / TABLET', '1 STRIP + 5 TABLET (20)']);
+  });
+
+  it('shows a line saved before units were recorded in base units, as it was', () => {
+    const line: any = asTyped({ quantity: 30, freeQuantity: 0, returnedQuantity: 0, rate: 2, mrp: 3, unitCost: 2,
+      boughtUnit: null, boughtFactor: null, boughtRate: null, boughtMrp: null, baseUnit: 'TABLET', packs });
+    expect([line.boughtText, line.freeText, line.rateShown, line.mrpShown, line.returnedText])
+      .toEqual(['30 TABLET', '', 2, 3, '']);
   });
 });

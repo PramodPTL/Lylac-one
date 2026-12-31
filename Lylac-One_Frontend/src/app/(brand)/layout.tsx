@@ -4,7 +4,7 @@ import { BrandHeader } from "@/modules/brand/components/BrandHeader";
 import { SiteFooter } from "@/modules/brand/components/SiteFooter";
 import { SiteStrip } from "@/modules/brand/components/SiteStrip";
 
-// The frame of Lylac-One's own pages (brand site plan, ADR 0055). Nested under the one root layout,
+// The frame of Lylac-One's own pages (brand site plan, ADR 0056). Nested under the one root layout,
 // so moving between these pages, the shopping screens and a store keeps the cart and the session.
 export default async function BrandLayout({ children }: { children: ReactNode }) {
   const t = await getT();
