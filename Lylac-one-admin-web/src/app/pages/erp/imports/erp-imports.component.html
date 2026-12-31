@@ -11,6 +11,7 @@
     <div><label>{{ 'ERP.IMP.FILE' | translate }}</label><input [attr.aria-label]="'ERP.IMP.FILE' | translate" type="file" accept=".csv,text/csv" (change)="pick($event)"></div>
     <div class="erp-actions">
       <button nbButton size="small" (click)="template()">{{ 'ERP.IMP.TEMPLATE' | translate }}</button>
+      <button *ngIf="kind === 'PRODUCTS' || kind === 'OPENING_STOCK'" nbButton size="small" (click)="sample()">{{ 'ERP.IMP.SAMPLE' | translate }}</button>
       <button nbButton status="primary" size="small" [disabled]="!content" (click)="check()">{{ 'ERP.IMP.CHECK' | translate }}</button>
     </div>
   </div>

@@ -16,6 +16,8 @@ public abstract class PharmacyDetails implements Serializable {
 	private String composition;
 	private String hsnCode;
 	private BigDecimal gstRate;
+	/** For a pharmacy on the ERP: the product's tax class (GST fix plan phase 2), which decides its rate. */
+	private Long taxClassId;
 
 	public boolean isPrescriptionRequired() {
 		return prescriptionRequired;
@@ -55,5 +57,13 @@ public abstract class PharmacyDetails implements Serializable {
 
 	public void setGstRate(BigDecimal gstRate) {
 		this.gstRate = gstRate;
+	}
+
+	public Long getTaxClassId() {
+		return taxClassId;
+	}
+
+	public void setTaxClassId(Long taxClassId) {
+		this.taxClassId = taxClassId;
 	}
 }

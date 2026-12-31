@@ -118,6 +118,9 @@ public class OrderFacadeImpl implements OrderFacade {
 
 	/** Offer codes at checkout (storefront plan R3). */
 	@Inject
+	private com.salesmanager.shop.store.controller.pharmacy.SoldAsAttacher soldAs;
+
+	@Inject
 	private StoreOfferService storeOffers;
 
 	@Inject
@@ -1093,6 +1096,7 @@ public class OrderFacadeImpl implements OrderFacade {
 
 			orderProducts.add(orderProduct);
 		}
+		soldAs.orderLines(store.getId(), orderProducts);
 
 		readableOrder.setProducts(orderProducts);
 	}
@@ -1182,6 +1186,7 @@ public class OrderFacadeImpl implements OrderFacade {
 				orderProductPopulator.populate(p, orderProduct, store, language);
 				orderProducts.add(orderProduct);
 			}
+			soldAs.orderLines(store.getId(), orderProducts);
 
 			readableOrder.setProducts(orderProducts);
 		} catch (Exception e) {

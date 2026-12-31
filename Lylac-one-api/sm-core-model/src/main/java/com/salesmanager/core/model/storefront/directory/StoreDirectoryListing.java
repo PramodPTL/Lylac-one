@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 
 /**
  * A pharmacy that agreed to be listed on Lylac-One's own pages /medicines and /pharmacies (brand
- * site plan, module 6.1). No row means not listed. Schema in Flyway V42__store_directory.sql.
+ * site plan, module 6.1). No row means not listed. Schema in Flyway V53__store_directory.sql.
  */
 @Entity
 @Table(name = "STORE_DIRECTORY_LISTING", schema = "lylac_storefront")

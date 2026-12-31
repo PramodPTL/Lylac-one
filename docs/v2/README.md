@@ -14,6 +14,7 @@
 | [decisions-log.md](decisions-log.md) | What the build chose for each of D1 to D28, why, and which still need an adviser's review |
 | [counter-billing-plan.md](counter-billing-plan.md) | Faster counter billing: findings, screen design, API changes, phases and progress log |
 | [gst-fix-plan.md](gst-fix-plan.md) | **Proposed** GST redesign: 26 gaps, tax classes, state-wise registration, nine phases, tests and questions for the CA |
+| [gst-progress.md](gst-progress.md) | Build progress of the GST fix plan: each phase's gaps, tests, choices and next step |
 | [units-plan.md](units-plan.md) | **Proposed** units redesign: 15 problems, unit rules, one migration, six phases, tests, and overlap with the GST plan |
 
 Rules while v2 is in build:

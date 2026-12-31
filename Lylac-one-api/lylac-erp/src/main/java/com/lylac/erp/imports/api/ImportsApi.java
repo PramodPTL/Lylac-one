@@ -76,6 +76,12 @@ public class ImportsApi {
 		return csv(imports.template(kind), kind.toLowerCase() + "-template.csv");
 	}
 
+	/** The template's columns with example rows: a tablet, a syrup and a tin where the kind has units (phase 5). */
+	@GetMapping("/samples/{kind}")
+	public ResponseEntity<String> sample(@PathVariable String kind) {
+		return csv(imports.sample(kind), kind.toLowerCase() + "-sample.csv");
+	}
+
 	/** The dry run: checks every row and keeps the file with its report. Nothing is imported. */
 	@PostMapping
 	public JobView check(@RequestBody FileInput in) {

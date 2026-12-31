@@ -6,6 +6,9 @@ public interface ProductStock {
 	/** Base units of the product physically held in the branch, whether sellable or not. */
 	long held(Integer businessId, Integer branchId, Long productId);
 
+	/** Whether any stock of the product has ever moved in the branch: received, sold, counted or returned. */
+	boolean moved(Integer businessId, Integer branchId, Long productId);
+
 	/** The product's packs changed, so the quantity the shop shows may have too. */
 	void unitsChanged(Integer businessId, Integer branchId, Long productId);
 }

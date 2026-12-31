@@ -19,7 +19,7 @@ public class ErpExceptionHandler {
 	@ExceptionHandler(ErpException.class)
 	public ResponseEntity<ErpErrorResponse> erp(ErpException e) {
 		return ResponseEntity.status(e.getStatus())
-				.body(new ErpErrorResponse(e.getStatus().value(), e.getCode(), e.getMessage()));
+				.body(new ErpErrorResponse(e.getStatus().value(), e.getCode(), e.getMessage(), e.getDetails()));
 	}
 
 	@ExceptionHandler({ HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,

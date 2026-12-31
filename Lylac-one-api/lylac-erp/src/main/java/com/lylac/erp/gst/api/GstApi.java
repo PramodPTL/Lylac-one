@@ -39,9 +39,12 @@ public class GstApi {
 	private final OrganisationService organisation;
 
 	private final com.lylac.erp.gst.application.GstReportService reports;
+	private final com.lylac.erp.gst.application.TaxClassService taxClasses;
 	private final tools.jackson.databind.ObjectMapper json = new tools.jackson.databind.ObjectMapper();
 
-	public GstApi(GstService gst, OrganisationService organisation, com.lylac.erp.gst.application.GstReportService reports) {
+	public GstApi(GstService gst, OrganisationService organisation, com.lylac.erp.gst.application.GstReportService reports,
+			com.lylac.erp.gst.application.TaxClassService taxClasses) {
+		this.taxClasses = taxClasses;
 		this.reports = reports;
 		this.gst = gst;
 		this.organisation = organisation;
@@ -50,7 +53,11 @@ public class GstApi {
 	public record BranchState(Integer branchId, String code, String name, String stateCode) {
 	}
 
-	public record Registration(String gstScheme, String gstin, String stateCode, List<BranchState> branches) {
+	public record Registration(String gstScheme, String gstin, String stateCode, List<BranchState> branches,
+			String deliveryGstTreatment) {
+	}
+
+	public record DeliveryTreatment(String treatment) {
 	}
 
 	public record RateView(Long id, String hsnCode, BigDecimal rate, BigDecimal cessRate, String category,
@@ -84,9 +91,22 @@ public class GstApi {
 		BusinessSettings s = organisation.requireSettings(c.businessId());
 		List<BranchState> branches = organisation.branches(c.businessId()).stream()
 				.map((Branch b) -> new BranchState(b.getStoreId(), b.getCode(), b.getName(),
-						b.getStateCode() == null ? s.getStateCode() : b.getStateCode()))
+						organisation.branchState(c.businessId(), b.getStoreId())))
 				.toList();
-		return new Registration(s.getGstScheme().name(), s.getGstin(), s.getStateCode(), branches);
+		return new Registration(s.getGstScheme().name(), s.getGstin(), s.getStateCode(), branches,
+				s.getDeliveryGstTreatment());
+	}
+
+	/**
+	 * How GST applies to delivery charges (GST fix plan S4): SAME_AS_GOODS or SEPARATE_SERVICE, as the business's
+	 * chartered accountant decides. Until one is set the charge stays off invoices and the GST page warns. Issued
+	 * invoices keep the treatment they were raised with.
+	 */
+	@org.springframework.web.bind.annotation.PutMapping("/delivery-treatment")
+	@RequiresErpPermission(ErpPermissions.GST_MANAGE)
+	public Registration deliveryTreatment(@RequestBody DeliveryTreatment in) {
+		organisation.setDeliveryGstTreatment(ErpContextHolder.current().businessId(), in.treatment());
+		return registration();
 	}
 
 	@GetMapping("/rates")
@@ -104,6 +124,43 @@ public class GstApi {
 	@RequiresErpPermission(ErpPermissions.GST_MANAGE)
 	public Map<String, Integer> seed() {
 		return Map.of("added", gst.seed(ErpContextHolder.current().businessId()));
+	}
+
+	// ---------------------------------------------------------------- tax classes (GST fix plan phase 2)
+
+	/** The platform's tax classes with their rates, to choose from; only a platform admin edits them. */
+	@GetMapping("/tax-classes")
+	public List<TaxClassViews.ClassView> taxClasses() {
+		return taxClasses.list().stream().filter(v -> v.taxClass().isActive()).map(TaxClassViews.ClassView::of).toList();
+	}
+
+	/** The class an HSN code is suggested for, if any. A suggestion is never applied by itself. */
+	@GetMapping("/tax-classes/suggest")
+	public Map<String, Object> suggest(@RequestParam String hsn) {
+		return taxClasses.suggest(hsn == null ? null : hsn.trim())
+				.<Map<String, Object>>map(c -> Map.of("taxClassId", c.getId(), "code", c.getCode(), "name", c.getName()))
+				.orElse(Map.of());
+	}
+
+	/** Products of the business with no tax class in force today, or no HSN code while registered. */
+	@GetMapping("/needs-details")
+	public List<com.lylac.erp.gst.application.TaxClassService.NeedsDetails> needsDetails() {
+		return taxClasses.needsDetails(ErpContextHolder.current().businessId());
+	}
+
+	/** Puts products of the business in a tax class from a date (default today). */
+	@PostMapping("/product-classes")
+	@RequiresErpPermission(ErpPermissions.GST_MANAGE)
+	public Map<String, Integer> assign(@RequestBody TaxClassViews.Assignment a) {
+		return Map.of("assigned", taxClasses.assign(ErpContextHolder.current().businessId(), a.productIds(),
+				a.taxClassId(), a.hsnCode(), a.effectiveFrom()).size());
+	}
+
+	/** Gives the suggested class to every product whose own rate, HSN table rate and class rate agree. */
+	@PostMapping("/product-classes/agreed")
+	@RequiresErpPermission(ErpPermissions.GST_MANAGE)
+	public Map<String, Integer> assignAgreed() {
+		return Map.of("assigned", taxClasses.assignWhereAgreed(ErpContextHolder.current().businessId()));
 	}
 
 	@PostMapping("/calculate")
@@ -132,31 +189,57 @@ public class GstApi {
 		}
 	}
 
-	/** GST return data for a period (plan V8.3): the owner sees the whole business unless asking for one branch. */
+	/**
+	 * GST return data for a period (plan V8.3; GST fix plan phase 7): the owner sees one GSTIN at a time (the home
+	 * registration unless {@code registrationId} names another) for a month or a quarter; a branch view, or a business
+	 * with no registration, sees its branch or business.
+	 */
 	@GetMapping("/returns")
 	public com.lylac.erp.gst.application.GstReportService.GstReturnData returns(
 			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate from,
 			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate to,
-			@RequestParam(defaultValue = "false") boolean branchOnly) {
+			@RequestParam(defaultValue = "false") boolean branchOnly, @RequestParam(required = false) Long registrationId) {
 		com.lylac.erp.common.context.ErpContext c = com.lylac.erp.common.context.ErpContextHolder.current();
-		return reports.report(c.businessId(), from, to, c.owner() && !branchOnly ? null : c.branchId());
+		boolean whole = c.owner() && !branchOnly;
+		return reports.report(c.businessId(), from, to, whole ? null : c.branchId(), whole ? registrationId : null);
 	}
 
-	/** The same data as a JSON file, or one section as CSV, to download. Nothing is sent to any portal (D17). */
+	/**
+	 * The same data as a JSON file, one section as CSV, or the whole of it as one Excel workbook for the chartered
+	 * accountant ({@code format=xlsx}). Nothing is sent to any portal (D17).
+	 */
 	@GetMapping("/returns/export")
 	public org.springframework.http.ResponseEntity<byte[]> export(
 			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate from,
 			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate to,
 			@RequestParam(defaultValue = "false") boolean branchOnly, @RequestParam(defaultValue = "json") String format,
-			@RequestParam(required = false) String section) {
-		com.lylac.erp.gst.application.GstReportService.GstReturnData d = returns(from, to, branchOnly);
-		boolean csv = "csv".equalsIgnoreCase(format);
-		byte[] body = csv ? reports.csv(d, section).getBytes(java.nio.charset.StandardCharsets.UTF_8)
-				: json.writeValueAsBytes(d);
-		String name = "gst-" + d.from() + "-to-" + d.to() + (csv ? "-" + section.toLowerCase() + ".csv" : ".json");
-		return org.springframework.http.ResponseEntity.ok()
-				.contentType(csv ? org.springframework.http.MediaType.parseMediaType("text/csv")
-						: org.springframework.http.MediaType.APPLICATION_JSON)
+			@RequestParam(required = false) String section, @RequestParam(required = false) Long registrationId) {
+		com.lylac.erp.gst.application.GstReportService.GstReturnData d = returns(from, to, branchOnly, registrationId);
+		String kind = format.toLowerCase(java.util.Locale.ROOT);
+		String base = "gst-" + (d.gstin() == null ? "" : d.gstin() + "-") + d.from() + "-to-" + d.to();
+		byte[] body;
+		String name;
+		org.springframework.http.MediaType type;
+		switch (kind) {
+		case "csv" -> {
+			body = reports.csv(d, section).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+			name = base + "-" + section.toLowerCase(java.util.Locale.ROOT) + ".csv";
+			type = org.springframework.http.MediaType.parseMediaType("text/csv");
+		}
+		case "xlsx" -> {
+			body = com.lylac.erp.gst.application.GstWorkbook.of(d);
+			name = base + ".xlsx";
+			type = org.springframework.http.MediaType
+					.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+		}
+		case "json" -> {
+			body = json.writeValueAsBytes(d);
+			name = base + ".json";
+			type = org.springframework.http.MediaType.APPLICATION_JSON;
+		}
+		default -> throw ErpException.invalid("Format is json, csv or xlsx");
+		}
+		return org.springframework.http.ResponseEntity.ok().contentType(type)
 				.header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + name).body(body);
 	}
 }

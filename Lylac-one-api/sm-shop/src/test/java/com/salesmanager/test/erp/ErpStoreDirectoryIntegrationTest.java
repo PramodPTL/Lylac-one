@@ -15,7 +15,7 @@ import com.salesmanager.core.business.services.storefront.directory.StoreDirecto
 import com.salesmanager.core.business.services.storefront.directory.StoreDirectoryService.ProductOrder;
 import com.salesmanager.core.model.merchant.MerchantStore;
 
-/** Brand site plan, modules 6.1, 6.2 and 6.6 on PostgreSQL (V42, V43): the queries run and the keys hold. */
+/** Brand site plan, modules 6.1, 6.2 and 6.6 on PostgreSQL (V53, V54): the queries run and the keys hold. */
 class ErpStoreDirectoryIntegrationTest extends ErpPostgresTestSupport {
 
 	@Autowired

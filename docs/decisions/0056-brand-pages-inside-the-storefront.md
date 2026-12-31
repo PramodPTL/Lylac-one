@@ -1,4 +1,4 @@
-# 0055. Lylac-One's brand pages live inside the storefront app
+# 0056. Lylac-One's brand pages live inside the storefront app
 
 - **Status:** Accepted (on Pramod's delegation)
 - **Date:** 2026-12-31
