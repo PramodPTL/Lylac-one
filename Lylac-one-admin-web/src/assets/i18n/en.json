@@ -1834,7 +1834,11 @@
       "CHECK": "Check",
       "REPORT": "Report",
       "IN_BOOKS": "Books",
-      "JSON": "Download all as JSON"
+      "JSON": "Download all as JSON",
+      "HSN_SUMMARY": "HSN summary",
+      "UQC_NOTE": "One row per HSN, rate and unit, so tablets and bottles are not added together. The GST unit codes (UQC) are to be confirmed by a CA against the GST portal's list before you file.",
+      "UQC_UNCONFIRMED": "to be confirmed by a CA",
+      "UNIT_NOT_RECORDED": "Unit not recorded: check before filing"
     },
     "XR": {
       "TAB": "Expiry returns",
