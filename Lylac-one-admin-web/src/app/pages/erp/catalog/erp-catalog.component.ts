@@ -1,4 +1,5 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, Optional, ViewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -69,11 +70,17 @@ export class ErpCatalogComponent implements OnInit {
   ];
   globalActions: ErpRowAction[] = [{ id: 'link', label: 'ERP.CAT.LINK', when: () => this.canManage }];
 
-  constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
+  constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService,
+              @Optional() private route?: ActivatedRoute) { }
 
   ngOnInit() {
     this.canManage = this.erp.can('products.manage');
     this.load();
+    // the store admin's product form links here to set up a product's units (units plan, phase 5)
+    const product = this.route?.snapshot?.queryParamMap?.get('product');
+    if (product && /^\d+$/.test(product)) {
+      this.erp.get(`/catalog/products/${product}`).subscribe(p => this.onAction({ action: 'open', row: p }));
+    }
   }
 
   load() {

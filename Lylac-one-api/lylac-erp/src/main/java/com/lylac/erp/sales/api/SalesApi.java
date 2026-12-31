@@ -80,13 +80,20 @@ public class SalesApi {
 		}
 	}
 
+	/**
+	 * A line of an invoice. {@code quantity}, {@code mrp} and {@code unitPrice} stay in base units; {@code soldUnit},
+	 * {@code soldFactor}, {@code quantityText} ("2 STRIP"), {@code unitMrp} and {@code mrpUnit} are what the customer
+	 * bought (units plan, phase 4). A line saved before units were recorded has no units.
+	 */
 	public record LineView(Long id, int lineNo, Long productId, String productName, Long batchId, String batchNo,
 			LocalDate expiryDate, String drugSchedule, int quantity, BigDecimal mrp, BigDecimal unitPrice,
-			BigDecimal discountPercent, BigDecimal discountAmount, TaxView tax, int returnedQuantity) {
+			BigDecimal discountPercent, BigDecimal discountAmount, TaxView tax, int returnedQuantity, String baseUnit,
+			String soldUnit, Integer soldFactor, String quantityText, BigDecimal unitMrp, String mrpUnit) {
 		static LineView of(SalesInvoiceLine l) {
 			return new LineView(l.getId(), l.getLineNo(), l.getProductId(), l.getProductName(), l.getBatchId(),
 					l.getBatchNo(), l.getExpiryDate(), l.getDrugSchedule(), l.getQuantity(), l.getMrp(), l.getUnitPrice(),
-					l.getDiscountPercent(), l.getDiscountAmount(), TaxView.of(l.getTax()), l.getReturnedQuantity());
+					l.getDiscountPercent(), l.getDiscountAmount(), TaxView.of(l.getTax()), l.getReturnedQuantity(),
+					l.getBaseUnit(), l.getSoldUnit(), l.getSoldFactor(), l.quantityText(), l.unitMrp(), l.mrpUnit());
 		}
 	}
 
@@ -127,19 +134,26 @@ public class SalesApi {
 		}
 	}
 
+	/** {@code quantity} is in base units; {@code quantityText} names it in the unit of the invoice line (phase 4). */
 	public record ReturnLineView(Long id, Long invoiceLineId, Long productId, Long batchId, int quantity, TaxView tax,
-			String disposition) {
+			String disposition, String productName, String batchNo, String baseUnit, String quantityText) {
 	}
 
 	public record ReturnView(Long id, String number, Long invoiceId, Long customerId, LocalDate returnDate, String reason,
 			String refundMethod, boolean fromCancelledOrder, BigDecimal total, String status, Instant inspectedAt,
 			Long journalEntryId, List<ReturnLineView> lines) {
-		static ReturnView of(SalesReturn r) {
+		static ReturnView of(SalesReturn r, Map<Long, SalesInvoiceLine> invoiceLines) {
 			return new ReturnView(r.getId(), r.getNumber(), r.getInvoiceId(), r.getCustomerAccountId(), r.getReturnDate(),
 					r.getReason(), r.getRefundMethod(), r.isStockQuarantinedByOrder(), r.getTotal(), r.getStatus(),
 					r.getInspectedAt(), r.getJournalEntryId(),
-					r.getLines().stream().map(l -> new ReturnLineView(l.getId(), l.getInvoiceLineId(), l.getProductId(),
-							l.getBatchId(), l.getQuantity(), TaxView.of(l.getTax()), l.getDisposition())).toList());
+					r.getLines().stream().map(l -> {
+						SalesInvoiceLine il = invoiceLines.get(l.getInvoiceLineId());
+						return new ReturnLineView(l.getId(), l.getInvoiceLineId(), l.getProductId(), l.getBatchId(),
+								l.getQuantity(), TaxView.of(l.getTax()), l.getDisposition(),
+								il == null ? null : il.getProductName(), il == null ? null : il.getBatchNo(),
+								il == null ? null : il.getBaseUnit(),
+								il == null ? String.valueOf(l.getQuantity()) : il.quantityText(l.getQuantity()));
+					}).toList());
 		}
 	}
 
@@ -153,7 +167,8 @@ public class SalesApi {
 	}
 
 	public record RegisterRow(LocalDate invoiceDate, String invoiceNumber, String patientName, String prescriberName,
-			String prescriberRegistration, String productName, String drugSchedule, String batchNo, int quantity) {
+			String prescriberRegistration, String productName, String drugSchedule, String batchNo, int quantity,
+			String baseUnit, String soldUnit, Integer soldFactor, String quantityText) {
 	}
 
 	// ---------------------------------------------------------------- counter
@@ -247,7 +262,7 @@ public class SalesApi {
 		return sales.scheduleRegister(from, to).stream().map(l -> new RegisterRow(l.getInvoice().getInvoiceDate(),
 				l.getInvoice().getNumber(), l.getInvoice().getPatientName(), l.getInvoice().getPrescriberName(),
 				l.getInvoice().getPrescriberRegistration(), l.getProductName(), l.getDrugSchedule(), l.getBatchNo(),
-				l.getQuantity())).toList();
+				l.getQuantity(), l.getBaseUnit(), l.getSoldUnit(), l.getSoldFactor(), l.quantityText())).toList();
 	}
 
 	// ---------------------------------------------------------------- customers
@@ -292,30 +307,36 @@ public class SalesApi {
 			@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer count,
 			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
 			@RequestParam(required = false) String direction, HttpServletResponse response) {
-		return ErpPaging.respond(returns.page(status, ErpPaging.Request.of(page, count, size, sort, direction)), response)
-				.stream().map(ReturnView::of).toList();
+		List<SalesReturn> found = ErpPaging.respond(returns.page(status,
+				ErpPaging.Request.of(page, count, size, sort, direction)), response);
+		Map<Long, SalesInvoiceLine> lines = returns.invoiceLinesOf(found);
+		return found.stream().map(r -> ReturnView.of(r, lines)).toList();
 	}
 
 	@GetMapping("/returns/{id}")
 	public ReturnView returnOne(@PathVariable Long id) {
-		return ReturnView.of(returns.get(id));
+		return returnView(returns.get(id));
 	}
 
 	@PostMapping("/returns")
 	@RequiresErpPermission(ErpPermissions.SALES_RETURN)
 	@Transactional
 	public ReturnView createReturn(@RequestBody SalesReturnService.ReturnInput in) {
-		return ReturnView.of(returns.create(in));
+		return returnView(returns.create(in));
 	}
 
 	@PostMapping("/returns/{id}/inspect")
 	@RequiresErpPermission(ErpPermissions.SALES_RETURN)
 	@Transactional
 	public ReturnView inspect(@PathVariable Long id, @RequestBody List<SalesReturnService.Inspection> decisions) {
-		return ReturnView.of(returns.inspect(id, decisions));
+		return returnView(returns.inspect(id, decisions));
 	}
 
 	// ---------------------------------------------------------------- mapping
+
+	private ReturnView returnView(SalesReturn r) {
+		return ReturnView.of(r, returns.invoiceLinesOf(List.of(r)));
+	}
 
 	private SessionView view(PosSession s) {
 		BigDecimal expected = s.isOpen() ? sessions.expectedCash(s) : s.getExpectedCash();

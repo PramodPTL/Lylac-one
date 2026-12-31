@@ -1,5 +1,7 @@
 package com.salesmanager.shop.model.order;
 
+import com.salesmanager.shop.model.catalog.product.ReadableSoldAs;
+
 import java.io.Serializable;
 import java.util.List;
 
@@ -10,6 +12,17 @@ public class ReadableOrderProduct extends OrderProductEntity implements
 	 * 
 	 */
 	private static final long serialVersionUID = 1L;
+
+	/** What the shop sells the product as (units plan, phase 5); null without unit setup. */
+	private ReadableSoldAs soldAs;
+
+	public ReadableSoldAs getSoldAs() {
+		return soldAs;
+	}
+
+	public void setSoldAs(ReadableSoldAs soldAs) {
+		this.soldAs = soldAs;
+	}
 	private String productName;
 	private String price;
 	private String subTotal;

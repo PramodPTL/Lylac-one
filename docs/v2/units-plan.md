@@ -269,12 +269,12 @@ All quantities show their unit, and people can type packs and loose units togeth
 
 A bill shows what the customer bought, while stock and accounts stay in base units.
 
-- [ ] `SalesService.sell` saves `base_unit`, `sold_unit` and `sold_factor` on each line.
-- [ ] `invoiceOrder` does the same for online orders, using the base units reserved per unit ordered. If that no longer matches a pack, it saves the base unit.
-- [ ] When a strip is taken from two batches, each invoice line shows its own part: `5 TABLET` and `7 TABLET`.
-- [ ] `SalesDocuments`: the A4 and 80 mm invoice and the credit note print quantity with unit, and the MRP of that unit.
-- [ ] Invoice screen, sales return and Schedule H1 register show units. Returns use the shared quantity field.
-- [ ] Sales by product, current stock and low stock show the unit on each row. Remove the quantity totals across products, such as in Current stock, because they add tablets to bottles. Keep the value total.
+- [x] `SalesService.sell` saves `base_unit`, `sold_unit` and `sold_factor` on each line.
+- [x] `invoiceOrder` does the same for online orders, using the base units reserved per unit ordered. If that no longer matches a pack, it saves the base unit.
+- [x] When a strip is taken from two batches, each invoice line shows its own part: `5 TABLET` and `7 TABLET`.
+- [x] `SalesDocuments`: the A4 and 80 mm invoice and the credit note print quantity with unit, and the MRP of that unit.
+- [x] Invoice screen, sales return and Schedule H1 register show units. Returns use the shared quantity field.
+- [x] Sales by product, current stock and low stock show the unit on each row. Remove the quantity totals across products, such as in Current stock, because they add tablets to bottles. Keep the value total.
 
 **Done when:** two strips of 12 print as “2 STRIP”, 5 tablets can be returned from them, and the refund cases in Worked examples pass, including the strip split over two batches.
 
@@ -284,20 +284,20 @@ Products added outside the ERP form get correct units, and customers see what th
 
 **Imports**
 
-- [ ] Product CSV gains optional `base_unit`, `pack_unit`, `pack_size`, `loose_sale`, `content_quantity`, `content_unit` and `barcode`.
-- [ ] `ProductImporter` saves through `NewProductService`, so an import follows the same rules as the form.
-- [ ] Opening stock CSV gains `unit`, and its prices are for that unit. A blank unit is allowed only if the product has no packs, so strips are never read as tablets.
-- [ ] Downloadable sample files show a tablet, a syrup and a tin.
+- [x] Product CSV gains optional `base_unit`, `pack_unit`, `pack_size`, `loose_sale`, `content_quantity`, `content_unit` and `barcode`.
+- [x] `ProductImporter` saves through `NewProductService`, so an import follows the same rules as the form.
+- [x] Opening stock CSV gains `unit`, and its prices are for that unit. A blank unit is allowed only if the product has no packs, so strips are never read as tablets.
+- [x] Downloadable sample files show a tablet, a syrup and a tin.
 
 **Store admin**
 
-- [ ] The product form shows beside price and quantity: “For 1 STRIP (12 TABLET)”. A product with no unit setup links to it.
+- [x] The product form shows beside price and quantity: “For 1 STRIP (12 TABLET)”. A product with no unit setup links to it.
 
 **Online shop**
 
-- [ ] The product API returns `soldAs`: unit, factor, base unit and content.
-- [ ] Product card, product page, cart, checkout, order page and order e-mail show it, for example “1 strip · 12 tablets” or “1 bottle · 10 ml”.
-- [ ] The Pack row in `productInfo.ts` uses `soldAs` and falls back to the title text it uses now.
+- [x] The product API returns `soldAs`: unit, factor, base unit and content.
+- [x] Product card, product page, cart, checkout, order page and order e-mail show it, for example “1 strip · 12 tablets” or “1 bottle · 10 ml”.
+- [x] The Pack row in `productInfo.ts` uses `soldAs` and falls back to the title text it uses now.
 
 **Done when:** an imported product and a form product behave the same, and no price in the shop appears without its unit.
 
@@ -305,11 +305,11 @@ Products added outside the ERP form get correct units, and customers see what th
 
 The HSN summary in `GstReportService` groups by HSN and rate only, so tablets and bottles under one HSN are added together.
 
-- [ ] `GstReportQuery` also reads each line’s `base_unit`. Returns take it from the original invoice line.
-- [ ] Group by HSN, rate and unit code, and add a `uqc` column to the screen, CSV and JSON.
-- [ ] Starting codes: TABLET = TBS, BOTTLE = BTL, TUBE = TUB, BOX = BOX, everything else NOS or OTH.
-- [ ] A CA checks those codes against the GST portal’s list before the report is used.
-- [ ] Lines with no recorded unit get their own row, marked for review before filing.
+- [x] `GstReportQuery` also reads each line’s `base_unit`. Returns take it from the original invoice line.
+- [x] Group by HSN, rate and unit code, and add a `uqc` column to the screen, CSV and JSON.
+- [x] Starting codes: TABLET = TBS, BOTTLE = BTL, TUBE = TUB, BOX = BOX, everything else NOS or OTH.
+- [ ] A CA checks those codes against the GST portal’s list before the report is used. (Open: this is the CA's check, not code. Until then every row says `uqcConfirmed: false` and the screen marks the codes “to be confirmed by a CA”.)
+- [x] Lines with no recorded unit get their own row, marked for review before filing.
 
 **Done when:** 100 tablets and 5 bottles under one HSN give two rows, and tax totals still match the books.
 

@@ -70,6 +70,14 @@ public class ImportService {
 		return Csv.line(importer(kind).columns());
 	}
 
+	/** The header line and the example rows of a kind (units plan, phase 5). */
+	public String sample(String kind) {
+		Importer i = importer(kind);
+		StringBuilder out = new StringBuilder(Csv.line(i.columns()));
+		i.sampleRows().forEach(row -> out.append(Csv.line(row)));
+		return out.toString();
+	}
+
 	/** Checks a file and keeps it with its report. Nothing else changes. */
 	@Transactional
 	public ImportJob check(String kind, String fileName, String content) {
