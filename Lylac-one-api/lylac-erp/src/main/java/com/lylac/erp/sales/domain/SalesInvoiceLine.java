@@ -79,6 +79,17 @@ public class SalesInvoiceLine {
 	@Column(name = "returned_quantity", nullable = false)
 	private int returnedQuantity;
 
+	/** The product's base unit when sold; {@code quantity} counts it. Empty on lines saved before units were recorded. */
+	@Column(name = "base_unit", length = 20, updatable = false)
+	private String baseUnit;
+
+	/** The unit the customer bought this line in (STRIP), and the base units in one of it (units plan, phase 4). */
+	@Column(name = "sold_unit", length = 20, updatable = false)
+	private String soldUnit;
+
+	@Column(name = "sold_factor", updatable = false)
+	private Integer soldFactor;
+
 	public Long getId() { return id; }
 	public SalesInvoice getInvoice() { return invoice; }
 	void setInvoice(SalesInvoice invoice) { this.invoice = invoice; }
@@ -114,4 +125,41 @@ public class SalesInvoiceLine {
 	public void setCostValue(BigDecimal costValue) { this.costValue = costValue; }
 	public int getReturnedQuantity() { return returnedQuantity; }
 	public void setReturnedQuantity(int returnedQuantity) { this.returnedQuantity = returnedQuantity; }
+	public String getBaseUnit() { return baseUnit; }
+	public void setBaseUnit(String baseUnit) { this.baseUnit = baseUnit; }
+	public String getSoldUnit() { return soldUnit; }
+	public void setSoldUnit(String soldUnit) { this.soldUnit = soldUnit; }
+	public Integer getSoldFactor() { return soldFactor; }
+	public void setSoldFactor(Integer soldFactor) { this.soldFactor = soldFactor; }
+
+	/**
+	 * The quantity as the customer bought it: "2 STRIP" for 24 tablets sold as strips, "5 TABLET" for loose ones, the
+	 * number alone when no unit was recorded.
+	 */
+	public String quantityText() {
+		return quantityText(quantity);
+	}
+
+	/** Part of this line, such as the tablets returned from it: in its pack when whole packs, else in base units. */
+	public String quantityText(int part) {
+		if (soldUnit != null && soldFactor != null && soldFactor > 1 && part % soldFactor == 0) {
+			return (part / soldFactor) + " " + soldUnit;
+		}
+		return baseUnit == null ? String.valueOf(part) : part + " " + baseUnit;
+	}
+
+	/** The MRP of the unit on the bill: a strip's MRP for a line sold in strips, else the base unit's. */
+	public BigDecimal unitMrp() {
+		if (mrp == null) {
+			return null;
+		}
+		int factor = soldUnit != null && soldFactor != null && soldFactor > 1 && quantity % soldFactor == 0 ? soldFactor : 1;
+		return mrp.multiply(BigDecimal.valueOf(factor)).setScale(2, java.math.RoundingMode.HALF_UP);
+	}
+
+	/** The unit {@link #unitMrp()} is for. */
+	public String mrpUnit() {
+		boolean pack = soldUnit != null && soldFactor != null && soldFactor > 1 && quantity % soldFactor == 0;
+		return pack ? soldUnit : baseUnit;
+	}
 }

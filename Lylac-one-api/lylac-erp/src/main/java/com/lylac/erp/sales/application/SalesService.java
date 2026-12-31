@@ -182,6 +182,7 @@ public class SalesService {
 		Map<Long, List<ProductUnit>> packs = packsOf(c.businessId(), in.lines());
 		List<ProductInfo> sold = new ArrayList<>();
 		List<Integer> quantities = new ArrayList<>();
+		List<SaleQuantity> askedIn = new ArrayList<>();
 		for (LineInput l : in.lines()) {
 			checkDiscount(c, s, l.discountPercent());
 			ProductInfo p = catalog.product(c.businessId(), l.productId());
@@ -191,6 +192,7 @@ public class SalesService {
 			}
 			sold.add(p);
 			quantities.add(q.baseQuantity());
+			askedIn.add(q);
 			needsRx |= p.prescriptionRequired() || p.scheduledDrug();
 		}
 		if (needsRx && s.isPrescriptionEnforced() && !prescriptionGiven(rx)) {
@@ -226,8 +228,10 @@ public class SalesService {
 			List<FefoAllocator.Pick> picks = inventory.issueFefo(l.productId(), quantities.get(n), l.batchId(),
 					MovementType.SALE, SOURCE, inv.getId(), "sale:" + inv.getId() + ":" + lineNo);
 			for (FefoAllocator.Pick pick : picks) {
-				inv.addLine(line(c.businessId(), c.branchId(), ++lineNo, p, pick.batch(), pick.quantity(),
-						unitPrice(pick.batch(), p), l.discountPercent(), customer.getStateCode(), today));
+				SalesInvoiceLine line = line(c.businessId(), c.branchId(), ++lineNo, p, pick.batch(), pick.quantity(),
+						unitPrice(pick.batch(), p), l.discountPercent(), customer.getStateCode(), today);
+				soldAs(line, p, askedIn.get(n).unit(), askedIn.get(n).factor());
+				inv.addLine(line);
 			}
 		}
 		totals(inv);
@@ -377,6 +381,8 @@ public class SalesService {
 			inv.setPlaceOfSupply(customer.getStateCode() != null ? customer.getStateCode()
 					: gst.branchState(f.businessId(), f.branchId(), s));
 			int lineNo = 0;
+			Map<Long, List<ProductUnit>> packs = catalog.packs(f.businessId(),
+					f.lines().stream().map(OrderFulfilmentListener.Line::productId).distinct().toList());
 			for (OrderFulfilmentListener.Line l : f.lines()) {
 				ProductInfo p = catalog.product(f.businessId(), l.productId());
 				InventoryBatch batch = inventory.requireBatch(f.businessId(), l.batchId());
@@ -384,6 +390,12 @@ public class SalesService {
 				SalesInvoiceLine line = line(f.businessId(), f.branchId(), ++lineNo, p, batch, l.quantity(),
 						l.unitPrice() == null || l.unitPrice().signum() == 0 ? unitPrice(batch, p) : l.unitPrice(),
 						BigDecimal.ZERO, l.discount(), customer.getStateCode(), today);
+				// the base units reserved for one unit ordered name the pack; a size no pack has now is billed loose
+				int factor = l.unitsPerItem();
+				String unit = factor <= 1 ? p.baseUnit()
+						: packs.getOrDefault(p.productId(), List.of()).stream().filter(u -> u.getFactor() == factor)
+								.map(ProductUnit::getUnitCode).findFirst().orElse(null);
+				soldAs(line, p, unit == null ? p.baseUnit() : unit, unit == null ? 1 : factor);
 				inv.addLine(line);
 			}
 			totals(inv);
@@ -513,6 +525,17 @@ public class SalesService {
 		l.setTax(t);
 		l.setCostValue(PostingService.money(nz(batch.getPurchaseCost()).multiply(BigDecimal.valueOf(quantity))));
 		return l;
+	}
+
+	/**
+	 * Records the unit a line was sold in (units plan, phase 4): its quantity stays in base units. A part of a pack
+	 * taken from one of two batches (5 of a strip's 12) shows in base units, so each line reads as its own part.
+	 */
+	static void soldAs(SalesInvoiceLine line, ProductInfo p, String unit, int factor) {
+		line.setBaseUnit(p.baseUnit());
+		boolean whole = unit != null && factor > 1 && line.getQuantity() % factor == 0;
+		line.setSoldUnit(whole ? unit : p.baseUnit());
+		line.setSoldFactor(whole ? factor : 1);
 	}
 
 	/** Sums the lines and rounds the bill to the rupee, as Indian counters do; the difference is round-off. */
