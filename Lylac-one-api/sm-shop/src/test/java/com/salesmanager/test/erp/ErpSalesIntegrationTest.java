@@ -311,7 +311,9 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 		List<Map<String, Object>> retLines = lines(ret);
 		Map<String, Object> inspected = post(SALES + "/returns/" + ret.get("id") + "/inspect", p.owner(), List.of(
 				Map.of("returnLineId", retLines.get(0).get("id"), "disposition", "RESTOCK"),
-				Map.of("returnLineId", retLines.get(1).get("id"), "disposition", "WRITE_OFF")));
+				// the batch was opening stock with no purchase bill, so the credit taken on it is given (none)
+				Map.of("returnLineId", retLines.get(1).get("id"), "disposition", "WRITE_OFF",
+						"openingItc", Map.of("cgst", 0, "sgst", 0, "igst", 0))));
 		assertEquals("INSPECTED", inspected.get("status"));
 		assertEquals(6, onHand(p, product));
 		assertEquals(0, quarantined(p, product));

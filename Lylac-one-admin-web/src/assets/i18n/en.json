@@ -1485,6 +1485,8 @@
       "REASON_DAMAGE": "Damage",
       "REASON_COUNT_CORRECTION": "Count correction",
       "REASON_EXPIRED": "Expired",
+      "REASON_LOST": "Lost",
+      "REASON_STOLEN": "Stolen",
       "REASON_OTHER": "Other",
       "NOTE": "Note (optional)",
       "AFTER": "Stock after this change",
@@ -1621,6 +1623,9 @@
       "INCLUSIVE": "Amount includes GST (MRP)",
       "CALCULATE": "Work it out",
       "TAXABLE": "Taxable value"
+    },
+    "ITC": {
+      "ASK": "{{what}} is opening stock with no purchase bill. Enter the {{head}} input tax credit taken on these units (0 if none), so it can be reversed."
     },
     "PUR": {
       "OWN_GSTIN": "Received under our GSTIN",

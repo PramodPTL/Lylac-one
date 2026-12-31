@@ -7,6 +7,7 @@ import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
 import { FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
 import { PagedList } from '../../shared/utils/paged-list';
 import { languageOf, Memo } from '../../shared/utils/memo';
+import { askOpeningItc, ITC_NEEDED } from '../shared/opening-itc';
 
 type SalesTab = 'counter' | 'invoices' | 'customers' | 'returns' | 'register';
 
@@ -224,13 +225,29 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
     e.row.lines.forEach(l => this.decisions[l.id] = l.disposition || 'QUARANTINE');
   }
 
-  inspect() {
-    const body = Object.keys(this.decisions).map(k => ({ returnLineId: +k, disposition: this.decisions[k] }));
-    this.erp.post(`/sales/returns/${this.inspecting.id}/inspect`, body).subscribe(() => {
+  inspect(itc: { [lineId: number]: any } = null) {
+    const body = Object.keys(this.decisions).map(k => ({ returnLineId: +k, disposition: this.decisions[k],
+      openingItc: itc?.[+k] ?? null }));
+    this.erp.postQuietly(`/sales/returns/${this.inspecting.id}/inspect`, body).subscribe(() => {
       this.toastr.success(this.translate.instant('ERP.SAL.INSPECTED'));
       this.inspecting = null;
       this.load();
-    }, e => this.error(e));
+    }, e => {
+      // written-off units of opening stock: their input tax credit is asked for (GST fix plan E1)
+      if (e?.error?.code === ITC_NEEDED && !itc) {
+        const asked: { [lineId: number]: any } = {};
+        for (const l of this.inspecting.lines.filter((x: any) => this.decisions[x.id] === 'WRITE_OFF')) {
+          const given = askOpeningItc(this.translate, String(l.batchId));
+          if (!given) {
+            return;
+          }
+          asked[l.id] = given;
+        }
+        this.inspect(asked);
+      } else {
+        this.error(e);
+      }
+    });
   }
 
   // customers

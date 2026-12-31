@@ -15,6 +15,7 @@ import { PagedList } from '../../shared/utils/paged-list';
 import { languageOf, Memo } from '../../shared/utils/memo';
 import { ErpAdjustFormComponent } from './adjust-form/erp-adjust-form.component';
 import { ErpQuarantineFormComponent } from './quarantine-form/erp-quarantine-form.component';
+import { askOpeningItc, ITC_NEEDED } from '../shared/opening-itc';
 
 type InventoryTab = 'stock' | 'batches' | 'expiry' | 'movements' | 'reservations';
 
@@ -251,10 +252,22 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
     if (!window.confirm(this.translate.instant('ERP.EXPIRY.CONFIRM', { batch: e.row.batchNo }))) {
       return;
     }
-    this.erp.post('/inventory/expiry/write-off', { batchId: e.row.batchId, reason: 'Expired' }).subscribe(() => {
+    this.writeOff({ batchId: e.row.batchId, reason: 'Expired' }, e.row.batchNo);
+  }
+
+  /** Opening stock has no purchase bill: its input tax credit is asked for when the server needs it (E1). */
+  writeOff(body: any, batchNo: string) {
+    this.erp.postQuietly('/inventory/expiry/write-off', body).subscribe(() => {
       this.toastr.success(this.translate.instant('ERP.EXPIRY.WRITTEN_OFF'));
       this.load();
-    }, x => this.error(x));
+    }, x => {
+      const itc = x?.error?.code === ITC_NEEDED && !body.openingItc ? askOpeningItc(this.translate, batchNo) : null;
+      if (itc) {
+        this.writeOff({ ...body, openingItc: itc }, batchNo);
+      } else {
+        this.error(x);
+      }
+    });
   }
 
   switchOn() {

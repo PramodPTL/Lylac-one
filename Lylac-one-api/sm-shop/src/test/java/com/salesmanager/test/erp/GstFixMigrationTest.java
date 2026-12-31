@@ -221,6 +221,20 @@ class GstFixMigrationTest {
 				+ " values (2, 1, 1, 40, 35.71, 12, 2.15, 2.14, 0, 0, 'TAXABLE')"));
 	}
 
+	@Test
+	void phase6ReversesNothingForExistingStockAndOnceForEachSource() throws SQLException {
+		flyway("latest").migrate();
+		// past write-offs are not reworked: the migration adds no reversals
+		assertEquals("0", text("select count(*) from lylac_erp.erp_itc_reversal"));
+		String reversal = "insert into lylac_erp.erp_itc_reversal (business_id, created_at, branch_id, reason, source_type,"
+				+ " source_key, batch_id, units, basis, reversal_date, cgst, sgst, igst, cess) values (1, now(), 1, '%s',"
+				+ " 'INVENTORY_MOVEMENT', '%s', 77, 10, 'PURCHASE', current_date, %s, 6, 0, 0)";
+		run(String.format(reversal, "DAMAGED", "movement:1", "6"));
+		assertThrows(SQLException.class, () -> run(String.format(reversal, "DAMAGED", "movement:1", "6")), "once per source");
+		assertThrows(SQLException.class, () -> run(String.format(reversal, "GUESSED", "movement:2", "6")));
+		assertThrows(SQLException.class, () -> run(String.format(reversal, "LOST", "movement:3", "-6")));
+	}
+
 	/** Runs with triggers and foreign keys checked. */
 	private void runChecked(String sql) throws SQLException {
 		try (Connection c = connect(); Statement s = c.createStatement()) {

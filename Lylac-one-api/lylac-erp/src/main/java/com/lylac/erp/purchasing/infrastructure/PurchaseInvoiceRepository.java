@@ -43,4 +43,9 @@ public interface PurchaseInvoiceRepository extends JpaRepository<PurchaseInvoice
 	@org.springframework.data.jpa.repository.Query("select i from PurchaseInvoice i where i.businessId = :businessId "
 			+ "and i.status = 'RECEIVED' and (:supplierId is null or i.supplierId = :supplierId) order by i.invoiceDate, i.id")
 	List<PurchaseInvoice> received(Integer businessId, Long supplierId);
+
+	/** The received purchase lines that brought a batch into stock (GST fix plan E1). */
+	@Query("select l from PurchaseInvoiceLine l join l.invoice i where i.businessId = :businessId and l.businessId = :businessId"
+			+ " and l.batchId = :batchId and i.status = 'RECEIVED' order by l.id")
+	List<com.lylac.erp.purchasing.domain.PurchaseInvoiceLine> receivedLinesOfBatch(Integer businessId, Long batchId);
 }

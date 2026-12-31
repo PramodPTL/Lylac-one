@@ -15,6 +15,12 @@ A pharmacy loses money to expired stock unless it sees it coming and sends it ba
 - **GST return data (V8.3, D17).** For a period of up to a year, from posted documents only: B2B invoices (buyer has a GSTIN), large inter-state B2C invoices (over 1,00,000 rupees), other B2C sales summed by place of supply, rate and intra or inter-state, credit notes split by registered and unregistered buyers, the HSN summary net of credit notes, nil-rated, exempt and non-GST supplies, purchases, purchase returns, expenses with claimed GST and supplier credit notes, an output/input/net summary, and, for a composition business, its turnover. Every figure is checked against the movement of the GST accounts in the books for the same dates; the report says which heads match. The whole report downloads as JSON and each section as CSV (cells that could run as spreadsheet formulas are escaped). Nothing is filed or sent to any portal; e-invoicing and IRN are out of scope (D17).
 - **A bug found on the way.** Listing batches by expiry date failed on PostgreSQL because a date parameter tested only for null cannot be typed; the query now always receives a date (a far date for "no limit").
 
+**Amended 2026-12-30 by the GST fix plan, phase 6 (gaps E1 and E2):**
+- Stock that is written off (expired, damaged, lost, stolen, or returned goods written off) gives back its input tax credit: a share of the credit its purchase lines took, by units, posted as a debit to expired and damaged stock and a credit to input GST, and recorded in `erp_itc_reversal`. Each source is reversed once, and never more than the batch's credit.
+- An expiry return the supplier refuses reverses the credit of the returned units. A credit note still reverses only the tax on that note.
+- Stock with no purchase bill (opening stock, the receipts screen) has no credit to work out, so the step asks for it (`ITC_NEEDED`); 0 records that none was taken.
+- A business that takes no credit (composition or unregistered) reverses nothing.
+
 ## Consequences
 - The B2C (large) limit is a constant from the current GST rules; if the rule changes, the constant changes.
 - Composition tax itself is not computed; the report gives the turnover to compute it on.

@@ -16,6 +16,7 @@ import { languageOf, Memo } from '../../shared/utils/memo';
 import { of, Subject, Subscription } from 'rxjs';
 import { debounceTime, map } from 'rxjs/operators';
 import { localDay } from '../shared/local-day';
+import { askOpeningItc, ITC_NEEDED } from '../shared/opening-itc';
 
 type PurchasingTab = 'bills' | 'entry' | 'suppliers' | 'returns' | 'expiry';
 
@@ -271,9 +272,28 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
     }, e => this.error(e));
   }
 
+  /** A refused expiry return gives back the credit of its units; opening stock's is asked for (GST fix plan E2). */
+  rejectExpiry(row: any, itc: any) {
+    this.erp.postQuietly(`/purchasing/expiry-returns/${row.id}/reject`, itc).subscribe(() => this.load(), x => {
+      if (x?.error?.code === ITC_NEEDED && !Object.keys(itc).length) {
+        const asked: any = {};
+        for (const l of row.lines ?? []) {
+          const given = askOpeningItc(this.translate, l.batchNo);
+          if (!given) {
+            return;
+          }
+          asked[l.batchId] = given;
+        }
+        this.rejectExpiry(row, asked);
+      } else {
+        this.error(x);
+      }
+    });
+  }
+
   onExpiryAction(e: { action: string; row: any }) {
     if (e.action === 'reject') {
-      this.erp.post(`/purchasing/expiry-returns/${e.row.id}/reject`, {}).subscribe(() => this.load(), x => this.error(x));
+      this.rejectExpiry(e.row, {});
     } else {
       this.crediting = e.row;
       this.credit = { creditNoteNo: '', taxable: e.row.costValue, tax: 0 };
