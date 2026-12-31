@@ -39,3 +39,4 @@
 - 2026-12-31: plan written; phase 1 built (PR 190).
 - 2026-12-31: phase 2 built: theme menu in the brand header and drawer and the shopping screens' header; hero bands follow the theme.
 - 2026-12-31: phase 3 built: theme menu in the store header and phone menu; store pages follow the theme, the store's colours are made readable and its hero band keeps its own colours.
+- 2026-12-31: phase 4 built: `e2e/themes.spec.ts` (picking, keeping after a reload, first paint, old dark choice, phone drawer, axe scan of six pages in each of the six other themes), docs.
