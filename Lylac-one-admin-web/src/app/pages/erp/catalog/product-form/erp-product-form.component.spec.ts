@@ -35,21 +35,32 @@ describe('ErpProductFormComponent', () => {
     expect(skuFrom('डोलो')).toBe('');
   });
 
-  it('is not sent until what is needed is there, and a pack is whole', () => {
+  it('is not sent until what is needed is there, and every pack has a size', () => {
     form.submit();
     expect(post).not.toHaveBeenCalled();
     fill();
-    form.form.patchValue({ packUnit: 'STRIP' });
+    form.setup.packs[0].holds = null;
     form.submit();
     expect(form.packWrong).toBeTrue();
     expect(post).not.toHaveBeenCalled();
-    form.form.patchValue({ packSize: 15 });
+    form.setup.packs[0].holds = 15;
     form.submit();
     expect(post.calls.mostRecent().args[0]).toBe('/catalog/products');
     expect(post.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({
-      name: 'Dolo 650', sku: 'DOLO-650', shopPrice: 2.27, gstRate: 12, packUnit: 'STRIP', packSize: 15, hsnCode: null,
+      name: 'Dolo 650', sku: 'DOLO-650', shopPrice: 2.27, gstRate: 12, hsnCode: null, baseUnit: 'TABLET',
+      looseSaleAllowed: false, contentQuantity: null,
+      packs: [{ unitCode: 'STRIP', factor: 15, barcode: null, sellable: true },
+        { unitCode: 'BOX', contains: { unit: 'STRIP', quantity: 10 }, barcode: null, sellable: true }],
     }));
     expect(saved.length).toBe(1);
+  });
+
+  it('sends a syrup with its content and no pack', () => {
+    fill();
+    form.setup = { baseUnit: 'BOTTLE', contentQuantity: 100, contentUnit: 'ML', looseSaleAllowed: false, packs: [] };
+    form.submit();
+    expect(post.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining(
+      { baseUnit: 'BOTTLE', contentQuantity: 100, contentUnit: 'ML', packs: [] }));
   });
 
   it('warns about similar products once, and again when the name changes', () => {
@@ -76,13 +87,12 @@ describe('ErpProductFormComponent', () => {
     expect(saved).toEqual([]);
   });
 
-  it('asks for the shop price of one pack when a pack is given, else of one base unit', () => {
-    expect(form.priceUnit).toBe('TABLET');
-    form.form.patchValue({ packUnit: 'strip' });
-    expect(form.priceUnit).toBe('TABLET');
-    form.form.patchValue({ packSize: 15 });
+  it('asks for the shop price of one online unit: the strip, else the smallest pack sold, else the base unit', () => {
     expect(form.priceUnit).toBe('STRIP');
-    form.form.patchValue({ packUnit: '', packSize: null, baseUnit: 'bottle' });
+    form.setup.packs[0].sellable = false;
+    expect(form.priceUnit).toBe('BOX');
+    form.setup.packs = [];
+    form.setup.baseUnit = 'BOTTLE';
     expect(form.priceUnit).toBe('BOTTLE');
   });
 

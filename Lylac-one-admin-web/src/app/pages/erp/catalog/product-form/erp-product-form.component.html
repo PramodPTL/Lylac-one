@@ -26,25 +26,16 @@
     <small class="bad" *ngIf="wrong('hsnCode')">{{ 'ERP.NEWP.HSN_WRONG' | translate }}</small>
   </div>
   <div>
-    <label for="np-base">{{ 'ERP.COL.BASE_UNIT' | translate }} *</label>
-    <input id="np-base" nbInput fullWidth list="np-units" formControlName="baseUnit" [attr.aria-invalid]="wrong('baseUnit') || null">
-    <small [class.bad]="wrong('baseUnit')">{{ 'ERP.NEWP.BASE_HINT' | translate }}</small>
-    <datalist id="np-units"><option *ngFor="let u of ['TABLET', 'CAPSULE', 'BOTTLE', 'TUBE', 'VIAL', 'SACHET', 'UNIT']" [value]="u"></option></datalist>
-  </div>
-  <div>
-    <label for="np-barcode">{{ 'ERP.COL.BARCODE' | translate }}</label>
+    <label for="np-barcode">{{ 'ERP.UNITS.OWN_BARCODE' | translate: { unit: setup.baseUnit } }}</label>
     <input id="np-barcode" nbInput fullWidth maxlength="40" formControlName="barcode" (keydown.enter)="$event.preventDefault()">
   </div>
   <div>
-    <label for="np-pack">{{ 'ERP.NEWP.PACK' | translate }}</label>
-    <input id="np-pack" nbInput fullWidth list="np-packs" formControlName="packUnit" [attr.aria-invalid]="packWrong || wrong('packUnit') || null">
-    <datalist id="np-packs"><option value="STRIP"></option><option value="BOX"></option></datalist>
-    <small class="bad" *ngIf="packWrong">{{ 'ERP.NEWP.PACK_WRONG' | translate }}</small>
+    <label for="np-reorder">{{ 'ERP.COL.REORDER' | translate }}</label>
+    <input id="np-reorder" nbInput fullWidth type="number" min="0" step="1" formControlName="reorderLevel" [attr.aria-invalid]="wrong('reorderLevel') || null">
   </div>
-  <div>
-    <label for="np-size">{{ 'ERP.COL.FACTOR' | translate }}</label>
-    <input id="np-size" nbInput fullWidth type="number" min="2" step="1" formControlName="packSize" [attr.aria-invalid]="packWrong || wrong('packSize') || null">
-    <small class="bad" *ngIf="wrong('packSize')">{{ 'ERP.NEWP.SIZE_WRONG' | translate }}</small>
+  <div class="wide units">
+    <ngx-erp-unit-setup [setup]="setup" [types]="true" [shopPrice]="form.value.shopPrice" (changed)="form.markAsDirty()"></ngx-erp-unit-setup>
+    <small class="bad" *ngIf="packWrong">{{ 'ERP.NEWP.PACK_WRONG' | translate }}</small>
   </div>
   <div>
     <label for="np-schedule">{{ 'ERP.COL.SCHEDULE' | translate }}</label>

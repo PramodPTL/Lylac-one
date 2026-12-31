@@ -18,35 +18,23 @@
 <ng-container *ngIf="selected">
   <div class="erp-section">
     <h2>{{ selected.sku }} · {{ selected.name }}</h2>
-    <div class="erp-form">
-      <div><label>{{ 'ERP.COL.BASE_UNIT' | translate }}</label><input [attr.aria-label]="'ERP.COL.BASE_UNIT' | translate" nbInput [(ngModel)]="profile.baseUnit" [disabled]="!canManage"></div>
-      <div><label>{{ 'ERP.COL.REORDER' | translate }}</label><input [attr.aria-label]="'ERP.COL.REORDER' | translate" nbInput type="number" [(ngModel)]="profile.reorderLevel" [disabled]="!canManage"></div>
-      <div><nb-checkbox [(ngModel)]="profile.looseSaleAllowed" [disabled]="!canManage">{{ 'ERP.F.LOOSE_SALE' | translate }}</nb-checkbox></div>
-    </div>
-    <div class="erp-actions" *ngIf="canManage">
-      <button nbButton status="primary" size="small" (click)="saveProfile()">{{ 'ERP.SAVE' | translate }}</button>
-    </div>
-  </div>
-
-  <div class="erp-section">
-    <h2>{{ 'ERP.CAT.UNITS' | translate }}</h2>
-    <p class="erp-note">{{ 'ERP.CAT.UNITS_NOTE' | translate }}</p>
-    <p class="erp-note" *ngIf="selected.onlineFactor > 1">{{ 'ERP.CAT.ONLINE_NOTE' | translate: { factor: selected.onlineFactor, unit: selected.baseUnit, price: selected.price } }}</p>
-    <ngx-erp-table [columns]="unitColumns" [rows]="units" [actions]="unitActions" (action)="onUnitAction($event)"></ngx-erp-table>
-    <div class="erp-form" *ngIf="canManage">
-      <div><label>{{ 'ERP.COL.UNIT' | translate }}</label><input [attr.aria-label]="'ERP.COL.UNIT' | translate" nbInput [(ngModel)]="unit.unitCode" placeholder="STRIP"></div>
-      <div><label>{{ 'ERP.COL.FACTOR' | translate }}</label><input [attr.aria-label]="'ERP.COL.FACTOR' | translate" nbInput type="number" min="1" [(ngModel)]="unit.factor"></div>
-      <div><label>{{ 'ERP.COL.BARCODE' | translate }}</label><input [attr.aria-label]="'ERP.COL.BARCODE' | translate" nbInput maxlength="40" [(ngModel)]="unit.barcode"></div>
-      <div><button nbButton size="small" [disabled]="!unit.unitCode || unit.factor < 1" (click)="addUnit()">{{ 'ERP.CAT.ADD_UNIT' | translate }}</button></div>
-    </div>
+    <ngx-erp-unit-setup *ngIf="setup" [setup]="setup" [live]="true" [disabled]="!canManage" [shopPrice]="selected.price"
+      (packAdded)="addPack($event)" (packRemoved)="deleteUnit($event)" (packChanged)="changePack($event)"></ngx-erp-unit-setup>
     <div class="erp-form" role="alert" *ngIf="priceChange">
       <p class="erp-note">{{ 'ERP.CAT.ONLINE_UNIT_CHANGES' | translate: priceChange }}</p>
       <div><label for="cat-shop-price">{{ 'ERP.CAT.SHOP_PRICE_FOR' | translate: { unit: priceChange.newUnit } }}</label>
         <input id="cat-shop-price" nbInput type="number" min="0.01" step="0.01" [(ngModel)]="priceChange.shopPrice"></div>
       <div class="erp-actions">
         <button nbButton status="primary" size="small" [disabled]="!(priceChange.shopPrice > 0)" (click)="savePriceChange()">{{ 'ERP.SAVE' | translate }}</button>
-        <button nbButton size="small" (click)="priceChange = null">{{ 'ERP.CANCEL' | translate }}</button>
+        <button nbButton size="small" (click)="priceChange = null; readUnits(selected)">{{ 'ERP.CANCEL' | translate }}</button>
       </div>
+    </div>
+    <div class="erp-form">
+      <div><label>{{ 'ERP.COL.REORDER' | translate }}</label><input [attr.aria-label]="'ERP.COL.REORDER' | translate" nbInput type="number" [(ngModel)]="profile.reorderLevel" [disabled]="!canManage"></div>
+    </div>
+    <p class="erp-note" *ngIf="selected.onlineFactor > 1">{{ 'ERP.CAT.ONLINE_NOTE' | translate: { factor: selected.onlineFactor, unit: selected.baseUnit, price: selected.price } }}</p>
+    <div class="erp-actions" *ngIf="canManage">
+      <button nbButton status="primary" size="small" (click)="saveProfile()">{{ 'ERP.SAVE' | translate }}</button>
     </div>
   </div>
 

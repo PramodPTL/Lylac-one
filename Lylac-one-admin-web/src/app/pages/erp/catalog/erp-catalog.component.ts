@@ -4,6 +4,8 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpProductFormComponent } from './product-form/erp-product-form.component';
+import { ErpUnitSetupComponent } from '../shared/unit-setup/erp-unit-setup.component';
+import { PackRow, rowsFromUnits, UnitSetup } from '../shared/unit-setup/unit-setup';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
 import { PagedList } from '../../shared/utils/paged-list';
 import { map } from 'rxjs/operators';
@@ -20,6 +22,7 @@ import { map } from 'rxjs/operators';
 })
 export class ErpCatalogComponent implements OnInit {
   @ViewChild(ErpProductFormComponent) productForm: ErpProductFormComponent;
+  @ViewChild(ErpUnitSetupComponent) unitSetup: ErpUnitSetupComponent;
   /** The branch's products, paged, searched and sorted by the API (ADR 0050). */
   readonly productList = new PagedList(p => this.erp.getPage('/catalog/products', p).pipe(
     map(page => ({ ...page, items: page.items.map(x => ({ ...x, linked: !!x.globalProductId })) }))),
@@ -29,7 +32,8 @@ export class ErpCatalogComponent implements OnInit {
   globals: any[] = [];
   globalQuery = '';
   profile = { baseUnit: 'UNIT', looseSaleAllowed: false, reorderLevel: 0 };
-  unit = { unitCode: '', factor: 10, barcode: '', sellable: true };
+  /** The selected product's units, as the shared unit form shows them (units plan, phase 2). */
+  setup: UnitSetup = null;
   canManage = false;
   adding = false;
   /**
@@ -57,13 +61,6 @@ export class ErpCatalogComponent implements OnInit {
     { key: 'linked', title: 'ERP.COL.LINKED', type: 'bool' },
   ];
   actions: ErpRowAction[] = [{ id: 'open', label: 'ERP.OPEN' }];
-  unitColumns: ErpColumn[] = [
-    { key: 'unitCode', title: 'ERP.COL.UNIT' },
-    { key: 'factor', title: 'ERP.COL.FACTOR', type: 'number' },
-    { key: 'barcode', title: 'ERP.COL.BARCODE' },
-    { key: 'sellable', title: 'ERP.COL.SELLABLE', type: 'bool' },
-  ];
-  unitActions: ErpRowAction[] = [{ id: 'delete', label: 'ERP.DELETE', when: () => this.canManage }];
   globalColumns: ErpColumn[] = [
     { key: 'name', title: 'ERP.COL.NAME' },
     { key: 'genericName', title: 'ERP.COL.GENERIC' },
@@ -92,14 +89,23 @@ export class ErpCatalogComponent implements OnInit {
   onAction(e: { action: string; row: any }) {
     this.selected = e.row;
     this.profile = { baseUnit: e.row.baseUnit, looseSaleAllowed: e.row.looseSaleAllowed, reorderLevel: e.row.reorderLevel };
-    this.erp.get(`/catalog/products/${e.row.productId}/units`).subscribe(u => this.units = u);
+    this.readUnits(e.row);
     this.searchGlobal();
   }
 
   saveProfile(stockCountUnchanged = false) {
-    this.erp.put(`/catalog/products/${this.selected.productId}/profile`, { ...this.profile, stockCountUnchanged }).subscribe(p => {
+    const u = this.setup;
+    const content = u && u.contentQuantity != null && (u.contentQuantity as any) !== '' && u.contentUnit;
+    const body = u ? {
+      baseUnit: u.baseUnit, looseSaleAllowed: u.looseSaleAllowed, reorderLevel: this.profile.reorderLevel,
+      contentQuantity: content ? +u.contentQuantity : null, contentUnit: content ? u.contentUnit : '',
+    } : this.profile;
+    this.profile.baseUnit = body.baseUnit;
+    const url = `/catalog/products/${this.selected.productId}/profile`;
+    this.erp.put(url, { ...body, stockCountUnchanged }).subscribe(p => {
       this.toastr.success(this.translate.instant('ERP.SAVED'));
       this.selected = p;
+      this.readUnits(p);
       this.load();
     }, e => {
       // a new base unit converts nothing, so what was counted in the old one must already be one new unit
@@ -115,22 +121,49 @@ export class ErpCatalogComponent implements OnInit {
     });
   }
 
-  addUnit(shopPrice?: number) {
-    const unit = shopPrice == null ? this.unit : { ...this.unit, shopPrice };
-    this.erp.post(`/catalog/products/${this.selected.productId}/units`, unit).subscribe(() => {
-      this.unit = { unitCode: '', factor: 10, barcode: '', sellable: true };
+  /** A pack typed in the unit form: by its size when it holds the base unit, else by what it holds. */
+  addPack(row: PackRow, shopPrice?: number) {
+    const holdsBase = row.of === this.setup.baseUnit;
+    const body: any = { unitCode: row.unitCode, barcode: (row.barcode ?? '').trim() || null, sellable: row.sellable,
+      ...(holdsBase ? { factor: +row.holds } : { contains: { unit: row.of, quantity: +row.holds } }) };
+    if (shopPrice != null) {
+      body.shopPrice = shopPrice;
+    }
+    this.erp.post(`/catalog/products/${this.selected.productId}/units`, body).subscribe(() => {
+      this.unitSetup?.clearDraft();
       this.unitsChanged();
-    }, e => this.unitRefused(e, price => this.addUnit(price)));
+    }, e => this.unitRefused(e, price => this.addPack(row, price)));
   }
 
-  onUnitAction(e: { action: string; row: any }) {
-    this.deleteUnit(e.row);
+  /** A saved pack's barcode or sale changed in the unit form. */
+  changePack(row: PackRow, shopPrice?: number) {
+    const body: any = { barcode: (row.barcode ?? '').trim() || null, sellable: row.sellable };
+    if (shopPrice != null) {
+      body.shopPrice = shopPrice;
+    }
+    this.erp.put(`/catalog/units/${row.id}`, body).subscribe(() => this.unitsChanged(),
+      e => {
+        this.unitRefused(e, price => this.changePack(row, price));
+        if (!this.priceChange) {
+          this.readUnits(this.selected);
+        }
+      });
   }
 
   deleteUnit(row: any, shopPrice?: number) {
     const query = shopPrice == null ? '' : `?shopPrice=${encodeURIComponent(shopPrice)}`;
     this.erp.delete(`/catalog/units/${row.id}${query}`).subscribe(() => this.unitsChanged(),
       x => this.unitRefused(x, price => this.deleteUnit(row, price)));
+  }
+
+  /** The packs as rows of the unit form; the saved base unit, content and loose sale come with them. */
+  readUnits(product: any) {
+    this.erp.get(`/catalog/products/${product.productId}/units`).subscribe(u => {
+      this.units = u;
+      this.setup = { baseUnit: product.baseUnit, contentQuantity: product.contentQuantity ?? null,
+        contentUnit: product.contentUnit ?? '', looseSaleAllowed: !!product.looseSaleAllowed,
+        packs: rowsFromUnits(product.baseUnit, u ?? []) };
+    });
   }
 
   /** Sends the waiting change of packs again with the shop price of one new online unit. */
@@ -156,8 +189,10 @@ export class ErpCatalogComponent implements OnInit {
   /** The packs also decide what one unit is in the online shop, so the product is read again. */
   private unitsChanged() {
     const id = this.selected.productId;
-    this.erp.get(`/catalog/products/${id}/units`).subscribe(u => this.units = u);
-    this.erp.get(`/catalog/products/${id}`).subscribe(p => this.selected = p);
+    this.erp.get(`/catalog/products/${id}`).subscribe(p => {
+      this.selected = p;
+      this.readUnits(p);
+    });
   }
 
   searchGlobal() {

@@ -38,6 +38,7 @@ import { ErpAgeingComponent } from './money/ageing/erp-ageing.component';
 import { ErpCategoryFormComponent } from './money/category-form/erp-category-form.component';
 import { ErpLedgerComponent } from './accounting/ledger/erp-ledger.component';
 import { InrPipe } from './shared/inr.pipe';
+import { ErpUnitSetupComponent } from './shared/unit-setup/erp-unit-setup.component';
 
 /** v2 ERP workspace (docs/v2, plan V1.11): one lazy-loaded area, one route per module screen. */
 @NgModule({
@@ -46,6 +47,7 @@ import { InrPipe } from './shared/inr.pipe';
     ErpTableComponent,
     ErpComboboxComponent,
     ErpProductPickerComponent,
+    ErpUnitSetupComponent,
     ErpChartComponent,
     InrPipe,
     ErpDashboardComponent,
