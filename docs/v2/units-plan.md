@@ -246,7 +246,7 @@ One form sets up units, wherever a product is added or edited.
 - [x] Product type buttons (Tablet, Syrup or drops, Cream, Powder, Injection, Other) fill in the usual setup, which stays editable.
 - [x] Pack rows read “1 \[BOX\] holds \[10\] \[STRIP\]” and show “= 120 TABLET” beside them.
 - [x] A preview line sums it up: “Bought by BOX, sold by STRIP or TABLET, online by STRIP at ₹120”.
-- [x] New text in all seven admin language files.
+- [x] New text in all seven admin language files. (Built: in the five the admin offers, en, hi, gu, kn and pa, per `environment.ts`; `es.json` and `ru.json` are empty `{}` files kept from Shopizer, so no text was added to them.)
 
 **Done when:** a tablet, a syrup and a tin can each be added in one form, with no second visit to the product page.
 
