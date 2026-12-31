@@ -43,4 +43,9 @@ public interface PurchaseInvoiceRepository extends JpaRepository<PurchaseInvoice
 	@org.springframework.data.jpa.repository.Query("select i from PurchaseInvoice i where i.businessId = :businessId "
 			+ "and i.status = 'RECEIVED' and (:supplierId is null or i.supplierId = :supplierId) order by i.invoiceDate, i.id")
 	List<PurchaseInvoice> received(Integer businessId, Long supplierId);
+
+	/** Whether a draft bill of the business has a line for the product. */
+	@Query("select count(l) > 0 from PurchaseInvoice i join i.lines l where i.businessId = :businessId "
+			+ "and i.status = 'DRAFT' and l.productId = :productId")
+	boolean productInDraft(Integer businessId, Long productId);
 }

@@ -1,5 +1,6 @@
 package com.lylac.erp.catalog.api;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -49,7 +50,8 @@ public class CatalogApi {
 			Boolean stockCountUnchanged) {
 	}
 
-	public record UnitRequest(String unitCode, int factor, String barcode, Boolean sellable) {
+	/** {@code shopPrice}: the price of one online unit, needed when the new pack changes it (ADR 0051). */
+	public record UnitRequest(String unitCode, int factor, String barcode, Boolean sellable, BigDecimal shopPrice) {
 	}
 
 	public record UnitView(Long id, String unitCode, int factor, String barcode, boolean sellable) {
@@ -123,12 +125,13 @@ public class CatalogApi {
 	@RequiresErpPermission(ErpPermissions.PRODUCTS_MANAGE)
 	public UnitView addUnit(@PathVariable Long id, @RequestBody UnitRequest r) {
 		return UnitView.of(catalog.addUnit(ErpContextHolder.current().businessId(), id, r.unitCode(), r.factor(),
-				r.barcode(), r.sellable() == null || r.sellable()));
+				r.barcode(), r.sellable() == null || r.sellable(), r.shopPrice()));
 	}
 
 	@DeleteMapping("/units/{unitId}")
 	@RequiresErpPermission(ErpPermissions.PRODUCTS_MANAGE)
-	public void deleteUnit(@PathVariable Long unitId) {
-		catalog.deleteUnit(ErpContextHolder.current().businessId(), unitId);
+	public void deleteUnit(@PathVariable Long unitId,
+			@org.springframework.web.bind.annotation.RequestParam(required = false) BigDecimal shopPrice) {
+		catalog.deleteUnit(ErpContextHolder.current().businessId(), unitId, shopPrice);
 	}
 }

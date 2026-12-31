@@ -1,5 +1,6 @@
 package com.lylac.erp.catalog.application;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -36,10 +37,16 @@ public class CatalogService {
 	private final OrganisationService organisation;
 	private final AuditService audit;
 	private final ObjectProvider<ProductStock> stock;
+	private final ObjectProvider<ProductDrafts> drafts;
+	private final ObjectProvider<ProductCreator> creator;
+
+	/** A barcode fits the column that holds it. */
+	public static final int BARCODE_LENGTH = 40;
 
 	public CatalogService(StoreProductQuery products, ProductProfileRepository profiles, ProductUnitRepository units,
 			GlobalProductRepository globals, OrganisationService organisation, AuditService audit,
-			ObjectProvider<ProductStock> stock) {
+			ObjectProvider<ProductStock> stock, ObjectProvider<ProductDrafts> drafts,
+			ObjectProvider<ProductCreator> creator) {
 		this.products = products;
 		this.profiles = profiles;
 		this.units = units;
@@ -47,6 +54,8 @@ public class CatalogService {
 		this.organisation = organisation;
 		this.audit = audit;
 		this.stock = stock;
+		this.drafts = drafts;
+		this.creator = creator;
 	}
 
 	/** The store ids (branches) of a business: product reads never leave them. */
@@ -198,14 +207,17 @@ public class CatalogService {
 		ProductProfile p = profile(businessId, productId);
 		if (baseUnit != null && !baseUnit.isBlank()) {
 			String unit = baseUnit.trim().toUpperCase();
-			long held = unit.equals(p.getBaseUnit()) || stockCountUnchanged ? 0
-					: stock.stream().mapToLong(s -> s.held(businessId, p.getStoreId(), productId)).sum();
-			if (held != 0) {
-				// a new name converts nothing: 20 strips would become 20 tablets (ADR 0051)
-				throw ErpException.conflict("BASE_UNIT_HAS_STOCK", held + " " + p.getBaseUnit()
-						+ " are in stock and would become " + held + " " + unit);
+			if (!unit.equals(p.getBaseUnit())) {
+				// a pack is counted in the base unit: the base unit cannot be one of its own packs (rule 5)
+				if (units.findByBusinessIdAndProductIdOrderByFactorAsc(businessId, productId).stream()
+						.anyMatch(u -> u.getUnitCode().equals(unit) && u.getFactor() > 1)) {
+					throw ErpException.conflict("UNIT_CLASH", unit + " is a pack of this product, so it cannot be the base unit");
+				}
+				if (!stockCountUnchanged) {
+					requireRenameIsSafe(businessId, p, unit);
+				}
+				p.setBaseUnit(unit);
 			}
-			p.setBaseUnit(unit);
 		}
 		if (looseSaleAllowed != null) {
 			p.setLooseSaleAllowed(looseSaleAllowed);
@@ -219,6 +231,26 @@ public class CatalogService {
 		audit.record("ProductProfile", productId, "UPDATE", null, Map.of("baseUnit", p.getBaseUnit(),
 				"looseSale", p.isLooseSaleAllowed(), "reorderLevel", p.getReorderLevel()));
 		return product(businessId, productId);
+	}
+
+	/**
+	 * A new name converts nothing: 20 strips would become 20 tablets (ADR 0051). Stock held now, any stock
+	 * movement (a later return comes back in the old unit) and a draft bill (its quantities are in the old unit)
+	 * all need the person to confirm that one old unit is one new unit.
+	 */
+	private void requireRenameIsSafe(Integer businessId, ProductProfile p, String unit) {
+		long held = stock.stream().mapToLong(s -> s.held(businessId, p.getStoreId(), p.getProductId())).sum();
+		if (held != 0) {
+			throw ErpException.conflict("BASE_UNIT_HAS_STOCK", held + " " + p.getBaseUnit()
+					+ " are in stock and would become " + held + " " + unit);
+		}
+		boolean moved = stock.stream().anyMatch(s -> s.moved(businessId, p.getStoreId(), p.getProductId()));
+		boolean drafted = drafts.stream().anyMatch(d -> d.inOpenDraft(businessId, p.getProductId()));
+		if (moved || drafted) {
+			throw ErpException.conflict("BASE_UNIT_HAS_HISTORY", (moved ? "Stock of this product has already moved in "
+					: "A draft purchase bill counts this product in ") + p.getBaseUnit() + ". Confirm only if one "
+					+ p.getBaseUnit() + " is one " + unit + "; otherwise add the product again");
+		}
 	}
 
 	/** Links a store product to the global master (D6): the master's schedule and HSN apply from now on. */
@@ -258,9 +290,21 @@ public class CatalogService {
 						.collect(Collectors.groupingBy(ProductUnit::getProductId));
 	}
 
+	/** Adds a pack with no shop price; refused when it changes what one online unit is. */
 	@Transactional
 	public ProductUnit addUnit(Integer businessId, Long productId, String code, int factor, String barcode,
 			boolean sellable) {
+		return addUnit(businessId, productId, code, factor, barcode, sellable, null);
+	}
+
+	/**
+	 * Adds a pack. When it changes what one online unit is (ADR 0051), the shop price would silently be for
+	 * another quantity, so the request must carry {@code shopPrice}, the price of one new online unit: otherwise
+	 * 409 {@code ONLINE_UNIT_CHANGES} with the old and new unit.
+	 */
+	@Transactional
+	public ProductUnit addUnit(Integer businessId, Long productId, String code, int factor, String barcode,
+			boolean sellable, BigDecimal shopPrice) {
 		ProductInfo info = product(businessId, productId);
 		if (code == null || !code.trim().toUpperCase().matches("[A-Z0-9_]{1,20}")) {
 			throw ErpException.invalid("Unit code must be 1 to 20 letters, digits or _");
@@ -269,11 +313,19 @@ public class CatalogService {
 			throw ErpException.invalid("A unit holds at least one base unit");
 		}
 		String unitCode = code.trim().toUpperCase();
-		if (units.findByBusinessIdAndProductIdOrderByFactorAsc(businessId, productId).stream()
-				.anyMatch(u -> u.getUnitCode().equals(unitCode))) {
+		List<ProductUnit> existing = units.findByBusinessIdAndProductIdOrderByFactorAsc(businessId, productId);
+		if (existing.stream().anyMatch(u -> u.getUnitCode().equals(unitCode))) {
 			throw ErpException.conflict("DUPLICATE", "This unit exists for the product");
 		}
-		if (barcode != null && !barcode.isBlank() && units.findByBusinessIdAndBarcode(businessId, barcode.trim()).isPresent()) {
+		// only the factor-1 row that holds the product's own barcode may carry the base unit's name (rule 5)
+		if (unitCode.equals(info.baseUnit()) && factor > 1) {
+			throw ErpException.conflict("UNIT_CLASH", unitCode + " is the base unit, so a pack cannot have that name");
+		}
+		String code40 = barcode == null || barcode.isBlank() ? null : barcode.trim();
+		if (code40 != null && code40.length() > BARCODE_LENGTH) {
+			throw ErpException.invalid("A barcode is up to " + BARCODE_LENGTH + " characters");
+		}
+		if (code40 != null && units.findByBusinessIdAndBarcode(businessId, code40).isPresent()) {
 			throw ErpException.conflict("DUPLICATE", "Another pack already has this barcode");
 		}
 		ProductUnit u = new ProductUnit();
@@ -281,23 +333,92 @@ public class CatalogService {
 		u.setProductId(productId);
 		u.setUnitCode(unitCode);
 		u.setFactor(factor);
-		u.setBarcode(barcode == null || barcode.isBlank() ? null : barcode.trim());
+		u.setBarcode(code40);
 		u.setSellable(sellable);
+		List<ProductUnit> after = new java.util.ArrayList<>(existing);
+		after.add(u);
+		BigDecimal price = requireShopPriceWhenOnlineUnitChanges(info, existing, after, shopPrice);
 		u = units.save(u);
 		units.flush();
 		audit.record("ProductUnit", u.getId(), "CREATE", null, Map.of("unit", unitCode, "factor", factor));
+		saveShopPrice(businessId, info, price);
 		stock.forEach(s -> s.unitsChanged(businessId, info.storeId(), productId));
 		return u;
 	}
 
+	/** Removes a pack with no shop price; refused when it changes what one online unit is. */
 	@Transactional
 	public void deleteUnit(Integer businessId, Long unitId) {
+		deleteUnit(businessId, unitId, null);
+	}
+
+	/** Removes a pack; {@code shopPrice} as for {@link #addUnit(Integer, Long, String, int, String, boolean, BigDecimal)}. */
+	@Transactional
+	public void deleteUnit(Integer businessId, Long unitId, BigDecimal shopPrice) {
 		ProductUnit u = units.findByBusinessIdAndId(businessId, unitId).orElseThrow(() -> ErpException.notFound("Unit"));
 		ProductInfo info = product(businessId, u.getProductId());
+		List<ProductUnit> existing = units.findByBusinessIdAndProductIdOrderByFactorAsc(businessId, u.getProductId());
+		List<ProductUnit> after = existing.stream().filter(x -> !x.getId().equals(unitId)).toList();
+		BigDecimal price = requireShopPriceWhenOnlineUnitChanges(info, existing, after, shopPrice);
 		units.delete(u);
 		units.flush();
 		audit.record("ProductUnit", unitId, "DELETE", u.getUnitCode(), null);
+		saveShopPrice(businessId, info, price);
 		stock.forEach(s -> s.unitsChanged(businessId, info.storeId(), u.getProductId()));
+	}
+
+	/** The shop price to save with a change of packs, or null when the online unit stays the same. */
+	private static BigDecimal requireShopPriceWhenOnlineUnitChanges(ProductInfo info, List<ProductUnit> before,
+			List<ProductUnit> after, BigDecimal shopPrice) {
+		OnlineUnit was = OnlineUnit.of(info.baseUnit(), before);
+		OnlineUnit becomes = OnlineUnit.of(info.baseUnit(), after);
+		if (was.equals(becomes)) {
+			return null;
+		}
+		if (shopPrice == null) {
+			Map<String, Object> details = new java.util.LinkedHashMap<>();
+			details.put("oldUnit", was.code());
+			details.put("oldFactor", was.factor());
+			details.put("newUnit", becomes.code());
+			details.put("newFactor", becomes.factor());
+			details.put("shopPrice", info.price());
+			throw ErpException.conflict("ONLINE_UNIT_CHANGES", "The shop sells this product by " + was.label()
+					+ " and would sell it by " + becomes.label() + ". Give the shop price of one " + becomes.code(),
+					details);
+		}
+		return requireShopPrice(shopPrice);
+	}
+
+	/** A shop price is more than 0, in rupees and paise. */
+	public static BigDecimal requireShopPrice(BigDecimal shopPrice) {
+		if (shopPrice == null || shopPrice.signum() <= 0 || shopPrice.stripTrailingZeros().scale() > 2) {
+			throw ErpException.invalid("Shop price must be more than 0, with at most 2 decimals");
+		}
+		return shopPrice;
+	}
+
+	private void saveShopPrice(Integer businessId, ProductInfo info, BigDecimal price) {
+		if (price == null) {
+			return;
+		}
+		ProductCreator make = creator.getIfAvailable();
+		if (make == null) {
+			throw ErpException.invalid("Shop prices cannot be changed in this installation");
+		}
+		make.setShopPrice(info.storeId(), info.productId(), price);
+		audit.record("Product", info.productId(), "SHOP_PRICE", info.price(), price);
+	}
+
+	/** Base units in one {@code unitCode} of the product: 1 for the base unit or no unit; 400 for an unknown one. */
+	@Transactional(readOnly = true)
+	public int factor(Integer businessId, Long productId, String unitCode) {
+		ProductInfo info = product(businessId, productId);
+		if (unitCode == null || unitCode.isBlank() || unitCode.trim().equalsIgnoreCase(info.baseUnit())) {
+			return 1;
+		}
+		return units.findByBusinessIdAndProductIdOrderByFactorAsc(businessId, productId).stream()
+				.filter(u -> u.getUnitCode().equalsIgnoreCase(unitCode.trim())).findFirst()
+				.orElseThrow(() -> ErpException.invalid("Unknown unit " + unitCode)).getFactor();
 	}
 
 	/** Base units in {@code quantity} of the given pack unit, for stock coming in; see SaleQuantity for a sale. */
@@ -306,14 +427,7 @@ public class CatalogService {
 		if (quantity <= 0) {
 			throw ErpException.invalid("Quantity must be more than 0");
 		}
-		ProductInfo info = product(businessId, productId);
-		if (unitCode == null || unitCode.isBlank() || unitCode.equalsIgnoreCase(info.baseUnit())) {
-			return quantity;
-		}
-		ProductUnit unit = units.findByBusinessIdAndProductIdOrderByFactorAsc(businessId, productId).stream()
-				.filter(u -> u.getUnitCode().equalsIgnoreCase(unitCode)).findFirst()
-				.orElseThrow(() -> ErpException.invalid("Unknown unit " + unitCode));
-		return Math.multiplyExact(quantity, unit.getFactor());
+		return PackAmounts.baseQuantity(factor(businessId, productId, unitCode), quantity);
 	}
 
 	// platform master (V2.1, D5)

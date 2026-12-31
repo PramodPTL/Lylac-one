@@ -48,11 +48,11 @@ public class NewProductService {
 	}
 
 	/**
-	 * {@code price} is for one base unit; the shop is given the price of a whole pack when there is one (ADR 0051).
-	 * A pack ({@code packUnit} of {@code packSize} base units) is optional; the barcode belongs to the pack, or to
-	 * the base unit when there is none.
+	 * {@code shopPrice} is the price of one online unit (ADR 0051), saved as typed: the pack when there is one,
+	 * else the base unit. A pack ({@code packUnit} of {@code packSize} base units) is optional; the barcode belongs
+	 * to the pack, or to the base unit when there is none.
 	 */
-	public record Request(String sku, String name, BigDecimal price, String hsnCode, BigDecimal gstRate,
+	public record Request(String sku, String name, BigDecimal shopPrice, String hsnCode, BigDecimal gstRate,
 			Boolean prescriptionRequired, String drugSchedule, String composition, String baseUnit, String packUnit,
 			Integer packSize, String barcode) {
 	}
@@ -72,9 +72,7 @@ public class NewProductService {
 		if (name == null || name.length() > 100) {
 			throw ErpException.invalid("Name is required, up to 100 characters");
 		}
-		if (in.price() == null || in.price().signum() <= 0 || in.price().stripTrailingZeros().scale() > 2) {
-			throw ErpException.invalid("Price must be more than 0, with at most 2 decimals");
-		}
+		BigDecimal shopPrice = CatalogService.requireShopPrice(in.shopPrice());
 		String hsn = trimmed(in.hsnCode());
 		if (hsn != null && !HSN.matcher(hsn).matches()) {
 			throw ErpException.invalid("HSN code must be 4, 6 or 8 digits");
@@ -98,19 +96,22 @@ public class NewProductService {
 			throw ErpException.invalid("A pack needs its own unit and holds at least 2 " + baseUnit);
 		}
 		String barcode = trimmed(in.barcode());
+		if (barcode != null && barcode.length() > CatalogService.BARCODE_LENGTH) {
+			throw ErpException.invalid("A barcode is up to " + CatalogService.BARCODE_LENGTH + " characters");
+		}
 		if (catalog.bySku(c.businessId(), c.branchId(), sku).isPresent()) {
 			throw ErpException.conflict("DUPLICATE_SKU", "This branch already has a product with SKU " + sku);
 		}
 		if (barcode != null && units.findByBusinessIdAndBarcode(c.businessId(), barcode).isPresent()) {
 			throw ErpException.conflict("DUPLICATE_BARCODE", "Another pack already has this barcode");
 		}
-		// the shop sells and prices whole packs (ADR 0051): 2.27 a tablet is 34.05 for a strip of 15
-		BigDecimal shopPrice = packUnit == null ? in.price() : in.price().multiply(BigDecimal.valueOf(in.packSize()));
+		// the shop sells and prices whole packs (ADR 0051), and its price is kept as typed: a strip of 15 at 100.00
+		// stays 100.00, where a 2-decimal tablet price times 15 made 100.05
 		Long id = make.create(c.branchId(), new ProductCreator.NewProduct(sku, name, shopPrice, hsn, in.gstRate(),
 				Boolean.TRUE.equals(in.prescriptionRequired()), schedule, composition, false));
 		catalog.updateProfile(c.businessId(), id, baseUnit, null, null, false);
 		if (packUnit != null) {
-			catalog.addUnit(c.businessId(), id, packUnit, in.packSize(), barcode, true);
+			catalog.addUnit(c.businessId(), id, packUnit, in.packSize(), barcode, true, shopPrice);
 		} else if (barcode != null) {
 			catalog.addUnit(c.businessId(), id, baseUnit, 1, barcode, true);
 		}

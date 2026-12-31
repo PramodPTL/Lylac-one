@@ -654,6 +654,9 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 		u.put("factor", factor);
 		u.put("barcode", barcode);
 		u.put("sellable", sellable);
+		// the shop price stays as it is when the pack becomes the online unit (units plan, phase 1)
+		u.put("shopPrice", new java.math.BigDecimal(String.valueOf(get(ERP + "/catalog/products/" + product, p.owner())
+				.get("price"))));
 		post(ERP + "/catalog/products/" + product + "/units", p.owner(), u);
 	}
 
