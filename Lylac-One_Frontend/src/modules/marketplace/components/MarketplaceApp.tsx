@@ -25,7 +25,9 @@ import { SettingsView } from "@/modules/customer/components/SettingsView";
 import { ProfileSubView, UnavailableScreen } from "@/modules/customer/components/ProfileSubViews";
 import { CompareView, RecentlyViewedView } from "@/modules/saved/components/SavedItemsViews";
 import { useWishlist } from "@/modules/saved/hooks/useAccountLists";
-import { usePersistedState, useDarkMode } from "@/hooks/usePersistedState";
+import { usePersistedState } from "@/hooks/usePersistedState";
+import { readShownTheme, useColourTheme } from "@/shared/theme/useColourTheme";
+import { themeById } from "@/shared/theme/themes";
 import { CartRedirect } from "@/modules/cart/components/CartRedirect";
 import { cart as cartEngine, useCart } from "@/modules/cart/hooks/useCart";
 import { cartCount as cartItemCount, cartViewItems, errorMessage } from "@/modules/cart/lib/cartEngine";
@@ -92,7 +94,7 @@ function InnerApp() {
   const wishlist = savedIds(wishlistRefs);
   const compare = savedIds(compareRefs);
   const { isAuthed } = useAuth();
-  const [theme, setTheme] = useDarkMode();
+  const [theme, setTheme] = useColourTheme();
 
   // The address decides the screen (plan module 7.3): /?view=<screen>&id=<item>, / is home, and the
   // categories and the account have addresses of their own (brand site plan, 6.4 and 6.5).
@@ -408,7 +410,7 @@ function InnerApp() {
           onNavigate={navigate}
           currentView={view}
           theme={theme}
-          onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
+          onToggleTheme={() => setTheme(themeById(readShownTheme()).dark ? "light" : "midnight")}
           onLoginClick={() => navigate("auth")}
           isAuthed={isAuthed}
         />

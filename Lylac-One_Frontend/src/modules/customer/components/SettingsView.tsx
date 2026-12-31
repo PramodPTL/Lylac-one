@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { AccountSummary, ChangePasswordForm, DeleteAccountCard, PersonalInfoForm } from './AccountForms';
-import { ArrowLeft, Bell, Lock, Globe, Sun, Moon, Monitor, MapPin, ShieldCheck, Smartphone, Trash2, LogOut, User, Key, ChevronRight, Eye, Fingerprint } from 'lucide-react';
+import { ArrowLeft, Bell, Lock, Globe, Sun, Monitor, MapPin, ShieldCheck, Smartphone, Trash2, LogOut, User, Key, ChevronRight, Eye, Fingerprint } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -13,7 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { Navigate } from '@/lib/appNav';
 import { previewScreensOn } from '@/lib/previewScreens';
 import type { LucideIcon } from 'lucide-react';
-import { asColourTheme, type ColourTheme } from '@/shared/hooks/usePersistedState';
+import { THEMES, asThemeChoice, type ThemeChoice } from '@/shared/theme/themes';
+import { ThemeSwatch } from '@/shared/theme/ThemeSwatch';
 import { useT } from "@/i18n/LanguageProvider";
 import { LANGUAGES } from "@/i18n/languages";
 import { useChooseLanguage } from "@/i18n/LanguageSelect";
@@ -35,8 +36,8 @@ type SettingsSectionId =
 const WORKING_SECTIONS: ReadonlySet<SettingsSectionId> = new Set(['account', 'personal', 'password', 'language', 'theme', 'notifications', 'delete', 'logout']);
 
 interface ThemeProps {
-  theme: ColourTheme;
-  setTheme: (theme: ColourTheme) => void;
+  theme: ThemeChoice;
+  setTheme: (theme: ThemeChoice) => void;
 }
 
 export function SettingsView({ onBack, theme, setTheme }: ThemeProps & { onBack: () => void; onNavigate?: Navigate }) {
@@ -48,7 +49,7 @@ export function SettingsView({ onBack, theme, setTheme }: ThemeProps & { onBack:
     { id: 'personal', label: t("Personal Information"), icon: User, sub: t("Name, phone, gender") },
     { id: 'password', label: t("Change Password"), icon: Key, sub: t("Update your password") },
     { id: 'language', label: t("Language"), icon: Globe, sub: LANGUAGES.find((language) => language.code === t.language)?.name ?? '' },
-    { id: 'theme', label: t("Theme"), icon: Sun, sub: { light: t("Light"), dark: t("Dark"), system: t("System") }[theme] },
+    { id: 'theme', label: t("Theme"), icon: Sun, sub: theme === 'system' ? t("System") : t(THEMES.find((item) => item.id === theme)?.name ?? "Light") },
     { id: 'notifications', label: t("Notification Preferences"), icon: Bell, sub: t("Offers and news by e-mail") },
     { id: 'location', label: "Location Preferences", icon: MapPin, sub: "Delivery radius, address" },
     { id: 'privacy', label: "Privacy Settings", icon: Eye, sub: "Data sharing, ads" },
@@ -100,21 +101,19 @@ function SettingsSection({ id, onBack, theme, setTheme }: ThemeProps & { id: Exc
       <div className="container py-4 max-w-2xl">
         {id === 'theme' && (
           <Card className="p-5">
-            <RadioGroup value={theme} onValueChange={(value) => setTheme(asColourTheme(value))} className="space-y-2">
-              {[
-                { v: 'light', l: t("Light"), icon: Sun, s: t("Bright interface") },
-                { v: 'dark', l: t("Dark"), icon: Moon, s: t("Easier on the eyes") },
-                { v: 'system', l: t("System"), icon: Monitor, s: t("Match device setting") },
-              ].map((t) => {
-                const I = t.icon;
-                return (
-                  <label key={t.v} className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer ${theme === t.v ? 'border-primary bg-accent' : 'border-border'}`}>
-                    <RadioGroupItem value={t.v} />
-                    <I className="w-5 h-5 text-primary" />
-                    <div className="flex-1"><div className="font-semibold">{t.l}</div><div className="text-xs text-muted-foreground">{t.s}</div></div>
-                  </label>
-                );
-              })}
+            <RadioGroup value={theme} onValueChange={(value) => setTheme(asThemeChoice(value))} className="space-y-2" aria-label={t("Theme")}>
+              <label className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer ${theme === 'system' ? 'border-primary bg-accent' : 'border-border'}`}>
+                <RadioGroupItem value="system" />
+                <Monitor className="w-5 h-5 text-primary" aria-hidden />
+                <div className="flex-1"><div className="font-semibold">{t("System")}</div><div className="text-xs text-muted-foreground">{t("Match device setting")}</div></div>
+              </label>
+              {THEMES.map((item) => (
+                <label key={item.id} className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer ${theme === item.id ? 'border-primary bg-accent' : 'border-border'}`}>
+                  <RadioGroupItem value={item.id} />
+                  <ThemeSwatch id={item.id} />
+                  <div className="flex-1 font-semibold">{t(item.name)}</div>
+                </label>
+              ))}
             </RadioGroup>
           </Card>
         )}

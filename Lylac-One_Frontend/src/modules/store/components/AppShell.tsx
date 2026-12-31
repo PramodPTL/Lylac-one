@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useSyncExternalStore } from "react";
 import { isScreenAvailable } from "@/lib/previewScreens";
-import type { ColourTheme } from "@/shared/hooks/usePersistedState";
+import { themeById, type ThemeChoice } from "@/shared/theme/themes";
 import { useT } from "@/i18n/LanguageProvider";
 import { LanguageSelect } from "@/i18n/LanguageSelect";
 import { BrandLogo } from "@/modules/brand/components/BrandLogo";
@@ -45,7 +45,7 @@ interface NavbarProps {
   cartCount: number;
   onNavigate: (view: View, subView?: string) => void;
   currentView: string;
-  theme: ColourTheme;
+  theme: ThemeChoice;
   onToggleTheme: () => void;
   onLoginClick: () => void;
   isAuthed: boolean;
@@ -72,14 +72,14 @@ function ThemeIcon({
   theme,
   mounted,
 }: {
-  theme: ColourTheme;
+  theme: ThemeChoice;
   mounted: boolean;
 }) {
   if (!mounted) {
     return <div className="w-5 h-5" aria-hidden="true" />;
   }
 
-  return theme === "dark" ? (
+  return theme !== "system" && themeById(theme).dark ? (
     <Sun className="w-5 h-5" />
   ) : (
     <Moon className="w-5 h-5" />

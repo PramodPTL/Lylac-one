@@ -20,34 +20,3 @@ export function usePersistedState<T>(key: string, initial: T): [T, Dispatch<SetS
   const hydrated = useSyncExternalStore(noChange, () => true, () => false);
   return [hydrated ? state : initial, setState];
 }
-
-export type ColourTheme = 'light' | 'dark' | 'system';
-
-const DARK_QUERY = '(prefers-color-scheme: dark)';
-
-/** Whether a theme choice shows dark colours; "system" follows the device setting. */
-export function showsDark(theme: ColourTheme, deviceDark: boolean): boolean {
-  return theme === 'dark' || (theme === 'system' && deviceDark);
-}
-
-/** A stored value as a theme choice: anything unknown (an old or hand-edited value) is light. */
-export function asColourTheme(value: unknown): ColourTheme {
-  return value === 'dark' || value === 'system' ? value : 'light';
-}
-
-export function useDarkMode(): [ColourTheme, Dispatch<SetStateAction<ColourTheme>>] {
-  const [stored, setTheme] = usePersistedState<ColourTheme>('lylac-theme', 'light');
-  const theme = asColourTheme(stored);
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const root = document.documentElement;
-    const media = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(DARK_QUERY) : null;
-    const apply = () => root.classList.toggle('dark', showsDark(theme, media?.matches ?? false));
-    apply();
-    // "System" follows the device when it switches between light and dark.
-    if (theme !== 'system' || !media) return;
-    media.addEventListener('change', apply);
-    return () => media.removeEventListener('change', apply);
-  }, [theme]);
-  return [theme, setTheme];
-}
