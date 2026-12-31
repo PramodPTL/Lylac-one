@@ -29,9 +29,19 @@
       <div class="stat"><div class="label">{{ 'ERP.COL.ROUND_OFF' | translate }}</div><div class="value">{{ invoice.roundOff | number:'1.2-2' }}</div></div>
       <div class="stat"><div class="label">{{ 'ERP.COL.AMOUNT' | translate }}</div><div class="value">{{ invoice.grandTotal | number:'1.2-2' }}</div></div>
     </div>
+    <p class="erp-note">{{ 'ERP.F.GSTIN' | translate }}: {{ invoice.ownGstin || '—' }} · {{ 'ERP.SAL.PLACE_OF_SUPPLY' | translate }}: {{ invoice.placeOfSupply || '—' }}</p>
     <p class="erp-note" *ngIf="invoice.prescriberName">{{ 'ERP.SAL.PRESCRIBER' | translate }}: {{ invoice.prescriberName }} ({{ invoice.prescriberRegistration }}) · {{ 'ERP.SAL.PATIENT' | translate }}: {{ invoice.patientName }}</p>
     <p class="erp-note" *ngIf="invoice.payments.length">{{ 'ERP.SAL.PAYMENT' | translate }}: <span *ngFor="let p of invoice.payments; let last = last">{{ p.method }} {{ p.amount | number:'1.2-2' }}{{ last ? '' : ', ' }}</span></p>
     <ngx-erp-table [columns]="lineColumns" [rows]="invoice.lines"></ngx-erp-table>
+    <table class="erp-mini" *ngIf="invoice.charges?.length">
+      <thead><tr><th>{{ 'ERP.SAL.DELIVERY_CHARGE' | translate }}</th><th class="num">{{ 'ERP.COL.AMOUNT' | translate }}</th>
+        <th class="num">{{ 'ERP.GST.TAXABLE' | translate }}</th><th class="num">GST</th><th></th></tr></thead>
+      <tbody><tr *ngFor="let c of invoice.charges">
+        <td>{{ ('ERP.SAL.TREATMENT_' + c.treatment) | translate }}</td><td class="num">{{ c.amount | number:'1.2-2' }}</td>
+        <td class="num">{{ c.tax.taxableValue | number:'1.2-2' }}</td><td class="num">{{ c.tax.total - c.tax.taxableValue | number:'1.2-2' }} @{{ c.tax.rate }}%</td>
+        <td>{{ c.refunded ? ('ERP.SAL.REFUNDED' | translate) : '' }}</td>
+      </tr></tbody>
+    </table>
     <div class="erp-actions">
       <button nbButton size="small" (click)="pdf(invoice.id, 'a4')">{{ 'ERP.SAL.PRINT_A4' | translate }}</button>
       <button nbButton size="small" (click)="pdf(invoice.id, 'thermal')">{{ 'ERP.SAL.PRINT_80' | translate }}</button>
@@ -43,8 +53,10 @@
         <tbody>
           <tr *ngFor="let l of invoice.lines">
             <td>{{ l.productName }} · {{ l.batchNo }}</td>
-            <td class="num">{{ l.quantity - l.returnedQuantity }} {{ 'ERP.PUR.LEFT' | translate }}</td>
-            <td class="num"><input nbInput size="tiny" type="number" min="0" [(ngModel)]="returning[l.id]"></td>
+            <td class="num">{{ l.leftText }} {{ 'ERP.PUR.LEFT' | translate }}</td>
+            <td class="num"><ngx-erp-quantity-field [baseUnit]="l.baseUnit" [unitPacks]="l.unitPacks" [value]="returning[l.id] || 0"
+              [label]="('ERP.SAL.TAKE_BACK' | translate) + ': ' + l.productName + ' ' + l.batchNo"
+              (valueChange)="returning[l.id] = $event"></ngx-erp-quantity-field></td>
           </tr>
         </tbody>
       </table>
@@ -56,6 +68,7 @@
           <nb-option value="CARD">{{ 'ERP.SAL.CARD' | translate }}</nb-option>
           <nb-option value="CREDIT">{{ 'ERP.SAL.TO_ACCOUNT' | translate }}</nb-option>
         </nb-select>
+        <nb-checkbox *ngIf="hasDeliveryToRefund" [(checked)]="refundDelivery">{{ 'ERP.SAL.REFUND_DELIVERY' | translate }}</nb-checkbox>
         <button nbButton size="small" [disabled]="!returnReason" (click)="takeBack()">{{ 'ERP.SAL.TAKE_BACK' | translate }}</button>
       </div>
     </div>
@@ -101,11 +114,12 @@
   </div>
   <div class="erp-section" *ngIf="inspecting">
     <h2>{{ inspecting.number }} · {{ inspecting.reason }}</h2>
+    <p class="erp-note">{{ 'ERP.F.GSTIN' | translate }}: {{ inspecting.ownGstin || '—' }}</p>
     <table class="erp-count-lines">
       <tbody>
         <tr *ngFor="let l of inspecting.lines">
-          <td>{{ 'ERP.COL.PRODUCT_ID' | translate }} {{ l.productId }} · {{ 'ERP.COL.BATCH_ID' | translate }} {{ l.batchId }}</td>
-          <td class="num">{{ l.quantity }}</td>
+          <td>{{ l.productName || (('ERP.COL.PRODUCT_ID' | translate) + ' ' + l.productId) }} · {{ l.batchNo || (('ERP.COL.BATCH_ID' | translate) + ' ' + l.batchId) }}</td>
+          <td class="num">{{ l.quantityText || l.quantity }}</td>
           <td>
             <nb-select size="small" [(selected)]="decisions[l.id]" [disabled]="inspecting.status === 'INSPECTED'">
               <nb-option value="QUARANTINE">{{ 'ERP.SAL.KEEP_ASIDE' | translate }}</nb-option>

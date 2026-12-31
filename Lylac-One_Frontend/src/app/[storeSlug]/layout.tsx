@@ -17,13 +17,13 @@ export async function generateMetadata({ params }: StoreRouteParams): Promise<Me
     store = await loadStoreBySlug(storeSlug);
   } catch {
     // The page itself reports the error; keep metadata generic.
-    return { title: "Lylac One" };
+    return { title: "Lylac-One" };
   }
-  if (!store) return { title: `${t("Store not found")} | Lylac One` };
+  if (!store) return { title: `${t("Store not found")} | Lylac-One` };
   const seo = store.configuration?.seo;
   const description =
     seo?.metaDescription || store.description || t("Order medicines from {name}.", { name: store.name });
-  const title = seo?.metaTitle || `${store.name} | Lylac One`;
+  const title = seo?.metaTitle || `${store.name} | Lylac-One`;
   const image = seo?.ogImage || store.image || undefined;
   return {
     title: { default: title, template: `%s | ${store.name}` },
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: StoreRouteParams): Promise<Me
       description: seo?.ogDescription || description,
       images: image ? [{ url: image, alt: store.name }] : undefined,
       type: "website",
-      siteName: "Lylac One",
+      siteName: "Lylac-One",
     },
     twitter: {
       card: image ? "summary_large_image" : "summary",

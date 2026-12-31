@@ -133,7 +133,7 @@ export function QuickActionsSection({ ctx, section }: Props) {
       if (ctx.liveOffers) return [{ action, ...meta, href: storePaths.offers(ctx.store.slug), external: false }];
       return ctx.offers.length ? [{ action, ...meta, href: storePaths.section(ctx.store.slug, "offers"), external: false }] : [];
     }
-    if (action === "ORDERS") return ctx.signedIn ? [{ action, ...meta, href: "/?view=orders", external: false }] : [];
+    if (action === "ORDERS") return ctx.signedIn ? [{ action, ...meta, href: "/account/orders", external: false }] : [];
     return [];
   });
   if (!actions.length) return null;

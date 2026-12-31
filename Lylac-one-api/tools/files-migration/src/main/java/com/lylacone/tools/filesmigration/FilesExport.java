@@ -31,7 +31,7 @@ import org.infinispan.tree.TreeCacheFactory;
 import org.infinispan.tree.impl.NodeKey;
 
 /**
- * One-off export of the Lylac One / Shopizer CMS store written by Infinispan 9.4 (infinispan-tree)
+ * One-off export of the Lylac-One / Shopizer CMS store written by Infinispan 9.4 (infinispan-tree)
  * to a neutral layout that the Infinispan 16 application can import (B3c).
  *
  * <p>Input: the CMS locations of the application ({@code config.cms.store.location}, default

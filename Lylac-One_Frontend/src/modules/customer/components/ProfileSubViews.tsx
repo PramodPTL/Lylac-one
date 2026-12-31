@@ -36,6 +36,7 @@ import { AddressBook } from "./AddressBook";
 import { toast } from "sonner";
 import { StoreState } from "../../store/components/StoreState";
 import { isScreenAvailable } from "@/lib/previewScreens";
+import { SavedStoresView } from "@/modules/saved/components/SavedStoresView";
 import { WishlistView } from "@/modules/saved/components/SavedItemsViews";
 import type { Navigate } from "@/lib/appNav";
 import type { AddToCart } from "@/modules/marketplace/screenProps";
@@ -109,6 +110,8 @@ export function ProfileSubView({
       return <PrescriptionHistoryView onBack={onBack} />;
     case "uploaded-prescriptions":
       return <UploadedPrescriptionsView onBack={onBack} />;
+    case "pharmacies":
+      return <SavedStoresView onBack={onBack} onFindPharmacy={() => onNavigate("all-pharmacies")} />;
     case "saved-pharmacies":
       return (
         <SavedPharmaciesView
@@ -735,7 +738,7 @@ function ReferralView({ onBack }: BackProps) {
           <div className="text-6xl mb-3">🎁</div>
           <h2 className="text-2xl font-bold">Give ₹100, Get ₹100</h2>
           <p className="text-sm text-muted-foreground mt-2">
-            Refer friends to Lylac One. You both get ₹100 wallet credit when
+            Refer friends to Lylac-One. You both get ₹100 wallet credit when
             they place their first order.
           </p>
           <div className="mt-6 p-4 rounded-2xl border-2 border-dashed border-primary bg-accent/30">
@@ -936,7 +939,7 @@ function PolicyView({ onBack, title }: BackProps & { title: string }) {
           {[
             {
               h: "1. Introduction",
-              p: `This ${title} governs your use of Lylac One's services. By accessing our app, you agree to these terms.`,
+              p: `This ${title} governs your use of Lylac-One's services. By accessing our app, you agree to these terms.`,
             },
             {
               h: "2. Data Collection",
@@ -977,18 +980,18 @@ function PolicyView({ onBack, title }: BackProps & { title: string }) {
 function AboutView({ onBack }: BackProps) {
   return (
     <div className="pb-24 md:pb-8">
-      <Header title="About Lylac One" onBack={onBack} />
+      <Header title="About Lylac-One" onBack={onBack} />
       <div className="container py-4 max-w-2xl">
         <Card className="p-6 text-center">
           <div className="w-16 h-16 mx-auto rounded-2xl bg-linear-to-br from-primary to-secondary flex items-center justify-center mb-3 shadow-glow">
             <Heart className="w-8 h-8 text-white" fill="white" />
           </div>
-          <h1 className="text-2xl font-bold text-primary">Lylac One</h1>
+          <h1 className="text-2xl font-bold text-primary">Lylac-One</h1>
           <p className="text-sm text-muted-foreground mt-2">
             v1.0.0 • Made with ❤️ in Bengaluru
           </p>
           <p className="text-sm mt-4">
-            Lylac One is a hyperlocal online pharmacy marketplace that connects
+            Lylac-One is a hyperlocal online pharmacy marketplace that connects
             you with verified neighbourhood pharmacies for genuine medicines,
             delivered in minutes.
           </p>

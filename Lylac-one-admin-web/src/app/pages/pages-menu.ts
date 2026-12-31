@@ -106,6 +106,11 @@ export const platformMenu = (): MenuItem[] => [
   categories(),
   customers(),
   item('NAV.USERS_AND_ROLES', '/pages/user-management/users', undefined, { icon: 'person-outline' }),
+  // questions and demo requests from Lylac-One's website (brand site plan 4.2 and 3.2)
+  item('COMPONENTS.PLATFORM_SUPPORT', '/pages/store-management/platform-support', undefined,
+    { icon: 'message-circle-outline' }),
+  item('COMPONENTS.PLATFORM_LEADS', '/pages/store-management/platform-leads', undefined,
+    { icon: 'phone-call-outline' }),
   group('NAV.PLATFORM_SETTINGS', [
     item('COMPONENTS.PLATFORM_ARTICLES', '/pages/store-management/platform-articles', undefined,
       { storefrontFeature: 'articles' }),

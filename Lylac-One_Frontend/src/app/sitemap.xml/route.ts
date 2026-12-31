@@ -10,12 +10,12 @@ export const dynamic = "force-dynamic";
 // names the configured store's sitemap; each store's own sitemap is at /<store-slug>/sitemap.xml
 // and a store owner can submit it to search engines directly.
 export async function GET(request: Request) {
-  const paths: string[] = [];
+  const paths: string[] = ["/brand-sitemap.xml"];
   try {
     const store = await getStore(STORE_CODE);
     if (store?.slug) paths.push(`${storePaths.home(store.slug)}/sitemap.xml`);
   } catch {
-    // The backend is down: answer an empty index rather than an error page.
+    // The backend is down: answer the brand pages alone rather than an error page.
   }
   // the health library's sitemap only while articles are switched on (storefront plan R5)
   if ((await getStorefrontFeatures()).articles) paths.push("/health/sitemap.xml");

@@ -1,0 +1,17 @@
+<ngx-page-header [heading]="'STORE_DIRECTORY.TITLE' | translate" [text]="'STORE_DIRECTORY.OF_STORE' | translate:{ store: code }"
+  [backLink]="back.link" [backLabel]="back.label | translate"></ngx-page-header>
+
+<ngx-error-state *ngIf="loadFailed" [heading]="'STORE_DIRECTORY.LOAD_FAILED' | translate" (retry)="load()"></ngx-error-state>
+<section *ngIf="!listing && !loadFailed" class="ly-card"><ngx-skeleton [rows]="4"></ngx-skeleton></section>
+
+<section *ngIf="listing && !loadFailed" class="ly-card">
+  <h2 role="status">
+    {{ (listing.listed ? 'STORE_DIRECTORY.LISTED' : 'STORE_DIRECTORY.NOT_LISTED') | translate }}
+    <small *ngIf="listing.since">{{ 'STORE_DIRECTORY.SINCE' | translate:{ date: (listing.since | date:'mediumDate') } }}</small>
+  </h2>
+  <ul>
+    <li *ngFor="let fact of facts">{{ 'STORE_DIRECTORY.' + fact | translate }}</li>
+  </ul>
+  <button type="button" nbButton [status]="listing.listed ? 'basic' : 'primary'" [disabled]="saving" (click)="change()">
+    {{ (listing.listed ? 'STORE_DIRECTORY.STOP' : 'STORE_DIRECTORY.START') | translate }}</button>
+</section>

@@ -229,6 +229,13 @@ public class ExpenseService {
 		e.setSgst(t.getSgst());
 		e.setIgst(t.getIgst());
 		e.setGstClaimed(gstin != null && t.tax().signum() > 0 && s.getGstScheme() == GstScheme.REGULAR);
+		// claimed input tax needs the branch's registration (GST fix plan phase 3)
+		var registration = (e.isGstClaimed() ? organisation.documentRegistration(c.businessId(), c.branchId(), day)
+				: organisation.branchRegistration(c.businessId(), c.branchId())).orElse(null);
+		if (registration != null) {
+			e.setRegistrationId(registration.getId());
+			e.setOwnGstin(registration.getGstin());
+		}
 		e.setTotal(t.total());
 		e.setPaidFromAccountId(paidFrom == null ? null : paidFrom.getId());
 		e.setPaidDate(paidFrom == null ? null : day);

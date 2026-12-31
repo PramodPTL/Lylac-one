@@ -1,6 +1,6 @@
 // Stand-in backend for the journey tests (plan module 7.7).
 //
-// CI has no Shopizer backend, so the journeys run against this small server instead. It answers
+// CI has no Lylac-One backend, so the journeys run against this small server instead. It answers
 // the calls the storefront makes for browsing, search, the cart, checkout and sign-in, with two
 // pharmacies, in the shapes of the backend's DTOs (src/types/api.ts names each Java class).
 // It keeps carts and orders in memory, needs nothing beyond Node, and listens on the port the
@@ -267,6 +267,11 @@ function listCustomerOrders(params) {
     status: 200,
     body: { orders: slice, recordsTotal: orders.length, totalPages: Math.ceil(orders.length / count), number: page },
   };
+}
+
+// ReadableDirectoryStore
+function listedStore(store) {
+  return { code: store.code, name: store.name, slug: store.slug, city: store.city, address: "1 Market Road", acceptingOrders: true };
 }
 
 function storeDto(store) {
@@ -745,6 +750,23 @@ function savedRoute(method, url, path, body, session) {
   return null;
 }
 
+// Saved pharmacies (FavouriteStoreApi), one list for each sign-in.
+const favouriteStores = new Map();
+function favouriteRoute(method, path, session) {
+  const codes = favouriteStores.get(session) ?? [];
+  if (method === "GET") return { status: 200, body: codes.map((code) => listedStore(stores[code])) };
+  const code = decodeURIComponent(path.split("/").pop()).toUpperCase();
+  if (method === "PUT") {
+    if (!stores[code]) return { status: 404, body: { message: "Pharmacy not found" } };
+    if (codes.includes(code)) return { status: 204, body: null };
+    favouriteStores.set(session, [code, ...codes]);
+    return { status: 201, body: null };
+  }
+  if (method !== "DELETE") return null;
+  favouriteStores.set(session, codes.filter((saved) => saved !== code));
+  return { status: 204, body: null };
+}
+
 async function readBody(request) {
   let raw = "";
   for await (const chunk of request) raw += chunk;
@@ -792,6 +814,29 @@ function route(method, url, body, authed, session) {
         socialLinks: [],
       },
     };
+  }
+  // Lylac-One's lists across pharmacies (StoreDirectoryApi): only City Care agreed to be listed, and
+  // only products known to need no prescription are in them.
+  if (method === "GET" && path === "/api/v1/directory/products") {
+    const q = (url.searchParams.get("q") || "").toLowerCase();
+    const listed = stores.CITYCARE.products.filter((product) => isPromotable(product) && product.name.toLowerCase().includes(q));
+    const page = Number(url.searchParams.get("page")) || 0;
+    return {
+      status: 200,
+      body: {
+        products: page > 0 ? [] : listed.map((product) => ({ store: listedStore(stores.CITYCARE), product: productDto(product) })),
+        recordsTotal: listed.length,
+        totalPages: listed.length ? 1 : 0,
+      },
+    };
+  }
+  if (method === "GET" && path === "/api/v1/directory/stores") {
+    const matches = ["", stores.CITYCARE.city.toLowerCase()].includes((url.searchParams.get("city") || "").toLowerCase())
+      && stores.CITYCARE.name.toLowerCase().includes((url.searchParams.get("q") || "").toLowerCase());
+    return { status: 200, body: { stores: matches ? [listedStore(stores.CITYCARE)] : [], recordsTotal: matches ? 1 : 0, totalPages: matches ? 1 : 0 } };
+  }
+  if (method === "GET" && path === "/api/v1/directory/cities") {
+    return { status: 200, body: [{ name: stores.CITYCARE.city, pharmacies: 1 }] };
   }
   if (method === "GET" && path === "/api/v1/nearbyStore") {
     return { status: 200, body: { data: Object.values(stores).map(storeDto), recordsTotal: 2, totalPages: 1 } };
@@ -899,6 +944,24 @@ function route(method, url, body, authed, session) {
     return cart && !cart.owner ? { status: 200, body: deliveryOptions(cart) } : { status: 404, body: { message: "Cart not found" } };
   }
   // Store offers and the features switch (storefront plan R3, ADR 0044).
+  // A pharmacy asks for a demo (brand site plan 3.4), refused like PharmacyLeadService when the phone is wrong.
+  if (method === "POST" && path === "/api/v1/leads") {
+    return /^(\+?91|0)?[1-9]\d{9}$/.test(String(body?.phone ?? "").replace(/[\s-]/g, ""))
+      ? { status: 201, body: { received: true } }
+      : { status: 400, body: { errorCode: "LEAD_PHONE", message: "Enter a 10-digit phone number." } };
+  }
+  // Support tickets (brand site plan 4.1): one answered ticket, and the refusals of SupportTicketService.
+  if (method === "POST" && path === "/api/v1/support/tickets") {
+    return String(body?.message ?? "").trim() === ""
+      ? { status: 400, body: { errorCode: "TICKET_MESSAGE", message: "Write what happened." } }
+      : { status: 201, body: { number: "LY-7KQ4M2XB" } };
+  }
+  if (method === "POST" && path === "/api/v1/support/tickets/lookup") {
+    const phone = String(body?.phone ?? "").replace(/\D/g, "").slice(-10);
+    return body?.number === "LY-7KQ4M2XB" && phone === "9000000001"
+      ? { status: 200, body: { number: "LY-7KQ4M2XB", topic: "RETURN", status: "WAITING", createdAt: "2026-12-30T10:00:00Z", updatedAt: "2026-12-31T10:00:00Z", replies: [{ message: "Please send us the batch number.", createdAt: "2026-12-31T10:00:00Z" }] } }
+      : { status: 404, body: { errorCode: "TICKET_NOT_FOUND", message: "No ticket has this number and phone number." } };
+  }
   if (method === "GET" && path === "/api/v1/storefront/features") {
     return { status: 200, body: { offers: false, reviews: false, articles: false, analytics: false } };
   }
@@ -1174,6 +1237,10 @@ function route(method, url, body, authed, session) {
     }
     if (path.startsWith("/api/v1/auth/customer/saved-products")) {
       const answer = savedRoute(method, url, path, body, session);
+      if (answer) return answer;
+    }
+    if (path.startsWith("/api/v1/auth/customer/favourite-stores")) {
+      const answer = favouriteRoute(method, path, session);
       if (answer) return answer;
     }
     if (path.startsWith("/api/v1/auth/customer/addresses")) {

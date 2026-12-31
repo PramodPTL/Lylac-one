@@ -2,9 +2,17 @@
 // StoreSlugs: lower case, 2 to 60 letters, digits and single hyphens, and not a word the
 // storefront keeps for its own pages.
 
+// The same words as StoreSlugs.RESERVED in the backend and docs/operations/reserved-store-slugs.sql;
+// storeSlug.reserved.test.ts fails when they differ. Add a word here before adding its page (ADR 0056).
 export const RESERVED_STORE_SLUGS: ReadonlySet<string> = new Set([
   "account", "api", "auth", "cart", "checkout", "health", "help", "login", "logout", "orders",
   "register", "search", "store", "stores", "_next", "static", "admin", "customer",
+  // Lylac-One's own pages (brand site plan)
+  "about", "categories", "contact", "for-pharmacies", "how-it-works", "legal", "medicines",
+  "pharmacies", "stories", "trust", "updates",
+  // kept free for later pages
+  "app", "blog", "careers", "demo", "faq", "features", "health-concerns", "offers", "partners",
+  "pharmacy", "press", "pricing", "privacy", "security", "status", "support", "terms",
 ]);
 
 const SLUG_SHAPE = /^[a-z0-9]+(-[a-z0-9]+)*$/;

@@ -44,6 +44,18 @@ class SaleQuantityTest {
 	}
 
 	@Test
+	void theUnitAskedForIsKeptForTheInvoiceLine() {
+		SaleQuantity strips = SaleQuantity.of(product(false), PACKS, " strip ", 2);
+		assertEquals("STRIP", strips.unit(), "the saved code, as the pack row spells it");
+		assertEquals(10, strips.factor());
+		SaleQuantity loose = SaleQuantity.of(product(true), PACKS, null, 7);
+		assertEquals("TABLET", loose.unit());
+		assertEquals(1, loose.factor());
+		SaleQuantity refused = SaleQuantity.of(product(true), PACKS, "CARTON", 1);
+		assertNull(refused.unit());
+	}
+
+	@Test
 	void aNewLineStartsInTheSmallestUnitThatMayBeSold() {
 		assertEquals("TABLET", SaleQuantity.defaultUnit(product(true), PACKS));
 		assertEquals("STRIP", SaleQuantity.defaultUnit(product(false), PACKS));
@@ -61,7 +73,8 @@ class SaleQuantityTest {
 	}
 
 	private static ProductInfo product(boolean loose) {
-		return new ProductInfo(1L, 1, "DOLO", "Dolo 650", null, 0, null, null, null, null, false, null, "TABLET", loose, 0, 1);
+		return new ProductInfo(1L, 1, "DOLO", "Dolo 650", null, 0, null, null, null, null, false, null, "TABLET", loose, 0, 1,
+				"TABLET", null, null);
 	}
 
 	private static ProductUnit unit(String code, int factor, boolean sellable) {

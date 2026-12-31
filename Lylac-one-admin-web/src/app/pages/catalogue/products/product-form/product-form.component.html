@@ -59,13 +59,18 @@
               <span class="ly-label">{{ 'PRODUCT_EDITOR.price' | translate }}</span>
               <input type="number" formControlName="price" min="0" step="0.01" inputmode="decimal">
               <span *ngIf="wrong(form.controls.price)" class="ly-error">{{ 'PRODUCT_EDITOR.NUMBER_WRONG' | translate }}</span>
+              <span *ngIf="soldAsText" class="ly-hint">{{ soldAsText }}</span>
             </label>
             <label class="ly-field">
               <span class="ly-label">{{ 'PRODUCT_EDITOR.quantity' | translate }}</span>
               <input type="number" formControlName="quantity" min="0" step="1" inputmode="numeric">
               <span *ngIf="wrong(form.controls.quantity)" class="ly-error">{{ 'PRODUCT_EDITOR.WHOLE_WRONG' | translate }}</span>
+              <span *ngIf="soldAsText" class="ly-hint">{{ soldAsText }}</span>
             </label>
           </div>
+          <p *ngIf="product.id && !product.soldAs" class="ly-sale">
+            <a [routerLink]="['/pages/erp/products']" [queryParams]="{ product: product.id }">{{ 'PRODUCT_FORM.SET_UP_UNITS' | translate }}</a>
+          </p>
           <p *ngIf="product.id" class="ly-sale">
             <span *ngIf="product.discounted">{{ 'SALE_PRICE.ON_SALE' | translate }} {{ product.finalPrice }}</span>
             <a [routerLink]="['/pages/catalogue/products', product.id, 'sale-price']">{{ 'PRODUCT_FORM.SALE_LINK' | translate }}</a>

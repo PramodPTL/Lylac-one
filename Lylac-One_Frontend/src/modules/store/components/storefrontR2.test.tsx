@@ -77,14 +77,14 @@ describe("phone bottom bar (storefront plan §8.2)", () => {
     const nav = screen.getByRole("navigation", { name: "Store shortcuts" });
     expect(nav).toBeTruthy();
     expect(screen.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Orders" }).getAttribute("href")).toBe(`/?view=auth&next=${encodeURIComponent("/?view=orders")}`);
+    expect(screen.getByRole("link", { name: "Orders" }).getAttribute("href")).toBe(`/?view=auth&next=${encodeURIComponent("/account/orders")}`);
     expect(screen.getByRole("link", { name: "Account" }).getAttribute("href")).toBe(`/?view=auth&next=${encodeURIComponent("/city-care")}`);
   });
 
   it("counts the cart's items for a screen reader", () => {
     render(<StoreBottomBar store={store} theme={theme} cartCount={3} signedIn current={null} />);
     expect(screen.getByRole("link", { name: "Cart, 3 items" }).getAttribute("href")).toBe("/city-care/cart");
-    expect(screen.getByRole("link", { name: "Orders" }).getAttribute("href")).toBe("/?view=orders");
+    expect(screen.getByRole("link", { name: "Orders" }).getAttribute("href")).toBe("/account/orders");
   });
 });
 

@@ -1,7 +1,7 @@
 import { msg } from "@/i18n/translate";
 
 // Filters of the customer's order history (customer frontend Phase 4, 4.4). They live in the
-// address (/?view=orders&status=active&pharmacy=CITYCARE) and are applied by the API
+// address (/account/orders?status=active&pharmacy=CITYCARE) and are applied by the API
 // (GET /api/v1/auth/customer/orders?status=&pharmacy=), so they hold across pages.
 
 export const ORDER_STATUS_GROUPS = {
@@ -41,10 +41,11 @@ export function parseOrderFilters(get: (key: string) => Param): OrderFilters {
 
 /** The address of the orders screen with these filters. */
 export function ordersHref(filters: OrderFilters): string {
-  const params = new URLSearchParams({ view: "orders" });
+  const params = new URLSearchParams();
   if (filters.group) params.set("status", filters.group);
   if (filters.pharmacy) params.set("pharmacy", filters.pharmacy);
-  return `/?${params.toString()}`;
+  const query = params.toString();
+  return query ? `/account/orders?${query}` : "/account/orders";
 }
 
 /** The API parameters of these filters. */

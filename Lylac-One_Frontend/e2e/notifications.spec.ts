@@ -35,7 +35,7 @@ test("order updates list each status change, open the order, and the bell counts
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 
   await list.getByRole("button", { name: /Order 4001: Out for delivery/ }).click();
-  await expect(page).toHaveURL(/view=tracking&id=4001/);
+  await expect(page).toHaveURL(/\/account\/orders\/4001/);
 
   // Seen once the screen was left: the bell shows no count now.
   await page.goto("/");
@@ -53,7 +53,7 @@ test("promotional e-mail choices start off, show the placeholder wording and are
   await page.getByRole("button", { name: /Notification Preferences/ }).click();
   await expect(page.getByText("Placeholder wording, not yet approved", { exact: true })).toBeVisible();
   await expect(page.getByText("Order e-mails are always sent.", { exact: false })).toBeVisible();
-  const platform = page.getByRole("switch", { name: /Lylac One/ });
+  const platform = page.getByRole("switch", { name: /Lylac-One/ });
   const pharmacy = page.getByRole("switch", { name: /City Care Pharmacy/ });
   await expect(platform).toHaveAttribute("aria-checked", "false");
   await expect(pharmacy).toHaveAttribute("aria-checked", "false");

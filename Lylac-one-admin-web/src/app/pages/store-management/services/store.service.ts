@@ -129,6 +129,18 @@ export class StoreService {
 
   // end DELIVERY SETTINGS
 
+  // start LISTING ON LYLAC-ONE'S OWN PAGES (brand site plan 6.1)
+
+  getDirectoryListing(code: string): Observable<any> {
+    return this.crudService.get(`/v1/private/store/${code}/directory`);
+  }
+
+  updateDirectoryListing(code: string, listed: boolean): Observable<any> {
+    return this.crudService.put(`/v1/private/store/${code}/directory`, { listed });
+  }
+
+  // end LISTING
+
   // start STOCK IMPORT (ADR 0022)
 
   getStockSettings(code: string): Observable<any> {

@@ -176,7 +176,7 @@ export function AuthView({
                 <Heart className="w-6 h-6 text-white" fill="white" />
               </div>
               <span className="text-2xl font-bold text-primary">
-                Lylac<span className="text-secondary">One</span>
+                Lylac-<span className="text-secondary">One</span>
               </span>
             </div>
             <h1 className="text-2xl font-bold">

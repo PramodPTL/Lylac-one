@@ -36,6 +36,9 @@ import java.util.List;
  */
 @Service("userDetailsService")
 public class UserServicesImpl implements WebUserServices{
+
+	/** Login of the super admin that a new, empty database gets (was admin@shopizer.com before the rebrand). */
+	public static final String DEFAULT_ADMIN = "admin@lylac-one.com";
 	
 	private static final Logger LOGGER = LoggerFactory.getLogger(UserServicesImpl.class);
 	
@@ -126,7 +129,7 @@ public class UserServicesImpl implements WebUserServices{
 		  List<Group> groups = groupService.listGroup(GroupType.ADMIN);
 		  
 		  //creation of the super admin admin:password)
-		  com.salesmanager.core.model.user.User user = new com.salesmanager.core.model.user.User("admin@shopizer.com",password,"admin@shopizer.com");
+		  com.salesmanager.core.model.user.User user = new com.salesmanager.core.model.user.User(DEFAULT_ADMIN,password,DEFAULT_ADMIN);
 		  user.setFirstName("Administrator");
 		  user.setLastName("User");
 		  

@@ -13,6 +13,7 @@ import com.salesmanager.core.business.repositories.customer.CustomerRepository;
 import com.salesmanager.core.business.repositories.customer.CustomerStoreRepository;
 import com.salesmanager.core.business.repositories.customer.CustomerAddressRepository;
 import com.salesmanager.core.business.repositories.customer.CustomerSavedProductRepository;
+import com.salesmanager.core.business.repositories.customer.CustomerFavouriteStoreRepository;
 import com.salesmanager.core.business.repositories.customer.CustomerCommunicationPreferenceRepository;
 import com.salesmanager.core.business.repositories.customer.ShopHistoryRepository;
 import com.salesmanager.core.business.services.common.generic.SalesManagerEntityServiceImpl;
@@ -51,6 +52,9 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 
 	@Inject
 	private CustomerSavedProductRepository customerSavedProductRepository;
+
+	@Inject
+	private CustomerFavouriteStoreRepository customerFavouriteStoreRepository;
 
 	@Inject
 	private CustomerCommunicationPreferenceRepository customerCommunicationPreferenceRepository;
@@ -158,6 +162,8 @@ public class CustomerServiceImpl extends SalesManagerEntityServiceImpl<Long, Cus
 		customerAddressRepository.deleteByCustomerId(customer.getId());
 		// Saved lists go with the account too (ADR 0042).
 		customerSavedProductRepository.deleteByCustomerId(customer.getId());
+		// And the favourite pharmacies (brand site plan 6.6).
+		customerFavouriteStoreRepository.deleteByCustomerId(customer.getId());
 		// So do the promotional e-mail choices (customer frontend 5b).
 		customerCommunicationPreferenceRepository.deleteByCustomerId(customer.getId());
 		// Reviews and reports go with the account (storefront plan R4, decision S6 (b)).

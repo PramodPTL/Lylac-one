@@ -35,7 +35,7 @@ describe("store account links", () => {
     auth.isAuthed = true;
     render(<StoreAccountLinks theme={{} as StoreTheme} />);
 
-    expect(screen.getByLabelText("My account").getAttribute("href")).toBe("/?view=profile");
+    expect(screen.getByLabelText("My account").getAttribute("href")).toBe("/account");
     expect(screen.queryByText("Log in")).toBeNull();
   });
 });

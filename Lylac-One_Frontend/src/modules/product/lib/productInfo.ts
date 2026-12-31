@@ -2,8 +2,8 @@
 // drug schedule in plain words, highlights, specifications and the page's structured data. Every
 // value comes from the backend's product; nothing is filled in when a field is empty.
 
-import type { ReadableProduct } from "@/types/api";
-import { msg } from "@/i18n/translate";
+import type { ReadableProduct, ReadableSoldAs } from "@/types/api";
+import { english, msg, type Translate } from "@/i18n/translate";
 
 /**
  * Plain explanations of the schedule codes a store can set (the provisional `PharmacySchedules`
@@ -29,6 +29,59 @@ export function scheduleInfo(code: string | null | undefined): { label: string; 
   if (!value) return null;
   const known = SCHEDULES[value];
   return known ? known : { label: `Schedule ${value}`, explanation: null };
+}
+
+/** The unit names a product can be set up with (the backend's `UnitCode` list), one and more than one. */
+const UNIT_WORDS: Record<string, [string, string]> = {
+  TABLET: [msg("tablet"), msg("tablets")],
+  CAPSULE: [msg("capsule"), msg("capsules")],
+  BOTTLE: [msg("bottle"), msg("bottles")],
+  TUBE: [msg("tube"), msg("tubes")],
+  SACHET: [msg("sachet"), msg("sachets")],
+  VIAL: [msg("vial"), msg("vials")],
+  AMPOULE: [msg("ampoule"), msg("ampoules")],
+  PIECE: [msg("piece"), msg("pieces")],
+  TIN: [msg("tin"), msg("tins")],
+  JAR: [msg("jar"), msg("jars")],
+  BOX: [msg("box"), msg("boxes")],
+  STRIP: [msg("strip"), msg("strips")],
+  CARTON: [msg("carton"), msg("cartons")],
+  UNIT: [msg("unit"), msg("units")],
+};
+
+/** Content units as they are written on a pack. */
+const CONTENT_UNITS: Record<string, string> = { ML: "ml", L: "l", MG: "mg", G: "g", KG: "kg" };
+
+/** A count of a unit in words: "1 strip", "12 tablets"; an unknown code is shown as it came. */
+function countOf(count: number, code: string, t: Translate): string {
+  const words = UNIT_WORDS[code.toUpperCase()];
+  const word = words ? t(count === 1 ? words[0] : words[1]) : code;
+  return t("{count} {unit}", { count, unit: word });
+}
+
+/**
+ * What one item the shopper buys is (units plan, phase 5): "1 strip · 12 tablets", "1 bottle · 100 ml", "1 tin";
+ * empty when the product has no unit setup, so the screen shows what it showed before.
+ */
+export function soldAsText(soldAs: ReadableSoldAs | null | undefined, t: Translate = english): string {
+  const unit = soldAs?.unit?.trim();
+  if (!soldAs || !unit) return "";
+  const one = countOf(1, unit, t);
+  const factor = soldAs.factor ?? 1;
+  if (factor > 1 && soldAs.baseUnit) {
+    return t("{one} · {inside}", { one, inside: countOf(factor, soldAs.baseUnit, t) });
+  }
+  const content = Number(soldAs.contentQuantity);
+  if (Number.isFinite(content) && content > 0 && soldAs.contentUnit) {
+    const symbol = CONTENT_UNITS[soldAs.contentUnit.toUpperCase()] ?? soldAs.contentUnit.toLowerCase();
+    return t("{one} · {inside}", { one, inside: `${content} ${symbol}` });
+  }
+  return one;
+}
+
+/** The pack line of a product card or page: what one item is, else the title text the store wrote. */
+export function packLine(product: { pack?: string | null; soldAs?: ReadableSoldAs | null }, t: Translate = english): string {
+  return soldAsText(product.soldAs, t) || product.pack || "";
 }
 
 /** The product's highlights as separate points: one per line, bullets and dashes removed. */
@@ -64,6 +117,8 @@ export function plainText(text: string | null | undefined): string {
 export interface SpecRow {
   label: string;
   value: string;
+  /** The Pack row of a product with unit setup: shown with soldAsText in the shopper's language. */
+  soldAs?: ReadableSoldAs;
 }
 
 interface ProductSpecifications {
@@ -83,7 +138,7 @@ interface ProductProperty {
 }
 
 /** The fields of the backend's product the specifications table reads. */
-export type SpecSource = Pick<ReadableProduct, "description"> & {
+export type SpecSource = Pick<ReadableProduct, "description" | "soldAs"> & {
   productSpecifications?: ProductSpecifications | null;
   properties?: ProductProperty[] | null;
 };
@@ -103,8 +158,11 @@ const positive = (value: unknown): number | null => {
 export function specificationRows(product: SpecSource | null | undefined): SpecRow[] {
   if (!product) return [];
   const rows: SpecRow[] = [];
+  // what one item is, from the unit setup; else the title text the store wrote (units plan, phase 5)
+  const sold = soldAsText(product.soldAs);
   const pack = product.description?.title?.trim();
-  if (pack) rows.push({ label: msg("Pack"), value: pack });
+  if (sold && product.soldAs) rows.push({ label: msg("Pack"), value: sold, soldAs: product.soldAs });
+  else if (pack) rows.push({ label: msg("Pack"), value: pack });
   const spec = product.productSpecifications || {};
   const dimensionUnit = DIMENSION_UNITS.has(String(spec.dimensionUnitOfMeasure)) ? ` ${spec.dimensionUnitOfMeasure}` : "";
   const sides = [positive(spec.length), positive(spec.width), positive(spec.height)];

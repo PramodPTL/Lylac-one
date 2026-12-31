@@ -3,11 +3,14 @@ import {
   highlightPoints,
   jsonLdText,
   nonceFromPolicy,
+  packLine,
   plainText,
   productJsonLd,
   scheduleInfo,
+  soldAsText,
   specificationRows,
 } from "./productInfo";
+import { createTranslate } from "@/i18n/translate";
 
 describe("scheduleInfo", () => {
   it("explains the known codes and shows an unknown one as is", () => {
@@ -87,5 +90,35 @@ describe("structured data", () => {
   it("reads the nonce from the policy", () => {
     expect(nonceFromPolicy("default-src 'self'; script-src 'self' 'nonce-abc123=' 'strict-dynamic'")).toBe("abc123=");
     expect(nonceFromPolicy(null)).toBeUndefined();
+  });
+});
+
+describe("what one item is (units plan, phase 5)", () => {
+  it("names a strip and the tablets in it, a bottle with its content, and a tin", () => {
+    expect(soldAsText({ unit: "STRIP", factor: 12, baseUnit: "TABLET" })).toBe("1 strip · 12 tablets");
+    expect(soldAsText({ unit: "BOTTLE", factor: 1, baseUnit: "BOTTLE", contentQuantity: 100, contentUnit: "ML" }))
+      .toBe("1 bottle · 100 ml");
+    expect(soldAsText({ unit: "TIN", factor: 1, baseUnit: "TIN" })).toBe("1 tin");
+    expect(soldAsText({ unit: "STRIP", factor: 10, baseUnit: "CAPSULE" })).toBe("1 strip · 10 capsules");
+  });
+
+  it("is empty for a product with no unit setup, and the pack line keeps the store's title", () => {
+    expect(soldAsText(null)).toBe("");
+    expect(soldAsText({ unit: null })).toBe("");
+    expect(packLine({ pack: "Strip of 10 tablets", soldAs: null })).toBe("Strip of 10 tablets");
+    expect(packLine({ pack: "Strip of 10 tablets", soldAs: { unit: "STRIP", factor: 10, baseUnit: "TABLET" } }))
+      .toBe("1 strip · 10 tablets");
+  });
+
+  it("puts the unit setup in the Pack row, and the title when there is none", () => {
+    const soldAs = { unit: "STRIP", factor: 15, baseUnit: "TABLET" };
+    expect(specificationRows({ description: { title: "Strip of 15" }, soldAs })[0])
+      .toEqual({ label: "Pack", value: "1 strip · 15 tablets", soldAs });
+    expect(specificationRows({ description: { title: "Strip of 15" } })[0]).toEqual({ label: "Pack", value: "Strip of 15" });
+  });
+
+  it("speaks the shopper's language", () => {
+    const hindi = createTranslate("hi", { strip: "स्ट्रिप", tablets: "टैबलेट" });
+    expect(soldAsText({ unit: "STRIP", factor: 12, baseUnit: "TABLET" }, hindi)).toBe("1 स्ट्रिप · 12 टैबलेट");
   });
 });
