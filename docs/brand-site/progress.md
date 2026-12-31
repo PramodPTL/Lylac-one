@@ -5,12 +5,21 @@
 - **Authority:** Pramod's message of 2026-12-31 asked for every phase to be built, put in its own pull request and merged to `main` without waiting for his approval. It replaces "owner reviews and merges" in [ADR 0016](../decisions/0016-pull-request-per-phase.md) for this plan only. The limits are in [implementation-prompt.md](implementation-prompt.md) under "NOT AUTHORISED".
 
 ## Current state
-- **Next:** the steps under "BEFORE PHASE 0" in the prompt, then phase 0.
-- **Baseline checks:** not run yet.
+- **Next:** phase 1.
+- **Merging is on hold: GitHub Actions is not starting any job.** The three CI jobs of #150 to #153 have been queued since 2026-12-30 18:45 UTC, with no GitHub outage reported; #148 (29 December) was the last run that finished. Pramod should check Settings > Billing > Actions. No phase is merged without a passing CI run, so until then each phase's branch starts from the one before it and its pull request stays open.
+- **Where the work is:** the git worktree `C:/Users/itspr/lylac-worktrees/brand`, because a storefront dev server was running from the main folder and `npm ci` would have broken it.
+
+### Baseline on `main` `257eee09` (2026-12-31, local: Windows, Node 26, JDK 25)
+| App | Check | Result |
+|---|---|---|
+| Storefront | lint, typecheck, Vitest, build, journeys | pass: 0 lint errors and 8 warnings, 524 unit tests, 105 journeys |
+| Backend | `mvnw test -DskipErpTests` (H2 suite) | 645 tests, 1 failure: `SesEmailSenderTest.sendsTheSameEmailFieldsAsSdkV1`. The template is checked out with Windows line endings and the test expects Unix ones; not a product fault |
+| Backend | ERP PostgreSQL suite | **not run**: no Docker on this machine; left to CI |
+| Admin | build, unit tests | **not run** for phase 0 and 1, which do not touch the admin |
 
 | Phase | Branch | PR | State |
 |---|---|---|---|
-| 0 Prepare | | | Not started |
+| 0 Prepare | `phase/brand-0-prepare` | | Built; waiting for CI |
 | 1 Shell | | | Not started |
 | 2 Company pages | | | Not started |
 | 3 Pharmacy page | | | Not started |
@@ -29,4 +38,9 @@ These do not block the build.
 - Real email sending, for ticket and demo request copies.
 
 ## Choices made and problems found
-None yet.
+### Phase 0
+- The reserved list also has a test against the SQL check, so the three lists cannot drift apart.
+- `docs/operations/reserved-store-slugs.sql` has **not been run on any database**. Pramod runs it on production before the release (ADR 0055).
+- No open pull requests at the start. `main` moved during the start (#153, rebranding phase 1); the work is based on it.
+- The brand site decision is **ADR 0055**: 0053 was taken on `main` first, and the open GST pull requests (#157, #158) also need a number, so 0054 is left for them.
+- Those GST pull requests use migrations V40 to V42. Check the numbers again before merging phase 3, 4 or 6.

@@ -70,6 +70,7 @@ Status values: Proposed, Accepted, Rejected, Deprecated, Superseded.
 | [0053](0053-lylac-one-product-identity.md) | Lylac-One is the product identity; Shopizer stays the credited foundation | Accepted | 2026-12-30 |
 | [0054](0054-gst-tax-classes-and-state-registrations.md) | v2: Platform tax classes on products, and one GST registration per state | Accepted | 2026-12-30 |
 | [0055](0055-units-packs-content-and-the-unit-on-each-bill.md) | Units come from a list, packs and content are set in one form, each bill line keeps its unit (0054 is the GST tax classes ADR) | Accepted | 2026-12-31 |
+| [0056](0056-brand-pages-inside-the-storefront.md) | Lylac-One's brand pages live inside the storefront app; more reserved store addresses | Accepted (on Pramod's delegation) | 2026-12-31 |
 
 ## Candidate decisions (not yet ADRs)
 These came up during analysis. They are **not decided**. Do not implement any of them without the owner's decision; at that point it becomes an ADR.
