@@ -12,7 +12,7 @@ import jakarta.persistence.UniqueConstraint;
 
 /**
  * A pharmacy a customer marked as a favourite (brand site plan, module 6.6). Private to the
- * customer. Schema in Flyway V43__customer_favourite_store.sql.
+ * customer. Schema in Flyway V54__customer_favourite_store.sql.
  */
 @Entity
 @Table(name = "CUSTOMER_FAVOURITE_STORE", schema = "lylac_storefront",

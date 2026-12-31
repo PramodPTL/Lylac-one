@@ -43,7 +43,7 @@ Lylac-specific endpoint (`store/api/storefront/StoreFrontApi`). Note: it returns
 | POST | `/api/v1/support/tickets/lookup` | Public | Status and answers for a ticket number and phone, both in the body. One 404 for every mismatch. At most 10 calls per address in 15 minutes. |
 | GET, PATCH | `/api/v1/private/platform/leads[/{id}]` | Platform | Demo requests, newest first, by `status`; change the status or Lylac-One's note. |
 | GET, PATCH | `/api/v1/private/platform/support/tickets[/{id}]` | Platform | Support inbox with both deadlines; change the status, answer, or add a note. |
-| GET | `/api/v1/directory/products?q=&sort=&page=&count=` | Public | Products that need no prescription, from active stores that agreed to be listed ([ADR 0055](../decisions/0055-brand-pages-inside-the-storefront.md)). |
+| GET | `/api/v1/directory/products?q=&sort=&page=&count=` | Public | Products that need no prescription, from active stores that agreed to be listed ([ADR 0056](../decisions/0056-brand-pages-inside-the-storefront.md)). |
 | GET | `/api/v1/directory/stores?city=&q=&page=&count=`, `/api/v1/directory/cities` | Public | The listed stores by name, and the cities they are in with a count. |
 | GET, PUT | `/api/v1/private/store/{code}/directory` | Store admin, platform | Whether the store agreed to be listed (`listed`). Store staff (`ADMIN_STORE`) and other stores' admins are refused. |
 | POST | `/api/v1/store/events?store=` | Public | Up to 20 storefront counters with no personal field; 202. 404 while analytics are off (R6, [ADR 0048](../decisions/0048-storefront-counters.md)). |
