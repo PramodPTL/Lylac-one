@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +23,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.lylac.erp.jobs.domain.OutboxMessage;
+import com.lylac.erp.jobs.infrastructure.OutboxMessageRepository;
 import com.salesmanager.core.business.services.merchant.MerchantStoreService;
+import com.salesmanager.core.business.utils.CoreConfiguration;
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.storefront.StoreDeliveryConfig;
 import com.salesmanager.core.model.storefront.StoreDeliveryZone;
@@ -49,6 +53,10 @@ public class StoreDeliveryChargeIntegrationTest extends ServicesTestSupport {
   private MerchantStoreService merchantStoreService;
   @Autowired
   private PlatformTransactionManager transactionManager;
+  @Autowired
+  private OutboxMessageRepository outbox;
+  @Autowired
+  private CoreConfiguration configuration;
 
   /** Charge 40, free from 100000, pickup on, and one zone: 560038 at 25. */
   @BeforeEach
@@ -107,7 +115,13 @@ public class StoreDeliveryChargeIntegrationTest extends ServicesTestSupport {
 
     ResponseEntity<String> placed = checkout(cart, "DELIVERY", "560038", itemsTotal.add(new BigDecimal("25")));
     assertEquals(HttpStatus.OK, placed.getStatusCode(), placed.getBody());
-    long orderId = JSON.readTree(placed.getBody()).get("id").asLong();
+    JsonNode confirmation = JSON.readTree(placed.getBody());
+    long orderId = confirmation.get("id").asLong();
+    // The storefront shows this amount on its thank-you page; a cash customer pays what it says.
+    String grandTotal = confirmation.get("total").path("grandTotal").asText();
+    assertFalse(grandTotal.isEmpty(), confirmation.get("total").toString());
+    assertEquals(0, itemsTotal.add(new BigDecimal("25")).compareTo(
+        new BigDecimal(grandTotal.replaceAll("[^0-9.]", ""))), grandTotal);
 
     JsonNode order = adminOrder(orderId);
     assertEquals(0, itemsTotal.add(new BigDecimal("25")).compareTo(order.get("total").get("value").decimalValue()),
@@ -152,6 +166,31 @@ public class StoreDeliveryChargeIntegrationTest extends ServicesTestSupport {
       return merchantStoreService.getByCode(STORE_A);
     } catch (Exception e) {
       throw new IllegalStateException(e);
+    }
+  }
+
+  /** Audit LYL-BE-003: the e-mail names the delivery module, so a module without a text sent no e-mail at all. */
+  @Test
+  void aDeliveredOrderQueuesTheConfirmationForTheCustomerAndTheStore() throws Exception {
+    String before = configuration.getProperty("ORDER_EMAIL_API");
+    configuration.getProperties().setProperty("ORDER_EMAIL_API", "true");
+    try {
+      configureCod();
+      String cart = createCart(sampleProduct("deliveryemail").getSku(), 1);
+      ResponseEntity<String> placed = checkout(cart, "DELIVERY", "560038",
+          new BigDecimal(cartTotal(cart)).add(new BigDecimal("25")));
+      assertEquals(HttpStatus.OK, placed.getStatusCode(), placed.getBody());
+      String prefix = "order-confirmation:" + JSON.readTree(placed.getBody()).get("id").asLong() + ":";
+
+      List<OutboxMessage> queued = outbox.findAll().stream().filter(m -> m.getIdempotencyKey().startsWith(prefix)).toList();
+      assertEquals(2, queued.size(), "one to the customer, one to the store");
+      queued.forEach(m -> assertTrue(m.getBody().contains("Delivery by "), m.getBody()));
+    } finally {
+      if (before == null) {
+        configuration.getProperties().remove("ORDER_EMAIL_API");
+      } else {
+        configuration.getProperties().setProperty("ORDER_EMAIL_API", before);
+      }
     }
   }
 

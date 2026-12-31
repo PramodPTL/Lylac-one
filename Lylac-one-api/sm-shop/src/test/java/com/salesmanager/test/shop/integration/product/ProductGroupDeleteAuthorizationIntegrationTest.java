@@ -81,11 +81,6 @@ public class ProductGroupDeleteAuthorizationIntegrationTest extends ServicesTest
 		assertEquals(HttpStatus.OK, testRestTemplate.exchange("/api/v1/private/store/", HttpMethod.POST,
 				new HttpEntity<>(store, superadmin), Void.class).getStatusCode());
 
-		// manufacturers are per store: products need the default one in store B as well
-		ResponseEntity<String> manufacturer = testRestTemplate.exchange("/api/v1/private/manufacturer?store=" + STORE_B,
-				HttpMethod.POST, new HttpEntity<>(manufacturer(Manufacturer.DEFAULT_MANUFACTURER), superadmin), String.class);
-		assertTrue(manufacturer.getStatusCode().is2xxSuccessful(), manufacturer.toString());
-
 		createAdmin(ADMIN_A, STORE_A, superadmin);
 		createAdmin(ADMIN_B, STORE_B, superadmin);
 	}

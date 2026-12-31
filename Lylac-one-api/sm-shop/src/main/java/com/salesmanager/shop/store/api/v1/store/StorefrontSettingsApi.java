@@ -25,7 +25,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * A store's theme, opening hours and home page sections for the admin's storefront screen. The full
+ * A store's theme, opening hours, home page sections, policies and social links for the admin's storefront screen. The full
  * store update ({@code PUT /private/store/{code}}) needs the whole store; this saves only these.
  */
 @RestController
@@ -48,7 +48,7 @@ public class StorefrontSettingsApi {
 	}
 
 	@GetMapping(value = "/private/store/{code}/storefront", produces = MediaType.APPLICATION_JSON_VALUE)
-	@Operation(summary = "The store's theme, opening hours and all home page sections")
+	@Operation(summary = "The store's theme, opening hours, all home page sections, policies and social links")
 	public StorefrontSettings get(@PathVariable String code) {
 		return storefrontSettingsFacade.get(adminStore(code).getCode());
 	}
@@ -56,7 +56,7 @@ public class StorefrontSettingsApi {
 	@PutMapping(value = "/private/store/{code}/storefront", consumes = MediaType.APPLICATION_JSON_VALUE,
 			produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseStatus(HttpStatus.OK)
-	@Operation(summary = "Save the store's theme and replace its opening hours and home page sections")
+	@Operation(summary = "Save the store's theme and replace its opening hours and home page sections; policies and social links are replaced when sent")
 	public StorefrontSettings save(@PathVariable String code, @RequestBody StorefrontSettings settings) {
 		String storeCode = adminStore(code).getCode();
 		storefrontSettingsFacade.save(storeCode, settings);

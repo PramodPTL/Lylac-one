@@ -80,7 +80,7 @@ public class OrderFacadeImpl implements OrderFacade {
 		
 		
 		if(grandTotal.isPresent()) {
-			readableTotal.setGrandTotal(grandTotal.get().getText());
+			readableTotal.setGrandTotal(grandTotal.get().getTotal());
 		}
 		orderConfirmation.setTotal(readableTotal);
 		

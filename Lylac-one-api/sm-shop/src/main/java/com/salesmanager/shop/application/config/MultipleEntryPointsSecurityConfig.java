@@ -248,6 +248,7 @@ public class MultipleEntryPointsSecurityConfig {
 					.requestMatchers(pathPattern(API_VERSION + "/private/login*")).permitAll()
 					.requestMatchers(pathPattern(API_VERSION + "/private/refresh")).permitAll()
 					.requestMatchers(pathPattern(HttpMethod.OPTIONS, API_VERSION + "/private/**")).permitAll()
+					.requestMatchers(pathPattern(HttpMethod.OPTIONS, API_VERSION + "/sec/private/**")).permitAll()
 					.requestMatchers(pathPattern(API_VERSION + "/private/**")).hasRole("AUTH")
 					.requestMatchers(pathPattern(API_VERSION + "/sec/private/**")).hasRole("AUTH")
 					.anyRequest().authenticated())

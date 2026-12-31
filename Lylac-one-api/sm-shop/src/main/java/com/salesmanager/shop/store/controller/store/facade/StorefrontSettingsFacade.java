@@ -20,17 +20,21 @@ import com.salesmanager.core.business.services.merchant.MerchantStoreService;
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.storefront.StoreBusinessHours;
 import com.salesmanager.core.model.storefront.StoreHomepageSection;
+import com.salesmanager.core.model.storefront.StorePolicy;
+import com.salesmanager.core.model.storefront.StoreSocialLink;
 import com.salesmanager.core.model.storefront.StoreThemeConfig;
 import com.salesmanager.shop.model.storefront.homepage.PersistableStoreHomepageSection;
 import com.salesmanager.shop.model.storefront.hours.PersistableStoreBusinessHours;
+import com.salesmanager.shop.model.storefront.policy.PersistableStorePolicy;
 import com.salesmanager.shop.model.storefront.settings.StorefrontSettings;
+import com.salesmanager.shop.model.storefront.social.PersistableStoreSocialLink;
 import com.salesmanager.shop.model.storefront.theme.PersistableStoreThemeConfig;
 import com.salesmanager.shop.store.api.exception.ServiceRuntimeException;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
-/** Reads and saves a store's theme, opening hours and home page sections for the admin. */
+/** Reads and saves a store's theme, opening hours, home page sections, policies and social links for the admin. */
 @Component
 public class StorefrontSettingsFacade {
 
@@ -38,7 +42,11 @@ public class StorefrontSettingsFacade {
 	private static final Pattern RADIUS = Pattern.compile("\\d{1,2}px");
 	private static final Pattern FONT = Pattern.compile("[A-Za-z0-9 ,'\"-]{1,100}");
 	private static final Pattern SECTION_TYPE = Pattern.compile("[A-Z][A-Z0-9_]{0,49}");
+	private static final Pattern NAME = Pattern.compile("[A-Z][A-Z0-9_]{0,49}");
 	private static final int SECTIONS_MAX = 30;
+	private static final int POLICIES_MAX = 20;
+	private static final int POLICY_TEXT_MAX = 20_000;
+	private static final int SOCIAL_LINKS_MAX = 20;
 	private static final int CONFIGURATION_MAX = 10_000;
 	private static final ObjectMapper JSON = new ObjectMapper();
 	/** The types today's editor wrote, which a store may hold in any number. */
@@ -64,12 +72,19 @@ public class StorefrontSettingsFacade {
 		settings.setHomepageSections(store.getHomepageSections().stream()
 				.sorted(Comparator.comparing(StoreHomepageSection::getDisplayOrder))
 				.map(StorefrontSettingsFacade::section).toList());
+		settings.setPolicies(store.getPolicies().stream()
+				.sorted(Comparator.comparing(StorePolicy::getPolicyType))
+				.map(StorefrontSettingsFacade::policy).toList());
+		settings.setSocialLinks(store.getSocialLinks().stream()
+				.sorted(Comparator.comparing(StoreSocialLink::getDisplayOrder))
+				.map(StorefrontSettingsFacade::socialLink).toList());
 		return settings;
 	}
 
 	/**
 	 * Saves the theme and replaces the hours and sections. Answers 400 with the first problem found,
-	 * and saves nothing then. A theme left out stays as it is; custom CSS is never changed here.
+	 * and saves nothing then. A theme, policies or social links left out stay as they are; custom CSS is
+	 * never changed here.
 	 */
 	@Transactional
 	public void save(String storeCode, StorefrontSettings settings) {
@@ -79,6 +94,8 @@ public class StorefrontSettingsFacade {
 		check(settings.getThemeConfig());
 		checkHours(settings.getBusinessHours());
 		checkSections(settings.getHomepageSections());
+		checkPolicies(settings.getPolicies());
+		checkSocialLinks(settings.getSocialLinks());
 
 		MerchantStore store = store(storeCode);
 		// the new editor's sections (settings version 1): typed checks per section (storefront plan §7.5)
@@ -88,6 +105,12 @@ public class StorefrontSettingsFacade {
 		}
 		replaceHours(store, settings.getBusinessHours());
 		replaceSections(store, settings.getHomepageSections());
+		if (settings.getPolicies() != null) {
+			replacePolicies(store, settings.getPolicies());
+		}
+		if (settings.getSocialLinks() != null) {
+			replaceSocialLinks(store, settings.getSocialLinks());
+		}
 		try {
 			merchantStoreService.update(store);
 		} catch (ServiceException e) {
@@ -167,6 +190,36 @@ public class StorefrontSettingsFacade {
 		store.getHomepageSections().addAll(kept);
 	}
 
+	private static void replacePolicies(MerchantStore store, List<PersistableStorePolicy> sources) {
+		List<StorePolicy> fresh = new ArrayList<>();
+		for (PersistableStorePolicy source : sources) {
+			StorePolicy policy = new StorePolicy();
+			policy.setMerchantStore(store);
+			policy.setPolicyType(source.getPolicyType());
+			policy.setTitle(source.getTitle().trim());
+			policy.setContent(source.getContent().trim());
+			policy.setActive(source.isActive());
+			fresh.add(policy);
+		}
+		store.getPolicies().clear();
+		store.getPolicies().addAll(fresh);
+	}
+
+	private static void replaceSocialLinks(MerchantStore store, List<PersistableStoreSocialLink> sources) {
+		List<StoreSocialLink> fresh = new ArrayList<>();
+		for (PersistableStoreSocialLink source : sources) {
+			StoreSocialLink link = new StoreSocialLink();
+			link.setMerchantStore(store);
+			link.setPlatform(source.getPlatform());
+			link.setUrl(source.getUrl().trim());
+			link.setDisplayOrder(source.getDisplayOrder() == null ? fresh.size() : source.getDisplayOrder());
+			link.setActive(source.isActive());
+			fresh.add(link);
+		}
+		store.getSocialLinks().clear();
+		store.getSocialLinks().addAll(fresh);
+	}
+
 	private static void check(PersistableStoreThemeConfig theme) {
 		if (theme == null) {
 			return;
@@ -224,6 +277,60 @@ public class StorefrontSettingsFacade {
 			length(section.getConfiguration(), CONFIGURATION_MAX, "A section's settings");
 			checkImage(section.getImageUrl());
 			checkJson(section.getConfiguration());
+		}
+	}
+
+	private static void checkPolicies(List<PersistableStorePolicy> policies) {
+		if (policies == null) {
+			return;
+		}
+		if (policies.size() > POLICIES_MAX) {
+			throw invalid("A store can have at most " + POLICIES_MAX + " policies.");
+		}
+		Set<String> types = new HashSet<>();
+		for (PersistableStorePolicy policy : policies) {
+			if (policy == null || policy.getPolicyType() == null || !NAME.matcher(policy.getPolicyType()).matches()) {
+				throw invalid("Each policy needs a type such as PRIVACY or RETURN.");
+			}
+			if (!types.add(policy.getPolicyType())) {
+				throw invalid("Each type of policy can be listed once.");
+			}
+			if (StringUtils.isBlank(policy.getTitle()) || StringUtils.isBlank(policy.getContent())) {
+				throw invalid("Each policy needs a title and a text.");
+			}
+			length(policy.getTitle(), 255, "A policy title");
+			length(policy.getContent(), POLICY_TEXT_MAX, "A policy text");
+		}
+	}
+
+	private static void checkSocialLinks(List<PersistableStoreSocialLink> links) {
+		if (links == null) {
+			return;
+		}
+		if (links.size() > SOCIAL_LINKS_MAX) {
+			throw invalid("A store can have at most " + SOCIAL_LINKS_MAX + " social links.");
+		}
+		for (PersistableStoreSocialLink link : links) {
+			if (link == null || link.getPlatform() == null || !NAME.matcher(link.getPlatform()).matches()) {
+				throw invalid("Each social link needs a platform such as FACEBOOK or INSTAGRAM.");
+			}
+			length(link.getUrl(), 500, "A social link");
+			// shoppers follow it from the store's footer, so nothing but a web page
+			if (!isWebPage(link.getUrl())) {
+				throw invalid("A social link must be a full web address starting with https://.");
+			}
+		}
+	}
+
+	private static boolean isWebPage(String value) {
+		if (StringUtils.isBlank(value)) {
+			return false;
+		}
+		try {
+			URI uri = URI.create(value.trim());
+			return "https".equalsIgnoreCase(uri.getScheme()) && StringUtils.isNotBlank(uri.getHost());
+		} catch (IllegalArgumentException e) {
+			return false;
 		}
 	}
 
@@ -301,6 +408,24 @@ public class StorefrontSettingsFacade {
 		section.setDisplayOrder(source.getDisplayOrder());
 		section.setActive(source.isActive());
 		return section;
+	}
+
+	private static PersistableStorePolicy policy(StorePolicy source) {
+		PersistableStorePolicy policy = new PersistableStorePolicy();
+		policy.setPolicyType(source.getPolicyType());
+		policy.setTitle(source.getTitle());
+		policy.setContent(source.getContent());
+		policy.setActive(source.isActive());
+		return policy;
+	}
+
+	private static PersistableStoreSocialLink socialLink(StoreSocialLink source) {
+		PersistableStoreSocialLink link = new PersistableStoreSocialLink();
+		link.setPlatform(source.getPlatform());
+		link.setUrl(source.getUrl());
+		link.setDisplayOrder(source.getDisplayOrder());
+		link.setActive(source.isActive());
+		return link;
 	}
 
 	private static ServiceRuntimeException invalid(String message) {

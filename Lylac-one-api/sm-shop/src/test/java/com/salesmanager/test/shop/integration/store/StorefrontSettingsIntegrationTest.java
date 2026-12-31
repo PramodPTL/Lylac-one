@@ -21,7 +21,7 @@ import com.salesmanager.test.shop.common.ServicesTestSupport;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** A store's theme, opening hours and home page sections, saved by its admin and seen by shoppers. */
+/** A store's theme, opening hours, home page sections, policies and social links, saved by its admin and seen by shoppers. */
 @SpringBootTest(classes = ShopApplication.class, webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
 public class StorefrontSettingsIntegrationTest extends ServicesTestSupport {
@@ -61,6 +61,44 @@ public class StorefrontSettingsIntegrationTest extends ServicesTestSupport {
   }
 
   @Test
+  void policiesAndSocialLinksReachShoppersAndStayWhenLeftOut() throws Exception {
+    ensureStore();
+    String empty = "{\"businessHours\":[],\"homepageSections\":[]";
+    ResponseEntity<String> saved = put(empty + ",\"policies\":["
+        + "{\"policyType\":\"RETURN\",\"title\":\" Returns \",\"content\":\"Within 7 days.\",\"active\":true},"
+        + "{\"policyType\":\"PRIVACY\",\"title\":\"Privacy\",\"content\":\"Not ready\",\"active\":false}],"
+        + "\"socialLinks\":[{\"platform\":\"YOUTUBE\",\"url\":\"https://youtube.com/@shop\",\"displayOrder\":2,\"active\":true},"
+        + "{\"platform\":\"INSTAGRAM\",\"url\":\" https://instagram.com/shop \",\"displayOrder\":1,\"active\":true}]}", getHeader());
+    assertEquals(HttpStatus.OK, saved.getStatusCode(), saved.getBody());
+    assertEquals(2, JSON.readTree(saved.getBody()).get("policies").size(), "a hidden policy is listed for the admin");
+
+    JsonNode shop = shop();
+    assertEquals(1, shop.get("policies").size(), "shoppers see active policies only");
+    assertEquals("Returns", shop.get("policies").get(0).get("title").asText(), shop.toString());
+    assertEquals("Within 7 days.", shop.get("policies").get(0).get("content").asText());
+    assertEquals("https://instagram.com/shop", shop.get("socialLinks").get(0).get("url").asText(), shop.toString());
+    assertEquals("YOUTUBE", shop.get("socialLinks").get(1).get("platform").asText());
+
+    // a page that does not know them (an older admin) leaves them alone
+    assertEquals(HttpStatus.OK, put(empty + "}", getHeader()).getStatusCode());
+    assertEquals(1, shop().get("policies").size());
+    assertEquals(2, shop().get("socialLinks").size());
+
+    // the same types again, then none
+    assertEquals(HttpStatus.OK, put(empty + ",\"policies\":[{\"policyType\":\"RETURN\",\"title\":\"Returns\",\"content\":\"14 days\",\"active\":true}]}",
+        getHeader()).getStatusCode());
+    assertEquals("14 days", shop().get("policies").get(0).get("content").asText());
+    assertEquals(HttpStatus.OK, put(empty + ",\"policies\":[],\"socialLinks\":[]}", getHeader()).getStatusCode());
+    assertEquals(0, shop().get("policies").size());
+    assertEquals(0, shop().get("socialLinks").size());
+  }
+
+  private JsonNode shop() throws Exception {
+    return JSON.readTree(testRestTemplate.getForEntity("/api/v1/merchant/store/" + STORE + "/details", String.class)
+        .getBody());
+  }
+
+  @Test
   void wrongValuesAreRefused() throws Exception {
     ensureStore();
     String[] refused = {
@@ -68,7 +106,15 @@ public class StorefrontSettingsIntegrationTest extends ServicesTestSupport {
         "{\"businessHours\":[{\"dayOfWeek\":8,\"closed\":true}],\"homepageSections\":[]}",
         "{\"businessHours\":[{\"dayOfWeek\":1}],\"homepageSections\":[]}",
         "{\"businessHours\":[],\"homepageSections\":[{\"sectionType\":\"HERO\",\"imageUrl\":\"javascript:alert(1)\"}]}",
-        "{\"businessHours\":[],\"homepageSections\":[{\"sectionType\":\"HERO\",\"configuration\":\"not json\"}]}" };
+        "{\"businessHours\":[],\"homepageSections\":[{\"sectionType\":\"HERO\",\"configuration\":\"not json\"}]}",
+        withPolicies("{\"policyType\":\"RETURN\",\"title\":\"Returns\",\"content\":\" \"}"),
+        withPolicies("{\"policyType\":\"RETURN\",\"title\":\"\",\"content\":\"7 days\"}"),
+        withPolicies("{\"policyType\":\"<b>\",\"title\":\"Returns\",\"content\":\"7 days\"}"),
+        withPolicies("{\"policyType\":\"RETURN\",\"title\":\"A\",\"content\":\"1\"},{\"policyType\":\"RETURN\",\"title\":\"B\",\"content\":\"2\"}"),
+        withPolicies("{\"policyType\":\"RETURN\",\"title\":\"Returns\",\"content\":\"" + "x".repeat(20_001) + "\"}"),
+        withLink("FACEBOOK", "javascript:alert(1)"), withLink("FACEBOOK", "http://facebook.com/shop"),
+        withLink("FACEBOOK", "facebook.com/shop"), withLink("FACEBOOK", "https://"), withLink("", "https://facebook.com/shop"),
+        withLink("FACEBOOK", "https://facebook.com/" + "x".repeat(500)) };
     for (String body : refused) {
       ResponseEntity<String> response = put(body, getHeader());
       assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode(), body + " -> " + response.getBody());
@@ -85,6 +131,14 @@ public class StorefrontSettingsIntegrationTest extends ServicesTestSupport {
     assertFalse(put(SETTINGS, new HttpHeaders()).getStatusCode().is2xxSuccessful());
     assertTrue(testRestTemplate.exchange(URL, HttpMethod.GET, new HttpEntity<>(getHeader()), String.class)
         .getStatusCode().is2xxSuccessful());
+  }
+
+  private static String withPolicies(String policies) {
+    return "{\"businessHours\":[],\"homepageSections\":[],\"policies\":[" + policies + "]}";
+  }
+
+  private static String withLink(String platform, String url) {
+    return "{\"businessHours\":[],\"homepageSections\":[],\"socialLinks\":[{\"platform\":\"" + platform + "\",\"url\":\"" + url + "\"}]}";
   }
 
   private void ensureStore() {

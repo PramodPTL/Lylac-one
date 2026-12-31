@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.salesmanager.core.business.exception.ConversionException;
 import com.salesmanager.core.business.exception.ServiceException;
+import com.salesmanager.core.business.services.catalog.product.manufacturer.ManufacturerService;
 import com.salesmanager.core.business.services.catalog.product.stock.StockImportService;
 import com.salesmanager.core.business.services.content.ContentService;
 import com.salesmanager.core.business.services.merchant.MerchantStoreService;
@@ -32,6 +33,8 @@ import com.salesmanager.core.business.services.merchant.StoreStatisticsService;
 import com.salesmanager.core.business.services.reference.language.LanguageService;
 import com.salesmanager.core.business.services.system.MerchantConfigurationService;
 import com.salesmanager.core.constants.MeasureUnit;
+import com.salesmanager.core.model.catalog.product.manufacturer.Manufacturer;
+import com.salesmanager.core.model.catalog.product.manufacturer.ManufacturerDescription;
 import com.salesmanager.core.model.common.GenericEntityList;
 import com.salesmanager.core.model.content.InputContentFile;
 import com.salesmanager.core.model.merchant.MerchantStore;
@@ -91,6 +94,9 @@ public class StoreFacadeImpl implements StoreFacade {
 
 	@Autowired
 	private ReadableMerchantStoreDetailsPopulator readableMerchantStoreDetailsPopulator;
+
+	@Autowired
+	private ManufacturerService manufacturerService;
 
 	@Autowired
 	private StockImportService stockImportService;
@@ -234,6 +240,7 @@ public class StoreFacadeImpl implements StoreFacade {
 	}
 
 	@Override
+	@Transactional
 	public void create(PersistableMerchantStore store) {
 
 		Validate.notNull(store, "PersistableMerchantStore must not be null");
@@ -253,7 +260,26 @@ public class StoreFacadeImpl implements StoreFacade {
 		MerchantStore mStore = convertPersistableMerchantStoreToMerchantStore(store, languageService.defaultLanguage());
 		mStore.setStoreSlug(slug);
 		createMerchantStore(mStore);
+		createDefaultManufacturer(mStore);
 
+	}
+
+	/** The product form requires a manufacturer, and a new store has none: seed the same one the DEFAULT store has. */
+	private void createDefaultManufacturer(MerchantStore store) {
+		try {
+			Manufacturer manufacturer = new Manufacturer();
+			manufacturer.setCode(Manufacturer.DEFAULT_MANUFACTURER);
+			manufacturer.setMerchantStore(store);
+			ManufacturerDescription description = new ManufacturerDescription();
+			description.setLanguage(languageService.defaultLanguage());
+			description.setName(Manufacturer.DEFAULT_MANUFACTURER);
+			description.setDescription(Manufacturer.DEFAULT_MANUFACTURER);
+			description.setManufacturer(manufacturer);
+			manufacturer.getDescriptions().add(description);
+			manufacturerService.create(manufacturer);
+		} catch (ServiceException e) {
+			throw new ServiceRuntimeException(e);
+		}
 	}
 
 

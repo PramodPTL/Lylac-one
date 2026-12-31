@@ -19,18 +19,14 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.salesmanager.core.business.exception.ServiceException;
-import com.salesmanager.core.business.services.catalog.product.manufacturer.ManufacturerService;
 import com.salesmanager.core.business.services.merchant.MerchantStoreService;
 import com.salesmanager.core.business.services.reference.country.CountryService;
 import com.salesmanager.core.business.services.reference.language.LanguageService;
 import com.salesmanager.core.business.services.reference.zone.ZoneService;
 import com.salesmanager.core.business.services.user.UserService;
 import com.salesmanager.core.business.utils.StoreSlugs;
-import com.salesmanager.core.model.catalog.product.manufacturer.Manufacturer;
-import com.salesmanager.core.model.catalog.product.manufacturer.ManufacturerDescription;
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.country.Country;
-import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.core.model.reference.zone.Zone;
 import com.salesmanager.shop.model.marketplace.ReadableStoreSignup;
 import com.salesmanager.shop.model.marketplace.SignupStore;
@@ -71,7 +67,6 @@ public class StoreSignupFacadeImpl implements StoreSignupFacade {
 	private final CountryService countryService;
 	private final ZoneService zoneService;
 	private final LanguageService languageService;
-	private final ManufacturerService manufacturerService;
 	private final TransactionTemplate transactionTemplate;
 	private final boolean enabled;
 
@@ -85,7 +80,7 @@ public class StoreSignupFacadeImpl implements StoreSignupFacade {
 
 	public StoreSignupFacadeImpl(StoreFacade storeFacade, UserFacade userFacade, SecurityFacade securityFacade,
 			MerchantStoreService merchantStoreService, UserService userService, CountryService countryService,
-			ZoneService zoneService, LanguageService languageService, ManufacturerService manufacturerService,
+			ZoneService zoneService, LanguageService languageService,
 			@Qualifier("transactionManager") PlatformTransactionManager transactionManager,
 			Environment environment) {
 		this.storeFacade = storeFacade;
@@ -96,7 +91,6 @@ public class StoreSignupFacadeImpl implements StoreSignupFacade {
 		this.countryService = countryService;
 		this.zoneService = zoneService;
 		this.languageService = languageService;
-		this.manufacturerService = manufacturerService;
 		this.transactionTemplate = new TransactionTemplate(transactionManager);
 		// from the Environment, not @Value: the legacy PropertyPlaceholderConfigurer of
 		// shopizer-core-config.xml does not see application.properties or LYLAC_SIGNUP_ENABLED
@@ -153,7 +147,6 @@ public class StoreSignupFacadeImpl implements StoreSignupFacade {
 
 		storeFacade.create(toStore(signup, resolveState(signup)));
 		MerchantStore store = storeFacade.get(signup.code);
-		createDefaultManufacturer(store);
 
 		ReadableUser owner = userFacade.create(toOwner(signup), store);
 
@@ -164,25 +157,6 @@ public class StoreSignupFacadeImpl implements StoreSignupFacade {
 		}
 
 		return new ReadableStoreSignup(store.getCode(), store.getStorename(), owner.getId(), signup.email);
-	}
-
-	/** The product form requires a manufacturer, and a new store has none: seed the same one the DEFAULT store has. */
-	private void createDefaultManufacturer(MerchantStore store) {
-		try {
-			Language language = languageService.getByCode(LANGUAGE);
-			Manufacturer manufacturer = new Manufacturer();
-			manufacturer.setCode(MerchantStore.DEFAULT_STORE);
-			manufacturer.setMerchantStore(store);
-			ManufacturerDescription description = new ManufacturerDescription();
-			description.setLanguage(language);
-			description.setName(MerchantStore.DEFAULT_STORE);
-			description.setDescription(MerchantStore.DEFAULT_STORE);
-			description.setManufacturer(manufacturer);
-			manufacturer.getDescriptions().add(description);
-			manufacturerService.create(manufacturer);
-		} catch (ServiceException e) {
-			throw new IllegalStateException("Cannot create the default manufacturer", e);
-		}
 	}
 
 	/** Returns the zone code for a country with zones, or the free text otherwise. */

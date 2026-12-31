@@ -18,7 +18,7 @@ class StoreSignupFlagTest {
 
 	private Object enabled(MockEnvironment environment) {
 		return ReflectionTestUtils.getField(
-				new StoreSignupFacadeImpl(null, null, null, null, null, null, null, null, null, null, environment),
+				new StoreSignupFacadeImpl(null, null, null, null, null, null, null, null, null, environment),
 				"enabled");
 	}
 }
