@@ -76,6 +76,10 @@ public class PurchaseInvoiceLine {
 	@Column(name = "unit_cost", nullable = false, precision = 14, scale = 4)
 	private BigDecimal unitCost = BigDecimal.ZERO;
 
+	/** The GST % the product had on the bill date, when known; the bill's own rate may differ (GST fix plan B1). */
+	@Column(name = "product_gst_rate", precision = 5, scale = 2)
+	private BigDecimal productGstRate;
+
 	@Column(name = "batch_id")
 	private Long batchId;
 
@@ -146,4 +150,7 @@ public class PurchaseInvoiceLine {
 	public void setBoughtRate(BigDecimal boughtRate) { this.boughtRate = boughtRate; }
 	public BigDecimal getBoughtMrp() { return boughtMrp; }
 	public void setBoughtMrp(BigDecimal boughtMrp) { this.boughtMrp = boughtMrp; }
+
+	public BigDecimal getProductGstRate() { return productGstRate; }
+	public void setProductGstRate(BigDecimal productGstRate) { this.productGstRate = productGstRate; }
 }

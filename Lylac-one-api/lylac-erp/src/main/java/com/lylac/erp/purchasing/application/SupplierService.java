@@ -125,6 +125,7 @@ public class SupplierService {
 				s.setStateCode(in.getStateCode());
 			}
 		}
+		s.setGstType(gstType(in.getGstType(), s.getGstin()));
 		s.setPhone(in.getPhone());
 		s.setEmail(in.getEmail());
 		s.setAddress(in.getAddress());
@@ -133,6 +134,25 @@ public class SupplierService {
 			throw ErpException.invalid("Payment terms are 0 to 365 days");
 		}
 		s.setPaymentTermsDays(in.getPaymentTermsDays());
+	}
+
+	/**
+	 * The supplier's GST type (GST fix plan B2). Regular and composition suppliers are registered, so they need
+	 * a GSTIN; an unregistered one has none. Not given, a GSTIN means regular, as bills treated it before.
+	 */
+	static String gstType(String asked, String gstin) {
+		String type = asked == null || asked.isBlank() ? (gstin == null ? Supplier.UNREGISTERED : Supplier.REGULAR)
+				: asked.trim().toUpperCase(java.util.Locale.ROOT);
+		if (!java.util.List.of(Supplier.REGULAR, Supplier.COMPOSITION, Supplier.UNREGISTERED).contains(type)) {
+			throw ErpException.invalid("GST type is REGULAR, COMPOSITION or UNREGISTERED");
+		}
+		if (Supplier.UNREGISTERED.equals(type) && gstin != null) {
+			throw ErpException.invalid("A supplier with a GSTIN is registered: choose regular or composition");
+		}
+		if (!Supplier.UNREGISTERED.equals(type) && gstin == null) {
+			throw ErpException.invalid("Enter the GSTIN of a " + type.toLowerCase(java.util.Locale.ROOT) + " supplier");
+		}
+		return type;
 	}
 
 	/** What the business owes each supplier, from the payables lines (V5.5). */

@@ -39,10 +39,13 @@ public class OrganisationService {
 	private final AuditService audit;
 	private final ApplicationEventPublisher events;
 	private final ObjectProvider<BusinessSetup> setups;
+	private final GstRegistrationService registrations;
 
 	public OrganisationService(BusinessSettingsRepository settings, BranchRepository branches,
 			MerchantStoreService stores, AccessService access, EntitlementService entitlements, AuditService audit,
-			ApplicationEventPublisher events, ObjectProvider<BusinessSetup> setups) {
+			ApplicationEventPublisher events, ObjectProvider<BusinessSetup> setups,
+			GstRegistrationService registrations) {
+		this.registrations = registrations;
 		this.settings = settings;
 		this.branches = branches;
 		this.stores = stores;
@@ -124,6 +127,9 @@ public class OrganisationService {
 		}
 		settings.save(s);
 		syncBranches(businessId);
+		if (s.getGstin() != null) {
+			registrations.homeGstinChanged(businessId, s.getGstin(), null, s.getLegalName());
+		}
 		access.seedRoles(businessId);
 		entitlements.subscribeDefault(businessId);
 		audit.record("Business", businessId, "ERP_ACTIVATED", null, java.util.Map.of("legalName", s.getLegalName()));
@@ -160,8 +166,10 @@ public class OrganisationService {
 				code = "BR" + (++n + 1);
 			}
 			b.setCode(code);
+			b.setShortCode(shortCode(businessId, code));
 			b.setName(store.getStorename());
 			b.setStateCode(stateCode);
+			registrations.linkNewBranch(businessId, b);
 			branches.save(b);
 		}
 		return branches.findByBusinessIdOrderByHeadDescCodeAsc(businessId);
@@ -183,9 +191,14 @@ public class OrganisationService {
 			if (!gstin.isEmpty() && !GstinValidator.isValid(gstin)) {
 				throw ErpException.invalid("GSTIN is not valid");
 			}
+			String previous = s.getGstin();
 			s.setGstin(gstin.isEmpty() ? null : gstin);
 			if (!gstin.isEmpty()) {
 				s.setStateCode(gstin.substring(0, 2));
+			}
+			if (!java.util.Objects.equals(previous, s.getGstin())) {
+				// the home state's registration follows the settings GSTIN (ADR 0054)
+				registrations.homeGstinChanged(businessId, s.getGstin(), previous, s.getLegalName());
 			}
 		}
 		if (changes.getFinancialYearStartMonth() >= 1 && changes.getFinancialYearStartMonth() <= 12) {
@@ -208,6 +221,21 @@ public class OrganisationService {
 		return s;
 	}
 
+	/** Sets how GST applies to delivery charges (GST fix plan S4); there is no default. */
+	@Transactional
+	public BusinessSettings setDeliveryGstTreatment(Integer businessId, String treatment) {
+		BusinessSettings s = requireSettings(businessId);
+		if (treatment == null || !(BusinessSettings.DELIVERY_SAME_AS_GOODS.equals(treatment)
+				|| BusinessSettings.DELIVERY_SEPARATE_SERVICE.equals(treatment))) {
+			throw ErpException.invalid("Choose SAME_AS_GOODS or SEPARATE_SERVICE");
+		}
+		String before = s.getDeliveryGstTreatment();
+		s.setDeliveryGstTreatment(treatment);
+		audit.record("BusinessSettings", businessId, "DELIVERY_GST", before == null ? java.util.Map.of()
+				: java.util.Map.of("treatment", before), java.util.Map.of("treatment", treatment));
+		return s;
+	}
+
 	@Transactional
 	public Branch updateBranch(Integer businessId, Integer branchId, String name, String stateCode,
 			Integer reservationTimeoutHours, Boolean active) {
@@ -220,6 +248,7 @@ public class OrganisationService {
 				throw ErpException.invalid("State code must be two digits");
 			}
 			b.setStateCode(stateCode);
+			registrations.branchStateChanged(businessId, b);
 		}
 		if (reservationTimeoutHours != null) {
 			if (reservationTimeoutHours < 1 || reservationTimeoutHours > 168) {
@@ -243,9 +272,67 @@ public class OrganisationService {
 		return FinancialYear.of(day, start);
 	}
 
+	/**
+	 * The GST registration a document of the branch is issued under on the day (ADR 0054): empty for an
+	 * unregistered business; refused (BRANCH_NOT_REGISTERED) for a registered business's branch that has none.
+	 */
+	@Transactional(readOnly = true)
+	public Optional<com.lylac.erp.organisation.domain.GstRegistration> documentRegistration(Integer businessId,
+			Integer branchId, LocalDate day) {
+		return registrations.forDocument(businessId, branchId, day);
+	}
+
+	/** The branch's registration if it has one, without refusing (documents that carry no GST). */
+	@Transactional(readOnly = true)
+	public Optional<com.lylac.erp.organisation.domain.GstRegistration> branchRegistration(Integer businessId,
+			Integer branchId) {
+		return registrations.ofBranch(businessId, branchId);
+	}
+
+	/** A registration of the business by id, if it exists. */
+	@Transactional(readOnly = true)
+	public Optional<com.lylac.erp.organisation.domain.GstRegistration> registration(Integer businessId, Long id) {
+		return registrations.find(businessId, id);
+	}
+
+	/** The branch's GST state: its registration's state, else its own, else the business's (ADR 0054). */
+	@Transactional(readOnly = true)
+	public String branchState(Integer businessId, Integer branchId) {
+		BusinessSettings s = settings.findByBusinessId(businessId).orElse(null);
+		if (branchId == null) {
+			return s == null ? null : s.getStateCode();
+		}
+		return registrations.branchState(businessId, branch(businessId, branchId), s);
+	}
+
 	@Transactional(readOnly = true)
 	public String branchCode(Integer businessId, Integer branchId) {
 		return branch(businessId, branchId).getCode();
+	}
+
+	/** The branch's code of at most three characters, used in GST document numbers (GST fix plan S3). */
+	public String branchShortCode(Integer businessId, Integer branchId) {
+		return branch(businessId, branchId).getShortCode();
+	}
+
+	/**
+	 * A free short code for a new branch: MN1 for the head branch, the code itself when it has three
+	 * characters or fewer (BR2), B and the number for BR10 to BR99, else three hex digits counted up until
+	 * free. Migration V40 gave existing branches theirs the same way.
+	 */
+	String shortCode(Integer businessId, String code) {
+		String candidate = "MAIN".equals(code) ? "MN1"
+				: code.length() <= 3 ? code : code.matches("BR\\d{2}") ? "B" + code.substring(2) : null;
+		if (candidate != null && !branches.existsByBusinessIdAndShortCode(businessId, candidate)) {
+			return candidate;
+		}
+		for (int i = 1; i < 4096; i++) {
+			String hex = String.format("%03X", i);
+			if (!branches.existsByBusinessIdAndShortCode(businessId, hex)) {
+				return hex;
+			}
+		}
+		throw ErpException.conflict("NO_SHORT_CODE", "No free branch code is left for document numbers");
 	}
 
 	private MerchantStore store(Integer id) {

@@ -1,5 +1,10 @@
 package com.salesmanager.shop.store.controller.pharmacy;
 
+import org.springframework.beans.factory.ObjectProvider;
+
+import com.lylac.erp.common.error.ErpException;
+import com.lylac.erp.gst.application.StoreProductGst;
+
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -30,14 +35,16 @@ public class PharmacyProductFacade {
 
 	private final PharmacyProductService pharmacyProductService;
 	private final ProductService productService;
-
+	/** GST rules for pharmacies on the ERP (GST fix plan phase 2): HSN required, tax class. */
+	private final ObjectProvider<StoreProductGst> gst;
 	private final SoldAsAttacher soldAs;
 
 	public PharmacyProductFacade(PharmacyProductService pharmacyProductService, ProductService productService,
-			SoldAsAttacher soldAs) {
+			ObjectProvider<StoreProductGst> gst, SoldAsAttacher soldAs) {
 		this.soldAs = soldAs;
 		this.pharmacyProductService = pharmacyProductService;
 		this.productService = productService;
+		this.gst = gst;
 	}
 
 	/** The details of a product of the store, or empty details with {@code saved} false when it has none. */
@@ -46,6 +53,7 @@ public class PharmacyProductFacade {
 		ReadablePharmacyProduct readable = pharmacyProductService.get(product).map(PharmacyProductFacade::readable)
 				.orElseGet(ReadablePharmacyProduct::new);
 		readable.setProductId(product.getId());
+		withTaxClass(store, readable);
 		return readable;
 	}
 
@@ -55,9 +63,20 @@ public class PharmacyProductFacade {
 			throw new ServiceRuntimeException("400", "The pharmacy details are missing.");
 		}
 		Product product = storeProduct(store, productId);
+		StoreProductGst rules = gst.getIfAvailable();
 		try {
-			return readable(pharmacyProductService.save(product, details.isPrescriptionRequired(),
+			if (rules != null) {
+				rules.check(store, details.getHsnCode(), details.getGstRate(), details.getTaxClassId());
+			}
+			ReadablePharmacyProduct saved = readable(pharmacyProductService.save(product, details.isPrescriptionRequired(),
 					details.getDrugSchedule(), details.getComposition(), details.getHsnCode(), details.getGstRate()));
+			if (rules != null) {
+				rules.apply(store, product.getId(), details.getTaxClassId(), details.getHsnCode());
+			}
+			withTaxClass(store, saved);
+			return saved;
+		} catch (ErpException e) {
+			throw new ServiceRuntimeException(String.valueOf(e.getStatus().value()), e.getMessage());
 		} catch (ServiceException e) {
 			if (e.getExceptionType() == ServiceException.EXCEPTION_VALIDATION) {
 				throw new ServiceRuntimeException("400", e.getMessage());
@@ -96,6 +115,16 @@ public class PharmacyProductFacade {
 			if (product != null && details.containsKey(product.getId())) {
 				product.setPharmacy(readable(details.get(product.getId())));
 			}
+		}
+	}
+
+	private void withTaxClass(MerchantStore store, ReadablePharmacyProduct readable) {
+		StoreProductGst rules = gst.getIfAvailable();
+		if (rules != null && readable.getProductId() != null) {
+			rules.current(store, readable.getProductId()).ifPresent(c -> {
+				readable.setTaxClassId(c.taxClassId());
+				readable.setTaxClassName(c.name());
+			});
 		}
 	}
 

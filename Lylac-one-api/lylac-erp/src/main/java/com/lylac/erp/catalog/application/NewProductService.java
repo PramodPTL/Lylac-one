@@ -17,6 +17,7 @@ import com.lylac.erp.catalog.infrastructure.StoreProductQuery;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.common.error.ErpException;
+import com.lylac.erp.gst.application.TaxClassService;
 import com.salesmanager.core.business.services.catalog.product.pharmacy.PharmacySchedules;
 
 /**
@@ -37,9 +38,11 @@ public class NewProductService {
 	private final ProductUnitRepository units;
 	private final StoreProductQuery products;
 	private final AuditService audit;
+	private final TaxClassService taxClasses;
 
 	public NewProductService(CatalogService catalog, ObjectProvider<ProductCreator> creator, ProductUnitRepository units,
-			StoreProductQuery products, AuditService audit) {
+			StoreProductQuery products, AuditService audit, TaxClassService taxClasses) {
+		this.taxClasses = taxClasses;
 		this.catalog = catalog;
 		this.creator = creator;
 		this.units = units;
@@ -68,7 +71,16 @@ public class NewProductService {
 	public record Request(String sku, String name, BigDecimal shopPrice, String hsnCode, BigDecimal gstRate,
 			Boolean prescriptionRequired, String drugSchedule, String composition, String baseUnit, List<PackInput> packs,
 			Boolean looseSaleAllowed, BigDecimal contentQuantity, String contentUnit, Integer reorderLevel,
-			String barcode) {
+			String barcode, Long taxClassId) {
+
+		/** A request without a tax class, as before GST fix plan phase 2. */
+		public Request(String sku, String name, BigDecimal shopPrice, String hsnCode, BigDecimal gstRate,
+				Boolean prescriptionRequired, String drugSchedule, String composition, String baseUnit,
+				List<PackInput> packs, Boolean looseSaleAllowed, BigDecimal contentQuantity, String contentUnit,
+				Integer reorderLevel, String barcode) {
+			this(sku, name, shopPrice, hsnCode, gstRate, prescriptionRequired, drugSchedule, composition, baseUnit, packs,
+					looseSaleAllowed, contentQuantity, contentUnit, reorderLevel, barcode, null);
+		}
 	}
 
 	/** A pack once its size is worked out. */
@@ -109,6 +121,9 @@ public class NewProductService {
 		for (Pack pack : k.packs()) {
 			catalog.addUnit(c.businessId(), id, pack.code(), pack.factor(), pack.barcode(), pack.sellable(), k.shopPrice());
 		}
+		if (in.taxClassId() != null) {
+			taxClasses.assign(c.businessId(), List.of(id), in.taxClassId(), k.hsn(), null);
+		}
 		audit.record("Product", id, "CREATE", null, Map.of("sku", k.sku(), "name", k.name()));
 		return catalog.product(c.businessId(), id);
 	}
@@ -137,8 +152,16 @@ public class NewProductService {
 		if (hsn != null && !HSN.matcher(hsn).matches()) {
 			throw ErpException.invalid("HSN code must be 4, 6 or 8 digits");
 		}
-		if (in.gstRate() != null && (in.gstRate().signum() < 0 || in.gstRate().compareTo(BigDecimal.valueOf(100)) > 0)) {
-			throw ErpException.invalid("GST rate must be a percentage from 0 to 100");
+		// GST fix plan phase 2 (P2): a registered business gives the HSN code, and the product's rate comes from a
+		// tax class; a rate typed on the product is a fallback of at most 40%
+		if (hsn == null && taxClasses.registered(c.businessId())) {
+			throw ErpException.invalid("HSN code is required: the business is registered for GST");
+		}
+		if (in.gstRate() != null && (in.gstRate().signum() < 0 || in.gstRate().compareTo(BigDecimal.valueOf(40)) > 0)) {
+			throw ErpException.invalid("GST rate must be a percentage from 0 to 40");
+		}
+		if (in.taxClassId() != null && !taxClasses.requireClass(in.taxClassId()).isActive()) {
+			throw ErpException.invalid("This tax class is switched off");
 		}
 		String schedule;
 		try {

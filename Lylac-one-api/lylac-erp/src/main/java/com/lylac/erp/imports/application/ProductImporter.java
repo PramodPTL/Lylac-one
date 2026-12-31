@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import com.lylac.erp.catalog.application.NewProductService;
 import com.lylac.erp.catalog.application.ProductCreator;
 import com.lylac.erp.common.error.ErpException;
+import com.lylac.erp.gst.application.TaxClassService;
 import com.salesmanager.core.business.services.catalog.product.pharmacy.PharmacySchedules;
 
 /**
@@ -26,10 +27,13 @@ public class ProductImporter implements Importer {
 
 	private final ObjectProvider<ProductCreator> creator;
 	private final NewProductService products;
+	private final TaxClassService taxClasses;
 
-	public ProductImporter(ObjectProvider<ProductCreator> creator, NewProductService products) {
+	public ProductImporter(ObjectProvider<ProductCreator> creator, NewProductService products,
+			TaxClassService taxClasses) {
 		this.creator = creator;
 		this.products = products;
+		this.taxClasses = taxClasses;
 	}
 
 	@Override
@@ -46,7 +50,7 @@ public class ProductImporter implements Importer {
 	public List<String> columns() {
 		return List.of("sku", "name", "price", "hsn_code", "gst_rate", "prescription_required", "drug_schedule",
 				"composition", "base_unit", "pack_unit", "pack_size", "loose_sale", "content_quantity", "content_unit",
-				"barcode");
+				"barcode", "tax_class");
 	}
 
 	/** A tablet sold by the strip, a syrup with its content, and a tin of powder. */
@@ -54,11 +58,11 @@ public class ProductImporter implements Importer {
 	public List<List<String>> sampleRows() {
 		return List.of(
 				List.of("DOLO650-15", "Dolo 650 Tablet", "30.91", "30049099", "12", "no", "", "Paracetamol 650 mg",
-						"TABLET", "STRIP", "15", "yes", "", "", ""),
+						"TABLET", "STRIP", "15", "yes", "", "", "", ""),
 				List.of("BENADRYL-100", "Benadryl Cough Syrup", "132.00", "30049099", "12", "no", "", "Diphenhydramine",
-						"BOTTLE", "", "", "no", "100", "ML", ""),
+						"BOTTLE", "", "", "no", "100", "ML", "", ""),
 				List.of("CERELAC-300", "Cerelac Wheat Apple", "275.00", "19011090", "18", "no", "", "",
-						"TIN", "", "", "no", "300", "G", ""));
+						"TIN", "", "", "no", "300", "G", "", ""));
 	}
 
 	@Override
@@ -70,10 +74,11 @@ public class ProductImporter implements Importer {
 		}
 		Set<String> seen = new HashSet<>();
 		Set<String> barcodes = new HashSet<>();
+		Map<String, Long> classes = classCodes();
 		for (int i = 0; i < rows.size(); i++) {
 			int before = errors.size();
 			Cells r = new Cells(rows.get(i), i + 2, errors);
-			NewProductService.Request in = parse(r);
+			NewProductService.Request in = parse(r, classes);
 			String sku = r.text("sku");
 			if (sku != null && !seen.add(sku.toLowerCase())) {
 				r.error("sku", "appears twice in the file");
@@ -97,8 +102,9 @@ public class ProductImporter implements Importer {
 	@Override
 	public String commit(Long jobId, List<Map<String, String>> rows) {
 		List<RowError> ignored = new ArrayList<>();
+		Map<String, Long> classes = classCodes();
 		for (int i = 0; i < rows.size(); i++) {
-			products.create(parse(new Cells(rows.get(i), i + 2, ignored)), true);
+			products.create(parse(new Cells(rows.get(i), i + 2, ignored), classes), true);
 		}
 		return rows.size() + " products added";
 	}
@@ -108,6 +114,12 @@ public class ProductImporter implements Importer {
 		String m = message == null ? "" : message.toLowerCase(Locale.ROOT);
 		if (m.contains("sku")) {
 			return "sku";
+		}
+		if (m.contains("hsn")) {
+			return "hsn_code";
+		}
+		if (m.contains("tax class")) {
+			return "tax_class";
 		}
 		if (m.contains("barcode")) {
 			return "barcode";
@@ -127,7 +139,15 @@ public class ProductImporter implements Importer {
 		return "";
 	}
 
-	private static NewProductService.Request parse(Cells r) {
+	/** Active tax classes by code (GST fix plan phase 2). */
+	private Map<String, Long> classCodes() {
+		Map<String, Long> out = new java.util.HashMap<>();
+		taxClasses.list().stream().filter(v -> v.taxClass().isActive())
+				.forEach(v -> out.put(v.taxClass().getCode(), v.taxClass().getId()));
+		return out;
+	}
+
+	private static NewProductService.Request parse(Cells r, Map<String, Long> classes) {
 		String sku = r.required("sku", 64);
 		String name = r.required("name", 100);
 		// the price of one online unit: the strip when the strip is sold, else the base unit (ADR 0051)
@@ -140,8 +160,15 @@ public class ProductImporter implements Importer {
 			r.error("hsn_code", "must be 4, 6 or 8 digits");
 		}
 		BigDecimal rate = r.money("gst_rate", false);
-		if (rate != null && rate.compareTo(BigDecimal.valueOf(100)) > 0) {
-			r.error("gst_rate", "must be a percentage from 0 to 100");
+		if (rate != null && rate.compareTo(BigDecimal.valueOf(40)) > 0) {
+			r.error("gst_rate", "must be a percentage from 0 to 40");
+		}
+		// GST fix plan phase 2: tax_class, when given, is the code of an active class; the HSN code a registered
+		// business needs is checked with the form's rules
+		String classCode = r.text("tax_class");
+		Long taxClass = classCode == null ? null : classes.get(classCode.trim().toUpperCase(Locale.ROOT));
+		if (classCode != null && taxClass == null) {
+			r.error("tax_class", "is not a tax class: " + classCode);
 		}
 		String schedule = r.text("drug_schedule");
 		try {
@@ -170,6 +197,6 @@ public class ProductImporter implements Importer {
 		}
 		return new NewProductService.Request(sku, name, price, hsn, rate, r.yesNo("prescription_required"),
 				schedule, r.optional("composition", 500), r.text("base_unit"), packs, r.yesNo("loose_sale"), content,
-				r.text("content_unit"), null, r.text("barcode"));
+				r.text("content_unit"), null, r.text("barcode"), taxClass);
 	}
 }

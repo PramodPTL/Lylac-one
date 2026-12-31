@@ -48,4 +48,14 @@ public interface PurchaseInvoiceRepository extends JpaRepository<PurchaseInvoice
 	@Query("select count(l) > 0 from PurchaseInvoice i join i.lines l where i.businessId = :businessId "
 			+ "and i.status = 'DRAFT' and l.productId = :productId")
 	boolean productInDraft(Integer businessId, Long productId);
+
+	/** The received purchase lines that brought a batch into stock (GST fix plan E1). */
+	@Query("select l from PurchaseInvoiceLine l join l.invoice i where i.businessId = :businessId and l.businessId = :businessId"
+			+ " and l.batchId = :batchId and i.status = 'RECEIVED' order by l.id")
+	List<com.lylac.erp.purchasing.domain.PurchaseInvoiceLine> receivedLinesOfBatch(Integer businessId, Long batchId);
+
+	/** Received bills of one GST registration dated up to {@code to} that take input tax credit (GST fix plan B4). */
+	@Query("select i from PurchaseInvoice i where i.businessId = :businessId and i.registrationId = :registrationId"
+			+ " and i.status = 'RECEIVED' and i.itcStatus is not null and i.invoiceDate <= :to order by i.invoiceDate, i.id")
+	List<PurchaseInvoice> creditBills(Integer businessId, Long registrationId, java.time.LocalDate to);
 }

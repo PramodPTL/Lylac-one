@@ -71,6 +71,10 @@ public class JournalEntry extends BusinessScopedEntity {
 	@Column(name = "posted_by", updatable = false)
 	private Long postedBy;
 
+	/** The GST registration the entry was posted under (ADR 0054); never changes once posted. */
+	@Column(name = "registration_id", updatable = false)
+	private Long registrationId;
+
 	@OneToMany(mappedBy = "entry", cascade = CascadeType.PERSIST, fetch = FetchType.LAZY)
 	@OrderBy("lineNo")
 	private List<JournalLine> lines = new ArrayList<>();
@@ -102,6 +106,8 @@ public class JournalEntry extends BusinessScopedEntity {
 	public BigDecimal getTotal() { return total; }
 	public void setTotal(BigDecimal total) { this.total = total; }
 	public String getStatus() { return status; }
+	public Long getRegistrationId() { return registrationId; }
+	public void setRegistrationId(Long registrationId) { this.registrationId = registrationId; }
 	public Long getReversalOfId() { return reversalOfId; }
 	public void setReversalOfId(Long reversalOfId) { this.reversalOfId = reversalOfId; }
 	public Long getReversedById() { return reversedById; }

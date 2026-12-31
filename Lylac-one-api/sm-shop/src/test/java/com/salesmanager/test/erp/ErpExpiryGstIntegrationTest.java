@@ -72,7 +72,9 @@ class ErpExpiryGstIntegrationTest extends ErpPostgresTestSupport {
 
 		// only an expired batch is written off here; it ends at zero with its cost in expired and damaged stock
 		assertEquals(409, status(HttpMethod.POST, INV + "/expiry/write-off", p.owner(), Map.of("batchId", near, "reason", "x")));
-		post(INV + "/expiry/write-off", p.owner(), Map.of("batchId", old, "reason", "Expired on the shelf"));
+		// received with no purchase bill: the credit taken on it is given (none), as GST fix plan E1 asks
+		post(INV + "/expiry/write-off", p.owner(), Map.of("batchId", old, "reason", "Expired on the shelf",
+				"openingItc", Map.of("cgst", 0, "sgst", 0, "igst", 0)));
 		assertEquals(0, held(old));
 		assertEquals("WRITTEN_OFF", jdbc.queryForObject("select status from lylac_erp.erp_inventory_batch where id = ?",
 				String.class, old));
@@ -166,9 +168,13 @@ class ErpExpiryGstIntegrationTest extends ErpPostgresTestSupport {
 		Map<String, Object> input = map(r, "inputTax");
 		assertMoney("330.00", input.get("cgst"));
 		assertMoney("96.00", input.get("igst"));
+		// GST fix plan G1: the HSN summary is split into B2B (2 sold, 1 returned) and B2C (4 sold)
 		List<Map<String, Object>> hsn = list(r, "hsn");
-		assertEquals(1, hsn.size());
-		assertEquals(5, ((Number) hsn.get(0).get("quantity")).intValue());
+		assertEquals(2, hsn.size());
+		assertEquals(1, hsn.stream().filter(h -> "B2B".equals(h.get("supplyType")))
+				.mapToInt(h -> ((Number) h.get("quantity")).intValue()).sum());
+		assertEquals(4, hsn.stream().filter(h -> "B2C".equals(h.get("supplyType")))
+				.mapToInt(h -> ((Number) h.get("quantity")).intValue()).sum());
 		assertEquals(2, ((List<?>) r.get("inward")).size());
 
 		ResponseEntity<String> csv = exchange(HttpMethod.GET, ERP + "/gst/returns/export?format=csv&section=b2b", p.owner(), null,
@@ -245,11 +251,11 @@ class ErpExpiryGstIntegrationTest extends ErpPostgresTestSupport {
 		ResponseEntity<String> csv = exchange(HttpMethod.GET, ERP + "/gst/returns/export?format=csv&section=hsn", p.owner(), null,
 				String.class);
 		assertEquals(HttpStatus.OK, csv.getStatusCode());
-		assertTrue(csv.getBody().startsWith("hsn,rate,uqc,unit,quantity,taxable,cgst,sgst,igst,cess,uqc_confirmed,needs_review\n"),
-				csv.getBody());
-		assertTrue(csv.getBody().contains(",TBS,TABLET,90,"), csv.getBody());
-		assertTrue(csv.getBody().contains(",BTL,BOTTLE,5,"), csv.getBody());
-		assertTrue(csv.getBody().contains(",no,yes\n"), "the row with no unit is marked for review: " + csv.getBody());
+		// the GST stack's columns (supply type first, split B2B and B2C), then the unit, and whether to review
+		assertEquals(String.join("\n", "supply_type,hsn,uqc,rate,quantity,taxable,cgst,sgst,igst,cess,unit,uqc_confirmed,needs_review",
+				"B2C,30049099,TBS,12.00,90,9000.00,540.00,540.00,0.00,0.00,TABLET,no,no",
+				"B2C,30049099,BTL,12.00,5,500.00,30.00,30.00,0.00,0.00,BOTTLE,no,no",
+				"B2C,30049099,,12.00,2,200.00,12.00,12.00,0.00,0.00,,no,yes", ""), csv.getBody());
 	}
 
 	private void baseUnit(Pharmacy p, Long product, String unit) {

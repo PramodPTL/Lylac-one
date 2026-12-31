@@ -121,7 +121,7 @@ public class InventoryApi {
 	 * or a free {@code reason}. {@code expectedOnHand} is the quantity the person saw.
 	 */
 	public record AdjustmentRequest(Long batchId, int quantity, String reason, AdjustmentReason reasonCode, String note,
-			Integer expectedOnHand, String idempotencyKey) {
+			Integer expectedOnHand, String idempotencyKey, com.lylac.erp.purchasing.application.ItcReversalService.OpeningItc openingItc) {
 	}
 
 	/** Why a batch is set aside or put back on sale. */
@@ -290,7 +290,8 @@ public class InventoryApi {
 		}
 		String reason = r.reasonCode() != null ? r.reasonCode().with(r.note()) : r.reason();
 		String once = r.idempotencyKey() == null || r.idempotencyKey().isBlank() ? key : "adjust:" + r.idempotencyKey().trim();
-		InventoryMovement m = counts.adjust(r.batchId(), r.quantity(), reason, r.expectedOnHand(), once);
+		InventoryMovement m = counts.adjust(r.batchId(), r.quantity(), reason, r.expectedOnHand(), once, r.reasonCode(),
+				r.openingItc());
 		return MovementView.of(m, unitsOf(catalog.unitsOf(c.businessId(), List.of(m.getProductId())), m.getProductId()));
 	}
 
@@ -480,7 +481,8 @@ public class InventoryApi {
 		return names;
 	}
 
-	public record WriteOffRequest(Long batchId, String reason) {
+	/** {@code openingItc}: the input tax credit taken on opening stock, which has no purchase bill (GST fix plan E1). */
+	public record WriteOffRequest(Long batchId, String reason, com.lylac.erp.purchasing.application.ItcReversalService.OpeningItc openingItc) {
 	}
 
 	/**
@@ -531,6 +533,6 @@ public class InventoryApi {
 	public BatchView writeOff(@RequestBody WriteOffRequest r) {
 		ErpContext c = ErpContextHolder.current();
 		requireErpInventory(c);
-		return views(c, List.of(expiry.writeOff(r.batchId(), r.reason()))).get(0);
+		return views(c, List.of(expiry.writeOff(r.batchId(), r.reason(), r.openingItc()))).get(0);
 	}
 }

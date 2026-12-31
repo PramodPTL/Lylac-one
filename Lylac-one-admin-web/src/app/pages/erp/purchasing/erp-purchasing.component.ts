@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, Optional, ViewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -13,8 +14,10 @@ import { asList } from '../../shared/utils/as-list';
 import { FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
 import { PagedList } from '../../shared/utils/paged-list';
 import { languageOf, Memo } from '../../shared/utils/memo';
-import { of } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { of, Subject, Subscription } from 'rxjs';
+import { debounceTime, map } from 'rxjs/operators';
+import { localDay } from '../shared/local-day';
+import { askOpeningItc, ITC_NEEDED } from '../shared/opening-itc';
 
 /**
  * A bill line as it was typed (units plan, phase 3): 10 STRIP at the strip's rate and MRP. The quantities are kept in
@@ -72,6 +75,11 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   bill: any = null;
   statement: any = null;
   entry = this.emptyBill();
+  /** GST fix plan B1, B3: the bill as the server works it out (tax per line, totals, gap to the printed total). */
+  preview: any = null;
+  readonly previewAsked = new Subject<void>();
+  previewing: Subscription;
+  itcReason = '';
   /** The forms over the bill: what was typed, and the line that asked for a product. */
   addingProduct: { name: string; line: any } = null;
   addingSupplier: { name: string } = null;
@@ -125,6 +133,7 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   supplierColumns: ErpColumn[] = [
     { key: 'name', title: 'ERP.COL.NAME', sort: 'name' },
     { key: 'gstin', title: 'ERP.F.GSTIN' },
+    { key: 'gstType', title: 'ERP.NEWS.GST_TYPE' },
     { key: 'stateCode', title: 'ERP.COL.STATE' },
     { key: 'phone', title: 'ERP.COL.PHONE' },
     { key: 'paymentTermsDays', title: 'ERP.COL.TERMS', type: 'number' },
@@ -150,7 +159,22 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   private readonly memo = new Memo();
 
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService,
-    private confirm: ConfirmService) { }
+    private confirm: ConfirmService, @Optional() private route?: ActivatedRoute) { }
+
+  get previewTax(): { cgst: number; sgst: number; igst: number } {
+    const sum = { cgst: 0, sgst: 0, igst: 0 };
+    for (const l of this.preview?.lines ?? []) {
+      sum.cgst += +l.tax?.cgst || 0;
+      sum.sgst += +l.tax?.sgst || 0;
+      sum.igst += +l.tax?.igst || 0;
+    }
+    return sum;
+  }
+
+  /** More than a rupee between the lines and the printed total: the bill can be saved, not received. */
+  get totalOff(): boolean {
+    return !!this.preview && Math.abs(+this.preview.printedDifference || 0) > 0;
+  }
 
   /** Filters of the bill list: status and supplier (the supplier choices are the whole supplier list). */
   get billSelects(): FilterSelect[] {
@@ -181,12 +205,19 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
     this.canManage = this.erp.can('purchasing.manage');
     this.canAddProduct = this.erp.can('products.manage');
     this.canAddSupplier = this.erp.can('suppliers.manage');
+    this.previewing = this.previewAsked.pipe(debounceTime(400)).subscribe(() => this.refreshPreview());
     this.erp.get('/catalog/products').subscribe(p => this.products = p);
     this.loadSuppliers();
     this.load();
+    // GST fix plan phase 8: a GST figure opens the bill behind it (?bill=id)
+    const bill = this.route?.snapshot?.queryParamMap?.get('bill');
+    if (bill) {
+      this.openBill({ action: 'open', row: { id: +bill } });
+    }
   }
 
   ngOnDestroy() {
+    this.previewing?.unsubscribe();
     [this.billList, this.supplierList, this.returnList, this.expiryList].forEach(l => l.close());
   }
 
@@ -273,9 +304,28 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
     }, e => this.error(e));
   }
 
+  /** A refused expiry return gives back the credit of its units; opening stock's is asked for (GST fix plan E2). */
+  rejectExpiry(row: any, itc: any) {
+    this.erp.postQuietly(`/purchasing/expiry-returns/${row.id}/reject`, itc).subscribe(() => this.load(), x => {
+      if (x?.error?.code === ITC_NEEDED && !Object.keys(itc).length) {
+        const asked: any = {};
+        for (const l of row.lines ?? []) {
+          const given = askOpeningItc(this.translate, l.batchNo);
+          if (!given) {
+            return;
+          }
+          asked[l.batchId] = given;
+        }
+        this.rejectExpiry(row, asked);
+      } else {
+        this.error(x);
+      }
+    });
+  }
+
   onExpiryAction(e: { action: string; row: any }) {
     if (e.action === 'reject') {
-      this.erp.post(`/purchasing/expiry-returns/${e.row.id}/reject`, {}).subscribe(() => this.load(), x => this.error(x));
+      this.rejectExpiry(e.row, {});
     } else {
       this.crediting = e.row;
       this.credit = { creditNoteNo: '', taxable: e.row.costValue, tax: 0 };
@@ -457,13 +507,54 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
     return this.entry.lines.reduce((s, l) => s + this.lineAmount(l), 0);
   }
 
+  /** Blocks the bill's input tax credit with a reason, or puts it back to pending (GST fix plan B4). */
+  setItc(blocked: boolean) {
+    this.erp.post(`/purchasing/invoices/${this.bill.id}/itc`, { blocked, reason: blocked ? this.itcReason : null })
+      .subscribe(b => {
+        this.bill = b;
+        this.itcReason = '';
+        this.toastr.success(this.translate.instant('ERP.SAVED'));
+      }, e => this.error(e));
+  }
+
+  /** Asks for the worked-out bill a moment after typing stops. */
+  changed() {
+    this.previewAsked.next();
+  }
+
+  refreshPreview() {
+    const body = this.billBody();
+    if (!this.entry.supplierId || !this.entry.supplierInvoiceNo || !body.lines.length
+      || body.lines.some((l: any) => !(+l.rate > 0) || !l.expiryDate || !l.batchNo || !(+l.mrp > 0) || !l.unit)) {
+      this.preview = null;
+      return;
+    }
+    this.erp.postQuietly('/purchasing/invoices/preview', body).subscribe(v => {
+      this.preview = v;
+      // an empty GST % takes the product's, which the server used
+      const sent = this.entry.lines.filter(l => l.productId);
+      (v.lines ?? []).forEach((pl: any, i: number) => {
+        if (sent[i] && (sent[i].gstRate === null || sent[i].gstRate === '') && pl.tax?.rate != null) {
+          sent[i].gstRate = pl.tax.rate;
+        }
+      });
+    }, () => this.preview = null);
+  }
+
+  /** The preview's line for an entry line, matched by position among lines with a product. */
+  previewLine(l: any): any {
+    if (!this.preview || !l.productId) {
+      return null;
+    }
+    return this.preview.lines?.[this.entry.lines.filter(x => x.productId).indexOf(l)] ?? null;
+  }
+
   saveDraft() {
-    const body = { ...this.entry, lines: this.entry.lines.filter(l => l.productId)
-      .map(l => ({ ...l, units: undefined, unitsFailed: undefined, typed: undefined, known: undefined,
-        mrpOf: undefined, mrpFilled: undefined })) };
+    const body = this.billBody();
     this.erp.post('/purchasing/invoices', body).subscribe(b => {
       this.toastr.success(this.translate.instant('ERP.PUR.DRAFTED'));
       this.entry = this.emptyBill();
+      this.preview = null;
       this.tab = 'bills';
       this.load();
       this.bill = b;
@@ -481,6 +572,12 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
     this.erp.get(`/purchasing/suppliers/${e.row.id}/statement`).subscribe(s => this.statement = { ...s, name: e.row.name });
   }
 
+  private billBody(): any {
+    return { ...this.entry, lines: this.entry.lines.filter(l => l.productId)
+      .map(l => ({ ...l, units: undefined, unitsFailed: undefined, typed: undefined, known: undefined,
+        mrpOf: undefined, mrpFilled: undefined, gstRate: l.gstRate === '' ? null : l.gstRate })) };
+  }
+
   /** Fills the MRP of one of the line's unit from the batch picked, once the unit is known. */
   private fillMrp(line: any) {
     if (line.mrpOf && line.unit !== null) {
@@ -490,13 +587,13 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   }
 
   private emptyBill() {
-    return { supplierId: null, supplierInvoiceNo: '', invoiceDate: new Date().toISOString().substring(0, 10),
-      roundOff: 0, notes: '', lines: [this.emptyLine()] };
+    return { supplierId: null, supplierInvoiceNo: '', invoiceDate: localDay(),
+      roundOff: 0, printedTotal: null, notes: '', lines: [this.emptyLine()] };
   }
 
   private emptyLine() {
     return { productId: null, batchNo: '', expiryDate: null, mrp: null, sellingPrice: null, quantity: 1,
-      freeQuantity: 0, unit: null, units: [], unitsFailed: false, rate: null, discountPercent: 0,
+      freeQuantity: 0, unit: null, units: [], unitsFailed: false, rate: null, discountPercent: 0, gstRate: null,
       typed: '', known: null, mrpOf: null, mrpFilled: null };
   }
 

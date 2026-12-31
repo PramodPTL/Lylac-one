@@ -33,6 +33,7 @@ import { ErpDocumentsComponent } from './documents/erp-documents.component';
 import { ErpImportsComponent } from './imports/erp-imports.component';
 import { ErpReportsComponent } from './reports/erp-reports.component';
 import { ErpPlatformComponent } from './platform/erp-platform.component';
+import { ErpPlatformTaxClassesComponent } from './platform/tax-classes/erp-platform-tax-classes.component';
 import { ErpMoneyComponent } from './money/erp-money.component';
 import { ErpAgeingComponent } from './money/ageing/erp-ageing.component';
 import { ErpCategoryFormComponent } from './money/category-form/erp-category-form.component';
@@ -81,6 +82,7 @@ import { ErpQuantityFieldComponent } from './shared/quantity-field/erp-quantity-
     ErpImportsComponent,
     ErpReportsComponent,
     ErpPlatformComponent,
+    ErpPlatformTaxClassesComponent,
   ],
   imports: [
     ErpRoutingModule,

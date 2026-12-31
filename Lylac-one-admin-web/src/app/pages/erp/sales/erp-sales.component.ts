@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, Optional } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
@@ -8,6 +9,7 @@ import { ApiPack, formatUnits } from '../shared/pack-units';
 import { FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
 import { PagedList } from '../../shared/utils/paged-list';
 import { languageOf, Memo } from '../../shared/utils/memo';
+import { askOpeningItc, ITC_NEEDED } from '../shared/opening-itc';
 
 /** A price per unit with its unit, to four places as saved: "6.6666 / TABLET". */
 const perUnit = (price: number, unit: string): string =>
@@ -66,6 +68,8 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
   returning: { [lineId: number]: number } = {};
   returnReason = '';
   refundMethod = 'CASH';
+  /** GST fix plan S4: also credit the invoice's delivery charge. */
+  refundDelivery = false;
   customer = this.emptyCustomer();
   statement: any = null;
   inspecting: any = null;
@@ -136,7 +140,13 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
 
   private readonly memo = new Memo();
 
-  constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
+  constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService,
+    @Optional() private route?: ActivatedRoute) { }
+
+  /** The open invoice still has a delivery charge to credit (GST fix plan S4). */
+  get hasDeliveryToRefund(): boolean {
+    return (this.invoice?.charges ?? []).some((c: any) => !c.refunded);
+  }
 
   get invoiceSelects(): FilterSelect[] {
     return this.memo.get('invoiceSelects', [...languageOf(this.translate)], () => [{
@@ -167,7 +177,15 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
     this.canReturn = this.erp.can('sales.return');
     this.canManageCustomers = this.erp.can('customers.manage');
     this.tab = this.canSell ? 'counter' : 'invoices';
+    // GST fix plan phase 8: a GST figure opens the invoice behind it (?invoice=id)
+    const invoice = this.route?.snapshot?.queryParamMap?.get('invoice');
+    if (invoice) {
+      this.tab = 'invoices';
+    }
     this.load();
+    if (invoice) {
+      this.openInvoice({ action: 'open', row: { id: +invoice } });
+    }
   }
 
   show(tab: SalesTab) {
@@ -219,6 +237,7 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
       this.invoice = { ...i, lines: i.lines?.map(l => ({ ...asSold(l), gst: gst(l) })) };
       this.returning = {};
       this.returnReason = '';
+      this.refundDelivery = false;
     });
   }
 
@@ -226,7 +245,7 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
     const lines = Object.keys(this.returning).filter(k => this.returning[k] > 0)
       .map(k => ({ invoiceLineId: +k, quantity: this.returning[k] }));
     const body = { invoiceId: this.invoice.id, reason: this.returnReason, refundMethod: this.refundMethod,
-      sessionId: this.session?.id, lines };
+      sessionId: this.session?.id, lines, ...(this.refundDelivery ? { refundDelivery: true } : {}) };
     this.erp.post('/sales/returns', body).subscribe(() => {
       this.toastr.success(this.translate.instant('ERP.SAL.RETURNED'));
       this.openInvoice({ action: 'open', row: this.invoice });
@@ -239,13 +258,29 @@ export class ErpSalesComponent implements OnInit, OnDestroy {
     e.row.lines.forEach(l => this.decisions[l.id] = l.disposition || 'QUARANTINE');
   }
 
-  inspect() {
-    const body = Object.keys(this.decisions).map(k => ({ returnLineId: +k, disposition: this.decisions[k] }));
-    this.erp.post(`/sales/returns/${this.inspecting.id}/inspect`, body).subscribe(() => {
+  inspect(itc: { [lineId: number]: any } = null) {
+    const body = Object.keys(this.decisions).map(k => ({ returnLineId: +k, disposition: this.decisions[k],
+      openingItc: itc?.[+k] ?? null }));
+    this.erp.postQuietly(`/sales/returns/${this.inspecting.id}/inspect`, body).subscribe(() => {
       this.toastr.success(this.translate.instant('ERP.SAL.INSPECTED'));
       this.inspecting = null;
       this.load();
-    }, e => this.error(e));
+    }, e => {
+      // written-off units of opening stock: their input tax credit is asked for (GST fix plan E1)
+      if (e?.error?.code === ITC_NEEDED && !itc) {
+        const asked: { [lineId: number]: any } = {};
+        for (const l of this.inspecting.lines.filter((x: any) => this.decisions[x.id] === 'WRITE_OFF')) {
+          const given = askOpeningItc(this.translate, String(l.batchId));
+          if (!given) {
+            return;
+          }
+          asked[l.id] = given;
+        }
+        this.inspect(asked);
+      } else {
+        this.error(e);
+      }
+    });
   }
 
   // customers
