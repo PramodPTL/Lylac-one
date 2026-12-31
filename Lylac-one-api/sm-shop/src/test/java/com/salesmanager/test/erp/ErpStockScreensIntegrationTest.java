@@ -55,7 +55,7 @@ class ErpStockScreensIntegrationTest extends ErpPostgresTestSupport {
 		stale.put("expectedOnHand", 10);
 		assertEquals(409, status(HttpMethod.POST, ADJUST, p.owner(), stale), "stock moved since the person looked");
 		assertEquals(400, status(HttpMethod.POST, ADJUST, p.owner(), adjustment(batch, 0, "OTHER")));
-		assertEquals(400, status(HttpMethod.POST, ADJUST, p.owner(), adjustment(batch, -1, "LOST")), "unknown reason");
+		assertEquals(400, status(HttpMethod.POST, ADJUST, p.owner(), adjustment(batch, -1, "MISPLACED")), "unknown reason");
 		assertEquals(400, status(HttpMethod.POST, ADJUST, p.owner(), Map.of("batchId", batch, "quantity", -1)), "no reason");
 		assertEquals(12, onHand(batch));
 		assertEquals(2, count("erp_inventory_movement where movement_type = 'ADJUSTMENT' and batch_id = " + batch),
@@ -199,8 +199,13 @@ class ErpStockScreensIntegrationTest extends ErpPostgresTestSupport {
 		return ((Number) post(ERP + "/inventory/receipts", who, body).get("id")).longValue();
 	}
 
+	/**
+	 * Stock received on the receipts screen is opening stock with no purchase bill, so a shortage asks for the input tax
+	 * credit taken on it (GST fix plan E1); these batches had none.
+	 */
 	private static Map<String, Object> adjustment(Long batch, int quantity, String reason) {
-		return new HashMap<>(Map.of("batchId", batch, "quantity", quantity, "reasonCode", reason));
+		return new HashMap<>(Map.of("batchId", batch, "quantity", quantity, "reasonCode", reason,
+				"openingItc", Map.of("cgst", 0, "sgst", 0, "igst", 0)));
 	}
 
 	private HttpHeaders employee(Pharmacy p, String roleCode) {

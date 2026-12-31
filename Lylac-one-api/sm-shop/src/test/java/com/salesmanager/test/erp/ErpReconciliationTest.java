@@ -119,7 +119,9 @@ class ErpReconciliationTest extends ErpPostgresTestSupport {
 				Long.class, p.businessId());
 		// the batch has since passed its date on the shelf
 		jdbc.update("update lylac_erp.erp_inventory_batch set expiry_date = ? where id = ?", LocalDate.now().minusDays(3), expired);
-		post(ERP + "/inventory/expiry/write-off", p.owner(), Map.of("batchId", expired, "reason", "Expired on the shelf"));
+		// received with no purchase bill: the credit taken on it is given (none), as GST fix plan E1 asks
+		post(ERP + "/inventory/expiry/write-off", p.owner(), Map.of("batchId", expired, "reason", "Expired on the shelf",
+				"openingItc", Map.of("cgst", 0, "sgst", 0, "igst", 0)));
 
 		// a run of random cash sales in both branches, the same every run
 		Random random = new Random(20261222L);

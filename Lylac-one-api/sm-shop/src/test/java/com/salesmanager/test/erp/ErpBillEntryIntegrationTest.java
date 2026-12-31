@@ -30,12 +30,14 @@ class ErpBillEntryIntegrationTest extends ErpPostgresTestSupport {
 	private JdbcTemplate jdbc;
 
 	@Test
+	@SuppressWarnings("unchecked")
 	void aProductAddedFromABillIsReadyToBuyButNotOnTheOnlineStore() {
 		Pharmacy p = ready("NEWP");
 		String sku = unique("dolo");
 		Map<String, Object> in = product(sku, "Dolo 650 Tablet");
-		in.putAll(Map.of("drugSchedule", "h", "prescriptionRequired", true, "baseUnit", "tablet", "packUnit", "strip",
-				"packSize", 15, "barcode", "8901" + System.nanoTime()));
+		// the barcode is the strip's own (units plan, phase 2: a list of packs, each with its barcode)
+		in.putAll(Map.of("drugSchedule", "h", "prescriptionRequired", true, "baseUnit", "tablet", "packs",
+				List.of(Map.of("unitCode", "strip", "factor", 15, "barcode", "8901" + System.nanoTime())), "shopPrice", 100));
 		Map<String, Object> made = post(PRODUCTS, p.owner(), in);
 		Long id = ((Number) made.get("productId")).longValue();
 		assertEquals(sku, made.get("sku"));
@@ -43,9 +45,10 @@ class ErpBillEntryIntegrationTest extends ErpPostgresTestSupport {
 		assertEquals("H", made.get("drugSchedule"));
 		assertEquals(p.businessId(), made.get("storeId"));
 
-		// 2.27 is for one tablet; the shop sells and prices the strip of 15 (ADR 0051)
+		// worked example "Uneven price": the shop price is for the strip of 15 and kept as typed (units plan,
+		// phase 1), where a 2-decimal tablet price times 15 used to make 100.05
 		assertEquals(15, made.get("onlineFactor"));
-		assertEquals(0, new BigDecimal("34.05").compareTo(new BigDecimal(String.valueOf(made.get("price")))));
+		assertEquals(0, new BigDecimal("100.00").compareTo(new BigDecimal(String.valueOf(made.get("price")))));
 		Map<String, Object> loose = post(PRODUCTS, p.owner(), product(unique("syrup"), "Benadryl Syrup"));
 		assertEquals(1, loose.get("onlineFactor"));
 		assertEquals(0, new BigDecimal("2.27").compareTo(new BigDecimal(String.valueOf(loose.get("price")))));
@@ -54,7 +57,7 @@ class ErpBillEntryIntegrationTest extends ErpPostgresTestSupport {
 		assertEquals(1, units.size());
 		assertEquals("STRIP", units.get(0).get("unitCode"));
 		assertEquals(15, units.get(0).get("factor"));
-		assertEquals(in.get("barcode"), units.get(0).get("barcode"));
+		assertEquals(((List<Map<String, Object>>) in.get("packs")).get(0).get("barcode"), units.get(0).get("barcode"));
 
 		// hidden from shoppers, unlike a product added on the store's product screen
 		String shown = unique("shown");
@@ -78,6 +81,10 @@ class ErpBillEntryIntegrationTest extends ErpPostgresTestSupport {
 		assertEquals(30, batch.get("onHand"));
 		assertEquals(0, new BigDecimal("34.00").compareTo(new BigDecimal(String.valueOf(batch.get("mrp")))
 				.multiply(BigDecimal.valueOf(15)).setScale(2, java.math.RoundingMode.HALF_UP)));
+		// MRP per tablet is rounded down, so the whole strip never bills above 34 (units plan, rule 4)
+		assertEquals(0, new BigDecimal("2.2666").compareTo(new BigDecimal(String.valueOf(batch.get("mrp")))));
+		assertEquals(0, new BigDecimal("1.3333").compareTo(jdbc.queryForObject("select rate from "
+				+ "lylac_erp.erp_purchase_invoice_line where product_id = ?", BigDecimal.class, id)), "cost rounds half up");
 	}
 
 	@Test
@@ -95,12 +102,14 @@ class ErpBillEntryIntegrationTest extends ErpPostgresTestSupport {
 		assertEquals(409, status(HttpMethod.POST, PRODUCTS, p.owner(), sameBarcode), "barcode taken");
 		refused(p, "name", " ");
 		refused(p, "sku", "has space");
-		refused(p, "price", 0);
-		refused(p, "price", 1.005);
+		refused(p, "shopPrice", 0);
+		refused(p, "shopPrice", 1.005);
+		refused(p, "barcode", "4".repeat(41));
 		refused(p, "hsnCode", "123");
 		refused(p, "gstRate", 101);
 		refused(p, "drugSchedule", "ZZ");
-		refused(p, "packUnit", "STRIP");
+		refused(p, "packs", List.of(Map.of("unitCode", "STRIP")));
+		refused(p, "packs", List.of(Map.of("unitCode", "TABS", "factor", 10)));
 		assertEquals(1, jdbc.queryForObject("select count(*) from salesmanager.product where merchant_id = ?", Integer.class,
 				p.businessId()), "a refused product leaves nothing behind");
 	}
@@ -111,7 +120,7 @@ class ErpBillEntryIntegrationTest extends ErpPostgresTestSupport {
 		Pharmacy b = ready("SIMB");
 		String barcode = "8903" + System.nanoTime();
 		Map<String, Object> dolo = product(unique("sim"), "Dolo-650 Tablet");
-		dolo.putAll(Map.of("baseUnit", "TABLET", "packUnit", "STRIP", "packSize", 15, "barcode", barcode));
+		dolo.putAll(Map.of("baseUnit", "TABLET", "packs", List.of(Map.of("unitCode", "STRIP", "factor", 15, "barcode", barcode))));
 		post(PRODUCTS, a.owner(), dolo);
 		post(PRODUCTS, a.owner(), product(unique("sim"), "Crocin Advance"));
 
@@ -183,7 +192,7 @@ class ErpBillEntryIntegrationTest extends ErpPostgresTestSupport {
 	}
 
 	private static Map<String, Object> product(String sku, String name) {
-		return new HashMap<>(Map.of("sku", sku, "name", name, "price", 2.27, "hsnCode", "30049099", "gstRate", 12));
+		return new HashMap<>(Map.of("sku", sku, "name", name, "shopPrice", 2.27, "hsnCode", "30049099", "gstRate", 12));
 	}
 
 	private void refused(Pharmacy p, String field, Object value) {

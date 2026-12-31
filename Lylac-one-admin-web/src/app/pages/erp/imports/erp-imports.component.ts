@@ -87,6 +87,11 @@ export class ErpImportsComponent implements OnInit, OnDestroy {
     this.history.close();
   }
 
+  /** The template with a tablet, a syrup and a tin filled in (units plan, phase 5). */
+  sample() {
+    this.erp.blob(`/imports/samples/${this.kind}`).subscribe(b => this.erp.open(b, this.kind.toLowerCase() + '-sample.csv'));
+  }
+
   template() {
     this.erp.blob(`/imports/templates/${this.kind}`).subscribe(b => this.erp.open(b, this.kind.toLowerCase() + '-template.csv'));
   }

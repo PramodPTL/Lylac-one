@@ -43,6 +43,8 @@ import com.lylac.erp.purchasing.infrastructure.ExpiryReturnRepository;
 @Service
 public class ExpiryReturnService {
 
+	private final ItcReversalService itc;
+
 	public record LineInput(Long batchId, int quantity) {
 	}
 
@@ -63,7 +65,8 @@ public class ExpiryReturnService {
 
 	public ExpiryReturnService(ExpiryReturnRepository returns, SupplierService suppliers, InventoryService inventory,
 			GstService gst, PostingService posting, NumberingService numbering, OrganisationService organisation,
-			AuditService audit) {
+			AuditService audit, ItcReversalService itc) {
+		this.itc = itc;
 		this.returns = returns;
 		this.suppliers = suppliers;
 		this.inventory = inventory;
@@ -89,6 +92,11 @@ public class ExpiryReturnService {
 		r.setNumber(numbering.next("XR", today));
 		r.setSupplierId(supplier.getId());
 		r.setReturnDate(today);
+		var registration = organisation.branchRegistration(c.businessId(), c.branchId()).orElse(null);
+		if (registration != null) {
+			r.setRegistrationId(registration.getId());
+			r.setOwnGstin(registration.getGstin());
+		}
 		r.setNote(in.note() == null || in.note().isBlank() ? null : in.note().trim());
 		r = returns.saveAndFlush(r);
 		BigDecimal total = BigDecimal.ZERO;
@@ -186,10 +194,25 @@ public class ExpiryReturnService {
 	/** The supplier refused the goods: the write-off stands. */
 	@Transactional
 	public ExpiryReturn reject(Long id) {
+		return reject(id, Map.of());
+	}
+
+	/**
+	 * The supplier refused the goods: the write-off stands, and the input tax credit of the returned units goes back
+	 * (GST fix plan E2). {@code openingItc} gives, by batch, the credit taken on units of opening stock.
+	 */
+	@Transactional
+	public ExpiryReturn reject(Long id, Map<Long, ItcReversalService.OpeningItc> openingItc) {
 		ErpContext c = ErpContextHolder.current();
 		ExpiryReturn r = lock(c, id);
 		if (!ExpiryReturn.SENT.equals(r.getStatus())) {
 			throw ErpException.conflict("NOT_SENT", "Return " + r.getNumber() + " is already settled");
+		}
+		for (var line : r.getLines()) {
+			itc.reverse(c.businessId(), r.getBranchId(), line.getBatchId(), line.getQuantity(),
+					ItcReversalService.EXPIRY_RETURN_REFUSED, "EXPIRY_RETURN", r.getId(),
+					"expiry-refused:" + r.getId() + ":" + line.getBatchId(),
+					openingItc == null ? null : openingItc.get(line.getBatchId()), LocalDate.now());
 		}
 		r.setStatus(ExpiryReturn.REJECTED);
 		audit.record("ExpiryReturn", r.getId(), "REJECTED", null, Map.of("number", r.getNumber()));

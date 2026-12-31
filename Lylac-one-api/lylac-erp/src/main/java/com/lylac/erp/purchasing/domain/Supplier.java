@@ -19,6 +19,18 @@ public class Supplier extends BusinessScopedEntity {
 	@Column(name = "gstin", length = 15)
 	private String gstin;
 
+	/**
+	 * How the supplier is registered for GST (GST fix plan B2): {@link #REGULAR} charges GST and gives input
+	 * tax credit; a {@link #COMPOSITION} supplier issues a bill of supply and an {@link #UNREGISTERED} one has no
+	 * GSTIN, so neither charges GST nor gives credit.
+	 */
+	@Column(name = "gst_type", nullable = false, length = 20)
+	private String gstType;
+
+	public static final String REGULAR = "REGULAR";
+	public static final String COMPOSITION = "COMPOSITION";
+	public static final String UNREGISTERED = "UNREGISTERED";
+
 	/** GST state code: from the GSTIN when there is one (place of supply for purchases). */
 	@Column(name = "state_code", length = 2)
 	private String stateCode;
@@ -49,6 +61,10 @@ public class Supplier extends BusinessScopedEntity {
 	public void setName(String name) { this.name = name; }
 	public String getGstin() { return gstin; }
 	public void setGstin(String gstin) { this.gstin = gstin; }
+	public String getGstType() { return gstType; }
+	public void setGstType(String gstType) { this.gstType = gstType; }
+	/** True when the supplier's bill carries GST that the buyer may claim. */
+	public boolean chargesGst() { return REGULAR.equals(gstType); }
 	public String getStateCode() { return stateCode; }
 	public void setStateCode(String stateCode) { this.stateCode = stateCode; }
 	public String getPhone() { return phone; }

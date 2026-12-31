@@ -8,6 +8,8 @@ public class ReadablePharmacyProduct extends PharmacyDetails {
 	private Long productId;
 	/** False when the product has no saved details yet, so the admin can flag it (ADR 0021). */
 	private boolean saved;
+	/** The name of the product's tax class in force today, when it has one. */
+	private String taxClassName;
 
 	public Long getProductId() {
 		return productId;
@@ -23,5 +25,13 @@ public class ReadablePharmacyProduct extends PharmacyDetails {
 
 	public void setSaved(boolean saved) {
 		this.saved = saved;
+	}
+
+	public String getTaxClassName() {
+		return taxClassName;
+	}
+
+	public void setTaxClassName(String taxClassName) {
+		this.taxClassName = taxClassName;
 	}
 }

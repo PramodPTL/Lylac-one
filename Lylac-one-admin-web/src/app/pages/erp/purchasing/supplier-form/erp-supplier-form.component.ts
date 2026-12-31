@@ -39,6 +39,8 @@ export class ErpSupplierFormComponent implements OnInit {
   readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.pattern(/\S/)]],
     gstin: ['', Validators.pattern(/^\s*[0-9A-Za-z]{15}\s*$/)],
+    // a supplier with a GSTIN is regular or composition (a composition bill gives no input tax credit)
+    gstType: ['REGULAR'],
     stateCode: ['', Validators.pattern(/^\d{2}$/)],
     phone: [''],
     drugLicence: [''],
@@ -95,13 +97,16 @@ export class ErpSupplierFormComponent implements OnInit {
   private save() {
     this.saving = true;
     const v = this.form.value;
-    this.erp.postQuietly('/purchasing/suppliers', { ...v, name: v.name.trim(), gstin: (v.gstin ?? '').trim() })
+    const gstin = (v.gstin ?? '').trim();
+    this.erp.postQuietly('/purchasing/suppliers',
+      { ...v, name: v.name.trim(), gstin, gstType: gstin ? v.gstType : 'UNREGISTERED' })
       .subscribe(supplier => {
         this.saving = false;
         this.similar = [];
         this.warned = null;
         this.form.reset({
-          name: '', gstin: '', stateCode: '', phone: '', drugLicence: '', paymentTermsDays: 30, openingBalance: 0,
+          name: '', gstin: '', gstType: 'REGULAR', stateCode: '', phone: '', drugLicence: '', paymentTermsDays: 30,
+          openingBalance: 0,
         });
         this.saved.emit(supplier);
       }, e => this.fail(e));
