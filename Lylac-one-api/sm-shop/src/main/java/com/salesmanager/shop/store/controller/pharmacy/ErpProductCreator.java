@@ -1,12 +1,19 @@
 package com.salesmanager.shop.store.controller.pharmacy;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
 
 import com.lylac.erp.catalog.application.ProductCreator;
+import com.lylac.erp.common.error.ErpException;
+import com.salesmanager.core.business.exception.ServiceException;
+import com.salesmanager.core.business.services.catalog.product.price.ProductPriceService;
 import com.salesmanager.core.business.services.merchant.MerchantStoreService;
 import com.salesmanager.core.business.services.reference.language.LanguageService;
+import com.salesmanager.core.model.catalog.product.Product;
+import com.salesmanager.core.model.catalog.product.availability.ProductAvailability;
+import com.salesmanager.core.model.catalog.product.price.ProductPrice;
 import com.salesmanager.core.model.merchant.MerchantStore;
 import com.salesmanager.core.model.reference.language.Language;
 import com.salesmanager.shop.model.catalog.product.PersistableProductPrice;
@@ -29,13 +36,15 @@ public class ErpProductCreator implements ProductCreator {
 	private final PharmacyProductFacade pharmacy;
 	private final MerchantStoreService stores;
 	private final LanguageService languages;
+	private final ProductPriceService prices;
 
 	public ErpProductCreator(ProductCommonFacade products, PharmacyProductFacade pharmacy, MerchantStoreService stores,
-			LanguageService languages) {
+			LanguageService languages, ProductPriceService prices) {
 		this.products = products;
 		this.pharmacy = pharmacy;
 		this.stores = stores;
 		this.languages = languages;
+		this.prices = prices;
 	}
 
 	@Override
@@ -73,6 +82,28 @@ public class ErpProductCreator implements ProductCreator {
 			details.setGstRate(in.gstRate());
 			pharmacy.save(store, id, details);
 			return id;
+		}
+	}
+
+	/** Changes only the default price of the store's product, the price the shop shows for one online unit. */
+	@Override
+	public void setShopPrice(Integer storeId, Long productId, BigDecimal price) {
+		MerchantStore store = stores.getById(storeId);
+		Product product = store == null ? null : products.getProduct(productId, store);
+		if (product == null) {
+			throw ErpException.notFound("Product");
+		}
+		try {
+			for (ProductAvailability availability : product.getAvailabilities()) {
+				for (ProductPrice p : availability.getPrices()) {
+					if (p.isDefaultPrice()) {
+						p.setProductPriceAmount(price);
+						prices.update(p);
+					}
+				}
+			}
+		} catch (ServiceException e) {
+			throw new IllegalStateException("The shop price could not be saved", e);
 		}
 	}
 }

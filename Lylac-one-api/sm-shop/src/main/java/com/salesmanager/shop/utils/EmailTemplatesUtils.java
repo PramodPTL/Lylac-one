@@ -38,6 +38,9 @@ public class EmailTemplatesUtils {
 	private static final Logger LOGGER = LoggerFactory.getLogger(EmailTemplatesUtils.class);
 	
 	@Inject
+	private com.salesmanager.shop.store.controller.pharmacy.SoldAsAttacher soldAs;
+
+	@Inject
 	private EmailService emailService;
 
 	@Inject
@@ -158,11 +161,16 @@ public class EmailTemplatesUtils {
 		    	   //String storeUri = FilePathUtils.buildStoreUri(merchantStore, contextPath);
 		    	   StringBuilder orderTable = new StringBuilder();
 		    	   orderTable.append(TABLE);
+		    	   // what each quantity is: 2 STRIP (24 TABLET) (units plan, phase 5)
+		    	   java.util.Map<String, com.lylac.erp.catalog.application.SoldAs> units = soldAs.bySku(merchantStore.getId(),
+		    			   order.getOrderProducts().stream().map(OrderProduct::getSku).filter(java.util.Objects::nonNull)
+		    					   .distinct().toList());
 		    	   for(OrderProduct product : order.getOrderProducts()) {
 		    		   //Product productModel = productService.getByCode(product.getSku(), language);
 		    		   orderTable.append(TR);
 			    		   orderTable.append(TD).append(product.getProductName()).append(" - ").append(product.getSku()).append(CLOSING_TD);
-		    		   	   orderTable.append(TD).append(messages.getMessage("label.quantity", customerLocale)).append(": ").append(product.getProductQuantity()).append(CLOSING_TD);
+		    		   	   orderTable.append(TD).append(messages.getMessage("label.quantity", customerLocale)).append(": ").append(com.salesmanager.shop.store.controller.pharmacy.SoldAsAttacher
+		    			   .quantityText(product.getProductQuantity(), units.get(product.getSku()))).append(CLOSING_TD);
 	    		   		   orderTable.append(TD).append(pricingService.getDisplayAmount(product.getOneTimeCharge(), merchantStore)).append(CLOSING_TD);
     		   		   orderTable.append(CLOSING_TR);
 		    	   }

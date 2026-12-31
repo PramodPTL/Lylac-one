@@ -45,9 +45,12 @@ import com.lylac.erp.inventory.domain.MovementType;
 import com.lylac.erp.numbering.application.NumberingService;
 import com.lylac.erp.organisation.application.OrganisationService;
 import com.lylac.erp.organisation.domain.BusinessSettings;
+import com.lylac.erp.organisation.domain.GstScheme;
+import com.lylac.erp.gst.domain.GstStates;
 import com.lylac.erp.sales.domain.CustomerAccount;
 import com.lylac.erp.sales.domain.PosSession;
 import com.lylac.erp.sales.domain.SalesInvoice;
+import com.lylac.erp.sales.domain.SalesInvoiceCharge;
 import com.lylac.erp.sales.domain.SalesInvoiceLine;
 import com.lylac.erp.sales.domain.SalesPayment;
 import com.lylac.erp.sales.infrastructure.SalesInvoiceRepository;
@@ -176,12 +179,14 @@ public class SalesService {
 		if (!customer.isActive()) {
 			throw ErpException.invalid("Customer " + customer.getName() + " is inactive");
 		}
+		checkCompositionState(s, c.businessId(), c.branchId(), customer.getStateCode());
 		LocalDate today = LocalDate.now();
 		PrescriptionInput rx = in.prescription();
 		boolean needsRx = false;
 		Map<Long, List<ProductUnit>> packs = packsOf(c.businessId(), in.lines());
 		List<ProductInfo> sold = new ArrayList<>();
 		List<Integer> quantities = new ArrayList<>();
+		List<SaleQuantity> askedIn = new ArrayList<>();
 		for (LineInput l : in.lines()) {
 			checkDiscount(c, s, l.discountPercent());
 			ProductInfo p = catalog.product(c.businessId(), l.productId());
@@ -191,6 +196,7 @@ public class SalesService {
 			}
 			sold.add(p);
 			quantities.add(q.baseQuantity());
+			askedIn.add(q);
 			needsRx |= p.prescriptionRequired() || p.scheduledDrug();
 		}
 		if (needsRx && s.isPrescriptionEnforced() && !prescriptionGiven(rx)) {
@@ -204,6 +210,7 @@ public class SalesService {
 		inv.setChannel(SalesInvoice.POS);
 		inv.setNumber(numbering.next("SI", today));
 		inv.setInvoiceDate(today);
+		issueUnderRegistration(inv);
 		inv.setCustomerAccountId(customer.getId());
 		inv.setPosSessionId(session.getId());
 		inv.setPlaceOfSupply(customer.getStateCode() != null ? customer.getStateCode()
@@ -226,8 +233,10 @@ public class SalesService {
 			List<FefoAllocator.Pick> picks = inventory.issueFefo(l.productId(), quantities.get(n), l.batchId(),
 					MovementType.SALE, SOURCE, inv.getId(), "sale:" + inv.getId() + ":" + lineNo);
 			for (FefoAllocator.Pick pick : picks) {
-				inv.addLine(line(c.businessId(), c.branchId(), ++lineNo, p, pick.batch(), pick.quantity(),
-						unitPrice(pick.batch(), p), l.discountPercent(), customer.getStateCode(), today));
+				SalesInvoiceLine line = line(c.businessId(), c.branchId(), ++lineNo, p, pick.batch(), pick.quantity(),
+						unitPrice(pick.batch(), p), l.discountPercent(), customer.getStateCode(), today);
+				soldAs(line, p, askedIn.get(n).unit(), askedIn.get(n).factor());
+				inv.addLine(line);
 			}
 		}
 		totals(inv);
@@ -373,20 +382,33 @@ public class SalesService {
 			inv.setOrderId(f.orderId());
 			inv.setNumber(numbering.next(f.businessId(), f.branchId(), "SI", today));
 			inv.setInvoiceDate(today);
+			issueUnderRegistration(inv);
 			inv.setCustomerAccountId(customer.getId());
-			inv.setPlaceOfSupply(customer.getStateCode() != null ? customer.getStateCode()
-					: gst.branchState(f.businessId(), f.branchId(), s));
+			inv.setDeliveryMethod(f.deliveryMethod());
+			String place = placeOfSupply(f, customer, gst.branchState(f.businessId(), f.branchId(), s));
+			inv.setPlaceOfSupply(place);
 			int lineNo = 0;
+			Map<Long, List<ProductUnit>> packs = catalog.packs(f.businessId(),
+					f.lines().stream().map(OrderFulfilmentListener.Line::productId).distinct().toList());
 			for (OrderFulfilmentListener.Line l : f.lines()) {
 				ProductInfo p = catalog.product(f.businessId(), l.productId());
 				InventoryBatch batch = inventory.requireBatch(f.businessId(), l.batchId());
 				// the offer's discount, in rupees, as the order recorded it (storefront plan §9.2, P7)
 				SalesInvoiceLine line = line(f.businessId(), f.branchId(), ++lineNo, p, batch, l.quantity(),
 						l.unitPrice() == null || l.unitPrice().signum() == 0 ? unitPrice(batch, p) : l.unitPrice(),
-						BigDecimal.ZERO, l.discount(), customer.getStateCode(), today);
+						BigDecimal.ZERO, l.discount(), place, today);
+				// the base units reserved for one unit ordered name the pack; a size no pack has now is billed loose
+				int factor = l.unitsPerItem();
+				String unit = factor <= 1 ? p.baseUnit()
+						: packs.getOrDefault(p.productId(), List.of()).stream().filter(u -> u.getFactor() == factor)
+								.map(ProductUnit::getUnitCode).findFirst().orElse(null);
+				soldAs(line, p, unit == null ? p.baseUnit() : unit, unit == null ? 1 : factor);
 				inv.addLine(line);
 			}
-			totals(inv);
+			addDeliveryCharge(inv, f, s, place, gst.branchState(f.businessId(), f.branchId(), s));
+			// not rounded to the rupee: the invoice is what the customer paid, to the paisa (GST fix plan S5)
+			totals(inv, false);
+			checkOrderTotal(inv, f, s);
 			inv.setCreditAmount(inv.getGrandTotal());
 			inv.setDueDate(today);
 			inv = invoices.saveAndFlush(inv);
@@ -396,6 +418,113 @@ public class SalesService {
 					Map.of("number", inv.getNumber(), "order", f.orderId(), "total", inv.getGrandTotal()));
 			return null;
 		});
+	}
+
+	/** The GST rate of a delivery billed as a separate service (GST fix plan, delivery charge). */
+	static final BigDecimal SEPARATE_SERVICE_RATE = BigDecimal.valueOf(18);
+
+	/**
+	 * Puts the order's delivery charge on its invoice with its own tax (GST fix plan S4), as the business's setting
+	 * says: at the rate of the goods, shared across the cart's rates by value, or as a separate service at 18%. The
+	 * charge includes GST, so the customer's price does not change. While the setting is unset the charge stays off
+	 * the invoice, as before.
+	 */
+	static void addDeliveryCharge(SalesInvoice inv, OrderFulfilmentListener.Fulfilment f, BusinessSettings s,
+			String place, String branchState) {
+		BigDecimal charge = f.deliveryCharge();
+		String treatment = s.getDeliveryGstTreatment();
+		if (charge == null || charge.signum() <= 0 || treatment == null) {
+			return;
+		}
+		boolean composition = s.getGstScheme() == GstScheme.COMPOSITION;
+		boolean unregistered = s.getGstScheme() == GstScheme.UNREGISTERED;
+		if (unregistered || composition) {
+			// no GST is charged on it, as on the goods
+			inv.addCharge(charge(inv, treatment, charge, GstCalculator.calculate(new GstCalculator.Input(null, charge,
+					BigDecimal.ZERO, BigDecimal.ZERO, unregistered ? "NON_GST" : "TAXABLE", branchState, place,
+					composition, GstCalculator.Mode.INCLUSIVE))));
+			return;
+		}
+		if (BusinessSettings.DELIVERY_SEPARATE_SERVICE.equals(treatment)) {
+			inv.addCharge(charge(inv, treatment, charge, GstCalculator.calculate(new GstCalculator.Input(null, charge,
+					SEPARATE_SERVICE_RATE, BigDecimal.ZERO, "TAXABLE", branchState, place, false,
+					GstCalculator.Mode.INCLUSIVE))));
+			return;
+		}
+		// same rate as the goods: one share per rate (and category), by the value of the goods at that rate
+		Map<String, BigDecimal> byRate = new java.util.LinkedHashMap<>();
+		Map<String, TaxSnapshot> sample = new java.util.LinkedHashMap<>();
+		for (SalesInvoiceLine l : inv.getLines()) {
+			String key = l.getTax().getCategory() + "|" + l.getTax().getRate().stripTrailingZeros().toPlainString();
+			byRate.merge(key, l.getTax().total(), BigDecimal::add);
+			sample.putIfAbsent(key, l.getTax());
+		}
+		List<String> keys = new ArrayList<>(byRate.keySet());
+		List<BigDecimal> values = keys.stream().map(byRate::get).toList();
+		List<BigDecimal> shares = values.stream().allMatch(v -> v.signum() == 0)
+				? keys.stream().map(k -> k.equals(keys.get(0)) ? charge : BigDecimal.ZERO).toList()
+				: com.salesmanager.core.business.services.storefront.offer.OfferMath.share(values, charge);
+		for (int i = 0; i < keys.size(); i++) {
+			if (shares.get(i).signum() == 0) {
+				continue;
+			}
+			TaxSnapshot like = sample.get(keys.get(i));
+			inv.addCharge(charge(inv, treatment, shares.get(i), GstCalculator.calculate(new GstCalculator.Input(null,
+					shares.get(i), like.getRate(), BigDecimal.ZERO, like.getCategory(), branchState, place, false,
+					GstCalculator.Mode.INCLUSIVE))));
+		}
+	}
+
+	private static SalesInvoiceCharge charge(SalesInvoice inv, String treatment, BigDecimal amount, TaxSnapshot tax) {
+		SalesInvoiceCharge c = new SalesInvoiceCharge();
+		c.setBusinessId(inv.getBusinessId());
+		c.setKind(SalesInvoiceCharge.DELIVERY);
+		c.setTreatment(treatment);
+		c.setAmount(amount.setScale(2, RoundingMode.HALF_UP));
+		c.setTax(tax);
+		return c;
+	}
+
+	/**
+	 * Once the delivery setting is chosen, the online invoice must come to exactly what the order asked the customer
+	 * to pay (GST fix plan S4). A difference stops the invoice, so the books never disagree with the order.
+	 */
+	static void checkOrderTotal(SalesInvoice inv, OrderFulfilmentListener.Fulfilment f, BusinessSettings s) {
+		if (s.getDeliveryGstTreatment() == null || f.orderTotal() == null) {
+			return;
+		}
+		BigDecimal ordered = f.orderTotal().setScale(2, RoundingMode.HALF_UP);
+		if (inv.getGrandTotal().compareTo(ordered) != 0) {
+			throw ErpException.conflict("INVOICE_TOTAL_MISMATCH", "The invoice for order " + f.orderId() + " comes to Rs. "
+					+ inv.getGrandTotal() + " but the order asked for Rs. " + ordered
+					+ ". Nothing was invoiced; check the order's prices, offer and delivery charge.");
+		}
+	}
+
+	/** Stores the registration and GSTIN the invoice is issued under (GST fix plan phase 3, R2). */
+	private void issueUnderRegistration(SalesInvoice inv) {
+		organisation.documentRegistration(inv.getBusinessId(), inv.getBranchId(), inv.getInvoiceDate()).ifPresent(r -> {
+			inv.setRegistrationId(r.getId());
+			inv.setOwnGstin(r.getGstin());
+		});
+	}
+
+	/**
+	 * Where an online order is supplied (GST fix plan S1): the delivery address's state for a delivery and
+	 * the branch's state for a pickup, never the state saved on the customer's account. An order fulfilled
+	 * before the delivery details were passed falls back to the account's state, then the branch's, as before.
+	 */
+	static String placeOfSupply(OrderFulfilmentListener.Fulfilment f, CustomerAccount customer, String branchState) {
+		if ("PICKUP".equals(f.deliveryMethod())) {
+			return branchState;
+		}
+		if (f.deliveryState() != null) {
+			return f.deliveryState();
+		}
+		if (f.deliveryMethod() == null && customer.getStateCode() != null) {
+			return customer.getStateCode();
+		}
+		return branchState;
 	}
 
 	// ---------------------------------------------------------------- reading
@@ -515,8 +644,24 @@ public class SalesService {
 		return l;
 	}
 
+	/**
+	 * Records the unit a line was sold in (units plan, phase 4): its quantity stays in base units. A part of a pack
+	 * taken from one of two batches (5 of a strip's 12) shows in base units, so each line reads as its own part.
+	 */
+	static void soldAs(SalesInvoiceLine line, ProductInfo p, String unit, int factor) {
+		line.setBaseUnit(p.baseUnit());
+		boolean whole = unit != null && factor > 1 && line.getQuantity() % factor == 0;
+		line.setSoldUnit(whole ? unit : p.baseUnit());
+		line.setSoldFactor(whole ? factor : 1);
+	}
+
 	/** Sums the lines and rounds the bill to the rupee, as Indian counters do; the difference is round-off. */
 	private static void totals(SalesInvoice inv) {
+		totals(inv, true);
+	}
+
+	/** Sums the lines; a counter bill is rounded to the rupee, an online invoice is not (GST fix plan S5). */
+	private static void totals(SalesInvoice inv, boolean toRupee) {
 		BigDecimal taxable = BigDecimal.ZERO, tax = BigDecimal.ZERO, discount = BigDecimal.ZERO, total = BigDecimal.ZERO;
 		for (SalesInvoiceLine l : inv.getLines()) {
 			taxable = taxable.add(l.getTax().getTaxableValue());
@@ -525,7 +670,12 @@ public class SalesService {
 			discount = discount.add(discountOf(l.getUnitPrice().multiply(BigDecimal.valueOf(l.getQuantity())),
 					l.getDiscountPercent())).add(nz(l.getDiscountAmount()));
 		}
-		BigDecimal grand = total.setScale(0, RoundingMode.HALF_UP).setScale(2);
+		for (SalesInvoiceCharge ch : inv.getCharges()) {
+			taxable = taxable.add(ch.getTax().getTaxableValue());
+			tax = tax.add(ch.getTax().tax());
+			total = total.add(ch.getTax().total());
+		}
+		BigDecimal grand = toRupee ? total.setScale(0, RoundingMode.HALF_UP).setScale(2) : total.setScale(2, RoundingMode.HALF_UP);
 		inv.setTaxableTotal(taxable);
 		inv.setTaxTotal(tax);
 		inv.setDiscountTotal(discount);
@@ -552,7 +702,9 @@ public class SalesService {
 			}
 		}
 		legs.add(Leg.credit(PostingRoles.SALES, inv.getTaxableTotal(), text));
-		legs.addAll(GstPostingLegs.output(inv.getLines().stream().map(SalesInvoiceLine::getTax).toList(), text));
+		List<TaxSnapshot> taxes = new ArrayList<>(inv.getLines().stream().map(SalesInvoiceLine::getTax).toList());
+		inv.getCharges().forEach(ch -> taxes.add(ch.getTax()));
+		legs.addAll(GstPostingLegs.output(taxes, text));
 		if (inv.getRoundOff().signum() > 0) {
 			legs.add(Leg.credit(PostingRoles.ROUND_OFF, inv.getRoundOff(), text));
 		} else if (inv.getRoundOff().signum() < 0) {
@@ -560,6 +712,18 @@ public class SalesService {
 		}
 		return posting.post(new Posting(inv.getBranchId(), inv.getInvoiceDate(), SOURCE, inv.getId(),
 				"sales-invoice:" + inv.getId(), text, legs));
+	}
+
+	/** A composition pharmacy sells only within its own state (GST fix plan S6). */
+	private void checkCompositionState(BusinessSettings s, Integer businessId, Integer branchId, String buyerState) {
+		if (s.getGstScheme() != GstScheme.COMPOSITION || buyerState == null) {
+			return;
+		}
+		String own = gst.branchState(businessId, branchId, s);
+		if (own != null && !own.equals(buyerState)) {
+			throw ErpException.conflict("COMPOSITION_INTERSTATE", "A composition pharmacy cannot sell to a buyer in "
+					+ GstStates.nameOf(buyerState) + ": the scheme allows sales within " + GstStates.nameOf(own) + " only");
+		}
 	}
 
 	private void checkDiscount(ErpContext c, BusinessSettings s, BigDecimal pct) {

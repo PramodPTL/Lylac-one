@@ -40,6 +40,21 @@ public class LedgerQuery {
 				p, (rs, n) -> new AccountTotal(rs.getLong(1), rs.getBigDecimal(2), rs.getBigDecimal(3)));
 	}
 
+	/**
+	 * Debit and credit totals per account for entries posted under one GST registration, dated {@code from} to
+	 * {@code to} (GST fix plan R3: a return is checked only against its own GSTIN's entries).
+	 */
+	public List<AccountTotal> registrationTotals(Integer businessId, Long bookId, LocalDate from, LocalDate to,
+			Long registrationId) {
+		MapSqlParameterSource p = params(businessId, bookId, from, to, null).addValue("registration", registrationId);
+		return jdbc.query("select l.account_id, sum(l.debit) d, sum(l.credit) c from lylac_erp.erp_journal_line l "
+				+ "join lylac_erp.erp_journal_entry e on e.id = l.entry_id "
+				+ "where l.business_id = :business and e.business_id = :business and e.book_id = :book "
+				+ "and e.entry_date <= :to and (cast(:from as date) is null or e.entry_date >= cast(:from as date)) "
+				+ "and e.registration_id = :registration group by l.account_id",
+				p, (rs, n) -> new AccountTotal(rs.getLong(1), rs.getBigDecimal(2), rs.getBigDecimal(3)));
+	}
+
 	public List<LedgerLine> lines(Integer businessId, Long bookId, Long accountId, LocalDate from, LocalDate to,
 			Integer branchId, int limit) {
 		MapSqlParameterSource p = params(businessId, bookId, from, to, branchId).addValue("account", accountId)

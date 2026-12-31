@@ -11,6 +11,8 @@ public final class PlatformPermissions {
 	public static final String REPORTS_VIEW = "platform.reports.view";
 	public static final String SUPPORT_READ = "platform.support.read";
 	public static final String PERMISSIONS_MANAGE = "platform.permissions.manage";
+	/** Edit the one list of GST tax classes and their rates (GST fix plan phase 2, ADR 0054). */
+	public static final String TAX_CLASSES_MANAGE = "platform.taxclasses.manage";
 
 	public static final Map<String, String> CATALOGUE = new LinkedHashMap<>();
 
@@ -20,6 +22,7 @@ public final class PlatformPermissions {
 		CATALOGUE.put(REPORTS_VIEW, "See the platform reports");
 		CATALOGUE.put(SUPPORT_READ, "Read a pharmacy's books while the pharmacy has granted support access");
 		CATALOGUE.put(PERMISSIONS_MANAGE, "Give and take platform permissions");
+		CATALOGUE.put(TAX_CLASSES_MANAGE, "Edit the GST tax classes and their rates for every pharmacy");
 	}
 
 	private PlatformPermissions() {

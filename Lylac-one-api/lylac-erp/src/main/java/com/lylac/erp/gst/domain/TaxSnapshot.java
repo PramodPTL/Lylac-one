@@ -53,6 +53,11 @@ public class TaxSnapshot {
 		this.category = category;
 	}
 
+	/** The same figures in a new snapshot, for another record (a snapshot belongs to one row). */
+	public TaxSnapshot copy() {
+		return new TaxSnapshot(hsnCode, taxableValue, rate, cgst, sgst, igst, cess, category);
+	}
+
 	public BigDecimal tax() {
 		return cgst.add(sgst).add(igst).add(cess);
 	}

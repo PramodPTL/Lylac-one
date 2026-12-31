@@ -16,7 +16,7 @@ public final class StoreSlugs {
 	public static final int MAX_LENGTH = 60;
 
 	/**
-	 * Words the storefront uses for its own top-level pages (ADR 0009, ADR 0055). The storefront's
+	 * Words the storefront uses for its own top-level pages (ADR 0009, ADR 0056). The storefront's
 	 * RESERVED_STORE_SLUGS and docs/operations/reserved-store-slugs.sql hold the same words.
 	 */
 	public static final Set<String> RESERVED = Set.of("account", "api", "auth", "cart", "checkout", "health", "help",
