@@ -6,6 +6,7 @@ import type {
   ReadableManufacturerList,
   ReadableProduct,
   ReadableProductList,
+  ReadableSoldAs,
   ReadablePublicReview,
   ValueList,
 } from "@/types/api";
@@ -295,6 +296,8 @@ export interface NormalizedProduct {
   rating: number | null;
   reviews: number;
   pack: string;
+  /** What one item is (units plan, phase 5); shown with soldAsText, else `pack`. */
+  soldAs?: ReadableSoldAs | null;
   composition: string;
   uses: string;
   /** Empty: the backend has no dosage or side-effect fields, and none is made up here. */
@@ -376,6 +379,7 @@ export function normalizeProduct(p: ReadableProduct | null | undefined): Normali
     rating: p.ratingCount && typeof p.rating === "number" ? p.rating : null,
     reviews: p.ratingCount || 0,
     pack: desc.title || "",
+    soldAs: p.soldAs ?? null,
     // The pharmacy composition (ADR 0021) when the store saved one, else the description as before.
     composition: p.pharmacy?.composition || desc.description || "",
     uses: desc.metaDescription || desc.description || "",

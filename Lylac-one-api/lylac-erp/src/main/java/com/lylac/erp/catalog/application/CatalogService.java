@@ -2,6 +2,7 @@ package com.lylac.erp.catalog.application;
 
 import java.math.BigDecimal;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -63,6 +64,29 @@ public class CatalogService {
 	@Transactional(readOnly = true)
 	public List<Integer> storesOf(Integer businessId) {
 		return organisation.branches(businessId).stream().map(Branch::getStoreId).toList();
+	}
+
+	/**
+	 * What the shop sells these products as, by product id (units plan, phase 5). Products without ERP details are
+	 * left out, so the shop shows what it showed before.
+	 */
+	@Transactional(readOnly = true)
+	public Map<Long, SoldAs> soldAs(Collection<Long> productIds) {
+		Map<Long, SoldAs> out = new LinkedHashMap<>();
+		products.soldAs(productIds).forEach(r -> out.put(r.productId(), soldAs(r)));
+		return out;
+	}
+
+	/** The same for SKUs of one store, as an order's lines name their products. */
+	@Transactional(readOnly = true)
+	public Map<String, SoldAs> soldAsBySku(Integer storeId, Collection<String> skus) {
+		Map<String, SoldAs> out = new LinkedHashMap<>();
+		products.soldAsBySku(storeId, skus).forEach(r -> out.put(r.sku(), soldAs(r)));
+		return out;
+	}
+
+	private static SoldAs soldAs(StoreProductQuery.SoldAsRow r) {
+		return new SoldAs(r.unit(), r.factor(), r.baseUnit(), r.contentQuantity(), r.contentUnit());
 	}
 
 	@Transactional(readOnly = true)
@@ -361,6 +385,27 @@ public class CatalogService {
 	public List<ProductUnit> units(Integer businessId, Long productId) {
 		product(businessId, productId);
 		return units.findByBusinessIdAndProductIdOrderByFactorAsc(businessId, productId);
+	}
+
+	/**
+	 * The base unit and packs of several products in two queries, for lists that show quantities with their unit
+	 * (units plan, phase 3). Products of another business get {@link ProductUnits#NONE}.
+	 */
+	@Transactional(readOnly = true)
+	public Map<Long, ProductUnits> unitsOf(Integer businessId, Collection<Long> productIds) {
+		List<Long> ids = productIds.stream().filter(java.util.Objects::nonNull).distinct().toList();
+		if (ids.isEmpty()) {
+			return Map.of();
+		}
+		Map<Long, String> base = profiles.findByBusinessIdAndProductIdIn(businessId, ids).stream()
+				.collect(Collectors.toMap(ProductProfile::getProductId, ProductProfile::getBaseUnit));
+		Map<Long, List<ProductUnit>> packs = packs(businessId, ids);
+		Map<Long, ProductUnits> out = new java.util.HashMap<>();
+		for (Long id : ids) {
+			out.put(id, new ProductUnits(base.getOrDefault(id, "UNIT"), packs.getOrDefault(id, List.of()).stream()
+					.filter(u -> u.getFactor() > 1).map(u -> new ProductUnits.Pack(u.getUnitCode(), u.getFactor())).toList()));
+		}
+		return out;
 	}
 
 	/** The pack units of several products at once, smallest first; a product with none is not in the map. */

@@ -30,7 +30,10 @@
       </div>
     </div>
     <div class="erp-form">
-      <div><label>{{ 'ERP.COL.REORDER' | translate }}</label><input [attr.aria-label]="'ERP.COL.REORDER' | translate" nbInput type="number" [(ngModel)]="profile.reorderLevel" [disabled]="!canManage"></div>
+      <div><label>{{ 'ERP.COL.REORDER' | translate }}</label>
+        <ngx-erp-quantity-field [baseUnit]="selected.baseUnit" [unitPacks]="units" [value]="profile.reorderLevel"
+          [label]="'ERP.COL.REORDER' | translate" [disabled]="!canManage"
+          (valueChange)="profile.reorderLevel = $event"></ngx-erp-quantity-field></div>
     </div>
     <p class="erp-note" *ngIf="selected.onlineFactor > 1">{{ 'ERP.CAT.ONLINE_NOTE' | translate: { factor: selected.onlineFactor, unit: selected.baseUnit, price: selected.price } }}</p>
     <div class="erp-actions" *ngIf="canManage">

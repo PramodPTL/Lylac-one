@@ -16,10 +16,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class GstReportQuery {
 
-	/** One tax line of a document, with the counterparty it was with. */
+	/**
+	 * One tax line of a document, with the counterparty it was with. {@code unit} is the base unit its quantity counts
+	 * (units plan, phase 6): a sale's own, a credit note's from the invoice line it returns; null when not recorded.
+	 */
 	public record TaxLine(String kind, Long documentId, String number, LocalDate date, String partyName, String partyGstin,
 			String placeOfSupply, String hsnCode, BigDecimal rate, String category, int quantity, BigDecimal taxable,
-			BigDecimal cgst, BigDecimal sgst, BigDecimal igst, BigDecimal cess, String reference) {
+			BigDecimal cgst, BigDecimal sgst, BigDecimal igst, BigDecimal cess, String reference, String unit) {
 	}
 
 	private final NamedParameterJdbcTemplate jdbc;
@@ -30,7 +33,7 @@ public class GstReportQuery {
 
 	public List<TaxLine> sales(Integer businessId, LocalDate from, LocalDate to, Integer branchId) {
 		return jdbc.query("select i.id, i.number, i.invoice_date, c.name, c.gstin, i.place_of_supply, l.hsn_code, l.gst_rate, "
-				+ "l.tax_category, l.quantity, l.taxable_value, l.cgst, l.sgst, l.igst, l.cess, i.grand_total::text "
+				+ "l.tax_category, l.quantity, l.taxable_value, l.cgst, l.sgst, l.igst, l.cess, i.grand_total::text, l.base_unit "
 				+ "from lylac_erp.erp_sales_invoice_line l join lylac_erp.erp_sales_invoice i on i.id = l.invoice_id "
 				+ "join lylac_erp.erp_customer_account c on c.id = i.customer_account_id "
 				+ "where l.business_id = :business and i.business_id = :business and c.business_id = :business "
@@ -41,9 +44,10 @@ public class GstReportQuery {
 
 	public List<TaxLine> salesReturns(Integer businessId, LocalDate from, LocalDate to, Integer branchId) {
 		return jdbc.query("select r.id, r.number, r.return_date, c.name, c.gstin, i.place_of_supply, l.hsn_code, l.gst_rate, "
-				+ "l.tax_category, l.quantity, l.taxable_value, l.cgst, l.sgst, l.igst, l.cess, i.number "
+				+ "l.tax_category, l.quantity, l.taxable_value, l.cgst, l.sgst, l.igst, l.cess, i.number, il.base_unit "
 				+ "from lylac_erp.erp_sales_return_line l join lylac_erp.erp_sales_return r on r.id = l.return_id "
 				+ "join lylac_erp.erp_sales_invoice i on i.id = r.invoice_id "
+				+ "left join lylac_erp.erp_sales_invoice_line il on il.id = l.invoice_line_id and il.business_id = :business "
 				+ "join lylac_erp.erp_customer_account c on c.id = r.customer_account_id "
 				+ "where l.business_id = :business and r.business_id = :business and i.business_id = :business "
 				+ "and c.business_id = :business and r.return_date between :from and :to and r.journal_entry_id is not null "
@@ -98,7 +102,7 @@ public class GstReportQuery {
 		return new TaxLine(kind, rs.getLong(1), rs.getString(2), rs.getObject(3, LocalDate.class), rs.getString(4),
 				rs.getString(5), rs.getString(6), rs.getString(7), rs.getBigDecimal(8), rs.getString(9), rs.getInt(10),
 				rs.getBigDecimal(11), rs.getBigDecimal(12), rs.getBigDecimal(13), rs.getBigDecimal(14), rs.getBigDecimal(15),
-				rs.getString(16));
+				rs.getString(16), rs.getMetaData().getColumnCount() >= 17 ? rs.getString(17) : null);
 	}
 
 	private static MapSqlParameterSource params(Integer businessId, LocalDate from, LocalDate to, Integer branchId) {

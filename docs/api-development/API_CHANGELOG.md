@@ -1,5 +1,34 @@
 # API changelog
 
+## 2026-12-31 (ERP units, phase 6: GST report)
+See [units-plan.md](../v2/units-plan.md), phase 6, and [ADR 0055](../decisions/0055-units-packs-content-and-the-unit-on-each-bill.md).
+- `GET /api/v1/private/erp/gst/returns`: each `hsn` row gains `unit` (the base unit, such as `TABLET`), `uqc` (its GST unit code), `uqcConfirmed` (false until a CA confirms the codes) and `needsReview` (true for the row of lines with no recorded unit, where `unit` and `uqc` are null). **Behaviour change:** rows are grouped by HSN, rate and unit, so 100 tablets and 5 bottles under one HSN are two rows; a credit note counts in the unit of the invoice line it returns. Tax totals are unchanged.
+- `GET /api/v1/private/erp/gst/returns/export?format=csv&section=hsn`: header is now `hsn,rate,uqc,unit,quantity,taxable,cgst,sgst,igst,cess,uqc_confirmed,needs_review`. The JSON export carries the same fields.
+
+## 2026-12-31 (ERP units, phase 5: imports and the online shop)
+See [units-plan.md](../v2/units-plan.md), phase 5.
+- `POST /api/v1/private/erp/imports` kind `PRODUCTS`: new optional columns `base_unit`, `pack_unit`, `pack_size`, `loose_sale`, `content_quantity`, `content_unit`, `barcode`. **Behaviour change:** every row is checked and saved through the add-product form's rules (`NewProductService`), so a unit not on the list, a pack without a size or content without a unit is reported; `price` is the price of one online unit (the strip when the strip is sold). Imported products are still published at once.
+- Kind `OPENING_STOCK`: new column `unit`; the quantity, cost, MRP and selling price are for one of it and are converted to base units together. **Behaviour change:** a blank unit is refused for a product that has packs, so strips are never read as tablets.
+- `GET /api/v1/private/erp/imports/samples/{kind}` (new): the template with example rows, a tablet by the strip, a syrup with 100 ML and a tin, for `PRODUCTS` and `OPENING_STOCK`.
+- Shop product reads (`GET /api/v1/product/{id}`, `/product/friendly/{slug}`, product lists, groups, search, related and frequent products), cart items (`/api/v1/cart/{code}`) and customer order lines: new `soldAs` {`unit`, `factor`, `baseUnit`, `contentQuantity`, `contentUnit`}, what one item the shopper buys is. Left out for a product without ERP unit setup. On an order line it is the product's setup today.
+- Order confirmation e-mail: the quantity names the unit, such as `2 STRIP (24 TABLET)`.
+
+## 2026-12-31 (ERP units, phase 4: invoices and returns)
+All under `/api/v1/private/erp/`. See [units-plan.md](../v2/units-plan.md), phase 4, and [ADR 0055](../decisions/0055-units-packs-content-and-the-unit-on-each-bill.md). Quantities, prices, GST and postings stay in base units; nothing a screen sends changes.
+- Counter sales and online-order invoices save each line's `base_unit`, `sold_unit` and `sold_factor`. A line that is part of a pack (5 of a strip's 12 from one batch) is saved in the base unit. An online order's unit is the pack with as many base units as were reserved per unit ordered, else the base unit.
+- `GET sales/invoices/{id}` (and the invoice returned by a sale): each line gains `baseUnit`, `soldUnit`, `soldFactor`, `quantityText` ("2 STRIP"), `unitMrp` and `mrpUnit` (the MRP of the unit sold).
+- `GET sales/returns`, `/{id}`, `POST sales/returns` and `/{id}/inspect`: each line gains `productName`, `batchNo`, `baseUnit` and `quantityText`, the quantity in the unit of the invoice line.
+- `GET sales/schedule-register`: each row gains `baseUnit`, `soldUnit`, `soldFactor` and `quantityText`.
+- Invoice PDF (A4 and 80 mm) and credit note: the quantity column names its unit and the MRP is that unit's. Documents issued before keep what they printed.
+- Reports `SALES_BY_PRODUCT`, `CURRENT_STOCK`, `LOW_STOCK` and `STOCK_VALUATION`: each row gains `unit` (the product's base unit). **Behaviour change:** the totals no longer add quantities across products (`sold`, `returned`, `on_hand`, `reserved`, `available`, `quarantined`, `held`); value totals remain, and `CURRENT_STOCK` totals its batches.
+
+## 2026-12-31 (ERP units, phase 3: purchase and stock screens)
+All under `/api/v1/private/erp/`. See [units-plan.md](../v2/units-plan.md), phase 3. Quantities stay in base units; nothing a screen sends changes.
+- `GET inventory/stock`, `inventory/batches`, `inventory/movements`, `inventory/reservations`, `inventory/counts/{id}` (and the count returned by `POST inventory/counts` and its line saves), `inventory/expiry`, `inventory/expiry/batches`, `POST inventory/adjustments` and `POST inventory/expiry/write-off`: each row gains `baseUnit` and `packs` (`[{unitCode, factor}]`, packs above one base unit, smallest first).
+- `GET purchasing/invoices/{id}` and the bill returned by its writes: each line gains `baseUnit`, `packs`, and `boughtUnit`, `boughtFactor`, `boughtRate`, `boughtMrp`, the unit, rate and MRP as typed (empty on lines saved before units were recorded).
+- `POST purchasing/invoices/{id}/receive`: **behaviour change**, a line whose saved `base_unit` is empty or differs from the product's base unit today answers 409 `LINE_UNIT_CHANGED`; cancel the bill and type it again.
+- `GET inventory/expiry/alerts`: **behaviour change**, `nearUnits` and `expiredUnits` are removed; they added up units of different products. Batches and value remain.
+
 ## 2026-12-31 (ERP units, phase 2: unit setup)
 All under `/api/v1/private/erp/`. See [units-plan.md](../v2/units-plan.md), phase 2, and [ADR 0055](../decisions/0055-units-packs-content-and-the-unit-on-each-bill.md).
 - `GET catalog/unit-codes` (new): the fixed list of unit names, each with `base`, `pack`, its GST unit code `gstCode` and `gstCodeConfirmed` (false: to be confirmed by a CA).

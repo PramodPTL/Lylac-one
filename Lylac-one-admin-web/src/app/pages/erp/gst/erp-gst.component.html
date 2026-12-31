@@ -78,6 +78,18 @@
         <tr><td>{{ 'ERP.GSTR.EXPENSES' | translate }}</td><td class="num">{{ returns.expenses.length }}</td><td><a (click)="download('csv', 'expenses')">CSV</a></td></tr>
       </tbody>
     </table>
+    <h3>{{ 'ERP.GSTR.HSN_SUMMARY' | translate }}</h3>
+    <p class="erp-note">{{ 'ERP.GSTR.UQC_NOTE' | translate }}</p>
+    <table class="erp-count-lines" *ngIf="returns.hsn.length">
+      <thead><tr><th>HSN</th><th class="num">{{ 'ERP.COL.GST_RATE' | translate }}</th><th>UQC</th><th>{{ 'ERP.COL.UNIT' | translate }}</th>
+        <th class="num">{{ 'ERP.COL.QUANTITY' | translate }}</th><th class="num">{{ 'ERP.GST.TAXABLE' | translate }}</th><th></th></tr></thead>
+      <tbody><tr *ngFor="let h of returns.hsn">
+        <td>{{ h.hsnCode || '-' }}</td><td class="num">{{ h.rate }}</td>
+        <td>{{ h.uqc || '-' }}<small *ngIf="h.uqc && !h.uqcConfirmed"> ({{ 'ERP.GSTR.UQC_UNCONFIRMED' | translate }})</small></td>
+        <td>{{ h.unit || '-' }}</td><td class="num">{{ h.quantity }}</td><td class="num">{{ h.amounts.taxable | number:'1.2-2' }}</td>
+        <td [class.neg]="h.needsReview">{{ h.needsReview ? ('ERP.GSTR.UNIT_NOT_RECORDED' | translate) : '' }}</td>
+      </tr></tbody>
+    </table>
     <table class="erp-count-lines">
       <thead><tr><th>{{ 'ERP.GSTR.CHECK' | translate }}</th><th class="num">{{ 'ERP.GSTR.REPORT' | translate }}</th><th class="num">{{ 'ERP.GSTR.IN_BOOKS' | translate }}</th></tr></thead>
       <tbody><tr *ngFor="let c of returns.booksCheck"><td>{{ c.head }}</td><td class="num">{{ c.report | number:'1.2-2' }}</td>

@@ -75,13 +75,55 @@ public class NewProductService {
 	private record Pack(String code, int factor, String barcode, boolean sellable) {
 	}
 
+	/** A request once checked: everything the product is saved with. */
+	private record Checked(String sku, String name, BigDecimal shopPrice, String hsn, String schedule, String composition,
+			String baseUnit, CatalogService.Content content, String barcode, List<Pack> packs) {
+	}
+
 	@Transactional
 	public ProductInfo create(Request in) {
+		return create(in, false);
+	}
+
+	/**
+	 * Adds the product; {@code published} puts it on the online store at once, as an import does (V9.5). The form
+	 * and the import share every rule (units plan, phase 5).
+	 */
+	@Transactional
+	public ProductInfo create(Request in, boolean published) {
 		ErpContext c = ErpContextHolder.current();
 		ProductCreator make = creator.getIfAvailable();
 		if (make == null) {
 			throw ErpException.invalid("Products cannot be added in this installation");
 		}
+		Checked k = check(in);
+		// the shop sells and prices whole packs (ADR 0051), and its price is kept as typed: a strip of 15 at 100.00
+		// stays 100.00, where a 2-decimal tablet price times 15 made 100.05
+		Long id = make.create(c.branchId(), new ProductCreator.NewProduct(k.sku(), k.name(), k.shopPrice(), k.hsn(),
+				in.gstRate(), Boolean.TRUE.equals(in.prescriptionRequired()), k.schedule(), k.composition(), published));
+		catalog.updateProfile(c.businessId(), id, k.baseUnit(), Boolean.TRUE.equals(in.looseSaleAllowed()),
+				in.reorderLevel(), k.content().quantity(), k.content().unit(), false);
+		if (k.barcode() != null) {
+			catalog.addUnit(c.businessId(), id, k.baseUnit(), 1, k.barcode(), true);
+		}
+		for (Pack pack : k.packs()) {
+			catalog.addUnit(c.businessId(), id, pack.code(), pack.factor(), pack.barcode(), pack.sellable(), k.shopPrice());
+		}
+		audit.record("Product", id, "CREATE", null, Map.of("sku", k.sku(), "name", k.name()));
+		return catalog.product(c.businessId(), id);
+	}
+
+	/**
+	 * Checks a product without saving anything: every rule the form and the import share, the SKU and barcodes
+	 * against the branch's products included. Throws the first problem found. Not a transaction of its own: an import's
+	 * check calls it for each row inside its own, and a refused row must not mark that one for rollback.
+	 */
+	public void validate(Request in) {
+		check(in);
+	}
+
+	private Checked check(Request in) {
+		ErpContext c = ErpContextHolder.current();
 		String sku = trimmed(in.sku());
 		if (sku == null || !SKU.matcher(sku).matches()) {
 			throw ErpException.invalid("SKU is required: letters, digits and . _ - / only, up to 64");
@@ -129,20 +171,7 @@ public class NewProductService {
 		if (barcodes.stream().anyMatch(b -> units.findByBusinessIdAndBarcode(c.businessId(), b).isPresent())) {
 			throw ErpException.conflict("DUPLICATE_BARCODE", "Another pack already has this barcode");
 		}
-		// the shop sells and prices whole packs (ADR 0051), and its price is kept as typed: a strip of 15 at 100.00
-		// stays 100.00, where a 2-decimal tablet price times 15 made 100.05
-		Long id = make.create(c.branchId(), new ProductCreator.NewProduct(sku, name, shopPrice, hsn, in.gstRate(),
-				Boolean.TRUE.equals(in.prescriptionRequired()), schedule, composition, false));
-		catalog.updateProfile(c.businessId(), id, baseUnit, Boolean.TRUE.equals(in.looseSaleAllowed()),
-				in.reorderLevel(), content.quantity(), content.unit(), false);
-		if (barcode != null) {
-			catalog.addUnit(c.businessId(), id, baseUnit, 1, barcode, true);
-		}
-		for (Pack pack : packs) {
-			catalog.addUnit(c.businessId(), id, pack.code(), pack.factor(), pack.barcode(), pack.sellable(), shopPrice);
-		}
-		audit.record("Product", id, "CREATE", null, Map.of("sku", sku, "name", name));
-		return catalog.product(c.businessId(), id);
+		return new Checked(sku, name, shopPrice, hsn, schedule, composition, baseUnit, content, barcode, packs);
 	}
 
 	/**

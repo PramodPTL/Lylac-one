@@ -59,6 +59,48 @@ public class StoreProductQuery {
 
 	private static final String SELECT = COLUMNS + FROM;
 
+	/**
+	 * What the shop sells a product as (units plan, phase 5): its online unit and the base units in it, the base unit
+	 * and the content of one. Only products with ERP details have a row.
+	 */
+	public record SoldAsRow(Long productId, String sku, String unit, int factor, String baseUnit,
+			BigDecimal contentQuantity, String contentUnit) {
+	}
+
+	private static final String SOLD_AS = "select p.product_id, p.sku, "
+			+ "coalesce((select ou.unit_code from lylac_erp.erp_product_unit ou where ou.product_id = p.product_id "
+			+ "  and ou.sellable and ou.factor > 1 "
+			+ "  order by case when ou.unit_code = 'STRIP' then 0 else 1 end, ou.factor limit 1), epp.base_unit) as unit, "
+			+ "coalesce((select ou.factor from lylac_erp.erp_product_unit ou where ou.product_id = p.product_id "
+			+ "  and ou.sellable and ou.factor > 1 "
+			+ "  order by case when ou.unit_code = 'STRIP' then 0 else 1 end, ou.factor limit 1), 1) as factor, "
+			+ "epp.base_unit, epp.content_quantity, epp.content_unit "
+			+ "from salesmanager.product p join lylac_erp.erp_product_profile epp on epp.product_id = p.product_id "
+			+ "and epp.store_id = p.merchant_id ";
+
+	private static SoldAsRow soldAsRow(ResultSet rs, int n) throws SQLException {
+		return new SoldAsRow(rs.getLong("product_id"), rs.getString("sku"), rs.getString("unit"), rs.getInt("factor"),
+				rs.getString("base_unit"), rs.getBigDecimal("content_quantity"), rs.getString("content_unit"));
+	}
+
+	/** What the shop sells these products as; each product's own store and ERP details. */
+	public List<SoldAsRow> soldAs(Collection<Long> productIds) {
+		if (productIds == null || productIds.isEmpty()) {
+			return List.of();
+		}
+		return jdbc.query(SOLD_AS + "where p.product_id in (:ids)", new MapSqlParameterSource("ids", productIds),
+				StoreProductQuery::soldAsRow);
+	}
+
+	/** The same for the SKUs of one store, as an order's lines name their products. */
+	public List<SoldAsRow> soldAsBySku(Integer storeId, Collection<String> skus) {
+		if (storeId == null || skus == null || skus.isEmpty()) {
+			return List.of();
+		}
+		return jdbc.query(SOLD_AS + "where p.merchant_id = :store and p.sku in (:skus)",
+				new MapSqlParameterSource("store", storeId).addValue("skus", skus), StoreProductQuery::soldAsRow);
+	}
+
 	/** The brand: the shared master's, else the store's own (not the placeholder every new store starts with). */
 	private static final String BRAND = "coalesce(g.brand, (select md.name from salesmanager.manufacturer mf "
 			+ "join salesmanager.manufacturer_description md on md.manufacturer_id = mf.manufacturer_id "

@@ -19,6 +19,8 @@ public interface SalesInvoiceRepository extends JpaRepository<SalesInvoice, Long
 
 	Optional<SalesInvoice> findByBusinessIdAndId(Integer businessId, Long id);
 
+	List<SalesInvoice> findByBusinessIdAndIdIn(Integer businessId, java.util.Collection<Long> ids);
+
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select i from SalesInvoice i where i.businessId = :businessId and i.id = :id")
 	Optional<SalesInvoice> lock(Integer businessId, Long id);
