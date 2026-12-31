@@ -28,6 +28,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.lylac.erp.audit.application.AuditService;
 import com.lylac.erp.catalog.application.CatalogService;
 import com.lylac.erp.catalog.application.ProductInfo;
+import com.lylac.erp.catalog.application.ProductUnits;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.common.error.ErpException;
@@ -52,11 +53,13 @@ import com.lylac.erp.organisation.domain.Branch;
 @Service
 public class ExpiryService {
 
+	private final com.lylac.erp.purchasing.application.ItcReversalService itc;
+
 	private static final Logger LOG = LoggerFactory.getLogger(ExpiryService.class);
 
 	public record ExpiryRow(Long batchId, Long productId, String productName, String batchNo, LocalDate expiryDate,
 			long daysLeft, String state, String status, int onHand, int reserved, int quarantined, BigDecimal unitCost,
-			BigDecimal value) {
+			BigDecimal value, String baseUnit, List<ProductUnits.Pack> packs) {
 	}
 
 	public record ExpiryReport(LocalDate asOf, int windowDays, List<ExpiryRow> rows, int nearBatches, BigDecimal nearValue,
@@ -81,7 +84,9 @@ public class ExpiryService {
 
 	public ExpiryService(InventoryBatchRepository batches, InventoryBalanceRepository balances, ExpiryAlertRepository alerts,
 			InventoryService inventory, CatalogService catalog, OrganisationService organisation, AuditService audit,
-			ExpiringStockQuery expiring, PlatformTransactionManager transactionManager, @Value("${lylac.erp.jobs.enabled:true}") boolean enabled) {
+			ExpiringStockQuery expiring, PlatformTransactionManager transactionManager, @Value("${lylac.erp.jobs.enabled:true}") boolean enabled,
+			com.lylac.erp.purchasing.application.ItcReversalService itc) {
+		this.itc = itc;
 		this.batches = batches;
 		this.balances = balances;
 		this.alerts = alerts;
@@ -129,16 +134,19 @@ public class ExpiryService {
 		ExpiringStockQuery.Filter filter = new ExpiringStockQuery.Filter(text, first, last, supplierId);
 		Pageable page = ErpPaging.pageable(request, 25, null);
 		String sort = ErpPaging.key(request, ExpiringStockQuery.sorts(), "expiry");
-		List<ExpiryRow> rows = expiring.page(c.businessId(), c.branchId(), filter, sort, ErpPaging.descending(request, false),
-				page.getPageSize(), page.getOffset()).stream().map(r -> row(r, today)).toList();
+		List<ExpiringStockQuery.Row> found = expiring.page(c.businessId(), c.branchId(), filter, sort,
+				ErpPaging.descending(request, false), page.getPageSize(), page.getOffset());
+		Map<Long, ProductUnits> units = catalog.unitsOf(c.businessId(), found.stream().map(ExpiringStockQuery.Row::productId).toList());
+		List<ExpiryRow> rows = found.stream().map(r -> row(r, today, units.getOrDefault(r.productId(), ProductUnits.NONE)))
+				.toList();
 		return new PageImpl<>(rows, page, expiring.count(c.businessId(), c.branchId(), filter));
 	}
 
-	private static ExpiryRow row(ExpiringStockQuery.Row r, LocalDate today) {
+	private static ExpiryRow row(ExpiringStockQuery.Row r, LocalDate today, ProductUnits units) {
 		long left = ChronoUnit.DAYS.between(today, r.expiryDate());
 		String state = left < 0 ? "EXPIRED" : left <= 30 ? "NEAR" : left <= 90 ? "WATCH" : "OK";
 		return new ExpiryRow(r.batchId(), r.productId(), r.productName(), r.batchNo(), r.expiryDate(), left, state, r.status(),
-				r.onHand(), r.reserved(), r.quarantined(), r.unitCost(), r.value());
+				r.onHand(), r.reserved(), r.quarantined(), r.unitCost(), r.value(), units.baseUnit(), units.packs());
 	}
 
 	private static LocalDate earlier(LocalDate a, LocalDate b) {
@@ -166,6 +174,8 @@ public class ExpiryService {
 				.findByBusinessIdAndBatchIdIn(businessId, due.stream().map(InventoryBatch::getId).toList()).stream()
 				.collect(Collectors.toMap(InventoryBalance::getBatchId, Function.identity()));
 		Map<Long, String> names = new HashMap<>();
+		Map<Long, ProductUnits> packsOf = catalog.unitsOf(businessId,
+				due.stream().map(InventoryBatch::getProductId).toList());
 		List<ExpiryRow> rows = new ArrayList<>();
 		int nearBatches = 0, expiredBatches = 0;
 		BigDecimal nearValue = BigDecimal.ZERO, expiredValue = BigDecimal.ZERO;
@@ -185,7 +195,9 @@ public class ExpiryService {
 				return p.name();
 			});
 			rows.add(new ExpiryRow(b.getId(), b.getProductId(), name, b.getBatchNo(), b.getExpiryDate(), left, state,
-					b.getStatus().name(), bal.getOnHand(), bal.getReserved(), bal.getQuarantined(), cost, value));
+					b.getStatus().name(), bal.getOnHand(), bal.getReserved(), bal.getQuarantined(), cost, value,
+					packsOf.getOrDefault(b.getProductId(), ProductUnits.NONE).baseUnit(),
+					packsOf.getOrDefault(b.getProductId(), ProductUnits.NONE).packs()));
 			if (expired) {
 				expiredBatches++;
 				expiredValue = expiredValue.add(value);
@@ -255,6 +267,16 @@ public class ExpiryService {
 	 */
 	@Transactional
 	public InventoryBatch writeOff(Long batchId, String reason) {
+		return writeOff(batchId, reason, null);
+	}
+
+	/**
+	 * As above, and the input tax credit of the units goes back (GST fix plan E1): from the batch's purchase lines,
+	 * or {@code openingItc} for opening stock, which is asked for rather than guessed.
+	 */
+	@Transactional
+	public InventoryBatch writeOff(Long batchId, String reason,
+			com.lylac.erp.purchasing.application.ItcReversalService.OpeningItc openingItc) {
 		ErpContext c = ErpContextHolder.current();
 		InventoryBatch b = inventory.requireBatch(c.businessId(), batchId);
 		if (!b.getBranchId().equals(c.branchId())) {
@@ -271,8 +293,13 @@ public class ExpiryService {
 			throw ErpException.conflict("NOTHING_HELD", "Batch " + b.getBatchNo() + " holds no stock");
 		}
 		String why = reason == null || reason.isBlank() ? "Expired" : reason.trim();
+		// counted before the change, which empties the balance
+		int units = bal.getOnHand() + bal.getQuarantined();
 		inventory.change(batchId, MovementType.EXPIRY_WRITE_OFF, -bal.getOnHand(), -bal.getQuarantined(), "EXPIRY_WRITE_OFF",
 				batchId, "expiry-write-off:" + batchId, why);
+		itc.reverse(c.businessId(), c.branchId(), batchId, units,
+				com.lylac.erp.purchasing.application.ItcReversalService.EXPIRED, "EXPIRY_WRITE_OFF", batchId,
+				"expiry-write-off:" + batchId, openingItc, LocalDate.now());
 		InventoryBatch done = inventory.setStatus(batchId, BatchStatus.WRITTEN_OFF);
 		audit.record("InventoryBatch", batchId, "EXPIRY_WRITE_OFF", null, Map.of("reason", why));
 		return done;

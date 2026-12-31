@@ -33,11 +33,14 @@ import { ErpDocumentsComponent } from './documents/erp-documents.component';
 import { ErpImportsComponent } from './imports/erp-imports.component';
 import { ErpReportsComponent } from './reports/erp-reports.component';
 import { ErpPlatformComponent } from './platform/erp-platform.component';
+import { ErpPlatformTaxClassesComponent } from './platform/tax-classes/erp-platform-tax-classes.component';
 import { ErpMoneyComponent } from './money/erp-money.component';
 import { ErpAgeingComponent } from './money/ageing/erp-ageing.component';
 import { ErpCategoryFormComponent } from './money/category-form/erp-category-form.component';
 import { ErpLedgerComponent } from './accounting/ledger/erp-ledger.component';
 import { InrPipe } from './shared/inr.pipe';
+import { ErpUnitSetupComponent } from './shared/unit-setup/erp-unit-setup.component';
+import { ErpQuantityFieldComponent } from './shared/quantity-field/erp-quantity-field.component';
 
 /** v2 ERP workspace (docs/v2, plan V1.11): one lazy-loaded area, one route per module screen. */
 @NgModule({
@@ -46,6 +49,8 @@ import { InrPipe } from './shared/inr.pipe';
     ErpTableComponent,
     ErpComboboxComponent,
     ErpProductPickerComponent,
+    ErpUnitSetupComponent,
+    ErpQuantityFieldComponent,
     ErpChartComponent,
     InrPipe,
     ErpDashboardComponent,
@@ -77,6 +82,7 @@ import { InrPipe } from './shared/inr.pipe';
     ErpImportsComponent,
     ErpReportsComponent,
     ErpPlatformComponent,
+    ErpPlatformTaxClassesComponent,
   ],
   imports: [
     ErpRoutingModule,

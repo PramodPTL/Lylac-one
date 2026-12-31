@@ -76,11 +76,32 @@ public class PurchaseInvoiceLine {
 	@Column(name = "unit_cost", nullable = false, precision = 14, scale = 4)
 	private BigDecimal unitCost = BigDecimal.ZERO;
 
+	/** The GST % the product had on the bill date, when known; the bill's own rate may differ (GST fix plan B1). */
+	@Column(name = "product_gst_rate", precision = 5, scale = 2)
+	private BigDecimal productGstRate;
+
 	@Column(name = "batch_id")
 	private Long batchId;
 
 	@Column(name = "returned_quantity", nullable = false)
 	private int returnedQuantity;
+
+	/** The product's base unit when the line was typed; quantities and prices above are in it (units plan). */
+	@Column(name = "base_unit", length = 20)
+	private String baseUnit;
+
+	/** The unit the line was typed in, and its rate and MRP for one of it, as typed. */
+	@Column(name = "bought_unit", length = 20)
+	private String boughtUnit;
+
+	@Column(name = "bought_factor")
+	private Integer boughtFactor;
+
+	@Column(name = "bought_rate", precision = 14, scale = 4)
+	private BigDecimal boughtRate;
+
+	@Column(name = "bought_mrp", precision = 14, scale = 4)
+	private BigDecimal boughtMrp;
 
 	public int receivedUnits() { return quantity + freeQuantity; }
 
@@ -119,4 +140,17 @@ public class PurchaseInvoiceLine {
 	public void setBatchId(Long batchId) { this.batchId = batchId; }
 	public int getReturnedQuantity() { return returnedQuantity; }
 	public void setReturnedQuantity(int returnedQuantity) { this.returnedQuantity = returnedQuantity; }
+	public String getBaseUnit() { return baseUnit; }
+	public void setBaseUnit(String baseUnit) { this.baseUnit = baseUnit; }
+	public String getBoughtUnit() { return boughtUnit; }
+	public void setBoughtUnit(String boughtUnit) { this.boughtUnit = boughtUnit; }
+	public Integer getBoughtFactor() { return boughtFactor; }
+	public void setBoughtFactor(Integer boughtFactor) { this.boughtFactor = boughtFactor; }
+	public BigDecimal getBoughtRate() { return boughtRate; }
+	public void setBoughtRate(BigDecimal boughtRate) { this.boughtRate = boughtRate; }
+	public BigDecimal getBoughtMrp() { return boughtMrp; }
+	public void setBoughtMrp(BigDecimal boughtMrp) { this.boughtMrp = boughtMrp; }
+
+	public BigDecimal getProductGstRate() { return productGstRate; }
+	public void setProductGstRate(BigDecimal productGstRate) { this.productGstRate = productGstRate; }
 }

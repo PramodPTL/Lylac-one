@@ -62,6 +62,8 @@ public final class ChartTemplate {
 		l.add(new Line("1120", "Card and UPI receipts to settle", AccountType.ASSET, "1000", false, PostingRoles.CARD_UPI_CLEARING));
 		l.add(new Line("1200", "Trade receivables", AccountType.ASSET, "1000", false, PostingRoles.RECEIVABLE));
 		l.add(new Line("1300", "Stock in trade", AccountType.ASSET, "1000", false, PostingRoles.STOCK));
+		l.add(new Line("1310", "Stock in transit between branches", AccountType.ASSET, "1000", false,
+				PostingRoles.STOCK_IN_TRANSIT));
 		if (registered && !composition) {
 			l.add(new Line("1400", "Input CGST", AccountType.ASSET, "1000", false, PostingRoles.INPUT_CGST));
 			l.add(new Line("1410", "Input SGST", AccountType.ASSET, "1000", false, PostingRoles.INPUT_SGST));

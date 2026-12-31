@@ -11,6 +11,9 @@ export interface PharmacyDetails {
   composition?: string | null;
   hsnCode?: string | null;
   gstRate?: number | string | null;
+  /** For a pharmacy on the ERP: the product's tax class (GST fix plan phase 2). */
+  taxClassId?: number | null;
+  taxClassName?: string | null;
 }
 
 export interface PharmacyForm {
@@ -19,6 +22,7 @@ export interface PharmacyForm {
   composition: string;
   hsnCode: string;
   gstRate: string;
+  taxClassId: number | null;
 }
 
 const text = (value: unknown): string => (value === null || value === undefined ? '' : String(value).trim());
@@ -32,13 +36,14 @@ export function toPharmacyForm(details: PharmacyDetails | null | undefined): Pha
     composition: text(d.composition),
     hsnCode: text(d.hsnCode),
     gstRate: text(d.gstRate),
+    taxClassId: d.taxClassId ?? null,
   };
 }
 
-/** True when the GST rate is empty or a percentage from 0 to 100 with at most two decimals. */
+/** True when the GST rate is empty or a percentage from 0 to 40 with at most two decimals (no GST rate is higher). */
 export function validGstRate(value: unknown): boolean {
   const v = text(value);
-  return v === '' || (GST_PATTERN.test(v) && Number(v) <= 100);
+  return v === '' || (GST_PATTERN.test(v) && Number(v) <= 40);
 }
 
 /** True when the HSN code is empty or 4, 6 or 8 digits (spaces ignored). */
@@ -59,5 +64,6 @@ export function toPharmacyBody(form: Partial<PharmacyForm>) {
     composition: composition === '' ? null : composition,
     hsnCode: hsn === '' ? null : hsn,
     gstRate: gst === '' ? null : Number(gst),
+    taxClassId: form.taxClassId ?? null,
   };
 }
