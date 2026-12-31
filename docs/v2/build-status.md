@@ -180,6 +180,19 @@ Tests: `ErpPlatformIntegrationTest` (3, PostgreSQL).
 | V12.5 Backup and restore | Partial | runbook and a passing local point-in-time restore drill ([backup-restore.md](backup-restore.md)); no drill on a real provider (nothing is deployed) |
 | V12.6 Security and dependencies | Partial | review written ([security-review.md](security-review.md)); PostgreSQL driver raised to 42.7.8, unused commons-fileupload removed; no penetration test (needs staging and an outside tester) |
 
+## Units plan ([units-plan.md](units-plan.md))
+
+One stacked pull request per phase (ADR 0016), none merged.
+
+| Phase | Status | Notes |
+|---|---|---|
+| 1. Price and stock errors | Built (branch `phase/units-1-price-stock`) | `PackAmounts` converts quantity, cost, MRP and selling price together (MRP and selling price per base unit rounded down to 4 decimals); the receipt API and screen take a unit; the add-product form saves `shopPrice` as typed; `UNIT_CLASH`, `BASE_UNIT_HAS_HISTORY` and `ONLINE_UNIT_CHANGES` guard units; barcodes at most 40 characters. Tests: `PackAmountsTest` (7), `ErpInventoryIntegrationTest` (+4), `ErpPurchasingIntegrationTest` (+1), `ErpBillEntryIntegrationTest` (changed) |
+| 2. Unit setup | Not started | |
+| 3. Purchase and stock screens | Not started | |
+| 4. Invoices and returns | Not started | |
+| 5. Imports and online shop | Not started | |
+| 6. GST report | Not started | |
+
 ## Before releasing ADR 0051
 Products whose shop price must be for one whole pack. Check each price before the release:
 

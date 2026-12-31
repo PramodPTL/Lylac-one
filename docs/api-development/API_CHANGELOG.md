@@ -1,5 +1,15 @@
 # API changelog
 
+## 2026-12-31 (ERP units, phase 1: prices and stock in packs)
+All under `/api/v1/private/erp/`, limited to the signed-in user's business and branch. See [units-plan.md](../v2/units-plan.md), phase 1.
+- Every ERP error answer may now carry `details`, an object of facts a screen acts on. It is left out when an error has none.
+- `POST catalog/products` (`products.manage`): **behaviour change**, `price` is replaced by `shopPrice`, the price of one online unit (the pack when `packUnit` is given, else the base unit), more than 0 with at most 2 decimals, saved as typed. A strip of 15 at 100.00 stays 100.00 (it was a 2-decimal tablet price times 15, so 100.05). `barcode` is at most 40 characters, else 400.
+- `POST catalog/products/{id}/units` (`products.manage`): new optional `shopPrice`. **Behaviour change:** a pack that changes what one online unit is (ADR 0051) answers 409 `ONLINE_UNIT_CHANGES` with `details` `oldUnit`, `oldFactor`, `newUnit`, `newFactor` and the current `shopPrice`, until the request carries the price of one new online unit; it is then saved with the pack. A pack named as the base unit with a factor above 1 answers 409 `UNIT_CLASH`. `barcode` is at most 40 characters, else 400.
+- `DELETE catalog/units/{unitId}?shopPrice=` (`products.manage`): **behaviour change**, 409 `ONLINE_UNIT_CHANGES` as above when removing the pack changes the online unit, until `shopPrice` is given.
+- `PUT catalog/products/{id}/profile` (`products.manage`): **behaviour change**, a `baseUnit` that is a pack of the product answers 409 `UNIT_CLASH`. With no stock held, a new `baseUnit` still answers 409 `BASE_UNIT_HAS_HISTORY` when any stock of the product has moved or a draft purchase bill lists it, unless `stockCountUnchanged` is true.
+- `POST inventory/receipts` (`inventory.adjust`): **behaviour change**, `purchaseCost`, `sellingPrice` and `mrp` are for one `unit`, like `quantity`, and are converted to one base unit with it. MRP and selling price per base unit are rounded down to 4 decimals, cost half up. An unknown `unit` answers 400.
+- `POST purchasing/invoices` and `PUT purchasing/invoices/{id}`: MRP and selling price per base unit are now rounded down to 4 decimals (they were rounded half up), so a whole pack never bills above its MRP. Drafts saved before keep their values; receiving does not convert them again.
+
 ## 2026-12-31 (ERP counter sale needs its bill key)
 - `POST /api/v1/private/erp/sales/pos/sales` (`pos.sell`): **Behaviour change:** `idempotencyKey` is now required (at most 80 characters). A sale without it, or with a blank one, answers 400 `INVALID` and moves nothing, so no client can bill one sale twice by sending it again. The admin counter already sends one key per bill.
 

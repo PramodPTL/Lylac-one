@@ -3,7 +3,7 @@
 **Read when:** reviewing, planning or building units, packs or loose sale in products, stock, purchases, sales, imports or the shop.
 **Skip when:** the task does not touch quantities, packs or prices per unit.
 
-**Status:** Proposed, 2026-12-31. Written for Pramod Patel by Claude. Nothing here is built. The owner confirmed decisions 1 and 2; the ADR for the units change is not written, so [ADR 0049](../decisions/0049-counter-sells-in-pack-units.md) and [ADR 0051](../decisions/0051-online-orders-sell-whole-packs.md) still apply.
+**Status:** Proposed, 2026-12-31. Written for Pramod Patel by Claude. Being built one stacked pull request per phase; a ticked box is built on its phase branch, not merged. Progress: [build-status.md](build-status.md#units-plan-units-planmd). The owner confirmed decisions 1 and 2; the ADR for the units change is not written, so [ADR 0049](../decisions/0049-counter-sells-in-pack-units.md) and [ADR 0051](../decisions/0051-online-orders-sell-whole-packs.md) still apply.
 
 ## For the reviewer
 
@@ -213,16 +213,16 @@ DROP FUNCTION lylac_erp.tmp_unit_at(bigint, timestamptz);
 
 This phase stops wrong data being saved. Backend paths are under `lylac-erp/.../erp`, and admin paths are under `pages/erp`.
 
-- [ ] **One converter for quantity and prices.** Add `catalog/application/PackAmounts.java`: unit, quantity, cost, MRP and selling price in; base-unit values out. Move the division now in `PurchaseService.line` into it, with rule 4’s rounding.
-- [ ] **Purchase drafts stay as they are.** A draft already holds base-unit quantities and prices, and receiving uses those saved values. Do not convert them again. Until phase 3, an opened bill still shows base units.
-- [ ] **Receive stock, API.** `InventoryApi.receive` converts the quantity but not the prices. Use `PackAmounts`.
-- [ ] **Receive stock, screen.** `inventory/erp-inventory.component` has no unit field. Add the unit list used in purchase entry, start it on the usual pack, and label prices “for one STRIP”.
-- [ ] **Add-product price.** `NewProductService` multiplies a 2-decimal tablet price by the pack size, so a ₹100 strip of 15 becomes ₹100.05. Replace `price` with `shopPrice`, the price of one online unit, saved as typed. The form label follows the chosen pack.
-- [ ] **Unit clashes.** `CatalogService.addUnit` refuses the base unit’s code with a factor above 1. `updateProfile` refuses a base unit that is already a pack. Both answer 409 `UNIT_CLASH`.
-- [ ] **Renaming a unit with history.** `updateProfile` asks for confirmation only when stock is held now. Ask also when the product has any stock movement or an open purchase draft. Otherwise 2 STRIP sold, then renamed to TABLET, come back as 2 tablets. Check movements through the existing `ProductStock` port and drafts through a similar one. If one old unit is not one new unit, the product must be added again instead.
-- [ ] **A pack that changes the online unit.** `addUnit` and `deleteUnit` answer 409 `ONLINE_UNIT_CHANGES` with the old and new unit until the request carries `shopPrice`. Saving that price needs a new method beside `ProductCreator`, implemented in `ErpProductCreator`.
-- [ ] **Purchase line unit change.** In `erp-purchasing.component`, an MRP filled from a batch is worked out again when the unit changes. Typed values stay.
-- [ ] **Barcode length.** The form allows 64 characters and the column holds 40. Limit both the form and the API to 40.
+- [x] **One converter for quantity and prices.** Add `catalog/application/PackAmounts.java`: unit, quantity, cost, MRP and selling price in; base-unit values out. Move the division now in `PurchaseService.line` into it, with rule 4’s rounding.
+- [x] **Purchase drafts stay as they are.** A draft already holds base-unit quantities and prices, and receiving uses those saved values. Do not convert them again. Until phase 3, an opened bill still shows base units.
+- [x] **Receive stock, API.** `InventoryApi.receive` converts the quantity but not the prices. Use `PackAmounts`.
+- [x] **Receive stock, screen.** `inventory/erp-inventory.component` has no unit field. Add the unit list used in purchase entry, start it on the usual pack, and label prices “for one STRIP”.
+- [x] **Add-product price.** `NewProductService` multiplies a 2-decimal tablet price by the pack size, so a ₹100 strip of 15 becomes ₹100.05. Replace `price` with `shopPrice`, the price of one online unit, saved as typed. The form label follows the chosen pack.
+- [x] **Unit clashes.** `CatalogService.addUnit` refuses the base unit’s code with a factor above 1. `updateProfile` refuses a base unit that is already a pack. Both answer 409 `UNIT_CLASH`.
+- [x] **Renaming a unit with history.** `updateProfile` asks for confirmation only when stock is held now. Ask also when the product has any stock movement or an open purchase draft. Otherwise 2 STRIP sold, then renamed to TABLET, come back as 2 tablets. Check movements through the existing `ProductStock` port and drafts through a similar one. If one old unit is not one new unit, the product must be added again instead.
+- [x] **A pack that changes the online unit.** `addUnit` and `deleteUnit` answer 409 `ONLINE_UNIT_CHANGES` with the old and new unit until the request carries `shopPrice`. Saving that price needs a new method beside `ProductCreator`, implemented in `ErpProductCreator`.
+- [x] **Purchase line unit change.** In `erp-purchasing.component`, an MRP filled from a batch is worked out again when the unit changes. Typed values stay.
+- [x] **Barcode length.** The form allows 64 characters and the column holds 40. Limit both the form and the API to 40.
 
 **Done when:** the “Buy strips”, “Uneven price” and “Pack added later” examples pass through the API and the screens.
 
