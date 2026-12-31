@@ -1964,6 +1964,21 @@
       "D_SUPPLIER_CREDITS": "Supplier credit notes",
       "D_ITC_REVERSALS": "Credit reversed"
     },
+    "TR": {
+      "TAB": "Transfers",
+      "SEND": "Send to another branch",
+      "SEND_TITLE": "Send batch {{batch}} of {{product}}",
+      "NOTE": "Within one GSTIN the stock goes on a delivery challan with no tax. To a branch in another state (another GSTIN) it goes on a tax invoice with IGST on the batch cost, and that branch takes the credit when it receives the stock.",
+      "TO": "To branch",
+      "FROM": "From branch",
+      "KIND": "Document",
+      "VALUE": "Value at cost",
+      "RECEIVE": "Receive",
+      "SENT_INVOICE": "Sent on tax invoice {{number}}",
+      "SENT_CHALLAN": "Sent on delivery challan {{number}}",
+      "RECEIVED": "Stock received into this branch",
+      "LIST_NOTE": "Stock this branch sent or is to receive. A transfer waits in transit until the receiving branch presses Receive."
+    },
     "XR": {
       "TAB": "Expiry returns",
       "SEND": "Send expired stock back",

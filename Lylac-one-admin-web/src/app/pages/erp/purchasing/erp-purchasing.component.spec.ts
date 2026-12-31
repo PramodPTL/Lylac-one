@@ -211,8 +211,9 @@ describe('ErpPurchasingComponent', () => {
         lines: [{ tax: { rate: 12, cgst: 6, sgst: 6, igst: 0 }, productGstRate: 5, rateDiffers: true }],
       }));
       const get = (path: string) => of(path === '/catalog/products' ? [{ productId: 1, baseUnit: 'TABLET' }] : []);
-      entry = new ErpPurchasingComponent({ can: () => true, get, getQuietly: get, getPage: () => of({ items: [], total: 0 }),
-        post, postQuietly } as any, { error: () => { }, success: () => { } } as any,
+      entry = new ErpPurchasingComponent({
+        can: () => true, get, getQuietly: get, getPage: () => of({ items: [], total: 0 }), post, postQuietly,
+      } as any, { error: () => { }, success: () => { } } as any,
         { instant: (k: string) => k } as any, { ask } as any);
       entry.ngOnInit();
       Object.assign(entry.entry, { supplierId: 4, supplierInvoiceNo: 'A-1', printedTotal: 115 });
@@ -222,7 +223,8 @@ describe('ErpPurchasingComponent', () => {
 
     it('fills an empty GST % from the worked-out bill and adds up the tax heads', () => {
       entry.refreshPreview();
-      expect(postQuietly).toHaveBeenCalledWith('/purchasing/invoices/preview', jasmine.objectContaining({ printedTotal: 115 }));
+      expect(postQuietly).toHaveBeenCalledWith('/purchasing/invoices/preview',
+        jasmine.objectContaining({ printedTotal: 115 }));
       expect(entry.entry.lines[0].gstRate).toBe(12);
       expect(entry.previewTax).toEqual({ cgst: 6, sgst: 6, igst: 0 });
       expect(entry.previewLine(entry.entry.lines[0]).rateDiffers).toBeTrue();

@@ -194,6 +194,7 @@ Built phase by phase on stacked branches, none merged ([gst-progress.md](gst-pro
 | 6 Expiry and ITC reversal | Built | V47: written-off, damaged, lost and stolen stock and refused expiry returns reverse the credit of those units once; opening stock asks for its credit |
 | 7 Correct return data | Built | Reports per GSTIN and month or quarter, checked against that GSTIN's entries; HSN split B2B and B2C with unit codes; small credit notes reduce B2C; documents issued; payable in the legal order of credit; ITC lines; Excel workbook |
 | 8 New GST section | Built | V48: GSTR-2B upload and matching (exact, near for a person, not in books, missing bills); GST page as GSTIN and month picker with five tabs; each figure opens its bills |
+| 9 Interstate branch transfer | Built | V49: stock transfers between branches, a challan within one GSTIN and an IGST tax invoice between two, each side posted under its own GSTIN through stock in transit; the receiving GSTIN's credit; return data and GSTR-2B matching; composition refused across states |
 
 ## Before releasing ADR 0051
 Products whose shop price must be for one whole pack. Check each price before the release:

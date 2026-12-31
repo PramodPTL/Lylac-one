@@ -130,12 +130,49 @@ public class GstReportQuery {
 				params(s), (rs, n) -> line("ITC_REVERSAL", rs));
 	}
 
+	/**
+	 * Tax invoices for stock sent to another GSTIN of the business (GST fix plan R4): outward supplies of the sending
+	 * GSTIN to the receiving one.
+	 */
+	public List<TaxLine> transfersOut(Scope s) {
+		return jdbc.query("select t.id, t.number, t.transfer_date, 'Own branch, other GSTIN', t.to_gstin, t.place_of_supply, "
+				+ "l.hsn_code, l.gst_rate, l.tax_category, l.quantity, l.taxable_value, l.cgst, l.sgst, l.igst, l.cess, "
+				+ "t.grand_total::text, t.grand_total, null, pp.base_unit "
+				+ "from lylac_erp.erp_stock_transfer_line l join lylac_erp.erp_stock_transfer t on t.id = l.transfer_id "
+				+ "left join lylac_erp.erp_product_profile pp on pp.product_id = l.product_id and pp.business_id = :business "
+				+ "where l.business_id = :business and t.business_id = :business and t.kind = 'TAX_INVOICE' "
+				+ "and t.transfer_date between :from and :to "
+				+ "and (cast(:branch as integer) is null or t.from_branch_id = cast(:branch as integer)) "
+				+ "and (cast(:registration as bigint) is null or t.from_registration_id = cast(:registration as bigint)) "
+				+ "order by t.transfer_date, t.id, l.line_no", params(s), (rs, n) -> line("TRANSFER_OUT", rs));
+	}
+
+	/** Stock received from another GSTIN of the business, with the input tax credit it carries (GST fix plan R4). */
+	public List<TaxLine> transfersIn(Scope s) {
+		return jdbc.query("select t.id, t.number, t.transfer_date, 'Own branch, other GSTIN', t.from_gstin, "
+				+ "substring(t.from_gstin from 1 for 2), l.hsn_code, l.gst_rate, l.tax_category, l.quantity, l.taxable_value, "
+				+ "l.cgst, l.sgst, l.igst, l.cess, t.number, null, t.itc_status, null "
+				+ "from lylac_erp.erp_stock_transfer_line l join lylac_erp.erp_stock_transfer t on t.id = l.transfer_id "
+				+ "where l.business_id = :business and t.business_id = :business and t.kind = 'TAX_INVOICE' "
+				+ "and t.status = 'RECEIVED' and t.received_date between :from and :to "
+				+ "and (cast(:branch as integer) is null or t.to_branch_id = cast(:branch as integer)) "
+				+ "and (cast(:registration as bigint) is null or t.to_registration_id = cast(:registration as bigint)) "
+				+ "order by t.received_date, t.id, l.line_no", params(s), (rs, n) -> line("TRANSFER_IN", rs));
+	}
+
 	/** The numbers of the invoices and credit notes issued in the period, for the documents-issued table. */
 	public List<String[]> issuedNumbers(Scope s) {
 		return jdbc.query("select 'INVOICE', i.number from lylac_erp.erp_sales_invoice i where i.business_id = :business "
 				+ "and i.invoice_date between :from and :to and i.journal_entry_id is not null " + scope("i")
 				+ "union all select 'CREDIT_NOTE', r.number from lylac_erp.erp_sales_return r where r.business_id = :business "
-				+ "and r.return_date between :from and :to and r.journal_entry_id is not null " + scope("r") + "order by 1, 2",
+				+ "and r.return_date between :from and :to and r.journal_entry_id is not null " + scope("r")
+				// stock sent to another branch: a tax invoice between GSTINs, else a delivery challan (GST fix plan R4)
+				+ "union all select case when t.kind = 'TAX_INVOICE' then 'INVOICE' else 'CHALLAN' end, t.number "
+				+ "from lylac_erp.erp_stock_transfer t where t.business_id = :business "
+				+ "and t.transfer_date between :from and :to "
+				+ "and (cast(:branch as integer) is null or t.from_branch_id = cast(:branch as integer)) "
+				+ "and (cast(:registration as bigint) is null or t.from_registration_id = cast(:registration as bigint)) "
+				+ "order by 1, 2",
 				params(s), (rs, n) -> new String[] { rs.getString(1), rs.getString(2) });
 	}
 

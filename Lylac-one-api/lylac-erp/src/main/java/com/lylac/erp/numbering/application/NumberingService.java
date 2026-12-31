@@ -27,7 +27,7 @@ public class NumberingService {
 	 * suppliers and expiry returns. Their numbers are short, such as MN1/SI26/000042 (GST fix plan S3);
 	 * every other document keeps the long form, such as MAIN/JV/2026-27/000042.
 	 */
-	public static final java.util.Set<String> GST_DOCUMENTS = java.util.Set.of("SI", "CN", "DN", "XR");
+	public static final java.util.Set<String> GST_DOCUMENTS = java.util.Set.of("SI", "CN", "DN", "XR", "ST", "DC");
 
 	private final NumberSeriesRepository series;
 	private final OrganisationService organisation;

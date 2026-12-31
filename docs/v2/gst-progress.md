@@ -227,3 +227,49 @@ Isolation: another business cannot upload for, read, or confirm lines of a GSTIN
 **Test results:** all ERP PostgreSQL suites: 165 tests, 0 failures, 1 skipped (`ErpGstPhase8IntegrationTest` 2/2, `GstFixMigrationTest` 7/7). `lylac-erp` unit tests 59/59 (`Gstr2bNumbersTest` 2/2). Admin production build passes; ESLint on changed files shows no new errors; `erp-gst.component.spec.ts` type-checks and runs in CI (no Chrome here).
 
 **Next step:** phase 9, interstate stock transfer between branches.
+
+**Pull request:** [#168](https://github.com/PramodPTL/Lylac-one/pull/168), draft, `phase/gst-8-gst-section` into `phase/gst-7-return-data`. Full backend suite at `719aa260`: 834 tests, 0 failures, 13 skipped.
+
+## Phase 9: interstate branch transfer
+
+**Status:** built and tested. Migration `V49__erp_stock_transfer.sql` (`erp_stock_transfer`, `erp_stock_transfer_line`, and `erp_gstr2b_line.stock_transfer_id`).
+
+| Gap | Still there? | What was done | Test |
+| --- | --- | --- | --- |
+| R4 | Yes (movement types only) | A batch's units are sent from the current branch to another and wait in transit until the receiving branch accepts them. Within one GSTIN: a delivery challan with no tax. Between two GSTINs: a tax invoice with IGST at the product's rate on the batch cost, posted under the sending GSTIN; receiving posts under the receiving GSTIN and gives it the matching credit, pending its GSTR-2B. The return data shows the invoice as the sender's B2B supply and the receiver's inward supply; GSTR-2B matches it; the documents-issued table lists both series. A composition business cannot move stock between states; an interstate move needs both states' registrations. Admin: "Send to another branch" on a batch, and a Transfers tab with Receive | `ErpGstPhase9IntegrationTest` (3 tests), `GstFixMigrationTest.phase9TransfersAddNoRowsAndCheckTheirBranchesAndStatus`, `erp-inventory.component.spec.ts` (runs in CI) |
+
+Isolation: another business cannot see, receive or send a transfer of this business, or send its batch (`aCompositionBusinessCannotMoveStockBetweenStatesAndTransfersStayInsideTheirBusiness`).
+
+**Done when:** a Rajasthan to Gujarat transfer creates output IGST in one GSTIN and equal credit in the other (tested: 10 strips at a cost of 50.00, 60.00 IGST; the Rajasthan return shows 60.00 output IGST to the Gujarat GSTIN, the Gujarat return 60.00 input credit; both agree with their own entries; the transit account ends at zero; the trial balance balances).
+
+**Choices made:**
+- The taxable value of a transfer between GSTINs is the batch's cost, the value the stock carries in the books. The plan gives no value; this is listed for the chartered accountant.
+- The stock waits in a new "Stock in transit between branches" account (1310) from sending to receiving, so each GSTIN's entries carry only its own side. It is added to existing books when the first transfer is made.
+- Sending and receiving are two steps. A transfer cannot be cancelled once sent; it can only be received (listed as unfinished).
+- A transfer within one state, or by a business with no GST registration (even across states), goes on a challan, because no GST applies to it.
+- The receiving GSTIN's credit waits for its GSTR-2B, as a supplier's bill does; matching a transfer needs the exact number, date and tax.
+- Receiving into a batch number the branch already holds averages its cost, as any receipt does; a paisa of rounding goes to stock count differences.
+- Transfers have their own number series: ST (tax invoice) and DC (delivery challan).
+
+**Test results:** all ERP PostgreSQL suites: 169 tests, 0 failures, 1 skipped (`ErpGstPhase9IntegrationTest` 3/3, `GstFixMigrationTest` 8/8). `lylac-erp` unit tests 59/59 (the chart template test checks the new account). Admin production build passes; ESLint on changed files shows no new errors; the inventory spec type-checks and runs in CI.
+
+**Next step:** the final checks below.
+
+## Final checks (2026-12-30)
+
+**Main merged:** the latest main (the Lylac-One rebrand, PRs 150 and 153 to 163; the counter sale bill-key fix, PR 151; the held-features deploy settings, PR 152) is merged into phase 1 and carried up through every phase branch. Main's ADR 0053 is the product identity decision, so the GST ADR is renumbered 0054 and its references updated; nothing else in it changed. The README tables keep both sides' rows; the data model page keeps the GST text.
+
+**Fixed after the merge (tests only, no behaviour change):**
+- Main now refuses a counter sale without its bill key, so the phase 1, 3, 5 and 7 tests send one.
+- Main renamed the seeded platform admin to admin@lylac-one.com, so the phase 2 test signs in with that name (with the old name its sign-ins failed and the sign-in throttle locked it out).
+- Main's credit limit test posted the same bill twice to check the limit; with the bill key the second post replays the first invoice. The over-limit attempt is now a new bill with its own key, as the test means (`ErpSalesIntegrationTest.creditSalesNeedTheSettingAnAllowedCustomerAndRoomUnderTheLimit`).
+
+**Review against the 26 gaps:** every gap has its fix and a test (table in the full-plan pull request). Every migration is new (V40 to V49); no existing one changed. Every new query in the GST report, ledger, GSTR-2B and transfer code filters by business, and each phase has a test that another business cannot see or change its rows. Found and fixed: two over-long lines in the purchasing spec. For the owner's review: V44 fills the new registration column on existing posted journal entries, as the plan's step 4 says (no amount, account, date or line changes; a trigger refuses later changes).
+
+**Test results (merged code, `dff1e088`):** full backend run 846 tests, 0 failures, 13 skipped (sm-core 130, lylac-erp 59, sm-shop H2 479, ERP PostgreSQL 178). The migrations pass on an empty PostgreSQL database (every ERP PostgreSQL test migrates a fresh database to V49 with Hibernate in validate mode) and on one holding GST data from before the plan (`GstFixMigrationTest`, 8 tests). Admin production build passes; ESLint shows no new errors on the 35 changed admin files; the specs type-check (Karma needs Chrome, so they run in CI).
+
+**CI (GitHub Actions, once its runners came back):** the admin unit tests, which need Chrome and so could not run here, found what the local checks missed: every new screen text must also exist in Hindi, Gujarati, Kannada and Punjabi (171 texts translated, each phase adding its own), the class suggestion compared against the form's not yet updated HSN value (phase 2), a return always sent `refundDelivery` (phase 5, now only when chosen), and opening credit rounded 1.005 down to 1.00 (phase 6). After those fixes every phase branch is green on all three CI checks (backend, admin, storefront). Main's own backend check is red because of its credit limit test, fixed on these branches as described above.
+
+**Unfinished:** the CA's acceptance of a sample month; the translations of the new screen texts are mine and need a native reader's check; credit and debit notes in the GSTR-2B file are not matched; a sent transfer cannot be cancelled; admin Karma specs not run locally; the delivery charge stays off invoices until a treatment is chosen.
+
+**Next step:** the owner's review of the stacked draft PRs and the full-plan draft PR; the chartered accountant's answers.

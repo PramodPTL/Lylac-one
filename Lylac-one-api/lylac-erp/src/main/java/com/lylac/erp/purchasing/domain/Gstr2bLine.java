@@ -60,6 +60,10 @@ public class Gstr2bLine extends BusinessScopedEntity {
 	@Column(name = "purchase_invoice_id")
 	private Long purchaseInvoiceId;
 
+	/** A stock transfer invoiced by another GSTIN of the business, matched instead of a bill (GST fix plan R4). */
+	@Column(name = "stock_transfer_id")
+	private Long stockTransferId;
+
 	@Column(name = "note", length = 300)
 	private String note;
 
@@ -97,6 +101,8 @@ public class Gstr2bLine extends BusinessScopedEntity {
 	public void setMatchStatus(String matchStatus) { this.matchStatus = matchStatus; }
 	public Long getPurchaseInvoiceId() { return purchaseInvoiceId; }
 	public void setPurchaseInvoiceId(Long purchaseInvoiceId) { this.purchaseInvoiceId = purchaseInvoiceId; }
+	public Long getStockTransferId() { return stockTransferId; }
+	public void setStockTransferId(Long stockTransferId) { this.stockTransferId = stockTransferId; }
 	public String getNote() { return note; }
 	public void setNote(String note) { this.note = note; }
 }
