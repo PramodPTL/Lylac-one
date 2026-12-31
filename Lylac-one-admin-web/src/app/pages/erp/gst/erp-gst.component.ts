@@ -38,6 +38,21 @@ export class ErpGstComponent implements OnInit {
     { key: 'stateCode', title: 'ERP.COL.STATE' },
   ];
 
+  // GST fix plan phase 2: the platform's tax classes, and products that still need a class or an HSN code
+  taxClasses: any[] = [];
+  needs: any[] = [];
+  needsLoading = false;
+  picked = new Set<number>();
+  assignTo: number = null;
+  assignHsn = '';
+  classColumns: ErpColumn[] = [
+    { key: 'name', title: 'ERP.COL.NAME' },
+    { key: 'code', title: 'ERP.COL.CODE' },
+    { key: 'current.rate', title: 'ERP.GST.RATE_TODAY', type: 'number' },
+    { key: 'current.category', title: 'ERP.COL.CATEGORY', type: 'badge' },
+    { key: 'current.effectiveFrom', title: 'ERP.COL.FROM', type: 'date' },
+  ];
+
   returns: any = null;
   retFrom = monthStart();
   retTo = localDay();
@@ -49,6 +64,60 @@ export class ErpGstComponent implements OnInit {
     this.canManage = this.erp.can('gst.manage');
     this.erp.get('/gst/registration').subscribe(r => this.registration = r);
     this.load();
+    this.loadClasses();
+  }
+
+  loadClasses() {
+    this.erp.getQuietly('/gst/tax-classes').subscribe(list => this.taxClasses = Array.isArray(list) ? list : [],
+      () => this.taxClasses = []);
+    this.needsLoading = true;
+    this.erp.getQuietly('/gst/needs-details').subscribe(list => {
+      this.needs = Array.isArray(list) ? list : [];
+      this.picked = new Set([...this.picked].filter(id => this.needs.some(n => n.productId === id)));
+      this.needsLoading = false;
+    }, () => {
+      this.needs = [];
+      this.needsLoading = false;
+    });
+  }
+
+  /** The name of a class by id, for the suggestion column. */
+  className(id: number): string {
+    return this.taxClasses.find(c => c.id === id)?.name ?? '';
+  }
+
+  toggle(productId: number) {
+    if (this.picked.has(productId)) {
+      this.picked.delete(productId);
+    } else {
+      this.picked.add(productId);
+    }
+  }
+
+  toggleAll() {
+    this.picked = this.picked.size === this.needs.length ? new Set() : new Set(this.needs.map(n => n.productId));
+  }
+
+  /** Puts the ticked products in the chosen class from today; an HSN code typed here is saved for all of them. */
+  assign() {
+    if (!this.picked.size || !this.assignTo) {
+      return;
+    }
+    this.erp.post('/gst/product-classes', { productIds: [...this.picked], taxClassId: this.assignTo,
+      hsnCode: this.assignHsn.trim() || null }).subscribe((r: any) => {
+      this.toastr.success(this.translate.instant('ERP.GST.ASSIGNED', { count: r.assigned }));
+      this.picked.clear();
+      this.assignHsn = '';
+      this.loadClasses();
+    }, e => this.error(e));
+  }
+
+  /** Gives each product its suggested class only where its own rate, the HSN rate and the class rate agree. */
+  assignAgreed() {
+    this.erp.post('/gst/product-classes/agreed', {}).subscribe((r: any) => {
+      this.toastr.success(this.translate.instant('ERP.GST.ASSIGNED', { count: r.assigned }));
+      this.loadClasses();
+    }, e => this.error(e));
   }
 
   load() {

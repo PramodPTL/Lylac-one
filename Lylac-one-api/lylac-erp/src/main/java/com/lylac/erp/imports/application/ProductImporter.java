@@ -11,6 +11,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import com.lylac.erp.catalog.application.CatalogService;
+import com.lylac.erp.gst.application.TaxClassService;
 import com.lylac.erp.catalog.application.NewProductService;
 import com.lylac.erp.catalog.application.ProductCreator;
 import com.lylac.erp.common.context.ErpContext;
@@ -23,10 +24,12 @@ public class ProductImporter implements Importer {
 
 	private final CatalogService catalog;
 	private final ObjectProvider<ProductCreator> creator;
+	private final TaxClassService taxClasses;
 
-	public ProductImporter(CatalogService catalog, ObjectProvider<ProductCreator> creator) {
+	public ProductImporter(CatalogService catalog, ObjectProvider<ProductCreator> creator, TaxClassService taxClasses) {
 		this.catalog = catalog;
 		this.creator = creator;
+		this.taxClasses = taxClasses;
 	}
 
 	@Override
@@ -41,8 +44,8 @@ public class ProductImporter implements Importer {
 
 	@Override
 	public List<String> columns() {
-		return List.of("sku", "name", "price", "hsn_code", "gst_rate", "prescription_required", "drug_schedule",
-				"composition");
+		return List.of("sku", "name", "price", "hsn_code", "gst_rate", "tax_class", "prescription_required",
+				"drug_schedule", "composition");
 	}
 
 	@Override
@@ -54,9 +57,12 @@ public class ProductImporter implements Importer {
 			return errors;
 		}
 		Set<String> seen = new HashSet<>();
+		Map<String, Long> classes = classCodes();
+		boolean registered = taxClasses.registered(c.businessId());
 		for (int i = 0; i < rows.size(); i++) {
 			Cells r = new Cells(rows.get(i), i + 2, errors);
 			parse(r);
+			gst(r, classes, registered);
 			String sku = r.text("sku");
 			if (sku != null) {
 				if (!NewProductService.SKU.matcher(sku).matches()) {
@@ -76,10 +82,43 @@ public class ProductImporter implements Importer {
 		ErpContext c = ErpContextHolder.current();
 		ProductCreator make = creator.getObject();
 		List<RowError> ignored = new ArrayList<>();
+		Map<String, Long> classes = classCodes();
 		for (int i = 0; i < rows.size(); i++) {
-			make.create(c.branchId(), parse(new Cells(rows.get(i), i + 2, ignored)));
+			Cells r = new Cells(rows.get(i), i + 2, ignored);
+			Long id = make.create(c.branchId(), parse(r));
+			Long taxClass = gst(r, classes, false);
+			if (taxClass != null) {
+				taxClasses.assign(c.businessId(), List.of(id), taxClass, r.text("hsn_code"), null);
+			}
 		}
 		return rows.size() + " products added";
+	}
+
+	/** Active tax classes by code (GST fix plan phase 2). */
+	private Map<String, Long> classCodes() {
+		Map<String, Long> out = new java.util.HashMap<>();
+		taxClasses.list().stream().filter(v -> v.taxClass().isActive())
+				.forEach(v -> out.put(v.taxClass().getCode(), v.taxClass().getId()));
+		return out;
+	}
+
+	/**
+	 * The GST rules of a row (phase 2, P2): a GST-registered business needs the HSN code, and {@code tax_class},
+	 * when given, is the code of an active class. Returns the class's id, or null.
+	 */
+	private static Long gst(Cells r, Map<String, Long> classes, boolean registered) {
+		if (registered && r.text("hsn_code") == null) {
+			r.error("hsn_code", "is required: the business is registered for GST");
+		}
+		String code = r.text("tax_class");
+		if (code == null) {
+			return null;
+		}
+		Long id = classes.get(code.trim().toUpperCase(java.util.Locale.ROOT));
+		if (id == null) {
+			r.error("tax_class", "is not a tax class: " + code);
+		}
+		return id;
 	}
 
 	private static ProductCreator.NewProduct parse(Cells r) {
@@ -94,8 +133,8 @@ public class ProductImporter implements Importer {
 			r.error("hsn_code", "must be 4, 6 or 8 digits");
 		}
 		BigDecimal rate = r.money("gst_rate", false);
-		if (rate != null && rate.compareTo(BigDecimal.valueOf(100)) > 0) {
-			r.error("gst_rate", "must be a percentage from 0 to 100");
+		if (rate != null && rate.compareTo(BigDecimal.valueOf(40)) > 0) {
+			r.error("gst_rate", "must be a percentage from 0 to 40");
 		}
 		String schedule = r.text("drug_schedule");
 		try {

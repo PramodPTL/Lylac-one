@@ -49,6 +49,14 @@ class GstFixMigrationTest {
 						+ " (1, 1, now(), 'SI', '2026-27', 'MAIN/SI/2026-27/', 43),"
 						+ " (1, 2, now(), 'CN', '2026-27', 'BR2/CN/2026-27/', 5),"
 						+ " (1, 1, now(), 'JV', '2026-27', 'MAIN/JV/2026-27/', 120)",
+				// the business's settings: registered in Rajasthan
+				"insert into lylac_erp.erp_business_settings (id, business_id, created_at, legal_name, fy_start_month, gst_scheme,"
+						+ " gstin, state_code, currency, erp_inventory_active, prescription_enforced, credit_sales_enabled,"
+						+ " max_discount_percent, expiry_alert_days, count_variance_limit, version) values"
+						+ " (1, 1, now(), 'Asha Medicals', 4, 'REGULAR', '08ABCDE1234F1Z5', '08', 'INR', true, false, false, 10, 90, 50, 0)",
+				// a rate the business entered before the plan
+				"insert into lylac_erp.erp_gst_rate (business_id, created_at, hsn_code, rate, cess_rate, tax_category,"
+						+ " effective_from) values (1, now(), '30049099', 12, 0, 'TAXABLE', '2017-07-01')",
 				// an invoice issued before the plan, with its long number
 				"insert into lylac_erp.erp_sales_invoice (id, business_id, branch_id, created_at, number, channel,"
 						+ " customer_account_id, order_id, invoice_date, place_of_supply, taxable_total, tax_total, discount_total,"
@@ -89,6 +97,26 @@ class GstFixMigrationTest {
 		// an issued invoice keeps its number and has no delivery method
 		assertEquals("MAIN/SI/2026-27/000042|", text("select number || '|' || coalesce(delivery_method, '')"
 				+ " from lylac_erp.erp_sales_invoice where id = 1"));
+	}
+
+	@Test
+	void phase2TaxClassesStartEmptyAndStrictModeOff() throws SQLException {
+		flyway("latest").migrate();
+
+		// no class is loaded until a chartered accountant confirms the list, and no product has one
+		assertEquals("0", text("select count(*) from lylac_erp.erp_tax_class"));
+		assertEquals("0", text("select count(*) from lylac_erp.erp_product_tax_class"));
+		// existing businesses keep selling unclassified products
+		assertEquals("f", text("select gst_strict from lylac_erp.erp_business_settings where business_id = 1"));
+		// the business's own HSN table is left as it was
+		assertEquals("12.00|2017-07-01", text("select rate || '|' || effective_from from lylac_erp.erp_gst_rate"
+				+ " where business_id = 1"));
+		// classes are named by code, and nil-rated or exempt rates carry no tax
+		run("insert into lylac_erp.erp_tax_class (id, created_at, code, name, active) values (1, now(), 'MED_STD', 'Medicine', true)");
+		assertThrows(SQLException.class, () -> run("insert into lylac_erp.erp_tax_class_rate (created_at, tax_class_id, rate,"
+				+ " cess_rate, tax_category, effective_from) values (now(), 1, 5, 0, 'NIL', '2025-09-22')"));
+		assertThrows(SQLException.class, () -> run("insert into lylac_erp.erp_tax_class (created_at, code, name, active)"
+				+ " values (now(), 'bad code', 'Bad', true)"));
 	}
 
 	private static String hex(long id) {

@@ -29,4 +29,27 @@ Full backend run on `main` at `ecb0abf2` (Java 25, PostgreSQL 16 in Docker): sm-
 
 **Test results:** full backend run (sm-core, lylac-erp, sm-shop H2 and ERP PostgreSQL): 795 tests, 1 failure on the first run (`ErpOperationsIntegrationTest.partiesAndBalancesComeInWholeOrNotAtAll`: an imported supplier with a GSTIN was refused because its GST type started as unregistered). Fixed (the type is derived from the GSTIN; the supplier import takes an optional `gst_type` column) and rerun: that class, `ErpGstPhase1IntegrationTest` (8) and `ErpPurchasingIntegrationTest` pass; `GstFixMigrationTest` passes. Admin: changed files pass ESLint, production build passes; unit tests run in CI.
 
-**Next step:** write the ADR for tax classes and state registrations, then phase 2.
+**Next step:** phase 2 (ADR 0054 is written).
+
+**Pull request:** [#157](https://github.com/PramodPTL/Lylac-one/pull/157), draft, `phase/gst-1-stop-wrong-tax` into `main`.
+
+## Phase 2: tax class on products
+
+**Status:** built and tested. Migrations `V41__erp_gst_tax_classes.sql` (platform `erp_tax_class`, `erp_tax_class_rate`) and `V42__erp_product_tax_class.sql` (`erp_product_tax_class`, `erp_business_settings.gst_strict`, off).
+
+| Gap | Still there? | What was done | Test |
+| --- | --- | --- | --- |
+| P1 | Partly (phase 1 put the product's rate first) | A product's tax class decides its rate on the document date; two products with one HSN code can carry 5% and nil. A date the class has no rate for refuses the document (owner's rule) | `ErpGstPhase2IntegrationTest.twoProductsWithOneHsnCodeCarryTheirOwnClassAndOldBillsKeepTheOldRate`, `aDateTheClassHasNoConfirmedRateForRefusesTheDocument` |
+| P2 | Yes | HSN required for a GST-registered business in Add product, the store admin's pharmacy card and the product import; rates above 40% refused everywhere; the rate box becomes a class choice once the platform has classes; a class is suggested from the HSN code and never applied by itself; the live split "MRP ₹105 = ₹100 + ₹5 GST" | `aRegisteredBusinessMustGiveTheHsnCodeAndTheCardCanChooseAClass`, `erp-product-form.component.spec.ts`, `gst-split.spec.ts`, `pharmacy-details.spec.ts` (CI) |
+| P3 | Yes | A class rate not yet in force is corrected by adding it again on its date; a rate in force can only be ended, today or later. The same correction works for the business's HSN table | `aFutureRateCanBeCorrectedAndARateInForceOnlyEnded` |
+| P4 | Yes | Seeding the HSN table from products dates the rates from today, not 1 July 2017 | `seedingDatesRatesFromToday` |
+
+Also: platform screen for classes and rates (permission `platform.taxclasses.manage`), the "Needs GST details" list with bulk assignment and "give the suggested class where the rates agree" (the plan's step 2 for existing data), isolation tests (a pharmacy user gets 404 on the platform list; another business's products are neither listed nor assignable).
+
+**Done when:** two products with the same HSN can be 5% and nil (tested), and a bill dated before a rate change keeps the old rate (tested: a purchase bill dated 1 Sep 2025 takes the class's 12%, today's takes 5%).
+
+**Choices made:** no class or rate is loaded by the migration, because the plan says the CA confirms the list before it is loaded; until a platform admin loads it, products keep their own rate. `gst_strict` exists and stays off, and there is no switch to turn it on (owner's decision). A product's class is assigned from today unless a date is given.
+
+**Test results:** `ErpGstPhase2IntegrationTest` 7/7, `GstFixMigrationTest` 2/2. Full-suite run: see the phase 2 pull request.
+
+**Next step:** phase 3, state-wise registration.

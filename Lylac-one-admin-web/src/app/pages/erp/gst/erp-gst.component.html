@@ -10,6 +10,46 @@
 </div>
 
 <div class="erp-section">
+  <h2>{{ 'ERP.GST.TAX_CLASSES' | translate }}</h2>
+  <p class="erp-note">{{ (taxClasses.length ? 'ERP.GST.CLASSES_NOTE' : 'ERP.GST.NO_CLASSES') | translate }}</p>
+  <ngx-erp-table *ngIf="taxClasses.length" [columns]="classColumns" [rows]="taxClasses"></ngx-erp-table>
+</div>
+
+<div class="erp-section">
+  <h2>{{ 'ERP.GST.NEEDS_DETAILS' | translate }} ({{ needs.length }})</h2>
+  <p class="erp-note">{{ 'ERP.GST.NEEDS_NOTE' | translate }}</p>
+  <div class="erp-actions" *ngIf="canManage && taxClasses.length">
+    <button nbButton size="small" (click)="assignAgreed()">{{ 'ERP.GST.ASSIGN_AGREED' | translate }}</button>
+  </div>
+  <table class="erp-mini" *ngIf="needs.length">
+    <thead><tr>
+      <th *ngIf="canManage"><input type="checkbox" [checked]="picked.size === needs.length" (change)="toggleAll()" [attr.aria-label]="'ERP.GST.PICK_ALL' | translate"></th>
+      <th>{{ 'ERP.COL.NAME' | translate }}</th><th>{{ 'ERP.COL.SKU' | translate }}</th><th>{{ 'ERP.COL.HSN' | translate }}</th>
+      <th>{{ 'ERP.COL.GST_RATE' | translate }}</th><th>{{ 'ERP.GST.MISSING' | translate }}</th><th>{{ 'ERP.GST.SUGGESTED' | translate }}</th>
+    </tr></thead>
+    <tbody>
+      <tr *ngFor="let n of needs">
+        <td *ngIf="canManage"><input type="checkbox" [checked]="picked.has(n.productId)" (change)="toggle(n.productId)" [attr.aria-label]="n.name"></td>
+        <td>{{ n.name }}</td><td>{{ n.sku }}</td><td>{{ n.hsnCode || '—' }}</td><td>{{ n.gstRate ?? '—' }}</td>
+        <td>{{ (n.missingHsn ? 'ERP.GST.MISSING_HSN' : '') | translate }} {{ (n.missingClass ? 'ERP.GST.MISSING_CLASS' : '') | translate }}</td>
+        <td>{{ className(n.suggestedClassId) || '—' }}</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="erp-form" *ngIf="canManage && needs.length && taxClasses.length">
+    <div><label for="gst-assign-class">{{ 'ERP.NEWP.TAX_CLASS' | translate }}</label>
+      <select id="gst-assign-class" [(ngModel)]="assignTo">
+        <option [ngValue]="null">–</option>
+        <option *ngFor="let c of taxClasses" [ngValue]="c.id">{{ c.name }}</option>
+      </select></div>
+    <div><label for="gst-assign-hsn">{{ 'ERP.GST.HSN_FOR_ALL' | translate }}</label>
+      <input id="gst-assign-hsn" nbInput [(ngModel)]="assignHsn" inputmode="numeric" maxlength="8"></div>
+    <div><button nbButton size="small" status="primary" [disabled]="!picked.size || !assignTo" (click)="assign()">
+      {{ 'ERP.GST.ASSIGN' | translate: { count: picked.size } }}</button></div>
+  </div>
+</div>
+
+<div class="erp-section">
   <h2>{{ 'ERP.GST.RATES' | translate }}</h2>
   <div class="erp-actions" *ngIf="canManage">
     <button nbButton size="small" (click)="seed()">{{ 'ERP.GST.SEED' | translate }}</button>
