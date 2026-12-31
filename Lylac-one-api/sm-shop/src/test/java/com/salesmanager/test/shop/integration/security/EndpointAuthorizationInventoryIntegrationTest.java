@@ -60,7 +60,7 @@ class EndpointAuthorizationInventoryIntegrationTest extends ServicesTestSupport 
       "POST /services/public/{store}/contact",
       // storefront counters with no personal field, allowed by ADR 0048 (storefront plan R6)
       "POST /api/v1/store/events",
-      // a pharmacy asks for a demo: rate limited, and read only by the platform admin (ADR 0055)
+      // a pharmacy asks for a demo: rate limited, and read only by the platform admin (ADR 0056)
       "POST /api/v1/leads"));
 
   @Autowired
