@@ -30,8 +30,9 @@
     <input id="np-barcode" nbInput fullWidth maxlength="40" formControlName="barcode" (keydown.enter)="$event.preventDefault()">
   </div>
   <div>
-    <label for="np-reorder">{{ 'ERP.COL.REORDER' | translate }}</label>
-    <input id="np-reorder" nbInput fullWidth type="number" min="0" step="1" formControlName="reorderLevel" [attr.aria-invalid]="wrong('reorderLevel') || null">
+    <label id="np-reorder">{{ 'ERP.COL.REORDER' | translate }}</label>
+    <ngx-erp-quantity-field [baseUnit]="setup.baseUnit" [unitPacks]="setupPacks" [value]="form.value.reorderLevel"
+      [label]="'ERP.COL.REORDER' | translate" (valueChange)="reorderTyped($event)"></ngx-erp-quantity-field>
   </div>
   <div class="wide units">
     <ngx-erp-unit-setup [setup]="setup" [types]="true" [shopPrice]="form.value.shopPrice" (changed)="form.markAsDirty()"></ngx-erp-unit-setup>

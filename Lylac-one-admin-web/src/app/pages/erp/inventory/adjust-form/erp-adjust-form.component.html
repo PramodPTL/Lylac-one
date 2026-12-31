@@ -1,7 +1,7 @@
 <form class="add-form" [formGroup]="form" (ngSubmit)="submit()">
   <p class="wide now">
-    <span>{{ 'ERP.INV.NOW' | translate }}</span><b>{{ batch.onHand | number }}</b>
-    <small *ngIf="batch.reserved">{{ 'ERP.INV.HELD_NOTE' | translate:{ count: batch.reserved } }}</small>
+    <span>{{ 'ERP.INV.NOW' | translate }}</span><b>{{ units(batch.onHand) }}</b>
+    <small *ngIf="batch.reserved">{{ 'ERP.INV.HELD_NOTE' | translate:{ count: units(batch.reserved) } }}</small>
   </p>
   <fieldset class="wide">
     <legend>{{ 'ERP.INV.CHANGE' | translate }}</legend>
@@ -9,11 +9,11 @@
     <label><input type="radio" formControlName="direction" value="more"> {{ 'ERP.INV.INCREASE' | translate }}</label>
   </fieldset>
   <div>
-    <label for="adj-quantity">{{ 'ERP.COL.QUANTITY' | translate }} *</label>
-    <input id="adj-quantity" nbInput fullWidth type="number" min="1" step="1" formControlName="quantity"
-      [attr.aria-invalid]="wrong('quantity') || tooMany || null">
+    <label id="adj-quantity">{{ 'ERP.COL.QUANTITY' | translate }} *</label>
+    <ngx-erp-quantity-field [baseUnit]="batch.baseUnit" [unitPacks]="batch.packs" [value]="form.value.quantity"
+      [label]="'ERP.COL.QUANTITY' | translate" (valueChange)="quantityTyped($event)"></ngx-erp-quantity-field>
     <small class="bad" *ngIf="wrong('quantity')">{{ 'ERP.INV.WHOLE' | translate }}</small>
-    <small class="bad" role="alert" *ngIf="tooMany">{{ 'ERP.INV.ONLY_FREE' | translate:{ count: free } }}</small>
+    <small class="bad" role="alert" *ngIf="tooMany">{{ 'ERP.INV.ONLY_FREE' | translate:{ count: units(free) } }}</small>
   </div>
   <div>
     <label for="adj-reason">{{ 'ERP.F.REASON' | translate }} *</label>
@@ -28,7 +28,7 @@
     <input id="adj-note" nbInput fullWidth maxlength="250" formControlName="note">
   </div>
   <p class="wide now after" aria-live="polite">
-    <span>{{ 'ERP.INV.AFTER' | translate }}</span><b>{{ after === null ? '–' : (after | number) }}</b>
+    <span>{{ 'ERP.INV.AFTER' | translate }}</span><b>{{ after === null ? '–' : units(after) }}</b>
   </p>
   <p class="wide bad" role="alert" *ngIf="failure">{{ failure }}</p>
   <div class="wide actions">

@@ -31,6 +31,10 @@
       [selects]="batchSelects" [values]="batchList.chosen"
       (searchChange)="batchList.setFilters({ q: $event })" (valuesChange)="batchList.setFilters($event)"
       (cleared)="productId = null; batchList.clearFilters()"></ngx-filter-bar>
+    <div class="erp-actions">
+      <button nbButton size="tiny" [attr.aria-pressed]="batchPricesPerPack" (click)="toggleBatchPrices()">
+        {{ (batchPricesPerPack ? 'ERP.INV.PRICES_PER_BASE' : 'ERP.INV.PRICES_PER_PACK') | translate }}</button>
+    </div>
     <ngx-erp-table [columns]="batchColumns" [list]="batchList" [actions]="batchActions" [stickyActions]="true"
       (action)="onBatchAction($event)"></ngx-erp-table>
 

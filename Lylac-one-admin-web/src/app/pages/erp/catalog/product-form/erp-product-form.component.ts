@@ -5,7 +5,10 @@ import { TranslateService } from '@ngx-translate/core';
 import { asList } from '../../../shared/utils/as-list';
 import { ErpService } from '../../services/erp.service';
 import { productDetails } from '../../shared/erp-product-picker.component';
-import { emptySetup, onlineUnit, packProblems, packsForRequest, UnitSetup } from '../../shared/unit-setup/unit-setup';
+import { ApiPack } from '../../shared/pack-units';
+import {
+  emptySetup, factorOf, onlineUnit, packProblems, packsForRequest, UnitSetup,
+} from '../../shared/unit-setup/unit-setup';
 
 /** A short code made from the name, until the user writes one: "Dolo 650 Tablet" gives DOLO-650-TABLET. */
 export const skuFrom = (name: string): string =>
@@ -53,8 +56,24 @@ export class ErpProductFormComponent implements OnInit {
   similar: any[] = [];
   /** The name and barcode the shown warning belongs to: adding the same again goes ahead. */
   private warned: string = null;
+  private packsKey = '';
+  private packsShown: ApiPack[] = [];
 
   constructor(private fb: FormBuilder, private erp: ErpService, private translate: TranslateService) { }
+
+  /** The packs set up so far, with their size in base units, for the reorder level's pack box. */
+  get setupPacks(): ApiPack[] {
+    const packs = this.setup.packs.filter(p => p.unitCode)
+      .map(p => ({ unitCode: p.unitCode, factor: factorOf(this.setup, p.unitCode) }))
+      .filter(p => p.factor > 1 && Number.isFinite(p.factor));
+    // the same list keeps the same array, so the field is not set up again on every check
+    const key = JSON.stringify(packs);
+    if (key !== this.packsKey) {
+      this.packsKey = key;
+      this.packsShown = packs;
+    }
+    return this.packsShown;
+  }
 
   /** What is wrong with the unit setup, once the form has been sent. */
   get packWrong(): boolean {
@@ -85,6 +104,13 @@ export class ErpProductFormComponent implements OnInit {
   }
 
   /** Whether a field should show that it is wrong. */
+  /** The reorder level is kept in base units; the field sends them. */
+  reorderTyped(level: number) {
+    const control = this.form.get('reorderLevel');
+    control.setValue(level);
+    control.markAsDirty();
+  }
+
   wrong(field: string): boolean {
     const control = this.form.get(field);
     return control.invalid && control.touched;
