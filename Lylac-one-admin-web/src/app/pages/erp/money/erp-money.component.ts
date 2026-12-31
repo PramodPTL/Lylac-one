@@ -10,6 +10,7 @@ import { PagedList } from '../../shared/utils/paged-list';
 import { languageOf, Memo } from '../../shared/utils/memo';
 import { map } from 'rxjs/operators';
 import { ErpCategoryFormComponent } from './category-form/erp-category-form.component';
+import { localDay } from '../shared/local-day';
 
 type MoneyTab = 'payments' | 'cash' | 'expenses' | 'ageing';
 
@@ -276,7 +277,7 @@ export class ErpMoneyComponent implements OnInit, OnDestroy {
 
   private emptyExpense() {
     return { categoryId: null, payee: '', description: '', taxableAmount: null, gstRate: 0, supplierGstin: '',
-      paidFromAccountId: null, expenseDate: new Date().toISOString().substring(0, 10) };
+      paidFromAccountId: null, expenseDate: localDay() };
   }
 
   private error(e: any) {

@@ -95,14 +95,21 @@ class ErpReportsIntegrationTest extends ErpPostgresTestSupport {
 		// stock: units match the batches, value at cost matches the stock account
 		Map<String, Object> stock = get(REP + "/CURRENT_STOCK", p.owner());
 		assertAllMatch(stock);
-		assertEquals(200 - 10 + 3 + 60 - 17, ((Number) map(stock, "totals").get("on_hand")).intValue()
-				+ ((Number) map(stock, "totals").get("quarantined")).intValue());
+		assertEquals(200 - 10 + 3 + 60 - 17, rows(stock).stream().mapToInt(r -> ((Number) r.get("on_hand")).intValue()
+				+ ((Number) r.get("quarantined")).intValue()).sum());
+		// each row names its unit, and no total adds one product's units to another's (units plan, phase 4)
+		rows(stock).forEach(r -> assertEquals("UNIT", r.get("unit"), r.toString()));
+		assertFalse(map(stock, "totals").containsKey("on_hand"));
+		assertFalse(map(stock, "totals").containsKey("quarantined"));
+		assertFalse(map(byProduct, "totals").containsKey("sold"));
+		assertEquals("UNIT", paraRow.get("unit"));
 		Map<String, Object> valuation = get(REP + "/STOCK_VALUATION", p.owner());
 		assertAllMatch(valuation);
 		assertMoney(String.valueOf(map(stock, "totals").get("value")), map(valuation, "totals").get("value"));
 		// low stock: amoxicillin is at 43 against a reorder level of 50
 		List<Map<String, Object>> low = rows(get(REP + "/LOW_STOCK", p.owner()));
 		assertEquals(1, low.size());
+		assertEquals("UNIT", low.get(0).get("unit"));
 		assertEquals(43, ((Number) low.get(0).get("available")).intValue());
 		assertEquals(7, ((Number) low.get(0).get("shortfall")).intValue());
 
@@ -141,8 +148,10 @@ class ErpReportsIntegrationTest extends ErpPostgresTestSupport {
 
 		ResponseEntity<byte[]> csv = exchange(HttpMethod.GET, REP + "/STOCK_VALUATION/export?format=csv", p.owner(), null, byte[].class);
 		String text = new String(csv.getBody());
-		assertTrue(text.startsWith("SKU,Product,Batch,Expiry,Status,Held,Unit cost,Value"), text);
-		assertTrue(text.contains("Total,,,,,40,,1200.00"), text);
+		assertTrue(text.startsWith("SKU,Product,Batch,Expiry,Status,Unit,Held,Unit cost,Value"), text);
+		// the held units are per product, in its unit: no total adds them across products (units plan, phase 4)
+		assertTrue(text.contains(",UNIT,40,"), text);
+		assertTrue(text.contains("Total,,,,,,,,1200.00"), text);
 		ResponseEntity<byte[]> xlsx = exchange(HttpMethod.GET, REP + "/STOCK_VALUATION/export?format=xlsx", p.owner(), null, byte[].class);
 		assertEquals("PK", new String(xlsx.getBody(), 0, 2), new String(xlsx.getBody()));
 		ResponseEntity<byte[]> pdf = exchange(HttpMethod.GET, REP + "/PURCHASES_BY_SUPPLIER/export?format=pdf", p.owner(), null, byte[].class);

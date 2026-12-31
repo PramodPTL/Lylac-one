@@ -2,6 +2,7 @@ import type { Address, ReadableOrder, ReadableOrderStep, ReadableOrderTotal } fr
 import { formatMoney, totalLines } from "@/modules/cart/lib/cartEngine";
 import { paymentLabel } from "./checkout";
 import { type Translate, english, msg } from "@/i18n/translate";
+import { soldAsText } from "@/modules/product/lib/productInfo";
 
 const STATUS_LABELS: Record<string, string> = {
   ORDERED: msg("Order placed"),
@@ -124,6 +125,8 @@ export interface OrderDetailView {
   storeCode: string | null;
   items: {
     key: string; name: string; sku: string; quantity: number; image: string | null; price: string; subTotal: string;
+    /** What one ordered item is, such as "1 strip · 12 tablets"; empty without unit setup (units plan, phase 5). */
+    unit: string;
     /** The line's share of the offer, e.g. "₹10.00"; empty without one (storefront plan R3). */
     discount: string;
   }[];
@@ -206,6 +209,7 @@ export function orderDetailView(order: ReadableOrder, timeZone?: string, t: Tran
       name: line.productName || line.product?.description?.name || line.sku || line.product?.sku || t("Item"),
       sku: line.sku || line.product?.sku || "",
       quantity: line.orderedQuantity ?? 1,
+      unit: soldAsText(line.soldAs, t),
       image: line.image || null,
       // Display strings from the backend, e.g. "₹30.00"; empty when it sent none.
       price: line.price || "",

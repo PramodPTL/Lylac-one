@@ -2,7 +2,8 @@ package com.lylac.erp.inventory.domain;
 
 /** Why a batch's stock was corrected by hand; the label is what the movement ledger shows. */
 public enum AdjustmentReason {
-	DAMAGE("Damaged"), COUNT_CORRECTION("Count correction"), EXPIRED("Expired"), OTHER("Other");
+	DAMAGE("Damaged"), COUNT_CORRECTION("Count correction"), EXPIRED("Expired"), LOST("Lost"), STOLEN("Stolen"),
+	OTHER("Other");
 
 	private final String label;
 

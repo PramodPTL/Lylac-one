@@ -10,6 +10,14 @@
     <small class="bad" *ngIf="wrong('gstin')">{{ 'ERP.NEWS.GSTIN_WRONG' | translate }}</small>
   </div>
   <div>
+    <label for="ns-gst-type">{{ 'ERP.NEWS.GST_TYPE' | translate }}</label>
+    <select id="ns-gst-type" formControlName="gstType">
+      <option value="REGULAR">{{ 'ERP.NEWS.GST_REGULAR' | translate }}</option>
+      <option value="COMPOSITION">{{ 'ERP.NEWS.GST_COMPOSITION' | translate }}</option>
+    </select>
+    <small>{{ (form.value.gstin?.trim() ? 'ERP.NEWS.GST_TYPE_HINT' : 'ERP.NEWS.GST_UNREGISTERED') | translate }}</small>
+  </div>
+  <div>
     <label for="ns-state">{{ 'ERP.COL.STATE' | translate }}</label>
     <input id="ns-state" nbInput fullWidth inputmode="numeric" maxlength="2" formControlName="stateCode" [attr.aria-invalid]="wrong('stateCode') || null">
     <small [class.bad]="wrong('stateCode')">{{ 'ERP.NEWS.STATE_HINT' | translate }}</small>

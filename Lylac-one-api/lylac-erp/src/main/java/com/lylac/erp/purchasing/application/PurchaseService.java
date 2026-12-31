@@ -19,6 +19,8 @@ import com.lylac.erp.accounting.domain.JournalEntry;
 import com.lylac.erp.accounting.domain.PostingRoles;
 import com.lylac.erp.audit.application.AuditService;
 import com.lylac.erp.catalog.application.CatalogService;
+import com.lylac.erp.catalog.application.PackAmounts;
+import com.lylac.erp.catalog.application.ProductInfo;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.common.error.ErpException;
@@ -52,13 +54,27 @@ import com.lylac.erp.purchasing.infrastructure.PurchaseReturnRepository;
 public class PurchaseService {
 
 	/** A bill line as entered; {@code unit} is a pack code (STRIP, BOX) or null for base units. */
+	/** A bill line; {@code gstRate} is the GST % printed on the supplier's bill, null for the product's (B1). */
 	public record LineInput(Long productId, String batchNo, LocalDate mfgDate, LocalDate expiryDate, BigDecimal mrp,
 			BigDecimal sellingPrice, int quantity, int freeQuantity, String unit, BigDecimal rate,
-			BigDecimal discountPercent) {
+			BigDecimal discountPercent, BigDecimal gstRate) {
+
+		public LineInput(Long productId, String batchNo, LocalDate mfgDate, LocalDate expiryDate, BigDecimal mrp,
+				BigDecimal sellingPrice, int quantity, int freeQuantity, String unit, BigDecimal rate,
+				BigDecimal discountPercent) {
+			this(productId, batchNo, mfgDate, expiryDate, mrp, sellingPrice, quantity, freeQuantity, unit, rate,
+					discountPercent, null);
+		}
 	}
 
+	/** A bill; {@code printedTotal} is the total printed on it (B3), checked against the lines before receiving. */
 	public record InvoiceInput(Long supplierId, String supplierInvoiceNo, LocalDate invoiceDate, LocalDate dueDate,
-			BigDecimal roundOff, String notes, List<LineInput> lines) {
+			BigDecimal roundOff, String notes, List<LineInput> lines, BigDecimal printedTotal) {
+
+		public InvoiceInput(Long supplierId, String supplierInvoiceNo, LocalDate invoiceDate, LocalDate dueDate,
+				BigDecimal roundOff, String notes, List<LineInput> lines) {
+			this(supplierId, supplierInvoiceNo, invoiceDate, dueDate, roundOff, notes, lines, null);
+		}
 	}
 
 	public record ReturnLineInput(Long invoiceLineId, int quantity) {
@@ -175,6 +191,55 @@ public class PurchaseService {
 		return i;
 	}
 
+	/**
+	 * Works a bill out without saving it (GST fix plan B1, B3): the tax of each line at its GST %, the totals and
+	 * the difference from the printed total, for the screen to show while the bill is typed.
+	 */
+	@Transactional(readOnly = true)
+	public PurchaseInvoice preview(InvoiceInput in) {
+		ErpContext c = ErpContextHolder.current();
+		PurchaseInvoice i = new PurchaseInvoice();
+		i.setBusinessId(c.businessId());
+		i.setBranchId(c.branchId());
+		fill(c, i, in, true);
+		return i;
+	}
+
+	/**
+	 * Blocks a received bill's input tax credit with a reason (for example goods for personal use), or puts it back
+	 * to pending (GST fix plan B4). Matching with the supplier's return sets the other states later. The books are
+	 * not changed here; reversing blocked credit is its own step.
+	 */
+	@Transactional
+	public PurchaseInvoice setItc(Long id, boolean blocked, String reason) {
+		ErpContext c = ErpContextHolder.current();
+		PurchaseInvoice i = locked(c, id);
+		if (i.getItcStatus() == null) {
+			throw ErpException.conflict("NO_ITC", "This bill claims no input tax credit");
+		}
+		String before = i.getItcStatus();
+		if (blocked) {
+			if (reason == null || reason.isBlank()) {
+				throw ErpException.invalid("Say why the credit is blocked");
+			}
+			String why = reason.trim();
+			if (why.length() > 200) {
+				throw ErpException.invalid("The reason can have at most 200 characters");
+			}
+			i.setItcStatus(PurchaseInvoice.ITC_BLOCKED);
+			i.setItcBlockReason(why);
+		} else {
+			if (!PurchaseInvoice.ITC_BLOCKED.equals(i.getItcStatus())) {
+				throw ErpException.conflict("NOT_BLOCKED", "Only blocked credit can be put back to pending");
+			}
+			i.setItcStatus(PurchaseInvoice.ITC_PENDING);
+			i.setItcBlockReason(null);
+		}
+		audit.record("PurchaseInvoice", i.getId(), "ITC_STATUS", Map.of("itcStatus", before),
+				Map.of("itcStatus", i.getItcStatus()));
+		return i;
+	}
+
 	@Transactional
 	public PurchaseInvoice cancel(Long id) {
 		ErpContext c = ErpContextHolder.current();
@@ -198,11 +263,27 @@ public class PurchaseService {
 		if (!i.isDraft()) {
 			throw ErpException.conflict("NOT_DRAFT", "This bill is " + i.getStatus().toLowerCase());
 		}
+		BigDecimal off = printedDifference(i);
+		if (off.signum() != 0) {
+			// GST fix plan B3: more than a rupee between the lines and the printed total stops receiving
+			throw ErpException.conflict("TOTAL_MISMATCH", "The lines come to Rs. " + i.getGrandTotal()
+					+ " but the bill says Rs. " + i.getPrintedTotal() + ", a difference of Rs. " + off.abs()
+					+ ". Check the quantities, rates and GST % against the bill before receiving it.");
+		}
 		if (i.getLines().isEmpty()) {
 			throw ErpException.invalid("A bill needs at least one line");
 		}
 		if (invoices.duplicate(c.businessId(), i.getSupplierId(), i.getSupplierInvoiceNo(), i.getId())) {
 			throw ErpException.conflict("DUPLICATE_BILL", "Bill " + i.getSupplierInvoiceNo() + " of this supplier is already entered");
+		}
+		// a line typed in another base unit would be counted wrong: 2 STRIP typed, renamed to TABLET, come in as 2
+		for (PurchaseInvoiceLine l : i.getLines()) {
+			String today = catalog.product(c.businessId(), l.getProductId()).baseUnit();
+			if (l.getBaseUnit() == null || !l.getBaseUnit().equals(today)) {
+				throw ErpException.conflict("LINE_UNIT_CHANGED", "Line " + l.getLineNo() + " was typed when the product "
+						+ (l.getBaseUnit() == null ? "had no recorded unit" : "was counted in " + l.getBaseUnit())
+						+ "; it is counted in " + today + " now. Cancel this bill and type it again");
+			}
 		}
 		Supplier supplier = suppliers.get(c.businessId(), i.getSupplierId());
 		i.setNumber(numbering.next("PI", i.getInvoiceDate()));
@@ -250,9 +331,20 @@ public class PurchaseService {
 			legs.add(Leg.credit(PostingRoles.ROUND_OFF, residual.negate(), "Rounding"));
 		}
 		legs.add(new Leg(PostingRoles.PAYABLE, null, BigDecimal.ZERO, payable, SupplierService.PARTY, supplier.getId(), text));
+		// the bill is taken in under the branch's registration (GST fix plan phase 3); input tax needs one
+		boolean postsGst = claimsInput && taxes.stream().anyMatch(t -> t.tax().signum() > 0);
+		var registration = (postsGst ? organisation.documentRegistration(c.businessId(), c.branchId(), i.getInvoiceDate())
+				: organisation.branchRegistration(c.businessId(), c.branchId())).orElse(null);
+		if (registration != null) {
+			i.setRegistrationId(registration.getId());
+			i.setOwnGstin(registration.getGstin());
+		}
 		JournalEntry e = posting.post(new Posting(c.branchId(), i.getInvoiceDate(), "PURCHASE_INVOICE", i.getId(),
 				"purchase:" + i.getId(), text, legs));
 		i.setJournalEntryId(e.getId());
+		// GST fix plan B4: credit taken into the books waits for the supplier's return before it is claimed
+		i.setItcStatus(claimsInput && supplier.chargesGst() && i.getTaxTotal().signum() > 0 ? PurchaseInvoice.ITC_PENDING
+				: null);
 		i.setStatus(PurchaseInvoice.RECEIVED);
 		i.setReceivedBy(c.userId());
 		i.setReceivedAt(Instant.now());
@@ -286,6 +378,9 @@ public class PurchaseService {
 		r.setBranchId(c.branchId());
 		r.setNumber(numbering.next("DN", LocalDate.now()));
 		r.setInvoiceId(i.getId());
+		// a debit note goes out under the bill's registration and GSTIN
+		r.setRegistrationId(i.getRegistrationId());
+		r.setOwnGstin(i.getOwnGstin());
 		r.setSupplierId(i.getSupplierId());
 		r.setReturnDate(LocalDate.now());
 		r.setReason(in.reason().trim());
@@ -372,6 +467,10 @@ public class PurchaseService {
 	}
 
 	private void fill(ErpContext c, PurchaseInvoice i, InvoiceInput in) {
+		fill(c, i, in, false);
+	}
+
+	private void fill(ErpContext c, PurchaseInvoice i, InvoiceInput in, boolean preview) {
 		Supplier supplier = suppliers.get(c.businessId(), in.supplierId());
 		if (!supplier.isActive()) {
 			throw ErpException.invalid("Supplier " + supplier.getName() + " is switched off");
@@ -380,7 +479,7 @@ public class PurchaseService {
 		if (billNo.isEmpty()) {
 			throw ErpException.invalid("Enter the supplier's bill number");
 		}
-		if (invoices.duplicate(c.businessId(), supplier.getId(), billNo, i.getId())) {
+		if (!preview && invoices.duplicate(c.businessId(), supplier.getId(), billNo, i.getId())) {
 			throw ErpException.conflict("DUPLICATE_BILL", "Bill " + billNo + " of this supplier is already entered");
 		}
 		LocalDate date = in.invoiceDate() == null ? LocalDate.now() : in.invoiceDate();
@@ -411,14 +510,33 @@ public class PurchaseService {
 		}
 		i.setTaxableTotal(taxable);
 		i.setTaxTotal(tax);
+		// B3: the printed total decides the round off when the lines come within a rupee of it; a bigger
+		// difference is kept and stops receiving until the lines or the GST % are put right
+		BigDecimal printed = in.printedTotal() == null ? null : money(in.printedTotal());
+		if (printed != null) {
+			if (printed.signum() < 0) {
+				throw ErpException.invalid("The printed total cannot be below zero");
+			}
+			BigDecimal diff = printed.subtract(taxable.add(tax));
+			if (diff.abs().compareTo(BigDecimal.ONE) <= 0) {
+				roundOff = diff;
+				i.setRoundOff(roundOff);
+			}
+		}
+		i.setPrintedTotal(printed);
 		i.setGrandTotal(taxable.add(tax).add(roundOff));
+	}
+
+	/** How far the bill's lines are from its printed total; zero when no printed total was given. */
+	public static BigDecimal printedDifference(PurchaseInvoice i) {
+		return i.getPrintedTotal() == null ? BigDecimal.ZERO : i.getPrintedTotal().subtract(i.getGrandTotal());
 	}
 
 	private PurchaseInvoiceLine line(ErpContext c, LineInput li, Supplier supplier, LocalDate date, boolean claimsInput) {
 		if (li.productId() == null) {
 			throw ErpException.invalid("Each line needs a product");
 		}
-		catalog.product(c.businessId(), li.productId());
+		ProductInfo product = catalog.product(c.businessId(), li.productId());
 		if (li.batchNo() == null || li.batchNo().isBlank()) {
 			throw ErpException.invalid("Each line needs a batch number");
 		}
@@ -438,22 +556,29 @@ public class PurchaseService {
 		if (mrp.signum() <= 0 || selling.compareTo(mrp) > 0) {
 			throw ErpException.invalid("Batch " + li.batchNo() + ": give the MRP, and a selling price no higher than it");
 		}
-		int quantity = catalog.toBaseUnits(c.businessId(), li.productId(), li.unit(), li.quantity());
-		int free = li.freeQuantity() == 0 ? 0 : catalog.toBaseUnits(c.businessId(), li.productId(), li.unit(), li.freeQuantity());
-		int factor = quantity / li.quantity();
-		BigDecimal unitRate = rate.divide(BigDecimal.valueOf(factor), 4, RoundingMode.HALF_UP);
-		BigDecimal unitMrp = mrp.divide(BigDecimal.valueOf(factor), 4, RoundingMode.HALF_UP);
-		BigDecimal unitSelling = selling.divide(BigDecimal.valueOf(factor), 4, RoundingMode.HALF_UP);
+		// the quantity, rate, MRP and selling price are for one of the line's unit: all four convert together
+		int factor = catalog.factor(c.businessId(), li.productId(), li.unit());
+		PackAmounts typed = PackAmounts.of(factor, li.quantity(), rate, mrp, selling);
+		int quantity = typed.quantity();
+		int free = PackAmounts.baseQuantity(factor, li.freeQuantity());
+		BigDecimal unitRate = typed.cost();
+		BigDecimal unitMrp = typed.mrp();
+		BigDecimal unitSelling = typed.sellingPrice();
 		BigDecimal gross = rate.multiply(BigDecimal.valueOf(li.quantity()));
 		BigDecimal net = money(gross.subtract(gross.multiply(discount).divide(HUNDRED, 10, RoundingMode.HALF_UP)));
 		TaxSnapshot tax;
-		if (supplier.getGstin() == null) {
-			// an unregistered supplier charges no GST
-			tax = GstCalculator.calculate(new GstCalculator.Input(null, net, BigDecimal.ZERO, BigDecimal.ZERO, "NON_GST",
-					null, null, false, GstCalculator.Mode.EXCLUSIVE));
+		BigDecimal productRate = null;
+		if (!supplier.chargesGst()) {
+			// an unregistered supplier charges no GST, and a composition supplier's bill of supply carries none, so
+			// neither gives input tax credit: the whole amount is the cost (GST fix plan B2)
+			boolean composition = Supplier.COMPOSITION.equals(supplier.getGstType());
+			tax = GstCalculator.calculate(new GstCalculator.Input(null, net, BigDecimal.ZERO, BigDecimal.ZERO,
+					composition ? "TAXABLE" : "NON_GST", null, null, composition, GstCalculator.Mode.EXCLUSIVE));
 		} else {
-			tax = gst.forProduct(c.businessId(), c.branchId(), li.productId(), net, GstCalculator.Mode.EXCLUSIVE,
-					supplier.getStateCode(), false, date);
+			GstService.PurchaseTax t = gst.forPurchase(c.businessId(), c.branchId(), li.productId(), net,
+					supplier.getStateCode(), date, li.gstRate());
+			tax = t.tax();
+			productRate = t.productRate();
 		}
 		BigDecimal costValue = claimsInput ? tax.getTaxableValue() : tax.total();
 		PurchaseInvoiceLine l = new PurchaseInvoiceLine();
@@ -469,6 +594,13 @@ public class PurchaseService {
 		l.setRate(unitRate);
 		l.setDiscountPercent(discount);
 		l.setTax(tax);
+		// what was typed, so the opened bill reads as typed; stock and money stay in base units (units plan, phase 3)
+		l.setBaseUnit(product.baseUnit());
+		l.setBoughtUnit(li.unit() == null || li.unit().isBlank() ? product.baseUnit() : li.unit().trim().toUpperCase());
+		l.setBoughtFactor(factor);
+		l.setBoughtRate(rate);
+		l.setBoughtMrp(mrp);
+		l.setProductGstRate(productRate);
 		// free units spread the cost: every unit received carries an equal share (D8)
 		l.setUnitCost(costValue.divide(BigDecimal.valueOf(quantity + free), 4, RoundingMode.HALF_UP));
 		return l;
