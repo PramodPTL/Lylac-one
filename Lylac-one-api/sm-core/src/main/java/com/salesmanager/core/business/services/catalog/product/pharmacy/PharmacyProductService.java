@@ -69,9 +69,10 @@ public class PharmacyProductService {
 		if (text != null && text.length() > COMPOSITION_MAX) {
 			throw invalid("The composition can be at most " + COMPOSITION_MAX + " characters.");
 		}
-		if (gstRate != null && (gstRate.signum() < 0 || gstRate.compareTo(BigDecimal.valueOf(100)) > 0
+		// no GST rate is above 40% (GST fix plan P2); a pharmacy on the ERP chooses a tax class instead
+		if (gstRate != null && (gstRate.signum() < 0 || gstRate.compareTo(BigDecimal.valueOf(40)) > 0
 				|| gstRate.stripTrailingZeros().scale() > 2)) {
-			throw invalid("The GST rate must be a percentage from 0 to 100, with at most two decimals.");
+			throw invalid("The GST rate must be a percentage from 0 to 40, with at most two decimals.");
 		}
 
 		PharmacyProduct details = repository.findByProductId(product.getId()).orElseGet(PharmacyProduct::new);

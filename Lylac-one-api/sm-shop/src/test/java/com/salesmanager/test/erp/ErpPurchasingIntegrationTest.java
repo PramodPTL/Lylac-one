@@ -1,6 +1,7 @@
 package com.salesmanager.test.erp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -12,6 +13,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -195,6 +197,111 @@ class ErpPurchasingIntegrationTest extends ErpPostgresTestSupport {
 				line(product, "X2", 10, 0, 10.00, 0, 15))));
 		assertTrue(getList(PUR + "/suppliers", b.owner()).isEmpty());
 		assertTrue(getList(PUR + "/invoices", b.owner()).isEmpty());
+	}
+
+	@Test
+	void aDraftSavedBeforeTheUnitsChangeIsReceivedAsItWasSaved() {
+		// a draft holds base-unit quantities and prices; receiving uses them and converts nothing again
+		Pharmacy p = ready("UDRF", "REGULAR");
+		Long product = newProduct(p, unique("drf"), 0, "30041010", 12.0);
+		post(ERP + "/catalog/products/" + product + "/units", p.owner(),
+				Map.of("unitCode", "STRIP", "factor", 15, "shopPrice", 100));
+		Long supplierId = supplierId(p, "Old Draft Agency", gstin("08", "AAACD1234K"), 0);
+		Map<String, Object> strip = line(product, "OLD1", 2, 0, 50.00, 0, 100.00);
+		strip.put("unit", "STRIP");
+		Map<String, Object> draft = post(PUR + "/invoices", p.owner(), bill(supplierId, "OLD/1", 0, strip));
+		long id = ((Number) draft.get("id")).longValue();
+		Map<String, Object> saved = jdbc.queryForMap("select quantity, mrp, selling_price, rate from "
+				+ "lylac_erp.erp_purchase_invoice_line where product_id = ?", product);
+		assertEquals(30, ((Number) saved.get("quantity")).intValue());
+		assertEquals(0, new BigDecimal("6.6666").compareTo((BigDecimal) saved.get("mrp")), saved.toString());
+		assertEquals(0, new BigDecimal("3.3333").compareTo((BigDecimal) saved.get("rate")), saved.toString());
+
+		// as the draft would read had it been saved with the earlier half-up rounding
+		jdbc.update("update lylac_erp.erp_purchase_invoice_line set mrp = 6.6667, selling_price = 6.6667 "
+				+ "where product_id = ?", product);
+		post(PUR + "/invoices/" + id + "/receive", p.owner(), null);
+		Map<String, Object> batch = jdbc.queryForMap("select mrp, selling_price from lylac_erp.erp_inventory_batch "
+				+ "where business_id = ? and product_id = ?", p.businessId(), product);
+		assertEquals(0, new BigDecimal("6.6667").compareTo((BigDecimal) batch.get("mrp")), batch.toString());
+		assertEquals(0, new BigDecimal("6.6667").compareTo((BigDecimal) batch.get("selling_price")), batch.toString());
+		assertEquals(30, stockOf(p, product), "strips are not multiplied a second time");
+	}
+
+	// ---- units plan, phase 3 ----
+
+	@Test
+	void anOpenedBillShowsTheUnitRateAndMrpAsTyped() {
+		Pharmacy p = ready("UTYP", "REGULAR");
+		Long product = newProduct(p, unique("typ"), 0, "30041010", 12.0);
+		post(ERP + "/catalog/products/" + product + "/units", p.owner(),
+				Map.of("unitCode", "STRIP", "factor", 15, "shopPrice", 100));
+		Long supplierId = supplierId(p, "Typed Agency", gstin("08", "AAACT1234K"), 0);
+		Map<String, Object> strip = line(product, "TYP1", 10, 1, 100.00, 0, 34.00);
+		strip.put("unit", "STRIP");
+		Map<String, Object> loose = line(product, "TYP2", 7, 0, 7.00, 0, 2.50);
+		Map<String, Object> bill = bill(supplierId, "TYP/1", 0, strip);
+		bill.put("lines", List.of(strip, loose));
+		long id = ((Number) post(PUR + "/invoices", p.owner(), bill).get("id")).longValue();
+
+		Map<String, Object> opened = get(PUR + "/invoices/" + id, p.owner());
+		Map<String, Object> typed = lines(opened).get(0);
+		String base = (String) typed.get("baseUnit");
+		assertNotNull(base);
+		assertEquals(150, ((Number) typed.get("quantity")).intValue(), "stock stays in base units");
+		assertEquals(15, ((Number) typed.get("freeQuantity")).intValue());
+		assertEquals("STRIP", typed.get("boughtUnit"));
+		assertEquals(15, ((Number) typed.get("boughtFactor")).intValue());
+		assertEquals(0, new BigDecimal("100.00").compareTo(money(typed.get("boughtRate"))), typed.toString());
+		assertEquals(0, new BigDecimal("34.00").compareTo(money(typed.get("boughtMrp"))), typed.toString());
+		assertEquals(base, typed.get("baseUnit"));
+		assertEquals(List.of(Map.of("unitCode", "STRIP", "factor", 15)), typed.get("packs"));
+		Map<String, Object> plain = lines(opened).get(1);
+		assertEquals(base, plain.get("boughtUnit"), "a line typed in base units records the base unit");
+		assertEquals(1, ((Number) plain.get("boughtFactor")).intValue());
+		assertEquals(0, new BigDecimal("7.00").compareTo(money(plain.get("boughtRate"))));
+
+		Map<String, Object> saved = jdbc.queryForMap("select base_unit, bought_unit, bought_factor, bought_rate, bought_mrp "
+				+ "from lylac_erp.erp_purchase_invoice_line where invoice_id = ? and batch_no = 'TYP1'", id);
+		assertEquals(base, saved.get("base_unit"));
+		assertEquals("STRIP", saved.get("bought_unit"));
+		assertEquals(15, ((Number) saved.get("bought_factor")).intValue());
+	}
+
+	@Test
+	void receivingRefusesALineTypedWithAnotherBaseUnitOrNone() {
+		Pharmacy p = ready("URNM", "REGULAR");
+		Long product = newProduct(p, unique("rnm"), 0, "30041010", 12.0);
+		Long supplierId = supplierId(p, "Rename Agency", gstin("08", "AAACR1234K"), 0);
+		long renamed = ((Number) post(PUR + "/invoices", p.owner(), bill(supplierId, "RNM/1", 0,
+				line(product, "RNM1", 10, 0, 5.00, 0, 8.00))).get("id")).longValue();
+		long old = ((Number) post(PUR + "/invoices", p.owner(), bill(supplierId, "RNM/2", 0,
+				line(product, "RNM2", 10, 0, 5.00, 0, 8.00))).get("id")).longValue();
+
+		// the person confirms the rename although a draft lists the product: the draft was typed in the old unit
+		assertEquals(200, exchange(HttpMethod.PUT, ERP + "/catalog/products/" + product + "/profile", p.owner(),
+				Map.of("baseUnit", "TABLET", "stockCountUnchanged", true), String.class).getStatusCode().value());
+		ResponseEntity<String> refused = exchange(HttpMethod.POST, PUR + "/invoices/" + renamed + "/receive", p.owner(),
+				null, String.class);
+		assertEquals(409, refused.getStatusCode().value());
+		assertTrue(refused.getBody().contains("LINE_UNIT_CHANGED"), refused.getBody());
+
+		// a draft saved before units were recorded on lines has no base unit, and is typed again too
+		jdbc.update("update lylac_erp.erp_purchase_invoice_line set base_unit = null where invoice_id = ?", old);
+		ResponseEntity<String> unknown = exchange(HttpMethod.POST, PUR + "/invoices/" + old + "/receive", p.owner(),
+				null, String.class);
+		assertEquals(409, unknown.getStatusCode().value());
+		assertTrue(unknown.getBody().contains("LINE_UNIT_CHANGED"), unknown.getBody());
+		assertEquals(0, stockOf(p, product), "nothing was received");
+		assertEquals("DRAFT", jdbc.queryForObject("select status from lylac_erp.erp_purchase_invoice where id = ?",
+				String.class, renamed));
+
+		// cancelled and typed again in the new unit, it is received
+		post(PUR + "/invoices/" + renamed + "/cancel", p.owner(), null);
+		long again = ((Number) post(PUR + "/invoices", p.owner(), bill(supplierId, "RNM/3", 0,
+				line(product, "RNM3", 10, 0, 5.00, 0, 8.00))).get("id")).longValue();
+		post(PUR + "/invoices/" + again + "/receive", p.owner(), null);
+		assertEquals(10, stockOf(p, product));
 	}
 
 	// ---- helpers ----

@@ -21,7 +21,7 @@ public class StoreProductQuery {
 
 	public record StoreProductRow(Long productId, Integer storeId, String sku, String name, BigDecimal price,
 			Integer v1Quantity, String hsnCode, BigDecimal gstRate, String drugSchedule, Boolean prescriptionRequired,
-			String composition, int onlineFactor) {
+			String composition, int onlineFactor, String onlineUnit, BigDecimal contentQuantity, String contentUnit) {
 	}
 
 	/** A counter search result: the product, its ERP details, and whether the SKU or a pack's barcode is the text. */
@@ -46,7 +46,11 @@ public class StoreProductQuery {
 			// base units in one online unit (ADR 0051): the strip, else the smallest pack that is sold
 			+ "coalesce((select ou.factor from lylac_erp.erp_product_unit ou where ou.product_id = p.product_id "
 			+ "  and ou.sellable and ou.factor > 1 "
-			+ "  order by case when ou.unit_code = 'STRIP' then 0 else 1 end, ou.factor limit 1), 1) as online_factor ";
+			+ "  order by case when ou.unit_code = 'STRIP' then 0 else 1 end, ou.factor limit 1), 1) as online_factor, "
+			+ "coalesce((select ou.unit_code from lylac_erp.erp_product_unit ou where ou.product_id = p.product_id "
+			+ "  and ou.sellable and ou.factor > 1 "
+			+ "  order by case when ou.unit_code = 'STRIP' then 0 else 1 end, ou.factor limit 1), "
+			+ "  coalesce(epp.base_unit, 'UNIT')) as online_unit, epp.content_quantity, epp.content_unit ";
 
 	private static final String FROM = "from salesmanager.product p "
 			+ "left join lylac_storefront.pharmacy_product pp on pp.product_id = p.product_id "
@@ -54,6 +58,48 @@ public class StoreProductQuery {
 			+ "left join lylac_erp.erp_global_product g on g.id = epp.global_product_id ";
 
 	private static final String SELECT = COLUMNS + FROM;
+
+	/**
+	 * What the shop sells a product as (units plan, phase 5): its online unit and the base units in it, the base unit
+	 * and the content of one. Only products with ERP details have a row.
+	 */
+	public record SoldAsRow(Long productId, String sku, String unit, int factor, String baseUnit,
+			BigDecimal contentQuantity, String contentUnit) {
+	}
+
+	private static final String SOLD_AS = "select p.product_id, p.sku, "
+			+ "coalesce((select ou.unit_code from lylac_erp.erp_product_unit ou where ou.product_id = p.product_id "
+			+ "  and ou.sellable and ou.factor > 1 "
+			+ "  order by case when ou.unit_code = 'STRIP' then 0 else 1 end, ou.factor limit 1), epp.base_unit) as unit, "
+			+ "coalesce((select ou.factor from lylac_erp.erp_product_unit ou where ou.product_id = p.product_id "
+			+ "  and ou.sellable and ou.factor > 1 "
+			+ "  order by case when ou.unit_code = 'STRIP' then 0 else 1 end, ou.factor limit 1), 1) as factor, "
+			+ "epp.base_unit, epp.content_quantity, epp.content_unit "
+			+ "from salesmanager.product p join lylac_erp.erp_product_profile epp on epp.product_id = p.product_id "
+			+ "and epp.store_id = p.merchant_id ";
+
+	private static SoldAsRow soldAsRow(ResultSet rs, int n) throws SQLException {
+		return new SoldAsRow(rs.getLong("product_id"), rs.getString("sku"), rs.getString("unit"), rs.getInt("factor"),
+				rs.getString("base_unit"), rs.getBigDecimal("content_quantity"), rs.getString("content_unit"));
+	}
+
+	/** What the shop sells these products as; each product's own store and ERP details. */
+	public List<SoldAsRow> soldAs(Collection<Long> productIds) {
+		if (productIds == null || productIds.isEmpty()) {
+			return List.of();
+		}
+		return jdbc.query(SOLD_AS + "where p.product_id in (:ids)", new MapSqlParameterSource("ids", productIds),
+				StoreProductQuery::soldAsRow);
+	}
+
+	/** The same for the SKUs of one store, as an order's lines name their products. */
+	public List<SoldAsRow> soldAsBySku(Integer storeId, Collection<String> skus) {
+		if (storeId == null || skus == null || skus.isEmpty()) {
+			return List.of();
+		}
+		return jdbc.query(SOLD_AS + "where p.merchant_id = :store and p.sku in (:skus)",
+				new MapSqlParameterSource("store", storeId).addValue("skus", skus), StoreProductQuery::soldAsRow);
+	}
 
 	/** The brand: the shared master's, else the store's own (not the placeholder every new store starts with). */
 	private static final String BRAND = "coalesce(g.brand, (select md.name from salesmanager.manufacturer mf "
@@ -214,6 +260,7 @@ public class StoreProductQuery {
 				rs.getString("name"), rs.getBigDecimal("price"), (Integer) rs.getObject("v1_quantity"),
 				rs.getString("hsn_code"), rs.getBigDecimal("gst_rate"), rs.getString("drug_schedule"),
 				(Boolean) rs.getObject("prescription_required"), rs.getString("composition"),
-				rs.getInt("online_factor"));
+				rs.getInt("online_factor"), rs.getString("online_unit"), rs.getBigDecimal("content_quantity"),
+				rs.getString("content_unit"));
 	}
 }

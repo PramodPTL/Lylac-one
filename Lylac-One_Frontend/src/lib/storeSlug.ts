@@ -3,7 +3,7 @@
 // storefront keeps for its own pages.
 
 // The same words as StoreSlugs.RESERVED in the backend and docs/operations/reserved-store-slugs.sql;
-// storeSlug.reserved.test.ts fails when they differ. Add a word here before adding its page (ADR 0055).
+// storeSlug.reserved.test.ts fails when they differ. Add a word here before adding its page (ADR 0056).
 export const RESERVED_STORE_SLUGS: ReadonlySet<string> = new Set([
   "account", "api", "auth", "cart", "checkout", "health", "help", "login", "logout", "orders",
   "register", "search", "store", "stores", "_next", "static", "admin", "customer",

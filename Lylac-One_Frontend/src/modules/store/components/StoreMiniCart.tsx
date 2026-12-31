@@ -21,6 +21,7 @@ import { failedChangeMessage } from "../lib/cartMessages";
 import { FreeDeliveryHint, type FreeDeliveryRule } from "./FreeDeliveryHint";
 import { AppliedOffer } from "@/modules/offers/components/CartOfferBox";
 import { useT } from "@/i18n/LanguageProvider";
+import { soldAsText } from "@/modules/product/lib/productInfo";
 
 export { failedChangeMessage };
 
@@ -125,6 +126,7 @@ function MiniCartGroup({ cart, theme, freeDelivery }: { cart: StoreCart; theme: 
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-sm line-clamp-2">{line.name}</p>
+              {soldAsText(line.soldAs, t) && <p className="text-xs text-muted-foreground">{soldAsText(line.soldAs, t)}</p>}
               <p className="text-xs text-muted-foreground">{t("{displayPrice} each", { displayPrice: line.displayPrice || formatMoney(line.price, currency) })}</p>
               <div className="mt-1 inline-flex items-center rounded-full border">
                 <button type="button" aria-label={t("One less {name}", { name: line.name })} className="h-11 w-11 flex items-center justify-center" onClick={() => change(line, -1)}>

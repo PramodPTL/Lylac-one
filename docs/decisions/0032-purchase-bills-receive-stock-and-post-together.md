@@ -16,6 +16,14 @@ Small pharmacies buy from distributors who deliver with the bill. The plan's v2.
 - **Returns (V5.4).** Goods of a received bill go back against its lines, at most what was received less what went back before: stock leaves the batch (even an expired one), and the supplier owes the cost and the input tax of those units back. Posted when saved; the supplier's credit note number can be recorded.
 - **Supplier balances (V5.5)** come only from the payables lines that carry the supplier as party; an opening balance is posted once when the supplier is added.
 
+**Amended 2026-12-30 by the GST fix plan, phase 4 (gaps B1, B3, B4), as the owner approved in the plan:**
+- Each line carries the GST % printed on the supplier's bill. It starts from the product's rate on the bill date and can be changed to match the bill; the product itself is never changed. When the two differ the screen warns.
+- The bill asks for its printed total. Up to one rupee of difference from the lines becomes the round off; more than that keeps the draft but stops receiving (`TOTAL_MISMATCH`).
+- A received bill that takes input tax credit has an ITC status: pending until the supplier's return is matched (phase 8), or blocked with a reason. The books are not changed by the status; the return report (phase 7) leaves blocked credit out.
+
+**Amended 2026-12-30 by the GST fix plan, phase 8 (gap B4, matching):**
+- The month's GSTR-2B of one GSTIN can be uploaded (the portal's JSON, or a CSV of the same invoices) and is kept with its invoice lines (`erp_gstr2b_import`, `erp_gstr2b_line`). Each invoice is matched to a received bill of that GSTIN on supplier GSTIN, bill number, date and tax, each within a rupee. An exact match marks the bill's credit MATCHED for that month; an invoice the file says has no credit available marks it MISMATCHED; a near match (the number written another way, or the same date and tax under a number with the same digits) waits for a person to confirm or reject; an invoice with no bill is "not in your books". Bills of the month the file does not list are shown as missing. A blocked bill stays blocked. Uploading the month again replaces the earlier file and undoes its matches. No posted entry changes.
+
 ## Consequences
 - Stock rises only when goods are received, never on saving a bill.
 - Payments to suppliers (phase 7) will reduce the same payables lines.

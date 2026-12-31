@@ -19,6 +19,12 @@ A pharmacy sells over the counter and through its shop page from the same shelve
 - **Documents (V6.8).** The tax invoice (or bill of supply when the business has no GSTIN) is a PDF in A4 and 80 mm layouts, made with OpenPDF (D15), and can be reprinted any time.
 - **Integrity in the database.** A posted invoice's or credit note's money cannot change; an inspected return cannot be reopened; invoice lines and payments are never deleted.
 
+**Amended 2026-12-30 by the GST fix plan, phase 5 (gap S4), as the owner approved in the plan:**
+- An online order's delivery charge goes on its invoice as its own line with its own tax (`erp_sales_invoice_charge`), once the business has chosen how GST applies to delivery: at the rate of the goods, shared across the cart's rates by value, or as a separate service at 18%. There is no default; while it is unset the charge stays off the invoice, as before, and the GST page warns. The charge includes GST, so the customer's price does not change.
+- Once the treatment is chosen, an online invoice must come to exactly the order's total, or it is not raised.
+- A credit note refunds the delivery charge only when asked (and always when a dispatched order is cancelled), once.
+- A sale of only nil-rated or exempt goods prints as a bill of supply.
+
 ## Consequences
 - The counter and the shop share one stock: a sale takes only what is on hand and not reserved by orders.
 - Delivery charges on online orders are not on the invoice yet; the invoice covers the medicines.

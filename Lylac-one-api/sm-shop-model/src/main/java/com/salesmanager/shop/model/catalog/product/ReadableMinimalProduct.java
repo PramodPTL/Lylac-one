@@ -13,6 +13,17 @@ public class ReadableMinimalProduct extends ProductEntity implements Serializabl
 	 */
 	private static final long serialVersionUID = 1L;
 
+	/** What the shop sells the product as (units plan, phase 5); null without unit setup. */
+	private ReadableSoldAs soldAs;
+
+	public ReadableSoldAs getSoldAs() {
+		return soldAs;
+	}
+
+	public void setSoldAs(ReadableSoldAs soldAs) {
+		this.soldAs = soldAs;
+	}
+
 	private ReadableDescription description;
 	private ReadableProductPrice productPrice;
 	private String finalPrice = "0";

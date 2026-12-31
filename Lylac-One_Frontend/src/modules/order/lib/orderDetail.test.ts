@@ -33,6 +33,14 @@ const ORDER: ReadableOrder = {
 };
 
 describe("orderDetailView", () => {
+  it("names what one ordered item is (units plan, phase 5)", () => {
+    const view = orderDetailView({
+      ...ORDER,
+      products: [{ id: 3, sku: "DOLO", orderedQuantity: 2, productName: "Dolo 650", soldAs: { unit: "STRIP", factor: 15, baseUnit: "TABLET" } }],
+    });
+    expect(view.items[0].unit).toBe("1 strip · 15 tablets");
+  });
+
   it("shows the order's real lines, totals, payment and address", () => {
     const view = orderDetailView(ORDER);
     expect(view.status).toBe("Order placed");
@@ -40,7 +48,7 @@ describe("orderDetailView", () => {
     expect(view.storeName).toBe("Lylac Pharmacy");
     expect(view.storeCode).toBe("DEFAULT");
     expect(view.items).toEqual([
-      { key: "2", name: "Crocin 500", sku: "P5CROCIN", quantity: 3, image: null, price: "", subTotal: "", discount: "" },
+      { key: "2", name: "Crocin 500", sku: "P5CROCIN", quantity: 3, unit: "", image: null, price: "", subTotal: "", discount: "" },
     ]);
     expect(view.totals.map((line) => line.label)).toEqual(["Subtotal", "Total"]);
     expect(view.totals[1].amount).toBe("₹90.00");
