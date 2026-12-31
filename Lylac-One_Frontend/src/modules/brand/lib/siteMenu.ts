@@ -42,7 +42,7 @@ export function menuGroups({ articles = false, pages = BRAND_PAGES }: MenuOption
     group("pharmacies", msg("Pharmacies"), [
       { label: msg("Pharmacies near me"), href: "/?view=all-pharmacies" },
       { label: msg("Recently visited shops"), href: "/?view=recent-shops" },
-      { label: msg("All pharmacies"), href: path("pharmacies") },
+      { label: msg("Pharmacies by city"), href: path("pharmacies") },
     ]),
     group("help", msg("Help"), [
       { label: msg("Help centre"), href: path("help") },
@@ -57,7 +57,8 @@ export function footerGroups({ articles = false, pages = BRAND_PAGES }: MenuOpti
   const path = (page: BrandPage) => brandPath(page, pages);
   return withLinks([
     group("customers", msg("Customers"), [
-      { label: msg("Find a pharmacy"), href: path("pharmacies") ?? "/?view=all-pharmacies" },
+      // the list near the shopper holds every pharmacy; /pharmacies only those that agreed to be listed
+      { label: msg("Find a pharmacy"), href: "/?view=all-pharmacies" },
       { label: msg("Orders"), href: "/account/orders" },
       { label: msg("Wishlist"), href: "/account/wishlist" },
       { label: msg("How it works"), href: path("howItWorks") },
@@ -67,6 +68,7 @@ export function footerGroups({ articles = false, pages = BRAND_PAGES }: MenuOpti
       { label: msg("Why Lylac-One"), href: path("forPharmacies") },
       { label: msg("Request a demo"), href: path("demo") },
       { label: msg("Pricing"), href: path("pricing") },
+      { label: msg("What's new"), href: path("updates") },
       { label: msg("Help for owners"), href: path("help") && helpHref("running-your-store") },
     ]),
     group("company", msg("Company"), [

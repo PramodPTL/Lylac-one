@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { company, contactHref, sampleFacts } from "./company";
 import { FEATURE_GROUPS, featureGroup, liveFeatureGroups } from "./features";
+import { STORIES } from "./stories";
+import { UPDATES } from "./updates";
+import { BRAND_PAGES } from "../lib/brandPaths";
 import { PLANS, PLANS_ARE_EXAMPLES, planRows } from "./pricing";
 
 describe("company facts", () => {
@@ -63,5 +66,17 @@ describe("example plans", () => {
     const rows = planRows();
     expect(rows[0]).toMatchObject({ group: { id: "sell-online" }, included: [true, true, true] });
     expect(rows.find((row) => row.group.id === "team")?.included).toEqual([false, false, true]);
+  });
+});
+
+describe("stories and updates", () => {
+  it("publish no stories page while there is no story", () => {
+    if (STORIES.length === 0) expect(BRAND_PAGES.stories).toMatchObject({ ready: false, unpublished: true });
+  });
+
+  it("list the updates newest first, each with a real date", () => {
+    const dates = UPDATES.map((update) => update.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+    for (const date of dates) expect(new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10)).toBe(date);
   });
 });

@@ -17,6 +17,9 @@ const BRAND_PAGES: { path: string; heading: RegExp }[] = [
   { path: "/trust", heading: /Trust and safety/ },
   { path: "/contact", heading: /Contact/ },
   { path: "/medicines", heading: /Medicines/ },
+  { path: "/pharmacies", heading: /Pharmacies on Lylac-One/ },
+  { path: "/pharmacies/pune", heading: /Pharmacies in / },
+  { path: "/updates", heading: /What's new/ },
   { path: "/help", heading: /How can we help/ },
   { path: "/help/ordering", heading: /Ordering/ },
   { path: "/help/ordering/cancel-an-order", heading: /How do I cancel an order/ },
@@ -299,6 +302,32 @@ test("a shopper finds a product across pharmacies and opens it at its pharmacy",
   await expect(card).toContainText("City Care Pharmacy");
   await card.getByRole("link").click();
   await expect(page).toHaveURL(/\/city-care\/product\/paracetamol-500$/);
+});
+
+test("a shopper finds a listed pharmacy by city and opens its store", async ({ page, request }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Pharmacies", exact: true }).first().click();
+  await page.getByRole("link", { name: "Pharmacies by city" }).first().click();
+  await expect(page).toHaveURL(/\/pharmacies$/);
+  await expect(page.getByRole("status")).toHaveText("1 pharmacy");
+  await expect(page.getByRole("main").getByText("Sunrise Medicals")).toHaveCount(0); // did not agree to be listed
+  await page.getByRole("navigation", { name: "Cities" }).getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/pharmacies\/pune$/);
+  await page.getByLabel("Pharmacy name").fill("zzz");
+  await page.getByRole("search").getByRole("button", { name: "Search" }).click();
+  await expect(page.getByText('No pharmacy here is called "zzz".')).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await page.getByRole("link", { name: "Show all" }).click();
+  await page.getByRole("link", { name: /^Open store ?: City Care Pharmacy$/ }).click();
+  await expect(page).toHaveURL(/\/city-care$/);
+  expect((await request.get("/pharmacies/nowhere")).status()).toBe(404);
+});
+
+test("stories are not found and not linked while there is none", async ({ page, request }) => {
+  for (const path of ["/stories", "/stories/city-care"]) expect((await request.get(path)).status(), path).toBe(404);
+  await page.goto("/for-pharmacies");
+  await expect(page.getByRole("contentinfo")).toBeVisible();
+  await expect(page.locator('a[href^="/stories"]')).toHaveCount(0);
 });
 
 test("old account and category links open the new addresses, with their filters", async ({ page, request }) => {

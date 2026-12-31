@@ -3,7 +3,7 @@
 **Read when:** planning, building or reviewing the brand pages of Lylac-One itself (`/for-pharmacies`, `/help`, `/about`, `/legal` and the home page `/`).
 **Skip when:** the task is about one pharmacy's store pages, the ERP or the admin's store screens.
 
-**Status:** Approved by Pramod (owner), 2026-12-31. Not built yet. Build log: [progress.md](progress.md). Prompt that builds it: [implementation-prompt.md](implementation-prompt.md).
+**Status:** Approved by Pramod (owner), 2026-12-31. Built on 2026-12-31 (phases 0 to 8), not merged yet: the pull requests wait for CI. Build log: [progress.md](progress.md). Prompt that builds it: [implementation-prompt.md](implementation-prompt.md).
 
 ## The decision
 

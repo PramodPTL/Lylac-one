@@ -24,6 +24,19 @@ describe("site menus", () => {
     expect(hrefs(menuGroups({ pages }))).toEqual(expect.arrayContaining(["/medicines", "/contact#status"]));
     expect(hrefs(footerGroups({ pages }))).toContain("/help/running-your-store");
     expect(hrefs(menuGroups({ pages }))).not.toContain("/?view=search");
+    expect(hrefs(menuGroups({ pages }))).toContain("/pharmacies");
+    expect(hrefs(footerGroups({ pages }))).toContain("/updates");
+  });
+
+  it("keep the list of every pharmacy near the shopper, which the directory does not replace", () => {
+    expect(hrefs(menuGroups())).toContain("/?view=all-pharmacies");
+    expect(hrefs(footerGroups())).toContain("/?view=all-pharmacies");
+  });
+
+  it("leave out what is not published", () => {
+    const links = [...hrefs(menuGroups()), ...hrefs(footerGroups())];
+    expect(links).not.toContain("/stories");
+    expect(links).not.toContain("/for-pharmacies/pricing");
   });
 
   it("link the health articles only while they are switched on", () => {

@@ -25,9 +25,9 @@ export const BRAND_PAGES = {
   medicines: { path: "/medicines", ready: true },
   categories: { path: "/categories", ready: true },
   account: { path: "/account", ready: true },
-  pharmacies: { path: "/pharmacies", ready: false },
-  stories: { path: "/stories", ready: false },
-  updates: { path: "/updates", ready: false },
+  pharmacies: { path: "/pharmacies", ready: true },
+  stories: { path: "/stories", ready: false, unpublished: true },
+  updates: { path: "/updates", ready: true },
 } satisfies Record<string, BrandPageEntry>;
 
 export type BrandPage = keyof typeof BRAND_PAGES;

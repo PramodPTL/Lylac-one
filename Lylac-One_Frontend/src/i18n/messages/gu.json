@@ -1256,5 +1256,7 @@
   "Some pharmacies deliver free above an amount. The cart or checkout then says so.": "કેટલીક ફાર્મસીઓ ચોક્કસ રકમથી ઉપર મફત ડિલિવરી આપે છે. ત્યારે કાર્ટ કે ચેકઆઉટ પર તે લખેલું હોય છે.",
   "How can I pay?": "હું ચુકવણી કેવી રીતે કરી શકું?",
   "You pay the pharmacy: when the order reaches you, or at the counter when you collect it. Checkout shows what your pharmacy offers.": "તમે ફાર્મસીને ચુકવણી કરો છો: ઓર્ડર મળે ત્યારે, અથવા કાઉન્ટર પરથી લેતી વખતે. તમારી ફાર્મસી શું આપે છે તે ચેકઆઉટ પર દેખાય છે.",
-  "You cannot pay online on Lylac-One. Nobody from Lylac-One will ask for your card number, UPI PIN or a one-time password.": "Lylac-One પર ઓનલાઇન ચુકવણી થતી નથી. Lylac-One માંથી કોઈ તમારી પાસે કાર્ડ નંબર, UPI પિન કે OTP નહીં માંગે."
+  "You cannot pay online on Lylac-One. Nobody from Lylac-One will ask for your card number, UPI PIN or a one-time password.": "Lylac-One પર ઓનલાઇન ચુકવણી થતી નથી. Lylac-One માંથી કોઈ તમારી પાસે કાર્ડ નંબર, UPI પિન કે OTP નહીં માંગે.",
+  "Pharmacies by city": "શહેર પ્રમાણે ફાર્મસીઓ",
+  "What's new": "નવું શું છે"
 }
