@@ -334,6 +334,17 @@ layer(base);
 .gradient-card {
   background: linear-gradient(135deg, rgba(15,118,110,0.05) 0%, rgba(20,184,166,0.08) 100%);
 }
+/* In the other themes the bands follow the theme's colours (storefront themes plan, phase 2).
+   White text stays above 4.5:1 on the light themes' primary and on the dark themes' surfaces. */
+:root:is([data-theme='lilac'], [data-theme='mint'], [data-theme='sand'], [data-theme='contrast']) .gradient-hero {
+  background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 100%);
+}
+:root:is([data-theme='midnight'], [data-theme='navy']) .gradient-hero {
+  background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--muted)) 100%);
+}
+:root[data-theme]:not([data-theme='light']) .gradient-card {
+  background: hsl(var(--muted));
+}
 
 .storefront-theme[data-button-style="square"] button[class*="rounded"] {
   border-radius: 0.35rem;

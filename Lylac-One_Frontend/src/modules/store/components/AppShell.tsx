@@ -11,16 +11,13 @@ import {
   Grid3x3,
   Package,
   Bell,
-  Sun,
-  Moon,
   LucideIcon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useSyncExternalStore } from "react";
 import { isScreenAvailable } from "@/lib/previewScreens";
-import { themeById, type ThemeChoice } from "@/shared/theme/themes";
+import { ThemeMenu } from "@/shared/theme/ThemeMenu";
 import { useT } from "@/i18n/LanguageProvider";
 import { LanguageSelect } from "@/i18n/LanguageSelect";
 import { BrandLogo } from "@/modules/brand/components/BrandLogo";
@@ -45,8 +42,6 @@ interface NavbarProps {
   cartCount: number;
   onNavigate: (view: View, subView?: string) => void;
   currentView: string;
-  theme: ThemeChoice;
-  onToggleTheme: () => void;
   onLoginClick: () => void;
   isAuthed: boolean;
 }
@@ -65,48 +60,18 @@ interface BottomNavProps {
 }
 
 // ─────────────────────────────────────────────
-// Theme Icon Component
-// ─────────────────────────────────────────────
-
-function ThemeIcon({
-  theme,
-  mounted,
-}: {
-  theme: ThemeChoice;
-  mounted: boolean;
-}) {
-  if (!mounted) {
-    return <div className="w-5 h-5" aria-hidden="true" />;
-  }
-
-  return theme !== "system" && themeById(theme).dark ? (
-    <Sun className="w-5 h-5" />
-  ) : (
-    <Moon className="w-5 h-5" />
-  );
-}
-
-// ─────────────────────────────────────────────
 // Navbar
 // ─────────────────────────────────────────────
-
-/** No subscription: the value only changes once, from the server's answer to the browser's. */
-const noChange = () => () => {};
 
 export function Navbar({
   location,
   cartCount,
   onNavigate,
   currentView,
-  theme,
-  onToggleTheme,
   onLoginClick,
   isAuthed,
 }: NavbarProps) {
   const t = useT();
-  // Hooks MUST be inside the component
-  // False on the server and while hydrating: the stored theme is known only in the browser.
-  const mounted = useSyncExternalStore(noChange, () => true, () => false);
 
   return (
     <>
@@ -177,15 +142,7 @@ export function Navbar({
 
             <LanguageSelect compact />
 
-            {/* Desktop Theme Toggle */}
-
-            <button
-              onClick={onToggleTheme}
-              className="p-2 rounded-full hover:bg-muted transition"
-              aria-label={t("Toggle theme")}
-            >
-              <ThemeIcon theme={theme} mounted={mounted} />
-            </button>
+            <ThemeMenu buttonClassName="p-2" />
 
             {isScreenAvailable("notifications") && <OrderUpdatesBell onOpen={() => onNavigate("profile-sub", "notifications")} />}
 
@@ -255,15 +212,7 @@ export function Navbar({
           <div className="flex items-center gap-1">
             <LanguageSelect compact />
 
-            {/* Mobile Theme Toggle */}
-
-            <button
-              onClick={onToggleTheme}
-              className="p-2 rounded-full hover:bg-muted"
-              aria-label={t("Toggle theme")}
-            >
-              <ThemeIcon theme={theme} mounted={mounted} />
-            </button>
+            <ThemeMenu buttonClassName="p-2" />
 
             {/* Notifications */}
 

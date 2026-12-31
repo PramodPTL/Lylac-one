@@ -36,4 +36,5 @@
 | 4 | `phase/themes-4-checks` | Journey test for picking a theme and keeping it after a reload, axe scans in each theme, docs (`storefront-architecture.md`), screenshots |
 
 ## 5. Progress log
-- 2026-12-31: plan written; phase 1 built.
+- 2026-12-31: plan written; phase 1 built (PR 190).
+- 2026-12-31: phase 2 built: theme menu in the brand header and drawer and the shopping screens' header; hero bands follow the theme.
