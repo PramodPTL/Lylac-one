@@ -8,7 +8,9 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { viewingStore } from "@/lib/storeContext";
 import { productSegment, storePaths } from "@/lib/storeSlug";
-import { useDarkMode, usePersistedState } from "@/shared/hooks/usePersistedState";
+import { usePersistedState } from "@/shared/hooks/usePersistedState";
+import { readShownTheme, useColourTheme } from "@/shared/theme/useColourTheme";
+import { themeById } from "@/shared/theme/themes";
 import { useDocumentTheme } from "@/shared/hooks/useDocumentTheme";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { listProducts } from "@/modules/medicine/services/medicine.service";
@@ -80,7 +82,8 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
     viewingStore.set(store.code);
   }, [store.code]);
 
-  const [darkTheme, setDarkTheme] = useDarkMode();
+  const [darkChoice, setDarkTheme] = useColourTheme();
+  const darkTheme = darkChoice !== "system" && themeById(darkChoice).dark ? "dark" : "light";
   // Saved items keep this store with each product (plan module 7.2).
   // Stored lists are read with readRefs, which accepts the older plain-id form too.
   // On the account when signed in, on this device otherwise (ADR 0042).
@@ -252,7 +255,7 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
           saved={saved}
           onToggleSave={toggleSave}
           darkTheme={darkTheme}
-          onToggleTheme={() => setDarkTheme(darkTheme === "dark" ? "light" : "dark")}
+          onToggleTheme={() => setDarkTheme(themeById(readShownTheme()).dark ? "light" : "midnight")}
           onOpenCart={openCart}
           onMarketplace={() => router.push("/")}
           onScroll={goToSection}

@@ -336,15 +336,12 @@
   "Update your password": "તમારો પાસવર્ડ અપડેટ કરો",
   "Theme": "થીમ",
   "Light": "લાઇટ",
-  "Dark": "ડાર્ક",
   "System": "સિસ્ટમ",
   "Notification Preferences": "સૂચનાની પસંદગી",
   "Offers and news by e-mail": "ઇમેઇલથી ઑફર્સ અને સમાચાર",
   "Delete Account": "ખાતું કાઢી નાખો",
   "Permanently remove data": "માહિતી કાયમ માટે કાઢી નાખો",
   "Sign out of Lylac-One": "Lylac-One માંથી સાઇન આઉટ કરો",
-  "Bright interface": "ઉજળી સ્ક્રીન",
-  "Easier on the eyes": "આંખોને આરામ",
   "Match device setting": "ડિવાઇસની સેટિંગ પ્રમાણે",
   "Home": "હોમ",
   "Work": "ઑફિસ",
@@ -1258,5 +1255,11 @@
   "You pay the pharmacy: when the order reaches you, or at the counter when you collect it. Checkout shows what your pharmacy offers.": "તમે ફાર્મસીને ચુકવણી કરો છો: ઓર્ડર મળે ત્યારે, અથવા કાઉન્ટર પરથી લેતી વખતે. તમારી ફાર્મસી શું આપે છે તે ચેકઆઉટ પર દેખાય છે.",
   "You cannot pay online on Lylac-One. Nobody from Lylac-One will ask for your card number, UPI PIN or a one-time password.": "Lylac-One પર ઓનલાઇન ચુકવણી થતી નથી. Lylac-One માંથી કોઈ તમારી પાસે કાર્ડ નંબર, UPI પિન કે OTP નહીં માંગે.",
   "Pharmacies by city": "શહેર પ્રમાણે ફાર્મસીઓ",
-  "What's new": "નવું શું છે"
+  "What's new": "નવું શું છે",
+  "Midnight": "મિડનાઇટ",
+  "Lilac": "લાઇલેક",
+  "Mint": "મિન્ટ",
+  "Navy": "નેવી",
+  "Sand": "રેતી",
+  "High contrast": "ઉચ્ચ કોન્ટ્રાસ્ટ"
 }

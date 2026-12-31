@@ -10,7 +10,7 @@ export function readDocumentTheme(): DocumentTheme {
 }
 
 /**
- * Follows the `dark` class that useDarkMode puts on the root element, so pieces rendered
+ * Follows the `dark` class that useColourTheme puts (dark themes only) on the root element, so pieces rendered
  * outside the page (such as toasts) match the theme the visitor picked (plan module 7.4).
  */
 export function useDocumentTheme(): DocumentTheme {
