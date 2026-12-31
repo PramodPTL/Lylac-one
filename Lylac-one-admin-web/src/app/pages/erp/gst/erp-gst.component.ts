@@ -6,7 +6,13 @@ import { ErpService } from '../services/erp.service';
 import { ErpColumn } from '../shared/erp-table.component';
 import { localDay, monthStart, returnPeriod } from '../shared/local-day';
 
-/** GST registration, dated rates and a tax preview (plan V4.1 to V4.3). Nothing is filed from here (D17). */
+type GstTab = 'MONTH' | 'SALES' | 'PURCHASES' | 'CLASSES' | 'SETTINGS';
+
+/**
+ * The GST section (GST fix plan phase 8): a GSTIN and month picked above five tabs. This month: what is due and what
+ * needs fixing; Sales: the GSTR-1 sections, each opening its bills; Purchases and ITC: credit lines and GSTR-2B
+ * matching; Tax classes; Settings. Nothing is filed from here (D17).
+ */
 @Component({
   selector: 'ngx-erp-gst',
   templateUrl: './erp-gst.component.html',
@@ -75,11 +81,88 @@ export class ErpGstComponent implements OnInit {
   retQuarter = false;
   sections = ['b2b', 'b2cl', 'b2cs', 'cdnr', 'cdnur', 'hsn-b2b', 'hsn-b2c', 'nil', 'docs', 'inward', 'debit-notes',
     'expenses', 'supplier-credits', 'itc-reversals'];
+  csvSection = 'b2b';
+
+  // GST fix plan phase 8: the tabs, the rows behind a figure, and GSTR-2B matching
+  readonly tabs: GstTab[] = ['MONTH', 'SALES', 'PURCHASES', 'CLASSES', 'SETTINGS'];
+  tab: GstTab = 'MONTH';
+  drill: { title: string; rows: any[] } = null;
+  match: any = null;
+  canMatch = false;
+  readonly matchKeys = ['MATCHED', 'NEAR', 'CONFIRMED', 'NOT_IN_BOOKS', 'MISSING'];
 
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
 
+  /** What needs fixing before the return, from the report and the GST settings. */
+  get problems(): { key: string; params?: any; serious?: boolean }[] {
+    const out: { key: string; params?: any; serious?: boolean }[] = [];
+    const r = this.returns;
+    if (!r) {
+      return out;
+    }
+    if (!r.booksMatch) {
+      out.push({ key: 'ERP.GSTR.P_BOOKS', serious: true });
+    }
+    if (r.unassignedDocuments > 0) {
+      out.push({ key: 'ERP.GSTR.UNASSIGNED', params: { n: r.unassignedDocuments }, serious: true });
+    }
+    const pending = (r.inward ?? []).filter((d: any) => d.status === 'PENDING' || d.status === 'MISMATCHED').length;
+    if (pending) {
+      out.push({ key: 'ERP.GSTR.P_PENDING', params: { n: pending } });
+    }
+    if (this.match?.counts?.NEAR) {
+      out.push({ key: 'ERP.GSTR.P_NEAR', params: { n: this.match.counts.NEAR } });
+    }
+    if (this.match?.counts?.MISSING) {
+      out.push({ key: 'ERP.GSTR.P_MISSING', params: { n: this.match.counts.MISSING } });
+    }
+    if (this.needs.length) {
+      out.push({ key: 'ERP.GSTR.P_PRODUCTS', params: { n: this.needs.length } });
+    }
+    const unlinked = (this.regs?.branches ?? []).filter((b: any) => b.needsRegistration).length;
+    if (unlinked) {
+      out.push({ key: 'ERP.GSTR.P_BRANCHES', params: { n: unlinked }, serious: true });
+    }
+    if (this.registration && !this.registration.deliveryGstTreatment) {
+      out.push({ key: 'ERP.GST.DELIVERY_WARNING' });
+    }
+    return out;
+  }
+
+  /** The usual due dates of the period's returns; the CA confirms them, and the government can extend them. */
+  get dueDates(): { key: string; params: any }[] {
+    const r = this.returns;
+    if (!r) {
+      return [];
+    }
+    const end = new Date(r.to + 'T00:00:00');
+    const next = (day: number) => localDay(new Date(end.getFullYear(), end.getMonth() + 1, day));
+    if (r.scheme === 'COMPOSITION') {
+      return [{ key: 'ERP.GSTR.DUE_CMP08', params: { date: next(18) } }];
+    }
+    if (r.periodKind === 'QUARTER') {
+      return [{ key: 'ERP.GSTR.DUE_GSTR1', params: { date: next(13) } },
+        { key: 'ERP.GSTR.DUE_GSTR3B_Q', params: { a: next(22), b: next(24) } }];
+    }
+    return [{ key: 'ERP.GSTR.DUE_GSTR1', params: { date: next(11) } },
+      { key: 'ERP.GSTR.DUE_GSTR3B', params: { date: next(20) } }];
+  }
+
+  /** The credit lines of the Purchases and ITC tab, each opening its bills where it has any. */
+  get itcLines(): { label: string; a: any; drill?: string }[] {
+    const r = this.returns;
+    return !r ? [] : [
+      { label: 'ERP.GSTR.INPUT_TAX', a: r.inputTax, drill: 'inward' },
+      { label: 'ERP.GSTR.ITC_REVERSED', a: r.itcReversed, drill: 'itc-reversals' },
+      { label: 'ERP.GSTR.ITC_PENDING', a: r.itcPending, drill: 'pending' },
+      { label: 'ERP.GSTR.ITC_BLOCKED', a: r.itcBlocked, drill: 'blocked' },
+      { label: 'ERP.GSTR.ITC_USABLE', a: r.itcUsable, drill: 'usable' },
+    ];
+  }
+
   ngOnInit() {
     this.canManage = this.erp.can('gst.manage');
+    this.canMatch = this.erp.can('purchasing.manage');
     this.erp.get('/gst/registration').subscribe(r => this.registration = r);
     this.loadRegistrations();
     this.load();
@@ -198,8 +281,59 @@ export class ErpGstComponent implements OnInit {
   }
 
   loadReturns() {
-    this.erp.get('/gst/returns', this.returnParams()).subscribe(r => this.returns = r,
-      e => this.toastr.error(e?.error?.message || this.translate.instant('ERP.FAILED')));
+    this.drill = null;
+    this.erp.get('/gst/returns', this.returnParams()).subscribe(r => {
+      this.returns = r;
+      this.load2b();
+    }, e => this.toastr.error(e?.error?.message || this.translate.instant('ERP.FAILED')));
+  }
+
+  show(tab: GstTab) {
+    this.tab = tab;
+  }
+
+  /** Shows the rows behind a figure or a section. */
+  openDrill(what: string) {
+    if (this.returns) {
+      this.drill = { title: 'ERP.GSTR.D_' + what.toUpperCase().replace(/-/g, '_'), rows: this.rowsOf(what) };
+    }
+  }
+
+  /** Where a row's document opens: a purchase bill or a sales invoice. */
+  documentLink(row: any): { path: string; params: any } | null {
+    if (row?.kind === 'PURCHASE' && row.documentId) {
+      return { path: '/pages/erp/purchasing', params: { bill: row.documentId } };
+    }
+    if (row?.kind === 'SALE' && row.documentId) {
+      return { path: '/pages/erp/sales', params: { invoice: row.documentId } };
+    }
+    return null;
+  }
+
+  /** Reads the chosen GSTR-2B file (JSON from the portal, or CSV) and matches it to the month's bills. */
+  upload2b(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file || !this.returns?.registrationId) {
+      return;
+    }
+    file.text().then(content => {
+      const period = this.returns.from.substring(0, 7);
+      const body = { registrationId: this.returns.registrationId, period, fileName: file.name, content };
+      this.erp.post('/purchasing/gstr2b', body)
+        .subscribe(m => {
+          this.match = m;
+          input.value = '';
+          this.toastr.success(this.translate.instant('ERP.GSTR.TWOB_DONE'));
+          this.loadReturns();
+        }, e => this.error(e));
+    });
+  }
+
+  /** Confirms or rejects a near match. */
+  decide(line: any, answer: 'confirm' | 'reject') {
+    this.erp.post(`/purchasing/gstr2b/lines/${line.id}/${answer}`, {})
+      .subscribe(() => this.loadReturns(), e => this.error(e));
   }
 
   download(format: string, section?: string) {
@@ -225,6 +359,41 @@ export class ErpGstComponent implements OnInit {
   /** Tax of one set of amounts, all heads. */
   tax(a: any): number {
     return a ? a.cgst + a.sgst + a.igst + a.cess : 0;
+  }
+
+  private rowsOf(what: string): any[] {
+    const r = this.returns;
+    const inward = (status: string[]) => (r.inward ?? []).filter((d: any) => status.includes(d.status));
+    switch (what) {
+      case 'output': return [...r.b2b, ...r.b2cl, ...r.b2cs, ...r.creditNotesRegistered, ...r.creditNotesUnregistered];
+      case 'usable': return [...inward(['MATCHED']), ...r.expenses];
+      case 'pending': return inward(['PENDING', 'MISMATCHED']);
+      case 'blocked': return inward(['BLOCKED']);
+      case 'b2b': return r.b2b;
+      case 'b2cl': return r.b2cl;
+      case 'b2cs': return r.b2cs;
+      case 'cdnr': return r.creditNotesRegistered;
+      case 'cdnur': return r.creditNotesUnregistered;
+      case 'hsn-b2b': return r.hsn.filter((h: any) => h.supplyType === 'B2B');
+      case 'hsn-b2c': return r.hsn.filter((h: any) => h.supplyType === 'B2C');
+      case 'nil': return r.nilTable;
+      case 'docs': return r.documentsIssued;
+      case 'inward': return r.inward;
+      case 'debit-notes': return r.debitNotes;
+      case 'expenses': return r.expenses;
+      case 'supplier-credits': return r.supplierCredits;
+      case 'itc-reversals': return r.itcReversals;
+      default: return [];
+    }
+  }
+
+  private load2b() {
+    this.match = null;
+    if (!this.returns?.registrationId) {
+      return;
+    }
+    const params = { registrationId: this.returns.registrationId, period: this.returns.from.substring(0, 7) };
+    this.erp.get('/purchasing/gstr2b', params).subscribe(m => this.match = m, () => this.match = null);
   }
 
   private returnParams(): any {

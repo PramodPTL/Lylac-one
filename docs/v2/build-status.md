@@ -193,6 +193,7 @@ Built phase by phase on stacked branches, none merged ([gst-progress.md](gst-pro
 | 5 Complete sales invoice | Built | V46: delivery charge as its own invoice line with its own tax, both treatments with no default (unset keeps today's behaviour and the GST page warns), invoice must equal the order once set, credit notes refund delivery when asked, bill of supply for nil-rated sales |
 | 6 Expiry and ITC reversal | Built | V47: written-off, damaged, lost and stolen stock and refused expiry returns reverse the credit of those units once; opening stock asks for its credit |
 | 7 Correct return data | Built | Reports per GSTIN and month or quarter, checked against that GSTIN's entries; HSN split B2B and B2C with unit codes; small credit notes reduce B2C; documents issued; payable in the legal order of credit; ITC lines; Excel workbook |
+| 8 New GST section | Built | V48: GSTR-2B upload and matching (exact, near for a person, not in books, missing bills); GST page as GSTIN and month picker with five tabs; each figure opens its bills |
 
 ## Before releasing ADR 0051
 Products whose shop price must be for one whole pack. Check each price before the release:
