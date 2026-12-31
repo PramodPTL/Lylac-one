@@ -47,6 +47,10 @@ public class SalesInvoice extends BranchScopedEntity {
 	@Column(name = "place_of_supply", length = 2, updatable = false)
 	private String placeOfSupply;
 
+	/** For an online order: DELIVERY or PICKUP, which decides the place of supply (GST fix plan S1). */
+	@Column(name = "delivery_method", length = 10, updatable = false)
+	private String deliveryMethod;
+
 	@Column(name = "taxable_total", nullable = false, precision = 18, scale = 2)
 	private BigDecimal taxableTotal = BigDecimal.ZERO;
 
@@ -133,6 +137,8 @@ public class SalesInvoice extends BranchScopedEntity {
 	public void setInvoiceDate(LocalDate invoiceDate) { this.invoiceDate = invoiceDate; }
 	public String getPlaceOfSupply() { return placeOfSupply; }
 	public void setPlaceOfSupply(String placeOfSupply) { this.placeOfSupply = placeOfSupply; }
+	public String getDeliveryMethod() { return deliveryMethod; }
+	public void setDeliveryMethod(String deliveryMethod) { this.deliveryMethod = deliveryMethod; }
 	public BigDecimal getTaxableTotal() { return taxableTotal; }
 	public void setTaxableTotal(BigDecimal taxableTotal) { this.taxableTotal = taxableTotal; }
 	public BigDecimal getTaxTotal() { return taxTotal; }

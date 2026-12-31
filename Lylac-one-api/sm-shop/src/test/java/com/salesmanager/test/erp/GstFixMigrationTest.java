@@ -1,0 +1,128 @@
+package com.salesmanager.test.erp;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The GST fix plan's migrations (V40 onwards) run over a database that already holds GST data: suppliers,
+ * branches, number series, invoices and journal entries written before them. Issued documents and posted
+ * entries must come through unchanged; new columns get the values the plan gives.
+ *
+ * Each test migrates its own fresh PostgreSQL database to V39, adds rows as the code before the plan wrote
+ * them, then migrates to the latest version. Nothing here runs against shared data.
+ */
+class GstFixMigrationTest {
+
+	private ErpTestDatabase postgres;
+
+	@BeforeEach
+	void aDatabaseBeforeThePlan() throws SQLException {
+		postgres = ErpTestDatabase.start();
+		flyway("39").migrate();
+		run(
+				// a business (store 1) with its head branch, two branches and one with an odd code
+				"insert into lylac_erp.erp_branch (id, business_id, created_at, store_id, code, name, state_code, head_branch,"
+						+ " active, reservation_timeout_hours) values"
+						+ " (1, 1, now(), 1, 'MAIN', 'Main', '08', true, true, 24),"
+						+ " (2, 1, now(), 2, 'BR2', 'Station Road', '08', false, true, 24),"
+						+ " (3, 1, now(), 3, 'BR12', 'Paota', '08', false, true, 24),"
+						+ " (4, 1, now(), 4, 'CITYWIDE', 'Odd one', '24', false, true, 24),"
+						// another business: its own MAIN gets MN1 too
+						+ " (5, 9, now(), 9, 'MAIN', 'Other main', '27', true, true, 24)",
+				"insert into lylac_erp.erp_supplier (id, business_id, created_at, name, gstin, state_code, payment_terms_days,"
+						+ " opening_balance, active) values"
+						+ " (1, 1, now(), 'Registered', '08ABCDE1234F1Z5', '08', 30, 0, true),"
+						+ " (2, 1, now(), 'Local seller', null, '08', 30, 0, true)",
+				"insert into lylac_erp.erp_number_series (business_id, branch_id, created_at, document_type, financial_year,"
+						+ " prefix, next_value) values"
+						+ " (1, 1, now(), 'SI', '2026-27', 'MAIN/SI/2026-27/', 43),"
+						+ " (1, 2, now(), 'CN', '2026-27', 'BR2/CN/2026-27/', 5),"
+						+ " (1, 1, now(), 'JV', '2026-27', 'MAIN/JV/2026-27/', 120)",
+				// an invoice issued before the plan, with its long number
+				"insert into lylac_erp.erp_sales_invoice (id, business_id, branch_id, created_at, number, channel,"
+						+ " customer_account_id, order_id, invoice_date, place_of_supply, taxable_total, tax_total, discount_total,"
+						+ " round_off, grand_total, credit_amount) values"
+						+ " (1, 1, 1, now(), 'MAIN/SI/2026-27/000042', 'ONLINE', 1, 5, '2026-12-01', '08', 100, 12, 0, 0, 112, 112)");
+	}
+
+	@AfterEach
+	void stop() {
+		postgres.stop();
+	}
+
+	@Test
+	void phase1SupplierTypesShortCodesAndNumberSeries() throws SQLException {
+		flyway("latest").migrate();
+
+		// B2: a supplier with a GSTIN starts as regular, one without as unregistered
+		assertEquals("REGULAR", text("select gst_type from lylac_erp.erp_supplier where id = 1"));
+		assertEquals("UNREGISTERED", text("select gst_type from lylac_erp.erp_supplier where id = 2"));
+		// and the two must agree from now on
+		assertThrows(SQLException.class, () -> run("update lylac_erp.erp_supplier set gst_type = 'UNREGISTERED' where id = 1"));
+		assertThrows(SQLException.class, () -> run("update lylac_erp.erp_supplier set gst_type = 'COMPOSITION' where id = 2"));
+
+		// S3: every branch has a code of at most three characters, unique in its business
+		assertEquals("MN1,BR2,B12," + hex(4) + ",MN1", text("select string_agg(short_code, ',' order by id) from lylac_erp.erp_branch"));
+		assertThrows(SQLException.class, () -> run("update lylac_erp.erp_branch set short_code = 'BR2' where id = 3"));
+
+		// the open GST series carry on under the short prefix; other series keep theirs, and so do their counters
+		assertEquals("MN1/SI26/|43", text("select prefix || '|' || next_value from lylac_erp.erp_number_series"
+				+ " where document_type = 'SI'"));
+		assertEquals("BR2/CN26/|5", text("select prefix || '|' || next_value from lylac_erp.erp_number_series"
+				+ " where document_type = 'CN'"));
+		assertEquals("MAIN/JV/2026-27/|120", text("select prefix || '|' || next_value from lylac_erp.erp_number_series"
+				+ " where document_type = 'JV'"));
+		// the next invoice number has 15 characters
+		assertEquals(15, ("MN1/SI26/" + String.format("%06d", 43)).length());
+
+		// an issued invoice keeps its number and has no delivery method
+		assertEquals("MAIN/SI/2026-27/000042|", text("select number || '|' || coalesce(delivery_method, '')"
+				+ " from lylac_erp.erp_sales_invoice where id = 1"));
+	}
+
+	private static String hex(long id) {
+		return String.format("%03X", id % 4096);
+	}
+
+	private Flyway flyway(String target) {
+		return Flyway.configure()
+				.dataSource(postgres.url(), postgres.username(), postgres.password())
+				.locations("classpath:db/migration", "classpath:db/migration-postgresql")
+				.schemas("salesmanager", "lylac_storefront", "lylac_erp")
+				.defaultSchema("salesmanager")
+				.target(target)
+				.load();
+	}
+
+	private void run(String... statements) throws SQLException {
+		try (Connection c = connect(); Statement s = c.createStatement()) {
+			// the rows need no real stores, customers or products
+			s.execute("set session_replication_role = replica");
+			for (String sql : statements) {
+				s.execute(sql);
+			}
+		}
+	}
+
+	private String text(String sql) throws SQLException {
+		try (Connection c = connect(); Statement s = c.createStatement(); ResultSet rs = s.executeQuery(sql)) {
+			rs.next();
+			return rs.getString(1);
+		}
+	}
+
+	private Connection connect() throws SQLException {
+		return DriverManager.getConnection(postgres.url(), postgres.username(), postgres.password());
+	}
+}

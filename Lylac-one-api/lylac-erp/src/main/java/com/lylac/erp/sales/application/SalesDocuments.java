@@ -20,6 +20,8 @@ import com.lylac.erp.gst.domain.TaxSnapshot;
 import com.lylac.erp.organisation.application.OrganisationService;
 import com.lylac.erp.organisation.domain.Branch;
 import com.lylac.erp.organisation.domain.BusinessSettings;
+import com.lylac.erp.organisation.domain.GstScheme;
+import com.lylac.erp.gst.domain.GstStates;
 import com.lylac.erp.sales.domain.CustomerAccount;
 import com.lylac.erp.sales.domain.SalesInvoice;
 import com.lylac.erp.sales.domain.SalesInvoiceLine;
@@ -76,7 +78,8 @@ public class SalesDocuments {
 		}
 		header.add(Field.of("Customer", customer.getName()
 				+ (customer.getGstin() != null ? "  GSTIN " + customer.getGstin() : "")));
-		header.add(Field.of("Place of supply", inv.getPlaceOfSupply() == null ? "-" : inv.getPlaceOfSupply()));
+		header.add(Field.of("Place of supply", inv.getPlaceOfSupply() == null ? "-"
+				: inv.getPlaceOfSupply() + " " + GstStates.nameOf(inv.getPlaceOfSupply())));
 		if (inv.getPrescriberName() != null) {
 			header.add(Field.of("Prescribed by", inv.getPrescriberName()
 					+ (inv.getPrescriberRegistration() == null ? "" : " (Reg. " + inv.getPrescriberRegistration() + ")")
@@ -111,12 +114,16 @@ public class SalesDocuments {
 		if (inv.getCreditAmount().signum() > 0) {
 			paid.append(paid.length() == 0 ? "" : ". ").append("Amount due: ").append(money(inv.getCreditAmount()));
 		}
-		return new DocumentContent(seller(s, branch), sellerLines(s, branch, registered),
-				registered ? "TAX INVOICE" : "BILL OF SUPPLY", header,
+		List<String> notes = new ArrayList<>();
+		notes.add(paid.toString());
+		if (s.getGstScheme() == GstScheme.COMPOSITION) {
+			notes.add(COMPOSITION_WORDING);
+		}
+		notes.add("Computer-generated invoice. Medicines once sold are returned only as the pharmacy's policy allows.");
+		return new DocumentContent(seller(s, branch), sellerLines(s, branch, registered), title(s), header,
 				List.of("#", "Item", "HSN", "Batch", "Expiry", "Qty", "MRP", "Disc %", "Taxable", "GST", "Amount"),
 				List.of(0.6f, 4f, 1.4f, 1.5f, 1.2f, 0.8f, 1.3f, 1.1f, 1.4f, 1.5f, 1.6f), 5, List.of(1, 5, 10), rows, totals,
-				List.of(paid.toString(), "Computer-generated invoice. Medicines once sold are returned only as the "
-						+ "pharmacy's policy allows."));
+				notes);
 	}
 
 	public DocumentContent creditNote(SalesReturn r, SalesInvoice inv) {
@@ -153,6 +160,21 @@ public class SalesDocuments {
 				List.of("#", "Item", "HSN", "Batch", "Qty", "Taxable", "GST", "Amount"),
 				List.of(0.6f, 4f, 1.4f, 1.5f, 0.8f, 1.4f, 1.5f, 1.6f), 4, List.of(1, 4, 7), rows, totals,
 				List.of("Computer-generated credit note."));
+	}
+
+	/**
+	 * What a composition dealer's bill of supply must say (GST fix plan S2). The wording is the one the
+	 * composition rules give; the plan lists it for the chartered accountant to confirm.
+	 */
+	static final String COMPOSITION_WORDING = "Composition taxable person, not eligible to collect tax on supplies.";
+
+	/**
+	 * The document's title from the GST scheme (GST fix plan S2): a regular dealer with a GSTIN issues a tax
+	 * invoice; a composition dealer issues a bill of supply; a business with no GSTIN, as before, a bill of supply.
+	 */
+	static String title(BusinessSettings s) {
+		boolean registered = s.getGstin() != null && !s.getGstin().isBlank();
+		return registered && s.getGstScheme() == GstScheme.REGULAR ? "TAX INVOICE" : "BILL OF SUPPLY";
 	}
 
 	private static String seller(BusinessSettings s, Branch branch) {

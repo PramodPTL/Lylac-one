@@ -15,6 +15,7 @@ import { PagedList } from '../../shared/utils/paged-list';
 import { languageOf, Memo } from '../../shared/utils/memo';
 import { of } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { localDay } from '../shared/local-day';
 
 type PurchasingTab = 'bills' | 'entry' | 'suppliers' | 'returns' | 'expiry';
 
@@ -104,6 +105,7 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   supplierColumns: ErpColumn[] = [
     { key: 'name', title: 'ERP.COL.NAME', sort: 'name' },
     { key: 'gstin', title: 'ERP.F.GSTIN' },
+    { key: 'gstType', title: 'ERP.NEWS.GST_TYPE' },
     { key: 'stateCode', title: 'ERP.COL.STATE' },
     { key: 'phone', title: 'ERP.COL.PHONE' },
     { key: 'paymentTermsDays', title: 'ERP.COL.TERMS', type: 'number' },
@@ -452,7 +454,7 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   }
 
   private emptyBill() {
-    return { supplierId: null, supplierInvoiceNo: '', invoiceDate: new Date().toISOString().substring(0, 10),
+    return { supplierId: null, supplierInvoiceNo: '', invoiceDate: localDay(),
       roundOff: 0, notes: '', lines: [this.emptyLine()] };
   }
 

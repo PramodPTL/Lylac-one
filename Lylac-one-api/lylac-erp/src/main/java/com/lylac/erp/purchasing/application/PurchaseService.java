@@ -447,10 +447,12 @@ public class PurchaseService {
 		BigDecimal gross = rate.multiply(BigDecimal.valueOf(li.quantity()));
 		BigDecimal net = money(gross.subtract(gross.multiply(discount).divide(HUNDRED, 10, RoundingMode.HALF_UP)));
 		TaxSnapshot tax;
-		if (supplier.getGstin() == null) {
-			// an unregistered supplier charges no GST
-			tax = GstCalculator.calculate(new GstCalculator.Input(null, net, BigDecimal.ZERO, BigDecimal.ZERO, "NON_GST",
-					null, null, false, GstCalculator.Mode.EXCLUSIVE));
+		if (!supplier.chargesGst()) {
+			// an unregistered supplier charges no GST, and a composition supplier's bill of supply carries none, so
+			// neither gives input tax credit: the whole amount is the cost (GST fix plan B2)
+			boolean composition = Supplier.COMPOSITION.equals(supplier.getGstType());
+			tax = GstCalculator.calculate(new GstCalculator.Input(null, net, BigDecimal.ZERO, BigDecimal.ZERO,
+					composition ? "TAXABLE" : "NON_GST", null, null, composition, GstCalculator.Mode.EXCLUSIVE));
 		} else {
 			tax = gst.forProduct(c.businessId(), c.branchId(), li.productId(), net, GstCalculator.Mode.EXCLUSIVE,
 					supplier.getStateCode(), false, date);

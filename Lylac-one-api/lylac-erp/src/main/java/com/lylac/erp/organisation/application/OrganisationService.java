@@ -160,6 +160,7 @@ public class OrganisationService {
 				code = "BR" + (++n + 1);
 			}
 			b.setCode(code);
+			b.setShortCode(shortCode(businessId, code));
 			b.setName(store.getStorename());
 			b.setStateCode(stateCode);
 			branches.save(b);
@@ -246,6 +247,31 @@ public class OrganisationService {
 	@Transactional(readOnly = true)
 	public String branchCode(Integer businessId, Integer branchId) {
 		return branch(businessId, branchId).getCode();
+	}
+
+	/** The branch's code of at most three characters, used in GST document numbers (GST fix plan S3). */
+	public String branchShortCode(Integer businessId, Integer branchId) {
+		return branch(businessId, branchId).getShortCode();
+	}
+
+	/**
+	 * A free short code for a new branch: MN1 for the head branch, the code itself when it has three
+	 * characters or fewer (BR2), B and the number for BR10 to BR99, else three hex digits counted up until
+	 * free. Migration V40 gave existing branches theirs the same way.
+	 */
+	String shortCode(Integer businessId, String code) {
+		String candidate = "MAIN".equals(code) ? "MN1"
+				: code.length() <= 3 ? code : code.matches("BR\\d{2}") ? "B" + code.substring(2) : null;
+		if (candidate != null && !branches.existsByBusinessIdAndShortCode(businessId, candidate)) {
+			return candidate;
+		}
+		for (int i = 1; i < 4096; i++) {
+			String hex = String.format("%03X", i);
+			if (!branches.existsByBusinessIdAndShortCode(businessId, hex)) {
+				return hex;
+			}
+		}
+		throw ErpException.conflict("NO_SHORT_CODE", "No free branch code is left for document numbers");
 	}
 
 	private MerchantStore store(Integer id) {
