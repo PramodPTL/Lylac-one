@@ -1,6 +1,7 @@
 package com.salesmanager.test.erp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -64,7 +65,10 @@ class ErpExpiryGstIntegrationTest extends ErpPostgresTestSupport {
 		List<Map<String, Object>> alerts = getList(INV + "/expiry/alerts", p.owner());
 		assertEquals(1, alerts.size());
 		assertEquals(1, ((Number) alerts.get(0).get("expiredBatches")).intValue());
-		assertEquals(4, ((Number) alerts.get(0).get("expiredUnits")).intValue());
+		assertMoney("100.00", alerts.get(0).get("expiredValue"));
+		// a unit total would add tablets to bottles, so the alert carries batches and value only (units plan, phase 3)
+		assertFalse(alerts.get(0).containsKey("expiredUnits"));
+		assertFalse(alerts.get(0).containsKey("nearUnits"));
 
 		// only an expired batch is written off here; it ends at zero with its cost in expired and damaged stock
 		assertEquals(409, status(HttpMethod.POST, INV + "/expiry/write-off", p.owner(), Map.of("batchId", near, "reason", "x")));

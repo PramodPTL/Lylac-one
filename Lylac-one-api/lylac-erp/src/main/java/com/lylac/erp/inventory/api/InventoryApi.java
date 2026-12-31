@@ -27,6 +27,7 @@ import com.lylac.erp.audit.application.AuditService;
 import com.lylac.erp.catalog.application.CatalogService;
 import com.lylac.erp.catalog.application.PackAmounts;
 import com.lylac.erp.catalog.application.ProductInfo;
+import com.lylac.erp.catalog.application.ProductUnits;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.common.error.ErpException;
@@ -90,20 +91,23 @@ public class InventoryApi {
 
 	public record BatchView(Long id, Long productId, String productName, String batchNo, LocalDate mfgDate,
 			LocalDate expiryDate, BigDecimal purchaseCost, BigDecimal sellingPrice, BigDecimal mrp, String status,
-			String expiryState, boolean detailsIncomplete, int onHand, int reserved, int quarantined, int available) {
+			String expiryState, boolean detailsIncomplete, int onHand, int reserved, int quarantined, int available,
+			String baseUnit, List<ProductUnits.Pack> packs) {
 	}
 
+	/** Every quantity of these views is in base units; {@code baseUnit} and {@code packs} say how to show it. */
 	public record StockRow(Long productId, String sku, String name, int onHand, int reserved, int quarantined,
-			int available, int reorderLevel, boolean lowStock, String drugSchedule) {
+			int available, int reorderLevel, boolean lowStock, String drugSchedule, String baseUnit,
+			List<ProductUnits.Pack> packs) {
 	}
 
 	public record MovementView(Long id, Instant at, Long batchId, Long productId, String type, int onHandChange,
 			int reservedChange, int quarantinedChange, int onHandAfter, String referenceType, Long referenceId,
-			String reason) {
-		static MovementView of(InventoryMovement m) {
+			String reason, String baseUnit, List<ProductUnits.Pack> packs) {
+		static MovementView of(InventoryMovement m, ProductUnits u) {
 			return new MovementView(m.getId(), m.getCreatedAt(), m.getBatchId(), m.getProductId(), m.getType().name(),
 					m.getOnHandChange(), m.getReservedChange(), m.getQuarantinedChange(), m.getOnHandAfter(),
-					m.getReferenceType(), m.getReferenceId(), m.getReason());
+					m.getReferenceType(), m.getReferenceId(), m.getReason(), u.baseUnit(), u.packs());
 		}
 	}
 
@@ -133,15 +137,19 @@ public class InventoryApi {
 	}
 
 	public record CountLineView(Long id, Long productId, String productName, Long batchId, String batchNo,
-			int systemQuantity, Integer countedQuantity, int variance) {
+			int systemQuantity, Integer countedQuantity, int variance, String baseUnit, List<ProductUnits.Pack> packs) {
 	}
 
 	public record ReservationView(Long id, Long orderId, Long productId, Long batchId, int quantity, String status,
-			Instant expiresAt) {
-		static ReservationView of(StockReservation r) {
+			Instant expiresAt, String baseUnit, List<ProductUnits.Pack> packs) {
+		static ReservationView of(StockReservation r, ProductUnits u) {
 			return new ReservationView(r.getId(), r.getOrderId(), r.getProductId(), r.getBatchId(), r.getQuantity(),
-					r.getStatus().name(), r.getExpiresAt());
+					r.getStatus().name(), r.getExpiresAt(), u.baseUnit(), u.packs());
 		}
+	}
+
+	private static ProductUnits unitsOf(Map<Long, ProductUnits> units, Long productId) {
+		return units.getOrDefault(productId, ProductUnits.NONE);
 	}
 
 	/** Stock per product in the branch: on hand, reserved, quarantined, sellable available. */
@@ -161,6 +169,8 @@ public class InventoryApi {
 		org.springframework.data.domain.Page<ProductInfo> products = catalog.page(c.businessId(), List.of(c.branchId()), q,
 				com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction), 200);
 		com.lylac.erp.common.web.ErpPaging.total(response, products.getTotalElements());
+		Map<Long, ProductUnits> units = catalog.unitsOf(c.businessId(),
+				products.getContent().stream().map(ProductInfo::productId).toList());
 		for (ProductInfo p : products.getContent()) {
 			Object[] t = totals.get(p.productId());
 			int onHand = t == null ? 0 : ((Number) t[1]).intValue();
@@ -168,7 +178,8 @@ public class InventoryApi {
 			int quarantined = t == null ? 0 : ((Number) t[3]).intValue();
 			int available = t == null ? 0 : ((Number) t[4]).intValue();
 			rows.add(new StockRow(p.productId(), p.sku(), p.name(), onHand, reserved, quarantined, available,
-					p.reorderLevel(), available <= p.reorderLevel(), p.drugSchedule()));
+					p.reorderLevel(), available <= p.reorderLevel(), p.drugSchedule(), p.baseUnit(),
+					unitsOf(units, p.productId()).packs()));
 		}
 		return rows;
 	}
@@ -212,9 +223,11 @@ public class InventoryApi {
 			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
 			@RequestParam(required = false) String direction, jakarta.servlet.http.HttpServletResponse response) {
 		ErpContext c = ErpContextHolder.current();
-		return com.lylac.erp.common.web.ErpPaging.respond(movements.page(c.businessId(), c.branchId(), productId, batchId, type,
+		List<InventoryMovement> found = com.lylac.erp.common.web.ErpPaging.respond(movements.page(c.businessId(), c.branchId(), productId, batchId, type,
 				com.lylac.erp.common.web.ErpPaging.pageable(com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction), 100,
-						com.lylac.erp.common.web.ErpPaging.Sorts.by("id", org.springframework.data.domain.Sort.Direction.DESC, "id"))), response).stream().map(MovementView::of).toList();
+						com.lylac.erp.common.web.ErpPaging.Sorts.by("id", org.springframework.data.domain.Sort.Direction.DESC, "id"))), response);
+		Map<Long, ProductUnits> units = catalog.unitsOf(c.businessId(), found.stream().map(InventoryMovement::getProductId).toList());
+		return found.stream().map(m -> MovementView.of(m, unitsOf(units, m.getProductId()))).toList();
 	}
 
 	@GetMapping("/reservations")
@@ -224,10 +237,11 @@ public class InventoryApi {
 			@RequestParam(required = false) Integer size, @RequestParam(required = false) String sort,
 			@RequestParam(required = false) String direction, jakarta.servlet.http.HttpServletResponse response) {
 		ErpContext c = ErpContextHolder.current();
-		return com.lylac.erp.common.web.ErpPaging.respond(reservations.findByBusinessIdAndBranchIdAndStatus(c.businessId(), c.branchId(), status,
+		List<StockReservation> found = com.lylac.erp.common.web.ErpPaging.respond(reservations.findByBusinessIdAndBranchIdAndStatus(c.businessId(), c.branchId(), status,
 				com.lylac.erp.common.web.ErpPaging.pageable(com.lylac.erp.common.web.ErpPaging.Request.of(page, count, size, sort, direction), 200,
-						com.lylac.erp.common.web.ErpPaging.Sorts.by("id", org.springframework.data.domain.Sort.Direction.DESC, "id").and("expires", "expiresAt"))), response)
-				.stream().map(ReservationView::of).toList();
+						com.lylac.erp.common.web.ErpPaging.Sorts.by("id", org.springframework.data.domain.Sort.Direction.DESC, "id").and("expires", "expiresAt"))), response);
+		Map<Long, ProductUnits> units = catalog.unitsOf(c.businessId(), found.stream().map(StockReservation::getProductId).toList());
+		return found.stream().map(r -> ReservationView.of(r, unitsOf(units, r.getProductId()))).toList();
 	}
 
 	/** Switches the business from v1 stock to batch inventory (plan V2.7). */
@@ -276,7 +290,8 @@ public class InventoryApi {
 		}
 		String reason = r.reasonCode() != null ? r.reasonCode().with(r.note()) : r.reason();
 		String once = r.idempotencyKey() == null || r.idempotencyKey().isBlank() ? key : "adjust:" + r.idempotencyKey().trim();
-		return MovementView.of(counts.adjust(r.batchId(), r.quantity(), reason, r.expectedOnHand(), once));
+		InventoryMovement m = counts.adjust(r.batchId(), r.quantity(), reason, r.expectedOnHand(), once);
+		return MovementView.of(m, unitsOf(catalog.unitsOf(c.businessId(), List.of(m.getProductId())), m.getProductId()));
 	}
 
 	/** Completes or corrects a batch's details (opening batches, plan V2.7). Quantities never change here. */
@@ -420,12 +435,14 @@ public class InventoryApi {
 				count.getLines().stream().map(l -> l.getBatchId()).toList()).stream()
 				.collect(Collectors.toMap(InventoryBatch::getId, Function.identity()));
 		Map<Long, String> names = names(c, count.getLines().stream().map(l -> l.getProductId()).distinct().toList());
+		Map<Long, ProductUnits> units = catalog.unitsOf(c.businessId(), names.keySet());
 		return new CountView(count.getId(), count.getNumber(), count.getStatus(), count.getReason(),
 				count.getCreatedAt(), count.getPostedAt(),
 				count.getLines().stream().map(l -> new CountLineView(l.getId(), l.getProductId(),
 						names.get(l.getProductId()), l.getBatchId(),
 						byId.containsKey(l.getBatchId()) ? byId.get(l.getBatchId()).getBatchNo() : null,
-						l.getSystemQuantity(), l.getCountedQuantity(), l.variance())).toList());
+						l.getSystemQuantity(), l.getCountedQuantity(), l.variance(), unitsOf(units, l.getProductId()).baseUnit(),
+						unitsOf(units, l.getProductId()).packs())).toList());
 	}
 
 	private List<BatchView> views(ErpContext c, List<InventoryBatch> list) {
@@ -433,6 +450,7 @@ public class InventoryApi {
 				.findByBusinessIdAndBatchIdIn(c.businessId(), list.stream().map(InventoryBatch::getId).toList()).stream()
 				.collect(Collectors.toMap(InventoryBalance::getBatchId, Function.identity()));
 		Map<Long, String> names = names(c, list.stream().map(InventoryBatch::getProductId).distinct().toList());
+		Map<Long, ProductUnits> units = catalog.unitsOf(c.businessId(), names.keySet());
 		int alertDays = organisation.requireSettings(c.businessId()).getExpiryAlertDays();
 		LocalDate today = LocalDate.now();
 		List<BatchView> views = new ArrayList<>();
@@ -444,7 +462,8 @@ public class InventoryApi {
 			views.add(new BatchView(b.getId(), b.getProductId(), names.get(b.getProductId()), b.getBatchNo(),
 					b.getMfgDate(), b.getExpiryDate(), b.getPurchaseCost(), b.getSellingPrice(), b.getMrp(),
 					b.getStatus().name(), state, b.isDetailsIncomplete(), bal.getOnHand(), bal.getReserved(),
-					bal.getQuarantined(), b.isSellableOn(today) ? bal.available() : 0));
+					bal.getQuarantined(), b.isSellableOn(today) ? bal.available() : 0,
+					unitsOf(units, b.getProductId()).baseUnit(), unitsOf(units, b.getProductId()).packs()));
 		}
 		return views;
 	}
@@ -464,8 +483,12 @@ public class InventoryApi {
 	public record WriteOffRequest(Long batchId, String reason) {
 	}
 
-	public record AlertView(LocalDate scanDate, int windowDays, int nearBatches, int nearUnits, BigDecimal nearValue,
-			int expiredBatches, int expiredUnits, BigDecimal expiredValue) {
+	/**
+	 * One day's scan: batches and value only. The units columns of the scan add up different products (tablets and
+	 * bottles), so they are not shown (units plan, phase 3).
+	 */
+	public record AlertView(LocalDate scanDate, int windowDays, int nearBatches, BigDecimal nearValue,
+			int expiredBatches, BigDecimal expiredValue) {
 	}
 
 	/** Near-expiry and expired stock of the branch at cost (plan V8.1); the window defaults to the business's setting. */
@@ -499,7 +522,7 @@ public class InventoryApi {
 	@GetMapping("/expiry/alerts")
 	public List<AlertView> expiryAlerts() {
 		return expiry.alerts().stream().map(a -> new AlertView(a.getScanDate(), a.getWindowDays(), a.getNearBatches(),
-				a.getNearUnits(), a.getNearValue(), a.getExpiredBatches(), a.getExpiredUnits(), a.getExpiredValue())).toList();
+				a.getNearValue(), a.getExpiredBatches(), a.getExpiredValue())).toList();
 	}
 
 	/** Writes an expired batch off (plan V8.2): stock to zero, cost to expired and damaged stock. */

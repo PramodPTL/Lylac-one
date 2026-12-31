@@ -701,6 +701,59 @@ class ErpInventoryIntegrationTest extends ErpPostgresTestSupport {
 		assertEquals("TABLET", ownRow.get("unitCode"));
 	}
 
+	// ---- units plan, phase 3 ----
+
+	@Test
+	void everyStockViewCarriesTheBaseUnitAndThePacks() throws Exception {
+		Pharmacy p = activatedPharmacy("UVW");
+		post(ERP + "/inventory/activation", p.owner(), null);
+		configureCod(p);
+		Long product = createProduct(p, unique("uvw"), 0);
+		put(ERP + "/catalog/products/" + product + "/profile", p.owner(), Map.of("baseUnit", "TABLET", "reorderLevel", 20));
+		strip(p, product, 10);
+		receive(p, product, "UV1", LocalDate.now().plusDays(20), 103);
+		List<Map<String, Object>> packs = List.of(Map.of("unitCode", "STRIP", "factor", 10));
+
+		Map<String, Object> stock = getList(ERP + "/inventory/stock", p.owner()).stream()
+				.filter(r -> product.equals(((Number) r.get("productId")).longValue())).findFirst().orElseThrow();
+		assertEquals(103, ((Number) stock.get("onHand")).intValue(), "quantities stay in base units");
+		assertUnits(stock, packs);
+		Map<String, Object> batch = getList(ERP + "/inventory/batches", p.owner()).get(0);
+		assertUnits(batch, packs);
+		Long batchId = ((Number) batch.get("id")).longValue();
+
+		Map<String, Object> adjusted = post(ERP + "/inventory/adjustments", p.owner(), Map.of("batchId", batchId,
+				"quantity", -3, "reasonCode", "DAMAGE", "expectedOnHand", 103, "idempotencyKey", unique("k")));
+		assertUnits(adjusted, packs);
+		getList(ERP + "/inventory/movements", p.owner()).forEach(m -> assertUnits(m, packs));
+
+		long orderId = checkout(p, product, 1);
+		Map<String, Object> hold = getList(ERP + "/inventory/reservations", p.owner()).stream()
+				.filter(r -> ((Number) r.get("orderId")).longValue() == orderId).findFirst().orElseThrow();
+		assertEquals(10, ((Number) hold.get("quantity")).intValue(), "one strip online holds ten tablets");
+		assertUnits(hold, packs);
+
+		Map<String, Object> count = post(ERP + "/inventory/counts", p.owner(), Map.of("productIds", List.of(product),
+				"reason", "Units"));
+		@SuppressWarnings("unchecked")
+		List<Map<String, Object>> countLines = (List<Map<String, Object>>) count.get("lines");
+		assertUnits(countLines.get(0), packs);
+		@SuppressWarnings("unchecked")
+		List<Map<String, Object>> reopened = (List<Map<String, Object>>) get(ERP + "/inventory/counts/" + count.get("id"),
+				p.owner()).get("lines");
+		assertUnits(reopened.get(0), packs);
+
+		assertUnits(getList(ERP + "/inventory/expiry/batches", p.owner()).get(0), packs);
+		@SuppressWarnings("unchecked")
+		List<Map<String, Object>> report = (List<Map<String, Object>>) get(ERP + "/inventory/expiry", p.owner()).get("rows");
+		assertUnits(report.get(0), packs);
+	}
+
+	private static void assertUnits(Map<String, Object> row, List<Map<String, Object>> packs) {
+		assertEquals("TABLET", row.get("baseUnit"), row.toString());
+		assertEquals(packs, row.get("packs"), row.toString());
+	}
+
 	// ---- helpers ----
 
 	/** Adds a sellable strip, keeping the shop price as it is: from now on it is the price of one strip. */
