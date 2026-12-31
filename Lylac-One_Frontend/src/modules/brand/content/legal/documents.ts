@@ -21,6 +21,7 @@ export const LEGAL_DOCUMENTS: LegalDocument[] = [
           "Orders: what you ordered, from which pharmacy, the amount and each step of the order.",
           "Lists you make while signed in, such as your wishlist and your carts.",
           "Pharmacies you visited while signed in, so that we can show them to you again.",
+          "Demo requests from pharmacies: name, pharmacy, city, phone number and the best time to call.",
         ],
       },
       {

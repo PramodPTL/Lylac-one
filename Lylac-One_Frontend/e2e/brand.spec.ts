@@ -5,6 +5,8 @@ import { expect, test, type Page } from "@playwright/test";
 const BRAND_PAGES: { path: string; heading: RegExp }[] = [
   { path: "/how-it-works", heading: /How Lylac-One works/ },
   { path: "/about", heading: /Your pharmacy knows you/ },
+  { path: "/for-pharmacies", heading: /own online store, under your own name/ },
+  { path: "/for-pharmacies/demo", heading: /Request a demo/ },
   { path: "/trust", heading: /Trust and safety/ },
   { path: "/contact", heading: /Contact/ },
   { path: "/legal/privacy", heading: /Privacy policy/ },
@@ -129,6 +131,34 @@ test("search engines get the brand pages and no sample detail", async ({ request
   const data = /<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/.exec(about)?.[1] ?? "";
   expect(data).toContain("Organization");
   expect(data).not.toMatch(/sample|00000|example\.com/i);
+});
+
+test("a pharmacy owner asks for a demo", async ({ page }) => {
+  await page.goto("/for-pharmacies");
+  await page.getByRole("link", { name: "Request a demo" }).first().click();
+  await expect(page).toHaveURL(/\/for-pharmacies\/demo$/);
+  const form = page.getByRole("form", { name: "Request a demo" });
+  await form.getByRole("button", { name: "Request a demo" }).click();
+  await expect(form.getByLabel("Your name")).toBeFocused();
+  await expect(form.getByText("Enter a 10-digit phone number.")).toBeVisible();
+
+  await form.getByLabel("Your name").fill("Asha Demo");
+  await form.getByLabel("Pharmacy name").fill("Demo Medicals");
+  await form.getByLabel("City or town").fill("Pune");
+  await form.getByLabel("Phone number").fill("90000 00001");
+  await form.getByLabel("Best time to call").selectOption("Evening");
+  const [sent] = await Promise.all([
+    page.waitForRequest((request) => request.method() === "POST" && request.url().includes("/api/v1/leads")),
+    form.getByRole("button", { name: "Request a demo" }).click(),
+  ]);
+  expect(sent.postDataJSON()).toEqual({ name: "Asha Demo", pharmacyName: "Demo Medicals", city: "Pune", phone: "90000 00001", bestTime: "EVENING", website: "" });
+  await expect(page.getByRole("status")).toContainText("We have your request");
+});
+
+test("the owner page shows no feature that is not built", async ({ page }) => {
+  await page.goto("/for-pharmacies");
+  await expect(page.getByRole("main").getByText("Purchase bills")).toBeVisible();
+  await expect(page.getByRole("main").getByText(/quotation|offline billing|batch recall|purchase orders|GST compliant|24\s?[x×]\s?7/i)).toHaveCount(0);
 });
 
 test("an unknown legal page is not found", async ({ request }) => {

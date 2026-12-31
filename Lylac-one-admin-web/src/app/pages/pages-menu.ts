@@ -105,6 +105,9 @@ export const platformMenu = (): MenuItem[] => [
   categories(),
   customers(),
   item('NAV.USERS_AND_ROLES', '/pages/user-management/users', undefined, { icon: 'person-outline' }),
+  // pharmacies that asked for a demo on Lylac-One's website (brand site plan 3.2)
+  item('COMPONENTS.PLATFORM_LEADS', '/pages/store-management/platform-leads', undefined,
+    { icon: 'phone-call-outline' }),
   group('NAV.PLATFORM_SETTINGS', [
     item('COMPONENTS.PLATFORM_ARTICLES', '/pages/store-management/platform-articles', undefined,
       { storefrontFeature: 'articles' }),

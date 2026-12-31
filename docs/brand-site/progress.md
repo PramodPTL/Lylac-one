@@ -5,8 +5,9 @@
 - **Authority:** Pramod's message of 2026-12-31 asked for every phase to be built, put in its own pull request and merged to `main` without waiting for his approval. It replaces "owner reviews and merges" in [ADR 0016](../decisions/0016-pull-request-per-phase.md) for this plan only. The limits are in [implementation-prompt.md](implementation-prompt.md) under "NOT AUTHORISED".
 
 ## Current state
-- **Next:** phase 3.
-- **Merging is on hold: GitHub Actions is not starting any job.** The three CI jobs of #150 to #153 have been queued since 2026-12-30 18:45 UTC, with no GitHub outage reported; #148 (29 December) was the last run that finished. Pramod should check Settings > Billing > Actions. No phase is merged without a passing CI run, so until then each phase's branch starts from the one before it and its pull request stays open.
+- **Next:** phase 4.
+- **Merging is on hold: GitHub Actions is not starting any job.** The CI jobs of every pull request have been queued since 2026-12-30 18:45 UTC, with no GitHub outage reported; #148 (29 December) was the last run that finished. Pramod should check Settings > Billing > Actions. This plan merges no phase without a passing CI run, so each phase's branch starts from the one before it and is pushed.
+- **The pull requests are not open yet.** The GitHub connection used for this work may push but not open a pull request (`403 Resource not accessible by integration`). Pramod opens them, or gives the connection the "Pull requests: write" permission. Open them in this order, each against the branch before it, or against `main` once that branch is merged: `phase/brand-0-prepare`, `phase/brand-1-shell`, `phase/brand-2-company`, `phase/brand-3-pharmacy`.
 - **Where the work is:** the git worktree `C:/Users/itspr/lylac-worktrees/brand`, because a storefront dev server was running from the main folder and `npm ci` would have broken it.
 
 ### Baseline on `main` `257eee09` (2026-12-31, local: Windows, Node 26, JDK 25)
@@ -19,10 +20,10 @@
 
 | Phase | Branch | PR | State |
 |---|---|---|---|
-| 0 Prepare | `phase/brand-0-prepare` | | Built; waiting for CI |
-| 1 Shell | `phase/brand-1-shell` | | Built; waiting for CI |
-| 2 Company pages | `phase/brand-2-company` | | Built; waiting for CI |
-| 3 Pharmacy page | | | Not started |
+| 0 Prepare | `phase/brand-0-prepare` | not open | Built and pushed; waiting for CI |
+| 1 Shell | `phase/brand-1-shell` | not open | Built and pushed; waiting for CI |
+| 2 Company pages | `phase/brand-2-company` | not open | Built and pushed; waiting for CI |
+| 3 Pharmacy page | `phase/brand-3-pharmacy` | not open | Built and pushed; waiting for CI |
 | 4 Support | | | Not started |
 | 5 Home page | | | Not started |
 | 6 Customer pages | | | Not started |
@@ -56,6 +57,17 @@ These do not block the build.
 
 ### Phase 2
 - All seven legal documents are drafts written from what the code does today. None has been read by a lawyer, so each page says so and a public build stops.
-- `/trust` says that Lylac-One does not check drug licences today, because no code does.
+- `/trust` says that Lylac-One does not certify pharmacies, because no code checks a licence.
 - **One existing journey changed on purpose:** `e2e/orders.spec.ts` looked for the text "Delivery" anywhere on the page. The new footer link "Delivery" is a second match, so the test now looks in the main area. It checks the same thing.
 - The profile menu's "Help Center" item appears once the help centre exists (phase 4). Its other items open the new pages.
+
+### Phase 3
+- **The three product pictures are real screens of this app with made-up data:** the storefront against the test API, and the built admin with every API answer replaced by demo answers. The page says so. When one of these screens changes a lot, take its picture again.
+- "See a sample store" shows only when `NEXT_PUBLIC_SAMPLE_STORE` names a store. No such store exists yet, so the link is hidden.
+- The FAQ says what is not there yet: no published prices, and no riders of our own.
+- **Two existing tests changed on purpose:** `pages-menu.spec.ts` (the platform menu has one more entry) and the approved list in `EndpointAuthorizationInventoryIntegrationTest` (the demo form is a new public write, limited to 10 calls in 15 minutes per address).
+- A demo request with control characters in it is refused, so a name cannot break a line in the admin list or an email.
+- No email goes out for a new request yet. The request is in the admin under "Demo requests".
+- `V40__pharmacy_lead.sql` has run on H2's schema only through the entities, **never on PostgreSQL**. CI runs it.
+- The admin's own lint (not part of CI) fails on `main` as well, with old errors. The new screen follows the same naming as its neighbours.
+- The Hindi, Gujarati, Kannada and Punjabi texts of the admin screen were written by Claude and need a speaker's review.

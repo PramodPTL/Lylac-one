@@ -19,6 +19,7 @@ import { StoreOffersComponent } from './store-offers/store-offers.component';
 import { StoreReviewsComponent } from './store-reviews/store-reviews.component';
 import { PlatformReviewsComponent } from './store-reviews/platform-reviews.component';
 import { PlatformArticlesComponent } from './platform-articles/platform-articles.component';
+import { PlatformLeadsComponent } from './platform-leads/platform-leads.component';
 import { SettingsComponent } from './settings/settings.component';
 import { StoreActivityComponent } from './store-activity/store-activity.component';
 
@@ -106,6 +107,12 @@ const routes: Routes = [
         component: PlatformArticlesComponent,
         canActivate: [SuperuserAdminGuard],
         canDeactivate: [ExitGuard],
+      },
+      {
+        // brand site plan 3.2: pharmacies that asked for a demo; the API lets only the platform admin in
+        path: 'platform-leads',
+        component: PlatformLeadsComponent,
+        canActivate: [SuperuserAdminGuard],
       },
       {
         path: 'retailer',

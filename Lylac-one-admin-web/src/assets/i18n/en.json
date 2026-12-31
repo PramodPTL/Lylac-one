@@ -48,6 +48,7 @@
     "STORE_REVIEWS": "Reviews",
     "PLATFORM_REVIEWS": "Review moderation",
     "PLATFORM_ARTICLES": "Health articles",
+    "PLATFORM_LEADS": "Demo requests",
     "STORE_ACTIVITY": "Storefront activity",
     "ADD_STORE": "Add store",
     "RETAILER": "Retailer",
@@ -2888,5 +2889,29 @@
     "OPEN_ORDER": "Open order #{{number}}",
     "FIND_ORDERS": "Search orders for \"{{text}}\"",
     "FIND_PRODUCTS": "Search products for \"{{text}}\""
+  },
+  "LEADS": {
+    "TITLE": "Demo requests",
+    "INTRO": "Pharmacies that asked for a demo on the Lylac-One website. Call them, note what was said and move the request on.",
+    "STATUS": "Status",
+    "STATUS_ALL": "All",
+    "STATUS_NEW": "New",
+    "STATUS_CONTACTED": "Contacted",
+    "STATUS_DEMO_DONE": "Demo done",
+    "STATUS_JOINED": "Joined",
+    "STATUS_CLOSED": "Closed",
+    "PHARMACY": "Pharmacy",
+    "PHONE": "Phone",
+    "SENT": "Sent",
+    "NONE": "No demo requests here.",
+    "TIME_ANY": "Any time",
+    "TIME_MORNING": "Morning",
+    "TIME_AFTERNOON": "Afternoon",
+    "TIME_EVENING": "Evening",
+    "NOTE": "Note (only Lylac-One sees it)",
+    "SAVE": "Save",
+    "CANCEL": "Cancel",
+    "SAVED": "Demo request saved.",
+    "NOT_SAVED": "The demo request could not be saved. Try again."
   }
 }

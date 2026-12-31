@@ -1,5 +1,10 @@
 # API changelog
 
+## 2026-12-31 (demo requests from pharmacies)
+- `POST /api/v1/leads` (new, public): `PersistablePharmacyLead` (`name`, `pharmacyName`, `city`, `phone`, optional `bestTime`: `ANY`, `MORNING`, `AFTERNOON`, `EVENING`). Answers 201 `{"received": true}`. Refusals are 400 with `errorCode`: `LEAD_NAME`, `LEAD_PHARMACY`, `LEAD_CITY`, `LEAD_PHONE` or `LEAD_BEST_TIME`. The hidden field `website` must stay empty: when it is filled the answer is the same and nothing is saved. 429 after 10 calls from one address in 15 minutes.
+- `GET /api/v1/private/platform/leads?status=&page=&count=` (new, platform admin only): `leads`, `recordsTotal`, `totalPages`; newest first, 20 a page, at most 200.
+- `PATCH /api/v1/private/platform/leads/{id}` (new, platform admin only): `status` (`NEW`, `CONTACTED`, `DEMO_DONE`, `JOINED`, `CLOSED`) and `note` (up to 1000 characters); a missing field stays as it is.
+
 ## 2026-12-31 (ERP units, phase 6: GST report)
 See [units-plan.md](../v2/units-plan.md), phase 6, and [ADR 0055](../decisions/0055-units-packs-content-and-the-unit-on-each-bill.md).
 - `GET /api/v1/private/erp/gst/returns`: each `hsn` row gains `unit` (the base unit, such as `TABLET`), `uqc` (its GST unit code), `uqcConfirmed` (false until a CA confirms the codes) and `needsReview` (true for the row of lines with no recorded unit, where `unit` and `uqc` are null). **Behaviour change:** rows are grouped by HSN, rate and unit, so 100 tablets and 5 bottles under one HSN are two rows; a credit note counts in the unit of the invoice line it returns. Tax totals are unchanged.
