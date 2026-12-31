@@ -9,9 +9,8 @@ import { toast } from "sonner";
 import { viewingStore } from "@/lib/storeContext";
 import { productSegment, storePaths } from "@/lib/storeSlug";
 import { usePersistedState } from "@/shared/hooks/usePersistedState";
-import { readShownTheme, useColourTheme } from "@/shared/theme/useColourTheme";
-import { themeById } from "@/shared/theme/themes";
-import { useDocumentTheme } from "@/shared/hooks/useDocumentTheme";
+import { useColourTheme, useShownTheme } from "@/shared/theme/useColourTheme";
+import { storeThemeColours } from "../lib/storeThemeColours";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { listProducts } from "@/modules/medicine/services/medicine.service";
 import { useStoreCart } from "../hooks/useStoreCart";
@@ -49,14 +48,6 @@ type StoreShellValue = StoreExperience & {
   toggleSave: () => void;
 };
 
-// In dark mode the page, its text and its boxes follow the `.dark` colours of globals.css, as the
-// cards do; the store's own light background and dark text would not be readable among them.
-const DARK_SURFACES = {
-  background: "hsl(var(--background))",
-  text: "hsl(var(--foreground))",
-  panel: "hsl(var(--accent))",
-};
-
 const StoreShellContext = createContext<StoreShellValue | null>(null);
 
 export function useStoreShell(): StoreShellValue {
@@ -73,8 +64,10 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
   const pathname = usePathname();
   const experience = useMemo(() => buildStoreExperience(input, t), [input, t]);
   const { store, brand } = experience;
-  const dark = useDocumentTheme() === "dark";
-  const theme = useMemo(() => (dark ? { ...brand.theme, ...DARK_SURFACES } : brand.theme), [dark, brand.theme]);
+  // In Light the store's own colours; in the other themes the page follows the theme and the
+  // store's colours are made readable on it (storefront themes plan, phase 3).
+  const shownTheme = useShownTheme();
+  const theme = useMemo(() => storeThemeColours(brand.theme, shownTheme), [shownTheme, brand.theme]);
   const home = storePaths.home(store.slug);
 
   // Calls made from here on (sign-in, search, cart) go to this store (plan module 2.4).
@@ -82,8 +75,8 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
     viewingStore.set(store.code);
   }, [store.code]);
 
-  const [darkChoice, setDarkTheme] = useColourTheme();
-  const darkTheme = darkChoice !== "system" && themeById(darkChoice).dark ? "dark" : "light";
+  // keeps the chosen theme on the page, and System following the device
+  useColourTheme();
   // Saved items keep this store with each product (plan module 7.2).
   // Stored lists are read with readRefs, which accepts the older plain-id form too.
   // On the account when signed in, on this device otherwise (ADR 0042).
@@ -254,8 +247,6 @@ export function StoreShell({ store: input, children }: { store: StoreWithConfigu
           cartCount={cart.cartCount}
           saved={saved}
           onToggleSave={toggleSave}
-          darkTheme={darkTheme}
-          onToggleTheme={() => setDarkTheme(themeById(readShownTheme()).dark ? "light" : "midnight")}
           onOpenCart={openCart}
           onMarketplace={() => router.push("/")}
           onScroll={goToSection}

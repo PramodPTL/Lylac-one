@@ -33,6 +33,9 @@ export interface ThemePalette {
   successText: string;
   dangerBg: string;
   dangerText: string;
+  /** a dark band: the admin's sidebar colour, used for a store's top strip and footer */
+  sidebar: string;
+  sidebarText: string;
 }
 
 export interface Theme {
@@ -57,6 +60,7 @@ export const THEMES: readonly Theme[] = [
       bg: "#ffffff", surface: "#ffffff", surface2: "#f3f7f7", text: "#0a2925", textMuted: "#577573",
       border: "#e0ebea", inputBorder: "#e0ebea", primary: "#0b7a71", primaryHover: "#0e8173", onPrimary: "#ffffff",
       focus: "#0b7a71", successBg: "#ecfdf5", successText: "#047857", dangerBg: "#fff1f2", dangerText: "#be123c",
+      sidebar: "#134e4a", sidebarText: "#ffffff",
     },
   },
   {
@@ -67,6 +71,7 @@ export const THEMES: readonly Theme[] = [
       bg: "#14161a", surface: "#1d2026", surface2: "#262a31", text: "#e8eaed", textMuted: "#a3a9b2",
       border: "#30343c", inputBorder: "#737a86", primary: "#8ab4f8", primaryHover: "#a6c6fa", onPrimary: "#10203a",
       focus: "#8ab4f8", ...DARK_STATUS,
+      sidebar: "#0e1013", sidebarText: "#c9ced6",
     },
   },
   {
@@ -77,6 +82,7 @@ export const THEMES: readonly Theme[] = [
       bg: "#f7f5fb", surface: "#ffffff", surface2: "#f0ebf8", text: "#261f33", textMuted: "#675f78",
       border: "#e2dcec", inputBorder: "#857b99", primary: "#6b46a8", primaryHover: "#58378e", onPrimary: "#ffffff",
       focus: "#6b46a8", ...SOFT_STATUS,
+      sidebar: "#3a2760", sidebarText: "#e6dcf7",
     },
   },
   {
@@ -87,6 +93,7 @@ export const THEMES: readonly Theme[] = [
       bg: "#f1f8f5", surface: "#ffffff", surface2: "#e5f2ed", text: "#16302a", textMuted: "#526b64",
       border: "#d5e5df", inputBorder: "#6b857d", primary: "#0f6b55", primaryHover: "#0b5544", onPrimary: "#ffffff",
       focus: "#0f6b55", ...SOFT_STATUS,
+      sidebar: "#0c4a3c", sidebarText: "#d3efe6",
     },
   },
   {
@@ -97,6 +104,7 @@ export const THEMES: readonly Theme[] = [
       bg: "#0f1a2b", surface: "#17253a", surface2: "#20314a", text: "#e6edf7", textMuted: "#a0b0c6",
       border: "#2a3b55", inputBorder: "#6f83a0", primary: "#5cc8d7", primaryHover: "#7fd6e2", onPrimary: "#06262c",
       focus: "#5cc8d7", ...DARK_STATUS,
+      sidebar: "#0a1220", sidebarText: "#c3d2e6",
     },
   },
   {
@@ -107,6 +115,7 @@ export const THEMES: readonly Theme[] = [
       bg: "#f6f0e5", surface: "#fffdf8", surface2: "#f0e7d8", text: "#2f2921", textMuted: "#6d6253",
       border: "#e6dccb", inputBorder: "#8c7d68", primary: "#8a4b1f", primaryHover: "#713b16", onPrimary: "#ffffff",
       focus: "#8a4b1f", ...SOFT_STATUS,
+      sidebar: "#4a3423", sidebarText: "#f1e3d1",
     },
   },
   {
@@ -117,6 +126,7 @@ export const THEMES: readonly Theme[] = [
       bg: "#ffffff", surface: "#ffffff", surface2: "#f0f0f0", text: "#000000", textMuted: "#333333",
       border: "#000000", inputBorder: "#000000", primary: "#0033a0", primaryHover: "#00226b", onPrimary: "#ffffff",
       focus: "#0033a0", successBg: "#c9f2d3", successText: "#003816", dangerBg: "#ffd0d0", dangerText: "#6e0000",
+      sidebar: "#000000", sidebarText: "#ffffff",
     },
   },
 ];

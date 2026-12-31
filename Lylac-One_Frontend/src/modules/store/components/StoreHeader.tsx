@@ -9,11 +9,9 @@ import {
   ChevronLeft,
   Heart,
   Menu,
-  Moon,
   Phone,
   ShoppingCart,
   Store,
-  Sun,
   Clock,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +20,7 @@ import { StoreImage } from "./StoreImage";
 import { StoreSearchBox, type SearchExtras } from "./StoreSearchBox";
 import type { ConfigRecord, StoreBrand, StoreInfo, StoreTheme } from "../lib/storeExperience";
 import { useT } from "@/i18n/LanguageProvider";
+import { ThemeList, ThemeMenu } from "@/shared/theme/ThemeMenu";
 import { LanguageSelect } from "@/i18n/LanguageSelect";
 import { msg } from "@/i18n/translate";
 
@@ -64,8 +63,6 @@ interface StoreHeaderProps {
   cartCount: number;
   saved: boolean;
   onToggleSave: () => void;
-  onToggleTheme: () => void;
-  darkTheme: string;
   onOpenCart: () => void;
   onMarketplace: () => void;
   onScroll: (id: string) => void;
@@ -96,8 +93,6 @@ export function StoreHeader({
   cartCount,
   saved,
   onToggleSave,
-  onToggleTheme,
-  darkTheme,
   onOpenCart,
   onMarketplace,
   onScroll,
@@ -242,17 +237,9 @@ export function StoreHeader({
             <span className="hidden sm:inline-flex">
               <LanguageSelect compact />
             </span>
-            <button
-              onClick={onToggleTheme}
-              className="hidden sm:flex p-2.5 rounded-full hover:bg-muted"
-              aria-label={t("Toggle theme")}
-            >
-              {darkTheme === "dark" ? (
-                <Sun className="w-5 h-5" />
-              ) : (
-                <Moon className="w-5 h-5" />
-              )}
-            </button>
+            <span className="hidden sm:inline-flex">
+              <ThemeMenu />
+            </span>
             <button
               onClick={onOpenCart}
               className="relative p-2.5 rounded-full hover:bg-muted"
@@ -335,14 +322,7 @@ export function StoreHeader({
                     <Store className="w-4 h-4" aria-hidden /> {" "}{t(saved ? "Saved pharmacy" : "Save pharmacy")}
                   </button>
                   <LanguageSelect className="flex w-full py-1.5 border-b border-border font-medium" />
-                  <button
-                    type="button"
-                    onClick={onToggleTheme}
-                    className="flex w-full items-center gap-2 text-left py-3 border-b border-border font-medium sm:hidden"
-                  >
-                    {darkTheme === "dark" ? <Sun className="w-4 h-4" aria-hidden /> : <Moon className="w-4 h-4" aria-hidden />}
-                    {t(darkTheme === "dark" ? "Light theme" : "Dark theme")}
-                  </button>
+                  <ThemeList className="py-3 border-b border-border sm:hidden" />
                   <Link
                     href="/"
                     onClick={(event) => { event.preventDefault(); setMobileMenu(false); onMarketplace(); }}

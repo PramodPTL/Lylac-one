@@ -76,7 +76,7 @@ export function HeroSection({ ctx }: { ctx: HomeContext }) {
                 size="lg"
                 onClick={() => (heroTarget ? go(heroTarget) : onScroll("medicines"))}
                 className="rounded-full h-12 px-6 font-bold bg-white text-black hover:bg-white/95"
-                style={{ color: theme.primary }}
+                style={{ color: theme.brandPrimary ?? theme.primary }}
               >
                 {heroConfiguration.ctaText || t("Shop Medicines")}{" "}
                 <ChevronRight className="w-4 h-4 ml-1" />
