@@ -269,6 +269,21 @@ public class SalesReturnService {
 		return out;
 	}
 
+	/**
+	 * The invoice lines the returns came from, by line id, in one query: a return line names its quantity in the unit
+	 * the customer bought (units plan, phase 4).
+	 */
+	@Transactional(readOnly = true)
+	public Map<Long, SalesInvoiceLine> invoiceLinesOf(List<SalesReturn> rs) {
+		ErpContext c = ErpContextHolder.current();
+		List<Long> ids = rs.stream().map(SalesReturn::getInvoiceId).distinct().toList();
+		Map<Long, SalesInvoiceLine> out = new HashMap<>();
+		if (!ids.isEmpty()) {
+			invoices.findByBusinessIdAndIdIn(c.businessId(), ids).forEach(i -> i.getLines().forEach(l -> out.put(l.getId(), l)));
+		}
+		return out;
+	}
+
 	// ---------------------------------------------------------------- helpers
 
 	/** The returned share of a line, worked out so that returning every unit gives back exactly the line's values. */
