@@ -21,6 +21,15 @@ A pharmacy loses money to expired stock unless it sees it coming and sends it ba
 - Stock with no purchase bill (opening stock, the receipts screen) has no credit to work out, so the step asks for it (`ITC_NEEDED`); 0 records that none was taken.
 - A business that takes no credit (composition or unregistered) reverses nothing.
 
+**Amended 2026-12-30 by the GST fix plan, phase 7 (gaps R3, G1 to G4):**
+- A business with GST registrations reports one GSTIN at a time (the home one unless another is chosen) for one month or one quarter, and each figure is checked only against the journal entries posted under that registration. A branch view, or a business with no registration, reports by branch or business as before. Documents of the period with no registration are counted as a problem.
+- The HSN summary is split into B2B and B2C, carries a unit quantity code from the product's base unit, and includes nil-rated and exempt sales. Nil-rated, exempt and non-GST supplies are also given in the return's four rows (inter or intra state, registered or not).
+- A credit note to an unregistered buyer reduces the B2C summary, unless it is against a large inter-state invoice, which is listed on its own.
+- A documents-issued table gives each number series' first and last number, how many, and how many in that range were never issued.
+- Input tax in the books, credit reversed, credit pending the supplier's return, blocked credit and credit usable now are separate lines. The tax payable uses the usable credit in the order the law sets (IGST credit first, CGST credit never for SGST, nor SGST credit for CGST).
+- A composition business sees its turnover and an estimate of its tax at 1% of taxable turnover.
+- The whole report downloads as one Excel workbook.
+
 ## Consequences
 - The B2C (large) limit is a constant from the current GST rules; if the rule changes, the constant changes.
 - Composition tax itself is not computed; the report gives the turnover to compute it on.

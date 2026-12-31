@@ -4,7 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn } from '../shared/erp-table.component';
-import { localDay, monthStart } from '../shared/local-day';
+import { localDay, monthStart, returnPeriod } from '../shared/local-day';
 
 /** GST registration, dated rates and a tax preview (plan V4.1 to V4.3). Nothing is filed from here (D17). */
 @Component({
@@ -69,7 +69,12 @@ export class ErpGstComponent implements OnInit {
   returns: any = null;
   retFrom = monthStart();
   retTo = localDay();
-  sections = ['b2b', 'b2cl', 'b2cs', 'cdnr', 'cdnur', 'hsn', 'inward', 'debit-notes', 'expenses', 'supplier-credits'];
+  /** GST fix plan phase 7: a return is for one GSTIN (empty: the home one) and one month or quarter. */
+  retRegistration = '';
+  retMonth = localDay().substring(0, 7);
+  retQuarter = false;
+  sections = ['b2b', 'b2cl', 'b2cs', 'cdnr', 'cdnur', 'hsn-b2b', 'hsn-b2c', 'nil', 'docs', 'inward', 'debit-notes',
+    'expenses', 'supplier-credits', 'itc-reversals'];
 
   constructor(public erp: ErpService, private toastr: ToastrService, private translate: TranslateService) { }
 
@@ -192,25 +197,50 @@ export class ErpGstComponent implements OnInit {
     this.erp.post('/gst/calculate', body).subscribe(r => this.result = r, e => this.error(e));
   }
 
-  private error(e: any) {
-    this.toastr.error(e?.error?.message || this.translate.instant('ERP.FAILED'));
-  }
-
   loadReturns() {
-    this.erp.get('/gst/returns', { from: this.retFrom, to: this.retTo }).subscribe(r => this.returns = r,
+    this.erp.get('/gst/returns', this.returnParams()).subscribe(r => this.returns = r,
       e => this.toastr.error(e?.error?.message || this.translate.instant('ERP.FAILED')));
   }
 
   download(format: string, section?: string) {
-    const params: any = { from: this.retFrom, to: this.retTo, format };
+    const params: any = { ...this.returnParams(), format };
     if (section) {
       params.section = section;
     }
+    const ending = format === 'csv' ? `-${section}.csv` : `.${format}`;
     this.erp.blob('/gst/returns/export', params).subscribe(b => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(b);
-      a.download = `gst-${this.retFrom}-to-${this.retTo}${section ? '-' + section + '.csv' : '.json'}`;
+      const gstin = this.returns?.gstin ? this.returns.gstin + '-' : '';
+      a.download = `gst-${gstin}${this.retFrom}-to-${this.retTo}${ending}`;
       a.click();
     });
+  }
+
+  /** Rows of the HSN summary of one supply type (B2B or B2C). */
+  count(rows: any[], type: string): number {
+    return (rows ?? []).filter(r => r.supplyType === type).length;
+  }
+
+  /** Tax of one set of amounts, all heads. */
+  tax(a: any): number {
+    return a ? a.cgst + a.sgst + a.igst + a.cess : 0;
+  }
+
+  private returnParams(): any {
+    const period = returnPeriod(this.retMonth, this.retQuarter);
+    this.retFrom = period.from;
+    // the current period runs to today
+    const today = localDay();
+    this.retTo = period.to > today && period.from <= today ? today : period.to;
+    const params: any = { from: this.retFrom, to: this.retTo };
+    if (this.retRegistration) {
+      params.registrationId = this.retRegistration;
+    }
+    return params;
+  }
+
+  private error(e: any) {
+    this.toastr.error(e?.error?.message || this.translate.instant('ERP.FAILED'));
   }
 }

@@ -142,16 +142,47 @@
   <h2>{{ 'ERP.GSTR.TITLE' | translate }}</h2>
   <p class="erp-note">{{ 'ERP.GSTR.NOTE' | translate }}</p>
   <div class="erp-actions">
-    <label>{{ 'ERP.COL.FROM' | translate }}</label><input [attr.aria-label]="'ERP.COL.FROM' | translate" nbInput size="small" type="date" [(ngModel)]="retFrom">
-    <label>{{ 'ERP.COL.TO' | translate }}</label><input [attr.aria-label]="'ERP.COL.TO' | translate" nbInput size="small" type="date" [(ngModel)]="retTo">
+    <label for="ret-gstin">{{ 'ERP.F.GSTIN' | translate }}</label>
+    <select id="ret-gstin" [(ngModel)]="retRegistration">
+      <option value="">{{ 'ERP.GSTR.HOME_GSTIN' | translate }}</option>
+      <option *ngFor="let g of regs?.registrations" [value]="g.id">{{ g.gstin }} ({{ g.stateName || g.stateCode }})</option>
+    </select>
+    <label for="ret-month">{{ 'ERP.GSTR.MONTH' | translate }}</label>
+    <input id="ret-month" nbInput size="small" type="month" [(ngModel)]="retMonth">
+    <nb-checkbox [(ngModel)]="retQuarter">{{ 'ERP.GSTR.WHOLE_QUARTER' | translate }}</nb-checkbox>
     <button nbButton size="small" status="primary" (click)="loadReturns()">{{ 'ERP.GSTR.PREPARE' | translate }}</button>
   </div>
   <ng-container *ngIf="returns">
+    <p class="erp-note" *ngIf="returns.gstin">{{ 'ERP.GSTR.FOR' | translate: { gstin: returns.gstin, from: returns.from, to: returns.to } }}</p>
+    <p class="erp-note neg" *ngIf="returns.unassignedDocuments > 0">{{ 'ERP.GSTR.UNASSIGNED' | translate: { n: returns.unassignedDocuments } }}</p>
     <div class="erp-stats">
       <div class="stat"><div class="label">{{ 'ERP.GSTR.OUTWARD' | translate }}</div><div class="value">{{ returns.outward.taxable | number:'1.2-2' }}</div></div>
-      <div class="stat"><div class="label">{{ 'ERP.GSTR.OUTPUT_TAX' | translate }}</div><div class="value">{{ (returns.outward.cgst + returns.outward.sgst + returns.outward.igst + returns.outward.cess) | number:'1.2-2' }}</div></div>
-      <div class="stat"><div class="label">{{ 'ERP.GSTR.INPUT_TAX' | translate }}</div><div class="value">{{ (returns.inputTax.cgst + returns.inputTax.sgst + returns.inputTax.igst + returns.inputTax.cess) | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.GSTR.OUTPUT_TAX' | translate }}</div><div class="value">{{ tax(returns.outward) | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.GSTR.INPUT_TAX' | translate }}</div><div class="value">{{ tax(returns.inputTax) | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.GSTR.ITC_USABLE' | translate }}</div><div class="value">{{ tax(returns.itcUsable) | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.GSTR.CASH' | translate }}</div><div class="value">{{ tax(returns.netPayable) | number:'1.2-2' }}</div></div>
       <div class="stat"><div class="label">{{ 'ERP.GSTR.BOOKS' | translate }}</div><div class="value" [class.neg]="!returns.booksMatch">{{ (returns.booksMatch ? 'ERP.GSTR.MATCH' : 'ERP.GSTR.MISMATCH') | translate }}</div></div>
+    </div>
+    <table class="erp-count-lines">
+      <thead><tr><th>{{ 'ERP.GSTR.ITC' | translate }}</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">IGST</th><th class="num">{{ 'ERP.GSTR.CESS' | translate }}</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let line of [['ERP.GSTR.INPUT_TAX', returns.inputTax], ['ERP.GSTR.ITC_REVERSED', returns.itcReversed], ['ERP.GSTR.ITC_PENDING', returns.itcPending], ['ERP.GSTR.ITC_BLOCKED', returns.itcBlocked], ['ERP.GSTR.ITC_USABLE', returns.itcUsable]]">
+          <td>{{ line[0] | translate }}</td><td class="num">{{ line[1].cgst | number:'1.2-2' }}</td><td class="num">{{ line[1].sgst | number:'1.2-2' }}</td>
+          <td class="num">{{ line[1].igst | number:'1.2-2' }}</td><td class="num">{{ line[1].cess | number:'1.2-2' }}</td></tr>
+      </tbody>
+    </table>
+    <table class="erp-count-lines">
+      <thead><tr><th>{{ 'ERP.GSTR.PAYABLE' | translate }}</th><th class="num">{{ 'ERP.GSTR.LIABILITY' | translate }}</th>
+        <th class="num">{{ 'ERP.GSTR.FROM_IGST' | translate }}</th><th class="num">{{ 'ERP.GSTR.FROM_CGST' | translate }}</th>
+        <th class="num">{{ 'ERP.GSTR.FROM_SGST' | translate }}</th><th class="num">{{ 'ERP.GSTR.CASH' | translate }}</th></tr></thead>
+      <tbody><tr *ngFor="let u of returns.utilisation"><td>{{ u.head }}</td><td class="num">{{ u.liability | number:'1.2-2' }}</td>
+        <td class="num">{{ u.fromIgst | number:'1.2-2' }}</td><td class="num">{{ u.fromCgst | number:'1.2-2' }}</td>
+        <td class="num">{{ u.fromSgst | number:'1.2-2' }}</td><td class="num">{{ u.cash | number:'1.2-2' }}</td></tr></tbody>
+    </table>
+    <p class="erp-note">{{ 'ERP.GSTR.PAYABLE_NOTE' | translate }}</p>
+    <div class="erp-stats" *ngIf="returns.compositionTax">
+      <div class="stat"><div class="label">{{ 'ERP.GSTR.COMP_TURNOVER' | translate }}</div><div class="value">{{ returns.compositionTurnover | number:'1.2-2' }}</div></div>
+      <div class="stat"><div class="label">{{ 'ERP.GSTR.COMP_TAX' | translate }}</div><div class="value">{{ tax(returns.compositionTax) | number:'1.2-2' }}</div></div>
     </div>
     <table class="erp-count-lines">
       <thead><tr><th>{{ 'ERP.GSTR.SECTION' | translate }}</th><th class="num">{{ 'ERP.GSTR.ROWS' | translate }}</th><th></th></tr></thead>
@@ -161,10 +192,14 @@
         <tr><td>B2C other</td><td class="num">{{ returns.b2cs.length }}</td><td><a (click)="download('csv', 'b2cs')">CSV</a></td></tr>
         <tr><td>{{ 'ERP.GSTR.CN_REG' | translate }}</td><td class="num">{{ returns.creditNotesRegistered.length }}</td><td><a (click)="download('csv', 'cdnr')">CSV</a></td></tr>
         <tr><td>{{ 'ERP.GSTR.CN_UNREG' | translate }}</td><td class="num">{{ returns.creditNotesUnregistered.length }}</td><td><a (click)="download('csv', 'cdnur')">CSV</a></td></tr>
-        <tr><td>HSN</td><td class="num">{{ returns.hsn.length }}</td><td><a (click)="download('csv', 'hsn')">CSV</a></td></tr>
+        <tr><td>HSN, B2B</td><td class="num">{{ count(returns.hsn, 'B2B') }}</td><td><a (click)="download('csv', 'hsn-b2b')">CSV</a></td></tr>
+        <tr><td>HSN, B2C</td><td class="num">{{ count(returns.hsn, 'B2C') }}</td><td><a (click)="download('csv', 'hsn-b2c')">CSV</a></td></tr>
+        <tr><td>{{ 'ERP.GSTR.NIL' | translate }}</td><td class="num">{{ returns.nilTable.length }}</td><td><a (click)="download('csv', 'nil')">CSV</a></td></tr>
+        <tr><td>{{ 'ERP.GSTR.DOCS' | translate }}</td><td class="num">{{ returns.documentsIssued.length }}</td><td><a (click)="download('csv', 'docs')">CSV</a></td></tr>
         <tr><td>{{ 'ERP.GSTR.INWARD' | translate }}</td><td class="num">{{ returns.inward.length }}</td><td><a (click)="download('csv', 'inward')">CSV</a></td></tr>
         <tr><td>{{ 'ERP.GSTR.DEBIT' | translate }}</td><td class="num">{{ returns.debitNotes.length }}</td><td><a (click)="download('csv', 'debit-notes')">CSV</a></td></tr>
         <tr><td>{{ 'ERP.GSTR.EXPENSES' | translate }}</td><td class="num">{{ returns.expenses.length }}</td><td><a (click)="download('csv', 'expenses')">CSV</a></td></tr>
+        <tr><td>{{ 'ERP.GSTR.ITC_REVERSED' | translate }}</td><td class="num">{{ returns.itcReversals.length }}</td><td><a (click)="download('csv', 'itc-reversals')">CSV</a></td></tr>
       </tbody>
     </table>
     <table class="erp-count-lines">
@@ -172,7 +207,8 @@
       <tbody><tr *ngFor="let c of returns.booksCheck"><td>{{ c.head }}</td><td class="num">{{ c.report | number:'1.2-2' }}</td>
         <td class="num" [class.neg]="!c.matches">{{ c.books | number:'1.2-2' }}</td></tr></tbody>
     </table>
-    <div class="erp-actions"><button nbButton size="small" (click)="download('json')">{{ 'ERP.GSTR.JSON' | translate }}</button></div>
+    <div class="erp-actions"><button nbButton size="small" status="primary" (click)="download('xlsx')">{{ 'ERP.GSTR.XLSX' | translate }}</button>
+      <button nbButton size="small" (click)="download('json')">{{ 'ERP.GSTR.JSON' | translate }}</button></div>
   </ng-container>
 </div>
 

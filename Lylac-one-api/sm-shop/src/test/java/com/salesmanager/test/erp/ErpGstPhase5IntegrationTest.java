@@ -111,6 +111,9 @@ class ErpGstPhase5IntegrationTest extends ErpPostgresTestSupport {
 				String.class);
 		assertEquals(409, again.getStatusCode().value(), again.getBody());
 		assertBalanced(p);
+		// phase 7: the return data carries the delivery charge and its refund, and agrees with the books
+		Map<String, Object> gst = get(ERP + "/gst/returns", p.owner());
+		assertEquals(Boolean.TRUE, gst.get("booksMatch"), String.valueOf(gst.get("booksCheck")));
 	}
 
 	@Test

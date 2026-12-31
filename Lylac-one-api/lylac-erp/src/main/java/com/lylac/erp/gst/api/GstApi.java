@@ -189,31 +189,57 @@ public class GstApi {
 		}
 	}
 
-	/** GST return data for a period (plan V8.3): the owner sees the whole business unless asking for one branch. */
+	/**
+	 * GST return data for a period (plan V8.3; GST fix plan phase 7): the owner sees one GSTIN at a time (the home
+	 * registration unless {@code registrationId} names another) for a month or a quarter; a branch view, or a business
+	 * with no registration, sees its branch or business.
+	 */
 	@GetMapping("/returns")
 	public com.lylac.erp.gst.application.GstReportService.GstReturnData returns(
 			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate from,
 			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate to,
-			@RequestParam(defaultValue = "false") boolean branchOnly) {
+			@RequestParam(defaultValue = "false") boolean branchOnly, @RequestParam(required = false) Long registrationId) {
 		com.lylac.erp.common.context.ErpContext c = com.lylac.erp.common.context.ErpContextHolder.current();
-		return reports.report(c.businessId(), from, to, c.owner() && !branchOnly ? null : c.branchId());
+		boolean whole = c.owner() && !branchOnly;
+		return reports.report(c.businessId(), from, to, whole ? null : c.branchId(), whole ? registrationId : null);
 	}
 
-	/** The same data as a JSON file, or one section as CSV, to download. Nothing is sent to any portal (D17). */
+	/**
+	 * The same data as a JSON file, one section as CSV, or the whole of it as one Excel workbook for the chartered
+	 * accountant ({@code format=xlsx}). Nothing is sent to any portal (D17).
+	 */
 	@GetMapping("/returns/export")
 	public org.springframework.http.ResponseEntity<byte[]> export(
 			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate from,
 			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate to,
 			@RequestParam(defaultValue = "false") boolean branchOnly, @RequestParam(defaultValue = "json") String format,
-			@RequestParam(required = false) String section) {
-		com.lylac.erp.gst.application.GstReportService.GstReturnData d = returns(from, to, branchOnly);
-		boolean csv = "csv".equalsIgnoreCase(format);
-		byte[] body = csv ? reports.csv(d, section).getBytes(java.nio.charset.StandardCharsets.UTF_8)
-				: json.writeValueAsBytes(d);
-		String name = "gst-" + d.from() + "-to-" + d.to() + (csv ? "-" + section.toLowerCase() + ".csv" : ".json");
-		return org.springframework.http.ResponseEntity.ok()
-				.contentType(csv ? org.springframework.http.MediaType.parseMediaType("text/csv")
-						: org.springframework.http.MediaType.APPLICATION_JSON)
+			@RequestParam(required = false) String section, @RequestParam(required = false) Long registrationId) {
+		com.lylac.erp.gst.application.GstReportService.GstReturnData d = returns(from, to, branchOnly, registrationId);
+		String kind = format.toLowerCase(java.util.Locale.ROOT);
+		String base = "gst-" + (d.gstin() == null ? "" : d.gstin() + "-") + d.from() + "-to-" + d.to();
+		byte[] body;
+		String name;
+		org.springframework.http.MediaType type;
+		switch (kind) {
+		case "csv" -> {
+			body = reports.csv(d, section).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+			name = base + "-" + section.toLowerCase(java.util.Locale.ROOT) + ".csv";
+			type = org.springframework.http.MediaType.parseMediaType("text/csv");
+		}
+		case "xlsx" -> {
+			body = com.lylac.erp.gst.application.GstWorkbook.of(d);
+			name = base + ".xlsx";
+			type = org.springframework.http.MediaType
+					.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+		}
+		case "json" -> {
+			body = json.writeValueAsBytes(d);
+			name = base + ".json";
+			type = org.springframework.http.MediaType.APPLICATION_JSON;
+		}
+		default -> throw ErpException.invalid("Format is json, csv or xlsx");
+		}
+		return org.springframework.http.ResponseEntity.ok().contentType(type)
 				.header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + name).body(body);
 	}
 }
