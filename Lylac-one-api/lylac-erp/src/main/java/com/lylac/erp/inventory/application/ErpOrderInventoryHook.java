@@ -1,6 +1,7 @@
 package com.lylac.erp.inventory.application;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Date;
@@ -18,19 +19,31 @@ import com.lylac.erp.catalog.application.ProductInfo;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.common.error.ErpException;
+import com.lylac.erp.gst.domain.GstStates;
 import com.lylac.erp.inventory.domain.MovementType;
 import com.lylac.erp.inventory.domain.ReservationStatus;
 import com.lylac.erp.inventory.domain.StockReservation;
 import com.lylac.erp.inventory.infrastructure.StockReservationRepository;
+import com.lylac.erp.organisation.application.GstRegistrationService;
 import com.lylac.erp.organisation.application.OrganisationService;
 import com.lylac.erp.organisation.domain.Branch;
+import com.lylac.erp.organisation.domain.BusinessSettings;
+import com.lylac.erp.organisation.domain.GstScheme;
 import com.salesmanager.core.business.exception.ServiceException;
 import com.salesmanager.core.business.services.order.inventory.ErpInventoryHook;
+import com.salesmanager.core.business.services.shipping.delivery.DeliveryUnavailableException;
 import com.salesmanager.core.business.services.storefront.offer.OfferMath;
 import com.salesmanager.core.business.services.storefront.offer.StoreOfferService;
 import com.salesmanager.core.model.catalog.product.Product;
 import com.salesmanager.core.model.merchant.MerchantStore;
+import com.salesmanager.core.model.common.Billing;
+import com.salesmanager.core.model.common.Delivery;
+import com.salesmanager.core.model.reference.country.Country;
+import com.salesmanager.core.model.reference.zone.Zone;
 import com.salesmanager.core.model.order.Order;
+import com.salesmanager.core.model.order.OrderTotal;
+import com.salesmanager.core.model.order.OrderTotalType;
+import com.salesmanager.core.model.order.attributes.OrderAttribute;
 import com.salesmanager.core.model.order.orderproduct.OrderProduct;
 import com.salesmanager.core.model.order.orderstatus.OrderStatus;
 
@@ -49,6 +62,7 @@ import com.salesmanager.core.model.order.orderstatus.OrderStatus;
 public class ErpOrderInventoryHook implements ErpInventoryHook {
 
 	private final OrganisationService organisation;
+	private final GstRegistrationService registrations;
 	private final InventoryService inventory;
 	private final CatalogService catalog;
 	private final StockReservationRepository reservations;
@@ -61,7 +75,9 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 
 	public ErpOrderInventoryHook(OrganisationService organisation, InventoryService inventory, CatalogService catalog,
 			StockReservationRepository reservations, ApplicationEventPublisher events, StockCountService stockCounts,
-			ObjectProvider<OrderFulfilmentListener> fulfilment, ObjectProvider<StoreOfferService> offers) {
+			ObjectProvider<OrderFulfilmentListener> fulfilment, ObjectProvider<StoreOfferService> offers,
+			GstRegistrationService registrations) {
+		this.registrations = registrations;
 		this.offers = offers;
 		this.stockCounts = stockCounts;
 		this.fulfilment = fulfilment;
@@ -81,6 +97,7 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 	@Override
 	public void checkAvailable(Order order, MerchantStore store) throws ServiceException {
 		Branch b = requireBranch(store);
+		checkPlaceOfSupply(order, b);
 		run(b, () -> {
 			for (Map.Entry<Long, Integer> line : lines(order, b).entrySet()) {
 				if (inventory.available(b.getBusinessId(), b.getStoreId(), line.getKey()) < line.getValue()) {
@@ -195,6 +212,13 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 			int factor = base / ordered.get(productId);
 			return amount == null || factor <= 1 ? amount : ProductInfo.perBaseUnit(amount, factor);
 		});
+		// the base units reserved for one unit ordered, when they divide evenly; else the lines are billed loose
+		Map<Long, Integer> perItem = new LinkedHashMap<>();
+		ordered.forEach((productId, count) -> {
+			int base = consumed.stream().filter(r -> productId.equals(r.getProductId()))
+					.mapToInt(StockReservation::getQuantity).sum();
+			perItem.put(productId, count > 0 && base % count == 0 ? base / count : 1);
+		});
 		Map<Long, java.math.BigDecimal> shareOf = new LinkedHashMap<>();
 		discount.forEach((productId, amount) -> {
 			List<StockReservation> mine = consumed.stream().filter(r -> productId.equals(r.getProductId())).toList();
@@ -207,13 +231,104 @@ public class ErpOrderInventoryHook implements ErpInventoryHook {
 		List<OrderFulfilmentListener.Line> lines = consumed.stream().map(r -> new OrderFulfilmentListener.Line(
 				r.getProductId(), r.getBatchId(), r.getQuantity(),
 				price.getOrDefault(r.getProductId(), java.math.BigDecimal.ZERO),
-				shareOf.getOrDefault(r.getId(), java.math.BigDecimal.ZERO))).toList();
+				shareOf.getOrDefault(r.getId(), java.math.BigDecimal.ZERO),
+				perItem.getOrDefault(r.getProductId(), 1))).toList();
 		String name = order.getBilling() == null ? null
 				: ((order.getBilling().getFirstName() == null ? "" : order.getBilling().getFirstName()) + " "
 						+ (order.getBilling().getLastName() == null ? "" : order.getBilling().getLastName())).trim();
 		String phone = order.getBilling() == null ? null : order.getBilling().getTelephone();
+		String method = methodOf(order);
 		return new OrderFulfilmentListener.Fulfilment(b.getBusinessId(), b.getStoreId(), order.getId(),
-				order.getCustomerId(), name, order.getCustomerEmailAddress(), phone, lines);
+				order.getCustomerId(), name, order.getCustomerEmailAddress(), phone, lines, method,
+				DELIVERY.equals(method) ? deliveryState(order) : null, deliveryCharge(order), order.getTotal());
+	}
+
+	/** What the order charged for delivery: its shipping and handling totals (GST fix plan S4). */
+	static java.math.BigDecimal deliveryCharge(Order order) {
+		java.math.BigDecimal sum = java.math.BigDecimal.ZERO;
+		if (order.getOrderTotal() != null) {
+			for (OrderTotal t : order.getOrderTotal()) {
+				if ((t.getOrderTotalType() == OrderTotalType.SHIPPING || t.getOrderTotalType() == OrderTotalType.HANDLING)
+						&& t.getValue() != null) {
+					sum = sum.add(t.getValue());
+				}
+			}
+		}
+		return sum.setScale(2, java.math.RoundingMode.HALF_UP);
+	}
+
+	/** The order attribute the checkout writes: DELIVERY or PICKUP (ADR 0020). */
+	static final String METHOD_ATTRIBUTE = "deliveryMethod";
+	static final String DELIVERY = "DELIVERY";
+	static final String PICKUP = "PICKUP";
+
+	/**
+	 * GST fix plan phase 1 (S1, S6): a GST-registered pharmacy bills a delivery by the state it goes to, so
+	 * the address must name a state the GST list knows; a composition pharmacy may not supply to another
+	 * state at all. A pickup is supplied in the branch's own state. An unregistered pharmacy charges no GST
+	 * and is not checked.
+	 */
+	void checkPlaceOfSupply(Order order, Branch b) throws ServiceException {
+		BusinessSettings s = organisation.settings(b.getBusinessId()).orElse(null);
+		if (s == null || s.getGstScheme() == GstScheme.UNREGISTERED) {
+			return;
+		}
+		if (b.getRegistrationId() == null && registrations.registeredOn(b.getBusinessId(), LocalDate.now())) {
+			// ADR 0054: a branch cannot issue a GST invoice until it has a registration for its state
+			throw new DeliveryUnavailableException("This branch of the pharmacy cannot bill online orders yet. "
+					+ "Choose another branch or try again later.");
+		}
+		if (!DELIVERY.equals(methodOf(order))) {
+			return;
+		}
+		String state = deliveryState(order);
+		if (state == null) {
+			throw new DeliveryUnavailableException(
+					"Choose the state of your delivery address, so the pharmacy can bill the order correctly.");
+		}
+		String own = organisation.branchState(b.getBusinessId(), b.getStoreId());
+		if (s.getGstScheme() == GstScheme.COMPOSITION && own != null && !own.equals(state)) {
+			throw new DeliveryUnavailableException("This pharmacy can deliver only within " + GstStates.nameOf(own)
+					+ ". Choose an address in " + GstStates.nameOf(own) + " or collect the order from the pharmacy.");
+		}
+	}
+
+	/** DELIVERY or PICKUP as the checkout chose it; an order with no such choice is a delivery. */
+	static String methodOf(Order order) {
+		if (order.getOrderAttributes() != null) {
+			for (OrderAttribute a : order.getOrderAttributes()) {
+				if (METHOD_ATTRIBUTE.equals(a.getKey()) && a.getValue() != null) {
+					return PICKUP.equalsIgnoreCase(a.getValue().trim()) ? PICKUP : DELIVERY;
+				}
+			}
+		}
+		return "storePickUp".equals(order.getShippingModuleCode()) ? PICKUP : DELIVERY;
+	}
+
+	/**
+	 * The GST state code of the address the order goes to, or null when unknown: the delivery address,
+	 * else the billing address, as the order pages show it (its zone, else the state typed).
+	 */
+	static String deliveryState(Order order) {
+		Delivery d = order.getDelivery();
+		if (d != null && (d.getZone() != null || (d.getState() != null && !d.getState().isBlank()))) {
+			return stateOf(d.getCountry(), d.getZone(), d.getState());
+		}
+		Billing b = order.getBilling();
+		return b == null ? null : stateOf(b.getCountry(), b.getZone(), b.getState());
+	}
+
+	private static String stateOf(Country country, Zone zone, String typed) {
+		if (country != null && country.getIsoCode() != null && !"IN".equalsIgnoreCase(country.getIsoCode())) {
+			return null;
+		}
+		if (zone != null && zone.getCode() != null) {
+			Optional<String> code = GstStates.codeOf(zone.getCode());
+			if (code.isPresent()) {
+				return code.get();
+			}
+		}
+		return GstStates.codeOf(typed).orElse(null);
 	}
 
 	/** Ordered quantity per product id, in base units (ADR 0051); a SKU the branch does not sell fails the order. */

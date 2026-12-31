@@ -5,6 +5,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ErpService } from '../services/erp.service';
 import { PagedList } from '../../shared/utils/paged-list';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
+import { formatUnits } from '../shared/pack-units';
 
 /** Physical stock counts (plan V2.10): count, enter quantities, post; large differences wait for a manager. */
 @Component({
@@ -60,6 +61,11 @@ export class ErpCountsComponent implements OnInit {
 
   get editable(): boolean {
     return this.current && (this.current.status === 'DRAFT' || this.current.status === 'PENDING_APPROVAL');
+  }
+
+  /** A quantity of a count line's product with its unit, such as 8 STRIP + 7 TABLET (103). */
+  units(quantity: number, line: any): string {
+    return formatUnits(quantity, line.baseUnit, line.packs);
   }
 
   save(then?: () => void) {

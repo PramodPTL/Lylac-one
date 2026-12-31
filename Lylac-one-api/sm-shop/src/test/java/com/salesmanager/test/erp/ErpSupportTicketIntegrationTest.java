@@ -12,7 +12,7 @@ import com.salesmanager.core.business.services.storefront.support.SupportTicketS
 import com.salesmanager.core.model.storefront.support.SupportTicket;
 import com.salesmanager.core.model.storefront.support.SupportTicket.Status;
 
-/** Brand site plan, module 4.1 on PostgreSQL (V41): the tables fit the entities and refuse unknown values. */
+/** Brand site plan, module 4.1 on PostgreSQL (V52): the tables fit the entities and refuse unknown values. */
 class ErpSupportTicketIntegrationTest extends ErpPostgresTestSupport {
 
 	@Autowired

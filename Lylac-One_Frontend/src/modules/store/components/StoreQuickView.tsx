@@ -9,6 +9,7 @@ import { availabilityLabel, canAddToCart } from "@/modules/cart/lib/canAddToCart
 import type { NormalizedProduct } from "@/modules/medicine/services/medicine.service";
 import type { StoreTheme } from "../lib/storeExperience";
 import { useT } from "@/i18n/LanguageProvider";
+import { packLine } from "@/modules/product/lib/productInfo";
 
 /**
  * Quick view (storefront plan §8.6, wide screens only): the product's picture, price, pack and
@@ -36,7 +37,7 @@ export function StoreQuickView({
           <>
             <SheetHeader>
               <SheetTitle>{medicine.name}</SheetTitle>
-              <SheetDescription>{[medicine.brand, medicine.pack].filter(Boolean).join(", ")}</SheetDescription>
+              <SheetDescription>{[medicine.brand, packLine(medicine, t)].filter(Boolean).join(", ")}</SheetDescription>
             </SheetHeader>
             <div className="mt-4 aspect-square rounded-xl bg-muted/40 overflow-hidden">
               <SmartImage src={medicine.image} alt="" className="w-full h-full object-contain" sizes="448px" />

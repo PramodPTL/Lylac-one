@@ -25,6 +25,14 @@ import jakarta.persistence.Version;
 @Table(name = "erp_purchase_invoice", schema = "lylac_erp")
 public class PurchaseInvoice extends BranchScopedEntity {
 
+	/** The GST registration it was issued under (ADR 0054); null for an unregistered business. */
+	@Column(name = "registration_id")
+	private Long registrationId;
+
+	/** The business's GSTIN printed on it when issued (the seller GSTIN on a sale). */
+	@Column(name = "own_gstin", length = 15)
+	private String ownGstin;
+
 	public static final String DRAFT = "DRAFT";
 	public static final String RECEIVED = "RECEIVED";
 	public static final String CANCELLED = "CANCELLED";
@@ -61,6 +69,20 @@ public class PurchaseInvoice extends BranchScopedEntity {
 
 	@Column(name = "notes", length = 300)
 	private String notes;
+
+	/** The total printed on the supplier's bill (GST fix plan B3); null for bills entered before it was asked. */
+	@Column(name = "printed_total", precision = 18, scale = 2)
+	private BigDecimal printedTotal;
+
+	/** Input tax credit status (GST fix plan B4): PENDING, MATCHED, MISMATCHED or BLOCKED; null when none is claimed. */
+	@Column(name = "itc_status", length = 12)
+	private String itcStatus;
+
+	@Column(name = "itc_month")
+	private LocalDate itcMonth;
+
+	@Column(name = "itc_block_reason", length = 200)
+	private String itcBlockReason;
 
 	@Column(name = "journal_entry_id")
 	private Long journalEntryId;
@@ -116,4 +138,23 @@ public class PurchaseInvoice extends BranchScopedEntity {
 	public Instant getReceivedAt() { return receivedAt; }
 	public void setReceivedAt(Instant receivedAt) { this.receivedAt = receivedAt; }
 	public List<PurchaseInvoiceLine> getLines() { return lines; }
+
+	public Long getRegistrationId() { return registrationId; }
+	public void setRegistrationId(Long registrationId) { this.registrationId = registrationId; }
+	public String getOwnGstin() { return ownGstin; }
+	public void setOwnGstin(String ownGstin) { this.ownGstin = ownGstin; }
+
+	public static final String ITC_PENDING = "PENDING";
+	public static final String ITC_MATCHED = "MATCHED";
+	public static final String ITC_MISMATCHED = "MISMATCHED";
+	public static final String ITC_BLOCKED = "BLOCKED";
+
+	public BigDecimal getPrintedTotal() { return printedTotal; }
+	public void setPrintedTotal(BigDecimal printedTotal) { this.printedTotal = printedTotal; }
+	public String getItcStatus() { return itcStatus; }
+	public void setItcStatus(String itcStatus) { this.itcStatus = itcStatus; }
+	public LocalDate getItcMonth() { return itcMonth; }
+	public void setItcMonth(LocalDate itcMonth) { this.itcMonth = itcMonth; }
+	public String getItcBlockReason() { return itcBlockReason; }
+	public void setItcBlockReason(String itcBlockReason) { this.itcBlockReason = itcBlockReason; }
 }

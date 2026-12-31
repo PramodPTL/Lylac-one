@@ -33,7 +33,7 @@
 | D25 | Specific batch cost, perpetual inventory (stock account moves on receipt and sale) | Recommended | Accounting |
 | D26 | No pilot volumes given; load smoke tests use 3 times an assumed pilot of 2,000 products, 3 branches and 300 invoices a day per branch | Recommended method; volumes are an assumption to replace | — |
 | D27 | Each branch keeps its own store page; an online order goes to the branch whose page the customer used | Recommended | — |
-| D28 | Numbering per branch and document type, reset each financial year, prefix with branch code; row-locked allocation | Recommended | Tax |
+| D28 | Numbering per branch and document type, reset each financial year, prefix with branch code; row-locked allocation. GST documents (sales invoices, credit notes, debit notes, expiry returns) use a short form of at most 16 characters, such as `MN1/SI26/000042`, with a three-character branch code (GST fix plan phase 1, gap S3) | Recommended | Tax |
 
 ## Choices the owner made during the build
 

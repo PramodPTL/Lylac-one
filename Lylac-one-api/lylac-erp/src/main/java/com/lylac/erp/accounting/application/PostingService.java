@@ -26,6 +26,8 @@ import com.lylac.erp.accounting.infrastructure.AccountRepository;
 import com.lylac.erp.accounting.infrastructure.JournalEntryRepository;
 import com.lylac.erp.accounting.infrastructure.PostingRuleRepository;
 import com.lylac.erp.audit.application.AuditService;
+import com.lylac.erp.organisation.application.GstRegistrationService;
+import com.lylac.erp.organisation.domain.GstRegistration;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
 import com.lylac.erp.common.error.ErpException;
@@ -75,9 +77,12 @@ public class PostingService {
 	private final JournalEntryRepository entries;
 	private final NumberingService numbering;
 	private final AuditService audit;
+	private final GstRegistrationService registrations;
 
 	public PostingService(BookService books, AccountRepository accounts, PostingRuleRepository rules,
-			JournalEntryRepository entries, NumberingService numbering, AuditService audit) {
+			JournalEntryRepository entries, NumberingService numbering, AuditService audit,
+			GstRegistrationService registrations) {
+		this.registrations = registrations;
 		this.books = books;
 		this.accounts = accounts;
 		this.rules = rules;
@@ -148,6 +153,17 @@ public class PostingService {
 		e.setPostedBy(c.userId());
 		if (REVERSAL.equals(posting.sourceType()) || PLATFORM_REVERSAL.equals(posting.sourceType())) {
 			e.setReversalOfId(posting.sourceId());
+			// a reversal belongs to the registration of the entry it reverses (GST fix plan phase 3)
+			e.setRegistrationId(entries.findByBusinessIdAndId(businessId, posting.sourceId())
+					.map(JournalEntry::getRegistrationId).orElse(null));
+		} else if (!c.platform()) {
+			// the registration of the branch when posted; documents are issued under the same one
+			e.setRegistrationId(registrations.ofBranch(businessId, branchId).map(GstRegistration::getId).orElse(null));
+			if (e.getRegistrationId() == null && touchesGst(businessId, book, accountIds)
+					&& registrations.registeredOn(businessId, date)) {
+				// the database refuses it too (V44); say why in words
+				registrations.forDocument(businessId, branchId, date);
+			}
 		}
 		for (int i = 0; i < legs.size(); i++) {
 			Leg l = legs.get(i);
@@ -210,6 +226,16 @@ public class PostingService {
 	}
 
 	/** The account of each leg, in leg order, checked against the book. */
+	private static final java.util.Set<String> GST_ROLES = java.util.Set.of(PostingRoles.INPUT_CGST,
+			PostingRoles.INPUT_SGST, PostingRoles.INPUT_IGST, PostingRoles.OUTPUT_CGST, PostingRoles.OUTPUT_SGST,
+			PostingRoles.OUTPUT_IGST);
+
+	/** True when one of the accounts is an input or output GST account of the book. */
+	private boolean touchesGst(Integer businessId, AccountingBook book, List<Long> accountIds) {
+		return rules.findByBusinessIdAndBookIdOrderByRoleAsc(businessId, book.getId()).stream()
+				.anyMatch(r -> GST_ROLES.contains(r.getRole()) && accountIds.contains(r.getAccountId()));
+	}
+
 	private List<Long> resolve(Integer businessId, AccountingBook book, List<Leg> legs, boolean manual) {
 		List<Long> ids = new ArrayList<>();
 		for (Leg l : legs) {

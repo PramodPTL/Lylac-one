@@ -16,4 +16,10 @@ public interface ProductCreator {
 
 	/** Makes the product in the store, with no stock (stock comes from batches), and returns its id. */
 	Long create(Integer storeId, NewProduct product);
+
+	/**
+	 * Sets the shop price of a product of the store: the price of one online unit, saved as typed (units plan,
+	 * phase 1). Nothing else of the product changes.
+	 */
+	void setShopPrice(Integer storeId, Long productId, BigDecimal price);
 }

@@ -136,6 +136,7 @@ export function OrderTrackingView({
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="font-medium">{item.name}</div>
+                      {item.unit && <div className="text-xs text-muted-foreground">{item.unit}</div>}
                       {item.sku && item.sku !== item.name && (
                         <div className="text-xs text-muted-foreground">{item.sku}</div>
                       )}

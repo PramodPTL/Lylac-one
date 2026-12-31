@@ -15,12 +15,19 @@ import com.lylac.erp.organisation.application.OrganisationService;
 
 /**
  * Document numbers per branch, document type and financial year, prefixed with the branch code
- * (decision D28), for example "MAIN/SI/2026-27/000042". The series row is created if missing with
+ * (decision D28), for example "MAIN/JV/2026-27/000042", or a short form for GST documents. The series row is created if missing with
  * an insert that ignores a concurrent duplicate, then locked; all in the caller's transaction, so
  * allocation needs one database connection and numbers have no gaps unless the caller rolls back.
  */
 @Service
 public class NumberingService {
+
+	/**
+	 * Documents a GST invoice rule limits to 16 characters: sales invoices, credit notes, debit notes to
+	 * suppliers and expiry returns. Their numbers are short, such as MN1/SI26/000042 (GST fix plan S3);
+	 * every other document keeps the long form, such as MAIN/JV/2026-27/000042.
+	 */
+	public static final java.util.Set<String> GST_DOCUMENTS = java.util.Set.of("SI", "CN", "DN", "XR", "ST", "DC");
 
 	private final NumberSeriesRepository series;
 	private final OrganisationService organisation;
@@ -48,7 +55,9 @@ public class NumberingService {
 		}
 		NumberSeries s = series.lockSeries(businessId, branchId, documentType, year).orElse(null);
 		if (s == null) {
-			String prefix = organisation.branchCode(businessId, branchId) + "/" + documentType + "/" + year + "/";
+			String prefix = GST_DOCUMENTS.contains(documentType)
+					? organisation.branchShortCode(businessId, branchId) + "/" + documentType + fy.shortLabel() + "/"
+					: organisation.branchCode(businessId, branchId) + "/" + documentType + "/" + year + "/";
 			series.insertIfMissing(businessId, branchId, documentType, year, prefix);
 			s = series.lockSeries(businessId, branchId, documentType, year)
 					.orElseThrow(() -> new IllegalStateException("Number series was not created"));

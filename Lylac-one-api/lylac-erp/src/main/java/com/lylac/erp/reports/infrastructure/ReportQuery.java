@@ -60,7 +60,7 @@ public class ReportQuery {
 				  from lylac_erp.erp_sales_return_line l join lylac_erp.erp_sales_return x on x.id = l.return_id
 				  where x.business_id = ? and x.branch_id = ? and x.return_date between ? and ?
 				  group by l.product_id)
-				select p.product_id, p.sku, %s as name,
+				select p.product_id, p.sku, %s as name, coalesce(f.base_unit, 'UNIT') as unit,
 				       coalesce(s.qty, 0) as sold, coalesce(r.qty, 0) as returned,
 				       coalesce(s.taxable, 0) - coalesce(r.taxable, 0) as net_taxable, coalesce(s.tax, 0) as tax,
 				       coalesce(s.cost, 0) - coalesce(r.cost, 0) as cost,
@@ -68,8 +68,9 @@ public class ReportQuery {
 				from (select product_id from s union select product_id from r) k
 				join salesmanager.product p on p.product_id = k.product_id
 				left join s on s.product_id = k.product_id left join r on r.product_id = k.product_id
+				left join lylac_erp.erp_product_profile f on f.product_id = k.product_id and f.business_id = ?
 				order by net_taxable desc, p.sku
-				""".formatted(NAME), businessId, branchId, from, to, businessId, branchId, from, to);
+				""".formatted(NAME), businessId, branchId, from, to, businessId, branchId, from, to, businessId);
 	}
 
 	public List<Map<String, Object>> purchasesBySupplier(Integer businessId, Integer branchId, LocalDate from, LocalDate to) {
@@ -97,7 +98,7 @@ public class ReportQuery {
 
 	public List<Map<String, Object>> currentStock(Integer businessId, Integer branchId) {
 		return jdbc.queryForList("""
-				select p.product_id, p.sku, %s as name,
+				select p.product_id, p.sku, %s as name, coalesce(f.base_unit, 'UNIT') as unit,
 				       sum(b.on_hand) as on_hand, sum(b.quarantined) as quarantined, sum(b.reserved) as reserved,
 				       sum(b.on_hand - b.reserved) as available, count(*) filter (where b.on_hand + b.quarantined > 0) as batches,
 				       min(t.expiry_date) filter (where b.on_hand > 0) as nearest_expiry,
@@ -105,8 +106,9 @@ public class ReportQuery {
 				from lylac_erp.erp_inventory_balance b
 				join lylac_erp.erp_inventory_batch t on t.id = b.batch_id
 				join salesmanager.product p on p.product_id = b.product_id
+				left join lylac_erp.erp_product_profile f on f.product_id = b.product_id and f.business_id = b.business_id
 				where b.business_id = ? and b.branch_id = ?
-				group by p.product_id, p.sku
+				group by p.product_id, p.sku, f.base_unit
 				having sum(b.on_hand + b.quarantined) > 0
 				order by name, p.sku
 				""".formatted(NAME), businessId, branchId);
@@ -114,14 +116,14 @@ public class ReportQuery {
 
 	public List<Map<String, Object>> lowStock(Integer businessId, Integer branchId) {
 		return jdbc.queryForList("""
-				select p.product_id, p.sku, %s as name, f.reorder_level,
+				select p.product_id, p.sku, %s as name, coalesce(f.base_unit, 'UNIT') as unit, f.reorder_level,
 				       coalesce(sum(b.on_hand - b.reserved), 0) as available,
 				       f.reorder_level - coalesce(sum(b.on_hand - b.reserved), 0) as shortfall
 				from lylac_erp.erp_product_profile f
 				join salesmanager.product p on p.product_id = f.product_id
 				left join lylac_erp.erp_inventory_balance b on b.product_id = f.product_id and b.branch_id = ? and b.business_id = ?
 				where f.business_id = ? and f.store_id = ? and f.reorder_level > 0
-				group by p.product_id, p.sku, f.reorder_level
+				group by p.product_id, p.sku, f.base_unit, f.reorder_level
 				having coalesce(sum(b.on_hand - b.reserved), 0) <= f.reorder_level
 				order by shortfall desc, p.sku
 				""".formatted(NAME), branchId, businessId, businessId, branchId);
@@ -129,12 +131,13 @@ public class ReportQuery {
 
 	public List<Map<String, Object>> valuation(Integer businessId, Integer branchId) {
 		return jdbc.queryForList("""
-				select p.sku, %s as name, t.batch_no, t.expiry_date, t.status,
+				select p.sku, %s as name, t.batch_no, t.expiry_date, t.status, coalesce(f.base_unit, 'UNIT') as unit,
 				       b.on_hand + b.quarantined as held, t.purchase_cost as unit_cost,
 				       round((b.on_hand + b.quarantined) * t.purchase_cost, 2) as value
 				from lylac_erp.erp_inventory_balance b
 				join lylac_erp.erp_inventory_batch t on t.id = b.batch_id
 				join salesmanager.product p on p.product_id = b.product_id
+				left join lylac_erp.erp_product_profile f on f.product_id = b.product_id and f.business_id = b.business_id
 				where b.business_id = ? and b.branch_id = ? and b.on_hand + b.quarantined > 0
 				order by name, t.expiry_date nulls last, t.batch_no
 				""".formatted(NAME), businessId, branchId);
