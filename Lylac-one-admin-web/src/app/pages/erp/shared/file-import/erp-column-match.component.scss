@@ -1,0 +1,63 @@
+@use '../../../../@theme/styles/ly';
+
+.match {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin: 0 0 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0 0 0.5rem;
+    color: var(--ly-color-text-muted);
+    font-size: 0.8125rem;
+  }
+}
+
+// our field, the file's column, and what its first row holds
+.line {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(9rem, 14rem) minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  padding: 0.25rem 0;
+
+  label {
+    margin: 0;
+    color: var(--ly-color-text);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  select {
+    @include ly.control;
+
+    min-height: 2.25rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  small {
+    color: var(--ly-color-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &.missing select {
+    border-color: var(--ly-color-danger-text);
+  }
+}
+
+@media (max-width: 575px) {
+  .line {
+    grid-template-columns: 8rem minmax(0, 1fr);
+
+    small {
+      grid-column: 2;
+    }
+  }
+}

@@ -259,6 +259,10 @@ class ErpOperationsIntegrationTest extends ErpPostgresTestSupport {
 		assertTrue(sample.startsWith("sku,name,price,hsn_code,gst_rate,prescription_required,drug_schedule,composition,"
 				+ "base_unit,pack_unit,pack_size,loose_sale,content_quantity,content_unit,barcode"), sample);
 		assertEquals(4, sample.split("\r\n").length, sample);
+		// a screen matches the columns of any other file to these
+		Map<String, Object> columns = get(IMP + "/templates/PRODUCTS/columns", p.owner());
+		assertEquals(List.of(sample.split("\r\n")[0].split(",")), columns.get("columns"));
+		assertEquals(List.of("sku", "name", "price"), columns.get("required"));
 		Map<String, Object> products = post(IMP, p.owner(), Map.of("kind", "PRODUCTS", "content", sample));
 		assertEquals("VALID", products.get("status"), String.valueOf(products.get("errors")));
 		post(IMP + "/" + id(products) + "/commit", p.owner(), null);

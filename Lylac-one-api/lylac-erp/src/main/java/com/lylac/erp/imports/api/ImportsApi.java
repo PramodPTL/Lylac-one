@@ -76,6 +76,15 @@ public class ImportsApi {
 		return csv(imports.template(kind), kind.toLowerCase() + "-template.csv");
 	}
 
+	/** The columns a kind of file has, and which of them it must have: a screen matches another file's columns to these. */
+	public record Columns(List<String> columns, List<String> required) {
+	}
+
+	@GetMapping("/templates/{kind}/columns")
+	public Columns columns(@PathVariable String kind) {
+		return new Columns(imports.importer(kind).columns(), imports.importer(kind).required());
+	}
+
 	/** The template's columns with example rows: a tablet, a syrup and a tin where the kind has units (phase 5). */
 	@GetMapping("/samples/{kind}")
 	public ResponseEntity<String> sample(@PathVariable String kind) {

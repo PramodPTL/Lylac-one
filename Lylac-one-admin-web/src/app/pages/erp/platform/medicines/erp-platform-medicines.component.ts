@@ -10,6 +10,7 @@ import { ListPage, PagedList } from '../../../shared/utils/paged-list';
 import { ErpService } from '../../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../../shared/erp-table.component';
 import { ErpMedicineFormComponent } from './erp-medicine-form.component';
+import { ErpMedicineLoadComponent } from './erp-medicine-load.component';
 import { Medicine, unitsText } from '../../shared/medicine';
 
 /**
@@ -24,6 +25,7 @@ import { Medicine, unitsText } from '../../shared/medicine';
 })
 export class ErpPlatformMedicinesComponent implements OnInit {
   @ViewChild(ErpMedicineFormComponent) medicineForm: ErpMedicineFormComponent;
+  @ViewChild(ErpMedicineLoadComponent) medicineLoad: ErpMedicineLoadComponent;
 
   canManage = false;
   failed = false;
@@ -86,6 +88,12 @@ export class ErpPlatformMedicinesComponent implements OnInit {
     const status = e.action === 'retire' ? 'RETIRED' : 'ACTIVE';
     this.erp.putQuietly(`/platform/products/${medicine.id}`, { ...medicine, status }).subscribe(
       () => this.changed(), x => this.toastr.error(x?.error?.message || this.translate.instant('ERP.FAILED')));
+  }
+
+  /** A load that was stopped has added some medicines, so the list is read again. */
+  closeFile() {
+    this.loadingFile = false;
+    this.list.load();
   }
 
   changed() {

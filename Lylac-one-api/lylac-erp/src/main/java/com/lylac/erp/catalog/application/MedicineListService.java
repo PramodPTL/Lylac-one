@@ -91,8 +91,12 @@ public class MedicineListService {
 			List<GlobalProductPack> packs) {
 
 		String key() {
-			return String.join("\n", lower(name), lower(strength), lower(manufacturer));
+			return keyOf(name, strength, manufacturer);
 		}
+	}
+
+	/** A line of a load after its check: what it is saved with, or why it is refused. */
+	private record Line(Change in, Checked checked, String problem) {
 	}
 
 	/** The platform's list, one page at a time; {@code status} is ACTIVE or RETIRED, or null for both. */
@@ -155,31 +159,31 @@ public class MedicineListService {
 		if (lines.size() > LOAD_LIMIT) {
 			throw ErpException.invalid("Send at most " + LOAD_LIMIT + " medicines at a time");
 		}
-		List<Loaded> out = new ArrayList<>();
 		Set<Long> classes = activeClasses();
-		Set<String> seen = new HashSet<>();
+		List<Line> checked = lines.stream().map(in -> line(in, classes)).toList();
+		// asked once for the whole load: a file of lakhs of medicines comes in many loads
+		Set<String> names = checked.stream().filter(l -> l.checked() != null).map(l -> lower(l.checked().name()))
+				.collect(Collectors.toSet());
+		Set<String> taken = names.isEmpty() ? new HashSet<>() : medicines.known(names).stream()
+				.map(m -> keyOf(m.getName(), m.getStrength(), m.getManufacturer()))
+				.collect(Collectors.toCollection(HashSet::new));
+		List<Loaded> out = new ArrayList<>();
 		int added = 0;
-		for (int i = 0; i < lines.size(); i++) {
-			Change in = lines.get(i);
-			String name = in == null ? null : in.name();
-			try {
-				if (in == null) {
-					throw ErpException.invalid("The line is empty");
-				}
-				Checked k = check(in, classes);
-				if (!seen.add(k.key()) || !sameMedicine(k).isEmpty()) {
-					out.add(new Loaded(i + 1, name, "SKIPPED", "Already in the list"));
-					continue;
-				}
+		for (int i = 0; i < checked.size(); i++) {
+			Line l = checked.get(i);
+			String name = l.in() == null ? null : l.in().name();
+			if (l.checked() == null) {
+				out.add(new Loaded(i + 1, name, "REFUSED", l.problem()));
+			} else if (!taken.add(l.checked().key())) {
+				out.add(new Loaded(i + 1, name, "SKIPPED", "Already in the list"));
+			} else {
 				if (!check) {
 					GlobalProduct g = new GlobalProduct();
-					apply(g, k, in);
+					apply(g, l.checked(), l.in());
 					medicines.save(g);
 				}
 				added++;
-				out.add(new Loaded(i + 1, k.name(), "ADDED", null));
-			} catch (ErpException e) {
-				out.add(new Loaded(i + 1, name, "REFUSED", e.getMessage()));
+				out.add(new Loaded(i + 1, l.checked().name(), "ADDED", null));
 			}
 		}
 		if (!check && added > 0) {
@@ -195,6 +199,14 @@ public class MedicineListService {
 	private Set<Long> activeClasses() {
 		return taxClasses.list().stream().filter(c -> c.taxClass().isActive()).map(c -> c.taxClass().getId())
 				.collect(Collectors.toSet());
+	}
+
+	private static Line line(Change in, Set<Long> classes) {
+		try {
+			return in == null ? new Line(null, null, "The line is empty") : new Line(in, check(in, classes), null);
+		} catch (ErpException e) {
+			return new Line(in, null, e.getMessage());
+		}
 	}
 
 	private static Checked check(Change in, Set<Long> classes) {
@@ -298,6 +310,10 @@ public class MedicineListService {
 		if (value != null && value.trim().length() > max) {
 			throw ErpException.invalid(field + " is up to " + max + " characters");
 		}
+	}
+
+	private static String keyOf(String name, String strength, String manufacturer) {
+		return String.join("\n", lower(name), lower(strength), lower(manufacturer));
 	}
 
 	private static String lower(String s) {

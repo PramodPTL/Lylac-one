@@ -43,6 +43,7 @@ import { ErpAgeingComponent } from './money/ageing/erp-ageing.component';
 import { ErpCategoryFormComponent } from './money/category-form/erp-category-form.component';
 import { ErpLedgerComponent } from './accounting/ledger/erp-ledger.component';
 import { InrPipe } from './shared/inr.pipe';
+import { ErpColumnMatchComponent } from './shared/file-import/erp-column-match.component';
 import { ErpUnitSetupComponent } from './shared/unit-setup/erp-unit-setup.component';
 import { ErpQuantityFieldComponent } from './shared/quantity-field/erp-quantity-field.component';
 
@@ -54,6 +55,7 @@ import { ErpQuantityFieldComponent } from './shared/quantity-field/erp-quantity-
     ErpComboboxComponent,
     ErpProductPickerComponent,
     ErpUnitSetupComponent,
+    ErpColumnMatchComponent,
     ErpQuantityFieldComponent,
     ErpChartComponent,
     InrPipe,

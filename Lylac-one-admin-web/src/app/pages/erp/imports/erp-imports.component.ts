@@ -6,13 +6,22 @@ import { Subscription } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 import { ErpService } from '../services/erp.service';
+import {
+  ColumnMatch, FileField, inOurColumns, isMatched, matchFor, rememberColumns,
+} from '../shared/file-import/columns';
+import { readSheet, SheetError, toCsv } from '../shared/file-import/spreadsheet';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
 import { FilterDate, FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
 import { AddressList } from '../../shared/utils/address-list';
 import { languageOf, Memo } from '../../shared/utils/memo';
 
+/** What the API takes in one file. */
+const MAX_ROWS = 5000;
+const MAX_BYTES = 2 * 1024 * 1024;
+
 /**
- * Data import: check a CSV file, read its errors, then bring it in (plan V9.5). The place in the list of
+ * Data import: choose a CSV or Excel file, match its columns to ours, check it, read its errors, then bring it in
+ * (plan V9.5). The place in the list of
  * earlier files is in the address (ADR 0052).
  */
 @Component({
@@ -25,7 +34,12 @@ export class ErpImportsComponent implements OnInit, OnDestroy {
   kinds = ['PRODUCTS', 'OPENING_STOCK', 'CUSTOMERS', 'SUPPLIERS', 'OPENING_BALANCES'];
   kind = 'PRODUCTS';
   fileName = '';
-  content = '';
+  reading = false;
+  failure = '';
+  fields: FileField[] = [];
+  header: string[] = [];
+  rows: string[][] = [];
+  match: ColumnMatch = {};
   result: any = null;
   readonly statuses = ['VALID', 'INVALID', 'COMMITTED'];
   readonly history = new AddressList(p => this.erp.getPage('/imports', p).pipe(
@@ -76,7 +90,12 @@ export class ErpImportsComponent implements OnInit, OnDestroy {
     ]);
   }
 
+  get ready(): boolean {
+    return this.header.length > 0 && this.fields.length > 0 && isMatched(this.fields, this.match);
+  }
+
   ngOnInit() {
+    this.chooseKind(this.kind);
     this.subs.add(this.route.queryParamMap.subscribe(address => this.history.read(address)));
     // the names of kinds and statuses are put in when the page is read
     this.subs.add(this.translate.onLangChange.subscribe(() => this.history.load()));
@@ -103,13 +122,48 @@ export class ErpImportsComponent implements OnInit, OnDestroy {
       return;
     }
     this.fileName = file.name;
-    const reader = new FileReader();
-    reader.onload = () => this.content = String(reader.result);
-    reader.readAsText(file);
+    this.header = [];
+    this.failure = '';
+    this.result = null;
+    this.reading = true;
+    readSheet(file).then(rows => this.openFile(rows), e =>
+      this.failure = this.translate.instant('ERP.FILE.' + (e instanceof SheetError ? e.code : 'UNREADABLE')))
+      .finally(() => this.reading = false);
+    input.value = '';
   }
 
+  /** Reads which columns this kind of file has, and matches the chosen file to them. */
+  chooseKind(kind: string) {
+    this.kind = kind;
+    this.fields = [];
+    this.erp.get(`/imports/templates/${kind}/columns`).subscribe(c => {
+      if (kind === this.kind) {
+        this.fields = c.columns.map((key: string) => ({ key, required: c.required.includes(key) }));
+        this.match = matchFor(kind, this.header, this.fields);
+      }
+    });
+  }
+
+  openFile([header, ...rows]: string[][]) {
+    if (!rows.length) {
+      this.failure = this.translate.instant('ERP.FILE.EMPTY');
+      return;
+    }
+    this.header = header;
+    this.rows = rows;
+    this.match = matchFor(this.kind, header, this.fields);
+  }
+
+  /** Sends the file in our own columns. */
   check() {
-    this.erp.post('/imports', { kind: this.kind, fileName: this.fileName, content: this.content }).subscribe(r => {
+    const content = toCsv(inOurColumns(this.rows, this.fields, this.match));
+    if (this.rows.length > MAX_ROWS || new Blob([content]).size > MAX_BYTES) {
+      this.failure = this.translate.instant('ERP.FILE.TOO_BIG', { rows: MAX_ROWS.toLocaleString('en-IN'), size: 2 });
+      return;
+    }
+    this.failure = '';
+    rememberColumns(this.kind, this.header, this.match);
+    this.erp.post('/imports', { kind: this.kind, fileName: this.fileName, content }).subscribe(r => {
       this.result = r;
       this.history.load();
     });

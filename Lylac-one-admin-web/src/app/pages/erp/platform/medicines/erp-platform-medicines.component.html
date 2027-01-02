@@ -24,8 +24,9 @@
   </ng-template>
 </ngx-drawer>
 
-<ngx-drawer [open]="loadingFile" [heading]="'ERP.MED.LOAD' | translate" (closed)="loadingFile = false">
+<ngx-drawer [open]="loadingFile" [heading]="'ERP.MED.LOAD' | translate" [dirty]="!!medicineLoad?.header.length"
+  (closed)="closeFile()">
   <ng-template>
-    <ngx-erp-medicine-load (loaded)="changed()" (cancelled)="loadingFile = false"></ngx-erp-medicine-load>
+    <ngx-erp-medicine-load (loaded)="changed()" (cancelled)="closeFile()"></ngx-erp-medicine-load>
   </ng-template>
 </ngx-drawer>

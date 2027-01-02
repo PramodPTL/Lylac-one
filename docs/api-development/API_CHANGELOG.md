@@ -1,5 +1,9 @@
 # API changelog
 
+## 2027-01-02 (files with any columns)
+- `GET imports/templates/{kind}/columns` (new, `import.manage`): `columns` and `required` of a kind of import, for a screen that matches another file's columns.
+- `POST platform/products/load`: same request and answer, still at most 2,000 medicines. It now looks up all lines at once, so a long file can be sent in parts.
+
 ## 2027-01-02 (FSSAI number and the QR code on bills)
 - Store `profile` (admin reads and updates, and the public store details): new `fssaiNumber`, 14 digits. An empty text clears it, any other length is refused. Existing databases need migration V58.
 - The A4 bill prints the FSSAI number and a "Scan to Reorder" QR code to the store's page. The code needs `LYLAC_STOREFRONT_URL`; without it none is printed. In the `dev` profile it is `http://localhost:3000`.

@@ -1,0 +1,15 @@
+@use '../../../../@theme/styles/ly';
+
+.defaults select {
+  @include ly.control;
+}
+
+.passing {
+  progress {
+    display: block;
+    width: 100%;
+    height: 0.75rem;
+    margin: 0.35rem 0;
+    accent-color: var(--ly-color-accent);
+  }
+}

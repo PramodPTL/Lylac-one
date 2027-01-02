@@ -99,6 +99,10 @@ class ErpMedicineListIntegrationTest extends ErpPostgresTestSupport {
 		assertEquals(2, getList(LIST + "?q=" + name, admin).size());
 		assertEquals(List.of("SKIPPED", "REFUSED", "SKIPPED", "SKIPPED"),
 				load(lines, false).stream().map(l -> l.get("outcome")).toList(), "nothing is overwritten");
+		assertEquals("SKIPPED", load(List.of(medicine(name.toUpperCase() + "  3", Map.of("manufacturer", "TEST maker"))), false)
+				.get(0).get("outcome"), "capitals and spaces do not make another medicine");
+		assertEquals("ADDED", load(List.of(medicine(name + " 3", Map.of("manufacturer", "Other maker"))), false)
+				.get(0).get("outcome"));
 		assertEquals(400, status(HttpMethod.POST, LIST + "/load", admin, Map.of("medicines", List.of())));
 	}
 

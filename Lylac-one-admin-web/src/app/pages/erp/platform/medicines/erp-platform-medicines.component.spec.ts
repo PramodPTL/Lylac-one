@@ -1,5 +1,5 @@
 import { FormBuilder } from '@angular/forms';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { ErpMedicineFormComponent } from './erp-medicine-form.component';
 import { ErpMedicineLoadComponent } from './erp-medicine-load.component';
@@ -61,30 +61,95 @@ describe('Lylac-One medicine list screen', () => {
     expect(form.saving).toBeFalse();
   });
 
-  it('checks a file before it saves anything', () => {
-    const line = (n: number, outcome: string, message: string = null) => ({ line: n, name: 'M' + n, outcome, message });
-    erp.postQuietly.and.returnValue(of([line(1, 'ADDED'), line(2, 'SKIPPED'), line(3, 'REFUSED', 'HSN')]));
-    const load = new ErpMedicineLoadComponent(erp, translate);
-    let done = 0;
-    load.loaded.subscribe(() => done++);
+  describe('loading a file', () => {
+    let load: ErpMedicineLoadComponent;
+    let done: number;
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => ['M' + i]);
+    const calls = () => erp.postQuietly.calls.allArgs().map(([, body]: any) => [body.medicines.length, body.check]);
+    const allAdded = (body: any) =>
+      of(body.medicines.map((m: any, i: number) => ({ line: i + 1, name: m.name, outcome: 'ADDED' })));
 
-    load.check('name\nM1\nM2\nM3');
-    expect(erp.postQuietly.calls.mostRecent().args[1].check).toBeTrue();
-    expect([load.added, load.skipped, load.refused.length]).toEqual([1, 1, 1]);
-    expect(load.refused[0].line).toBe(4, 'the row in the file, under its header');
-    expect(done).toBe(0);
+    beforeEach(() => {
+      localStorage.removeItem('lylac.import-columns');
+      erp.postQuietly.and.callFake((path: string, body: any) => allAdded(body));
+      load = new ErpMedicineLoadComponent(erp, translate);
+      done = 0;
+      load.loaded.subscribe(() => done++);
+    });
 
-    load.save();
-    expect(erp.postQuietly.calls.mostRecent().args[1].check).toBeFalse();
-    expect(done).toBe(1);
-  });
+    it('checks the file before it saves anything, and then sends only what can be added', () => {
+      const line = (n: number, outcome: string, message: string = null) =>
+        ({ line: n, name: 'M' + n, outcome, message });
+      erp.postQuietly.and.returnValue(of([line(1, 'ADDED'), line(2, 'SKIPPED'), line(3, 'REFUSED', 'HSN')]));
+      load.open([['Medicine'], ['M1'], ['M2'], ['M3']]);
+      expect(load.matched).toBeTrue();
+      load.check();
+      expect([load.checked.added.length, load.checked.skipped, load.incomplete]).toEqual([1, 1, 1]);
+      expect(load.checked.refused).toEqual([{ row: 4, name: 'M3', message: 'HSN' }]);
+      expect(done).toBe(0);
 
-  it('does not send a file without a name column or without medicines', () => {
-    const load = new ErpMedicineLoadComponent(erp, translate);
-    load.check('a,b\n1,2');
-    expect(load.failure).toBe('ERP.MED.NO_HEADER');
-    load.check('name\n');
-    expect(load.failure).toBe('ERP.MED.NO_LINES');
-    expect(erp.postQuietly).not.toHaveBeenCalled();
+      erp.postQuietly.and.returnValue(of([line(1, 'ADDED')]));
+      load.save();
+      expect(calls()).toEqual([[3, true], [1, false]]);
+      expect(done).toBe(1);
+    });
+
+    it('sends a long file in parts', () => {
+      load.open([['name'], ...rows(4500)]);
+      load.check();
+      load.save();
+      expect(calls()).toEqual([[2000, true], [2000, true], [500, true], [2000, false], [2000, false], [500, false]]);
+      expect(load.checked.added.length).toBe(4500);
+      expect(done).toBe(1);
+    });
+
+    it('carries on from the part that failed', () => {
+      load.open([['name'], ...rows(4500)]);
+      load.check();
+      let n = 0;
+      erp.postQuietly.calls.reset();
+      erp.postQuietly.and.callFake((path: string, body: any) =>
+        ++n === 2 ? throwError(() => ({ status: 0 })) : allAdded(body));
+      load.save();
+      expect(load.failure).toBe('ERP.FAILED');
+      expect([load.pass.done, load.busy, done]).toEqual([2000, false, 0]);
+
+      load.go();
+      expect(calls()).toEqual([[2000, false], [2000, false], [2000, false], [500, false]]);
+      expect([load.failure, done]).toEqual(['', 1]);
+    });
+
+    it('stops when asked, and has the list read again if some were added', () => {
+      const answers: Subject<any>[] = [];
+      load.open([['name'], ...rows(4500)]);
+      load.check();
+      erp.postQuietly.and.callFake(() => {
+        answers.push(new Subject());
+        return answers[answers.length - 1];
+      });
+      load.save();
+      answers[0].next(rows(2000).map(([name], i) => ({ line: i + 1, name, outcome: 'ADDED' })));
+      load.stop();
+      expect(answers[1].observed).toBeFalse();
+      expect([load.pass.done, load.busy]).toEqual([2000, false]);
+      load.close();
+      expect(done).toBe(1);
+    });
+
+    it('needs a new check after a column or a default is changed', () => {
+      load.open([['name', 'other'], ['A', 'B']]);
+      load.check();
+      expect(load.isChecked).toBeTrue();
+      load.changed();
+      expect(load.isChecked).toBeFalse();
+    });
+
+    it('does not check a file without a name column or without medicines', () => {
+      load.open([['a', 'b'], ['1', '2']]);
+      expect(load.matched).toBeFalse();
+      load.open([['name']]);
+      expect(load.failure).toBe('ERP.MED.NO_LINES');
+      expect(erp.postQuietly).not.toHaveBeenCalled();
+    });
   });
 });

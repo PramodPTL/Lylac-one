@@ -24,5 +24,19 @@ public interface GlobalProductRepository extends JpaRepository<GlobalProduct, Lo
 			+ "and lower(coalesce(g.manufacturer, '')) = :manufacturer")
 	List<GlobalProduct> same(String name, String strength, String manufacturer);
 
+	/** What tells one medicine from another. */
+	interface Known {
+		String getName();
+
+		String getStrength();
+
+		String getManufacturer();
+	}
+
+	/** Every medicine that has one of these names, given in lower case: one query for all lines of a file. */
+	@Query("select g.name as name, g.strength as strength, g.manufacturer as manufacturer from GlobalProduct g "
+			+ "where lower(g.name) in :names")
+	List<Known> known(Collection<String> names);
+
 	List<GlobalProduct> findByNameIgnoreCaseAndStrengthIgnoreCase(String name, String strength);
 }

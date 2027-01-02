@@ -19,7 +19,7 @@
 One pull request each (ADR 0016), merged when CI passes.
 
 1. **Data and rules (backend).** `V57`: base unit, content, packs, GST rate and tax class on the list. Paged search for the platform. A medicine with the same name, strength and maker is refused. New permission `platform.products.manage`. Loading many at once, with a check first.
-2. **Lylac-One's screen (admin).** "Medicine list": search, add, change, retire, and load a CSV file.
+2. **Lylac-One's screen (admin).** "Medicine list": search, add, change, retire, and load a CSV or Excel file.
 3. **The pharmacy's screen (admin and backend).** "Add from Lylac-One list" in ERP > Products: search, tick medicines, type a price for each, add. Each product is made and linked in one step.
 
 ## Rules
@@ -38,3 +38,13 @@ D5 stands: no outside drug list is imported. Free lists on the internet are ofte
 | 1 | `phase/medicine-list-1-data` | Built; see the pull request for the test results |
 | 2 | `phase/medicine-list-2-platform` | Built: platform admin menu > Medicine list. The Hindi, Gujarati, Kannada and Punjabi texts were written by Claude and need a speaker's review |
 | 3 | `phase/medicine-list-3-pharmacy` | Built: ERP > Products > Add from Lylac-One list. All chosen medicines are added, or none |
+
+## Loading a file (2027-01-02)
+Asked for by Pramod: files with any columns, Excel files, and lists of lakhs of medicines.
+
+- **Files.** CSV and `.xlsx`, read in the browser without a new library (`shared/file-import/spreadsheet.ts`). The first visible sheet is used. An old `.xls` or a file with a password is refused with what to do.
+- **Columns.** The person chooses which column of their file holds each of our fields. The usual names are found by themselves (`shared/file-import/columns.ts`), and a choice is remembered in the browser for the next file with the same columns. ERP > Data import uses the same matching.
+- **Parts.** The API still takes at most 2,000 medicines at once; the screen sends a longer file in parts, first as a check and then to save. A load can be stopped, and carries on after a failure. Running a file again adds only what is missing. Up to 5,00,000 rows a file.
+- **Rows that do not say it.** GST and HSN stay empty, or get the value the person types for the whole file. Prescription is "yes" unless the file or the person says no: a medicine must not be sold without a prescription because a column was missing.
+- **Left out:** a row marked discontinued, a row that repeats another (name, strength and maker), and prices, which belong to the pharmacy (D6).
+- **Packs in words** such as "strip of 10 tablets" or "bottle of 100 ml Syrup" give the base unit, pack and content. Words that are not understood give none, and the medicine waits for somebody to fill them in.

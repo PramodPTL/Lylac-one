@@ -2055,9 +2055,8 @@
       }
     },
     "IMP": {
-      "NOTE": "Bring in data from your old system as CSV files. Each file is checked first without changing anything; only a file with no errors can be imported, and it goes in whole or not at all. Import products before opening stock.",
+      "NOTE": "Bring in data from your old system as CSV or Excel files. Your columns can have any names and any order: you match them to ours. Each file is checked first without changing anything; only a file with no errors can be imported, and it goes in whole or not at all. Import products before opening stock.",
       "KIND": "What the file holds",
-      "FILE": "CSV file",
       "TEMPLATE": "Download template",
       "CHECK": "Check file",
       "SUMMARY": "{{rows}} rows, {{errors}} errors",
@@ -2266,15 +2265,24 @@
       "FORM": "Form, such as tablet or syrup",
       "UNITS": "Units",
       "COMPLETE": "Ready to add",
-      "LOAD_NOTE": "Use a CSV file that Lylac-One is allowed to use. Lists copied from other websites may be protected. The file is checked first, and a medicine already in the list is never changed.",
+      "LOAD_NOTE": "Use a file that Lylac-One is allowed to use. Lists copied from other websites may be protected. The file is checked first, and a medicine already in the list is never changed.",
       "SAMPLE": "Download a sample file",
-      "FILE": "CSV file",
-      "NO_HEADER": "The first row must name the columns, with one called name. Download the sample to see them.",
       "NO_LINES": "The file has no medicines.",
-      "TOO_MANY": "A file may hold at most {{limit}} medicines. Split it into smaller files.",
       "CHECKED": "{{added}} can be added, {{skipped}} are already in the list, {{refused}} have a problem.",
       "REFUSED": "These rows will be left out:",
-      "ADD_COUNT": "Add {{count}} medicines"
+      "ADD_COUNT": "Add {{count}} medicines",
+      "DEFAULTS": "For rows that do not say it:",
+      "DEFAULTS_NOTE": "GST and HSN differ between medicines, so leave them empty if you are not sure. Pharmacies cannot add a medicine until its GST is filled in.",
+      "DEFAULT_GST": "GST rate (%)",
+      "DEFAULT_RX": "Prescription needed",
+      "CHECKING": "Checking: {{done}} of {{total}}",
+      "SAVING": "Adding: {{done}} of {{total}}",
+      "DISCONTINUED": "{{count}} discontinued rows are left out.",
+      "REPEATED": "{{count}} rows repeat another row.",
+      "INCOMPLETE": "{{count}} have no base unit or GST yet, so pharmacies cannot add them until you fill it in.",
+      "REFUSED_FILE": "Download all {{count}}",
+      "CONTINUE": "Continue",
+      "STOP": "Stop"
     },
     "FROML": {
       "OPEN": "Add from Lylac-One list",
@@ -2286,6 +2294,20 @@
       "NONE": "No medicine found. Use Add product to type it yourself.",
       "ADD": "Add {{count}} to my store",
       "ADDED": "Products added: {{count}}"
+    },
+    "FILE": {
+      "CHOOSE": "CSV or Excel file (.xlsx)",
+      "ROWS": "Rows: {{count}}",
+      "READING": "Reading the file…",
+      "MATCH": "Match the columns",
+      "MATCH_NOTE": "For each of our fields, choose the column of your file that holds it. The first row is shown beside it. Your choice is remembered for the next file with the same columns.",
+      "NOT_IN_FILE": "Not in my file",
+      "COLUMN": "Column {{number}}",
+      "EMPTY": "The file has no rows under its column names.",
+      "OLD_EXCEL": "This is an old Excel file (.xls) or one with a password. Save it in Excel as .xlsx without a password, then choose it again.",
+      "UNREADABLE": "This file could not be read. Save it again in Excel as .xlsx or CSV.",
+      "TOO_LONG": "The file has more than 5,00,000 rows. Split it into smaller files.",
+      "TOO_BIG": "This screen takes up to {{rows}} rows and {{size}} MB in one file. Split the file into smaller ones."
     }
   },
   "OFFERS": {

@@ -4,17 +4,20 @@
   <div class="erp-form">
     <div>
       <label>{{ 'ERP.IMP.KIND' | translate }}</label>
-      <nb-select fullWidth [(selected)]="kind">
+      <nb-select fullWidth [selected]="kind" (selectedChange)="chooseKind($event)">
         <nb-option *ngFor="let k of kinds" [value]="k">{{ 'ERP.IMP.KINDS.' + k | translate }}</nb-option>
       </nb-select>
     </div>
-    <div><label>{{ 'ERP.IMP.FILE' | translate }}</label><input [attr.aria-label]="'ERP.IMP.FILE' | translate" type="file" accept=".csv,text/csv" (change)="pick($event)"></div>
+    <div><label for="imp-file">{{ 'ERP.FILE.CHOOSE' | translate }}</label><input id="imp-file" type="file" accept=".csv,.xlsx,text/csv" [disabled]="reading" (change)="pick($event)">
+      <small *ngIf="fileName">{{ fileName }}<ng-container *ngIf="header.length"> · {{ 'ERP.FILE.ROWS' | translate: { count: rows.length | number } }}</ng-container></small></div>
     <div class="erp-actions">
       <button nbButton size="small" (click)="template()">{{ 'ERP.IMP.TEMPLATE' | translate }}</button>
       <button *ngIf="kind === 'PRODUCTS' || kind === 'OPENING_STOCK'" nbButton size="small" (click)="sample()">{{ 'ERP.IMP.SAMPLE' | translate }}</button>
-      <button nbButton status="primary" size="small" [disabled]="!content" (click)="check()">{{ 'ERP.IMP.CHECK' | translate }}</button>
+      <button nbButton status="primary" size="small" [disabled]="!ready" (click)="check()">{{ 'ERP.IMP.CHECK' | translate }}</button>
     </div>
   </div>
+  <p class="erp-error" role="alert" *ngIf="failure">{{ failure }}</p>
+  <ngx-erp-column-match *ngIf="header.length && fields.length" [fields]="fields" [header]="header" [example]="rows[0]" [(match)]="match"></ngx-erp-column-match>
 </div>
 
 <div class="erp-section" *ngIf="result">

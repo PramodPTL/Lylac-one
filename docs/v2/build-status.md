@@ -141,7 +141,7 @@ Tests: `ErpExpiryGstIntegrationTest` (5, PostgreSQL), `ErpStockScreensIntegratio
 | V9.2 Approval workflows | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
 | V9.3 Notifications (SMS, WhatsApp) | Not implemented | v2.x, no provider (D20); e-mail outbox from phase 1 stays a log-only stand-in |
 | V9.4 Documents | Built | sales invoices, credit notes and purchase bills frozen at issue with a content hash; PDF by background job; reprint marked as a copy; attachments; search |
-| V9.5 Data migration | Built | CSV import of products, opening stock with batches, customers, suppliers and ledger opening balances; dry run with error report, then all-or-nothing commit; the earlier files are paged, filtered and sorted on the server (ADR 0051) |
+| V9.5 Data migration | Built | CSV or Excel import, with the file's own columns matched to ours, of products, opening stock with batches, customers, suppliers and ledger opening balances; dry run with error report, then all-or-nothing commit; the earlier files are paged, filtered and sorted on the server (ADR 0051) |
 | V9.6 Inter-branch transfers | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
 
 Tests: `ErpOperationsIntegrationTest` (4, PostgreSQL), `ErpHistoryListsIntegrationTest` (5, PostgreSQL: earlier import files and the audit trail).

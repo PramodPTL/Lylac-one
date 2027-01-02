@@ -1,23 +1,62 @@
 <div class="add-form">
   <p class="note">{{ 'ERP.MED.LOAD_NOTE' | translate }}</p>
-  <div class="wide actions">
+  <div class="wide">
+    <label for="md-file">{{ 'ERP.FILE.CHOOSE' | translate }}</label>
+    <input id="md-file" type="file" accept=".csv,.xlsx,text/csv" [disabled]="busy" (change)="choose($event)">
+    <small *ngIf="fileName">{{ fileName }}<ng-container *ngIf="header.length"> · {{ 'ERP.FILE.ROWS' | translate: { count: rows.length | number } }}</ng-container></small>
+    <small *ngIf="reading" role="status">{{ 'ERP.FILE.READING' | translate }}</small>
+  </div>
+  <div class="wide actions" *ngIf="!header.length">
     <button type="button" nbButton size="small" (click)="sample()">{{ 'ERP.MED.SAMPLE' | translate }}</button>
   </div>
-  <div class="wide">
-    <label for="md-file">{{ 'ERP.MED.FILE' | translate }}</label>
-    <input id="md-file" type="file" accept=".csv,text/csv" [disabled]="busy" (change)="choose($event)">
-    <small *ngIf="fileName">{{ fileName }}</small>
-  </div>
-  <ng-container *ngIf="result">
-    <p class="wide" role="status"><b>{{ 'ERP.MED.CHECKED' | translate: { added: added, skipped: skipped, refused: refused.length } }}</b></p>
-    <div class="wide similar" *ngIf="refused.length">
-      <b>{{ 'ERP.MED.REFUSED' | translate }}</b>
-      <ul><li *ngFor="let l of refused.slice(0, 50)"><span>{{ l.line }} · {{ l.name || '–' }}</span><small>{{ l.message }}</small></li></ul>
+
+  <ng-container *ngIf="header.length">
+    <ngx-erp-column-match class="wide" [fields]="fields" [header]="header" [example]="rows[0]" [match]="match" [disabled]="busy"
+      (matchChange)="match = $event; changed()"></ngx-erp-column-match>
+
+    <p class="note"><b>{{ 'ERP.MED.DEFAULTS' | translate }}</b> {{ 'ERP.MED.DEFAULTS_NOTE' | translate }}</p>
+    <div>
+      <label for="md-d-gst">{{ 'ERP.MED.DEFAULT_GST' | translate }}</label>
+      <input id="md-d-gst" nbInput fullWidth type="number" min="0" max="40" step="0.01" [disabled]="busy" [(ngModel)]="defaults.gst" (ngModelChange)="changed()">
+    </div>
+    <div>
+      <label for="md-d-hsn">{{ 'ERP.COL.HSN' | translate }}</label>
+      <input id="md-d-hsn" nbInput fullWidth type="text" inputmode="numeric" maxlength="8" [disabled]="busy" [(ngModel)]="defaults.hsn" (ngModelChange)="changed()">
+    </div>
+    <div class="defaults">
+      <label for="md-d-rx">{{ 'ERP.MED.DEFAULT_RX' | translate }}</label>
+      <select id="md-d-rx" [disabled]="busy" [(ngModel)]="defaults.prescription" (ngModelChange)="changed()">
+        <option [ngValue]="true">{{ 'ERP.YES' | translate }}</option>
+        <option [ngValue]="false">{{ 'ERP.NO' | translate }}</option>
+      </select>
     </div>
   </ng-container>
+
+  <div class="wide passing" *ngIf="pass as p">
+    <span role="status">{{ (p.check ? 'ERP.MED.CHECKING' : 'ERP.MED.SAVING') | translate: { done: p.done | number, total: p.medicines.length | number } }}</span>
+    <progress [value]="p.done" [max]="p.medicines.length" [attr.aria-label]="(p.check ? 'ERP.IMP.CHECK' : 'ERP.MED.LOAD') | translate"></progress>
+  </div>
+
+  <ng-container *ngIf="isChecked">
+    <p class="wide" role="status">
+      <b>{{ 'ERP.MED.CHECKED' | translate: { added: checked.added.length | number, skipped: checked.skipped | number, refused: checked.refused.length | number } }}</b>
+      <ng-container *ngIf="file.discontinued"> {{ 'ERP.MED.DISCONTINUED' | translate: { count: file.discontinued | number } }}</ng-container>
+      <ng-container *ngIf="file.repeated"> {{ 'ERP.MED.REPEATED' | translate: { count: file.repeated | number } }}</ng-container>
+      <ng-container *ngIf="incomplete as n"> {{ 'ERP.MED.INCOMPLETE' | translate: { count: n | number } }}</ng-container>
+    </p>
+    <div class="wide similar" *ngIf="checked.refused.length">
+      <b>{{ 'ERP.MED.REFUSED' | translate }}</b>
+      <ul><li *ngFor="let l of checked.refused.slice(0, 10)"><span>{{ l.row }} · {{ l.name || '–' }}</span><small>{{ l.message }}</small></li></ul>
+      <button type="button" nbButton size="tiny" (click)="refusedFile()">{{ 'ERP.MED.REFUSED_FILE' | translate: { count: checked.refused.length | number } }}</button>
+    </div>
+  </ng-container>
+
   <p class="wide bad" role="alert" *ngIf="failure">{{ failure }}</p>
   <div class="wide actions">
-    <button type="button" nbButton size="small" status="primary" [disabled]="busy || !added" (click)="save()">{{ 'ERP.MED.ADD_COUNT' | translate: { count: added } }}</button>
-    <button type="button" nbButton size="small" [disabled]="busy" (click)="cancelled.emit()">{{ 'ERP.CANCEL' | translate }}</button>
+    <button *ngIf="header.length && !isChecked && !pass" type="button" nbButton size="small" status="primary" [disabled]="busy || !matched" (click)="check()">{{ 'ERP.IMP.CHECK' | translate }}</button>
+    <button *ngIf="isChecked" type="button" nbButton size="small" status="primary" [disabled]="busy || !checked.added.length" (click)="save()">{{ 'ERP.MED.ADD_COUNT' | translate: { count: checked.added.length | number } }}</button>
+    <button *ngIf="pass && !busy" type="button" nbButton size="small" status="primary" (click)="go()">{{ 'ERP.MED.CONTINUE' | translate }}</button>
+    <button *ngIf="pass && busy" type="button" nbButton size="small" (click)="stop()">{{ 'ERP.MED.STOP' | translate }}</button>
+    <button *ngIf="!(pass && busy)" type="button" nbButton size="small" (click)="close()">{{ 'ERP.CANCEL' | translate }}</button>
   </div>
 </div>

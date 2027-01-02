@@ -1,0 +1,12 @@
+<fieldset class="match" [disabled]="disabled">
+  <legend>{{ 'ERP.FILE.MATCH' | translate }}</legend>
+  <p>{{ 'ERP.FILE.MATCH_NOTE' | translate }}</p>
+  <div class="line" *ngFor="let f of fields" [class.missing]="f.required && !(match[f.key] >= 0)">
+    <label [for]="'cm-' + f.key">{{ label(f.key) }}<ng-container *ngIf="f.required"> *</ng-container></label>
+    <select [id]="'cm-' + f.key" [ngModel]="match[f.key]" (ngModelChange)="choose(f.key, $event)" [attr.aria-required]="f.required || null">
+      <option [ngValue]="-1">{{ 'ERP.FILE.NOT_IN_FILE' | translate }}</option>
+      <option *ngFor="let h of header; let i = index" [ngValue]="i">{{ h || ('ERP.FILE.COLUMN' | translate: { number: i + 1 }) }}</option>
+    </select>
+    <small>{{ match[f.key] >= 0 ? example[match[f.key]] : '' }}</small>
+  </div>
+</fieldset>
