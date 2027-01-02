@@ -26,6 +26,8 @@ export class ErpUnitSetupComponent implements OnInit {
   /** Offers the product type buttons that fill in the usual setup. */
   @Input() types = false;
   @Input() disabled = false;
+  /** For the shared medicine list: no pack barcodes and no loose sale, which each pharmacy sets for itself. */
+  @Input() shared = false;
   /** The shop price of one online unit, for the summary line. */
   @Input() shopPrice: number = null;
   @Output() changed = new EventEmitter<UnitSetup>();

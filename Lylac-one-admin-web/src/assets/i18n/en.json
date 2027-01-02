@@ -118,7 +118,8 @@
     "VARIATIONS_LIST": "Variations List",
     "ADD_VARIATIONS": "Add Variation",
     "PLATFORM_ERP": "Platform books",
-    "PLATFORM_OVERVIEW": "Platform overview"
+    "PLATFORM_OVERVIEW": "Platform overview",
+    "PLATFORM_MEDICINES": "Medicine list"
   },
   "LOGIN": {
     "INVALID_DATA": "Invalid username or password",
@@ -2244,6 +2245,33 @@
       "PROBLEM_TWICE": "Each pack is given once",
       "PROBLEM_SIZE": "Each pack holds at least 2 base units, in whole numbers, and packs cannot hold each other",
       "PROBLEM_CONTENT": "Give the content as a number above 0 with its unit, or leave both empty"
+    },
+    "MED": {
+      "TITLE": "Lylac-One medicine list",
+      "NOTE": "Every pharmacy adds products from this list. A correction to the schedule, prescription, composition or HSN code reaches every pharmacy that uses the medicine. Prices and stock stay with each pharmacy.",
+      "ADD": "Add medicine",
+      "EDIT": "Change",
+      "RETIRE": "Retire",
+      "RESTORE": "Bring back",
+      "LOAD": "Load a file",
+      "SEARCH": "Search name, brand, composition or barcode",
+      "ALL": "All medicines",
+      "ACTIVE": "In the list",
+      "RETIRED": "Retired",
+      "MAKER": "Manufacturer",
+      "BRAND": "Brand",
+      "FORM": "Form, such as tablet or syrup",
+      "UNITS": "Units",
+      "COMPLETE": "Ready to add",
+      "LOAD_NOTE": "Use a CSV file that Lylac-One is allowed to use. Lists copied from other websites may be protected. The file is checked first, and a medicine already in the list is never changed.",
+      "SAMPLE": "Download a sample file",
+      "FILE": "CSV file",
+      "NO_HEADER": "The first row must name the columns, with one called name. Download the sample to see them.",
+      "NO_LINES": "The file has no medicines.",
+      "TOO_MANY": "A file may hold at most {{limit}} medicines. Split it into smaller files.",
+      "CHECKED": "{{added}} can be added, {{skipped}} are already in the list, {{refused}} have a problem.",
+      "REFUSED": "These rows will be left out:",
+      "ADD_COUNT": "Add {{count}} medicines"
     }
   },
   "OFFERS": {

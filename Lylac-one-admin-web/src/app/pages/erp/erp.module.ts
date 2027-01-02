@@ -33,6 +33,9 @@ import { ErpDocumentsComponent } from './documents/erp-documents.component';
 import { ErpImportsComponent } from './imports/erp-imports.component';
 import { ErpReportsComponent } from './reports/erp-reports.component';
 import { ErpPlatformComponent } from './platform/erp-platform.component';
+import { ErpMedicineFormComponent } from './platform/medicines/erp-medicine-form.component';
+import { ErpMedicineLoadComponent } from './platform/medicines/erp-medicine-load.component';
+import { ErpPlatformMedicinesComponent } from './platform/medicines/erp-platform-medicines.component';
 import { ErpPlatformTaxClassesComponent } from './platform/tax-classes/erp-platform-tax-classes.component';
 import { ErpMoneyComponent } from './money/erp-money.component';
 import { ErpAgeingComponent } from './money/ageing/erp-ageing.component';
@@ -83,6 +86,9 @@ import { ErpQuantityFieldComponent } from './shared/quantity-field/erp-quantity-
     ErpReportsComponent,
     ErpPlatformComponent,
     ErpPlatformTaxClassesComponent,
+    ErpPlatformMedicinesComponent,
+    ErpMedicineFormComponent,
+    ErpMedicineLoadComponent,
   ],
   imports: [
     ErpRoutingModule,

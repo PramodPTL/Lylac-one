@@ -1,0 +1,49 @@
+<form class="add-form" [formGroup]="form" (ngSubmit)="submit()">
+  <div class="wide">
+    <label for="md-name">{{ 'ERP.COL.NAME' | translate }} *</label>
+    <input id="md-name" nbInput fullWidth formControlName="name" maxlength="100" [attr.aria-invalid]="wrong('name') || null">
+    <small [class.bad]="wrong('name')">{{ 'ERP.NEWP.NAME_HINT' | translate }}</small>
+  </div>
+  <div><label for="md-strength">{{ 'ERP.COL.STRENGTH' | translate }}</label>
+    <input id="md-strength" nbInput fullWidth maxlength="60" formControlName="strength"></div>
+  <div><label for="md-maker">{{ 'ERP.MED.MAKER' | translate }}</label>
+    <input id="md-maker" nbInput fullWidth maxlength="160" formControlName="manufacturer"></div>
+  <div><label for="md-generic">{{ 'ERP.COL.GENERIC' | translate }}</label>
+    <input id="md-generic" nbInput fullWidth maxlength="200" formControlName="genericName"></div>
+  <div><label for="md-brand">{{ 'ERP.MED.BRAND' | translate }}</label>
+    <input id="md-brand" nbInput fullWidth maxlength="120" formControlName="brand"></div>
+  <div><label for="md-form">{{ 'ERP.MED.FORM' | translate }}</label>
+    <input id="md-form" nbInput fullWidth maxlength="60" formControlName="dosageForm"></div>
+  <div><label for="md-gtin">{{ 'ERP.COL.BARCODE' | translate }}</label>
+    <input id="md-gtin" nbInput fullWidth maxlength="20" formControlName="gtin"></div>
+  <div class="wide"><label for="md-composition">{{ 'ERP.NEWP.COMPOSITION' | translate }}</label>
+    <input id="md-composition" nbInput fullWidth maxlength="500" formControlName="composition"></div>
+  <div *ngIf="classes.length; else ownRate"><label for="md-class">{{ 'ERP.NEWP.TAX_CLASS' | translate }}</label>
+    <select id="md-class" formControlName="taxClassId">
+      <option [ngValue]="null">–</option>
+      <option *ngFor="let c of classes" [ngValue]="c.id">{{ c.name }}</option>
+    </select></div>
+  <ng-template #ownRate>
+    <div><label for="md-gst">{{ 'ERP.COL.GST_RATE' | translate }}</label>
+      <input id="md-gst" nbInput fullWidth type="number" min="0" max="40" step="0.01" formControlName="gstRate" [attr.aria-invalid]="wrong('gstRate') || null">
+      <small class="bad" *ngIf="wrong('gstRate')">{{ 'ERP.NEWP.GST_WRONG' | translate }}</small></div>
+  </ng-template>
+  <div><label for="md-hsn">{{ 'ERP.COL.HSN' | translate }}</label>
+    <input id="md-hsn" nbInput fullWidth inputmode="numeric" maxlength="8" formControlName="hsnCode" [attr.aria-invalid]="wrong('hsnCode') || null">
+    <small class="bad" *ngIf="wrong('hsnCode')">{{ 'ERP.NEWP.HSN_WRONG' | translate }}</small></div>
+  <div><label for="md-schedule">{{ 'ERP.COL.SCHEDULE' | translate }}</label>
+    <select id="md-schedule" formControlName="drugSchedule">
+      <option value="">–</option>
+      <option *ngFor="let s of schedules" [value]="s">{{ s }}</option>
+    </select></div>
+  <div class="check"><nb-checkbox formControlName="prescriptionRequired">{{ 'ERP.NEWP.PRESCRIPTION' | translate }}</nb-checkbox></div>
+  <div class="wide units">
+    <ngx-erp-unit-setup [setup]="setup" [types]="true" [shared]="true" (changed)="form.markAsDirty()"></ngx-erp-unit-setup>
+    <small class="bad" *ngIf="packWrong">{{ 'ERP.NEWP.PACK_WRONG' | translate }}</small>
+  </div>
+  <p class="wide bad" role="alert" *ngIf="failure">{{ failure }}</p>
+  <div class="wide actions">
+    <button type="submit" nbButton size="small" status="primary" [disabled]="saving">{{ 'ERP.SAVE' | translate }}</button>
+    <button type="button" nbButton size="small" [disabled]="saving" (click)="cancelled.emit()">{{ 'ERP.CANCEL' | translate }}</button>
+  </div>
+</form>
