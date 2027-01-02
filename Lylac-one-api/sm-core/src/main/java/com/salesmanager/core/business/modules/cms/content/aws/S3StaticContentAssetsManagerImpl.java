@@ -26,15 +26,15 @@ import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
-import software.amazon.awssdk.services.s3.model.ObjectCannedACL;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Object;
 
 /**
  * Static content management with S3 (AWS SDK for Java v2).
  *
- * Same bucket, keys, content types and public-read ACL as the SDK v1 version. Like before,
- * a listing reads one page of at most 1000 keys.
+ * Same bucket, keys and content types as the SDK v1 version. Like before, a listing reads one page
+ * of at most 1000 keys. Objects are written without an ACL: new buckets refuse one, and the bucket
+ * stays private behind CloudFront.
  *
  * @author carlsamson
  *
@@ -166,8 +166,7 @@ public class S3StaticContentAssetsManagerImpl implements ContentAssetsManager {
 
 			PutObjectRequest request = PutObjectRequest.builder().bucket(bucketName)
 					.key(nodePath + inputStaticContentData.getFileName())
-					.contentType(contentType(inputStaticContentData.getMimeType()))
-					.acl(ObjectCannedACL.PUBLIC_READ).build();
+					.contentType(contentType(inputStaticContentData.getMimeType())).build();
 
 			// SDK v1 also read the whole stream into memory when no content length was given
 			s3.putObject(request, RequestBody.fromBytes(IOUtils.toByteArray(inputStaticContentData.getFile())));

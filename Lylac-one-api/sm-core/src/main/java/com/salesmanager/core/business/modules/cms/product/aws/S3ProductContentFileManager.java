@@ -25,15 +25,15 @@ import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
-import software.amazon.awssdk.services.s3.model.ObjectCannedACL;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Object;
 
 /**
  * Product content file manager with AWS S3 (AWS SDK for Java v2).
  *
- * Same bucket, keys, content types and public-read ACL as the SDK v1 version. Like before,
- * a listing reads one page of at most 1000 keys.
+ * Same bucket, keys and content types as the SDK v1 version. Like before, a listing reads one page
+ * of at most 1000 keys. Objects are written without an ACL: new buckets refuse one, and the bucket
+ * stays private behind CloudFront.
  * 
  * @author carlsamson
  *
@@ -142,11 +142,13 @@ public class S3ProductContentFileManager
       // get buckets
       String bucketName = bucketName();
 
-      // as before: the key has no SMALL/LARGE element, so it is not the key addProductImage wrote
-      s3.deleteObject(DeleteObjectRequest.builder().bucket(bucketName)
-          .key(nodePath(productImage.getProduct().getMerchantStore().getCode(),
-              productImage.getProduct().getSku()) + productImage.getProductImage())
-          .build());
+      // addProductImage writes each photo in both sizes
+      String nodePath = nodePath(productImage.getProduct().getMerchantStore().getCode(),
+          productImage.getProduct().getSku());
+      for (String size : new String[] {SMALL, LARGE}) {
+        s3.deleteObject(DeleteObjectRequest.builder().bucket(bucketName)
+            .key(nodePath + size + Constants.SLASH + productImage.getProductImage()).build());
+      }
 
       LOGGER.info("Remove file");
     } catch (final Exception e) {
@@ -215,8 +217,7 @@ public class S3ProductContentFileManager
 
       PutObjectRequest request = PutObjectRequest.builder().bucket(bucketName)
           .key(nodePath + productImage.getProductImage())
-          .contentType(contentType(contentImage.getMimeType()))
-          .acl(ObjectCannedACL.PUBLIC_READ).build();
+          .contentType(contentType(contentImage.getMimeType())).build();
 
 
       // SDK v1 also read the whole stream into memory when no content length was given

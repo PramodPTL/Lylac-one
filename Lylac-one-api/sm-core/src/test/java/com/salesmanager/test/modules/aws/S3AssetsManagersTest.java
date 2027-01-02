@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -42,13 +43,13 @@ import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
-import software.amazon.awssdk.services.s3.model.ObjectCannedACL;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Object;
 
 /**
  * The two S3 CMS managers on AWS SDK v2 with a mocked S3Client (no network, no credentials):
- * bucket, keys, content types, ACL and bytes are the ones the SDK v1 code used.
+ * bucket, keys, content types and bytes are the ones the SDK v1 code used. No object carries an ACL,
+ * because new buckets refuse one.
  */
 public class S3AssetsManagersTest {
 
@@ -80,7 +81,7 @@ public class S3AssetsManagersTest {
 	}
 
 	@Test
-	public void contentAddFileWritesThePublicObjectUnderTheStoreAndType() throws Exception {
+	public void contentAddFileWritesTheObjectUnderTheStoreAndTypeWithoutAnAcl() throws Exception {
 		content.addFile("STORE1", Optional.empty(), input(FileContentType.LOGO, "logo.png", "image/png", "png-bytes"));
 
 		ArgumentCaptor<PutObjectRequest> request = ArgumentCaptor.forClass(PutObjectRequest.class);
@@ -89,7 +90,7 @@ public class S3AssetsManagersTest {
 		assertEquals("lylac-bucket", request.getValue().bucket());
 		assertEquals("files/STORE1/LOGO/logo.png", request.getValue().key());
 		assertEquals("image/png", request.getValue().contentType());
-		assertEquals(ObjectCannedACL.PUBLIC_READ, request.getValue().acl());
+		assertNull(request.getValue().acl());
 		assertArrayEquals("png-bytes".getBytes(StandardCharsets.UTF_8), bytes(body.getValue()));
 		verify(s3).close();
 	}
@@ -196,7 +197,8 @@ public class S3AssetsManagersTest {
 		assertEquals("products/STORE1/SKU-1/SMALL/p.jpg", request.getAllValues().get(0).key());
 		assertEquals("products/STORE1/SKU-1/LARGE/p.jpg", request.getAllValues().get(1).key());
 		assertEquals("image/jpeg", request.getAllValues().get(0).contentType());
-		assertEquals(ObjectCannedACL.PUBLIC_READ, request.getAllValues().get(1).acl());
+		assertNull(request.getAllValues().get(0).acl());
+		assertNull(request.getAllValues().get(1).acl());
 		assertArrayEquals("large".getBytes(StandardCharsets.UTF_8), bytes(body.getAllValues().get(1)));
 	}
 
@@ -212,12 +214,14 @@ public class S3AssetsManagersTest {
 	}
 
 	@Test
-	public void productRemoveImageKeepsTheOldKeyWithoutSize() throws Exception {
+	public void productRemoveImageDeletesBothSizes() throws Exception {
 		products.removeProductImage(productImage("STORE1", "SKU-1", "p.jpg"));
 
 		ArgumentCaptor<DeleteObjectRequest> request = ArgumentCaptor.forClass(DeleteObjectRequest.class);
-		verify(s3).deleteObject(request.capture());
-		assertEquals("products/STORE1/SKU-1/p.jpg", request.getValue().key());
+		verify(s3, times(2)).deleteObject(request.capture());
+		assertEquals(Arrays.asList("products/STORE1/SKU-1/SMALL/p.jpg", "products/STORE1/SKU-1/LARGE/p.jpg"),
+				request.getAllValues().stream().map(DeleteObjectRequest::key).toList());
+		assertEquals("lylac-products", request.getAllValues().get(0).bucket());
 	}
 
 	@Test
