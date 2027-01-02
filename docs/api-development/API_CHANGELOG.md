@@ -1,5 +1,9 @@
 # API changelog
 
+## 2027-01-02 (rupees everywhere)
+- Existing databases: migration V56 moves every store in CAD or USD to INR. Amounts and placed orders do not change ([plan](../currency/inr-plan.md)).
+- `POST`/`PUT /api/v1/private/store`: a store sent with no `currency` gets INR; it was USD.
+
 ## 2026-12-31 (owner decisions after the backend audit)
 - `GET /api/v1/private/customers`, `/private/customer/{id}`, `/private/orders/customers/{id}` and `/private/orders/payment/capturable`: **behaviour change**, `ADMIN_CATALOGUE`, `ADMIN_CONTENT` and `ADMIN_STORE` now get 403; the administrators and `ADMIN_ORDER` read them as before ([ADR 0057](../decisions/0057-order-staff-read-customers.md)).
 - `GET`/`PUT /api/v1/private/store/{code}/storefront`: now also carries `policies` (`policyType`, `title`, `content`, `active`) and `socialLinks` (`platform`, `url`, `displayOrder`, `active`). On `PUT` each list replaces the stored one; left out or `null`, the stored one stays. Limits: 20 policies, one of each type, title 255 and text 20,000 characters, both required; 20 links, `https` addresses only, 500 characters. Types and platforms are capital letters, digits and `_`. Anything else answers 400. The public `GET /merchant/store/{code}/details` returns the active ones, as before.

@@ -89,7 +89,7 @@ describe("orderDetailView", () => {
       products: [{ sku: "X1" }],
     });
     expect(view.status).toBe("Delivered");
-    expect(view.totals).toEqual([{ code: "order.total.total", label: "Total", amount: "12.50", grand: true }]);
+    expect(view.totals).toEqual([{ code: "order.total.total", label: "Total", amount: "₹12.50", grand: true }]);
     expect(view.delivery).toEqual(["Ravi", "Mumbai"]);
     expect(view.items[0]).toMatchObject({ name: "X1", quantity: 1 });
     expect(view.payment).toBe("");

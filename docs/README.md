@@ -36,6 +36,7 @@ This is the entry point for humans and AI agents. **Do not read every document.*
 | [ui-ux-modernization/THEMES_PLAN.md](ui-ux-modernization/THEMES_PLAN.md) | Seven admin themes: colour values, design, steps, checks, merge rules and progress log | Building the admin themes |
 | [storefront-themes/plan.md](storefront-themes/plan.md) | The admin's seven themes on the brand pages and storefront: design, phases, progress log | Changing the storefront's colours or theme menu |
 | [brand-site/brand-site-plan.md](brand-site/brand-site-plan.md) | Brand pages of Lylac-One itself: sitemap, page layouts, support tickets, legal pages, phases 0 to 8; log in [progress.md](brand-site/progress.md), build prompt in [implementation-prompt.md](brand-site/implementation-prompt.md) | The brand site (approved, not built yet) |
+| [currency/inr-plan.md](currency/inr-plan.md) | Rupees everywhere: where each price gets its currency, and the move of old stores to INR | Currency of prices |
 | [rebranding/rebranding-plan.md](rebranding/rebranding-plan.md) | Shopizer to Lylac-One rebrand: audit, what stays Shopizer and why, phase plan, changes waiting on the owner; log in [progress.md](rebranding/progress.md) | Product naming and branding |
 | [v2/README.md](v2/README.md) | Lylac-One v2 pharmacy ERP: owner's architecture, gap analysis, phase plan, decisions log | v2, in build since ADR 0026 was accepted (2026-12-22) |
 

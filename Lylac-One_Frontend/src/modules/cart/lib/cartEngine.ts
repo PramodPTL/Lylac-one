@@ -595,17 +595,17 @@ export function cartViewItems(state: CartState): CartViewItem[] {
   );
 }
 
-/** An amount in the store's currency, e.g. ₹1,250.00; the plain number when the code is unknown. */
+/**
+ * An amount in the store's currency, e.g. ₹1,250.00. Rupees when the backend sent no currency, because
+ * Lylac-One sells in India only; the plain number when the code is unknown.
+ */
 export function formatMoney(value: number | null | undefined, currency?: string | null): string {
   const amount = num(value);
-  if (currency) {
-    try {
-      return new Intl.NumberFormat("en-IN", { style: "currency", currency }).format(amount);
-    } catch {
-      // an unknown currency code falls through to the plain number
-    }
+  try {
+    return new Intl.NumberFormat("en-IN", { style: "currency", currency: currency || "INR" }).format(amount);
+  } catch {
+    return amount.toFixed(2);
   }
-  return amount.toFixed(2);
 }
 
 const TOTAL_LABELS: Record<string, string> = {

@@ -7,6 +7,7 @@ import {
   cartCount,
   createCartEngine,
   filledCarts,
+  formatMoney,
   goodsTotal,
   groupTotal,
   totalLines,
@@ -288,8 +289,8 @@ describe("totalLines", () => {
   it("falls back to the cart's subtotal and total", async () => {
     const { totalLines } = await import("./cartEngine");
     expect(totalLines({ totals: [], subtotal: 10, total: 10 }, null).map((line) => line.amount)).toEqual([
-      "10.00",
-      "10.00",
+      "₹10.00",
+      "₹10.00",
     ]);
   });
 });
@@ -411,5 +412,17 @@ describe("offers on the cart (storefront plan R3)", () => {
     expect(api.removePromo).toHaveBeenCalledWith({ code: "cart-1", store: "CITYCARE" });
     expect(filledCarts(engine.getState())[0].promoCode).toBeNull();
     expect(filledCarts(engine.getState())[0].offer).toBeNull();
+  });
+});
+
+describe("formatMoney", () => {
+  it("shows rupees, also when the backend sent no currency", () => {
+    expect(formatMoney(1250, "INR")).toBe("₹1,250.00");
+    expect(formatMoney(1250, null)).toBe("₹1,250.00");
+    expect(formatMoney(125000)).toBe("₹1,25,000.00");
+  });
+
+  it("shows the plain number for a code it does not know", () => {
+    expect(formatMoney(1250, "not a code")).toBe("1250.00");
   });
 });
