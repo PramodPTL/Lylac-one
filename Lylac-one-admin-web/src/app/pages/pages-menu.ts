@@ -106,6 +106,8 @@ export const platformMenu = (): MenuItem[] => [
   categories(),
   customers(),
   item('NAV.USERS_AND_ROLES', '/pages/user-management/users', undefined, { icon: 'person-outline' }),
+  // the shared list every pharmacy adds products from (medicine list plan, phase 2)
+  item('COMPONENTS.PLATFORM_MEDICINES', '/pages/erp/platform/medicines', undefined, { icon: 'list-outline' }),
   // questions and demo requests from Lylac-One's website (brand site plan 4.2 and 3.2)
   item('COMPONENTS.PLATFORM_SUPPORT', '/pages/store-management/platform-support', undefined,
     { icon: 'message-circle-outline' }),

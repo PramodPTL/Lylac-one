@@ -1,0 +1,31 @@
+<nb-card class="page-card inner_pages erp-shell">
+  <nb-card-header class="erp-header">
+    <div class="erp-title"><h1 class="page_title">{{ 'ERP.MED.TITLE' | translate }}</h1></div>
+    <div class="erp-actions" *ngIf="canManage">
+      <button nbButton size="small" status="primary" (click)="editing = $any({})">+ {{ 'ERP.MED.ADD' | translate }}</button>
+      <button nbButton size="small" (click)="loadingFile = true">{{ 'ERP.MED.LOAD' | translate }}</button>
+    </div>
+  </nb-card-header>
+  <nb-card-body>
+    <div *ngIf="failed" class="erp-error">{{ 'ERP.PLAT.NOT_PLATFORM' | translate }}</div>
+    <div class="erp-section" *ngIf="!failed">
+      <p class="erp-note">{{ 'ERP.MED.NOTE' | translate }}</p>
+      <ngx-filter-bar [searchLabel]="'ERP.MED.SEARCH' | translate" [search]="list.filters.q" [selects]="selects" [values]="list.chosen"
+        (searchChange)="list.setFilters({ q: $event })" (valuesChange)="list.setFilters($event)" (cleared)="list.clearFilters()"></ngx-filter-bar>
+      <ngx-erp-table [columns]="columns" [list]="list" [actions]="actions" [stickyActions]="true" (action)="onAction($event)"></ngx-erp-table>
+    </div>
+  </nb-card-body>
+</nb-card>
+
+<ngx-drawer [open]="!!editing" [heading]="(editing?.id ? 'ERP.MED.EDIT' : 'ERP.MED.ADD') | translate" [dirty]="medicineForm?.form.dirty"
+  (closed)="editing = null">
+  <ng-template>
+    <ngx-erp-medicine-form [medicine]="editing" [classes]="classes" (saved)="changed()" (cancelled)="editing = null"></ngx-erp-medicine-form>
+  </ng-template>
+</ngx-drawer>
+
+<ngx-drawer [open]="loadingFile" [heading]="'ERP.MED.LOAD' | translate" (closed)="loadingFile = false">
+  <ng-template>
+    <ngx-erp-medicine-load (loaded)="changed()" (cancelled)="loadingFile = false"></ngx-erp-medicine-load>
+  </ng-template>
+</ngx-drawer>

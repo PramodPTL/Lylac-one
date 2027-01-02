@@ -18,6 +18,7 @@ import { ErpDocumentsComponent } from './documents/erp-documents.component';
 import { ErpImportsComponent } from './imports/erp-imports.component';
 import { ErpReportsComponent } from './reports/erp-reports.component';
 import { ErpPlatformComponent } from './platform/erp-platform.component';
+import { ErpPlatformMedicinesComponent } from './platform/medicines/erp-platform-medicines.component';
 import { ErpAccessGuard } from './erp-access.guard';
 import { RoleGuard } from '../shared/guards/role.guard';
 
@@ -25,6 +26,12 @@ const routes: Routes = [{
   // the overview is the platform admin's start page; old links still work
   path: 'platform/overview',
   redirectTo: '/pages/home',
+}, {
+  // Lylac-One's shared medicine list (docs/v2/medicine-list-plan.md)
+  path: 'platform/medicines',
+  component: ErpPlatformMedicinesComponent,
+  canActivate: [RoleGuard],
+  data: { only: ['isSuperadmin'] },
 }, {
   // platform users (SUPERADMIN) work outside the pharmacy shell, which needs a pharmacy context
   path: 'platform',

@@ -1,0 +1,23 @@
+<div class="add-form">
+  <p class="note">{{ 'ERP.MED.LOAD_NOTE' | translate }}</p>
+  <div class="wide actions">
+    <button type="button" nbButton size="small" (click)="sample()">{{ 'ERP.MED.SAMPLE' | translate }}</button>
+  </div>
+  <div class="wide">
+    <label for="md-file">{{ 'ERP.MED.FILE' | translate }}</label>
+    <input id="md-file" type="file" accept=".csv,text/csv" [disabled]="busy" (change)="choose($event)">
+    <small *ngIf="fileName">{{ fileName }}</small>
+  </div>
+  <ng-container *ngIf="result">
+    <p class="wide" role="status"><b>{{ 'ERP.MED.CHECKED' | translate: { added: added, skipped: skipped, refused: refused.length } }}</b></p>
+    <div class="wide similar" *ngIf="refused.length">
+      <b>{{ 'ERP.MED.REFUSED' | translate }}</b>
+      <ul><li *ngFor="let l of refused.slice(0, 50)"><span>{{ l.line }} · {{ l.name || '–' }}</span><small>{{ l.message }}</small></li></ul>
+    </div>
+  </ng-container>
+  <p class="wide bad" role="alert" *ngIf="failure">{{ failure }}</p>
+  <div class="wide actions">
+    <button type="button" nbButton size="small" status="primary" [disabled]="busy || !added" (click)="save()">{{ 'ERP.MED.ADD_COUNT' | translate: { count: added } }}</button>
+    <button type="button" nbButton size="small" [disabled]="busy" (click)="cancelled.emit()">{{ 'ERP.CANCEL' | translate }}</button>
+  </div>
+</div>

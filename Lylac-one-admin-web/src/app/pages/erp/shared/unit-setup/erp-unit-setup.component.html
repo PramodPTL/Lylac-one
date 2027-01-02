@@ -27,7 +27,7 @@
       </span>
       <small>{{ 'ERP.UNITS.CONTENT_HINT' | translate }}</small>
     </div>
-    <div class="check">
+    <div class="check" *ngIf="!shared">
       <nb-checkbox [(ngModel)]="setup.looseSaleAllowed" [disabled]="disabled" (ngModelChange)="emit()">
         {{ 'ERP.UNITS.LOOSE' | translate: { unit: setup.baseUnit } }}</nb-checkbox>
     </div>
@@ -50,7 +50,7 @@
         <nb-option *ngFor="let c of holdable(p)" [value]="c">{{ c }}</nb-option>
       </nb-select>
       <span class="total" *ngIf="factor(p.unitCode) as f">= {{ f }} {{ setup.baseUnit }}</span>
-      <input nbInput size="small" class="barcode" maxlength="40" [placeholder]="'ERP.COL.BARCODE' | translate"
+      <input *ngIf="!shared" nbInput size="small" class="barcode" maxlength="40" [placeholder]="'ERP.COL.BARCODE' | translate"
         [attr.aria-label]="'ERP.COL.BARCODE' | translate" [disabled]="disabled" [(ngModel)]="p.barcode"
         [ngModelOptions]="{ updateOn: 'blur' }" (ngModelChange)="rowChanged(p)">
       <nb-checkbox [(ngModel)]="p.sellable" [disabled]="disabled" (ngModelChange)="rowChanged(p)">{{ 'ERP.COL.SELLABLE' | translate }}</nb-checkbox>
