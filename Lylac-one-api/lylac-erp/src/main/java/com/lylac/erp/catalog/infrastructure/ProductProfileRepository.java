@@ -13,4 +13,8 @@ public interface ProductProfileRepository extends JpaRepository<ProductProfile, 
 	Optional<ProductProfile> findByBusinessIdAndProductId(Integer businessId, Long productId);
 
 	List<ProductProfile> findByBusinessIdAndProductIdIn(Integer businessId, Collection<Long> productIds);
+
+	/** The branch's products linked to these medicines of the shared list. */
+	List<ProductProfile> findByBusinessIdAndStoreIdAndGlobalProductIdIn(Integer businessId, Integer storeId,
+			Collection<Long> globalProductIds);
 }
