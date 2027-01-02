@@ -10,20 +10,29 @@ import { ApiPack, packsOf, PackUnit, usualPack } from '../pack-units';
   selector: 'ngx-erp-quantity-field',
   template: `
     <span class="qty">
-      <ng-container *ngIf="pack">
-        <input nbInput size="small" type="number" min="0" step="1" class="n" [attr.aria-label]="pack.code"
-          [disabled]="disabled" [(ngModel)]="packs" (ngModelChange)="emit()"><span class="u">{{ pack.code }}</span>
-        <span class="plus">+</span>
-      </ng-container>
-      <input nbInput size="small" type="number" [attr.min]="allowNegative ? null : 0" step="1" class="n"
-        [attr.aria-label]="label || baseUnit" [disabled]="disabled" [(ngModel)]="loose" (ngModelChange)="emit()">
-      <span class="u">{{ baseUnit }}</span>
+      <span class="boxes">
+        <span class="part" *ngIf="pack">
+          <input nbInput size="small" type="number" min="0" step="1" class="n" [attr.aria-label]="pack.code"
+            [disabled]="disabled" [(ngModel)]="packs" (ngModelChange)="emit()"><span class="u">{{ pack.code }}</span>
+        </span>
+        <span class="part">
+          <span class="plus" *ngIf="pack">+</span>
+          <input nbInput size="small" type="number" [attr.min]="allowNegative ? null : 0" step="1" class="n"
+            [attr.aria-label]="label || baseUnit" [disabled]="disabled" [(ngModel)]="loose" (ngModelChange)="emit()">
+          <span class="u">{{ baseUnit }}</span>
+        </span>
+      </span>
       <small class="total" *ngIf="pack">= {{ value }} {{ baseUnit }}</small>
     </span>
   `,
   styles: [`
-    .qty { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
+    /* A box wraps together with its unit and the total has its own line; apart, "5 TABLET" and "= 105 TABLET"
+       read as "TABLET = 105 TABLET" in a narrow column. */
+    .qty { display: inline-flex; flex-direction: column; gap: 0.3rem; align-items: flex-start; }
+    .boxes { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
+    .part { display: inline-flex; gap: 0.3rem; align-items: center; }
     .n { width: 5rem; }
+    .u, .total { white-space: nowrap; }
     .u, .plus, .total { color: var(--ly-color-text-muted); font-size: 0.8rem; }
   `],
   standalone: false,

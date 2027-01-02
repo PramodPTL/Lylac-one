@@ -1,3 +1,6 @@
+import { TestBed } from '@angular/core/testing';
+import { FormsModule } from '@angular/forms';
+
 import { ErpQuantityFieldComponent } from './erp-quantity-field.component';
 
 describe('ErpQuantityFieldComponent', () => {
@@ -46,5 +49,28 @@ describe('ErpQuantityFieldComponent', () => {
     field.loose = 6;
     field.emit();
     expect(sent).toEqual([6]);
+  });
+});
+
+describe('ErpQuantityFieldComponent in a narrow column', () => {
+  it('keeps each box on one line with its unit, and the total on a line of its own', () => {
+    TestBed.configureTestingModule({ imports: [FormsModule], declarations: [ErpQuantityFieldComponent] });
+    const fixture = TestBed.createComponent(ErpQuantityFieldComponent);
+    const host: HTMLElement = fixture.nativeElement;
+    host.style.cssText = 'display: block; width: 260px; font-size: 16px';
+    fixture.componentRef.setInput('baseUnit', 'TABLET');
+    fixture.componentRef.setInput('unitPacks', [{ unitCode: 'STRIP', factor: 10 }]);
+    fixture.componentRef.setInput('value', 105);
+    fixture.detectChanges();
+
+    const middle = (e: Element) => e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2;
+    const boxes = Array.from(host.querySelectorAll('input'));
+    const units = Array.from(host.querySelectorAll('.u'));
+    expect(units.map(u => u.textContent)).toEqual(['STRIP', 'TABLET']);
+    units.forEach((unit, i) => expect(Math.abs(middle(unit) - middle(boxes[i]))).toBeLessThan(4));
+
+    const total = host.querySelector('.total');
+    expect(total.textContent).toBe('= 105 TABLET');
+    expect(total.getBoundingClientRect().top).toBeGreaterThan(units[1].getBoundingClientRect().bottom - 1);
   });
 });
