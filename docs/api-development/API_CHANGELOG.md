@@ -1,5 +1,9 @@
 # API changelog
 
+## 2027-01-02 (A4 bill)
+- `GET sales/invoices/{id}/pdf?format=a4`, and the PDF of an issued sales invoice: new layout. The 80 mm roll and credit notes are unchanged. A reprint of a bill issued before this keeps its old layout.
+- `GET documents/{id}`: the `content` of a sales invoice also has `bill`, the words of the A4 layout. It is null for other documents and for older invoices.
+
 ## 2027-01-02 (Lylac-One medicine list)
 [Plan](../v2/medicine-list-plan.md). Paths are under the ERP API; existing databases need migration V57.
 - `GET platform/products` (new) and `POST`/`PUT platform/products` (**behaviour change**: needs the new permission `platform.products.manage`): the list now also holds the base unit, packs, content, GST rate and tax class. A medicine with the same name, strength and maker is refused.

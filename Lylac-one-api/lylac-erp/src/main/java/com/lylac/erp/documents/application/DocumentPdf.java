@@ -25,6 +25,14 @@ public final class DocumentPdf {
 
 	/** @param stamp a line printed above the title, such as "REPRINT 2"; null for the original */
 	public static byte[] render(DocumentContent c, boolean thermal, String stamp) {
+		return render(c, thermal, stamp, null);
+	}
+
+	/** @param logo the store's logo for a customer's bill on A4; null prints none */
+	public static byte[] render(DocumentContent c, boolean thermal, String stamp, byte[] logo) {
+		if (!thermal && c.bill() != null) {
+			return BillPdf.render(c.title(), c.bill(), stamp, logo);
+		}
 		Rectangle page = thermal ? new Rectangle(226, 800) : PageSize.A4;
 		float margin = thermal ? 8 : 36;
 		ByteArrayOutputStream out = new ByteArrayOutputStream();

@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.lylac.erp.catalog.application.CatalogService;
 import com.lylac.erp.documents.application.DocumentContent;
 import com.lylac.erp.documents.application.DocumentContent.Field;
 import com.lylac.erp.documents.application.DocumentService;
@@ -30,6 +31,10 @@ import com.lylac.erp.sales.domain.SalesReturnCharge;
 import com.lylac.erp.sales.domain.SalesPayment;
 import com.lylac.erp.sales.domain.SalesReturn;
 import com.lylac.erp.sales.domain.SalesReturnLine;
+import com.salesmanager.core.business.services.merchant.MerchantStoreService;
+import com.salesmanager.core.business.services.user.UserService;
+import com.salesmanager.core.model.merchant.MerchantStore;
+import com.salesmanager.core.model.user.User;
 
 /**
  * What a sales invoice and a credit note print (V6.2, V9.4). The same content is printed live and
@@ -45,8 +50,15 @@ public class SalesDocuments {
 	private final CustomerService customers;
 	private final OrganisationService organisation;
 	private final DocumentService documents;
+	private final CatalogService catalog;
+	private final MerchantStoreService stores;
+	private final UserService users;
 
-	public SalesDocuments(CustomerService customers, OrganisationService organisation, DocumentService documents) {
+	public SalesDocuments(CustomerService customers, OrganisationService organisation, DocumentService documents,
+			CatalogService catalog, MerchantStoreService stores, UserService users) {
+		this.catalog = catalog;
+		this.stores = stores;
+		this.users = users;
 		this.customers = customers;
 		this.organisation = organisation;
 		this.documents = documents;
@@ -129,10 +141,49 @@ public class SalesDocuments {
 			notes.add(COMPOSITION_WORDING);
 		}
 		notes.add("Computer-generated invoice. Medicines once sold are returned only as the pharmacy's policy allows.");
-		return new DocumentContent(seller(s, branch), sellerLines(branch, gstin), title(s, gstin, onlyNilOrExempt(inv)), header,
+		String title = title(s, gstin, onlyNilOrExempt(inv));
+		return new DocumentContent(seller(s, branch), sellerLines(branch, gstin), title, header,
 				List.of("#", "Item", "HSN", "Batch", "Expiry", "Qty", "MRP", "Disc %", "Taxable", "GST", "Amount"),
 				List.of(0.6f, 3.6f, 1.4f, 1.5f, 1.1f, 1.3f, 1.2f, 1.1f, 1.4f, 1.5f, 1.6f), 5, List.of(1, 5, 10), rows, totals,
-				notes);
+				notes, bill(inv, s, branch, customer, gstin, "TAX INVOICE".equals(title)));
+	}
+
+	/** The same invoice as the A4 bill shows it; the narrow roll prints the fields above. */
+	private DocumentContent.Bill bill(SalesInvoice inv, BusinessSettings s, Branch branch, CustomerAccount customer,
+			String gstin, boolean taxed) {
+		MerchantStore store = stores.getById(branch.getStoreId());
+		String town = join(" - ", store.getStorecity(), store.getStorepostalcode());
+		String logo = store.getStoreLogo() == null || store.getStoreLogo().isBlank() ? null
+				: store.getCode() + "/" + store.getStoreLogo();
+		List<String> terms = new ArrayList<>();
+		if (taxed) {
+			terms.add("We are registered under GST and liable to pay tax.");
+		}
+		if (s.getGstScheme() == GstScheme.COMPOSITION) {
+			terms.add(COMPOSITION_WORDING);
+		}
+		terms.add("Medicines once sold are returned only as the pharmacy's policy allows.");
+		return SalesBill.of(inv,
+				new SalesBill.Store(branch.getName(), s.getLegalName(), join(", ", store.getStoreaddress(), town),
+						store.getStorephone(), logo, store.getDrugLicenseNumber()),
+				gstin, taxed,
+				new SalesBill.People(customer.getName(), customer.getGstin(), inv.getPlaceOfSupply() == null ? null
+						: inv.getPlaceOfSupply() + " " + GstStates.nameOf(inv.getPlaceOfSupply()), billedBy(inv)),
+				catalog.billLabels(inv.getBusinessId(), inv.getBranchId(),
+						inv.getLines().stream().map(SalesInvoiceLine::getProductId).distinct().toList()),
+				terms);
+	}
+
+	/** The name of who made the bill; null for an online order, and for an account without a name. */
+	private String billedBy(SalesInvoice inv) {
+		User u = inv.getIssuedBy() == null ? null : users.getById(inv.getIssuedBy());
+		String name = u == null ? "" : join(" ", u.getFirstName(), u.getLastName());
+		return name.isEmpty() ? null : name;
+	}
+
+	private static String join(String by, String... parts) {
+		return java.util.Arrays.stream(parts).filter(p -> p != null && !p.isBlank()).map(String::trim)
+				.collect(java.util.stream.Collectors.joining(by));
 	}
 
 	public DocumentContent creditNote(SalesReturn r, SalesInvoice inv) {

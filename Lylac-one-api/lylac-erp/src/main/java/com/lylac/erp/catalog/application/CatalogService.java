@@ -170,6 +170,24 @@ public class CatalogService {
 		}).toList();
 	}
 
+	/** What a bill prints beside a product's name: who makes it, and what one unit holds, such as "100 ml". */
+	public record BillLabel(String maker, String content) {
+	}
+
+	/** Bill labels of a branch's products; a product that is gone has none. */
+	@Transactional(readOnly = true)
+	public Map<Long, BillLabel> billLabels(Integer businessId, Integer branchId, Collection<Long> productIds) {
+		if (productIds.isEmpty()) {
+			return Map.of();
+		}
+		Map<Long, String> contents = profiles.findByBusinessIdAndProductIdIn(businessId, productIds).stream()
+				.filter(p -> p.getContentQuantity() != null && p.getContentUnit() != null)
+				.collect(Collectors.toMap(ProductProfile::getProductId, p -> p.getContentQuantity().stripTrailingZeros()
+						.toPlainString() + " " + p.getContentUnit().toLowerCase(java.util.Locale.ROOT)));
+		return products.labels(branchId, productIds).stream().collect(Collectors.toMap(
+				StoreProductQuery.LabelRow::productId, l -> new BillLabel(l.manufacturer(), contents.get(l.productId()))));
+	}
+
 	/** Finds what the counter can sell in one branch: by barcode, SKU, name, generic name, brand or composition. */
 	@Transactional(readOnly = true)
 	public List<SaleMatch> searchForSale(Integer businessId, Integer branchId, String text, int limit) {

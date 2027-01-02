@@ -91,6 +91,21 @@ class ErpSalesIntegrationTest extends ErpPostgresTestSupport {
 			assertEquals(MediaType.APPLICATION_PDF, pdf.getHeaders().getContentType());
 			assertEquals("%PDF", new String(pdf.getBody(), 0, 4));
 		}
+
+		// the A4 bill is frozen with the invoice: the store's details, and 120.00 MRP sold at 112.00
+		JsonNode bill = new ObjectMapper().readTree(jdbc.queryForObject("select content from lylac_erp.erp_document "
+				+ "where business_id = ? and doc_type = 'SALES_INVOICE' and source_id = ?", String.class, p.businessId(),
+				((Number) inv.get("id")).longValue())).get("bill");
+		Map<String, Object> store = jdbc.queryForMap("select store_name, store_phone from salesmanager.merchant_store "
+				+ "where merchant_id = ?", p.businessId());
+		assertEquals(store.get("store_name"), bill.get("store").asText());
+		assertTrue(bill.get("address").toString().contains(String.valueOf(store.get("store_phone"))), bill.toString());
+		JsonNode row = bill.get("rows").get(0);
+		assertEquals("120.00", row.get(7).asText());
+		assertEquals("6.67%", row.get(9).asText());
+		assertEquals("112.00", row.get(10).asText());
+		assertEquals("336.00", bill.get("netPayable").asText());
+		assertTrue(bill.get("net").toString().contains("Rs. 24.00"), bill.toString());
 	}
 
 	@Test

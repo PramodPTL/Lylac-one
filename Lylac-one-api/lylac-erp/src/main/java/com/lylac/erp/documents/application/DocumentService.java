@@ -51,9 +51,11 @@ public class DocumentService {
 	private final DocumentAttachmentRepository attachments;
 	private final JobService jobs;
 	private final AuditService audit;
+	private final StoreLogos logos;
 
 	public DocumentService(ErpDocumentRepository documents, DocumentAttachmentRepository attachments, JobService jobs,
-			AuditService audit) {
+			AuditService audit, StoreLogos logos) {
+		this.logos = logos;
 		this.documents = documents;
 		this.attachments = attachments;
 		this.jobs = jobs;
@@ -157,7 +159,13 @@ public class DocumentService {
 		ErpDocument d = get(id);
 		d.setPrintCount(d.getPrintCount() + 1);
 		audit.record("Document", d.getId(), "REPRINT", null, Map.of("number", d.getNumber(), "copy", d.getPrintCount()));
-		return DocumentPdf.render(content(d), thermal, "REPRINT - COPY " + d.getPrintCount());
+		return print(content(d), thermal, "REPRINT - COPY " + d.getPrintCount());
+	}
+
+	/** Lays out a document, with the store's logo where the layout has one. */
+	public byte[] print(DocumentContent content, boolean thermal, String stamp) {
+		byte[] logo = thermal || content.bill() == null ? null : logos.read(content.bill().logo());
+		return DocumentPdf.render(content, thermal, stamp, logo);
 	}
 
 	/** Called by the PDF job, in a system context for the document's business. */
@@ -173,7 +181,7 @@ public class DocumentService {
 
 	private void makePdf(ErpDocument d) {
 		try {
-			d.setPdf(DocumentPdf.render(content(d), false, null));
+			d.setPdf(print(content(d), false, null));
 			d.setPdfStatus("READY");
 			d.setPdfError(null);
 		} catch (RuntimeException e) {
