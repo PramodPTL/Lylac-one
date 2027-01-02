@@ -151,7 +151,7 @@ public class SalesDocuments {
 				notes, bill(inv, s, branch, customer, gstin, "TAX INVOICE".equals(title)));
 	}
 
-	/** The same invoice as the A4 bill shows it; the narrow roll prints the fields above. */
+	/** What the customer's bill says, on A4 and on the 80 mm roll; the fields above are what the other documents have. */
 	private DocumentContent.Bill bill(SalesInvoice inv, BusinessSettings s, Branch branch, CustomerAccount customer,
 			String gstin, boolean taxed) {
 		MerchantStore store = stores.getById(branch.getStoreId());

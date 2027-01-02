@@ -100,6 +100,39 @@ class SalesBillTest {
 	}
 
 	@Test
+	void theRollSaysTheSameOnOnePageAsLongAsTheBill() throws Exception {
+		float[] heights = new float[2];
+		for (int lines : new int[] { 1, 40 }) {
+			SalesInvoiceLine[] sold = new SalesInvoiceLine[lines];
+			for (int i = 0; i < lines; i++) {
+				sold[i] = line(1, 60, "TABLET", "STRIP", 30, "2.684", "136.88", "5");
+			}
+			DocumentContent content = new DocumentContent("s", List.of(), "TAX INVOICE", List.of(), List.of(), List.of(), 1,
+					List.of(), List.of(), List.of(), List.of(), bill(invoice(sold), true));
+			PdfReader pdf = new PdfReader(DocumentPdf.render(content, true, "REPRINT - COPY 1", null));
+			assertEquals(1, pdf.getNumberOfPages());
+			heights[lines == 1 ? 0 : 1] = pdf.getPageSize(1).getHeight();
+			String text = new PdfTextExtractor(pdf).getTextFromPage(1);
+			for (String s : List.of("Demo Medical Store", "RJ-20B-1", "12345678901234", "REPRINT - COPY 1", "Amlodac", "2 STRIP",
+					"80.52", "15.00%", "68.44", "Total GST", "Net Payable", "Total Saving", "Scan to Reorder")) {
+				assertTrue(text.contains(s), s + " in " + text);
+			}
+		}
+		assertTrue(heights[0] < 700 && heights[1] > heights[0], heights[0] + ", " + heights[1]);
+	}
+
+	@Test
+	void aCreditNoteOnTheRollHasNoBlankPaperEither() throws Exception {
+		DocumentContent note = new DocumentContent("Demo", List.of("GSTIN"), "CREDIT NOTE", List.of(), List.of("#", "Item", "Qty"),
+				List.of(1f, 3f, 1f), 2, List.of(1, 2), List.of(List.of("1", "Amlodac", "2")),
+				List.of(DocumentContent.Field.of("Total", "5.00")), List.of("Thank you"));
+		PdfReader pdf = new PdfReader(DocumentPdf.render(note, true, null));
+		assertEquals(1, pdf.getNumberOfPages());
+		assertTrue(pdf.getPageSize(1).getHeight() < 250, String.valueOf(pdf.getPageSize(1).getHeight()));
+		assertTrue(new PdfTextExtractor(pdf).getTextFromPage(1).contains("Thank you"));
+	}
+
+	@Test
 	void theQrCodeOpensTheStoresPage() {
 		assertEquals("https://lylac.example/demo-medical", bill(invoice(line(1, 1, "TABLET", null, 1, "5", "5", "5")), true)
 				.reorderUrl());

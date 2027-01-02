@@ -66,7 +66,7 @@ final class BillPdf {
 		PdfWriter writer = PdfWriter.getInstance(doc, out);
 		doc.open();
 		Image mark = image(logo);
-		doc.add(top(title, bill, stamp, mark, qr(writer, bill.reorderUrl())));
+		doc.add(top(title, bill, stamp, mark, qr(writer, bill.reorderUrl(), QR_SIDE)));
 		doc.add(parties(bill.parties()));
 		doc.add(lines(bill.rows()));
 		if (bill.note() != null) {
@@ -153,14 +153,14 @@ final class BillPdf {
 	}
 
 	/** The address as a QR code drawn in lines, so it prints sharp; null when there is none or it cannot be made. */
-	private static Image qr(PdfWriter writer, String url) {
+	static Image qr(PdfWriter writer, String url, float side) {
 		if (url == null || url.isBlank()) {
 			return null;
 		}
 		try {
 			BitMatrix dots = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 0, 0, Map.of(EncodeHintType.MARGIN, 1));
 			int size = dots.getWidth();
-			PdfTemplate t = writer.getDirectContent().createTemplate(size, size);
+			PdfTemplate t = PdfTemplate.createTemplate(writer, size, size);
 			for (int y = 0; y < size; y++) {
 				for (int x = 0; x < size; x++) {
 					if (dots.get(x, y)) {
@@ -171,7 +171,7 @@ final class BillPdf {
 			t.setColorFill(Color.BLACK);
 			t.fill();
 			Image image = Image.getInstance(t);
-			image.scaleToFit(QR_SIDE, QR_SIDE);
+			image.scaleToFit(side, side);
 			return image;
 		} catch (WriterException | RuntimeException e) {
 			return null;
@@ -318,7 +318,7 @@ final class BillPdf {
 
 	// ---------------------------------------------------------------- helpers
 
-	private static Image image(byte[] logo) {
+	static Image image(byte[] logo) {
 		try {
 			return logo == null ? null : Image.getInstance(logo);
 		} catch (IOException | RuntimeException e) {
@@ -338,7 +338,7 @@ final class BillPdf {
 		return java.util.Arrays.copyOf(out, n);
 	}
 
-	private static PdfPTable table(float... widths) {
+	static PdfPTable table(float... widths) {
 		PdfPTable t = widths.length == 1 ? new PdfPTable(1) : new PdfPTable(widths);
 		t.setWidthPercentage(100);
 		return t;
@@ -379,25 +379,25 @@ final class BillPdf {
 	}
 
 	/** A borderless cell that {@link #add} can put more lines in. */
-	private static PdfPCell cell(String text, Font font) {
+	static PdfPCell cell(String text, Font font) {
 		PdfPCell c = new PdfPCell(new Phrase(text == null ? "" : text, font));
 		c.setBorder(Rectangle.NO_BORDER);
 		c.setLeading(0, 1.25f);
 		return c;
 	}
 
-	private static void add(PdfPCell c, String text, Font font) {
+	static void add(PdfPCell c, String text, Font font) {
 		Phrase p = c.getPhrase();
 		p.add(new Chunk("\n" + text, font));
 		c.setPhrase(p);
 	}
 
-	private static PdfPCell right(PdfPCell c) {
+	static PdfPCell right(PdfPCell c) {
 		c.setHorizontalAlignment(Element.ALIGN_RIGHT);
 		return c;
 	}
 
-	private static PdfPCell pad(PdfPCell c, float padding) {
+	static PdfPCell pad(PdfPCell c, float padding) {
 		c.setPadding(padding);
 		return c;
 	}

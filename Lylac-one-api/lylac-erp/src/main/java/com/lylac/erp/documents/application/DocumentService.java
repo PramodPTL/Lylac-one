@@ -164,7 +164,7 @@ public class DocumentService {
 
 	/** Lays out a document, with the store's logo where the layout has one. */
 	public byte[] print(DocumentContent content, boolean thermal, String stamp) {
-		byte[] logo = thermal || content.bill() == null ? null : logos.read(content.bill().logo());
+		byte[] logo = content.bill() == null ? null : logos.read(content.bill().logo());
 		return DocumentPdf.render(content, thermal, stamp, logo);
 	}
 

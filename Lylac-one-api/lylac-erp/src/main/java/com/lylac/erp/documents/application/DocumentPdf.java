@@ -28,16 +28,26 @@ public final class DocumentPdf {
 		return render(c, thermal, stamp, null);
 	}
 
-	/** @param logo the store's logo for a customer's bill on A4; null prints none */
+	/** @param logo the store's logo for a customer's bill; null prints none */
 	public static byte[] render(DocumentContent c, boolean thermal, String stamp, byte[] logo) {
-		if (!thermal && c.bill() != null) {
-			return BillPdf.render(c.title(), c.bill(), stamp, logo);
+		if (c.bill() != null) {
+			return thermal ? RollPdf.render(c.title(), c.bill(), stamp, logo) : BillPdf.render(c.title(), c.bill(), stamp, logo);
 		}
-		Rectangle page = thermal ? new Rectangle(226, 800) : PageSize.A4;
+		if (!thermal) {
+			return layOut(c, false, stamp, PageSize.A4, new float[1]);
+		}
+		// laid out once to see how long it is, then on a page of that length, so no blank paper follows it
+		float[] end = new float[1];
+		layOut(c, true, stamp, new Rectangle(RollPdf.WIDTH, RollPdf.LONGEST), end);
+		return layOut(c, true, stamp, new Rectangle(RollPdf.WIDTH, RollPdf.LONGEST - end[0] + 32), end);
+	}
+
+	/** @param end is given where the last line ended, from the bottom of its page */
+	private static byte[] layOut(DocumentContent c, boolean thermal, String stamp, Rectangle page, float[] end) {
 		float margin = thermal ? 8 : 36;
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
 		Document doc = new Document(page, margin, margin, margin, margin);
-		PdfWriter.getInstance(doc, out);
+		PdfWriter writer = PdfWriter.getInstance(doc, out);
 		doc.open();
 		float base = thermal ? 7 : 9;
 		Font normal = FontFactory.getFont(FontFactory.HELVETICA, base);
@@ -108,6 +118,7 @@ public final class DocumentPdf {
 		for (String s : nz(c.footer())) {
 			center(doc, s, normal);
 		}
+		end[0] = writer.getVerticalPosition(true);
 		doc.close();
 		return out.toByteArray();
 	}

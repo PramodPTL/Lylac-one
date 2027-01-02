@@ -100,7 +100,7 @@ Tests: `ErpPurchasingIntegrationTest` (7, PostgreSQL), `ErpBillEntryIntegrationT
 | V6.5 Customer accounts | Built | walk-in, named and storefront-linked accounts; credit off by default, limit and due dates; statements from receivables lines |
 | V6.6 Sales returns | Built | credit note at once, goods to quarantine; inspection restocks, keeps aside or writes off; cancelled dispatched orders become returns |
 | V6.7 Quotations | Not implemented | v2.x, deferred by the v2.0 cut (D3) |
-| V6.8 Invoice layouts | Built | PDF in A4 and 80 mm (OpenPDF); the A4 bill (`BillPdf`, `SalesBill`) shows the store's logo, address, phone, drug licence and FSSAI number, a QR code to the store's page (needs `LYLAC_STOREFRONT_URL`), and for each medicine the maker, packing, MRP, discount and price paid; reprint from the invoice; not tried on a real thermal printer |
+| V6.8 Invoice layouts | Built | PDF in A4 and 80 mm (OpenPDF); the customer's bill (`BillPdf` on A4, `RollPdf` on the roll, words from `SalesBill`) shows the store's logo, address, phone, drug licence and FSSAI number, a QR code to the store's page (needs `LYLAC_STOREFRONT_URL`), and for each medicine the maker, packing, MRP, discount and price paid; reprint from the invoice; not tried on a real thermal printer |
 | V6.9 POS offline | Not implemented | v2.x, online only in v2.0 (D19) |
 
 Tests: `SaleQuantityTest` (4) and `ErpSalesIntegrationTest` (14, PostgreSQL), including twelve counter sales racing a shop order for ten units, and a quarantined batch refused at the counter and online.

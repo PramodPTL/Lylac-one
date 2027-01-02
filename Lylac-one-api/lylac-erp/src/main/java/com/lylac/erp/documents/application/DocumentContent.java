@@ -9,7 +9,7 @@ import java.util.List;
  *
  * @param rightFrom table columns at this index and after are right-aligned (amounts)
  * @param compact the columns the narrow 80 mm layout keeps, in order
- * @param bill how the customer's bill looks on A4; null for other documents, and for bills issued before it existed
+ * @param bill what the customer's bill says; null for other documents, and for bills issued before it existed
  */
 public record DocumentContent(String seller, List<String> sellerLines, String title, List<Field> header,
 		List<String> columns, List<Float> widths, int rightFrom, List<Integer> compact, List<List<String>> rows,
@@ -23,7 +23,7 @@ public record DocumentContent(String seller, List<String> sellerLines, String ti
 	}
 
 	/**
-	 * The A4 bill ({@link BillPdf}). Its words are ready to print, so a reprint shows what the customer got.
+	 * The customer's bill, on A4 ({@link BillPdf}) and on the 80 mm roll ({@link RollPdf}). Its words are ready to print, so a reprint shows what the customer got.
 	 *
 	 * @param logo the store's logo as {@code STORE_CODE/file name}; null when it has none
 	 * @param ids the licence and tax numbers under the address

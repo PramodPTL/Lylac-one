@@ -1,5 +1,8 @@
 # API changelog
 
+## 2027-01-02 (80 mm bill)
+- `GET sales/invoices/{id}/pdf?format=thermal`, and an 80 mm reprint of a sales invoice: new layout with everything the A4 bill has. Each page is as long as its content, also for a credit note, so no blank paper follows. A reprint of a bill issued before the A4 layout keeps its old layout.
+
 ## 2027-01-02 (files with any columns)
 - `GET imports/templates/{kind}/columns` (new, `import.manage`): `columns` and `required` of a kind of import, for a screen that matches another file's columns.
 - `POST platform/products/load`: same request and answer, still at most 2,000 medicines. It now looks up all lines at once, so a long file can be sent in parts.
@@ -9,7 +12,7 @@
 - The A4 bill prints the FSSAI number and a "Scan to Reorder" QR code to the store's page. The code needs `LYLAC_STOREFRONT_URL`; without it none is printed. In the `dev` profile it is `http://localhost:3000`.
 
 ## 2027-01-02 (A4 bill)
-- `GET sales/invoices/{id}/pdf?format=a4`, and the PDF of an issued sales invoice: new layout. The 80 mm roll and credit notes are unchanged. A reprint of a bill issued before this keeps its old layout.
+- `GET sales/invoices/{id}/pdf?format=a4`, and the PDF of an issued sales invoice: new layout. Credit notes are unchanged. A reprint of a bill issued before this keeps its old layout.
 - `GET documents/{id}`: the `content` of a sales invoice also has `bill`, the words of the A4 layout. It is null for other documents and for older invoices.
 
 ## 2027-01-02 (Lylac-One medicine list)
