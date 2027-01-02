@@ -10,7 +10,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -373,12 +372,6 @@ public class CatalogService {
 		return product(businessId, productId);
 	}
 
-	@Transactional(readOnly = true)
-	public List<GlobalProduct> searchGlobal(String q) {
-		return q == null || q.isBlank() ? globals.findByStatusOrderByNameAsc("ACTIVE", PageRequest.of(0, 50))
-				: globals.search(q.trim(), PageRequest.of(0, 50));
-	}
-
 	// units (V2.3)
 
 	@Transactional(readOnly = true)
@@ -625,35 +618,6 @@ public class CatalogService {
 
 	// platform master (V2.1, D5)
 
-	@Transactional
-	public GlobalProduct saveGlobal(Long id, GlobalProduct change) {
-		GlobalProduct g = id == null ? new GlobalProduct()
-				: globals.findById(id).orElseThrow(() -> ErpException.notFound("Global product"));
-		if (change.getName() == null || change.getName().isBlank()) {
-			throw ErpException.invalid("Name is required");
-		}
-		if (change.getHsnCode() != null && !change.getHsnCode().isBlank() && !change.getHsnCode().matches("\\d{4,8}")) {
-			throw ErpException.invalid("HSN code must be 4 to 8 digits");
-		}
-		g.setName(change.getName().trim());
-		g.setGenericName(change.getGenericName());
-		g.setBrand(change.getBrand());
-		g.setStrength(change.getStrength());
-		g.setDosageForm(change.getDosageForm());
-		g.setManufacturer(change.getManufacturer());
-		g.setHsnCode(blankToNull(change.getHsnCode()));
-		g.setDrugSchedule(blankToNull(change.getDrugSchedule()));
-		g.setComposition(change.getComposition());
-		g.setPrescriptionRequired(change.isPrescriptionRequired());
-		g.setGtin(blankToNull(change.getGtin()));
-		if (change.getStatus() != null) {
-			g.setStatus(change.getStatus());
-		}
-		g = globals.save(g);
-		audit.record("GlobalProduct", g.getId(), id == null ? "CREATE" : "UPDATE", null, Map.of("name", g.getName()));
-		return g;
-	}
-
 	/**
 	 * Seeds the master from one business's unlinked products (D5): a master entry per product, then
 	 * links them. Existing entries with the same name are reused, never overwritten.
@@ -698,9 +662,5 @@ public class CatalogService {
 				profile == null ? "UNIT" : profile.getBaseUnit(), profile != null && profile.isLooseSaleAllowed(),
 				profile == null ? 0 : profile.getReorderLevel(), r.onlineFactor(), r.onlineUnit(),
 				profile == null ? null : profile.getContentQuantity(), profile == null ? null : profile.getContentUnit());
-	}
-
-	private static String blankToNull(String s) {
-		return s == null || s.isBlank() ? null : s.trim();
 	}
 }

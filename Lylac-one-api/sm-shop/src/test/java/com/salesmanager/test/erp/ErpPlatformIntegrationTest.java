@@ -124,7 +124,8 @@ class ErpPlatformIntegrationTest extends ErpPostgresTestSupport {
 
 		// a new platform user holds nothing until given it; the first admin holds everything
 		assertTrue(((List<?>) get(PLAT + "/me", agent).get("permissions")).isEmpty());
-		assertEquals(6, ((List<?>) get(PLAT + "/me", admin).get("permissions")).size()); // with platform.taxclasses.manage (GST fix plan phase 2)
+		// with platform.taxclasses.manage (GST fix plan phase 2) and platform.products.manage (medicine list plan)
+		assertEquals(7, ((List<?>) get(PLAT + "/me", admin).get("permissions")).size());
 		assertEquals(403, status(HttpMethod.GET, PLAT + "/books/accounts", agent, null));
 		assertEquals(403, status(HttpMethod.GET, PLAT + "/users", agent, null));
 		exchange(HttpMethod.PUT, PLAT + "/users/" + support + "/permissions/platform.books.view", admin, null, List.class);

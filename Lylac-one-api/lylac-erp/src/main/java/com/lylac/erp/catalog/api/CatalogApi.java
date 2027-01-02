@@ -16,10 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.lylac.erp.access.domain.ErpPermissions;
 import com.lylac.erp.catalog.application.CatalogService;
+import com.lylac.erp.catalog.application.MedicineListService;
 import com.lylac.erp.catalog.application.NewProductService;
 import com.lylac.erp.catalog.application.ProductChoice;
 import com.lylac.erp.catalog.application.ProductInfo;
-import com.lylac.erp.catalog.domain.GlobalProduct;
 import com.lylac.erp.catalog.domain.ProductUnit;
 import com.lylac.erp.common.context.ErpContext;
 import com.lylac.erp.common.context.ErpContextHolder;
@@ -40,8 +40,10 @@ public class CatalogApi {
 
 	private final CatalogService catalog;
 	private final NewProductService newProducts;
+	private final MedicineListService medicines;
 
-	public CatalogApi(CatalogService catalog, NewProductService newProducts) {
+	public CatalogApi(CatalogService catalog, NewProductService newProducts, MedicineListService medicines) {
+		this.medicines = medicines;
 		this.catalog = catalog;
 		this.newProducts = newProducts;
 	}
@@ -132,9 +134,11 @@ public class CatalogApi {
 		return catalog.link(ErpContextHolder.current().businessId(), id, body.get("globalProductId"));
 	}
 
+	/** Lylac-One's medicine list, with the branch's own product beside each medicine it already has. */
 	@GetMapping("/global")
-	public List<GlobalProduct> global(@RequestParam(required = false) String q) {
-		return catalog.searchGlobal(q);
+	public List<MedicineListService.View> global(@RequestParam(required = false) String q) {
+		ErpContext c = ErpContextHolder.current();
+		return medicines.search(c.businessId(), c.branchId(), q);
 	}
 
 	@GetMapping("/products/{id}/units")
