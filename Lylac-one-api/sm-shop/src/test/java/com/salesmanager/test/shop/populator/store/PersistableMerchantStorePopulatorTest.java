@@ -36,6 +36,27 @@ import com.salesmanager.shop.populator.store.PersistableMerchantStorePopulator;
 public class PersistableMerchantStorePopulatorTest {
 
     @Test
+    public void aStoreSentWithNoCurrencyGetsRupees() throws Exception {
+        Language language = mock(Language.class);
+        Currency rupees = mock(Currency.class);
+        LanguageService languageService = mock(LanguageService.class);
+        CurrencyService currencyService = mock(CurrencyService.class);
+        when(languageService.getByCode("en")).thenReturn(language);
+        when(currencyService.getByCode("INR")).thenReturn(rupees);
+
+        PersistableMerchantStore source = new PersistableMerchantStore();
+        source.setCode("store");
+        source.setName("Store");
+        source.setDefaultLanguage("en");
+
+        PersistableMerchantStorePopulator populator = new PersistableMerchantStorePopulator();
+        populator.setLanguageService(languageService);
+        populator.setCurrencyService(currencyService);
+
+        assertSame(rupees, populator.populate(source, null, new MerchantStore(), language).getCurrency());
+    }
+
+    @Test
     public void populateMapsAllStorefrontEntitiesAndTheirOwners() throws Exception {
         Language language = mock(Language.class);
         Currency currency = mock(Currency.class);
