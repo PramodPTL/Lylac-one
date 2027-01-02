@@ -10,6 +10,7 @@
       "mainClass": "com.salesmanager.shop.application.ShopApplication",
       "projectName": "sm-shop",
       "cwd": "${workspaceFolder}\\sm-shop",
+      "args": "--spring.profiles.active=postgres,dev",
       "console": "integratedTerminal"
     }
   ]
