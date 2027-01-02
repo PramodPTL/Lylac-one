@@ -1,7 +1,10 @@
 <div class="erp-section">
   <div class="erp-head">
     <h2>{{ 'ERP.NAV.PRODUCTS' | translate }}</h2>
-    <button *ngIf="canManage" nbButton size="small" status="primary" (click)="adding = true">+ {{ 'ERP.ADD_PRODUCT' | translate }}</button>
+    <div class="erp-actions" *ngIf="canManage">
+      <button nbButton size="small" status="primary" (click)="picking = true">+ {{ 'ERP.FROML.OPEN' | translate }}</button>
+      <button nbButton size="small" (click)="adding = true">+ {{ 'ERP.ADD_PRODUCT' | translate }}</button>
+    </div>
   </div>
   <ngx-filter-bar [searchLabel]="'ERP.SEARCH_PRODUCTS' | translate" [search]="productList.filters.q"
     (searchChange)="productList.setFilters({ q: $event })" (cleared)="productList.clearFilters()"></ngx-filter-bar>
@@ -12,6 +15,12 @@
 <ngx-drawer [open]="adding" [heading]="'ERP.ADD_PRODUCT' | translate" [dirty]="productForm?.form.dirty" (closed)="adding = false">
   <ng-template>
     <ngx-erp-product-form (saved)="added($event)" (cancelled)="adding = false"></ngx-erp-product-form>
+  </ng-template>
+</ngx-drawer>
+
+<ngx-drawer [open]="picking" [heading]="'ERP.FROML.OPEN' | translate" [dirty]="!!fromList?.chosen.length" (closed)="picking = false">
+  <ng-template>
+    <ngx-erp-add-from-list (added)="addedFromList($event)" (cancelled)="picking = false"></ngx-erp-add-from-list>
   </ng-template>
 </ngx-drawer>
 

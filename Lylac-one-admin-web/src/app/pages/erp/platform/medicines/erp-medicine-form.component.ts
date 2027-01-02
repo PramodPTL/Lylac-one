@@ -4,7 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../../services/erp.service';
 import { packProblems, UnitSetup } from '../../shared/unit-setup/unit-setup';
-import { Medicine, setupOfMedicine, unitsForRequest } from './medicine';
+import { Medicine, setupOfMedicine, unitsForRequest } from '../../shared/medicine';
 
 /** Adds or changes one medicine of the shared list. The API checks everything again. */
 @Component({

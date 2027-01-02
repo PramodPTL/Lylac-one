@@ -34,7 +34,7 @@
 
 | Module | Status | Notes |
 |---|---|---|
-| V2.1 Shared medicine master | Built | `erp_global_product`, platform admin only (`/platform/products`, seed from a pharmacy's products); a pharmacy links its product to it. The link is on `erp_product_profile`, not on `Product` (ADR 0029 deviation) |
+| V2.1 Shared medicine master | Built | `erp_global_product`, platform admin only (`/platform/products`, seed from a pharmacy's products); a pharmacy links its product to it, or adds products straight from it ([plan](medicine-list-plan.md)). The link is on `erp_product_profile`, not on `Product` (ADR 0029 deviation) |
 | V2.2 Move global attributes out of `pharmacy_product` | Partial | A linked product takes composition, schedule, prescription flag and HSN from the master in ERP reads. The `pharmacy_product` columns stay and no data is moved, so unlinked products and the v1 screens keep working; the v1 storefront still reads the store row |
 | V2.3 Units | Built | `erp_product_unit` (pack code, base units per pack, barcode, sellable); receipts convert packs to base units; online orders sell whole packs ([ADR 0051](../decisions/0051-online-orders-sell-whole-packs.md)) |
 | V2.4 Batches, balances, movements | Built | database checks on-hand, reserved, quarantined ≥ 0 and reserved ≤ on-hand; movement ledger append-only (trigger) |

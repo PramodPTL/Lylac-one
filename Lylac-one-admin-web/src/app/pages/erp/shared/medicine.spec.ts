@@ -1,4 +1,6 @@
-import { FILE_SAMPLE, medicinesOf, parseCsv, setupOfMedicine, unitsForRequest, unitsText } from './medicine';
+import {
+  FILE_SAMPLE, medicinesOf, parseCsv, priceUnitOf, setupOfMedicine, unitsForRequest, unitsText,
+} from './medicine';
 
 describe('medicine list', () => {
   const dolo = {
@@ -9,6 +11,11 @@ describe('medicine list', () => {
   it('says in words what a medicine is counted and sold in', () => {
     expect(unitsText(dolo)).toBe('TABLET, STRIP (15 tablets), BOX (150 tablets)');
     expect(unitsText({ name: 'Old' })).toBe('');
+  });
+
+  it('prices the strip, else the smallest pack sold, else the unit itself', () => {
+    expect(priceUnitOf(dolo)).toBe('STRIP (15 tablets)');
+    expect(priceUnitOf({ name: 'Syrup', baseUnit: 'BOTTLE', packs: [] })).toBe('BOTTLE');
   });
 
   it('keeps the packs through the unit form', () => {

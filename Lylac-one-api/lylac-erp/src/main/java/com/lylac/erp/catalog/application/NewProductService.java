@@ -1,7 +1,9 @@
 package com.lylac.erp.catalog.application;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,15 +35,20 @@ public class NewProductService {
 
 	private static final int SIMILAR = 5;
 
+	/** The most medicines added from the shared list at once. */
+	public static final int PICKS = 100;
+
 	private final CatalogService catalog;
 	private final ObjectProvider<ProductCreator> creator;
 	private final ProductUnitRepository units;
 	private final StoreProductQuery products;
 	private final AuditService audit;
 	private final TaxClassService taxClasses;
+	private final MedicineListService medicines;
 
 	public NewProductService(CatalogService catalog, ObjectProvider<ProductCreator> creator, ProductUnitRepository units,
-			StoreProductQuery products, AuditService audit, TaxClassService taxClasses) {
+			StoreProductQuery products, AuditService audit, TaxClassService taxClasses, MedicineListService medicines) {
+		this.medicines = medicines;
 		this.taxClasses = taxClasses;
 		this.catalog = catalog;
 		this.creator = creator;
@@ -81,6 +88,10 @@ public class NewProductService {
 			this(sku, name, shopPrice, hsnCode, gstRate, prescriptionRequired, drugSchedule, composition, baseUnit, packs,
 					looseSaleAllowed, contentQuantity, contentUnit, reorderLevel, barcode, null);
 		}
+	}
+
+	/** A medicine of the shared list, and the branch's own price of one online unit (ADR 0051). */
+	public record Pick(Long globalProductId, BigDecimal shopPrice) {
 	}
 
 	/** A pack once its size is worked out. */
@@ -126,6 +137,75 @@ public class NewProductService {
 		}
 		audit.record("Product", id, "CREATE", null, Map.of("sku", k.sku(), "name", k.name()));
 		return catalog.product(c.businessId(), id);
+	}
+
+	/**
+	 * Makes a product of the branch from each chosen medicine of Lylac-One's list, and links it
+	 * (docs/v2/medicine-list-plan.md, phase 3). Units, packs and GST are copied; schedule, prescription, composition
+	 * and HSN follow the list from then on (D6). All of them are added, or none: an error names its medicine.
+	 */
+	@Transactional
+	public List<ProductInfo> addFromList(List<Pick> picks) {
+		if (picks == null || picks.isEmpty() || picks.size() > PICKS) {
+			throw ErpException.invalid("Choose 1 to " + PICKS + " medicines at a time");
+		}
+		List<Long> ids = new ArrayList<>();
+		for (Pick p : picks) {
+			if (p == null || p.globalProductId() == null) {
+				throw ErpException.invalid("Choose a medicine from the list");
+			}
+			ids.add(p.globalProductId());
+		}
+		if (new HashSet<>(ids).size() != ids.size()) {
+			throw ErpException.invalid("Each medicine is chosen once");
+		}
+		ErpContext c = ErpContextHolder.current();
+		Map<Long, MedicineListService.View> chosen = medicines.active(c.businessId(), c.branchId(), ids);
+		List<ProductInfo> out = new ArrayList<>();
+		for (Pick p : picks) {
+			MedicineListService.View m = chosen.get(p.globalProductId());
+			try {
+				out.add(addFromList(c, m, p.shopPrice()));
+			} catch (ErpException e) {
+				throw new ErpException(e.getStatus(), e.getCode(), m.name() + ": " + e.getMessage(), e.getDetails());
+			}
+		}
+		return out;
+	}
+
+	private ProductInfo addFromList(ErpContext c, MedicineListService.View m, BigDecimal shopPrice) {
+		if (m.productId() != null) {
+			throw ErpException.conflict("ALREADY_IN_BRANCH", "this branch already has it");
+		}
+		if (!m.complete()) {
+			throw ErpException.conflict("MEDICINE_INCOMPLETE",
+					"the list has no base unit or GST rate for it yet, so use Add product");
+		}
+		BigDecimal rate = m.taxClassId() == null ? m.gstRate()
+				: taxClasses.rateOn(m.taxClassId(), LocalDate.now()).map(r -> r.getRate()).orElse(m.gstRate());
+		List<MedicineListService.Pack> packs = m.packs();
+		// the barcode is the one on the usual retail pack: the strip, else the smallest pack sold, else the unit itself
+		String barcode = m.gtin() == null || units.findByBusinessIdAndBarcode(c.businessId(), m.gtin()).isPresent()
+				? null : m.gtin();
+		String retail = packs.stream().filter(p -> Boolean.TRUE.equals(p.sellable())).map(MedicineListService.Pack::unitCode)
+				.filter("STRIP"::equals).findFirst().or(() -> packs.stream().filter(p -> Boolean.TRUE.equals(p.sellable()))
+						.map(MedicineListService.Pack::unitCode).findFirst()).orElse(null);
+		ProductInfo made = create(new Request(freeSku(c, m), m.name(), shopPrice, m.hsnCode(), rate,
+				m.prescriptionRequired(), m.drugSchedule(), m.composition(), m.baseUnit(),
+				packs.stream().map(p -> new PackInput(p.unitCode(), p.factor(), null,
+						p.unitCode().equals(retail) ? barcode : null, p.sellable())).toList(),
+				false, m.contentQuantity(), m.contentUnit(), 0, retail == null ? barcode : null, m.taxClassId()));
+		return catalog.link(c.businessId(), made.productId(), m.id());
+	}
+
+	/** A code from the name, such as DOLO-650-TABLET; with the medicine's number when the branch already uses it. */
+	private String freeSku(ErpContext c, MedicineListService.View m) {
+		String code = m.name().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "-").replaceAll("^-|-$", "");
+		code = (code.length() > 40 ? code.substring(0, 40) : code).replaceAll("-$", "");
+		if (code.isEmpty() || catalog.bySku(c.businessId(), c.branchId(), code).isPresent()) {
+			code = (code.isEmpty() ? "MEDICINE" : code) + "-" + m.id();
+		}
+		return code;
 	}
 
 	/**

@@ -112,6 +112,18 @@ public class MedicineListService {
 		return found.stream().map(g -> view(g, own.get(g.getId()))).toList();
 	}
 
+	/** Active medicines by id, for a pharmacy that adds them; one that is missing or retired is a 404. */
+	@Transactional(readOnly = true)
+	public Map<Long, View> active(Integer businessId, Integer branchId, Collection<Long> ids) {
+		Map<Long, Long> own = ownProducts(businessId, branchId, ids);
+		Map<Long, View> out = medicines.findAllById(ids).stream().filter(g -> ACTIVE.equals(g.getStatus()))
+				.collect(Collectors.toMap(GlobalProduct::getId, g -> view(g, own.get(g.getId()))));
+		if (!out.keySet().containsAll(ids)) {
+			throw ErpException.notFound("Medicine");
+		}
+		return out;
+	}
+
 	@Transactional
 	public View save(Long id, Change in) {
 		GlobalProduct g = id == null ? new GlobalProduct()

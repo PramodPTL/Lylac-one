@@ -1,0 +1,36 @@
+<div class="from-list">
+  <p class="note">{{ 'ERP.FROML.NOTE' | translate }}</p>
+  <label for="fl-search">{{ 'ERP.MED.SEARCH' | translate }}</label>
+  <input id="fl-search" nbInput fullWidth autocomplete="off" [(ngModel)]="query" (ngModelChange)="look()">
+
+  <div class="chosen" *ngIf="chosen.length">
+    <b>{{ 'ERP.FROML.CHOSEN' | translate: { count: chosen.length } }}</b>
+    <div class="choice" *ngFor="let c of chosen">
+      <span class="name">{{ c.medicine.name }}</span>
+      <label [for]="'fl-price-' + c.medicine.id">{{ 'ERP.FROML.PRICE' | translate: { unit: priceUnit(c.medicine) } }}</label>
+      <input nbInput size="small" type="number" min="0.01" step="0.01" [id]="'fl-price-' + c.medicine.id" [(ngModel)]="c.price">
+      <button type="button" nbButton size="tiny" ghost [attr.aria-label]="('ERP.DELETE' | translate) + ' ' + c.medicine.name"
+        (click)="tick(c.medicine, false)">×</button>
+    </div>
+  </div>
+
+  <ul [attr.aria-busy]="searching">
+    <li *ngFor="let m of found" [class.off]="!can(m)">
+      <nb-checkbox [checked]="!!choiceOf(m)" [disabled]="!can(m) || (chosen.length >= limit && !choiceOf(m))"
+        (checkedChange)="tick(m, $event)">
+        <span class="name">{{ m.name }}</span>
+        <small>{{ details(m) }}</small>
+        <small *ngIf="m.productId">{{ 'ERP.FROML.HAVE' | translate }}</small>
+        <small *ngIf="!m.productId && !m.complete">{{ 'ERP.FROML.INCOMPLETE' | translate }}</small>
+      </nb-checkbox>
+    </li>
+  </ul>
+  <p role="status" *ngIf="!searching && !found.length && !searchFailed">{{ 'ERP.FROML.NONE' | translate }}</p>
+  <p class="bad" role="alert" *ngIf="searchFailed">{{ 'UI.LOAD_FAILED' | translate }}</p>
+
+  <div class="foot">
+    <p class="bad" role="alert" *ngIf="failure">{{ failure }}</p>
+    <button type="button" nbButton size="small" status="primary" [disabled]="!ready || saving" (click)="add()">{{ 'ERP.FROML.ADD' | translate: { count: chosen.length } }}</button>
+    <button type="button" nbButton size="small" [disabled]="saving" (click)="cancelled.emit()">{{ 'ERP.CANCEL' | translate }}</button>
+  </div>
+</div>

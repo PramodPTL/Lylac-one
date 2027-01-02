@@ -2272,6 +2272,17 @@
       "CHECKED": "{{added}} can be added, {{skipped}} are already in the list, {{refused}} have a problem.",
       "REFUSED": "These rows will be left out:",
       "ADD_COUNT": "Add {{count}} medicines"
+    },
+    "FROML": {
+      "OPEN": "Add from Lylac-One list",
+      "NOTE": "Tick the medicines you sell and type your price. Name, units, GST, HSN and schedule are filled in for you. Stock starts at zero, and the product is not online until you publish it.",
+      "CHOSEN": "Chosen: {{count}}",
+      "PRICE": "Price of one {{unit}}, ₹",
+      "HAVE": "Already in your store",
+      "INCOMPLETE": "Details are missing in the list. Use Add product for it.",
+      "NONE": "No medicine found. Use Add product to type it yourself.",
+      "ADD": "Add {{count}} to my store",
+      "ADDED": "Products added: {{count}}"
     }
   },
   "OFFERS": {
