@@ -126,6 +126,80 @@ class ErpMedicineListIntegrationTest extends ErpPostgresTestSupport {
 				"another pharmacy's product is never shown");
 	}
 
+	@Test
+	void aPharmacyAddsProductsStraightFromTheList() {
+		Pharmacy p = activatedPharmacy("PICK");
+		String name = unique("Pick");
+		String barcode = String.valueOf(8900000000000L + System.nanoTime() % 1_000_000_000L);
+		Object tablet = post(LIST, admin, medicine(name + " tablet", Map.of("gtin", barcode))).get("id");
+		Object syrup = post(LIST, admin, medicine(name + " syrup", Map.of("baseUnit", "BOTTLE", "contentQuantity", 100,
+				"contentUnit", "ML", "packs", List.of()))).get("id");
+
+		List<Map<String, Object>> added = addFromList(p, pick(tablet, "31.50"), pick(syrup, "80"));
+
+		Map<String, Object> first = added.get(0);
+		assertEquals(name + " tablet", first.get("name"));
+		assertEquals(tablet, first.get("globalProductId"));
+		assertEquals("TABLET", first.get("baseUnit"));
+		assertEquals("H", first.get("drugSchedule"));
+		assertEquals("30049099", first.get("hsnCode"));
+		assertEquals(0, new java.math.BigDecimal("31.50").compareTo(new java.math.BigDecimal(String.valueOf(first.get("price")))),
+				"the price of one strip, as typed");
+		assertEquals(15, ((Number) first.get("onlineFactor")).intValue());
+		List<Map<String, Object>> units = getList(ERP + "/catalog/products/" + first.get("productId") + "/units", p.owner());
+		assertEquals(List.of("STRIP 15 " + barcode, "BOX 150 null"),
+				units.stream().map(u -> u.get("unitCode") + " " + u.get("factor") + " " + u.get("barcode")).toList());
+		assertEquals("BOTTLE", added.get(1).get("baseUnit"));
+		assertEquals(2, getList(ERP + "/catalog/global?q=" + name, p.owner()).stream()
+				.filter(m -> m.get("productId") != null).count());
+
+		// a correction in the list reaches the pharmacy's product; its price stays its own
+		Map<String, Object> change = medicine(name + " tablet", Map.of("gtin", barcode, "drugSchedule", "H1"));
+		put(LIST + "/" + tablet, change);
+		Map<String, Object> after = get(ERP + "/catalog/products/" + first.get("productId"), p.owner());
+		assertEquals("H1", after.get("drugSchedule"));
+		assertEquals(first.get("price"), after.get("price"));
+	}
+
+	@Test
+	void allTheChosenMedicinesAreAddedOrNone() {
+		Pharmacy p = activatedPharmacy("PICN");
+		String name = unique("None");
+		Object good = post(LIST, admin, medicine(name + " good", Map.of())).get("id");
+		Map<String, Object> bare = new HashMap<>(Map.of("name", name + " bare"));
+		Object incomplete = post(LIST, admin, bare).get("id");
+		Object retired = post(LIST, admin, medicine(name + " retired", Map.of("status", "RETIRED"))).get("id");
+		String url = ERP + "/catalog/products/from-list";
+
+		assertEquals(409, status(HttpMethod.POST, url, p.owner(), Map.of("medicines",
+				List.of(pick(good, "10"), pick(incomplete, "10")))));
+		assertEquals(404, status(HttpMethod.POST, url, p.owner(), Map.of("medicines", List.of(pick(good, "10"), pick(retired, "10")))));
+		assertEquals(400, status(HttpMethod.POST, url, p.owner(), Map.of("medicines", List.of(pick(good, "0")))));
+		assertEquals(400, status(HttpMethod.POST, url, p.owner(), Map.of("medicines", List.of(pick(good, "10"), pick(good, "10")))));
+		assertEquals(400, status(HttpMethod.POST, url, p.owner(), Map.of("medicines", List.of())));
+		assertEquals(0, getList(ERP + "/catalog/products?q=" + name, p.owner()).size(), "nothing was added");
+
+		addFromList(p, pick(good, "10"));
+		ResponseEntity<String> again = exchange(HttpMethod.POST, url, p.owner(), Map.of("medicines", List.of(pick(good, "10"))),
+				String.class);
+		assertEquals(409, again.getStatusCode().value(), again.getBody());
+		assertTrue(again.getBody().contains(name + " good"), "the message names the medicine: " + again.getBody());
+	}
+
+	private static Map<String, Object> pick(Object id, String shopPrice) {
+		return Map.of("globalProductId", id, "shopPrice", new java.math.BigDecimal(shopPrice));
+	}
+
+	@SafeVarargs
+	private List<Map<String, Object>> addFromList(Pharmacy p, Map<String, Object>... picks) {
+		ResponseEntity<List<Map<String, Object>>> r = rest.exchange(ERP + "/catalog/products/from-list", HttpMethod.POST,
+				new HttpEntity<>(Map.of("medicines", List.of(picks)), p.owner()),
+				new ParameterizedTypeReference<List<Map<String, Object>>>() {
+				});
+		assertEquals(HttpStatus.OK, r.getStatusCode(), String.valueOf(r.getBody()));
+		return r.getBody();
+	}
+
 	private static Map<String, Object> medicine(String name, Map<String, Object> more) {
 		Map<String, Object> m = new HashMap<>(Map.of("name", name, "strength", "650 mg", "manufacturer", "Test Maker",
 				"hsnCode", "30049099", "drugSchedule", "H", "prescriptionRequired", true, "baseUnit", "TABLET",

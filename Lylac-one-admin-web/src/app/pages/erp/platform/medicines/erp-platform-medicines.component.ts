@@ -10,7 +10,7 @@ import { ListPage, PagedList } from '../../../shared/utils/paged-list';
 import { ErpService } from '../../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../../shared/erp-table.component';
 import { ErpMedicineFormComponent } from './erp-medicine-form.component';
-import { Medicine, unitsText } from './medicine';
+import { Medicine, unitsText } from '../../shared/medicine';
 
 /**
  * Lylac-One's shared medicine list (docs/v2/medicine-list-plan.md, phase 2): every pharmacy adds products from it.

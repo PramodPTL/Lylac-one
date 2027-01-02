@@ -37,4 +37,4 @@ D5 stands: no outside drug list is imported. Free lists on the internet are ofte
 |---|---|---|
 | 1 | `phase/medicine-list-1-data` | Built; see the pull request for the test results |
 | 2 | `phase/medicine-list-2-platform` | Built: platform admin menu > Medicine list. The Hindi, Gujarati, Kannada and Punjabi texts were written by Claude and need a speaker's review |
-| 3 | `phase/medicine-list-3-pharmacy` | Not started |
+| 3 | `phase/medicine-list-3-pharmacy` | Built: ERP > Products > Add from Lylac-One list. All chosen medicines are added, or none |

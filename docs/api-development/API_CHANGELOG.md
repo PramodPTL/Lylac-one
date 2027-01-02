@@ -1,5 +1,12 @@
 # API changelog
 
+## 2027-01-02 (Lylac-One medicine list)
+[Plan](../v2/medicine-list-plan.md). Paths are under the ERP API; existing databases need migration V57.
+- `GET platform/products` (new) and `POST`/`PUT platform/products` (**behaviour change**: needs the new permission `platform.products.manage`): the list now also holds the base unit, packs, content, GST rate and tax class. A medicine with the same name, strength and maker is refused.
+- `POST platform/products/load` (new, same permission): many medicines at once; `check: true` saves nothing. One already in the list is skipped and reported, never changed.
+- `GET catalog/global`: each medicine also carries its units, packs, GST, `complete`, and `productId` when the branch already has it.
+- `POST catalog/products/from-list` (new, `products.manage`): `{"medicines": [{"globalProductId", "shopPrice"}]}`, 1 to 100. Makes and links a product for each, or adds none. `shopPrice` is the price of one online unit. 409 `ALREADY_IN_BRANCH` or `MEDICINE_INCOMPLETE`; 404 for a retired medicine. The products are not published.
+
 ## 2027-01-02 (rupees everywhere)
 - Existing databases: migration V56 moves every store in CAD or USD to INR. Amounts and placed orders do not change ([plan](../currency/inr-plan.md)).
 - `POST`/`PUT /api/v1/private/store`: a store sent with no `currency` gets INR; it was USD.

@@ -3,7 +3,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { asList } from '../../../shared/utils/as-list';
 import { ErpService } from '../../services/erp.service';
-import { FILE_SAMPLE, Medicine, medicinesOf } from './medicine';
+import { FILE_SAMPLE, Medicine, medicinesOf } from '../../shared/medicine';
 
 /** The most medicines the API takes at once. */
 const LIMIT = 2000;

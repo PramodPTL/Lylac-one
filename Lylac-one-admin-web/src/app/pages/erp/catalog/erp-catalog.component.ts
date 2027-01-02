@@ -4,6 +4,7 @@ import { ToastrService } from 'ngx-toastr';
 import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
+import { ErpAddFromListComponent } from './from-list/erp-add-from-list.component';
 import { ErpProductFormComponent } from './product-form/erp-product-form.component';
 import { ErpUnitSetupComponent } from '../shared/unit-setup/erp-unit-setup.component';
 import { PackRow, rowsFromUnits, UnitSetup } from '../shared/unit-setup/unit-setup';
@@ -23,6 +24,7 @@ import { map } from 'rxjs/operators';
 })
 export class ErpCatalogComponent implements OnInit {
   @ViewChild(ErpProductFormComponent) productForm: ErpProductFormComponent;
+  @ViewChild(ErpAddFromListComponent) fromList: ErpAddFromListComponent;
   @ViewChild(ErpUnitSetupComponent) unitSetup: ErpUnitSetupComponent;
   /** The branch's products, paged, searched and sorted by the API (ADR 0050). */
   readonly productList = new PagedList(p => this.erp.getPage('/catalog/products', p).pipe(
@@ -37,6 +39,8 @@ export class ErpCatalogComponent implements OnInit {
   setup: UnitSetup = null;
   canManage = false;
   adding = false;
+  /** Adding from Lylac-One's medicine list (docs/v2/medicine-list-plan.md). */
+  picking = false;
   /**
    * A change of packs that changes what one online unit is waits here for the shop price of the new unit
    * (units plan, phase 1): the add or delete is sent again with it.
@@ -90,6 +94,12 @@ export class ErpCatalogComponent implements OnInit {
   added(product: any) {
     this.adding = false;
     this.toastr.success(this.translate.instant('ERP.NEWP.ADDED', { name: product.name }));
+    this.load();
+  }
+
+  addedFromList(products: any[]) {
+    this.picking = false;
+    this.toastr.success(this.translate.instant('ERP.FROML.ADDED', { count: products.length }));
     this.load();
   }
 

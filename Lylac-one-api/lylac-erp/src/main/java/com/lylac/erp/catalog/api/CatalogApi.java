@@ -115,6 +115,17 @@ public class CatalogApi {
 		return newProducts.create(product);
 	}
 
+	/** Medicines of the shared list, each with the branch's price. */
+	public record FromList(List<NewProductService.Pick> medicines) {
+	}
+
+	/** Adds products made from Lylac-One's medicine list, already linked to it. Not on the online store until published. */
+	@PostMapping("/products/from-list")
+	@RequiresErpPermission(ErpPermissions.PRODUCTS_MANAGE)
+	public List<ProductInfo> addFromList(@RequestBody FromList chosen) {
+		return newProducts.addFromList(chosen.medicines());
+	}
+
 	@GetMapping("/products/{id}")
 	public ProductInfo product(@PathVariable Long id) {
 		return catalog.product(ErpContextHolder.current().businessId(), id);

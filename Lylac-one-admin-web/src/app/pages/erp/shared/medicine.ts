@@ -1,5 +1,5 @@
-import { factorOf, emptySetup, UnitSetup } from '../../shared/unit-setup/unit-setup';
-import { unitLabel } from '../../shared/pack-units';
+import { emptySetup, factorOf, onlineUnit, UnitSetup } from './unit-setup/unit-setup';
+import { unitLabel } from './pack-units';
 
 /** A pack of a medicine in the shared list, in base units. */
 export interface MedicinePack {
@@ -45,6 +45,12 @@ export const setupOfMedicine = (m: Medicine | null): UnitSetup => !m?.baseUnit ?
   looseSaleAllowed: false,
   packs: (m.packs ?? []).map(p =>
     ({ unitCode: p.unitCode, holds: p.factor, of: m.baseUnit, sellable: p.sellable !== false })),
+};
+
+/** The unit a pharmacy's shop price is for (ADR 0051), such as STRIP (10 tablets). */
+export const priceUnitOf = (m: Medicine): string => {
+  const unit = onlineUnit(setupOfMedicine(m));
+  return unitLabel(unit.code, unit.factor, m.baseUnit);
 };
 
 /** The units as the API takes them. */
