@@ -193,6 +193,10 @@
   gap: 0.5rem;
 }
 
+label.ly-check {
+  @include ly.check;
+}
+
 .ly-policy {
   display: grid;
   gap: 0.75rem;
