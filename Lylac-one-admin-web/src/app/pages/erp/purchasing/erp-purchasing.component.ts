@@ -5,7 +5,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
-import { formatUnits, PackUnit, usualPack } from '../shared/pack-units';
+import { formatUnits, PackUnit, unitLabel, usualPack } from '../shared/pack-units';
 import { productDetails } from '../shared/erp-product-picker.component';
 import { ErpProductFormComponent } from '../catalog/product-form/erp-product-form.component';
 import { ErpSupplierFormComponent } from './supplier-form/erp-supplier-form.component';
@@ -87,6 +87,7 @@ export class ErpPurchasingComponent implements OnInit, OnDestroy {
   canAddProduct = false;
   canAddSupplier = false;
   readonly details = productDetails;
+  readonly unitLabel = unitLabel;
   returning: { [lineId: number]: number } = {};
   returnReason = '';
   expired: any[] = [];

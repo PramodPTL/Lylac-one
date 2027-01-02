@@ -16,6 +16,15 @@ export const usualPack = (units: PackUnit[]): PackUnit | undefined => {
   return packs.find(u => u.code.toUpperCase() === 'STRIP') || packs[0];
 };
 
+/** A unit as the lists to choose from show it, with what a pack holds: "STRIP (10 tablets)", or "TABLET". */
+export const unitLabel = (code: string, factor: number, baseUnit: string | null | undefined): string => {
+  if (!(factor > 1)) {
+    return code;
+  }
+  const base = (baseUnit ?? '').toLowerCase();
+  return `${code} (${factor}${base && ` ${base}${base.endsWith('x') ? 'es' : 's'}`})`;
+};
+
 /** The packs of a list row as pack units. */
 export const packsOf = (packs: ApiPack[] | null | undefined): PackUnit[] =>
   (packs ?? []).map(p => ({ code: p.unitCode, factor: p.factor }));

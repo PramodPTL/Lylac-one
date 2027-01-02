@@ -2,11 +2,12 @@ import { Component, EventEmitter, Input, Output, ViewChild } from '@angular/core
 
 import { ErpService } from '../services/erp.service';
 import { ErpComboboxComponent } from './erp-combobox.component';
+import { unitLabel } from './pack-units';
 
 /** Strength, packs, maker and SKU of a product in one line, as far as they are known. */
 export const productDetails = (p: any): string => [
   p?.strength,
-  (p?.packs ?? []).map((u: any) => `${u.unitCode} × ${u.factor}`).join(', '),
+  (p?.packs ?? []).map((u: any) => unitLabel(u.unitCode, u.factor, p.baseUnit)).join(', '),
   p?.manufacturer,
   p?.sku,
 ].filter(Boolean).join(' · ');

@@ -7,7 +7,7 @@ import { map } from 'rxjs/operators';
 
 import { ErpService } from '../services/erp.service';
 import { ErpColumn, ErpRowAction } from '../shared/erp-table.component';
-import { formatUnits, PackUnit, pageWithUnits, usualPack, withPrices, withUnits } from '../shared/pack-units';
+import { formatUnits, PackUnit, pageWithUnits, unitLabel, usualPack, withPrices, withUnits } from '../shared/pack-units';
 import { ConfirmService } from '../../shared/ui/confirm-dialog/confirm.service';
 import { FilterDate, FilterSelect } from '../../shared/ui/filter-bar/filter-bar.component';
 import { AddressList } from '../../shared/utils/address-list';
@@ -89,6 +89,7 @@ export class ErpInventoryComponent implements OnInit, OnDestroy {
   receiptProduct: any = null;
   /** Its base unit and packs; the quantity and the three prices are for one of the chosen unit. */
   receiptUnits: PackUnit[] = [];
+  readonly unitLabel = unitLabel;
 
   receipt = this.emptyReceipt();
   /** The batch whose stock is being corrected, and the one being set aside. */

@@ -8,7 +8,7 @@ import { Subscription } from 'rxjs';
 import { timeout } from 'rxjs/operators';
 
 import { ErpService } from '../../services/erp.service';
-import { usualPack } from '../../shared/pack-units';
+import { unitLabel, usualPack } from '../../shared/pack-units';
 import { keepDraft, readDraft } from './bill-draft';
 import { ErpCustomerPickerComponent } from './customer-picker/erp-customer-picker.component';
 import { ErpMedicineSearchComponent } from './medicine-search/erp-medicine-search.component';
@@ -44,6 +44,8 @@ export class ErpCounterComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChild('patient') patient: ElementRef<HTMLInputElement>;
   @ViewChildren('quantity') quantities: QueryList<ElementRef<HTMLInputElement>>;
   @ViewChildren('batchButton') batchButtons: QueryList<ElementRef<HTMLButtonElement>>;
+
+  readonly unitLabel = unitLabel;
 
   /** The keys of the counter, for the list of shortcuts. */
   readonly keys = [

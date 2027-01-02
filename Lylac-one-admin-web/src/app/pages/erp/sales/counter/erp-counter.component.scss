@@ -151,7 +151,8 @@ ngx-erp-medicine-search {
   .unit {
     @include ly.focus-ring;
 
-    max-width: 8.5rem;
+    // wide enough for "CARTON (1000 tablets)" and its arrow
+    max-width: 13rem;
     padding: 0.25rem;
     border: 1px solid var(--ly-color-border-control);
     border-radius: var(--ly-radius);
@@ -402,6 +403,12 @@ kbd {
     z-index: 1;
     bottom: 0;
     padding: 0.25rem 0 0.75rem;
+  }
+}
+
+@media (max-width: 1340px) {
+  .counter {
+    grid-template-columns: minmax(0, 1fr) 17rem;
   }
 }
 

@@ -89,7 +89,7 @@
           <td class="num"><input #quantity nbInput size="small" class="quantity" type="text" inputmode="numeric" maxlength="5" autocomplete="off" [attr.aria-label]="('ERP.COL.QUANTITY' | translate) + ' ' + l.name" [attr.aria-invalid]="!!issue(i)"
             [value]="l.quantity ?? ''" (input)="typeQuantity(l, quantity)" (blur)="priceChanges()" (keydown)="packKey($event, l)" (keydown.enter)="$event.repeat || toSearch($event)"></td>
           <td><select class="unit" *ngIf="l.units.length > 1; else onlyUnit" [attr.aria-label]="('ERP.COL.UNIT' | translate) + ' ' + l.name" [(ngModel)]="l.unit" (change)="reprice()">
-            <option *ngFor="let u of l.units" [value]="u.code">{{ u.code }}{{ u.factor > 1 ? ' × ' + u.factor : '' }}</option></select>
+            <option *ngFor="let u of l.units" [value]="u.code">{{ unitLabel(u.code, u.factor, l.units[0]?.code) }}</option></select>
             <ng-template #onlyUnit>{{ l.unit }}</ng-template></td>
           <td class="num"><ng-container *ngFor="let mrp of mrps(i); let last = last">{{ mrp | number:'1.2-2' }}{{ last ? '' : '&nbsp;/ ' }}</ng-container><ng-container *ngIf="priced(i) && !mrps(i).length">–</ng-container>
             <small>{{ priced(i)?.unitPrice | number:'1.2-2' }}</small></td>

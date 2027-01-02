@@ -1,4 +1,4 @@
-import { formatUnits, pageWithUnits, usualPack, withPrices, withUnits } from './pack-units';
+import { formatUnits, pageWithUnits, unitLabel, usualPack, withPrices, withUnits } from './pack-units';
 
 describe('pack units', () => {
   const strip = [{ unitCode: 'STRIP', factor: 12 }, { unitCode: 'BOX', factor: 120 }];
@@ -15,6 +15,14 @@ describe('pack units', () => {
     expect(formatUnits(5, 'BOTTLE', [])).toBe('5 BOTTLE');
     expect(formatUnits(5, null, strip)).toBe('5');
     expect(formatUnits(null, 'TABLET', strip)).toBe('');
+  });
+
+  it('says what a pack holds in words, and a single unit by its name alone', () => {
+    expect(unitLabel('STRIP', 10, 'TABLET')).toBe('STRIP (10 tablets)');
+    expect(unitLabel('BOX', 100, 'TABLET')).toBe('BOX (100 tablets)');
+    expect(unitLabel('CARTON', 12, 'BOX')).toBe('CARTON (12 boxes)');
+    expect(unitLabel('TABLET', 1, 'TABLET')).toBe('TABLET');
+    expect(unitLabel('STRIP', 10, null)).toBe('STRIP (10)');
   });
 
   it('counts in the strip before a smaller pack, else in the smallest pack', () => {

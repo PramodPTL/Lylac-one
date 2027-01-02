@@ -82,7 +82,7 @@
         <div *ngIf="receiptUnits.length">
           <label>{{ 'ERP.COL.UNIT' | translate }}</label>
           <nb-select size="small" [attr.aria-label]="'ERP.COL.UNIT' | translate" [(selected)]="receipt.unit">
-            <nb-option *ngFor="let u of receiptUnits" [value]="u.code">{{ u.code }}{{ u.factor > 1 ? ' × ' + u.factor : '' }}</nb-option>
+            <nb-option *ngFor="let u of receiptUnits" [value]="u.code">{{ unitLabel(u.code, u.factor, receiptUnits[0]?.code) }}</nb-option>
           </nb-select>
         </div>
         <div><label>{{ 'ERP.INV.COST_FOR' | translate: { unit: receipt.unit || '–' } }}</label><input [attr.aria-label]="'ERP.INV.COST_FOR' | translate: { unit: receipt.unit || '–' }" nbInput type="number" [(ngModel)]="receipt.purchaseCost"></div>

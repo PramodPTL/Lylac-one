@@ -105,7 +105,7 @@
         <td><input nbInput size="tiny" type="date" [(ngModel)]="l.expiryDate"></td>
         <td class="num"><input nbInput size="tiny" type="number" min="1" [(ngModel)]="l.quantity" (ngModelChange)="changed()"></td>
         <td><nb-select size="tiny" class="unit" *ngIf="l.units.length" [attr.aria-label]="'ERP.COL.UNIT' | translate" [(selected)]="l.unit" (selectedChange)="unitChanged(l)">
-          <nb-option *ngFor="let u of l.units" [value]="u.code">{{ u.code }}{{ u.factor > 1 ? ' × ' + u.factor : '' }}</nb-option>
+          <nb-option *ngFor="let u of l.units" [value]="u.code">{{ unitLabel(u.code, u.factor, l.units[0]?.code) }}</nb-option>
         </nb-select>
           <span class="failed" role="alert" *ngIf="l.unitsFailed">{{ 'UI.LOAD_FAILED' | translate }}
             <button nbButton size="tiny" status="primary" (click)="chooseProduct(l, l.productId)">{{ 'UI.RETRY' | translate }}</button></span></td>
