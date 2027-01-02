@@ -289,8 +289,8 @@ describe("totalLines", () => {
   it("falls back to the cart's subtotal and total", async () => {
     const { totalLines } = await import("./cartEngine");
     expect(totalLines({ totals: [], subtotal: 10, total: 10 }, null).map((line) => line.amount)).toEqual([
-      "10.00",
-      "10.00",
+      "₹10.00",
+      "₹10.00",
     ]);
   });
 });
