@@ -31,10 +31,11 @@ public record DocumentContent(String seller, List<String> sellerLines, String ti
 	 * @param parties the patient, and the doctor, GSTIN or place of supply when they are known
 	 * @param rows one list per line, in the order of {@link BillPdf#COLUMNS}
 	 * @param net what stands under the amount to pay
+	 * @param reorderUrl the store's page, printed as a QR code; null prints none
 	 */
 	public record Bill(String store, List<String> address, String logo, List<Field> ids, List<Field> facts,
 			List<Field> parties, List<List<String>> rows, String note, List<String> terms, List<Field> taxes,
-			List<Field> counts, String netPayable, List<Field> net, String closing) {
+			List<Field> counts, String netPayable, List<Field> net, String closing, String reorderUrl) {
 	}
 
 	public record Field(String label, String value, boolean strong) {

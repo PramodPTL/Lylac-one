@@ -31,7 +31,8 @@ import com.lylac.erp.sales.domain.SalesPayment;
 class SalesBillTest {
 
 	private static final SalesBill.Store STORE = new SalesBill.Store("Demo Medical Store", "Demo Healthcare LLP",
-			"12 Station Road, Jodhpur - 342001", "9800000000", null, "RJ-20B-1, RJ-21B-2");
+			"12 Station Road, Jodhpur - 342001", "9800000000", null, "RJ-20B-1, RJ-21B-2", "12345678901234",
+			"https://lylac.example/demo-medical");
 	private static final Map<Long, BillLabel> LABELS = Map.of(1L, new BillLabel("Zydus Healthcare", null), 2L,
 			new BillLabel(null, "100 ml"));
 
@@ -90,12 +91,22 @@ class SalesBillTest {
 		PdfReader pdf = new PdfReader(DocumentPdf.render(content, false, "REPRINT - COPY 1", logo.toByteArray()));
 		assertTrue(pdf.getNumberOfPages() > 1);
 		String first = new PdfTextExtractor(pdf).getTextFromPage(1);
-		for (String s : List.of("Demo Medical Store", "Demo Healthcare LLP", "12 Station Road", "RJ-20B-1", "29ABCDE1234F1ZW",
+		for (String s : List.of("Demo Medical Store", "Demo Healthcare LLP", "12 Station Road", "RJ-20B-1", "12345678901234", "29ABCDE1234F1ZW",
 				"TAX INVOICE", "REPRINT - COPY 1", "SI/1", "Medicines", "Amlodac")) {
 			assertTrue(first.contains(s), s + " in " + first);
 		}
 		String last = new PdfTextExtractor(pdf).getTextFromPage(pdf.getNumberOfPages());
 		assertTrue(last.contains("Net Payable") && last.contains("Total GST"), last);
+	}
+
+	@Test
+	void theQrCodeOpensTheStoresPage() {
+		assertEquals("https://lylac.example/demo-medical", bill(invoice(line(1, 1, "TABLET", null, 1, "5", "5", "5")), true)
+				.reorderUrl());
+		assertEquals("https://lylac.example/demo", SalesBill.reorderUrl(" https://lylac.example/ ", "demo"));
+		assertEquals(null, SalesBill.reorderUrl("", "demo"));
+		assertEquals(null, SalesBill.reorderUrl("javascript:alert(1)", "demo"));
+		assertEquals(null, SalesBill.reorderUrl("https://lylac.example", null));
 	}
 
 	// ---- helpers ----

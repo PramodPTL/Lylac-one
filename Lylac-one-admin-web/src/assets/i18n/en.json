@@ -668,7 +668,10 @@
     "RETAILER_HINT": "This store has other stores below it.",
     "LOAD_FAILED": "The form could not be loaded.",
     "FIX_ERRORS": "Some fields need your attention.",
-    "CREATE": "Create store"
+    "CREATE": "Create store",
+    "FSSAI_NUMBER": "FSSAI number",
+    "FSSAI_HINT": "14 digits. Only if you sell supplements or food. Printed on your bills and shown to customers.",
+    "FSSAI_RULE": "An FSSAI number has 14 digits."
   },
   "BRAND": {
     "BRAND_NAME": "Brand name",

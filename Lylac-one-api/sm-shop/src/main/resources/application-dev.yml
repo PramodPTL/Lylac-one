@@ -15,6 +15,10 @@ hibernate:
     # Automatic schema updates are restricted to development. Other environments validate
     # against their migration-managed schema and must never mutate it at startup.
     auto: update
+# The storefront on this computer: the order link in e-mails and the QR code on bills. A phone cannot open localhost.
+lylac:
+  storefront:
+    url: ${LYLAC_STOREFRONT_URL:http://localhost:3000}
 logging:
   level:
     org.hibernate.SQL: DEBUG

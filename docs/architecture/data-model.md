@@ -53,7 +53,7 @@ Standing rules, carried over from the earlier `AGENTS.md` and `CLAUDE.md`:
 - `storeSlug`, the web address name in `/<store-slug>`: unique (constraint `UK_MERCHANT_STORE_SLUG`, PostgreSQL migration V4), lower case, 2 to 60 letters, digits and single hyphens, and not a reserved storefront word (`StoreSlugs.RESERVED`, extended by [ADR 0056](../decisions/0056-brand-pages-inside-the-storefront.md); [reserved-store-slugs.sql](../operations/reserved-store-slugs.sql) lists stores that hold one; plan module 4.1, [ADR 0006](../decisions/0006-public-store-urls-use-store-slug.md), [ADR 0009](../decisions/0009-store-urls-at-site-root.md));
 - `storeDescription`, `coverImageUrl`, `faviconUrl`, `status`, `verified`, `featured`, `acceptingOrders`;
 - `latitude` / `longitude`, `googlePlaceId`, `whatsappNumber`;
-- `pharmacyLicenseNumber`, `gstNumber`, `drugLicenseNumber`, `licenseExpiryDate`;
+- `pharmacyLicenseNumber`, `gstNumber`, `drugLicenseNumber`, `licenseExpiryDate`, `fssaiNumber` (14 digits or empty, V58);
 - `version`, `createdBy`, `modifiedBy`, `deletedAt`.
 - The API exposes the profile fields as `profile` on store reads and accepts the editable ones on store updates ([backend-architecture.md](backend-architecture.md#lylac-storefront-slice)).
 

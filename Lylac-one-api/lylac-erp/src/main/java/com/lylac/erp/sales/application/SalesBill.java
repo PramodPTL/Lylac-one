@@ -32,7 +32,8 @@ final class SalesBill {
 	private static final int MAKER = 5;
 
 	/** The store as the bill names it. {@code legalName} is printed when it differs from the store's name. */
-	record Store(String name, String legalName, String address, String phone, String logo, String drugLicence) {
+	record Store(String name, String legalName, String address, String phone, String logo, String drugLicence,
+			String fssai, String reorderUrl) {
 	}
 
 	/** The people on the bill; any of them may be unknown. */
@@ -89,7 +90,15 @@ final class SalesBill {
 						Field.of("Total Item(s)", String.valueOf(inv.getLines().stream()
 								.map(SalesInvoiceLine::getProductId).distinct().count())), Field.of("Total MRP", money(atMrp)),
 						Field.of("Round off", money(inv.getRoundOff()))),
-				money(inv.getGrandTotal()), net, "WISHING YOU GOOD HEALTH AND LONG LIFE");
+				money(inv.getGrandTotal()), net, "WISHING YOU GOOD HEALTH AND LONG LIFE", store.reorderUrl());
+	}
+
+	/** The store's page on Lylac-One; null when the storefront's address is not set up or the store has no page name. */
+	static String reorderUrl(String storefront, String slug) {
+		if (!known(storefront) || !known(slug) || !storefront.trim().matches("https?://.+")) {
+			return null;
+		}
+		return storefront.trim().replaceAll("/+$", "") + "/" + slug.trim();
 	}
 
 	private static List<String> address(Store store) {
@@ -110,6 +119,9 @@ final class SalesBill {
 		List<Field> out = new ArrayList<>();
 		if (known(store.drugLicence())) {
 			out.add(Field.of("DRUG LICENCE", store.drugLicence().trim()));
+		}
+		if (known(store.fssai())) {
+			out.add(Field.of("FSSAI", store.fssai().trim()));
 		}
 		if (known(gstin)) {
 			out.add(Field.of("GSTIN", gstin));

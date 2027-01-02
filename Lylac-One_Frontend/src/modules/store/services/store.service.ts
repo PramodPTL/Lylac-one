@@ -228,6 +228,7 @@ export interface NormalizedStore {
   pharmacyLicenseNumber: string | undefined;
   gstNumber: string | undefined;
   drugLicenseNumber: string | undefined;
+  fssaiNumber: string | undefined;
   licenseExpiryDate: string | undefined;
   isLive: boolean;
   // The backend has no ratings, reviews, delivery estimate, discount or category list per
@@ -298,6 +299,7 @@ export function normalizeStore(s: ReadableMerchantStore | null | undefined): Nor
     pharmacyLicenseNumber: text(profile.pharmacyLicenseNumber),
     gstNumber: text(profile.gstNumber),
     drugLicenseNumber: text(profile.drugLicenseNumber),
+    fssaiNumber: text(profile.fssaiNumber),
     licenseExpiryDate: text(profile.licenseExpiryDate),
     isLive: true,
     rating: null,

@@ -25,6 +25,8 @@ public class ReadableStoreProfile implements Serializable {
 	private String pharmacyLicenseNumber;
 	private String gstNumber;
 	private String drugLicenseNumber;
+	/** The FSSAI food licence, 14 digits: for a pharmacy that sells supplements and food. */
+	private String fssaiNumber;
 	private String licenseExpiryDate;
 	private Boolean verified;
 	private Boolean featured;
@@ -132,6 +134,14 @@ public class ReadableStoreProfile implements Serializable {
 
 	public void setGstNumber(String gstNumber) {
 		this.gstNumber = gstNumber;
+	}
+
+	public String getFssaiNumber() {
+		return fssaiNumber;
+	}
+
+	public void setFssaiNumber(String fssaiNumber) {
+		this.fssaiNumber = fssaiNumber;
 	}
 
 	public String getDrugLicenseNumber() {

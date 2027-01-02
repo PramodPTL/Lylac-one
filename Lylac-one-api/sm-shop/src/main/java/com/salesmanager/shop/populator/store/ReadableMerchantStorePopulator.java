@@ -196,6 +196,7 @@ public class ReadableMerchantStorePopulator extends
 		profile.setPharmacyLicenseNumber(source.getPharmacyLicenseNumber());
 		profile.setGstNumber(source.getGstNumber());
 		profile.setDrugLicenseNumber(source.getDrugLicenseNumber());
+		profile.setFssaiNumber(source.getFssaiNumber());
 		if (source.getLicenseExpiryDate() != null) {
 			profile.setLicenseExpiryDate(new java.text.SimpleDateFormat("yyyy-MM-dd").format(source.getLicenseExpiryDate()));
 		}

@@ -208,6 +208,13 @@ public class PersistableMerchantStorePopulator extends AbstractDataPopulator<Per
 		if (profile.getPharmacyLicenseNumber() != null) target.setPharmacyLicenseNumber(profile.getPharmacyLicenseNumber());
 		if (profile.getGstNumber() != null) target.setGstNumber(profile.getGstNumber());
 		if (profile.getDrugLicenseNumber() != null) target.setDrugLicenseNumber(profile.getDrugLicenseNumber());
+		if (profile.getFssaiNumber() != null) {
+			String fssai = profile.getFssaiNumber().trim();
+			if (!fssai.isEmpty() && !fssai.matches("[0-9]{14}")) {
+				throw new ConversionException("An FSSAI number has 14 digits");
+			}
+			target.setFssaiNumber(fssai.isEmpty() ? null : fssai);
+		}
 		if (profile.getLicenseExpiryDate() != null) {
 			if (profile.getLicenseExpiryDate().isBlank()) {
 				target.setLicenseExpiryDate(null);

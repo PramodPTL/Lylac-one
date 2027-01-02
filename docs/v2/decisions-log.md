@@ -20,7 +20,7 @@
 | D12 | (a) New Maven module `lylac-erp` | Recommended | — |
 | D13 | (a) `/api/v1/private/erp/<module>`, reusing the admin security chain | Recommended | — |
 | D14 | (a) New schema `lylac_erp` | Recommended | — |
-| D15 | Testcontainers (PostgreSQL tests), ArchUnit (module rules), OpenPDF (documents), Apache POI (Excel) added; no ShedLock, no Redis | Recommended | — |
+| D15 | Testcontainers (PostgreSQL tests), ArchUnit (module rules), OpenPDF (documents), Apache POI (Excel) added, and ZXing core (the QR code on bills; owner's approval of 2027-01-02); no ShedLock, no Redis | Recommended | — |
 | D16 | ERP database tests on PostgreSQL via Testcontainers; the H2 suite stays for v1 | Recommended | — |
 | D17 | Regular and composition schemes supported; GST report data and JSON/CSV export built; **no e-invoice/IRN integration and nothing is filed with any portal** | Recommended; government portals are out of reach here | Tax |
 | D18 | POS records prescriber, patient and prescription reference for Schedule H/H1 sales; an H1 register report; returned medicines never restock automatically. **Prescription enforcement is built but off by default** (business setting), because the owner chose on 2026-12-22 to keep prescription-only medicines orderable for now | Recommended plus the owner's Dec 22 choice | Legal |

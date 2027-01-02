@@ -86,6 +86,7 @@ public class StoreProfileIntegrationTest extends ServicesTestSupport {
     profile.setSupportEmail("help@profile.test");
     profile.setPharmacyLicenseNumber("KA-RX-1234");
     profile.setDrugLicenseNumber("DL-5678");
+    profile.setFssaiNumber(" 12345678901234 ");
     profile.setGstNumber("29ABCDE1234F1Z5");
     profile.setLicenseExpiryDate("2030-03-31");
     profile.setLatitude(new BigDecimal("12.9716000"));
@@ -105,12 +106,31 @@ public class StoreProfileIntegrationTest extends ServicesTestSupport {
     assertEquals("help@profile.test", saved.getSupportEmail());
     assertEquals("KA-RX-1234", saved.getPharmacyLicenseNumber());
     assertEquals("DL-5678", saved.getDrugLicenseNumber());
+    assertEquals("12345678901234", saved.getFssaiNumber());
     assertEquals("29ABCDE1234F1Z5", saved.getGstNumber());
     assertEquals("2030-03-31", saved.getLicenseExpiryDate());
     assertEquals(0, new BigDecimal("12.9716").compareTo(saved.getLatitude()));
     assertEquals(0, new BigDecimal("77.5946").compareTo(saved.getLongitude()));
     assertFalse(saved.getAcceptingOrders());
     assertFalse(Boolean.TRUE.equals(saved.getVerified()));
+  }
+
+  @Test
+  public void anFssaiNumberHas14DigitsAndCanBeCleared() {
+    ensureStore();
+    PersistableStoreProfile profile = new PersistableStoreProfile();
+    profile.setFssaiNumber("12345678901234");
+    PersistableMerchantStore body = storeBody();
+    body.setProfile(profile);
+    assertEquals(HttpStatus.OK, update(body).getStatusCode());
+
+    profile.setFssaiNumber("1234");
+    assertFalse(update(body).getStatusCode().is2xxSuccessful());
+    assertEquals("12345678901234", publicProfile().getFssaiNumber());
+
+    profile.setFssaiNumber("");
+    assertEquals(HttpStatus.OK, update(body).getStatusCode());
+    org.junit.jupiter.api.Assertions.assertNull(publicProfile().getFssaiNumber());
   }
 
   @Test

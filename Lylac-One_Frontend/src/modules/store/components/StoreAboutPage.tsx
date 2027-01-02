@@ -33,6 +33,7 @@ export function StoreAboutPage() {
     [t("Pharmacy licence"), store.pharmacyLicenseNumber],
     [t("Drug licence"), details.drugLicenseNumber],
     [t("GST number"), details.gstNumber],
+    [t("FSSAI licence"), details.fssaiNumber],
   ].filter(([, value]) => value);
   const mapQuery =
     store.latitude != null && store.longitude != null ? `${store.latitude},${store.longitude}` : store.address || "";

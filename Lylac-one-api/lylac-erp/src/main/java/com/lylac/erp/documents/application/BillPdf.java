@@ -4,7 +4,13 @@ import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
 import com.lowagie.text.Chunk;
 import com.lowagie.text.Document;
 import com.lowagie.text.Element;
@@ -19,6 +25,7 @@ import com.lowagie.text.pdf.PdfGState;
 import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfPTableEvent;
+import com.lowagie.text.pdf.PdfTemplate;
 import com.lowagie.text.pdf.PdfWriter;
 
 import com.lylac.erp.documents.application.DocumentContent.Bill;
@@ -40,6 +47,7 @@ final class BillPdf {
 	private static final float MARGIN = 20;
 	/** Where the totals start when the lines leave room: the block then ends above the middle of the sheet. */
 	private static final float TOTALS_TOP = 310;
+	private static final float QR_SIDE = 58;
 	private static final Color LINE = new Color(150, 150, 150);
 
 	private static final Font NAME = bold(17);
@@ -58,7 +66,7 @@ final class BillPdf {
 		PdfWriter writer = PdfWriter.getInstance(doc, out);
 		doc.open();
 		Image mark = image(logo);
-		doc.add(top(title, bill, stamp, mark));
+		doc.add(top(title, bill, stamp, mark, qr(writer, bill.reorderUrl())));
 		doc.add(parties(bill.parties()));
 		doc.add(lines(bill.rows()));
 		if (bill.note() != null) {
@@ -84,8 +92,10 @@ final class BillPdf {
 
 	// ---------------------------------------------------------------- blocks
 
-	private static PdfPTable top(String title, Bill bill, String stamp, Image logo) {
-		PdfPTable t = logo == null ? table(74, 26) : table(11, 63, 26);
+	private static PdfPTable top(String title, Bill bill, String stamp, Image logo, Image qr) {
+		float right = qr == null ? 26 : 24;
+		float code = qr == null ? 0 : 14;
+		PdfPTable t = table(columns(logo == null ? 0 : 11, 100 - (logo == null ? 0 : 11) - right - code, right, code));
 		if (logo != null) {
 			logo.scaleToFit(54, 54);
 			PdfPCell c = new PdfPCell(logo, false);
@@ -119,17 +129,68 @@ final class BillPdf {
 		facts.setPaddingLeft(6);
 		facts.setPaddingBottom(5);
 		t.addCell(facts);
+		if (qr != null) {
+			t.addCell(scan(qr));
+		}
 		return ruled(t);
+	}
+
+	/** The QR code with its words beside it, read upwards. */
+	private static PdfPCell scan(Image qr) {
+		PdfPTable t = table(80, 20);
+		PdfPCell code = new PdfPCell(qr, false);
+		code.setBorder(Rectangle.NO_BORDER);
+		code.setHorizontalAlignment(Element.ALIGN_RIGHT);
+		t.addCell(pad(code, 2));
+		PdfPCell words = cell("Scan to Reorder", SMALL_BOLD);
+		words.setRotation(90);
+		words.setHorizontalAlignment(Element.ALIGN_CENTER);
+		t.addCell(pad(words, 2));
+		PdfPCell c = new PdfPCell(t);
+		c.setBorder(Rectangle.NO_BORDER);
+		c.setVerticalAlignment(Element.ALIGN_MIDDLE);
+		return c;
+	}
+
+	/** The address as a QR code drawn in lines, so it prints sharp; null when there is none or it cannot be made. */
+	private static Image qr(PdfWriter writer, String url) {
+		if (url == null || url.isBlank()) {
+			return null;
+		}
+		try {
+			BitMatrix dots = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 0, 0, Map.of(EncodeHintType.MARGIN, 1));
+			int size = dots.getWidth();
+			PdfTemplate t = writer.getDirectContent().createTemplate(size, size);
+			for (int y = 0; y < size; y++) {
+				for (int x = 0; x < size; x++) {
+					if (dots.get(x, y)) {
+						t.rectangle(x, size - 1 - y, 1, 1);
+					}
+				}
+			}
+			t.setColorFill(Color.BLACK);
+			t.fill();
+			Image image = Image.getInstance(t);
+			image.scaleToFit(QR_SIDE, QR_SIDE);
+			return image;
+		} catch (WriterException | RuntimeException e) {
+			return null;
+		}
 	}
 
 	/** Licence and tax numbers side by side, a label over each number. */
 	private static PdfPTable ids(List<Field> ids) {
-		PdfPTable t = table(42, 32, 26);
+		float[] widths = new float[ids.size()];
+		for (int i = 0; i < widths.length; i++) {
+			// as wide as the number, so a long licence does not break the short ones
+			widths[i] = Math.max(18, Math.min(34, ids.get(i).value().length() * 1.75f));
+		}
+		PdfPTable t = table(widths);
 		for (Field f : ids) {
 			PdfPCell c = cell(f.label(), SMALL);
 			add(c, f.value(), SMALL_BOLD);
 			c.setPadding(0);
-			c.setPaddingRight(8);
+			c.setPaddingRight(6);
 			t.addCell(c);
 		}
 		t.completeRow();
@@ -263,6 +324,18 @@ final class BillPdf {
 		} catch (IOException | RuntimeException e) {
 			return null;
 		}
+	}
+
+	/** The widths above 0: a part that is not printed takes no room. */
+	private static float[] columns(float... widths) {
+		int n = 0;
+		float[] out = new float[widths.length];
+		for (float w : widths) {
+			if (w > 0) {
+				out[n++] = w;
+			}
+		}
+		return java.util.Arrays.copyOf(out, n);
 	}
 
 	private static PdfPTable table(float... widths) {

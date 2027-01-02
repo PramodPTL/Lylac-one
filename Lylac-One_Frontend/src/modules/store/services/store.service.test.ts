@@ -41,6 +41,7 @@ describe("normalizeStore", () => {
         supportEmail: "help@citycare.test",
         pharmacyLicenseNumber: "KA-RX-1234",
         drugLicenseNumber: "DL-5678",
+        fssaiNumber: "12345678901234",
         gstNumber: "29ABCDE1234F1Z5",
         licenseExpiryDate: "2030-03-31",
         latitude: 12.9716,
@@ -58,6 +59,7 @@ describe("normalizeStore", () => {
     expect(normalized.supportEmail).toBe("help@citycare.test");
     expect(normalized.pharmacyLicenseNumber).toBe("KA-RX-1234");
     expect(normalized.drugLicenseNumber).toBe("DL-5678");
+    expect(normalized.fssaiNumber).toBe("12345678901234");
     expect(normalized.gstNumber).toBe("29ABCDE1234F1Z5");
     expect(normalized.licenseExpiryDate).toBe("2030-03-31");
     expect(normalized.latitude).toBe(12.9716);

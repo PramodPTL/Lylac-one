@@ -64,6 +64,18 @@ describe('StoreFormComponent', () => {
 
   afterEach(signOutTestAdmin);
 
+  it('takes an FSSAI number of 14 digits, or none', () => {
+    const { form } = open(CITY);
+    const fssai = form.form.get('profile.fssaiNumber');
+    expect(fssai.valid).toBeTrue();
+    fssai.setValue('1234');
+    form.save();
+    expect(stores.updateStore).not.toHaveBeenCalled();
+    fssai.setValue('12345678901234');
+    form.save();
+    expect(stores.updateStore.calls.mostRecent().args[0].profile.fssaiNumber).toBe('12345678901234');
+  });
+
   it('keeps an edited store\'s own country, currency and units, not those of the signed-in store', () => {
     const { form } = open(CITY);
     form.form.get('phone').setValue('2');

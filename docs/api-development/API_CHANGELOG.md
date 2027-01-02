@@ -1,5 +1,9 @@
 # API changelog
 
+## 2027-01-02 (FSSAI number and the QR code on bills)
+- Store `profile` (admin reads and updates, and the public store details): new `fssaiNumber`, 14 digits. An empty text clears it, any other length is refused. Existing databases need migration V58.
+- The A4 bill prints the FSSAI number and a "Scan to Reorder" QR code to the store's page. The code needs `LYLAC_STOREFRONT_URL`; without it none is printed. In the `dev` profile it is `http://localhost:3000`.
+
 ## 2027-01-02 (A4 bill)
 - `GET sales/invoices/{id}/pdf?format=a4`, and the PDF of an issued sales invoice: new layout. The 80 mm roll and credit notes are unchanged. A reprint of a bill issued before this keeps its old layout.
 - `GET documents/{id}`: the `content` of a sales invoice also has `bill`, the words of the A4 layout. It is null for other documents and for older invoices.

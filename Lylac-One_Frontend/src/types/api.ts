@@ -283,6 +283,8 @@ export interface ReadableStoreProfile {
   pharmacyLicenseNumber?: string | null;
   gstNumber?: string | null;
   drugLicenseNumber?: string | null;
+  /** The FSSAI food licence, 14 digits. */
+  fssaiNumber?: string | null;
   licenseExpiryDate?: string | null;
   verified?: boolean | null;
   featured?: boolean | null;

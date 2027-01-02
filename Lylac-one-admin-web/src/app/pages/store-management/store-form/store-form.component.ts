@@ -254,6 +254,7 @@ export class StoreFormComponent implements OnInit, OnChanges {
         pharmacyLicenseNumber: [profile.pharmacyLicenseNumber || '', Validators.maxLength(100)],
         drugLicenseNumber: [profile.drugLicenseNumber || '', Validators.maxLength(100)],
         gstNumber: [profile.gstNumber || '', Validators.maxLength(30)],
+        fssaiNumber: [profile.fssaiNumber || '', Validators.pattern(/^\d{14}$/)],
         licenseExpiryDate: [profile.licenseExpiryDate || ''],
         latitude: [profile.latitude ?? null, [Validators.min(-90), Validators.max(90)]],
         longitude: [profile.longitude ?? null, [Validators.min(-180), Validators.max(180)]],

@@ -156,6 +156,9 @@ public class MerchantStore extends SalesManagerEntity<Integer, MerchantStore> im
     @Column(name = "DRUG_LICENSE_NUMBER", length = 100)
     private String drugLicenseNumber;
 
+    @Column(name = "FSSAI_NUMBER", length = 14)
+    private String fssaiNumber;
+
     @Temporal(TemporalType.DATE)
     @Column(name = "LICENSE_EXPIRY_DATE")
     private Date licenseExpiryDate;
@@ -581,6 +584,14 @@ public class MerchantStore extends SalesManagerEntity<Integer, MerchantStore> im
 
 	public void setGstNumber(String gstNumber) {
 		this.gstNumber = gstNumber;
+	}
+
+	public String getFssaiNumber() {
+		return fssaiNumber;
+	}
+
+	public void setFssaiNumber(String fssaiNumber) {
+		this.fssaiNumber = fssaiNumber;
 	}
 
 	public String getDrugLicenseNumber() {

@@ -282,6 +282,7 @@ export function buildStoreExperience(store: StoreWithConfiguration, t: Translate
     deliveryEnabled: delivery.deliveryEnabled,
     license: store.pharmacyLicenseNumber || fallbackDetails.license,
     drugLicenseNumber: store.drugLicenseNumber,
+    fssaiNumber: store.fssaiNumber,
     gstNumber: store.gstNumber,
     licenseExpiryDate: store.licenseExpiryDate,
     verified: store.isVerified === true,

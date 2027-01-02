@@ -133,6 +133,12 @@
 				<artifactId>openpdf</artifactId>
 				<version>2.0.3</version>
 			</dependency>
+			<!-- the QR code on bills; approved by the owner on 2027-01-02 -->
+			<dependency>
+				<groupId>com.google.zxing</groupId>
+				<artifactId>core</artifactId>
+				<version>3.5.4</version>
+			</dependency>
 			<dependency>
 				<groupId>org.apache.poi</groupId>
 				<artifactId>poi-ooxml</artifactId>

@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,9 +54,11 @@ public class SalesDocuments {
 	private final CatalogService catalog;
 	private final MerchantStoreService stores;
 	private final UserService users;
+	private final Environment environment;
 
 	public SalesDocuments(CustomerService customers, OrganisationService organisation, DocumentService documents,
-			CatalogService catalog, MerchantStoreService stores, UserService users) {
+			CatalogService catalog, MerchantStoreService stores, UserService users, Environment environment) {
+		this.environment = environment;
 		this.catalog = catalog;
 		this.stores = stores;
 		this.users = users;
@@ -165,7 +168,8 @@ public class SalesDocuments {
 		terms.add("Medicines once sold are returned only as the pharmacy's policy allows.");
 		return SalesBill.of(inv,
 				new SalesBill.Store(branch.getName(), s.getLegalName(), join(", ", store.getStoreaddress(), town),
-						store.getStorephone(), logo, store.getDrugLicenseNumber()),
+						store.getStorephone(), logo, store.getDrugLicenseNumber(), store.getFssaiNumber(),
+						SalesBill.reorderUrl(environment.getProperty("lylac.storefront.url"), store.getStoreSlug())),
 				gstin, taxed,
 				new SalesBill.People(customer.getName(), customer.getGstin(), inv.getPlaceOfSupply() == null ? null
 						: inv.getPlaceOfSupply() + " " + GstStates.nameOf(inv.getPlaceOfSupply()), billedBy(inv)),

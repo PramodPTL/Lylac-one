@@ -129,6 +129,12 @@
         <label for="store-gst">{{ 'STORE_FORM.GST_NUMBER' | translate }}</label>
         <input id="store-gst" type="text" formControlName="gstNumber" maxlength="30">
       </div>
+      <div class="ly-field">
+        <label for="store-fssai">{{ 'STORE_FORM.FSSAI_NUMBER' | translate }}</label>
+        <input id="store-fssai" type="text" inputmode="numeric" formControlName="fssaiNumber" maxlength="14" aria-describedby="store-fssai-hint">
+        <span class="ly-hint" id="store-fssai-hint">{{ 'STORE_FORM.FSSAI_HINT' | translate }}</span>
+        <span *ngIf="wrong('profile.fssaiNumber')" class="ly-error">{{ 'STORE_FORM.FSSAI_RULE' | translate }}</span>
+      </div>
     </div>
   </section>
 
